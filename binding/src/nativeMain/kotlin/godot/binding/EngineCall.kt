@@ -230,19 +230,23 @@ internal object EngineCall {
         var retained: Any? = null
         ContainerNesting.allowing {
             NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
-                retained = when (answer) {
-                    is SArg.Object -> {
-                        val (instanceId, ticket) = retainObjectAnswer(owner, answer.instanceId, location)
-                        if (ticket == null) godot.scripting.GodotObject.wrap(instanceId)
-                        else godot.scripting.RefCounted.wrap(instanceId).also { it.referenceTicket = ticket }
-                    }
-                    is SArg.CallableArg -> retainCallableAnswer(owner, answer.value.incomingId, location)
-                        .takeIf { it > 0 }?.let { godot.scripting.Callable.ofRetained(it) }
-                    else -> variantValue(answer, site = location)
-                }
+                retained = retainVariantAnswer(owner, answer, preservePacked = false, location = location)
             }
         }
         return retained
+    }
+
+    internal fun retainVariantAnswer(
+        owner: godot.scripting.GodotScript, answer: SArg, preservePacked: Boolean, location: () -> String,
+    ): Any? = when (answer) {
+        is SArg.Object -> {
+            val (instanceId, ticket) = retainObjectAnswer(owner, answer.instanceId, location)
+            if (ticket == null) godot.scripting.GodotObject.wrap(instanceId)
+            else godot.scripting.RefCounted.wrap(instanceId).also { it.referenceTicket = ticket }
+        }
+        is SArg.CallableArg -> retainCallableAnswer(owner, answer.value.incomingId, location)
+            .takeIf { it > 0 }?.let { godot.scripting.Callable.ofRetained(it) }
+        else -> variantValue(answer, preservePacked = preservePacked, site = location)
     }
 
     /**

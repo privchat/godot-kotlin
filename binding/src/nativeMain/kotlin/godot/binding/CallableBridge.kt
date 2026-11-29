@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.FileSystemMenuContext
+import godot.scripting.GodotScript
 import godot.scripting.SignalArgs
 import kotlinx.cinterop.*
 
@@ -570,6 +571,25 @@ internal object CallableBridge {
             if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_CALLABLE) holdVariant(result, ownerId) else -1L
         } ?: -1L
 
+    /** Suspends no engine references past this call except the explicit ownership ticket in a returned value. */
+    fun invokeResult(owner: GodotScript, handoutId: Long, incomingId: Long, values: List<SArg>): Any? {
+        var answer: Any? = null
+        val received = withBuiltinResult(handoutId, incomingId, "call", values) { slot ->
+            val borrows = ArrayList<Long>()
+            try {
+                answer = ContainerNesting.allowing(fileKeys = true) {
+                    val read = readSignalArgument(slot, borrows)
+                    EngineCall.retainVariantAnswer(owner, read, preservePacked = true) { "Callable.callResult" }
+                }
+            } finally {
+                if (borrows.isNotEmpty()) endCall(borrows)
+            }
+            true
+        }
+        check(received == true) { "Callable.callResult failed: the engine rejected the call" }
+        return answer
+    }
+
     private fun <T> withBuiltinResult(
         handoutId: Long,
         incomingId: Long,
@@ -596,9 +616,11 @@ internal object CallableBridge {
             val error = alloc<GDExtensionCallError>()
             error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
             call.invoke(self.reinterpret(), cachedStringName(method).address, args, values.size.toLong(), result.pointer, error.ptr)
-            val answer = if (error.error == GDEXTENSION_CALL_OK) read(result.pointer) else null
-            result.destroy()
-            answer
+            try {
+                if (error.error == GDEXTENSION_CALL_OK) read(result.pointer) else null
+            } finally {
+                result.destroy()
+            }
         } finally {
             built.forEach { it.destroy() }
             wrapper?.destroy()

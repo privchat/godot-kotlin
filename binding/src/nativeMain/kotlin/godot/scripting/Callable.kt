@@ -122,6 +122,18 @@ class Callable internal constructor(
     }
 
     /**
+     * Calls through Godot and returns the successful Variant result. A successful NIL returns null.
+     * Top-level RefCounted and Callable results are kept for [owner] and may be released early.
+     * A stale callable, rejected call or unsupported value raises an error.
+     */
+    fun callResult(owner: GodotScript, vararg values: Any?): Any? {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        check(isValid()) { "Callable.callResult failed: the callable is no longer valid" }
+        val arguments = values.mapIndexed { index, value -> signalArgumentAt(value, "callable result", index) }
+        return CallableBridge.invokeResult(owner, handoutId, incomingId, arguments)
+    }
+
+    /**
      * Keeps a borrowed argument past this call, on behalf of [owner] — the script instance that owns the field it
      * is about to be stored in. Fails with a Kotlin error for a handout (already kept) or a callable whose owner
      * is gone, which is the only way a `retainFor` on a stale wrapper can be reported honestly.
