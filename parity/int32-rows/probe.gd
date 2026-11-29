@@ -46,7 +46,12 @@ func _probe() -> void:
 	var text := _round_trip(resource, &"rows", expected, false, "tres")
 	var unsigned := _check_unsigned(resource, csharp)
 	print("INT32_ROWS_SHARED exact=", exact, " detached=", detached, " binary=", binary, " text=", text, " unsigned=", unsigned)
-	var passed := exact and detached and binary and text and unsigned
+	var narrow := _check_narrow_widths(resource, csharp)
+	print("NARROW_INTEGER_ROWS shapes=", narrow, " expected=10")
+	var passed := exact and detached and binary and text and unsigned and narrow == 10
+	var flat := _check_flat_integer_keys(resource, csharp)
+	print("FLAT_INTEGER_KEYS shapes=", flat, " expected=14")
+	passed = flat == 14 and passed
 	if not csharp:
 		passed = _check_kotlin(resource, expected) and passed
 	print("INT32_ROWS_RESULT failures=", 0 if passed else 1)
@@ -147,3 +152,78 @@ func _round_trip_unsigned(resource: Resource, field: StringName, expected: Dicti
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	return cleaned and loaded != null and loaded.get(field) == expected
+
+func _check_narrow_widths(resource: Resource, shared_only: bool) -> int:
+	var passed := 0
+	for width in [["Byte", -128, 127], ["UByte", 0, 255], ["Short", -32768, 32767],
+		["UShort", 0, 65535], ["UInt", 0, 4294967295]]:
+		for nullable in [false, true]:
+			var field: String = ("nullable" if nullable else "strict") + width[0]
+			var method := "echo_" + field
+			var strict: Array[int] = [width[1], width[2]]
+			var row: Array = [width[1], null, width[2]] if nullable else strict
+			var empty: Array = [] if nullable else ([] as Array[int])
+			var expected: Array[Array] = [row, empty]
+			var answer: Variant = resource.call(method, expected)
+			if not _matches(answer, expected, nullable):
+				print("NARROW_ROW_MISMATCH ", field, " echo=", answer)
+				continue
+			resource.set(field, answer)
+			if not _round_trip(resource, field, expected, nullable, "res", false):
+				print("NARROW_ROW_MISMATCH ", field, " storage")
+				continue
+			var accepted := true
+			if not shared_only:
+				var wrong: Array = [width[1] - 1, width[2] + 1, 1.0, "1"]
+				if not nullable:
+					wrong.append(null)
+				for invalid in wrong:
+					var partial := [[0], [invalid]]
+					accepted = resource.callv(method, [partial]) == null and accepted
+					resource.set(field, partial)
+					accepted = _matches(resource.get(field), expected, nullable) and accepted
+			var cleared: Array[Array] = []
+			resource.set(field, cleared)
+			if accepted and _matches(resource.get(field), [], nullable):
+				passed += 1
+	return passed
+
+func _check_flat_integer_keys(resource: Resource, shared_only: bool) -> int:
+	var passed := 0
+	for width in [["Byte", -128, 127, -128], ["UByte", 0, 255, 255],
+		["Short", -32768, 32767, -32768], ["UShort", 0, 65535, 65535],
+		["Int", -2147483648, 2147483647, -2147483648], ["UInt", 0, 4294967295, 4294967295],
+		["ULong", MID, -1, -1]]:
+		for nullable in [false, true]:
+			var field: String = ("optional" if nullable else "required") + width[0] + "Keys"
+			var method := "echo_" + field
+			var strict: Dictionary[int, int] = {width[1]: MID, width[2]: 9223372036854775807}
+			var mixed: Dictionary[int, Variant] = {width[1]: null, width[2]: 9223372036854775807}
+			var expected: Dictionary = mixed if nullable else strict
+			var initial: Variant = resource.get(field)
+			if not initial is Dictionary or initial != {width[3]: null if nullable else -1}:
+				print("FLAT_KEY_MISMATCH ", field, " initial=",initial)
+				continue
+			var echo: Variant = resource.callv(method, [expected])
+			if not echo is Dictionary or echo != expected or echo.get_typed_key_builtin() != TYPE_INT or echo.get_typed_value_builtin() != (TYPE_NIL if nullable else TYPE_INT):
+				print("FLAT_KEY_MISMATCH ", field, " echo=",echo)
+				continue
+			resource.set(field, echo)
+			var good := _round_trip_unsigned(resource, field, expected, "res")
+			if not shared_only:
+				var wrong: Array = [{"1": 7}, {0: 1.5}]
+				if width[0] != "ULong":
+					wrong.append({0: 1, width[1] - 1: 2})
+					wrong.append({0: 1, width[2] + 1: 2})
+				if not nullable:
+					wrong.append({0: null})
+				for invalid in wrong:
+					good = resource.callv(method, [invalid]) == null and good
+					resource.set(field, invalid)
+					good = resource.get(field) == expected and good
+			var cleared := expected.duplicate()
+			cleared.clear()
+			resource.set(field, cleared)
+			if good and resource.get(field) == {}:
+				passed += 1
+	return passed

@@ -1,0 +1,178 @@
+{
+  "base_commit": "c4a22b4d49e6cc03490074662b2968a2b8e49db0",
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "4fa54e4970f9ecab77161c87c1c345bf32fee2c822f48a2cd8332d4b7a7c76be",
+    "binding/src/scripts/kotlin/kotlin_int32_rows.kt": "3d94c823b4c643b9f17cd17e61045283a59a585b6387c18b2a8792546b8d8aa2",
+    "test-project/addons/godot-kotlin/kotlin_exact_int64_inspector.gd": "25eca8f8da90db1837ee9b8713e0168f2b83d73c25072be2bccbf43506d47535",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "542b886096e2375c033698da3ca859cc2cb7e031796c0b42bb7e20e1842c6734",
+    "parity/int32-rows/probe.gd": "9bbfbe207e8a11022cbe9407de5d0a568030bffd6c829d2ea4ae42afd7fa904d",
+    "parity/csharp-reference/scripts/Int32RowReference.cs": "5fccdc934ee56cc2cbd6bcf7f1ebacbca78842cacfaaa579b452d6817936ba58",
+    "parity/nullable-ulong-rows/probe.gd": "29adfe841ee78e2f98646e2ada109a9f48ff543221ae2e486925af8d0214f541",
+    "parity/csharp-reference/scripts/NullableULongRowsReference.cs": "58fd7554b384624d34016f62a7ef28d6424a0ab97a39190675195aa1852cf813",
+    "dev.py": "bf8efd848ebae91cdc38457468d8f8998b40693f195046a3eabd4006246f2e51"
+  },
+  "native_dylib_sha256": "111ed6f7d796233bef93f83940b50182d474f0dbeca8ce754dee10e0b23ef20a",
+  "native_build": {
+    "task": "deployDebugMacos",
+    "exit": 0,
+    "duration": "2m 5s",
+    "native_gate_files": 2468
+  },
+  "engines": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "commands": [
+    "dev.verify_int32_rows() on the isolated copy",
+    "parity.csharp_reference.compare_int32_rows(...)",
+    "parity.csharp_reference.compare_nullable_ulong_rows(...)"
+  ],
+  "engine_exit": 0,
+  "editor_exit": 0,
+  "shared": {
+    "integer_shapes": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 1.2,
+        "workflow": [
+          "INT32_ROWS_SHARED exact=true detached=true binary=true text=true unsigned=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-int32-rows-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.7,
+        "workflow": [
+          "INT32_ROWS_SHARED exact=true detached=true binary=true text=true unsigned=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-int32-rows-kotlin.log"
+      },
+      "passed": true
+    },
+    "nullable_ulong": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "NULLABLE_ULONG_ROWS_SHARED defaults=true exact=true detached=true text=true binary=true released=true",
+          "NULLABLE_ULONG_ROWS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-nullable-ulong-rows-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "NULLABLE_ULONG_ROWS_SHARED defaults=true exact=true detached=true text=true binary=true released=true",
+          "NULLABLE_ULONG_ROWS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-nullable-ulong-rows-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "markers": [
+    "NARROW_INTEGER_ROWS shapes=10 expected=10",
+    "FLAT_INTEGER_KEYS shapes=14 expected=14",
+    "INT32_ROWS_RESULT failures=0",
+    "EDITOR_INT32_ROWS exact=true refused=true undo_redo=true cleared=true cleaned=true",
+    "EDITOR_INT32_ROWS_RESULT failures=0"
+  ],
+  "refusal_lines": {
+    "array": 58,
+    "dictionary": 72
+  },
+  "ledger": {
+    "native": {
+      "instance_create": 31,
+      "instance_free": 31,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "owned_live": 0,
+      "pending_release": 0
+    },
+    "editor": {
+      "instance_create": 0,
+      "instance_free": 0,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "owned_live": 0,
+      "pending_release": 0
+    }
+  },
+  "typed_nullable_ulong": {
+    "source": "[Export] public Godot.Collections.Array<ulong?> Values { get; set; } = new();",
+    "official_sdk": "Godot.NET.Sdk/4.8.0-beta.3",
+    "build_exit": 1,
+    "code": "GD0301",
+    "positive_build_exit": 0,
+    "positive_engine_exit": 0,
+    "native_raw_bits": [
+      "NULLABLE_ARRAY_AUDIT kotlin_int_slots=[<null>, 0, -9223372036854775808, -1] detached_cold=true"
+    ],
+    "managed_raw_bits": [
+      "NULLABLE_ARRAY_AUDIT bits=Nil,0,9223372036854775808,18446744073709551615 cold=true"
+    ]
+  },
+  "remaining_generator_inventory": {
+    "domain": "Concrete bounded 64-bit nested-group and flat built-in integer families; no estimate for arbitrary recursive type nesting.",
+    "flat_integer_non_long_key_non_long_cell": {
+      "keys": [
+        "Byte",
+        "UByte",
+        "Short",
+        "UShort",
+        "Int",
+        "UInt",
+        "ULong"
+      ],
+      "cells": [
+        "Byte",
+        "UByte",
+        "Short",
+        "UShort",
+        "Int",
+        "UInt",
+        "ULong"
+      ],
+      "nullable_cells": [
+        false,
+        true
+      ],
+      "unsupported_count": 98,
+      "source": "engineEnumKeyedMap requires bare Long for primitiveKey; engineTypes has no direct flat map entry for these keys."
+    },
+    "mixed_64bit_groups": {
+      "outer_keys": [
+        "String",
+        "Long",
+        "ULong"
+      ],
+      "inner_keys": [
+        "Long",
+        "ULong"
+      ],
+      "cells": [
+        "Long",
+        "ULong"
+      ],
+      "nullable_cells": [
+        false,
+        true
+      ],
+      "domain_count": 24,
+      "supported_count": 10,
+      "unsupported_count": 14,
+      "missing": [
+        "Any of the three outer keys, different inner key and cell signedness (12).",
+        "ULong outer key with Long inner key and Long cell (2)."
+      ],
+      "source": "unsignedGroupMap and isInt64GroupMap literal cases."
+    }
+  },
+  "archive_sha256": "afb7a9cc0d3650f7f00b2f42c0051a3104ac7e4facfa876ff56fc877b26c9d21"
+}

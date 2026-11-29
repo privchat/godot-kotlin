@@ -127,6 +127,33 @@ func _probe() -> void:
 	var released := not is_instance_id_valid(released_id)
 	print("NULLABLE_ULONG_ROWS_SHARED defaults=", defaults, " exact=", exact, " detached=", detached,
 		" text=", text, " binary=", binary, " released=", released)
-	var passed: bool = defaults and exact and detached and text and binary and released and refused and cleared
+	var flat := _flat_variant_bits(kotlin)
+	var passed: bool = defaults and exact and detached and text and binary and released and refused and cleared and flat
 	print("NULLABLE_ULONG_ROWS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+func _flat_variant_bits(kotlin: bool) -> bool:
+	var source := "res://scripts/kotlin_resource_lifecycle.kt" if kotlin else SCRIPT
+	var resource := (load(source) as Script).new() as Resource
+	var field := &"optionalLongs" if kotlin else &"flatBits"
+	var method := &"kotlin_nullable_longs" if kotlin else &"reverse_bits"
+	var slots := [null, 0, LOW_BITS, -1]
+	var reversed := slots.duplicate()
+	reversed.reverse()
+	if not resource or resource.callv(method, [slots]) != reversed:
+		return false
+	resource.set(field, slots)
+	var path := "user://flat-uint64-bits-%d.res" % OS.get_process_id()
+	if ResourceSaver.save(resource, path) != OK:
+		return false
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var removed := DirAccess.remove_absolute(path) == OK
+	if not restored or not removed:
+		return false
+	var values: Variant = restored.get(field)
+	if not values is Array or values.get_typed_builtin() != TYPE_NIL or values != slots:
+		return false
+	var bits := "null,0,%s,%s" % [String.num_uint64(values[2]), String.num_uint64(values[3])]
+	if not kotlin:
+		return restored.call("describe_bits") == bits
+	return bits == "null,0,9223372036854775808,18446744073709551615"

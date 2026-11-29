@@ -1527,9 +1527,13 @@ data class EngineEnumKeyedMap(val keyType: String, val elementType: String) {
     val nullable: Boolean get() = elementType.endsWith("?")
     private val element: String get() = elementType.removeSuffix("?")
 
+    val primitiveKey: Boolean get() = keyType == "ULong" || exactRowKeyWidth(keyType) != null
+    val keyWidth: String? get() = if (keyType == "ULong") "UInt64" else exactRowKeyWidth(keyType)
+
     fun encode(value: String): String {
         val cell = if (element == "Long") "it.value" else if (nullable) "it.value?.value" else "it.value.value"
-        return "$value.entries.associate { it.key.value to $cell }"
+        val key = if (primitiveKey) "it.key.toLong()" else "it.key.value"
+        return "$value.entries.associate { $key to $cell }"
     }
 
     fun decode(value: String, methodArgument: Boolean = false): String {
@@ -1540,7 +1544,14 @@ data class EngineEnumKeyedMap(val keyType: String, val elementType: String) {
             nullable -> "$raw?.let { rawValue -> $element(rawValue) }"
             else -> "$element($raw)"
         }
-        return "$value${access}entries${access}associate { $keyType(it.key) to $cell }"
+        val width = exactRowKeyWidth(keyType)
+        if (width != null) {
+            val narrowed = "$value${access}let(::narrow${width}RowKeys)"
+            if (methodArgument || nullable) return narrowed
+            return "($narrowed ?: return false).mapValues { $cell }"
+        }
+        val key = if (keyType == "ULong") "it.key.toULong()" else "$keyType(it.key)"
+        return "$value${access}entries${access}associate { $key to $cell }"
     }
 
     fun boundaryType(): EngineType {
@@ -1555,13 +1566,14 @@ fun engineEnumKeyedMap(type: String): EngineEnumKeyedMap? {
     val bare = element.removeSuffix("?")
     if (bare != "Long" && engineEnumDescriptor(bare) == null) return null
     val key = type.substringAfter('<').substringBefore(',')
-    if (engineEnumDescriptor(key) == null) return null
+    val primitive = key == "ULong" || exactRowKeyWidth(key) != null
+    if (primitive && bare != "Long" || !primitive && engineEnumDescriptor(key) == null) return null
     return EngineEnumKeyedMap(key, element).takeIf { "Map<$key, $element>" == type }
 }
 
 fun generatedKeyDictionaryBoundary(type: String): EngineType? =
     engineEnumKeyedMap(type)?.boundaryType() ?: engineEnumRowShape(type)
-        ?.takeIf { it.usesInt64KeyCodec || it.cellType == "Float" || it.cellType == "ULong" }?.boundaryType()
+        ?.takeIf { it.usesInt64KeyCodec || it.narrowArrayCells || it.cellType == "Float" || it.cellType == "ULong" }?.boundaryType()
 
 fun hasIntegerDictionaryKeys(type: String): Boolean =
     type.startsWith("Map<Long, ") || unsignedGroupMap(type)?.outerKey == "ULong" ||
@@ -1597,7 +1609,8 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
     val unsignedKey: Boolean get() = keyType == "ULong"
     val generatedKey: Boolean get() = keyType != null && keyType != "String" && keyType != "Long" && !narrowKey && !unsignedKey
     val usesInt64KeyCodec: Boolean get() = generatedKey || narrowKey || unsignedKey
-    val validatesDecodedRows: Boolean get() = narrowKey || cellType == "Float"
+    val narrowArrayCells: Boolean get() = keyType == null && cellType in narrowArrayCellTypes
+    val validatesDecodedRows: Boolean get() = narrowKey || narrowArrayCells || cellType == "Float"
 
     fun withInspectorKeyWidth(hint: String): String =
         if (unsignedKey) "uint64_keys:$hint" else exactRowKeyWidth(keyType)?.let { "${it.lowercase()}_keys:$hint" } ?: hint
@@ -1607,7 +1620,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
         return if (key == null) "List<$row>" else "Map<$key, $row>"
     }
 
-    private val cellCodec: String get() = when (cellType) {
+    private val cellCodec: String get() = if (narrowArrayCells) "Long" else when (cellType) {
         "Float" -> "Double"
         "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte" -> cellType
         else -> "Long"
@@ -1635,7 +1648,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
             cellType == cellCodec -> null
             cellType == "Float" -> if (nullableCells) "it?.toDouble()" else "it.toDouble()"
             // C# ulong rows use the signed Variant INT slot as two's complement bits.
-            cellType == "ULong" -> if (nullableCells) "it?.toLong()" else "it.toLong()"
+            narrowArrayCells || cellType == "ULong" -> if (nullableCells) "it?.toLong()" else "it.toLong()"
             nullableCells -> "it?.value"
             else -> "it.value"
         }
@@ -1644,6 +1657,14 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
     }
 
     fun decode(value: String, safe: Boolean = false): String {
+        if (narrowArrayCells) {
+            val (minimum, maximum) = narrowBounds(cellType)
+            val check = (if (nullableCells) "it == null || " else "") + "it in $minimum..$maximum"
+            val convert = if (nullableCells) "it?.to$cellType()" else "it.to$cellType()"
+            val access = if (safe) "?." else "."
+            return "$value${access}takeIf { rows -> rows.all { row -> row.all { $check } } }" +
+                "?.map { row -> row.map { $convert } }"
+        }
         if (cellType == "Float") {
             val access = if (safe) "?." else "."
             val helper = "narrow${if (nullableCells) "Nullable" else ""}Float${if (keyType == null) "Rows" else "RowMap"}"
@@ -1683,6 +1704,8 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
     }
 }
 
+val narrowArrayCellTypes = setOf("Byte", "UByte", "Short", "UShort", "UInt")
+
 fun engineEnumRowShape(type: String): EngineEnumRowShape? {
     val key = when {
         type.startsWith("List<") -> null
@@ -1701,7 +1724,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
-    if (cellType != "Float" && !((generatedKey || narrowKey || unsignedKey) &&
+    if (cellType != "Float" && !(key == null && cellType in narrowArrayCellTypes) && !((generatedKey || narrowKey || unsignedKey) &&
             cellType in setOf("Long", "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) &&
         engineEnumDescriptor(cellType) == null) return null
     val shape = EngineEnumRowShape(cellType, cell.endsWith("?"), key)
@@ -1781,7 +1804,10 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     "Map<String, List<Boolean>>" -> "nonnull_boolean_string_row_map"
     "Map<Long, List<Boolean?>>" -> "nullable_boolean_key_row_map"
     "Map<Long, List<Boolean>>" -> "nonnull_boolean_key_row_map"
-    else -> engineEnumRowShape(type)?.takeIf {
+    else -> engineEnumRowShape(type)?.takeIf { it.narrowArrayCells }?.let { shape ->
+        val width = requireNotNull(exactRowKeyWidth(shape.cellType)).lowercase()
+        "${if (shape.nullableCells) "nullable" else "nonnull"}_${width}_rows"
+    } ?: engineEnumRowShape(type)?.takeIf {
         it.usesInt64KeyCodec && (it.cellType in setOf("String", "Double", "Float", "Int", "UInt", "Short", "UShort", "Byte", "UByte") ||
             ((it.narrowKey || it.unsignedKey) && it.cellType == "Boolean"))
     }?.let { shape ->
@@ -1878,7 +1904,8 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
         }
     } ?: run {
         engineEnumKeyedMap(type)?.let {
-            return@run if (it.nullable) "nullable_int64_key_map" else "nonnull_int64_key_map"
+            val hint = if (it.nullable) "nullable_int64_key_map" else "nonnull_int64_key_map"
+            return@run it.keyWidth?.let { width -> "${width.lowercase()}_keys:$hint" } ?: hint
         }
         val element = containerElementType(type)
         if (engineEnumDescriptor(element.removeSuffix("?")) == null) null
@@ -7240,7 +7267,8 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
                     element == "StringName" || engineEnumDescriptor(element) != null ||
                     isNullableIntegerDictionary(type) || isNullableIntegerList(type) || nullableScalarElement(type) != null)) {
                 return readExportCollectionLiteral(c, element, name, list, hasIntegerDictionaryKeys(type),
-                    enumKey = engineEnumKeyedMap(type)?.keyType)
+                    enumKey = engineEnumKeyedMap(type)?.takeUnless { it.primitiveKey }?.keyType,
+                    intKeyType = engineEnumKeyedMap(type)?.takeIf { it.primitiveKey }?.keyType ?: "Long")
             }
             val constructor = if (list) "listOf" else "mapOf"
             val open = c.at(1)
@@ -8446,7 +8474,7 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         )
         enumKeyed != null -> listOf(
             "    val entries = (value as? IntKeyIntegerDictionaryValue)?.entries ?: return false",
-            "    $field = ${enumKeyed.decode("entries")}",
+            "    $field = ${enumKeyed.decode("entries")}${if (enumKeyed.nullable && exactRowKeyWidth(enumKeyed.keyType) != null) " ?: return false" else ""}",
             "    return true",
         )
         engine.propValueClass != null -> listOf(

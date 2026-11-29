@@ -35,6 +35,11 @@ public partial class NullableULongRowsReference : Resource
         [-1] = new() { 1UL << 63, default },
     };
 
+    [Export] public Array<Variant> flatBits { get; set; } = new();
+
+    public Array<Variant> reverse_bits(Array<Variant> values) => new(Enumerable.Reverse(values));
+    public string describe_bits() => Row(flatBits);
+
     private static string Row(Array<Variant> row) => string.Join(",", row.Select(cell =>
         cell.VariantType == Variant.Type.Nil ? "null" : cell.AsUInt64().ToString(CultureInfo.InvariantCulture)));
 

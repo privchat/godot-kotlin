@@ -51,6 +51,15 @@ const VALUE_ROWS_HINTS := {
 enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8, UINT64 }
 
 # Each entry stores [integer_keys, nullable_cells, cell_type, optional_integer_range].
+const INTEGER_ROW_RANGES := {
+	"int8": IntegerCellRange.INT8,
+	"uint8": IntegerCellRange.UINT8,
+	"int16": IntegerCellRange.INT16,
+	"uint16": IntegerCellRange.UINT16,
+	"int32": IntegerCellRange.INT32,
+	"uint32": IntegerCellRange.UINT32,
+}
+
 const VALUE_ROW_MAP_HINTS := {
 	"godot_kotlin:nonnull_double_string_row_map": [false, false, TYPE_FLOAT],
 	"godot_kotlin:nullable_double_string_row_map": [false, true, TYPE_FLOAT],
@@ -123,7 +132,7 @@ func _parse_begin(object: Object) -> void:
 					hint = "godot_kotlin:" + hint.trim_prefix(prefix)
 					key_range = ROW_KEY_RANGE_PREFIXES[prefix]
 					break
-			if key_range != IntegerCellRange.INT64 and hint not in [INT64_KEY_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT,
+			if key_range != IntegerCellRange.INT64 and hint not in [INT64_KEY_MAP_HINT, INT64_NONNULL_KEY_MAP_HINT, INT64_KEY_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT,
 				ULONG_SIGNED_KEY_ROW_MAP_HINT, NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT] and (
 				not VALUE_ROW_MAP_HINTS.has(hint) or not VALUE_ROW_MAP_HINTS[hint][0]
 			):
@@ -138,8 +147,11 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerRows.new(hint == NULLABLE_ULONG_ROWS_HINT, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
-		elif info.type == TYPE_ARRAY and hint in ["godot_kotlin:nullable_int32_rows", "godot_kotlin:nonnull_int32_rows"]:
-			add_property_editor(info.name, ExactIntegerRows.new(hint.begins_with("godot_kotlin:nullable"), IntegerCellRange.INT32), false, label)
+		elif info.type == TYPE_ARRAY and hint.ends_with("_rows") and (
+			hint.begins_with("godot_kotlin:nullable_") or hint.begins_with("godot_kotlin:nonnull_")
+		) and INTEGER_ROW_RANGES.has(hint.get_slice("_", 2)):
+			var width: int = INTEGER_ROW_RANGES[hint.get_slice("_", 2)]
+			add_property_editor(info.name, ExactIntegerRows.new(hint.begins_with("godot_kotlin:nullable"), width), false, label)
 		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(hint):
 			var shape: Array = VALUE_ROWS_HINTS[hint]
 			var single_precision: bool = shape[2] if shape.size() > 2 else false
@@ -147,9 +159,9 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_STRING_MAP_HINT, ULONG_STRING_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, hint == ULONG_STRING_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, TYPE_INT, hint == ULONG_KEY_MAP_HINT), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, TYPE_INT, hint == ULONG_KEY_MAP_HINT, false, IntegerCellRange.INT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_NONNULL_KEY_MAP_HINT, INT64_NONNULL_STRING_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_MAP_HINT, false, false), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_MAP_HINT, false, false, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_KEY_ROW_MAP_HINT, true, true, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:

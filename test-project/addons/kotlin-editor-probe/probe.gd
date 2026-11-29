@@ -3693,8 +3693,15 @@ func _verify_int32_rows_inspector() -> void:
 	var undone := true
 	var cleared := true
 	var manager := get_undo_redo()
-	for property: String in ["rows", "nullableRows"]:
-		var nullable := property == "nullableRows"
+	var fields := {"rows": [-2147483648, 2147483647], "nullableRows": [-2147483648, 2147483647]}
+	for width in [["Byte", -128, 127], ["UByte", 0, 255], ["Short", -32768, 32767],
+		["UShort", 0, 65535], ["UInt", 0, 4294967295]]:
+		for prefix: String in ["strict", "nullable"]:
+			fields[prefix + width[0]] = [width[1], width[2]]
+	for property: String in fields:
+		var nullable := property.begins_with("nullable")
+		var low: int = fields[property][0]
+		var high: int = fields[property][1]
 		var widget := _inspector_property(property)
 		var kind := "Rows" if nullable else "NonNullRows"
 		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
@@ -3704,16 +3711,16 @@ func _verify_int32_rows_inspector() -> void:
 			continue
 		ids.append(field.get_instance_id())
 		var prior: Variant = resource.get(property)
-		var invalid := ["[0]\n[2147483648]", "[-2147483649]", "[2.0]", '["2"]']
+		var invalid := ["[0]\n[%d]" % (high + 1), "[%d]" % (low - 1), "[2.0]", '["2"]']
 		if not nullable:
 			invalid.append("[null]")
 		for candidate: String in invalid:
 			field.text = candidate
 			apply.pressed.emit()
 			refused = refused and resource.get(property) == prior
-		var row: Array = [2147483647, null, -2147483648] if nullable else [2147483647, -2147483648]
+		var row: Array = [high, null, low] if nullable else [high, low]
 		var expected := [row, []]
-		field.text = ("[2147483647, null, -2147483648]" if nullable else "[2147483647, -2147483648]") + "\n[]"
+		field.text = (("[%d, null, %d]" if nullable else "[%d, %d]") % [high, low]) + "\n[]"
 		apply.pressed.emit()
 		var actual: Variant = resource.get(property)
 		exact = exact and actual == expected and actual.get_typed_builtin() == TYPE_ARRAY
@@ -3767,9 +3774,45 @@ func _verify_int32_rows_inspector() -> void:
 		field.text = ""
 		apply.pressed.emit()
 		cleared = cleared and resource.get(property).is_empty()
+	for width in [["Byte", "-128", "127", "-129"], ["UByte", "0", "255", "-1"],
+		["Short", "-32768", "32767", "32768"], ["UShort", "0", "65535", "65536"],
+		["Int", "-2147483648", "2147483647", "2147483648"], ["UInt", "0", "4294967295", "-1"],
+		["ULong", "9223372036854775808", "18446744073709551615", "18446744073709551616"]]:
+		for nullable in [false, true]:
+			var property: String = ("optional" if nullable else "required") + width[0] + "Keys"
+			var widget := _inspector_property(property)
+			var kind := "KeyMap" if nullable else "NonNullKeyMap"
+			var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+			var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+			if field == null or apply == null:
+				exact = false
+				continue
+			ids.append(field.get_instance_id())
+			var prior: Variant = resource.get(property)
+			for invalid in ["%s: -1" % width[3], "%s: 1\n%s: 2" % [width[1], width[1]], "0: 9223372036854775808"]:
+				field.text = invalid
+				apply.pressed.emit()
+				refused = refused and resource.get(property) == prior
+			var first: int = (-9223372036854775807 - 1) if width[0] == "ULong" else int(width[1])
+			var second: int = -1 if width[0] == "ULong" else int(width[2])
+			var expected: Dictionary = {first: null if nullable else -9223372036854775807 - 1, second: 9223372036854775807}
+			field.text = "%s: %s\n%s: 9223372036854775807" % [width[1], "null" if nullable else "-9223372036854775808", width[2]]
+			apply.pressed.emit()
+			exact = exact and resource.get(property) == expected
+			var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+			if history and history.has_undo():
+				history.undo()
+				undone = undone and resource.get(property) == prior
+				history.redo()
+				undone = undone and resource.get(property) == expected
+			else:
+				undone = false
+			field.text = ""
+			apply.pressed.emit()
+			cleared = cleared and resource.get(property) == {}
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 4 and ids.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := ids.size() == 28 and ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(exact and refused and undone and cleared and cleaned, "Int32 row Inspector boundary failed")
