@@ -27,7 +27,8 @@ MAX_PAYLOAD = 1_048_576
 MAX_EXPANDED_PAYLOAD = 4 * MAX_PAYLOAD
 MAX_LEGACY_MANIFEST = 16_384
 MAX_LARGE_MANIFEST = 65_536
-MAX_MANIFEST = 131_072
+MAX_EXPANDED_MANIFEST = 131_072
+MAX_MANIFEST = 524_288
 MAX_LARGE_BLOB_BYTES = 16 * MAX_PAYLOAD
 MAX_EXPANDED_BLOB_BYTES = 32 * MAX_PAYLOAD
 SCHEMA = "godot-kotlin-linked-pull-1"
@@ -41,18 +42,23 @@ LARGE_SCHEMA = "godot-kotlin-linked-pull-8"
 DEEP_SCHEMA = "godot-kotlin-linked-pull-9"
 DEEP_CHANGES_SCHEMA = "godot-kotlin-linked-pull-10"
 EXPANDED_SCHEMA = "godot-kotlin-linked-pull-11"
-DEEP_SCHEMAS = (DEEP_SCHEMA, DEEP_CHANGES_SCHEMA, EXPANDED_SCHEMA)
-ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, EXPANDED_SCHEMA)
+LARGER_SCHEMA = "godot-kotlin-linked-pull-12"
+EXPANDED_SCHEMAS = (EXPANDED_SCHEMA, LARGER_SCHEMA)
+DEEP_SCHEMAS = (DEEP_SCHEMA, DEEP_CHANGES_SCHEMA, *EXPANDED_SCHEMAS)
+ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, *EXPANDED_SCHEMAS)
 PARENT_SCHEMAS = (NESTED_SCHEMA, *DEEP_SCHEMAS, DELETION_SCHEMA, ADDITION_SCHEMA)
 LARGE_PAYLOAD_SCHEMAS = (LARGE_SCHEMA, *DEEP_SCHEMAS)
 DEEP_PARENT_LIMIT = 8
 EXPANDED_PARENT_LIMIT = 32
 EXPANDED_FILE_LIMIT = 128
+LARGER_PARENT_LIMIT = 64
+LARGER_FILE_LIMIT = 256
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
     **{schema: range(1, 33) for schema in PARENT_SCHEMAS},
     LARGE_SCHEMA: range(33, 65), **{schema: range(1, 65) for schema in DEEP_SCHEMAS},
     EXPANDED_SCHEMA: range(1, EXPANDED_FILE_LIMIT + 1),
+    LARGER_SCHEMA: range(1, LARGER_FILE_LIMIT + 1),
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -126,14 +132,20 @@ def folded_spelling(name):
 
 
 def pull_blob_budget(schema):
+    if schema == LARGER_SCHEMA:
+        return 2 * MAX_EXPANDED_BLOB_BYTES
     return MAX_EXPANDED_BLOB_BYTES if schema == EXPANDED_SCHEMA else MAX_LARGE_BLOB_BYTES
 
 
 def pull_file_limit(schema):
+    if schema == LARGER_SCHEMA:
+        return 2 * MAX_EXPANDED_PAYLOAD
     return MAX_EXPANDED_PAYLOAD if schema == EXPANDED_SCHEMA else MAX_PAYLOAD
 
 
 def pull_parent_limit(schema, *, legacy_nested=False):
+    if schema == LARGER_SCHEMA:
+        return LARGER_PARENT_LIMIT
     if schema == EXPANDED_SCHEMA:
         return EXPANDED_PARENT_LIMIT
     if schema in DEEP_SCHEMAS:
@@ -307,8 +319,10 @@ def journal_files(manifest):
 
 
 def manifest_size_limit(schema):
-    if schema == EXPANDED_SCHEMA:
+    if schema == LARGER_SCHEMA:
         return MAX_MANIFEST
+    if schema == EXPANDED_SCHEMA:
+        return MAX_EXPANDED_MANIFEST
     return MAX_LARGE_MANIFEST if schema in LARGE_PAYLOAD_SCHEMAS else MAX_LEGACY_MANIFEST
 
 
@@ -358,7 +372,7 @@ def load_manifest(journal, root, admin, owner):
     elif schema == DEEP_CHANGES_SCHEMA:
         need(any(None in pair for pair in pairs[:-1]) and all(any(record is not None for record in pair)
              for pair in pairs[:-1]) and None not in pairs[-1], "invalid absence in deep file or index slots")
-    elif schema == EXPANDED_SCHEMA:
+    elif schema in EXPANDED_SCHEMAS:
         need(all(any(record is not None for record in pair) for pair in pairs[:-1]) and None not in pairs[-1],
              "invalid absence in expanded file or index slots")
     else:
@@ -423,7 +437,7 @@ def verify_history(project, entries, directory, owner):
 def retained_archive(journal, manifest, slot, *, linked_index_lock=False):
     role = 0 if slot == "completed" else 1
     schema = manifest["schema"]
-    remaining = pull_blob_budget(schema) if schema == EXPANDED_SCHEMA else len(journal_files(manifest)) * MAX_PAYLOAD
+    remaining = pull_blob_budget(schema) if schema in EXPANDED_SCHEMAS else len(journal_files(manifest)) * MAX_PAYLOAD
     files = {}
     for name, parked, pair in journal_files(manifest):
         if pair[role] is None:
@@ -734,7 +748,7 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
     copies = {}
     schema = manifest["schema"]
     rows = journal_files(manifest)
-    remaining = pull_blob_budget(schema) if schema == EXPANDED_SCHEMA else len(rows) * MAX_PAYLOAD
+    remaining = pull_blob_budget(schema) if schema in EXPANDED_SCHEMAS else len(rows) * MAX_PAYLOAD
     for name, parked_name, pair in rows:
         try:
             data, parked = optional_file(journal, parked_name, limit=min(pull_file_limit(schema), remaining))
@@ -945,7 +959,7 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         archived_proof = verify_historical_objects(stack, root, admin, admin / name, journal, manifest)
         rows = journal_files(manifest)
         schema = manifest["schema"]
-        remaining = pull_blob_budget(schema) if schema == EXPANDED_SCHEMA else len(rows) * MAX_PAYLOAD
+        remaining = pull_blob_budget(schema) if schema in EXPANDED_SCHEMAS else len(rows) * MAX_PAYLOAD
         files = {}
         for path, parked, (original, _) in rows:
             data, record = observe(journal, parked, limit=min(pull_file_limit(schema), remaining))

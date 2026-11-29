@@ -11,13 +11,13 @@ import subprocess
 import sys
 
 from linked_pull_apply import (
-    GIT_IN_PROGRESS, INDEX_LOCK, OWNER, RENAME_EXCL, MacFiles, PreparedRefs,
+    GIT_IN_PROGRESS, INDEX_LOCK, LARGER_CHECKPOINT_INTERVAL, OWNER, RENAME_EXCL, MacFiles, PreparedRefs,
     absent, acquire_index_lock, check_index_lock, check_owner, ref_lock_identities, verify_indexes, require_grants, settle_journal, slot_orientations, snapshot_matches, verify_ref_paths,
-    verify_slot_metadata,
+    verify_path_metadata, verify_slot_metadata,
 )
 from linked_pull_recovery import (
     DIGEST, pending_operation_id,
-    MAX_MANIFEST,
+    LARGER_SCHEMA, MAX_MANIFEST,
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory, owned_file,
     verify_branch_owner, verify_commit_pair, worktree_target,
 )
@@ -36,13 +36,16 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
     exchanged = False
     prefix, index_state = states
     targets = journal_files(manifest)
+    larger = manifest["schema"] == LARGER_SCHEMA
 
-    def check(*, fresh=False):
-        snapshot_matches(root, admin, project, entries, owner, journal, manifest, prefix, index_state, fresh=fresh)
+    def check(*, fresh=False, check_slots=True):
+        snapshot_matches(root, admin, project, entries, owner, journal, manifest, prefix, index_state,
+                         fresh=fresh, check_slots=check_slots)
         check_index_lock(entries, journal, manifest)
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the manifest or current Git operation changed")
-        verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state)
+        if check_slots:
+            verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state)
         check_refs(root, admin, manifest, require_clear_locks=False)
         need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
 
@@ -68,10 +71,12 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
                 check_index_lock(entries, journal, manifest)
                 exchanged = True
                 with worktree_target(project, name, manifest.get("parents"), allow_absent=pair[1] is None) as (directory, leaf):
+                    if larger:
+                        verify_path_metadata(files, directory, leaf, journal, slot, *pair[::-1], flush=False)
                     files.exchange_path(directory, leaf, journal, slot, pair[::-1])
                 checkpoint("rollback-file" if len(targets) == 1 else f"rollback-file-{prefix}")
                 prefix -= 1
-                check()
+                check(check_slots=not larger or prefix % LARGER_CHECKPOINT_INTERVAL == 0)
             check(fresh=True)
             verify_indexes(root, admin, manifest, index_state)
             check()

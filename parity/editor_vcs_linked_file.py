@@ -12,7 +12,10 @@ from editor_vcs import ROOT, git, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
-from linked_pull_recovery import EXPANDED_SCHEMA, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, MAX_EXPANDED_PAYLOAD, journal_files
+from linked_pull_recovery import (
+    EXPANDED_SCHEMA, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, LARGER_FILE_LIMIT,
+    LARGER_PARENT_LIMIT, LARGER_SCHEMA, MAX_EXPANDED_PAYLOAD, journal_files,
+)
 
 PROBE = r'''@tool
 extends EditorPlugin
@@ -20,6 +23,7 @@ extends EditorPlugin
 const PREVIEW := "Preview Linked Git Pull"
 const APPLY := "Verify and Apply Linked Git Files"
 const APPLY_EXPANDED := "Verify and Apply Expanded Linked Git Files"
+const APPLY_LARGER := "Verify and Apply Larger Linked Git Files"
 
 func _enter_tree() -> void:
 	_run.call_deferred()
@@ -53,8 +57,8 @@ func _run() -> void:
 	var original := ""
 	var drafted := ""
 	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open",
-			"expanded-max", "expanded-open"]:
-		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open", "expanded-open"] else "unrelated.gd")
+			"expanded-max", "expanded-open", "larger-max", "larger-open"]:
+		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open", "expanded-open", "larger-open"] else "unrelated.gd")
 		if code == null:
 			get_tree().quit(2)
 			return
@@ -71,7 +75,7 @@ func _run() -> void:
 	var input := preview.find_child("KotlinGitTrackerInput", true, false) as LineEdit
 	input.text = "refs/remotes/origin/linked"
 	preview.get_ok_button().pressed.emit()
-	var apply_menu := APPLY_EXPANDED if bool(facts.expanded) else APPLY
+	var apply_menu: String = facts.apply_menu
 	if not _action(apply_menu, true):
 		print("VCS_LINKED_FILE_MISSING_ACTION ", apply_menu)
 		get_tree().quit(4)
@@ -122,7 +126,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var cleanup := not is_instance_valid(panel) and not is_instance_valid(preview) and not is_instance_valid(dialog)
 	cleanup = cleanup and base.find_child("KotlinGitApplyPaths", true, false) == null
-	cleanup = cleanup and not _action(APPLY) and not _action(APPLY_EXPANDED) and not _action(PREVIEW)
+	cleanup = cleanup and not _action(APPLY) and not _action(APPLY_EXPANDED) and not _action(APPLY_LARGER) and not _action(PREVIEW)
 	var ok := outcome and undo and cleanup
 	print("VCS_LINKED_FILE case=", mode, " outcome=", outcome, " undo=", undo, " cleanup=", cleanup, " ok=", ok)
 	get_tree().quit(int(not ok))
@@ -134,9 +138,9 @@ CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool"
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
          "deep-remove-parent", "expanded-max", "expanded-legacy-limit", "expanded-over-count", "expanded-over-depth",
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
-         "expanded-payload", "expanded-payload-over")
+         "expanded-payload", "expanded-payload-over", "larger-max", "larger-open")
 APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
-           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload"}
+           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max"}
 REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -164,6 +168,7 @@ EXPECTED = {
     "expanded-over-count": "changed file count does not match the selected transaction mode",
     "expanded-over-depth": "supported ordinary path",
     "expanded-open": "Close the affected file",
+    "larger-open": "Close the affected file",
     "expanded-late-open": "after verification",
     "expanded-late-disk": "has local contents",
     "expanded-no-grant": "grants are required",
@@ -172,11 +177,12 @@ EXPECTED = {
 
 
 def changes_for(case):
-    if case.startswith("expanded-"):
-        count = EXPANDED_FILE_LIMIT + (case == "expanded-over-count")
-        depth = EXPANDED_PARENT_LIMIT + (case == "expanded-over-depth")
+    if case.startswith(("expanded-", "larger-")):
+        larger = case.startswith("larger-")
+        count = LARGER_FILE_LIMIT if larger else EXPANDED_FILE_LIMIT + (case == "expanded-over-count")
+        depth = LARGER_PARENT_LIMIT if larger else EXPANDED_PARENT_LIMIT + (case == "expanded-over-depth")
         if case in ("expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
-                    "expanded-over-depth"):
+                    "expanded-over-depth", "larger-open"):
             count = 2
         parent = "/".join(f"p{i}" for i in range(depth))
         changes = {f"{parent}/victim.gd": (OLD, NEW)}
@@ -275,7 +281,9 @@ def check(case, engine, extension_dir):
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "commits.json").write_text(json.dumps({
             "mode": case, "leaf": leaf, "new": new, "refused": case in REFUSED,
-            "expanded": case.startswith("expanded-") and case != "expanded-legacy-limit",
+            "apply_menu": "Verify and Apply Larger Linked Git Files" if case.startswith("larger-") else
+            "Verify and Apply Expanded Linked Git Files" if case.startswith("expanded-") and
+            case != "expanded-legacy-limit" else "Verify and Apply Linked Git Files",
             "expected": "Applied verified linked Pull" if case in APPLIED else EXPECTED.get(case, ""),
             "changes": [f"{'Add' if pair[0] is None else 'Delete' if pair[1] is None else 'Replace'} {path}"
                         for path, pair in changes.items()],
@@ -301,7 +309,7 @@ def check(case, engine, extension_dir):
         primary_index = (primary / ".git/index").read_bytes()
         linked_index = (admin / "index").read_bytes()
         unrelated = (linked / "unrelated.gd").read_bytes()
-        timeout = 240 if case == "expanded-max" else 45
+        timeout = 240 if case in ("expanded-max", "larger-max") else 45
         result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
         assert "ERROR:" not in result and "factory: allocated=1 freed=1 live=0" in result
@@ -322,6 +330,9 @@ def check(case, engine, extension_dir):
             if case == "expanded-max":
                 assert manifest["schema"] == EXPANDED_SCHEMA and len(manifest["parents"]) == EXPANDED_PARENT_LIMIT
                 assert len(manifest["paths"]) == EXPANDED_FILE_LIMIT
+            if case == "larger-max":
+                assert manifest["schema"] == LARGER_SCHEMA and len(manifest["parents"]) == LARGER_PARENT_LIMIT
+                assert len(manifest["paths"]) == LARGER_FILE_LIMIT
             if case == "expanded-payload":
                 assert manifest["schema"] == EXPANDED_SCHEMA
                 assert max(record[4] for _, _, pair in journal_files(manifest) for record in pair) == MAX_EXPANDED_PAYLOAD

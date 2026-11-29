@@ -7,6 +7,7 @@ const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
 const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
 const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git Files"
 const APPLY_EXPANDED_FILE_MENU_LABEL := "Verify and Apply Expanded Linked Git Files"
+const APPLY_LARGER_FILE_MENU_LABEL := "Verify and Apply Larger Linked Git Files"
 const RECOVERY_MENU_LABEL := "Inspect Linked Git Pull Recovery"
 const EXPORT_MENU_LABEL := "Export Inspected Linked Pull Archive"
 const RETIRE_MENU_LABEL := "Move Settled Linked Pull to History"
@@ -43,8 +44,9 @@ func _enter_tree() -> void:
 	add_tool_menu_item(BRANCH_MENU_LABEL, _open_branch_dialog)
 	add_tool_menu_item(TRACKER_MENU_LABEL, _open_tracker_dialog)
 	add_tool_menu_item(APPLY_TRACKER_MENU_LABEL, _confirm_same_tree_pull)
-	add_tool_menu_item(APPLY_FILE_MENU_LABEL, _confirm_file_pull.bind(false))
-	add_tool_menu_item(APPLY_EXPANDED_FILE_MENU_LABEL, _confirm_file_pull.bind(true))
+	add_tool_menu_item(APPLY_FILE_MENU_LABEL, _confirm_file_pull.bind(LinkedPull.FileSet.AUTOMATIC))
+	add_tool_menu_item(APPLY_EXPANDED_FILE_MENU_LABEL, _confirm_file_pull.bind(LinkedPull.FileSet.EXPANDED))
+	add_tool_menu_item(APPLY_LARGER_FILE_MENU_LABEL, _confirm_file_pull.bind(LinkedPull.FileSet.LARGER))
 	add_tool_menu_item(RECOVERY_MENU_LABEL, _open_recovery_dialog)
 	add_tool_menu_item(EXPORT_MENU_LABEL, _open_archive_export)
 	add_tool_menu_item(RETIRE_MENU_LABEL, _confirm_archive_retirement)
@@ -58,6 +60,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(APPLY_TRACKER_MENU_LABEL)
 	remove_tool_menu_item(APPLY_FILE_MENU_LABEL)
 	remove_tool_menu_item(APPLY_EXPANDED_FILE_MENU_LABEL)
+	remove_tool_menu_item(APPLY_LARGER_FILE_MENU_LABEL)
 	remove_tool_menu_item(RECOVERY_MENU_LABEL)
 	remove_tool_menu_item(EXPORT_MENU_LABEL)
 	remove_tool_menu_item(RETIRE_MENU_LABEL)
@@ -242,14 +245,14 @@ func _apply_same_tree_pull() -> void:
 		if applied else "Git could not apply the previewed Pull. Check the write grants and preview the tracker again.")
 
 
-func _confirm_file_pull(expanded: bool) -> void:
+func _confirm_file_pull(file_set: LinkedPull.FileSet) -> void:
 	_cancel_file_pull()
 	if is_instance_valid(_file_dialog):
 		_file_dialog.hide()
 	if _file_snapshot.is_empty():
 		_show_result("Preview a tracker that fast-forwards and changes the committed tree first.")
 		return
-	_file_confirmation = LinkedPull.inspect(_file_snapshot, expanded)
+	_file_confirmation = LinkedPull.inspect(_file_snapshot, file_set)
 	if not _file_confirmation.has("digest"):
 		_show_result(_file_confirmation["reason"])
 		_cancel_file_pull()
@@ -266,7 +269,13 @@ func _confirm_file_pull(expanded: bool) -> void:
 		_file_dialog.confirmed.connect(_apply_file_pull)
 		_file_dialog.canceled.connect(_cancel_file_pull)
 		EditorInterface.get_base_control().add_child(_file_dialog)
-	_file_dialog.title = APPLY_EXPANDED_FILE_MENU_LABEL if expanded else APPLY_FILE_MENU_LABEL
+	match file_set:
+		LinkedPull.FileSet.LARGER:
+			_file_dialog.title = APPLY_LARGER_FILE_MENU_LABEL
+		LinkedPull.FileSet.EXPANDED:
+			_file_dialog.title = APPLY_EXPANDED_FILE_MENU_LABEL
+		_:
+			_file_dialog.title = APPLY_FILE_MENU_LABEL
 	var paths: PackedStringArray = _file_confirmation["paths"]
 	_file_paths.text = "\n".join(_file_confirmation["operations"])
 	var selection := paths[0] if paths.size() == 1 else "%d files" % paths.size()

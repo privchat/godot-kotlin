@@ -21,8 +21,9 @@ import time
 
 from linked_pull_recovery import (
     ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, DEEP_SCHEMA, DEEP_SCHEMAS, DELETION_SCHEMA,
-    DIGEST, DIR_FLAGS, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, EXPANDED_SCHEMA, EXTENDED_SCHEMA, FILE_COUNTS,
-    FILE_FLAGS, GIT, GIT_ENV, LARGE_PAYLOAD_SCHEMAS, LARGE_SCHEMA, MAX_MANIFEST,
+    DIGEST, DIR_FLAGS, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, EXPANDED_SCHEMA, EXPANDED_SCHEMAS,
+    EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LARGE_PAYLOAD_SCHEMAS, LARGE_SCHEMA, LARGER_FILE_LIMIT,
+    LARGER_PARENT_LIMIT, LARGER_SCHEMA, MAX_MANIFEST,
     NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
@@ -34,6 +35,7 @@ from linked_pull_recovery import (
 
 STAGING = "kotlin-pull-init-"
 INDEX_LOCK = "index.lock"
+LARGER_CHECKPOINT_INTERVAL = 32
 GIT_IN_PROGRESS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge",
                    "sequencer", "BISECT_START", "AUTO_MERGE")
 RENAME_SWAP = 2
@@ -110,7 +112,7 @@ class MacFiles:
         need(0 < size <= len(value), "file provenance could not be read")
         return value.raw[:size]
 
-    def ordinary(self, directory, name, expected, *, flush=True):
+    def ordinary(self, directory, name, expected, *, flush=True, stage_only=False):
         descriptor = os.open(name, FILE_FLAGS, dir_fd=directory)
         try:
             info = os.fstat(descriptor)
@@ -124,7 +126,9 @@ class MacFiles:
                 self.release_acl(acl)
                 raise Refused("file has an extended ACL")
             need(ctypes.get_errno() == errno.ENOENT, "could not establish file ACL")
-            if flush:
+            if stage_only:
+                os.fsync(descriptor)
+            elif flush:
                 self.sync(descriptor)
             return provenance
         finally:
@@ -139,14 +143,14 @@ def absent(directory, name):
     return False
 
 
-def new_file(files, directory, name, data, mode=0o600):
+def new_file(files, directory, name, data, mode=0o600, *, flush=True):
     descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode, dir_fd=directory)
     try:
         os.fchmod(descriptor, mode)
         with os.fdopen(descriptor, "wb", closefd=False) as output:
             need(output.write(data) == len(data), "short transaction file write")
             output.flush()
-        files.sync(descriptor)
+        (files.sync if flush else os.fsync)(descriptor)
     finally:
         os.close(descriptor)
 
@@ -205,7 +209,7 @@ def safe_index(root, admin, entries, old, schema):
          git(root, admin, "rev-parse", "--shared-index-path") == b"" and
          git(root, admin, "rev-parse", "--show-ref-format") == b"files\n",
          "shallow repositories, split indexes and alternate ref storage are outside scope")
-    listing_limit = MAX_MANIFEST if schema == EXPANDED_SCHEMA else 16_384
+    listing_limit = manifest_size_limit(schema) if schema in EXPANDED_SCHEMAS else 16_384
     rows = git(root, admin, "ls-files", "-v", "-z", limit=listing_limit).split(b"\0")
     need(rows[-1:] == [b""] and all(row.startswith(b"H ") for row in rows[:-1]), "unsafe index flags")
     indexed = git(root, admin, "ls-files", "--stage", "-z", limit=listing_limit).split(b"\0")
@@ -325,7 +329,7 @@ def slot_orientations(project, entries, journal, manifest, *, allow_original_edi
 
 
 def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, prefix, index_state, *,
-                     fresh=False, slot="pending", allow_original_edit=False):
+                     fresh=False, slot="pending", allow_original_edit=False, check_slots=True):
     owner = check_owner(owner_fd, entries)
     need(identity(owner) == manifest["owner"], "transaction owner was replaced")
     need(identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
@@ -336,9 +340,9 @@ def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
             fresh_project, fresh_entries, fresh_admin, _ = metadata(check, root)
             need(fresh_admin == admin and identity(os.fstat(fresh_project)) == identity(os.fstat(project)) and
                  identity(os.fstat(fresh_entries)) == identity(os.fstat(entries)), "linked Git registration changed")
-    need(slot_orientations(project, entries, journal, manifest, allow_original_edit=allow_original_edit) ==
-         (prefix, index_state),
-         "file or index changed during Pull")
+    if check_slots:
+        need(slot_orientations(project, entries, journal, manifest, allow_original_edit=allow_original_edit) ==
+             (prefix, index_state), "file or index changed during Pull")
 
 
 class PreparedRefs:
@@ -418,8 +422,9 @@ def stage_journal_proof(stack, files, root, admin, journal, manifest):
     saved = os.fstat(proof)
     need(saved.st_uid == os.getuid() and stat.S_IMODE(saved.st_mode) == 0o700,
          "staged proof directory is not private")
+    flush = manifest["schema"] != LARGER_SCHEMA
     for label, data in objects.items():
-        new_file(files, proof, label, data)
+        new_file(files, proof, label, data, flush=flush)
     verify_archived_proof(proof, manifest)
     need(identity(saved) == identity(os.stat(OBJECT_PROOF, dir_fd=journal, follow_symlinks=False)),
          "staged proof directory changed identity")
@@ -443,6 +448,9 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     if confirmed is not None:
         planned_index, planned_paths = confirmed
         need(old_index == planned_index, "the confirmed index changed before preparing the journal")
+    # F_FULLFSYNC on the journal before publication is a device barrier for
+    # all preceding fsync calls on this same volume (macOS fcntl(2)).
+    flush = manifest["schema"] != LARGER_SCHEMA
     for name, slot, pair in journal_files(manifest):
         current = active_file(project, manifest, name)[1]
         if confirmed is not None:
@@ -462,7 +470,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
         if data is None:
             pair.extend((current, None))
         else:
-            new_file(files, journal, slot, data, mode=mode)
+            new_file(files, journal, slot, data, mode=mode, flush=flush)
             pair.extend((current, owned_file(journal, slot, limit=len(data))[1]))
     checkpoint("initializing")
     # The CLI is single threaded. Pin the child's cwd to the owned directory
@@ -505,21 +513,29 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     return journal
 
 
+def verify_path_metadata(files, directory, leaf, journal, slot, active, parked, *, flush=True):
+    if active is None:
+        need(optional_file(directory, leaf)[1] is None, "an absent checkout path acquired a file")
+        files.ordinary(journal, slot, parked, flush=flush)
+    elif parked is None:
+        need(optional_file(journal, slot)[1] is None, "an empty archive slot acquired a file")
+        files.ordinary(directory, leaf, active, flush=flush)
+    else:
+        need(files.ordinary(directory, leaf, active, flush=flush) == files.ordinary(journal, slot, parked, flush=flush),
+             "staged and original file provenance differ")
+
+
 def verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state):
+    # The larger profile flushes each staged file and every individual exchange.
+    # The complete rescan observes metadata without reflushing unchanged bytes.
+    flush = manifest["schema"] != LARGER_SCHEMA
     for position, (name, saved, pair) in enumerate(journal_files(manifest)):
         active, parked = pair[::-1] if position < prefix else pair
         with worktree_target(project, name, manifest.get("parents"), allow_absent=active is None) as (directory, leaf):
-            if active is None:
-                need(optional_file(directory, leaf)[1] is None, "an absent checkout path acquired a file")
-                files.ordinary(journal, saved, parked)
-            elif parked is None:
-                need(optional_file(journal, saved)[1] is None, "an empty archive slot acquired a file")
-                files.ordinary(directory, leaf, active)
-            else:
-                need(files.ordinary(directory, leaf, active) == files.ordinary(journal, saved, parked),
-                     "staged and original file provenance differ")
+            verify_path_metadata(files, directory, leaf, journal, saved, active, parked, flush=flush)
     active, parked = manifest["index"][::-1] if index_state == "new" else manifest["index"]
-    need(files.ordinary(entries, "index", active) == files.ordinary(journal, "swap-index", parked),
+    need(files.ordinary(entries, "index", active, flush=flush) ==
+         files.ordinary(journal, "swap-index", parked, flush=flush),
          "staged and original index provenance differ")
 
 
@@ -583,14 +599,16 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
     new_lock = acquire_index_lock(files, entries, journal, manifest, (prefix, index_state))
     checkpoint("index-lock")
     swapped = prefix != 0 or index_state == "new"
+    larger = manifest["schema"] == LARGER_SCHEMA
 
-    def check(expected_prefix, expected_index, *, fresh=False):
+    def check(expected_prefix, expected_index, *, fresh=False, check_slots=True):
         snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
-                         expected_prefix, expected_index, fresh=fresh)
+                         expected_prefix, expected_index, fresh=fresh, check_slots=check_slots)
         check_index_lock(entries, journal, manifest)
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the manifest or Git operation changed")
-        verify_slot_metadata(files, project, entries, journal, manifest, expected_prefix, expected_index)
+        if check_slots:
+            verify_slot_metadata(files, project, entries, journal, manifest, expected_prefix, expected_index)
         need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
 
     try:
@@ -612,10 +630,16 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
                 # Preserve the journal and owned lock if this attempt sees a foreign slot.
                 swapped = True
                 with worktree_target(project, name, manifest.get("parents"), allow_absent=pair[0] is None) as (directory, leaf):
+                    if larger:
+                        verify_path_metadata(files, directory, leaf, journal, slot, *pair, flush=False)
                     files.exchange_path(directory, leaf, journal, slot, pair)
                 checkpoint("worktree" if count == 1 else f"file-{position}")
-                check(position, "old")
+                # Larger journals verify the current exchange and locks for each
+                # path, with bounded complete rescans before moving the index.
+                check(position, "old", check_slots=not larger or position % LARGER_CHECKPOINT_INTERVAL == 0)
             if index_state == "old":
+                if larger and count % LARGER_CHECKPOINT_INTERVAL:
+                    check(count, "old")
                 check_index_lock(entries, journal, manifest)
                 files.swap_regular(entries, "index", journal, "swap-index", manifest["index"])
                 checkpoint("index")
@@ -689,7 +713,7 @@ def preview_id(root, project, entries, manifest, index, paths, options):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, deep=False,
-          expanded=False, auto_file_set=False, allow_deep_replacements=False, allow_deep_file_changes=False,
+          expanded=False, larger=False, auto_file_set=False, allow_deep_replacements=False, allow_deep_file_changes=False,
           allow_mode_change=False, allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False,
           allow_deletions=False, allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
@@ -697,7 +721,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
     need(not preview or expect_plan is None, "preview and confirmed apply are distinct operations")
     need(expect_plan is None or DIGEST.fullmatch(expect_plan), "a full lowercase SHA-256 preview ID is required")
     needs_plan = preview or expect_plan is not None
-    need(sum((multi, wide, extended, large, deep, expanded, auto_file_set)) <= 1, "choose one multi-file transaction mode")
+    need(sum((multi, wide, extended, large, deep, expanded, larger, auto_file_set)) <= 1, "choose one multi-file transaction mode")
     need(not allow_deep_replacements or auto_file_set,
          "automatic deep replacements require automatic file selection")
     need(not allow_deep_file_changes or auto_file_set,
@@ -706,7 +730,9 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
          "deep Pull supports only existing ordinary files")
     need(not large or not any((allow_nested_paths, allow_deletions, allow_additions)),
          "large Pull supports only existing ordinary root paths")
-    if expanded:
+    if larger:
+        schema = LARGER_SCHEMA
+    elif expanded:
         schema = EXPANDED_SCHEMA
     elif deep:
         schema = DEEP_SCHEMA
@@ -787,7 +813,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                     need(record is None, "an incoming addition would overwrite a local file")
                 else:
                     data, record = owned_file(directory, leaf, limit=pull_file_limit(schema))
-                    files.ordinary(directory, leaf, record, flush=not preview)
+                    files.ordinary(directory, leaf, record, flush=not preview,
+                                   stage_only=not preview and schema == LARGER_SCHEMA)
                     if needs_plan:
                         need(proof_git_oid("blob", data, len(old)) == row.original_blob and
                              bool(record[3] & stat.S_IXUSR) == row.original_executable,
@@ -886,6 +913,8 @@ def main():
                       help="allow up to 64 existing ordinary files under up to eight parent directories")
     mode.add_argument("--expanded-file-set", action="store_true",
                       help=f"allow up to {EXPANDED_FILE_LIMIT} ordinary files under up to {EXPANDED_PARENT_LIMIT} existing parent directories")
+    mode.add_argument("--larger-file-set", action="store_true",
+                      help=f"allow up to {LARGER_FILE_LIMIT} ordinary files under up to {LARGER_PARENT_LIMIT} existing parent directories")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     parser.add_argument("--allow-deep-replacements", action="store_true",
                         help="permit automatic selection of the deep existing-file replacement mode")
@@ -928,7 +957,8 @@ def main():
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,
-                           deep=args.deep_file_set, expanded=args.expanded_file_set, auto_file_set=args.auto_file_set,
+                           deep=args.deep_file_set, expanded=args.expanded_file_set,
+                           larger=args.larger_file_set, auto_file_set=args.auto_file_set,
                            allow_deep_replacements=args.allow_deep_replacements,
                            allow_deep_file_changes=args.allow_deep_file_changes,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,

@@ -13899,6 +13899,9 @@ def main():
             expanded_pull = execute([sys.executable, "parity/linked_pull_large.py", "--expanded"],
                                     "linked-pull-expanded", timeout=650)
             print(expanded_pull.rstrip().splitlines()[-1])
+            larger_pull = execute([sys.executable, "parity/linked_pull_large.py", "--larger"],
+                                  "linked-pull-larger", timeout=650)
+            print(larger_pull.rstrip().splitlines()[-1])
             expanded_mixed = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded"],
                                      "linked-pull-expanded-mixed", timeout=240)
             print(expanded_mixed.rstrip().splitlines()[-1])

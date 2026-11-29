@@ -7,7 +7,13 @@ const EDITABLE_EXTENSIONS := ["txt", "md", "kt", "gd", "cs"]
 const DEEP_REPLACEMENT_SCHEMA := "godot-kotlin-linked-pull-9"
 const DEEP_FILE_CHANGES_SCHEMA := "godot-kotlin-linked-pull-10"
 const EXPANDED_FILE_SET_SCHEMA := "godot-kotlin-linked-pull-11"
+const LARGER_FILE_SET_SCHEMA := "godot-kotlin-linked-pull-12"
 const EXPANDED_FILE_LIMIT := 128
+const LARGER_FILE_LIMIT := 256
+const LARGER_PARENT_LIMIT := 64
+const MAX_TOOL_REPORT_LENGTH := 524288
+
+enum FileSet { AUTOMATIC, EXPANDED, LARGER }
 const EXPANDED_PARENT_LIMIT := 32
 const RUN_TOOL := """
 import json
@@ -44,23 +50,30 @@ runpy.run_path(str(target), run_name="__main__")
 """
 
 
-static func inspect(snapshot: PackedStringArray, expanded: bool) -> Dictionary:
+static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
-	var result := _run(tools, snapshot, expanded, "--preview")
+	var result := _run(tools, snapshot, file_set, "--preview")
 	var changes: Variant = result.get("changes")
-	var max_files := EXPANDED_FILE_LIMIT if expanded else 64
+	var max_files := 64
+	if file_set == FileSet.LARGER:
+		max_files = LARGER_FILE_LIMIT
+	elif file_set == FileSet.EXPANDED:
+		max_files = EXPANDED_FILE_LIMIT
 	if result.get("state") != "preview" or not changes is Array or changes.is_empty() or changes.size() > max_files:
 		return {"reason": result.get("reason", "Git could not verify this file set.")}
 	if result.get("branch") != snapshot[0] or result.get("tracker") != snapshot[1] \
 		or result.get("old") != snapshot[2] or result.get("new") != snapshot[3]:
 		return {"reason": "The branch or tracker changed. Preview the tracker again."}
 	var schema: String = result.get("schema", "")
-	if expanded != (schema == EXPANDED_FILE_SET_SCHEMA):
+	if (file_set == FileSet.EXPANDED) != (schema == EXPANDED_FILE_SET_SCHEMA) \
+		or (file_set == FileSet.LARGER) != (schema == LARGER_FILE_SET_SCHEMA):
 		return {"reason": "The linked Pull tool reported a different file-set mode. Verify the update again."}
 	var max_parents := 3
-	if expanded:
+	if file_set == FileSet.LARGER:
+		max_parents = LARGER_PARENT_LIMIT
+	elif file_set == FileSet.EXPANDED:
 		max_parents = EXPANDED_PARENT_LIMIT
 	elif schema in [DEEP_REPLACEMENT_SCHEMA, DEEP_FILE_CHANGES_SCHEMA]:
 		max_parents = 8
@@ -87,7 +100,7 @@ static func inspect(snapshot: PackedStringArray, expanded: bool) -> Dictionary:
 	if digest.length() != 64 or not digest.is_valid_hex_number(false):
 		return {"reason": "The linked Pull tool returned an invalid confirmation ID."}
 	return {"paths": paths, "operations": operations, "digest": digest, "tools": tools,
-		"snapshot": snapshot.duplicate(), "expanded": expanded}
+		"snapshot": snapshot.duplicate(), "file_set": file_set}
 
 
 static func apply(confirmation: Dictionary) -> Dictionary:
@@ -97,7 +110,7 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	if not _can_change(confirmation["paths"]):
 		return {"reason": "The affected file or a text tab opened after verification. Close it and verify again."}
 	var snapshot: PackedStringArray = confirmation["snapshot"]
-	var result := _run(tools, snapshot, confirmation["expanded"], "--expect-plan", confirmation["digest"])
+	var result := _run(tools, snapshot, confirmation["file_set"], "--expect-plan", confirmation["digest"])
 	if result.get("state") == "published" and result.get("old") == snapshot[2] \
 		and result.get("new") == snapshot[3] and result.get("retained_preimage") == true:
 		return {"applied": true}
@@ -270,12 +283,14 @@ static func _tools() -> PackedStringArray:
 	return PackedStringArray([python, tool])
 
 
-static func _run(tools: PackedStringArray, snapshot: PackedStringArray, expanded: bool,
+static func _run(tools: PackedStringArray, snapshot: PackedStringArray, file_set: FileSet,
 		flag: String, digest: String = "") -> Dictionary:
 	var query := PackedStringArray([
 		"--tracker", snapshot[1], "--expect-old", snapshot[2], "--expect-incoming", snapshot[3],
 	])
-	if expanded:
+	if file_set == FileSet.LARGER:
+		query.append("--larger-file-set")
+	elif file_set == FileSet.EXPANDED:
 		query.append("--expanded-file-set")
 	else:
 		query.append_array(PackedStringArray(["--auto-file-set", "--allow-deep-replacements", "--allow-deep-file-changes"]))
@@ -294,7 +309,7 @@ static func _run_tool(tools: PackedStringArray, mode: String, query: PackedStrin
 		args[index] = args[index].replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace(shell_quote, "\\" + shell_quote)
 	var output: Array = []
 	var status := OS.execute("/usr/bin/env", args, output)
-	if output.size() != 1 or not output[0] is String or output[0].length() > 65536:
+	if output.size() != 1 or not output[0] is String or output[0].length() > MAX_TOOL_REPORT_LENGTH:
 		return {"reason": "The linked Pull tool produced no usable report or exceeded the output limit."}
 	var parsed: Variant = JSON.parse_string(output[0])
 	if not parsed is Dictionary:
