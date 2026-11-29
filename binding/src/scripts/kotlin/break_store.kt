@@ -1689,6 +1689,75 @@ class BreakStore : GodotScript() {
 
     fun kotlin_null_control_operands_trace(): String = continuationTrace
 
+    fun kotlin_null_boolean_headers(mode: Long): String {
+        continuationTrace = ""
+        var observed = 180L
+        class Node {
+            fun enabled(tag: String): Boolean {
+                continuationTrace += tag
+                return true
+            }
+        }
+        fun owner(tag: String): Node? {
+            continuationTrace += tag
+            return Node()
+        }
+        fun optional(tag: String, value: Boolean?): Boolean? {
+            continuationTrace += tag
+            return value
+        }
+        fun test(tag: String, value: Boolean): Boolean {
+            continuationTrace += tag
+            return value
+        }
+        fun text(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return if ((
+                (/* null choice if header */ owner("a")?.enabled("b") ?: test("n", false))
+            )) text("c", "first") else text("n", "wrong")
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return when {
+                (
+                    (/* null choice when guard */ optional("d", null) ?: test("e", true))
+                ) -> text("f", "second")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 3L) {
+            while ((
+                (/* null choice while header */ optional("g", if (observed >= 182L) false else null) ?: test("h", true))
+            )) {
+                observed += 1L
+                continuationTrace += "i"
+            }
+            return text("j", observed.toString())
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return if (
+                test("k", true) // ordinary null header control
+            ) text("l", "control") else text("n", "wrong")
+        }
+        if (mode == 5L) {
+            return when {
+                test("m", true) -> text("o", "skipped")
+                (
+                    (/* unopened null choice guard */ optional("n", null) ?: test("n", true))
+                ) -> text("n", "wrong")
+                else -> text("n", "wrong")
+            }
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_null_boolean_headers_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

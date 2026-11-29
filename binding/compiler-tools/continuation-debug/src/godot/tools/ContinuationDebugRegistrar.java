@@ -3629,7 +3629,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private IrExpression instrumentAuthoredCondition(IrExpression condition, Site owner) {
             var location = authoredConditionSite(condition);
             if (location == null || !startsSplitOperand(splitOperators.leadingTokens(), location))
-                location = nestedBooleanConditionSite(condition);
+                location = structuredBooleanConditionSite(condition);
             if (location == null || location.line() <= owner.line()) return condition;
             // Preserve the resolved whole condition. Its right operand remains
             // inside the branch that evaluates it.
@@ -3651,13 +3651,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(") ? location : null;
         }
 
-        private Site nestedBooleanConditionSite(IrExpression condition) {
+        private Site structuredBooleanConditionSite(IrExpression condition) {
             if (!condition.getType().equals(context.getIrBuiltIns().getBooleanType())) return null;
             var keyword = conditionalKeyword(condition);
-            if (!"if".equals(keyword) && !"when".equals(keyword)) return null;
-            var start = site(condition.getStartOffset());
-            if (start == null || !startsConditionalKeyword(start, keyword) ||
-                !conditionalArgumentPrefix(start.prefix(), "")) return null;
+            Site start;
+            if ("if".equals(keyword) || "when".equals(keyword)) {
+                start = site(condition.getStartOffset());
+                if (start == null || !startsConditionalKeyword(start, keyword)) return null;
+            } else {
+                start = nullChoiceValueStart(condition);
+            }
+            if (start == null || !conditionalArgumentPrefix(start.prefix(), "")) return null;
             return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }
 
@@ -3667,7 +3671,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (value != condition) return value;
             if (loop instanceof IrDoWhileLoop && !provenTailScope) return condition;
             var location = authoredConditionSite(condition);
-            if (location == null) location = nestedBooleanConditionSite(condition);
+            if (location == null) location = structuredBooleanConditionSite(condition);
             if (location == null || location.line() <= owner.line() ||
                 !splitOperators.authoredLoopConditions().contains(
                     new SourcePosition(location.line(), entry.getColumnNumber(location.offset())))) return condition;

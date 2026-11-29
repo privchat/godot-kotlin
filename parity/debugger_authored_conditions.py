@@ -633,6 +633,27 @@ def null_control_operands(source):
     return fixture, expected
 
 
+def null_boolean_headers(source):
+    function = "kotlin_null_boolean_headers"
+    body = method_lines(source, function)
+    markers = ("null choice if header", "null choice when guard", "null choice while header",
+               "ordinary null header control", "unopened null choice guard")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_null_boolean_headers_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "z", "first", "abc", "second", "def", "182", "ghighigj", "control", "kl", "skipped", "mo"],
+    }
+    expected = [
+        ([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": count})
+        for index, prefix, count in ((0, "", 181), (1, "", 182), (2, "", 180),
+                                     (2, "ghi", 181), (2, "ghighi", 182), (3, "", 184))
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2322,6 +2343,7 @@ CASES = {
     "safe-transfer-groups": safe_transfer_groups,
     "elvis-argument-groups": elvis_argument_groups,
     "null-control-operands": null_control_operands,
+    "null-boolean-headers": null_boolean_headers,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
