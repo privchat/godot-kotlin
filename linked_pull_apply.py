@@ -424,6 +424,12 @@ def stage_journal_proof(stack, files, root, admin, journal, manifest):
     files.sync(proof)
 
 
+def encode_manifest(manifest):
+    record = json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode() + b"\n"
+    need(len(record) <= manifest_size_limit(manifest["schema"]), "transaction manifest exceeds the recovery limit")
+    return record
+
+
 def create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint, *, confirmed=None):
     staging_name = STAGING + secrets.token_hex(16)
     os.mkdir(staging_name, mode=0o700, dir_fd=entries)
@@ -480,8 +486,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
     verify_commit_pair(root, admin, manifest)
-    record = json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode() + b"\n"
-    need(len(record) <= manifest_size_limit(manifest["schema"]), "transaction manifest exceeds the recovery limit")
+    record = encode_manifest(manifest)
     stage_journal_proof(stack, files, root, admin, journal, manifest)
     new_file(files, journal, "manifest.json", record)
     files.sync(journal)
@@ -767,6 +772,9 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
             manifest.update(leaf=next(iter(incoming)), file=[])
+        # Paths and parent identities alone can exceed the journal limit. The
+        # staged file and index fingerprints will only increase its size.
+        encode_manifest(manifest)
         readiness = []
         planned_paths = {}
         for name, row in incoming.items():

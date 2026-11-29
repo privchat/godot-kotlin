@@ -24,7 +24,7 @@ PUBLISHED = ("minimum", "maximum", "resume", "finalize")
 REFUSED = ("below", "above", "old-option", "nested", "byte-budget")
 DEEP_REFUSED = ("above", "overdepth", "byte-budget", "addition", "deletion", "untracked-parent", "legacy-option")
 DEEP_CASES = ("single", "minimum", "maximum", "resume", "finalize", "rollback", *DEEP_REFUSED)
-EXPANDED_REFUSED = ("above", "overdepth", "byte-budget", "legacy-option")
+EXPANDED_REFUSED = ("above", "overdepth", "byte-budget", "legacy-option", "over-manifest")
 EXPANDED_CASES = ("maximum", "wider-bytes", "wide-manifest", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
 
 
@@ -45,7 +45,7 @@ def check(case, *, kind="large"):
     expanded = kind == "expanded"
     maximum = 128 if expanded else 64
     count = {"single": 1, "maximum": maximum, "wide-manifest": maximum, "below": 32, "above": maximum + 1,
-             "legacy-option": 32}.get(case, 33)
+             "legacy-option": 32, "over-manifest": 45}.get(case, 33)
     schema = {"large": recovery.LARGE_SCHEMA, "deep": recovery.DEEP_SCHEMA,
               "expanded": recovery.EXPANDED_SCHEMA}[kind]
     mode = f"--{kind}-file-set"
@@ -59,7 +59,7 @@ def check(case, *, kind="large"):
         wide_manifest = case == "wide-manifest"
         primary, linked, admin, old, new, names = fixture(
             root, count, long=wide_manifest or (case == "maximum" and not expanded),
-            nested=case == "nested", depth=depth, wide_parents=wide_manifest)
+            nested=case == "nested", depth=depth, wide_parents=wide_manifest, separate_parents=case == "over-manifest")
         names = tuple(sorted(names))
         wider_payloads = set(names[:17]) if case == "wider-bytes" else set()
         if case in ("byte-budget", "wider-bytes", "addition", "deletion"):
@@ -91,8 +91,14 @@ def check(case, *, kind="large"):
             refused_options = ("--extended-file-set",) if case == "old-option" else (mode,)
             if case == "legacy-option":
                 refused_options = ("--deep-file-set",) if expanded else ("--extended-file-set", "--allow-nested-paths")
+            if case == "over-manifest":
+                preview, detail = invoke("linked_pull_apply.py", linked, *options, mode, "--preview", timeout=90)
+                assert preview == 1 and "transaction manifest exceeds" in detail["reason"], detail
             status, detail = invoke("linked_pull_apply.py", linked, *options, *refused_options, timeout=90)
             assert status == 1 and detail["state"] == "refused", detail
+            if case == "over-manifest":
+                assert "transaction manifest exceeds" in detail["reason"], detail
+                assert not list(admin.glob("kotlin-pull-*"))
             if case == "byte-budget":
                 assert "large Pull exceeds its file byte budget" in detail["reason"], detail
             assert snapshot(before) == before and snapshot(protected) == protected and run_git(primary, "show-ref") == refs
