@@ -10,9 +10,12 @@ func _matches(value: Variant, empty: Variant) -> bool:
 		return false
 	var map := value as Dictionary
 	var typed := map.get("typed", {}) as Dictionary
+	var floats := map.get("floats", {}) as Dictionary
 	return typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
 		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
-		and typed.get(-7) == "payload" and empty.is_empty()
+		and typed.get(-7) == "payload" and empty.is_empty() \
+		and floats.get_typed_key_builtin() == TYPE_FLOAT and floats.get_typed_value_builtin() == TYPE_STRING \
+		and floats.get(0.0) == "negative zero" and floats.get(NAN) == "nan payload"
 
 func _probe() -> void:
 	var script := load(SOURCE) as Script
@@ -22,7 +25,10 @@ func _probe() -> void:
 		quit(1)
 		return
 	var typed: Dictionary[int, String] = {-7: "payload"}
-	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed}
+	var negative_zero := PackedByteArray([0, 0, 0, 128]).decode_float(0)
+	var payload_nan := PackedByteArray([1, 0, 0, 0, 0, 0, 248, 127]).decode_double(0)
+	var floats: Dictionary[float, String] = {negative_zero: "negative zero", payload_nan: "nan payload"}
+	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats}
 	var empty := PackedStringArray()
 	var stream_input := StreamPeerBuffer.new()
 	var stream_output := StreamPeerBuffer.new()
