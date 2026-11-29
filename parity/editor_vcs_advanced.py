@@ -7,6 +7,7 @@ import hashlib
 import ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 from socketserver import StreamRequestHandler, ThreadingTCPServer, ThreadingUnixStreamServer
 import secrets
@@ -170,7 +171,7 @@ def check_checkout_spelling(engine, scratch, extension, *, cases=None):
         ("unicode-alias", None, ("Café.txt", "Cafe\u0301.txt"), False),
         ("directory-alias", None, ("Capital/one.txt", "capital/two.txt"), False),
         ("case-only", "Renamed.txt", ("renamed.txt",), True),
-        ("unicode-only", "Café.txt", ("Cafe\u0301.txt",), True),
+        ("unicode-only", "Café.txt", ("Cafe\u0301.txt",), False),
         ("directory-case-only", "Capital/one.txt", ("capital/one.txt",), True),
     ):
         if cases is not None and name not in cases:
@@ -183,22 +184,32 @@ def check_checkout_spelling(engine, scratch, extension, *, cases=None):
         if before is not None:
             path = project / before
             path.parent.mkdir(exist_ok=True)
-            path.write_bytes(b"same checkout contents\x00")
+            path.write_bytes((project / "shared.txt").read_bytes())
             git(project, "add", "--", before)
         head = commit(project, "--allow-empty", "-m", "Branch spelling baseline")
         blob = git(project, "rev-parse", "HEAD:shared.txt").strip()
-        git(project, "switch", "-qc", "selected")
+        candidate_index = scratch / f"{name}.index"
+        shutil.copy2(project / ".git/index", candidate_index)
+
+        def candidate_git(*args):
+            return subprocess.check_output(
+                ["/usr/bin/git", "-C", str(project), "-c", "core.ignoreCase=false", *args],
+                env={**os.environ, "GIT_INDEX_FILE": str(candidate_index)}, text=True,
+            ).strip()
+
         if before is not None:
-            git(project, "update-index", "--force-remove", "--", before)
+            candidate_git("update-index", "--force-remove", "--", before)
         for path in target_paths:
-            git(project, "-c", "core.ignoreCase=false", "update-index", "--add", "--cacheinfo",
-                "100644", blob, path)
-        target = commit(project, "-m", "Exact target tree spelling")
+            candidate_git("update-index", "--add", "--cacheinfo", "100644", blob, path)
+        tree = candidate_git("write-tree")
+        target = git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+                     "-c", "commit.gpgSign=false", "commit-tree", tree, "-p", head,
+                     "-m", "Exact target tree spelling").strip()
+        git(project, "update-ref", "refs/heads/selected", target)
         tree_paths = subprocess.check_output(
             ["/usr/bin/git", "-C", str(project), "ls-tree", "-r", "-z", "--name-only", target],
         ).decode().split("\0")
         assert set(target_paths).issubset(tree_paths)
-        git(project, "switch", "-q", "parity-main", "--discard-changes")
         (project / "target_branch").write_text("selected")
         index = (project / ".git/index").read_bytes()
         refs = git(project, "for-each-ref", "--format=%(refname) %(objectname)")
@@ -206,7 +217,12 @@ def check_checkout_spelling(engine, scratch, extension, *, cases=None):
             "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve()),
         })
         marker = f"VCS_CHECKOUT target=selected switched={str(allowed).lower()} unsaved=false preserved=true"
-        expected = "switched authorized different tree" if allowed else "target tree aliases checkout paths"
+        if allowed:
+            expected = "switched authorized different tree"
+        elif before is None:
+            expected = "target tree aliases checkout paths"
+        else:
+            expected = "refused checkout:"
         results[name] = witness(result, marker, expected, allocations=2)
         assert git(project, "rev-parse", "HEAD").strip() == (target if allowed else head)
         assert git(project, "for-each-ref", "--format=%(refname) %(objectname)") == refs
@@ -219,7 +235,12 @@ def check_checkout_spelling(engine, scratch, extension, *, cases=None):
             assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
         else:
             assert (project / ".git/index").read_bytes() == index
-            assert not any((project / path).exists() for path in target_paths)
+            if before is None:
+                assert not any((project / path).exists() for path in target_paths)
+            else:
+                assert before in {item.name for item in project.iterdir()}
+                assert target_paths[0] not in {item.name for item in project.iterdir()}
+                assert (project / before).read_bytes() == (project / "shared.txt").read_bytes()
         print(f"VCS_CHECKOUT_SPELLING case={name} exit={result['exit']} switched={str(allowed).lower()} preserved=true", flush=True)
     return results
 
