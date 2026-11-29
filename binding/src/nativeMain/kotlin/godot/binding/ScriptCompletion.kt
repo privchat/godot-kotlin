@@ -160,7 +160,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
 }
 
 private const val QUOTED_ARGUMENT_WORD = """[\p{L}_][\p{L}\p{N}\p{M}_]*"""
-internal val quotedArgumentLabel = Regex("""$QUOTED_ARGUMENT_WORD(?:[\t !#%&*+,\-.=?@^|~]+$QUOTED_ARGUMENT_WORD)*""")
+internal val quotedArgumentLabel = Regex("""$QUOTED_ARGUMENT_WORD(?:[\t !"'#%&*+,\-.=?@^|~]+$QUOTED_ARGUMENT_WORD)*""")
 
 internal fun Char.isQuotedArgumentWordPart(): Boolean = isIdentifierPart() || when (category) {
     CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true

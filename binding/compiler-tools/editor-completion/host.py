@@ -37,7 +37,7 @@ BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
 ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
 # These separators split words in both stock CodeEdit confirmation modes.
-QUOTED_ARGUMENT_SEPARATOR = r"[\t !#%&*+,\-.=?@^|~]+"
+QUOTED_ARGUMENT_SEPARATOR = r"""[\t !"'#%&*+,\-.=?@^|~]+"""
 # Regexes collect whole words first. Validation checks the Unicode categories
 # without normalizing the authored spelling.
 QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
@@ -1518,7 +1518,8 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
                 insertion = semantic[len(earlier_words):word_end]
                 # Godot replaces one word and merges only a matching right-hand suffix.
                 # The words after that edit must already match the proved label.
-                if following_words and not quoted_argument_word_allowed(insertion):
+                # A quote can belong to the already authored label, never to the replacement text.
+                if '"' in insertion or "'" in insertion or (following_words and not quoted_argument_word_allowed(insertion)):
                     continue
                 candidates[authored] = insertion
             if len(candidates) > ARGUMENT_LABEL_CANDIDATES:

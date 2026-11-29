@@ -220,6 +220,10 @@ internal object CompilerCompletion {
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
         val scriptId = currentScriptId(scripts) ?: return null
         if (scriptPath(scriptId) != path) return null
+        // Godot replaces the rest of its string rather than the current word when the caret is in a delimiter.
+        if (QUOTED_ARGUMENT_COMPLETION_MARKER in source &&
+            (editor.getCaretCount() != 1L || editor.hasSelection() ||
+                editor.isInString(editor.getCaretLine(), editor.getCaretColumn()) != -1L)) return null
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
         val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
             if (target.compilerLookup == null) target.prefix else "", hover, if (hover) hoverRevision else 0L)
@@ -851,7 +855,7 @@ internal object CompilerCompletion {
                 val suffix = right.takeWhile(Char::isQuotedArgumentWordPart)
                 val currentWord = request.prefix + suffix
                 if (!wireName.startsWith("~") || !quotedArgumentLabel.matches(value) ||
-                    !value.startsWith(currentWord) || value == currentWord ||
+                    value.any { it == '"' || it == '\'' } || !value.startsWith(currentWord) || value == currentWord ||
                     (right.length != suffix.length && !value.all(Char::isQuotedArgumentWordPart))) return null
                 value
             } else wireName

@@ -11491,6 +11491,12 @@ func _kotlin_quoted_label_middle() -> void:
 				"`cafe", "`cafe\u0301`", "`cafe\u0301Keys`", "cafe\u0301Keys"],
 			["combining_prefix", "@get:audit.tags.UnicodeLabelAlias(`re\u0301sume-keys` = []) val test: Int get() = 0",
 				"`re\u0301s", "`re\u0301sume-keys`", "`re\u0301sume\u0301-keys`", "re\u0301sume\u0301"],
+			["single_quote_right", "fun test() = audit.tags.singleQuoteLabel(`sear'keys` = \"keep\")",
+				"`se", "`sear'keys`", "`search'keys`", "search"],
+			["double_quote_right", "@get:audit.tags.DoubleQuoteAlias(`sear\"keys` = []) val test: Int get() = 0",
+				"`se", "`sear\"keys`", "`search\"keys`", "search"],
+			["balanced_quotes_left", "fun test() = audit.tags.balancedQuoteLabel(`owner'a'ke` = \"keep\")",
+				"`owner'a'ke", "`owner'a'ke`", "`owner'a'keys`", "keys"],
 		]
 		for row in rows:
 			var source := "package test.project\n" + str(row[1]) + "\n"
@@ -11517,6 +11523,10 @@ func _kotlin_quoted_label_middle() -> void:
 			["@audit.tags.PunctuatedAlias(`range-fi+wrong` = []) fun test() = 0", "range-f"],
 			["@audit.tags.PunctuatedAlias(`range-fi+limit` = [7]) fun test() = 0", "range-f"],
 			["fun test() = audit.tags.composedLabel(`caf\u00e9` = \"keep\")", "`caf"],
+			["fun test() = audit.tags.singleQuoteLabel(`search'ke` = \"keep\")", "`search'ke"],
+			["@get:audit.tags.DoubleQuoteAlias(`search\"ke` = []) val test: Int get() = 0", "`search\"ke"],
+			["fun test() = audit.tags.singleQuoteLabel(`search` = \"keep\")", "`search"],
+			["@get:audit.tags.DoubleQuoteAlias(`sear\"keys` = [7]) val test: Int get() = 0", "`se"],
 		]:
 			var untouched := "package test.project\n" + str(row[0]) + "\n"
 			editor.text = untouched

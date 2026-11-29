@@ -1083,6 +1083,11 @@ fun composedLabel(`cafe\u0301Keys`: String): Int = `cafe\u0301Keys`.length
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
 annotation class UnicodeLabel(vararg val `re\u0301sume\u0301-keys`: String)
 typealias UnicodeLabelAlias = UnicodeLabel
+fun singleQuoteLabel(`search'keys`: String): Int = `search'keys`.length
+fun balancedQuoteLabel(`owner'a'keys`: String): Int = `owner'a'keys`.length
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class DoubleQuoteLabel(vararg val `search"keys`: String)
+typealias DoubleQuoteAlias = DoubleQuoteLabel
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags
@@ -1506,7 +1511,7 @@ val String.p5244ExternalLength get() = length
                 timeout = 1080
             elif mode == "ktypeannotationlookup":
                 timeout = 210
-            elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup"):
+            elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle"):
                 timeout = 180
 
             def run_session(session):
