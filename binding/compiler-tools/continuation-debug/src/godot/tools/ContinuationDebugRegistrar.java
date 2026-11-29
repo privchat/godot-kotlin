@@ -873,7 +873,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (callee instanceof IrSimpleFunction simple &&
                     (pairedSelectors || knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
-                     knownResultCallbacks(simple, false))) scopedResultBodies = inlineBodies;
+                     knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple))) scopedResultBodies = inlineBodies;
             }
             try {
                 expression.transformChildren(this, null);
@@ -1311,7 +1311,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
-                    knownGroupingCallbacks(callee, false) || knownResultCallbacks(callee, false);
+                    knownGroupingCallbacks(callee, false) || knownResultCallbacks(callee, false) ||
+                    knownFallbackCallbacks(callee);
             };
         }
 
@@ -1719,6 +1720,57 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !expected[index].equals(argument.getType())) return false;
             }
             return true;
+        }
+
+        private boolean knownFallbackCallbacks(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() < 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(parameters.size() - 1))) return false;
+
+            var receiver = parameters.get(0).getType();
+            var result = callee.getReturnType();
+            var fallback = parameters.get(parameters.size() - 1).getType();
+            switch (name.asString()) {
+                case "kotlin.collections.ifEmpty", "kotlin.text.ifEmpty", "kotlin.text.ifBlank" -> {
+                    if (parameters.size() != 2 || generics.size() != 2 ||
+                        !IrTypesKt.getDefaultType(generics.get(0)).equals(receiver) ||
+                        !IrTypesKt.getDefaultType(generics.get(1)).equals(result)) return false;
+                    var bounds = generics.get(0).getSuperTypes();
+                    if (!bounds.contains(result)) return false;
+                    var allowed = name.parent().asString().equals("kotlin.text")
+                        ? Set.of(new FqName("kotlin.CharSequence"))
+                        : Set.of(new FqName("kotlin.Array"), new FqName("kotlin.collections.Collection"),
+                                 new FqName("kotlin.collections.Map"));
+                    return bounds.stream().map(IrTypesKt::getClassFqName)
+                        .anyMatch(bound -> bound != null && allowed.contains(bound)) &&
+                        hasTypeArguments(fallback, "kotlin.Function0", result);
+                }
+                case "kotlin.collections.getOrElse", "kotlin.collections.getOrPut", "kotlin.text.getOrElse" -> {
+                    if (parameters.size() != 3 || parameters.get(1).getKind() != IrParameterKind.Regular) return false;
+                    var keyOrIndex = parameters.get(1).getType();
+                    if (generics.size() == 2) {
+                        var key = IrTypesKt.getDefaultType(generics.get(0));
+                        var value = IrTypesKt.getDefaultType(generics.get(1));
+                        var map = name.shortName().asString().equals("getOrPut")
+                            ? "kotlin.collections.MutableMap" : "kotlin.collections.Map";
+                        return name.parent().asString().equals("kotlin.collections") &&
+                            hasTypeArguments(receiver, map, key, value) && key.equals(keyOrIndex) &&
+                            value.equals(result) && hasTypeArguments(fallback, "kotlin.Function0", value);
+                    }
+                    var types = context.getIrBuiltIns();
+                    if (name.shortName().asString().equals("getOrPut") ||
+                        !types.getIntType().equals(keyOrIndex) || !(receiver instanceof IrSimpleType simple)) return false;
+                    var element = new FqName("kotlin.CharSequence").equals(IrTypesKt.getClassFqName(receiver))
+                        ? types.getCharType() : synchronousElement(simple, true);
+                    return element != null && generics.size() == simple.getArguments().size() &&
+                        (generics.isEmpty() || IrTypesKt.getDefaultType(generics.get(0)).equals(element)) &&
+                        element.equals(result) && hasTypeArguments(fallback, "kotlin.Function1", keyOrIndex, element);
+                }
+                default -> { return false; }
+            }
         }
 
         private boolean knownResultCallbacks(IrSimpleFunction callee, boolean paired) {

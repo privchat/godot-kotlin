@@ -1,0 +1,118 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "1c40eecc03dbd257f0ab695921e116791d2b3bf6256e073a66bebe61bdaee20f",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "collection-selection-predicates": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6706,
+        6706,
+        6709,
+        6709,
+        6712,
+        6712,
+        6712,
+        6715,
+        6715,
+        6718,
+        6718,
+        6721,
+        6721,
+        6721,
+        6724,
+        6724,
+        6729,
+        6729
+      ],
+      "log": "collection-selection-predicates.log"
+    },
+    "inline-fallback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6107,
+        6114,
+        6121,
+        6128,
+        6134,
+        6139,
+        6145,
+        6150,
+        6156,
+        6134,
+        6139
+      ],
+      "log": "inline-fallback-locals.log",
+      "full_delta_snapshots": 9,
+      "partial_text_conversion_stops": [
+        6121,
+        6156
+      ]
+    },
+    "iterable-map-indexed": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6600,
+        6600,
+        6602,
+        6602
+      ],
+      "log": "iterable-map-indexed.log"
+    },
+    "result-selected-callbacks": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6457,
+        6465,
+        6469,
+        6494,
+        6461,
+        6474,
+        6479,
+        6484,
+        6494,
+        6457,
+        6465,
+        6469,
+        6494,
+        6461,
+        6474,
+        6479,
+        6484,
+        6494
+      ],
+      "log": "result-selected-callbacks.log"
+    },
+    "wrap-and-product-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    }
+  },
+  "verified": [
+    "Synchronous stdlib fallback bodies stop on authored lines and keep original selected/skipped effects.",
+    "Empty lists, arrays and maps; blank text; absent and null map entry; missing list, array and text index.",
+    "getOrPut inserts exactly once for absent/null values; present nonnull key and valid index skip fallback."
+  ],
+  "remaining": "The nested text conversion anchors inside .toString() and .toInt().toChar() stop on the authored lines with enclosing state and index, but omit the refreshed lambda-local delta.",
+  "scope": "Focused headless native debugger probes."
+}

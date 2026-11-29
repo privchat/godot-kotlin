@@ -6092,6 +6092,73 @@ class BreakStore : GodotScript() {
         return "$sum:$product:$control:$calls:$continuationTrace"
     }
 
+    fun kotlin_inline_fallback_locals(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val number = if (mode == 0L) listOf<Long>() else listOf(11L)
+        val array = if (mode == 0L) arrayOf<Long>() else arrayOf(12L)
+        val text: CharSequence = if (mode == 0L) " " else "X"
+        val map = mutableMapOf<String, Long?>()
+        if (mode != 0L) map["key"] = if (mode == 1L) null else 13L
+        val listValue = number.ifEmpty {
+            var delta = 1L
+            listOf(
+                run { continuationTrace += "l"; calls += 1L; delta += 2L; 1L } +
+                    continuationBoundedDivisorScalar(calls + delta), // list empty fallback
+            )
+        }.single()
+        val arrayValue = array.ifEmpty {
+            var delta = 1L
+            arrayOf(
+                run { continuationTrace += "a"; calls += 1L; delta += 2L; 2L } +
+                    continuationBoundedDivisorScalar(calls + delta), // array empty fallback
+            )
+        }.single()
+        val blankValue = text.ifBlank {
+            var delta = 1L
+            (
+                run { continuationTrace += "b"; calls += 1L; delta += 2L; 3L } +
+                    continuationBoundedDivisorScalar(calls + delta) // blank text fallback
+            ).toString()
+        }
+        val mapValue = map.ifEmpty {
+            var delta = 1L
+            mutableMapOf(
+                "key" to (run { continuationTrace += "m"; calls += 1L; delta += 2L; 4L } +
+                    continuationBoundedDivisorScalar(calls + delta)), // map empty fallback
+            )
+        }["key"]
+        val read = map.getOrElse("key") {
+            var delta = 1L
+            run { continuationTrace += "r"; calls += 1L; delta += 2L; 5L } +
+                continuationBoundedDivisorScalar(calls + delta) // map read fallback
+        }
+        val stored = map.getOrPut("key") {
+            var delta = 1L
+            run { continuationTrace += "p"; calls += 1L; delta += 2L; 6L } +
+                continuationBoundedDivisorScalar(calls + delta) // map update fallback
+        }
+        val position = if (mode == 0L) -1 else 0
+        val listIndex = number.getOrElse(position) { at ->
+            var delta = 1L
+            run { continuationTrace += "i"; calls += 1L; delta += 2L; 7L } +
+                continuationBoundedDivisorScalar(at + calls + delta) // list index fallback
+        }
+        val arrayIndex = array.getOrElse(position) { at ->
+            var delta = 1L
+            run { continuationTrace += "j"; calls += 1L; delta += 2L; 8L } +
+                continuationBoundedDivisorScalar(at + calls + delta) // array index fallback
+        }
+        val textIndex = text.getOrElse(position) { at ->
+            var delta = 1L
+            (
+                run { continuationTrace += "t"; calls += 1L; delta += 2L; 65L } +
+                    continuationBoundedDivisorScalar(at + calls + delta) // text index fallback
+            ).toInt().toChar()
+        }
+        return "$listValue:$arrayValue:$blankValue:$mapValue:$read:$stored:${map["key"]}:$listIndex:$arrayIndex:$textIndex:$calls:$continuationTrace"
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

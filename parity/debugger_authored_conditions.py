@@ -1572,6 +1572,36 @@ def wrap_and_product_divisors(source):
     return fixture, expected
 
 
+def inline_fallback_locals(source):
+    function = "kotlin_inline_fallback_locals"
+    body = method_lines(source, function)
+    markers = ("list empty fallback", "array empty fallback", "blank text fallback", "map empty fallback",
+               "map read fallback", "map update fallback", "list index fallback", "array index fallback",
+               "text index fallback")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": [
+            "5:7:9:11:13:15:15:16:18:L:9:labmrpijt",
+            "11:12:X:null:9:11:11:11:12:X:2:rp",
+            "11:12:X:13:13:13:13:11:12:X:0:",
+        ],
+    }
+    expected = []
+    for tags in ("labmrpijt", "rp", ""):
+        for calls, tag in enumerate(tags, 1):
+            index = "labmrpijt".index(tag)
+            # Text conversions wrap the arithmetic in a receiver chain whose
+            # current stop carries the enclosing state and index, but omits delta.
+            expected.append(([STORE, anchors[index], function], {
+                "continuationTrace": tags[:calls], "calls": calls, "delta": None if tag in "bt" else 3,
+                "at": -1 if index >= 6 else None,
+            }))
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2725,6 +2755,7 @@ CASES = {
     "cross-width-divisors": cross_width_divisors,
     "bounded-arithmetic-divisors": bounded_arithmetic_divisors,
     "wrap-and-product-divisors": wrap_and_product_divisors,
+    "inline-fallback-locals": inline_fallback_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,
