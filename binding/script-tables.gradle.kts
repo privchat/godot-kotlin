@@ -2577,12 +2577,16 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
     }
     fun statementContext(): Boolean = open.lastOrNull() == 'F' || open.lastOrNull() == 'B'
     fun enclosingBrace(): Char? = open.lastOrNull { it != '(' && it != '[' }
-    fun classify(index: Int): Char {
+    fun classify(index: Int, lambdaArrow: Int): Char {
         // The subject can contain its own blocks. Match the actual header instead
         // of scanning backwards through those braces into a different scope.
         val header = openOf[index - 1]?.minus(1) ?: index - 1
         if (bareId(header)?.text == "when") return 'W'
         val enclosing = enclosingBrace()
+        val inStatementScope = enclosing == 'F' || enclosing == 'B' || enclosing == 'W'
+        // A trailing lambda owns its parameter arrow. In particular a preceding
+        // expression-bodied local function has no braces to stop the header scan.
+        if (lambdaArrow >= 0 && opensLambda(index)) return if (inStatementScope) 'B' else 'X'
         var k = index - 1
         while (k >= 0) {
             val tok = toks[k]
@@ -2596,7 +2600,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
             }
             k--
         }
-        return if (enclosing == 'F' || enclosing == 'B' || enclosing == 'W') 'B' else 'X'
+        return if (inStatementScope) 'B' else 'X'
     }
     // The shared lexer keeps a nullable suffix as a lone '?', so it also splits the '?.' selector.
     val continuationStarts = setOf(".", "?", "?.", "?:", ")", "]", "}", "{", "->", "&&", "||", "+", "-", "*", "/", "%", "=",
@@ -2821,7 +2825,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                 "(", "[" -> push(tok.text[0])
                 ")", "]" -> if (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) pop()
                 "{" -> {
-                    val kind = classify(index)
+                    var arrow = index + 1
+                    while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
+                        (toks[arrow].kind == TokKind.ID || toks[arrow].text in setOf(",", "(", ")", ":"))) arrow++
+                    val lambdaArrowAt = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
+                    val kind = classify(index, lambdaArrowAt)
                     // P5-119 — names the block binds before its first statement: a `for` loop's variable(s) and a
                     // lambda's explicit parameters (`{ a, (k, v) -> …`); the implicit `it` is not named (whether it
                     // exists depends on the expected function type, which this pass cannot see).
@@ -2849,10 +2857,6 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                         if (name?.kind == TokKind.ID && name.text != "_" && toks.getOrNull(headerOpen + 2)?.text == ":")
                             bound.add(name.text)
                     }
-                    var arrow = index + 1
-                    while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
-                        (toks[arrow].kind == TokKind.ID || toks[arrow].text in setOf(",", "(", ")", ":"))) arrow++
-                    val lambdaArrowAt = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
                     // P5-125 — a lambda with no parameter list whose own body uses `it`: `it` exists there (the source
                     // would not compile otherwise), so it is a local of that block.
                     if (lambdaArrowAt < 0 && (kind == 'B') && opensLambda(index) && usesImplicitIt(index)) bound.add("it")
