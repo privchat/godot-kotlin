@@ -1968,6 +1968,106 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
     return results
 
 
+def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None):
+    scratch = scratch.resolve()
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    leaf = scratch / "nested-leaf-source"
+    leaf.mkdir()
+    git(leaf, "init", "-qb", "main")
+    (leaf / "asset.txt").write_bytes(b"before\x00")
+    git(leaf, "add", "--", "asset.txt")
+    git(leaf, *author, "commit", "-qm", "Initial leaf")
+    initial = git(leaf, "rev-parse", "HEAD").strip()
+    (leaf / "asset.txt").write_bytes(b"after\x00")
+    git(leaf, "add", "--", "asset.txt")
+    git(leaf, *author, "commit", "-qm", "Target leaf")
+    target = git(leaf, "rev-parse", "HEAD").strip()
+    owner = scratch / "nested-owner-source"
+    owner.mkdir()
+    git(owner, "init", "-qb", "main")
+    outer_path = "modules/outer"
+    leaf_path = "internal/leaf"
+    sibling_path = "sibling"
+    owner_config = owner / ".gitmodules"
+    owner_config.write_text(f'[submodule "leaf"]\n\tpath = {leaf_path}\n\turl = {leaf.as_uri()}\n'
+                            f'[submodule "sibling"]\n\tpath = {sibling_path}\n\turl = {leaf.as_uri()}\n')
+    git(owner, "add", "--", ".gitmodules")
+    git(owner, "update-index", "--add", "--cacheinfo", "160000", target, leaf_path)
+    git(owner, "update-index", "--add", "--cacheinfo", "160000", target, sibling_path)
+    git(owner, *author, "commit", "-qm", "Record both nested children")
+    owner_tip = git(owner, "rev-parse", "HEAD").strip()
+
+    results = {}
+    all_cases = ("managed", "embedded-owner", "misaligned-owner", "staged-owner", "edited-declaration",
+                 "dirty-leaf", "no-switch-grant", "no-write-grant")
+    for case in cases or all_cases:
+        root = scratch / f"nested-submodule-{case}"
+        prepare(root, extension_dir, False)
+        git(root, "init", "-qb", "main")
+        outer = root / outer_path
+        child = outer / leaf_path
+        sibling = outer / sibling_path
+        (root / ".gitmodules").write_text(
+            f'[submodule "outer"]\n\tpath = {outer_path}\n\turl = {owner.as_uri()}\n')
+        git(root, "add", "--", ".gitmodules")
+        git(root, "update-index", "--add", "--cacheinfo", "160000", owner_tip, outer_path)
+        git(root, *author, "commit", "-qm", "Record parent submodule")
+        if case == "embedded-owner":
+            outer.parent.mkdir()
+            git(root, "clone", "--no-hardlinks", "-q", str(owner), outer_path)
+        else:
+            git(root, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", outer_path)
+        git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
+        git(child, "switch", "-qc", "keep-leaf-branch", initial)
+        (sibling / "asset.txt").write_bytes(b"preserve unselected child\xff")
+        if case in ("misaligned-owner", "staged-owner"):
+            git(outer, "switch", "-qc", "owner-diverged")
+            git(outer, *author, "commit", "--allow-empty", "-qm", "New ancestor revision")
+            if case == "staged-owner":
+                moved = git(outer, "rev-parse", "HEAD").strip()
+                git(root, "update-index", "--cacheinfo", "160000", moved, outer_path)
+        elif case == "edited-declaration":
+            with (outer / ".gitmodules").open("a") as f:
+                f.write("# preserve user text\n")
+        elif case == "dirty-leaf":
+            (child / "asset.txt").write_bytes(b"preserve local edit\xff")
+        allowed = case in ("managed", "embedded-owner")
+        selected = f"{outer_path}/{leaf_path}"
+        (root / "submodule-checkout.json").write_text(json.dumps({
+            "path": selected, "expected": allowed, "update": True, "detach_attached": True,
+        }))
+        (root / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        repositories = (root, outer, child, sibling)
+        admins = [Path(git(repo, "rev-parse", "--absolute-git-dir").strip()) for repo in repositories]
+        protected = [admin / name for admin in admins for name in ("config", "FETCH_HEAD")]
+        protected += [admin / name for admin in (admins[0], admins[1], admins[3]) for name in ("HEAD", "index")]
+        protected += [root / ".gitmodules", outer / ".gitmodules", sibling / "asset.txt", child / ".git"]
+        snapshot = lambda paths: {p: p.read_bytes() if p.is_file() else None for p in paths}
+        before = snapshot(protected)
+        leaf_paths = [admins[2] / "HEAD", admins[2] / "index", child / "asset.txt"]
+        leaf_before = snapshot(leaf_paths)
+        refs = [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories]
+        result = run(engine, root, "--editor", write=case != "no-write-grant", launch_options=(
+            {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
+        ))
+        flag = str(allowed).lower()
+        output = result["output"]
+        assert f"VCS_SUBMODULE_DETACH_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert snapshot(protected) == before, case
+        assert [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories] == refs, case
+        if allowed:
+            assert git(child, "rev-parse", "HEAD").strip() == target
+            assert git(child, "rev-parse", "refs/heads/keep-leaf-branch").strip() == initial
+            assert git(child, "branch", "--show-current").strip() == ""
+            assert (child / "asset.txt").read_bytes() == b"after\x00"
+        else:
+            assert snapshot(leaf_paths) == leaf_before
+        results[case] = {"exit": result["exit"], "updated": allowed, "ancestors_sibling_and_refs_preserved": True}
+        print(f"VCS_NESTED_SUBMODULE case={case} updated={flag} preserved=true", flush=True)
+    return results
+
+
 def verify_embedded_submodule_update(engine, scratch, extension_dir, *, cases=None):
     scratch = scratch.resolve()
     source = scratch / "embedded-source"
@@ -3135,6 +3235,7 @@ def main() -> int:
         submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
         submodule_restore = verify_submodule_restore(engine, scratch, args.extension_dir)
         submodule_fetch_update = verify_submodule_fetch_update(engine, scratch, args.extension_dir)
+        nested_submodule_update = verify_nested_submodule_update(engine, scratch, args.extension_dir)
         embedded_submodule_update = verify_embedded_submodule_update(engine, scratch, args.extension_dir)
         cached_submodule_checkout = verify_cached_submodule_checkout(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
@@ -3209,6 +3310,7 @@ def main() -> int:
         "submodule_update": submodule_update,
         "submodule_restore": submodule_restore,
         "submodule_fetch_update": submodule_fetch_update,
+        "nested_submodule_update": nested_submodule_update,
         "embedded_submodule_update": embedded_submodule_update,
         "cached_submodule_checkout": cached_submodule_checkout,
         "untracked_preview": untracked_preview,

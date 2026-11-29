@@ -1469,8 +1469,8 @@ private fun exactGitlinkOid(output: String, path: String, inIndex: Boolean): Str
 private fun writeGitlinkIndex(project: String, path: String, oid: String): Boolean =
     runGit(project, "update-index", "--add", "--cacheinfo", "160000,$oid,$path") != null
 
-private fun indexedGitlink(project: String, path: String): String? =
-    runGit(project, "ls-files", "--stage", "--", path)
+private fun indexedGitlink(project: String, path: String, gitDirectory: String = "$project/.git"): String? =
+    runGit(project, "ls-files", "--stage", "--", path, gitDirectory = gitDirectory)
         ?.let { exactGitlinkOid(it, path, inIndex = true) }?.takeIf { it.isNotEmpty() }
 
 private fun indexedGitlinks(project: String): Map<String, String> {
@@ -1488,10 +1488,12 @@ private fun indexedGitlinks(project: String): Map<String, String> {
 private fun checkedOutGitlinkHead(project: String, path: String, indexed: String): String? =
     trustedSubmoduleHead(project, path)?.takeIf { it != indexed && it.length == indexed.length }
 
-private fun trustedSubmoduleHead(project: String, path: String, expectedAdmin: String? = null): String? {
+private fun trustedSubmoduleHead(
+    project: String, path: String, expectedAdmin: String? = null, parentAdmin: String = "$project/.git",
+): String? {
     val checkout = "$project/$path"
     if (!isCanonical(checkout) || !DirAccess.dirExistsAbsolute(checkout)) return null
-    val admin = gitlinkAdminDirectory(project, checkout) ?: return null
+    val admin = gitlinkAdminDirectory(project, checkout, parentAdmin) ?: return null
     if ((expectedAdmin != null && admin != expectedAdmin) ||
         !isCanonical(admin) || !DirAccess.dirExistsAbsolute(admin) ||
         !missingGitPath("$admin/commondir") || !missingGitPath("$admin/objects/info/alternates")) return null
@@ -1499,7 +1501,9 @@ private fun trustedSubmoduleHead(project: String, path: String, expectedAdmin: S
         ?.removeSuffix("\n")?.takeIf(gitOid::matches)
 }
 
-private fun gitlinkAdminDirectory(project: String, checkout: String): String? = memScoped {
+private fun gitlinkAdminDirectory(
+    project: String, checkout: String, parentAdmin: String = "$project/.git",
+): String? = memScoped {
     val marker = "$checkout/.git"
     val info = alloc<stat>()
     if (lstat(marker, info.ptr) != 0) return null
@@ -1513,7 +1517,7 @@ private fun gitlinkAdminDirectory(project: String, checkout: String): String? = 
             if (value.isEmpty() || '\u0000' in value) return null
             val path = if (value.startsWith('/')) value else "$checkout/$value"
             val resolved = realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
-            resolved.takeIf { it.startsWith("$project/.git/modules/") }
+            resolved.takeIf { it.startsWith("$parentAdmin/modules/") }
         }
         else -> null
     }
@@ -1849,13 +1853,15 @@ private fun gitWorktreeCheckoutPtrCall(
 }
 
 /** Only use tracked, unmodified module declarations. A project file cannot grant an alternate destination. */
-private fun hasTrackedSubmoduleDeclarations(project: String): Boolean {
+private fun hasTrackedSubmoduleDeclarations(project: String, gitDirectory: String = "$project/.git"): Boolean {
     val modules = "$project/.gitmodules"
-    if (!isCanonical(modules) || !FileAccess.fileExists(modules) || !isBlob(project, ":0:.gitmodules")) return false
-    val head = runGit(project, "rev-parse", "--verify", "HEAD:.gitmodules") ?: return false
-    val staged = runGit(project, "rev-parse", "--verify", ":0:.gitmodules") ?: return false
+    if (!isCanonical(modules) || !FileAccess.fileExists(modules) ||
+        runGit(project, "cat-file", "-t", ":0:.gitmodules", gitDirectory = gitDirectory)?.trim() != "blob") return false
+    val head = runGit(project, "rev-parse", "--verify", "HEAD:.gitmodules", gitDirectory = gitDirectory) ?: return false
+    val staged = runGit(project, "rev-parse", "--verify", ":0:.gitmodules", gitDirectory = gitDirectory) ?: return false
     // A stat-cache or assume-unchanged flag can hide worktree edits from git diff.
-    return head == staged && runGit(project, "hash-object", "--path=.gitmodules", "--", ".gitmodules") == staged
+    return head == staged &&
+        runGit(project, "hash-object", "--path=.gitmodules", "--", ".gitmodules", gitDirectory = gitDirectory) == staged
 }
 
 /** Initialize just the local configuration for an exact tracked gitlink. Git performs no checkout or transfer. */
@@ -1919,9 +1925,9 @@ private fun emptySubmoduleDirectory(path: String): Boolean {
     }
 }
 
-private fun trackedSubmoduleName(project: String, path: String): String? {
+private fun trackedSubmoduleName(project: String, path: String, gitDirectory: String = "$project/.git"): String? {
     val declarations = runGit(project, "config", "--no-includes", "--file", ".gitmodules",
-        "--get-regexp", "^submodule\\..*\\.path$") ?: return null
+        "--get-regexp", "^submodule\\..*\\.path$", gitDirectory = gitDirectory) ?: return null
     val entries = declarations.lineSequence().filter(String::isNotEmpty).map { row ->
         row.substringBefore(' ').removePrefix("submodule.").removeSuffix(".path") to row.substringAfter(' ', "")
     }.toList()
@@ -1937,9 +1943,9 @@ private fun trackedSubmoduleName(project: String, path: String): String? {
 }
 
 /** Inspect every existing prefix before Git can create or use a nested admin directory. */
-private fun submoduleAdminPath(project: String, name: String): String? {
+private fun submoduleAdminPath(project: String, name: String, gitDirectory: String = "$project/.git"): String? {
     val parts = name.split('/')
-    var directory = "$project/.git/modules"
+    var directory = "$gitDirectory/modules"
     for (part in parts) {
         if (!missingGitPath(directory) &&
             (!isCanonical(directory) || !DirAccess.dirExistsAbsolute(directory) ||
@@ -2053,8 +2059,9 @@ private fun fetchLocalSubmoduleRevision(
     name: String,
     current: String,
     indexed: String,
+    parentAdmin: String = "$project/.git",
 ): Boolean {
-    val url = runGit(project, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
+    val url = runGit(project, "config", "--local", "--get-all", "submodule.$name.url", gitDirectory = parentAdmin)?.removeSuffix("\n")
         ?: return false
     val remote = allowedFileRemote(url, project) ?: return false
     val childConfig = runGit(checkout, "config", "--list", "--name-only", gitDirectory = admin) ?: return false
@@ -2094,16 +2101,56 @@ private fun cleanSubmoduleWorktree(checkout: String, admin: String, allowAttache
 
 
 /** Verify an old-form submodule's in-place repository without absorbing its administration. */
-private fun trustedEmbeddedSubmoduleHead(project: String, path: String, name: String): String? {
+private fun trustedEmbeddedSubmoduleHead(
+    project: String, path: String, name: String, parentAdmin: String = "$project/.git",
+): String? {
     val checkout = "$project/$path"
     val marker = "$checkout/.git"
-    val managedAdmin = submoduleAdminPath(project, name) ?: return null
+    val managedAdmin = submoduleAdminPath(project, name, parentAdmin) ?: return null
     if (!isCanonical(marker) || !DirAccess.dirExistsAbsolute(marker) || !missingGitPath(managedAdmin)) return null
-    val head = trustedSubmoduleHead(project, path, marker) ?: return null
+    val head = trustedSubmoduleHead(project, path, marker, parentAdmin) ?: return null
     if (projectGitRoot(checkout) != checkout) return null
     val worktree = runGitResult(checkout, "config", "--get-all", "core.worktree", gitDirectory = marker)
         ?: return null
     return head.takeIf { worktree.code == 1L && worktree.output.isEmpty() }
+}
+
+private data class SubmoduleUpdateTarget(
+    val parent: String, val parentAdmin: String, val path: String, val name: String, val indexed: String,
+)
+
+private fun submoduleUpdateTarget(project: String, path: String, traverse: Boolean): SubmoduleUpdateTarget? {
+    var parent = project
+    var parentAdmin = "$project/.git"
+    var remaining = path
+    while (hasTrackedSubmoduleDeclarations(parent, parentAdmin)) {
+        val indexed = indexedGitlink(parent, remaining, parentAdmin)
+        if (indexed != null) {
+            val name = trackedSubmoduleName(parent, remaining, parentAdmin) ?: return null
+            return SubmoduleUpdateTarget(parent, parentAdmin, remaining, name, indexed)
+        }
+        if (!traverse) return null
+        // Every traversed ancestor must be exactly the checkout recorded by its parent's HEAD
+        // and index. Only the leaf is intentionally updated; sibling repositories stay untouched.
+        val prefix = remaining.indices.asSequence().filter { remaining[it] == '/' }
+            .map { remaining.substring(0, it) }
+            .firstNotNullOfOrNull { candidate ->
+                indexedGitlink(parent, candidate, parentAdmin)?.let { candidate to it }
+            } ?: return null
+        val (childPath, expected) = prefix
+        val committed = runGit(parent, "ls-tree", "--full-tree", "HEAD", "--", childPath,
+            gitDirectory = parentAdmin)?.let { exactGitlinkOid(it, childPath, inIndex = false) }
+        if (committed != expected) return null
+        val childName = trackedSubmoduleName(parent, childPath, parentAdmin) ?: return null
+        val childAdmin = verifiedSubmoduleWorktreeAdmin(parent, childPath, childName, parentAdmin) ?: return null
+        val child = "$parent/$childPath"
+        if (trustedSubmoduleHead(parent, childPath, childAdmin, parentAdmin) != expected ||
+            !submoduleCheckoutIndex(child, childAdmin, allowAttached = true)) return null
+        remaining = remaining.substring(childPath.length + 1)
+        parent = child
+        parentAdmin = childAdmin
+    }
+    return null
 }
 
 /** Update a clean child to its indexed descendant. The explicit attached entry keeps the local branch. */
@@ -2114,35 +2161,32 @@ private fun updateLocalSubmodule(
     if (path == null || !isProjectPath(path)) return false
     val completed = gitWrite(project, "update local submodule") {
         if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != it ||
-            !editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it)) return@gitWrite false
-        val indexed = indexedGitlink(it, path) ?: return@gitWrite false
-        val name = trackedSubmoduleName(it, path) ?: return@gitWrite false
-        val checkout = "$it/$path"
+            !editorAllowsWorktreeRewrite()) return@gitWrite false
+        val target = submoduleUpdateTarget(it, path, traverse = detachAttached) ?: return@gitWrite false
+        val (parent, parentAdmin, relative, name, indexed) = target
+        val checkout = "$parent/$relative"
         val marker = "$checkout/.git"
         val embedded = DirAccess.dirExistsAbsolute(marker)
-        val admin = if (embedded) marker else submoduleAdminPath(it, name) ?: return@gitWrite false
-        fun verifiedHead(): String? = if (embedded) trustedEmbeddedSubmoduleHead(project, path, name)
-            else trustedSubmoduleHead(project, path, admin)
+        val admin = if (embedded) marker else submoduleAdminPath(parent, name, parentAdmin) ?: return@gitWrite false
+        fun verifiedHead(): String? = if (embedded) trustedEmbeddedSubmoduleHead(parent, relative, name, parentAdmin)
+            else trustedSubmoduleHead(parent, relative, admin, parentAdmin)
         fun headReference() = runGitResult(checkout, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
         val originalHead = if (detachAttached) {
-            if (verifiedSubmoduleWorktreeAdmin(it, path, name) != admin) return@gitWrite false
+            if (verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) != admin) return@gitWrite false
             headReference() ?: return@gitWrite false
         } else null
         val current = verifiedHead() ?: return@gitWrite false
         if (!cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)) return@gitWrite false
         if (current == indexed) return@gitWrite true
         fun checkoutStillMatches(): Boolean =
-            editorAllowsWorktreeRewrite() && hasTrackedSubmoduleDeclarations(it) &&
-                indexedGitlink(it, path) == indexed && trackedSubmoduleName(it, path) == name &&
-                (!detachAttached || (verifiedSubmoduleWorktreeAdmin(it, path, name) == admin &&
+            editorAllowsWorktreeRewrite() && submoduleUpdateTarget(it, path, detachAttached) == target &&
+                (!detachAttached || (verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) == admin &&
                     headReference() == originalHead)) &&
                 verifiedHead() == current && cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)
 
         val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
         if (indexedType == null) {
-            // The authorized bare repository supplies only the exact indexed commit.
-            // Read both snapshots again before detaching the verified child HEAD.
-            if (!fetchLocalSubmoduleRevision(it, checkout, admin, name, current, indexed) ||
+            if (!fetchLocalSubmoduleRevision(parent, checkout, admin, name, current, indexed, parentAdmin) ||
                 !checkoutStillMatches()) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
@@ -2389,21 +2433,30 @@ private fun prealignedSubmoduleCheckout(project: String, path: String, name: Str
         cleanSubmoduleWorktree("$project/$path", admin, allowAttached = true)
 }
 
-private fun verifiedSubmoduleWorktreeAdmin(project: String, path: String, name: String): String? {
+private fun verifiedSubmoduleWorktreeAdmin(
+    project: String, path: String, name: String, parentAdmin: String = "$project/.git",
+): String? {
     val checkout = "$project/$path"
     val marker = "$checkout/.git"
     if (DirAccess.dirExistsAbsolute(marker)) {
-        return marker.takeIf { trustedEmbeddedSubmoduleHead(project, path, name) != null }
+        return marker.takeIf { trustedEmbeddedSubmoduleHead(project, path, name, parentAdmin) != null }
     }
-    val managedAdmin = submoduleAdminPath(project, name) ?: return null
-    if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin) == null) return null
+    val managedAdmin = submoduleAdminPath(project, name, parentAdmin) ?: return null
+    if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin, parentAdmin) == null) return null
     val gitdir = FileAccess.getFileAsString(marker).removeSuffix("\n")
-    val relativeAdmin = "../".repeat(path.count { it == '/' } + 1) + ".git/modules/$name"
+    val relativeAdmin = relativeSubmodulePath(checkout, managedAdmin)
     if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $managedAdmin") return null
     val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = managedAdmin)
         ?.removeSuffix("\n")
-    val relativeCheckout = "../".repeat(name.count { it == '/' } + 3) + path
+    val relativeCheckout = relativeSubmodulePath(managedAdmin, checkout)
     return managedAdmin.takeIf { worktree == relativeCheckout || worktree == checkout }
+}
+
+private fun relativeSubmodulePath(from: String, to: String): String {
+    val source = from.split('/')
+    val target = to.split('/')
+    val shared = source.zip(target).takeWhile { (left, right) -> left == right }.size
+    return "../".repeat(source.size - shared) + target.drop(shared).joinToString("/")
 }
 
 private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>, gitDirectory: String = "$project/.git"): Boolean {
