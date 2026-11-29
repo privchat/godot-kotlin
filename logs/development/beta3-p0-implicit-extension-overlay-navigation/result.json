@@ -1,0 +1,31 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisimplicitextension",
+  "verified": [
+    "An aliased extension invoked with an authored lexical implicit receiver jumps to its Int overload in another unsaved tab",
+    "After moving both declarations without saving and revising the argument, navigation opens the String overload at its new line",
+    "Wrong receiver type and incompatible argument type leave the active tab and caret intact",
+    "Both editor buffers retain their edits, and the source files remain byte-identical on disk",
+    "Without the complete-source flag the standalone worker declines the implicit receiver lookup"
+  ],
+  "before_explanation": "The old standalone worker declined the implicit receiver and both positive actions reached their targets through Native FIR fallback. The new gate requires exact standalone overlay selection.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 0,
+    "engine_seconds": 56.4,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 2,
+    "engine_seconds": 54.5,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisextensionlookup",
+    "harness_exit": 0,
+    "log": "explicit-extension-control.log"
+  }
+}

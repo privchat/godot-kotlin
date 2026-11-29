@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitInvokeCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaPartiallyAppliedSymbol;
+import org.jetbrains.kotlin.analysis.api.resolution.KaReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccess;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccessCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo;
@@ -31,6 +32,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaReceiverParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.markers.KaTypeParameterOwnerSymbol;
@@ -183,7 +185,8 @@ public final class NativeSourceLookup {
                         target, call, reference, requestedName) : "";
             }
             if (symbol.getReceiverParameter() != null) {
-                return extensionLocation(session, file, files, qualified, resolved.getPartiallyAppliedSymbol(),
+                return extensionLocation(session, file, files, qualified == null ? call : (KtExpression) qualified,
+                        qualified, resolved.getPartiallyAppliedSymbol(),
                         symbol, declaration, declaration.isLocal(), target, requestedName, 1);
             }
             boolean contextual = !symbol.getContextParameters().isEmpty();
@@ -603,7 +606,7 @@ public final class NativeSourceLookup {
                 || symbol.getGetter() == null || symbol.getGetter().getPsi() != declaration.getGetter()) return "";
         if (write && (declaration.getSetter() == null || symbol.getSetter() == null
                 || symbol.getSetter().getPsi() != declaration.getSetter())) return "";
-        return extensionLocation(session, file, files, qualified, applied, symbol, declaration,
+        return extensionLocation(session, file, files, (KtExpression) qualified, qualified, applied, symbol, declaration,
                 declaration.isLocal(), target, requestedName, 4);
     }
 
@@ -713,21 +716,39 @@ public final class NativeSourceLookup {
         return receiver instanceof KtNameReferenceExpression || receiver instanceof KtThisExpression;
     }
 
-    private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files,
+    private static boolean exactLexicalExtensionReceiver(KaSession session, KtFile file, KtExpression use,
+                                                         KaReceiverValue receiver) {
+        if (!(receiver instanceof KaImplicitReceiverValue implicit)
+                || !(implicit.getSymbol() instanceof KaReceiverParameterSymbol parameter)
+                || !(parameter.getOwningCallableSymbol().getPsi() instanceof KtNamedFunction owner)
+                || owner.getContainingKtFile() != file || owner.getReceiverTypeReference() == null
+                || owner.getBodyExpression() == null || !PsiTreeUtil.isAncestor(owner.getBodyExpression(), use, false)) return false;
+        var declared = session.getType(owner.getReceiverTypeReference());
+        return concreteType(declared) && concreteType(implicit.getType())
+                && session.semanticallyEquals(implicit.getType(), declared, KaSubtypingErrorTypePolicy.STRICT);
+    }
+
+    private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files, KtExpression use,
                                             KtQualifiedExpression qualified, KaPartiallyAppliedSymbol<?, ?> applied,
                                             KaCallableSymbol symbol, KtNamedDeclaration declaration, boolean local,
                                             KtFile target, String requestedName, int kind) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
-                || qualified == null || !exactReceiverPath(session, qualified.getReceiverExpression())
-                || !(applied.getExtensionReceiver() instanceof KaExplicitReceiverValue explicit)
-                || explicit.getExpression() != qualified.getReceiverExpression()
-                || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
                 || !files.contains(target) || target.getVirtualFile() == null
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
                 || !matchesContextArguments(session, file, applied)
-                || hasExpressionErrors(session, file, (KtExpression) qualified)) return "";
-        var receiver = explicit.getType();
-        if (explicit.isSafeNavigation()) receiver = session.withNullability(receiver, false);
+                || hasExpressionErrors(session, file, use)) return "";
+        var binding = applied.getExtensionReceiver();
+        KaType receiver;
+        if (qualified == null) {
+            if (!exactLexicalExtensionReceiver(session, file, use, binding)) return "";
+            receiver = binding.getType();
+        } else {
+            if (!exactReceiverPath(session, qualified.getReceiverExpression())
+                    || !(binding instanceof KaExplicitReceiverValue explicit)
+                    || explicit.getExpression() != qualified.getReceiverExpression()
+                    || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)) return "";
+            receiver = explicit.isSafeNavigation() ? session.withNullability(explicit.getType(), false) : explicit.getType();
+        }
         var required = applied.getSignature().getReceiverType();
         if (!concreteType(receiver) || !concreteType(required)
                 || !session.isSubtypeOf(receiver, required, KaSubtypingErrorTypePolicy.STRICT)) return "";
