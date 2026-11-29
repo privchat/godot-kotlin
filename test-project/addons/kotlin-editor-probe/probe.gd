@@ -106,6 +106,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_indexed_nested_singletons")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedbarepackages":
 		call_deferred("_kotlin_indexed_bare_packages")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kqualifiedpackagecalls":
+		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletiondelivery":
@@ -9489,6 +9491,72 @@ func _kotlin_indexed_nested_singletons() -> void:
 			"nested singleton completion changed the saved file")
 	await _frames(3)
 	print("KOTLIN_INDEXED_NESTED_SINGLETON_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_qualified_package_calls() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "qualified package calls require CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var cases := [
+			["int", "package test.project\nfun inspect(): String = editor.assets.zoneLo(7)\n", 1, "zoneLo", "zoneLookup"],
+			["string", 'package test.project\nfun inspect(): String = editor.assets.zoneLo(text = "yes")\n', 1, "zoneLo", "zoneLocal"],
+		]
+		for fixture in cases:
+			var source: String = fixture[1]
+			var expected := source.replace("zoneLo(", str(fixture[4]) + "(")
+			var passed := true
+			for replace in [true, false]:
+				var completed := await _await_compiler_options(editor, source, fixture[2], fixture[3], [fixture[4]], 10000)
+				if completed:
+					editor.set_code_completion_selected_index(0)
+					editor.confirm_code_completion(replace)
+					completed = editor.text == expected
+					if completed:
+						editor.undo()
+						completed = editor.text == source
+				editor.cancel_code_completion()
+				passed = completed and passed
+			print("KOTLIN_QUALIFIED_PACKAGE_CALL case=", fixture[0], " preserved=", passed)
+			_check(passed, "qualified package call did not offer the compiler-resolved function")
+		var source := """package test.project
+class LocalAssets { fun zoneLocal(id: Int): String = id.toString() }
+class LocalEditor(val assets: LocalAssets)
+val editor = LocalEditor(LocalAssets())
+fun inspect(): String = editor.assets.zoneLo(7)
+"""
+		var shadow := await _await_compiler_options(editor, source, 4, "zoneLo", ["zoneLocal"], 10000)
+		_check(shadow and editor.text == source, "package completion changed a resolved member receiver")
+		var refused := true
+		for fixture in [
+			["package test.project\nfun inspect(): String = editor.assets.zoneLo(true)\n", "zoneLo"],
+			["package test.project\nfun inspect(): String = editor.assets.areaTi\n", "areaTi"],
+		]:
+			editor.cancel_code_completion()
+			editor.text = fixture[0]
+			editor.set_caret_line(1)
+			editor.set_caret_column(editor.get_line(1).find(fixture[1]) + str(fixture[1]).length())
+			editor.request_code_completion(true)
+			var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 6000)
+			refused = refused and not offered and editor.text == fixture[0]
+		print("KOTLIN_QUALIFIED_PACKAGE_CALL shadow=", shadow, " refused=", refused)
+		_check(refused, "qualified package completion accepted a wrong type or missing call syntax")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"qualified package completion changed the saved file")
+	await _frames(3)
+	print("KOTLIN_QUALIFIED_PACKAGE_CALL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

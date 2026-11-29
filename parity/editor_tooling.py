@@ -791,6 +791,8 @@ def main():
                        "KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT"))
         probes.append(("kindexedbarepackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_INDEXED_BARE_PACKAGE_RESULT"))
+        probes.append(("kqualifiedpackagecalls", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_QUALIFIED_PACKAGE_CALL_RESULT"))
         probes.append(("kindexednestedsingletons", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_INDEXED_NESTED_SINGLETON_RESULT"))
         probes.append(("kindexedconstructoraliases", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -813,7 +815,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
@@ -1262,6 +1264,17 @@ class Panel {
     }
     private object HiddenMode : Mode
 }
+""")
+                elif mode == "kqualifiedpackagecalls":
+                    (project / "scripts/PackageCalls.kt").write_text("""package editor.assets
+fun zoneLookup(id: Int): String = id.toString()
+fun zoneLocal(text: String): String = text
+private fun zoneLocked(id: Int): String = id.toString()
+fun zoneLost(id: Int): Int = id
+fun areaTitle(): String = "area"
+""")
+                    (project / "scripts/OtherPackageCalls.kt").write_text("""package editor.other
+fun zoneLocation(id: Int): String = id.toString()
 """)
                 elif mode == "kindexedbarepackages":
                     (project / "scripts/PackageValues.kt").write_text("""package test.project
