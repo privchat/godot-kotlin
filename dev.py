@@ -10499,6 +10499,32 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+ANIMATION_TRACK_VALUES_TRACE = [
+    "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+    "ANIMATION_TRACK_VALUES_RESULT failures=0",
+]
+ANIMATION_TRACK_VALUES_REFUSAL = "ANIMATION_TRACK_VALUES_KOTLIN refused=true"
+
+
+def animation_track_values_passed(output, shared=False):
+    trace = [line for line in output.splitlines() if line.startswith("ANIMATION_TRACK_VALUES_")]
+    expected = ANIMATION_TRACK_VALUES_TRACE if shared else [ANIMATION_TRACK_VALUES_REFUSAL, *ANIMATION_TRACK_VALUES_TRACE]
+    counters = [line for line in output.splitlines() if line.startswith("[godot-kotlin] script counters:")]
+    if not shared and len(counters) != 1:
+        return False
+    return (trace == expected and all("owned_live=0" in line for line in counters) and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_animation_track_values():
+    name = "animation-track-values"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/animation-track-values/probe.gd")], name, timeout=60)
+    if not animation_track_values_passed(output):
+        raise RuntimeError(f"Animation owned track reads failed; see logs/development/{name}.log")
+    print("Animation track values: discrete resources, packed snapshots, invalid input and owner cleanup passed")
+
+
 CALLABLE_RESULT_VALUE_TRACE = [
     "CALLABLE_RESULT_VALUE_SHARED read=true survived=true invoked=true released=true owner_drop=true",
     "CALLABLE_RESULT_VALUE_RESULT failures=0",
@@ -13620,6 +13646,7 @@ def main():
         verify_stream_packet_variants()
         verify_owned_metadata()
         verify_callable_result_value()
+        verify_animation_track_values()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
