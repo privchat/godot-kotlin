@@ -3373,7 +3373,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var start = site(value.getStartOffset());
                 return start != null && startsConditionalKeyword(start, keyword) ? start : null;
             }
-            var receiver = safeCallReceiver(value);
+            var first = value;
+            while (first instanceof IrBlock block && block.getOrigin() == IrStatementOrigin.Companion.getELVIS() &&
+                   transparentNullChoice(block)) {
+                first = ((IrVariable) block.getStatements().get(0)).getInitializer();
+            }
+            var receiver = safeCallReceiver(first);
             return receiver == value ? null : expressionSite(receiver);
         }
 
@@ -3389,7 +3394,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 proof.operator().line() == owner.line() &&
                     proof.operator().column() <= entry.getColumnNumber(owner.offset())) return value;
             // The receiver or conditional keyword is the first executable token. Wrap the whole
-            // authored value so the safe-call branch or conditional still evaluates in place.
+            // authored value so the null choice or conditional still evaluates in place.
             var location = splitOperandLocation(new SourcePosition(start.line(), column));
             return location == null ? value : instrument(value, location);
         }

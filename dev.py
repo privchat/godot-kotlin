@@ -13982,6 +13982,10 @@ def main():
                        "--log", str(LOGS / "debugger-safe-transfer-groups-engine.log")],
                       "debugger-safe-transfer-groups", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "elvis-argument-groups",
+                       "--log", str(LOGS / "debugger-elvis-argument-groups-engine.log")],
+                      "debugger-elvis-argument-groups", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

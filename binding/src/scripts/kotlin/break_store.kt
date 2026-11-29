@@ -1523,6 +1523,81 @@ class BreakStore : GodotScript() {
 
     fun kotlin_safe_values_trace(): String = continuationTrace
 
+    fun kotlin_elvis_argument_groups(mode: Long): String {
+        continuationTrace = ""
+        var observed = 160L
+        class Node {
+            fun label(tag: String): String {
+                continuationTrace += tag
+                return "wrong"
+            }
+        }
+        fun owner(tag: String): Node? {
+            continuationTrace += tag
+            return null
+        }
+        fun nullable(tag: String, value: String?): String? {
+            continuationTrace += tag
+            return value
+        }
+        fun text(tag: String, value: String): String {
+            continuationTrace += tag
+            return value
+        }
+        fun ordered(first: String, selected: String): String {
+            continuationTrace += "o"
+            return "$first:$selected"
+        }
+        fun many(vararg entries: String): String {
+            continuationTrace += "m"
+            return entries.joinToString(":")
+        }
+        fun guard(): Boolean {
+            continuationTrace += "q"
+            return false
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return ordered(text("a", "head"),
+                (/* grouped Elvis positional argument */ nullable("b", "ok") ?: text("n", "wrong"))
+            )
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return ordered(
+                selected = (/* grouped Elvis reordered argument */ owner("c")?.label("n") ?: text("d", "fallback")),
+                first = text("e", "head")
+            )
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return many(text("f", "head"),
+                (/* grouped Elvis variadic argument */ nullable("g", null) ?: text("h", "tail"))
+            )
+        }
+        if (mode == 4L) {
+            observed += 4L
+            val selected = (
+                (/* grouped Elvis local initializer */ nullable("i", "saved") ?: text("n", "wrong"))
+            )
+            return text("j", selected)
+        }
+        if (mode == 5L) {
+            observed += 5L
+            return ordered(text("k", "head"),
+                text("l", "control") // ordinary argument continuation control
+            )
+        }
+        if (mode == 6L && guard()) {
+            return many(
+                (/* unopened Elvis variadic argument */ nullable("n", null) ?: text("n", "wrong"))
+            )
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_elvis_argument_groups_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

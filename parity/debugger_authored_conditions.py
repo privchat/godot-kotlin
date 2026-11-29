@@ -593,6 +593,26 @@ def safe_values(source):
     return fixture, expected
 
 
+def elvis_argument_groups(source):
+    function = "kotlin_elvis_argument_groups"
+    body = method_lines(source, function)
+    markers = ("grouped Elvis positional argument", "grouped Elvis reordered argument",
+               "grouped Elvis variadic argument", "grouped Elvis local initializer",
+               "ordinary argument continuation control", "unopened Elvis variadic argument")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_elvis_argument_groups_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "z", "head:ok", "abo", "head:fallback", "cdeo", "head:tail", "fghm",
+                    "saved", "ij", "head:control", "klo", "none", "qz"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": count})
+                for line, prefix, count in zip(anchors[:5], ("a", "", "f", "", "k"), range(161, 166), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2280,6 +2300,7 @@ CASES = {
     "boolean-return-groups": boolean_return_groups,
     "elvis-transfer-groups": elvis_transfer_groups,
     "safe-transfer-groups": safe_transfer_groups,
+    "elvis-argument-groups": elvis_argument_groups,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
