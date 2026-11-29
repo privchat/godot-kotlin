@@ -105,6 +105,28 @@ func _probe() -> void:
 		array_value: "array_value", nested_forward: "nested_forward", nested_reverse: "nested_reverse",
 		nested_nil: "nested_nil", nested_false: "nested_false", {"mixed": array_of_dictionaries}: "mixed_value"
 	}
+	var typed_inner_keys := [
+		Vector2(1.25, -2.5), Vector2i(-1, 2), Vector3(1, 2, 3), Rect2(1, 2, 3, 4),
+		Color(0.25, 0.5, 0.75, 1), Vector3i(-1, 2, 3), Vector4(1, 2, 3, 4),
+		Vector4i(-1, 2, 3, 4), Rect2i(-1, 2, 3, 4), Quaternion(0.25, -0.5, 0.75, 1),
+		Plane(1, 2, -3, 4), AABB(Vector3(1, 2, 3), Vector3(4, 5, 6)),
+		Transform2D(Vector2(1, 2), Vector2(3, 4), Vector2(5, 6)),
+		Basis(Vector3(1, 2, 3), Vector3(4, 5, 6), Vector3(7, 8, 9)),
+		Transform3D(Basis.IDENTITY, Vector3(-1, 2, 3)),
+		Projection(Vector4(1, 2, 3, 4), Vector4(5, 6, 7, 8), Vector4(9, 10, 11, 12), Vector4(13, 14, 15, 16)),
+		PackedByteArray([0, 255]), PackedInt32Array([-2, 3]), PackedInt64Array([MIN_KEY, MAX_KEY]),
+		PackedFloat32Array([-0.0, 3.125]), PackedFloat64Array([payload_nan, 1.0000000000000002]),
+		PackedStringArray(["雪", ""]), PackedVector2Array([Vector2(1, 2)]),
+		PackedVector3Array([Vector3(1, 2, 3)]), PackedVector4Array([Vector4(1, 2, 3, 4)]),
+		PackedColorArray([Color(0.25, 0.5, 0.75, 1)]),
+	]
+	var typed_inner_probes: Array[Dictionary] = []
+	for index in range(typed_inner_keys.size()):
+		var key: Variant = typed_inner_keys[index]
+		var typed := Dictionary({}, typeof(key), &"", null, TYPE_INT, &"", null)
+		typed[key] = index
+		typed_inner_probes.append(typed)
+		dictionary_keys[typed] = "typed_family_%d" % index
 	writer.store_var({MIN_KEY: "min", MAX_KEY: "max", 7: "integer", 7.0: "decimal", "7": "text", 0: null,
 		negative_zero: null, "floats": floats, "nested": [{-9: "inside", "packed": PackedByteArray([0, 255])}],
 		"array_keys": array_keys, "dictionary_keys": dictionary_keys})
@@ -147,13 +169,20 @@ func _probe() -> void:
 		var actual_first := actual_dictionaries.find_key("first") as Dictionary
 		var actual_reverse := actual_dictionaries.find_key("reverse") as Dictionary
 		dictionaries = actual_dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY \
-			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 19 \
+			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 19 + typed_inner_probes.size() \
 			and first == reverse and hash(first) != hash(reverse) and actual_dictionaries.get(first) == "first" \
 			and actual_dictionaries.get(reverse) == "reverse" and actual_first.keys() == ["a", "b"] \
 			and actual_reverse.keys() == ["b", "a"] and actual_first.get_typed_key_builtin() == TYPE_STRING \
 			and actual_first.get_typed_value_builtin() == TYPE_INT and hash(nil_key) == hash(false_key) \
 			and actual_dictionaries.get(nil_key) == "nil" and actual_dictionaries.get(false_key) == "false" \
 			and actual_dictionaries.get({"zero": 0.0}) == "zero"
+		for index in range(typed_inner_probes.size()):
+			var expected := typed_inner_probes[index]
+			var label := "typed_family_%d" % index
+			var actual := actual_dictionaries.find_key(label) as Dictionary
+			dictionaries = dictionaries and actual_dictionaries.get(expected) == label \
+				and actual.size() == 1 and actual.get_typed_key_builtin() == typeof(typed_inner_keys[index]) \
+				and actual.get_typed_value_builtin() == TYPE_INT and actual.get(typed_inner_keys[index]) == index
 		var returned_array := actual_dictionaries.find_key("array_value") as Dictionary
 		var returned_integer := actual_dictionaries.find_key("typed_inner") as Dictionary
 		var returned_nested := actual_dictionaries.find_key("nested_forward") as Dictionary

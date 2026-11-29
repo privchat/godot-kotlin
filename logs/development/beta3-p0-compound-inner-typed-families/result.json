@@ -1,0 +1,21 @@
+{
+  "engine": "Godot 4.8-beta3 c51ff06e8 macOS arm64",
+  "kotlin_build_exit": 0,
+  "csharp_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "library_sha256": "e0d4eb9e286b3e205989143a32b5b21edf91e8d5f52abe6d5ffdd1a8447d84e5",
+  "math_key_types": 16,
+  "packed_key_types": 10,
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "native lookups for all 26 typed inner key rows",
+    "key and value type metadata",
+    "byte-identical input and output through FileAccess"
+  ],
+  "scope": "Focused local test"
+}
