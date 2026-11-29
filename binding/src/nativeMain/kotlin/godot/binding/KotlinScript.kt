@@ -557,6 +557,14 @@ internal object KotlinScriptType {
             call = staticCFunction(::gdScriptBindPathCall),
             ptrcall = staticCFunction(::gdScriptBindPathPtrCall),
         )
+        registerNativeMethod(
+            classHandle,
+            "kotlin_compiled_source_digest",
+            arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+            returnType = GDEXTENSION_VARIANT_TYPE_STRING,
+            call = staticCFunction(::gdScriptCompiledSourceDigestCall),
+            ptrcall = staticCFunction(::gdScriptCompiledSourceDigestPtrCall),
+        )
         // P1-8c — `Script.new()` for a Kotlin script, the call GDScript makes for `SomeGlobalClass.new()`.
         registerNativeMethod(
             classHandle,
@@ -2590,6 +2598,37 @@ private fun gdScriptProbePtrCall(
     rReturn: GDExtensionTypePtr?,
 ) {
     stringConstructInPlace(rReturn, KotlinScriptType.probeState())
+}
+
+/** The authored source digest of this exact compiled binding. Source overrides do not change it. */
+private fun compiledSourceDigest(instance: GDExtensionClassInstancePtr?, path: String?): String =
+    boundClassOf(instance)?.takeIf { it.sourcePath == path }?.sourceDigest.orEmpty()
+
+private fun gdScriptCompiledSourceDigestCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
+    val path = frame.stringArg(0)
+    if (path == null) {
+        frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING)
+        return
+    }
+    ok(rError)
+    variantWriteString(rReturn, compiledSourceDigest(instance, path))
+}
+
+private fun gdScriptCompiledSourceDigestPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    stringConstructInPlace(rReturn, compiledSourceDigest(instance, stringFromSlot(args?.get(0))))
 }
 
 /** `KotlinScript.instance_state(owner_id)` — the state registry read from the class side. */

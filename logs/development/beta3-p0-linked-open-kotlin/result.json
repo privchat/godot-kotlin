@@ -1,0 +1,49 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": "Refresh clean open Kotlin tabs only when verified incoming bytes match the authored source digest of the already deployed Native table at the exact script resource path",
+  "baseline": {
+    "exit": 1,
+    "reason": "old Native library has no compiled source digest witness",
+    "library_sha256": "1bfb2c6762c4d4e1af480c187f7c7de7c932c49de022ad171468bd7b55a4ae11",
+    "log": "before.log"
+  },
+  "editor": {
+    "exit": 0,
+    "cases": 7,
+    "log": "editor.log",
+    "case_names": [
+      "tab-kt-undo",
+      "tab-kt-mismatch",
+      "tab-kt-redo",
+      "tab-kt-late-edit",
+      "tab-gd-undo",
+      "tab-undo",
+      "tab-other-dirty"
+    ]
+  },
+  "library_sha256": "6269d5f2d0136b9161afa0606b0f3111d3fabbb0300a8cd9e9a07da19574622d",
+  "compiled_fixture": {
+    "path": "res://scripts/kotlin_resource_picker_probe.kt",
+    "sha256": "a33b66ef6018f3f28e67d241c71cca0dfab90e4e8fdc4a7d45b25dc7d8987240"
+  },
+  "verified": [
+    "Native digest has exact path and immutable compiled source provenance",
+    "matching incoming source refreshes the same cached script and tab",
+    "live compiled method remains aligned with incoming code",
+    "prior linear undo/redo survives",
+    "mismatch, pre-existing redo and later edit preserve Git refs, checkout and current buffer",
+    "GDScript and text tab controls"
+  ],
+  "remaining": [
+    "Kotlin targets requiring a rebuild",
+    "open C# tabs",
+    "unrelated external tabs and attached external scene scripts",
+    "refreshing an affected tab with an existing redo branch"
+  ],
+  "source_sha256": {
+    "linked_pull_apply.py": "e852794f1c88cf3be4d2064ddcb288759e43759a69f91ee3743d76fb5f633e06",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt": "cd07693b475531c98f0d62650e4fa0abd2f09239a95943089affab4c0d6e7a4a",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "ef6dc198d4ada2f11f6cb3386c0b9cb39080e35b8307ff3447b4fee689fe5579",
+    "parity/editor_vcs_linked_file.py": "9c2149f8f116c85444cbc9ef8951b52e0c6d48b2d0335fbaa5739b3631a58ff6"
+  }
+}

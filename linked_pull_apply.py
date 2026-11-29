@@ -772,7 +772,7 @@ def editor_text_hashes(incoming):
     result = {}
     for path, row in incoming.items():
         data = row.incoming_bytes
-        if row.original_blob is None or data is None or not path.lower().endswith((".txt", ".md", ".gd")):
+        if row.original_blob is None or data is None or not path.lower().endswith((".txt", ".md", ".gd", ".kt")):
             continue
         if b"\r" in data or b"\x00" in data or data.startswith(b"\xef\xbb\xbf"):
             continue

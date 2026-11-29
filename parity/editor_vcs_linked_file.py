@@ -2,6 +2,7 @@
 """Exercise verified different-tree Pull from Godot's linked worktree menu."""
 
 import argparse
+import hashlib
 import json
 import os
 import time
@@ -70,16 +71,30 @@ func _run() -> void:
 	var code: CodeEdit
 	var target: CodeEdit
 	var second: CodeEdit
-	var script: GDScript
+	var script: Script
 	var live_script: Node
+	var kotlin_script := mode.begins_with("tab-kt-")
 	if mode.begins_with("tab-"):
 		if mode.begins_with("tab-gd-"):
 			script = load("res://" + leaf) as GDScript
 			target = _open_buffer(leaf)
-			live_script = script.new() as Node if script != null else null
+			live_script = script.call("new") as Node if script != null else null
 			if live_script == null or live_script.call("revision") != 1:
 				get_tree().quit(12)
 				return
+		elif kotlin_script:
+			script = load("res://" + leaf) as Script
+			target = _open_buffer(leaf)
+			live_script = script.call("new") as Node if script != null else null
+			if live_script == null or live_script.call("kotlin_state") != "script=KotlinResourcePickerProbe":
+				get_tree().quit(15)
+				return
+			if script.has_method(&"kotlin_compiled_source_digest"):
+				var compiled: String = script.call(&"kotlin_compiled_source_digest", "res://" + leaf)
+				var wrong_path: String = script.call(&"kotlin_compiled_source_digest", "res://wrong.kt")
+				if compiled.length() != 64 or not wrong_path.is_empty() or (compiled == facts.incoming_sha) == (mode == "tab-kt-mismatch"):
+					get_tree().quit(16)
+					return
 		else:
 			target = _open_text("unrelated.txt" if mode == "tab-unrelated" else leaf)
 		if target == null:
@@ -95,9 +110,9 @@ func _run() -> void:
 				if filter.get_parent().get_class() == "DocumentList":
 					filter.text = "no-matching-document-zzzz"
 					filter.text_changed.emit(filter.text)
-		if mode == "tab-gd-undo":
+		if mode in ["tab-gd-undo", "tab-kt-undo"]:
 			var previous := target.text
-			target.text = "# prior saved history\n" + previous
+			target.text = ("// prior saved history\n" if kotlin_script else "# prior saved history\n") + previous
 			target.text = previous
 			target.tag_saved_version()
 			if not target.has_undo() or target.has_redo() or script.source_code != previous:
@@ -110,7 +125,7 @@ func _run() -> void:
 			if not target.has_undo() or target.has_redo():
 				get_tree().quit(11)
 				return
-		if mode in ["tab-redo", "tab-gd-redo"]:
+		if mode in ["tab-redo", "tab-gd-redo", "tab-kt-redo"]:
 			target.insert_text_at_caret("draft")
 			target.undo()
 		if mode == "tab-unrelated":
@@ -199,8 +214,9 @@ func _run() -> void:
 				var file := FileAccess.open("res://" + leaf, FileAccess.WRITE)
 				file.store_string("outside editor\n")
 				file.close()
-			if mode in ["tab-late-edit", "tab-gd-late-edit"]:
-				target.insert_text_at_caret("# late edit\n" if mode == "tab-gd-late-edit" else "late edit ")
+			if mode in ["tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit"]:
+				var edit := "// late edit\n" if kotlin_script else "# late edit\n" if mode == "tab-gd-late-edit" else "late edit "
+				target.insert_text_at_caret(edit)
 			dialog.get_ok_button().pressed.emit()
 			outcome = selection_ok and expected in panel.text
 	if mode.begins_with("tab-"):
@@ -250,6 +266,34 @@ func _run() -> void:
 		outcome = outcome and target.text.contains("# late edit") and target.has_undo()
 		target.undo()
 		outcome = outcome and target.text.contains("return 1") and target.has_redo() and live_script.call("revision") == 1
+	if mode == "tab-kt-undo":
+		var expected_source := FileAccess.get_file_as_string("res://" + leaf)
+		outcome = outcome and expected_source.sha256_text() == facts.incoming_sha and target.text == expected_source \
+			and target.get_version() == target.get_saved_version() and target.has_undo() and not target.has_redo() \
+			and script == ResourceLoader.get_cached_ref("res://" + leaf) and script.source_code == expected_source \
+			and script.call(&"kotlin_compiled_source_digest", "res://" + leaf) == facts.incoming_sha
+		target.undo()
+		outcome = outcome and target.text.contains("script=stale-source") and target.has_undo() and target.has_redo()
+		target.undo()
+		outcome = outcome and target.text.begins_with("// prior saved history") and target.has_redo()
+		target.redo()
+		outcome = outcome and target.text.contains("script=stale-source") and target.has_redo()
+		target.redo()
+		outcome = outcome and target.text == expected_source and target.get_version() == target.get_saved_version()
+	elif mode == "tab-kt-redo":
+		outcome = outcome and target.has_redo() and target.text.contains("script=stale-source")
+	elif mode == "tab-kt-late-edit":
+		outcome = outcome and target.text.contains("// late edit") and target.has_undo()
+		target.undo()
+		outcome = outcome and target.text.contains("script=stale-source") and target.has_redo()
+	elif mode == "tab-kt-mismatch":
+		outcome = outcome and target.text.contains("script=KotlinResourcePickerProbe") and not target.has_redo()
+	if kotlin_script:
+		outcome = outcome and live_script.call("kotlin_state") == "script=KotlinResourcePickerProbe"
+		# Native editor shutdown can auto-format and save open files. The assertions above
+		# see the live tab, then the disposable fixture closes it without any save.
+		var closed := EditorInterface.get_script_editor().close_file("res://" + leaf)
+		outcome = outcome and closed == OK
 	if live_script != null:
 		live_script.free()
 	var undo := true
@@ -270,7 +314,7 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
-CASES = ("tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -279,16 +323,18 @@ CASES = ("tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-filtered", "tab-
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"tab-gd-undo", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-kt-undo", "tab-gd-undo", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "tab-gd-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-kt-redo": "Close the affected file", "tab-kt-late-edit": "after verification",
+    "tab-kt-mismatch": "Close the affected file",
     "tab-gd-redo": "Close the affected file", "tab-gd-late-edit": "after verification",
     "tab-filtered": "Close the affected file", "tab-crlf": "Close the affected file", "tab-other-dirty": "Close the affected file", "tab-redo": "Close the affected file",
     "tab-timestamp": "Close the affected file", "tab-late-edit": "after verification",
@@ -323,6 +369,13 @@ EXPECTED = {
 
 
 def changes_for(case):
+    if case.startswith("tab-kt-"):
+        filename = "kotlin_resource_picker_probe.kt"
+        compiled = (ROOT / "binding/src/scripts/kotlin" / filename).read_text()
+        original = compiled.replace("script=KotlinResourcePickerProbe", "script=stale-source")
+        if case == "tab-kt-mismatch":
+            return {f"scripts/{filename}": (compiled, compiled.replace("script=KotlinResourcePickerProbe", "script=uncompiled-incoming"))}
+        return {f"scripts/{filename}": (original, compiled)}
     if case.startswith("tab-gd-"):
         original = "extends Node\nfunc revision() -> int:\n\treturn 1\n"
         return {"target.gd": (original, original.replace("return 1", "return 2"))}
@@ -486,6 +539,7 @@ def check(case, engine, extension_dir):
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "commits.json").write_text(json.dumps({
             "mode": case, "leaf": leaf, "new": new, "refused": case in REFUSED,
+            "incoming_sha": hashlib.sha256(str(after[leaf]).encode()).hexdigest(),
             "apply_menu": "Verify and Apply Larger Linked Git Files" if case.startswith("larger-") else
             "Verify and Apply Expanded Linked Git Files" if case.startswith("expanded-") and
             case != "expanded-legacy-limit" else "Verify and Apply Linked Git Files",
@@ -503,6 +557,8 @@ def check(case, engine, extension_dir):
             alias.symlink_to(tool_home, target_is_directory=True)
             tool = alias / tool.name
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve())}
+        if case.startswith("tab-kt-"):
+            launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
         if case != "no-tool":
             launch["GODOT_KOTLIN_LINKED_PULL_TOOL"] = str(tool)
         if case not in ("no-grant", "expanded-no-grant"):

@@ -172,9 +172,10 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 						or code.get_version() != code.get_saved_version():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + path}
 				if tab.script:
-					var script := resource as GDScript
-					if script == null or script.source_code.sha256_text() != digest:
-						return {"applied": true, "refresh_warning": "Git published the update. Verify the reloaded GDScript before editing: " + path}
+					var script := resource as Script
+					if script == null or script.source_code.sha256_text() != digest \
+							or (tab.kotlin and not _kotlin_compiled_matches(script, path, digest)):
+						return {"applied": true, "refresh_warning": "Git published the update. Verify the reloaded script before editing: " + path}
 		return {"applied": true}
 	return {"reason": result.get("reason", "Git could not confirm publication. Inspect the linked Pull recovery state.")}
 
@@ -353,6 +354,11 @@ static func _has_external_scene_script() -> bool:
 	return false
 
 
+static func _kotlin_compiled_matches(script: Script, path: String, digest: String) -> bool:
+	return script.get_class() == "KotlinScript" and script.has_method(&"kotlin_compiled_source_digest") \
+		and digest.length() == 64 and script.call(&"kotlin_compiled_source_digest", path) == digest
+
+
 static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) -> Dictionary:
 	var editor := EditorInterface.get_script_editor()
 	if editor.get_open_scripts().size() == editor.get_open_script_editors().size() and _can_change(paths):
@@ -378,16 +384,19 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 				continue
 			var extension := path.get_extension().to_lower()
 			var plain_text := tab.get_class() == "TextEditor" and extension in ["txt", "md"] and document.get_class() == "TextFile"
-			var script := document as GDScript
-			var gdscript := tab.get_class() == "ScriptTextEditor" and extension == "gd" and script != null \
+			var script := document as Script
+			var known_script := tab.get_class() == "ScriptTextEditor" and script != null \
 				and script.has_source_code() and script.source_code == code.text
-			if not (plain_text or gdscript) or document.resource_path != target or not path in replacements \
+			var gdscript := known_script and extension == "gd" and script is GDScript
+			var kotlin := known_script and extension == "kt" and _kotlin_compiled_matches(script, target, replacements.get(path, ""))
+			if not (plain_text or gdscript or kotlin) or document.resource_path != target or not path in replacements \
 					or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
 					or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
 					or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
 					or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
 				return {}
-			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "script": gdscript}
+			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
+				"script": gdscript or kotlin, "kotlin": kotlin}
 			affected = true
 		if not affected and not document.is_built_in():
 			unrelated_external = true
