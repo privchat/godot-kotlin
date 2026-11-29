@@ -153,6 +153,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `FileAccess` 无类型及内置类型字典支持布尔、`Vector2i`、`Vector3i`、`Vector4i` 与 `Rect2i` 键和值。布尔 `true` 和整数 `1` 保持独立键，整型坐标保留 32 位范围。官方 beta3 .NET 对照验证嵌套类型声明、数值、逐字节文件往返及引用释放。[无头验证脚本](../parity/file-integral-keys/probe.gd)
 
+`FileAccess` 字典往返支持浮点分量的向量、矩形、颜色、四元数、平面、AABB 和矩阵，保留带类型的字典键和值。Kotlin 的键查询按官方单精度引擎的分量规则匹配，允许以两种零符号或不同 NaN 载荷查找同一个键。回写由引擎确认实际键数，单精度转换或符号归并导致的重复键在写入前拒绝。官方 beta3 .NET 对照覆盖十二种数学键、嵌套类型标签、负零和 NaN，以及逐字节文件往返。[无头验证脚本](../parity/file-integral-keys/probe.gd)
+
 `StreamPeer` 与 `PacketPeer` 的 `getVar`／`putVar` 保留打包数组类型和受支持的字典快照，包括空包内数组与嵌套内置类型字典。官方 beta3 .NET 与 Kotlin 使用独立的 `StreamPeerBuffer` 和 `PacketPeerStream` 验证原始数据及带帧数据逐字节一致、接收队列读空和引用释放。[无头验证脚本](../parity/stream-packet-variants/probe.gd)
 
 `GodotObject.getOwnedMeta(owner, name, default)` 可读取顶层 `RefCounted` 和 `Callable` 元数据，按脚本实例保留引擎引用。可提前调用 `release()`，也可由脚本实例销毁回收。普通对象仍使用存活检查，空回调返回空值。无所有者的查询仍拒绝这两类结果。生成 API 在返回值销毁前清除临时 Callable 借用。官方 beta3 对照覆盖删除原元数据后调用、提前释放、所有者销毁和重复拒绝后的借用归零。[无头验证脚本](../parity/owned-metadata/probe.gd)

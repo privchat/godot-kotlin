@@ -267,7 +267,6 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
                     is Boolean -> CValue.Flag(key)
                     else -> {
                         val (kind, components) = mathComponents(key) ?: return null
-                        if (!kind.integer) return null
                         CValue.Prop(mathPropOf(kind, components))
                     }
                 }

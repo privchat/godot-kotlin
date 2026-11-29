@@ -1,6 +1,8 @@
 package godot.scripting
 
 import godot.api.VariantType
+import godot.binding.MathKind
+import godot.binding.mathComponents
 
 /** A read-only serialized Dictionary whose supported builtin type tags survive Variant round trips. */
 class FileDictionarySnapshot internal constructor(
@@ -8,16 +10,34 @@ class FileDictionarySnapshot internal constructor(
     val valueType: VariantType,
     private val snapshot: Map<Any?, Any?>,
 ) : AbstractMap<Any?, Any?>() {
+    private val mathKeys = snapshot.keys.mapNotNull { key ->
+        mathLookupKey(key)?.let { it to key }
+    }.toMap()
+
     override val size: Int get() = snapshot.size
 
     override fun get(key: Any?): Any? = snapshot[lookupKey(key)]
 
     override fun containsKey(key: Any?): Boolean = snapshot.containsKey(lookupKey(key))
 
-    // Godot considers the signs of zero identical for Dictionary lookup. Keep the stored sign
-    // in entries, where it can be re-encoded byte for byte. Kotlin's boxed NaNs already compare equal.
-    private fun lookupKey(key: Any?): Any? =
-        if (key is Double && key == 0.0 && !snapshot.containsKey(key)) -key else key
+    // Keep original components in entries for serialization. Godot compares through its
+    // single-precision math types and treats both signs of zero and NaN payloads as equal.
+    private fun lookupKey(key: Any?): Any? {
+        if (key is Double && key == 0.0 && !snapshot.containsKey(key)) return -key
+        return mathLookupKey(key)?.let { mathKeys[it] } ?: key
+    }
+
+    private fun mathLookupKey(value: Any?): MathKey? {
+        val (kind, components) = mathComponents(value) ?: return null
+        if (kind.integer) return null
+        val bits = components.map { component ->
+            val narrowed = component.toFloat()
+            if (narrowed == 0.0f) 0 else narrowed.toBits()
+        }
+        return MathKey(kind, bits)
+    }
+
+    private data class MathKey(val kind: MathKind, val components: List<Int>)
 
     override fun containsValue(value: Any?): Boolean = snapshot.containsValue(value)
 

@@ -2971,14 +2971,14 @@ internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.File
     }
     val keyBuiltin = readBuiltin("get_typed_key_builtin") ?: return null
     val valueBuiltin = readBuiltin("get_typed_value_builtin") ?: return null
-    if (keyBuiltin !in fileKeyBuiltins || valueBuiltin !in fileKeyBuiltins) {
+    if (keyBuiltin !in fileContainerBuiltins || valueBuiltin !in fileContainerBuiltins) {
         // Other declared element types stay on the pre-existing untyped value view.
         return CValue.FileDictionary(entries)
     }
     return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin)
 }
 
-private val fileKeyBuiltins = setOf(
+private val fileContainerBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_NIL.toLong(),
     GDEXTENSION_VARIANT_TYPE_INT.toLong(),
     GDEXTENSION_VARIANT_TYPE_FLOAT.toLong(),
@@ -2986,7 +2986,7 @@ private val fileKeyBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
     GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
     GDEXTENSION_VARIANT_TYPE_BOOL.toLong(),
-) + MathKind.entries.filter { it.integer }.map { it.variantType.toLong() }
+) + MathKind.entries.map { it.variantType.toLong() }
 
 /**
  * Every entry of a DICTIONARY Variant: its keys through the `keys()` builtin method, each value through
@@ -3012,7 +3012,7 @@ internal fun readDictionary(
             (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
         val isFileKey = ContainerNesting.fileDictionaryKeys &&
             (key is CValue.Number || key is CValue.Decimal || key is CValue.Name || key is CValue.Flag ||
-                (key is CValue.Prop && (key.value is NodePathValue || (key.value as? MathPropValue)?.kind?.integer == true)))
+                (key is CValue.Prop && (key.value is NodePathValue || key.value is MathPropValue)))
         if (key !is CValue.Text && !isFileKey && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")
             return null

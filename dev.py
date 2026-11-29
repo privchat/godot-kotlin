@@ -10610,7 +10610,7 @@ def verify_stream_packet_variants():
 
 
 FILE_INTEGRAL_KEYS_TRACE = [
-    "FILE_INTEGRAL_KEYS_SHARED copied=true scalars=true geometry=true tags=true identical=true cleanup=true",
+    "FILE_INTEGRAL_KEYS_SHARED copied=true scalars=true geometry=true tags=true math=true identical=true cleanup=true",
     "FILE_INTEGRAL_KEYS_RESULT failures=0",
 ]
 
@@ -10625,9 +10625,10 @@ def verify_file_integral_keys():
     name = "file-integral-keys"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/file-integral-keys/probe.gd")], name, timeout=60)
-    if not file_integral_keys_passed(output):
-        raise RuntimeError(f"FileAccess Boolean and integral geometry keys failed; see logs/development/{name}.log")
-    print("FileAccess dictionaries: Boolean and integer geometry keys preserve values and type tags")
+    refusal = "FILE_MATH_KEYS_KOTLIN refused=true preserved=true cleaned=true"
+    if not file_integral_keys_passed(output) or output.splitlines().count(refusal) != 1:
+        raise RuntimeError(f"FileAccess Boolean and math keys failed; see logs/development/{name}.log")
+    print("FileAccess dictionaries: Boolean and math keys preserve values and type tags, rejecting collisions atomically")
 
 
 FILE_NAME_PATH_KEYS_TRACE = [

@@ -3,7 +3,6 @@ package test.project
 import godot.api.FileAccess
 import godot.api.VariantType
 import godot.scripting.FileDictionarySnapshot
-import godot.scripting.Vector2
 import godot.scripting.Node
 
 class KotlinFileDictionaryKeys : Node() {
@@ -41,7 +40,7 @@ class KotlinFileDictionaryKeys : Node() {
         try {
             if (!output.storeVar(mapOf<Any, String>(-1 to "negative", "1" to "text"))) return false
             val before = output.getPosition()
-            val wrongKind = runCatching { output.storeVar(listOf(mapOf(Vector2(1.5, 2.5) to "unsupported"))) }.isFailure
+            val wrongKind = runCatching { output.storeVar(listOf(mapOf(listOf(1L, 2L) to "unsupported"))) }.isFailure
             val duplicate = runCatching {
                 output.storeVar(mapOf<Any, String>(1 to "narrow", 1L to "wide"))
             }.isFailure
