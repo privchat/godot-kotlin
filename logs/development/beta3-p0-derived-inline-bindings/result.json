@@ -1,0 +1,101 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "ac74b7762667bd97ad9797d7c768dde188a56803b8879bdd57243aa278cc829c",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "inline-derived-binding-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6292,
+        6299,
+        6306,
+        6309,
+        6292,
+        6299,
+        6306,
+        6309,
+        6292,
+        6299,
+        6306,
+        6309
+      ],
+      "log": "inline-derived-binding-locals.log"
+    },
+    "inline-computed-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "when-inline-scope": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5939,
+        5946,
+        5960,
+        5966,
+        5980,
+        5986
+      ],
+      "log": "when-inline-scope.log"
+    },
+    "crossinline-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6256,
+        6263,
+        6270,
+        6279,
+        6279,
+        6282
+      ],
+      "log": "crossinline-callback-locals.log"
+    },
+    "signed-bound-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529
+      ],
+      "log": "signed-bound-divisors.log"
+    }
+  },
+  "verified": [
+    "Guarded division and separate case selection accept proven immutable bindings from the invocation helper.",
+    "Both zero and nonzero divisor routes preserve authored local values and exact callback order.",
+    "Mutable helper input falls back to the conservative snapshot and caller after return has no leaked local."
+  ],
+  "scope": "Focused headless native debugger probes."
+}

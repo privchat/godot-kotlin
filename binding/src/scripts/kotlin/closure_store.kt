@@ -1169,3 +1169,20 @@ internal inline fun continuationModuleCrossDeferred(value: Long, crossinline blo
 
 internal inline fun continuationModuleCrossRepeated(value: Long, crossinline block: (Long) -> Long): Long =
     block(value) + block(value)
+
+internal inline fun continuationModuleDerivedDivisor(value: Long, bits: Long, block: (Long) -> Long): Long {
+    val divisor = bits and 3L
+    val quotient = if (divisor != 0L) value / divisor else 7L
+    return block(quotient + 2L)
+}
+
+internal inline fun continuationModuleDerivedBranch(value: Long, bits: Long, block: (Long) -> Long): Long {
+    val bounded = bits and 7L
+    return if (bounded >= 4L) block(value + bounded) else block(value - bounded)
+}
+
+internal inline fun continuationModuleMutableBindingControl(value: Long, bits: Long, block: (Long) -> Long): Long {
+    var divisor = bits and 3L
+    divisor += 1L
+    return block(value / divisor)
+}

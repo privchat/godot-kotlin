@@ -2084,12 +2084,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
+        private static List<? extends IrValueDeclaration> forwardingInputs(InlineCall call, Set<IrValueSymbol> forwarded) {
+            var parameters = call.callee().getParameters();
+            if (forwarded.isEmpty()) return parameters;
+            var inputs = new ArrayList<IrValueDeclaration>(parameters);
+            for (var symbol : forwarded) inputs.add(symbol.getOwner());
+            return inputs;
+        }
+
         private boolean isPureForwardedValue(IrExpression value, InlineCall call, IrValueParameter block,
                                              Set<IrValueSymbol> forwarded) {
-            var parameters = call.callee().getParameters();
+            var parameters = forwardingInputs(call, forwarded);
             if (value instanceof IrGetValue read)
                 return read.getSymbol() != block.getSymbol() &&
-                    (parameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol()));
+                    parameters.contains(read.getSymbol().getOwner());
             if (value instanceof IrConst) return true;
             if (value == null) return false;
 
@@ -2097,7 +2105,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Reuse the exact primitive-operation and nonzero-divisor proofs.
             var type = value.getType();
             var types = context.getIrBuiltIns();
-            if (type.equals(types.getBooleanType()) && isBooleanGuard(value, parameters, call, forwarded::contains))
+            if (type.equals(types.getBooleanType()) && isBooleanGuard(value, parameters, call, symbol -> false))
                 return true;
             var owner = signedIntegerOwner(type);
             if (owner == null) owner = floatingPointOwner(type);
@@ -2105,7 +2113,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (owner != null && isRangeEndpoint(value, type, owner, parameters)) return true;
 
             return value instanceof IrWhen choice &&
-                isPureChoice(choice, guard -> isBooleanGuard(guard, parameters, call, forwarded::contains),
+                isPureChoice(choice, guard -> isBooleanGuard(guard, parameters, call, symbol -> false),
                     result -> isPureForwardedValue(result, call, block, forwarded));
         }
 
@@ -2135,11 +2143,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var initializer = subject.getInitializer();
             if (initializer == null || !initializer.getType().equals(type)) return false;
             var types = context.getIrBuiltIns();
-            var parameters = call.callee().getParameters();
+            var parameters = forwardingInputs(call, forwarded);
 
             if (initializer instanceof IrGetValue read && forwarded.contains(read.getSymbol())) return true;
             // Prove computed subjects without moving their evaluation.
-            if (type.equals(types.getBooleanType())) return isPureBooleanGuard(initializer, call);
+            if (type.equals(types.getBooleanType())) return isBooleanGuard(initializer, parameters, call, symbol -> false);
             if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
             if (type.equals(types.getCharType())) return isRangeEndpoint(initializer, type, "kotlin.Char", parameters);
@@ -2173,14 +2181,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                                IrVariable subject, Set<IrValueSymbol> forwarded,
                                                Set<IrSimpleFunctionSymbol> activeHelpers) {
             var branches = conditional.getBranches();
-            var parameters = call.callee().getParameters();
+            var parameters = forwardingInputs(call, forwarded);
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Every path must reach one invoke. Guards may only use operations
             // whose IR proves they cannot invoke the block or run other code.
             for (var branch : branches) {
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isBooleanGuard(guard, parameters, call, forwarded::contains)
+                    if (subject == null ? !isBooleanGuard(guard, parameters, call, symbol -> false)
                                         : !isSubjectCase(guard, subject, call)) return false;
                 }
                 if (!invokesBlockOnEveryPath(branch.getResult(), call, block, forwarded, activeHelpers)) return false;
@@ -2300,12 +2308,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
-                                        List<IrValueParameter> parameters) {
+                                        List<? extends IrValueDeclaration> parameters) {
             return isRangeEndpoint(endpoint, type, owner, parameters, Set.of());
         }
 
         private boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
-                                        List<IrValueParameter> parameters, Set<IrValueSymbol> nonzero) {
+                                        List<? extends IrValueDeclaration> parameters, Set<IrValueSymbol> nonzero) {
             if (endpoint == null || !endpoint.getType().equals(type)) return false;
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
@@ -2581,9 +2589,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var right = equality ? primitiveEqualityOperand(call.getArguments().get(1)) : call.getArguments().get(1);
             if (left == null || right == null || !(left.getType() instanceof IrSimpleType type)) return;
             var classifier = type.getClassifier();
-            var comparison = signedComparedParameter(left, right);
+            var comparison = signedComparedValue(left, right);
             boolean parameterOnLeft = comparison != null;
-            if (!parameterOnLeft) comparison = signedComparedParameter(right, left);
+            if (!parameterOnLeft) comparison = signedComparedValue(right, left);
             if (comparison == null) return;
 
             // A resolved signed comparison proves nonzero when substituting
@@ -2606,12 +2614,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return;
             }
-            if (atZero != taken) facts.add(comparison.parameter());
+            if (atZero != taken) facts.add(comparison.binding());
         }
 
-        private record SignedComparison(IrValueSymbol parameter, long bound) {}
+        private record SignedComparison(IrValueSymbol binding, long bound) {}
 
-        private SignedComparison signedComparedParameter(IrExpression operand, IrExpression literal) {
+        private SignedComparison signedComparedValue(IrExpression operand, IrExpression literal) {
             var owner = signedIntegerOwner(operand.getType());
             if (owner == null || !literal.getType().equals(operand.getType())) return null;
             var bound = signedLiteral(literal, owner);
@@ -2620,7 +2628,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 operand = widenedSignedOperand(call);
                 if (operand == null) return null;
             }
-            return operand instanceof IrGetValue read && read.getSymbol().getOwner() instanceof IrValueParameter
+            if (!(operand instanceof IrGetValue read)) return null;
+            var declaration = read.getSymbol().getOwner();
+            return declaration instanceof IrValueParameter || declaration instanceof IrVariable local && !local.isVar()
                 ? new SignedComparison(read.getSymbol(), bound) : null;
         }
 
@@ -2778,7 +2788,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return operand;
         }
 
-        private boolean isParameterBooleanGuard(IrExpression guard, List<IrValueParameter> parameters,
+        private boolean isParameterBooleanGuard(IrExpression guard, List<? extends IrValueDeclaration> parameters,
                                                   Set<IrValueSymbol> nonzero) {
             return isBooleanGuard(guard, parameters, null, symbol -> false, nonzero);
         }
@@ -2788,12 +2798,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isBooleanGuard(guard, parameters, enclosingCall, symbol -> false);
         }
 
-        private boolean isBooleanGuard(IrExpression guard, List<IrValueParameter> parameters, InlineCall enclosingCall,
+        private boolean isBooleanGuard(IrExpression guard, List<? extends IrValueDeclaration> parameters, InlineCall enclosingCall,
                                        Predicate<IrValueSymbol> provenSubjects) {
             return isBooleanGuard(guard, parameters, enclosingCall, provenSubjects, Set.of());
         }
 
-        private boolean isBooleanGuard(IrExpression guard, List<IrValueParameter> parameters, InlineCall enclosingCall,
+        private boolean isBooleanGuard(IrExpression guard, List<? extends IrValueDeclaration> parameters, InlineCall enclosingCall,
                                        Predicate<IrValueSymbol> provenSubjects, Set<IrValueSymbol> nonzero) {
             var booleanType = context.getIrBuiltIns().getBooleanType();
             if (!guard.getType().equals(booleanType)) return false;
@@ -2837,7 +2847,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isPureChoice(choice, acceptsSubjectOperand, acceptsSubjectOperand);
         }
 
-        private boolean isPrimitiveBooleanCall(IrCall call, List<IrValueParameter> parameters,
+        private boolean isPrimitiveBooleanCall(IrCall call, List<? extends IrValueDeclaration> parameters,
                                                 Predicate<IrExpression> acceptsOperand, Set<IrValueSymbol> nonzero) {
             var receiver = call.getDispatchReceiver();
             if (receiver != null) {
@@ -2880,7 +2890,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 ? branches.get(and ? 0 : 1).getResult() : null;
         }
 
-        private boolean isPrimitiveComparisonGuard(IrCall call, List<IrValueParameter> parameters,
+        private boolean isPrimitiveComparisonGuard(IrCall call, List<? extends IrValueDeclaration> parameters,
                                                    Predicate<IrExpression> acceptsBooleanOperand, Set<IrValueSymbol> nonzero) {
             var arguments = call.getArguments();
             if (call.getSuperQualifierSymbol() != null || arguments.size() != 2) return false;
@@ -2925,12 +2935,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isPrimitiveNullCheck(IrExpression value, IrExpression nullOperand,
-                                             List<IrValueParameter> parameters) {
+                                             List<? extends IrValueDeclaration> parameters) {
             if (!(nullOperand instanceof IrConst constant) || constant.getValue() != null ||
                 !(value instanceof IrGetValue read) || !parameters.contains(read.getSymbol().getOwner()))
                 return false;
 
-            // Literal null and a nullable built-in parameter read cannot dispatch
+            // Literal null and a proven nullable built-in read cannot dispatch
             // user equality or evaluate a user-supplied getter.
             var type = read.getType();
             var types = context.getIrBuiltIns();

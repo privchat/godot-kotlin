@@ -1677,6 +1677,21 @@ def crossinline_callback_locals(source):
     return fixture, expected
 
 
+def inline_derived_binding_locals(source):
+    function = "kotlin_inline_derived_binding_locals"
+    body = method_lines(source, function)
+    markers = ("derived binding quotient", "derived binding branch", "derived binding mutable", "after derived bindings")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, bits] for bits in (0, 2, 5)], "integer_arguments": True,
+        "results": ["26:33:34:3:qbm", "24:29:18:3:qbm", "36:43:22:3:qbm"],
+    }
+    snapshots = (("q", 1, 7), ("qb", 2, 7), ("qbm", 2, 2), ("qbm", 3, None))
+    expected = [([STORE, line, function], {"continuationTrace": trace, "calls": calls, "delta": delta})
+                for _ in fixture["calls"] for line, (trace, calls, delta) in zip(anchors, snapshots)]
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2834,6 +2849,7 @@ CASES = {
     "inline-extrema-locals": inline_extrema_locals,
     "inline-computed-callback-locals": inline_computed_callback_locals,
     "crossinline-callback-locals": crossinline_callback_locals,
+    "inline-derived-binding-locals": inline_derived_binding_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

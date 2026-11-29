@@ -6282,6 +6282,33 @@ class BreakStore : GodotScript() {
         return "$direct:$relay:$later:$repeated:$calls:$beforeDeferred:$continuationTrace" // after crossinline callbacks
     }
 
+    fun kotlin_inline_derived_binding_locals(bits: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val quotient = continuationModuleDerivedDivisor(12L, bits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "q"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // derived binding quotient
+            ).sum()
+        }
+        val branch = continuationModuleDerivedBranch(12L, bits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // derived binding branch
+            ).sum()
+        }
+        val mutable = continuationModuleMutableBindingControl(12L, bits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "m"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // derived binding mutable
+            ).sum()
+        }
+        return "$quotient:$branch:$mutable:$calls:$continuationTrace" // after derived bindings
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L
