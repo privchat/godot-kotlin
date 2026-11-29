@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 扩展函数词法接收者上的普通成员可跨未保存标签导航。CodeEdit 两个重载和一个属性准确跳转，私有成员、错误接收者与不完整索引均拒绝。[词法接收者导航](../logs/development/beta3-p0-lexical-member-overlay-navigation/result.json)
+- 自定义内联回调接受可证明安全的 Elvis 和数值拓宽实参，断点可读当前值。有副作用的来源继续采用安全快照。六项无头回归核对 50 次停点，新增 8 次。[可空实参调试](../logs/development/beta3-p0-nullable-inline-arguments/result.json)
+- Project 工具菜单可发起本地子模块组只读预检，Git Diff 面板呈现结果。九项真实菜单用例及三项 Pull 回归通过，子仓状态完整保留。[编辑器预检](../logs/development/beta3-p0-submodule-preflight-menu/result.json)
+- 固定 beta3 的 1114 个虚方法普查通过源码行号与拒绝校验，更新探针中已有覆写的名称。MovieWriter 的注册、无注销及音频指针边界已由两版官方引擎和固定源码核对。实际帧输出仍待验。[API 普查及边界](../logs/development/beta3-p0-movie-writer-boundary/result.json)
+
 - 隐式扩展属性的读取、直接赋值和复合赋值均可从 CodeEdit 跳到未保存标签中的准确声明。两项错误输入正确拒绝，显式属性回归通过。[扩展属性导航](../logs/development/beta3-p0-implicit-extension-property-navigation/result.json)
 - 带 try／catch 的自定义内联回调可在证明单次执行时读取作者局部值。六项真实回归核对 49 次停点，新增 13 次，重试回调保留安全快照。[异常回调验收](../logs/development/beta3-p0-authored-try-inline/result.json)
 - 空 Callable 在非空复合容器内保留 CALLABLE 标签，与 NIL 区分。官方 Kotlin 和 C# 无头文件往返及查找通过。[空 Callable 验收](../logs/development/beta3-p0-empty-callable-compound-keys/result.json)
