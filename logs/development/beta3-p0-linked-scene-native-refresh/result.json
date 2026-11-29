@@ -1,0 +1,42 @@
+{
+  "baseline": "c7c69656",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "mode": "headless editor, real confirmed linked Pull and stock DocumentEditorContainer reload",
+  "before": {
+    "exit_code": 1,
+    "case": "tab-gd-scene",
+    "log": "before.log"
+  },
+  "after": {
+    "exit_code": 0,
+    "failures": 0,
+    "cases": [
+      "tab-gd-scene",
+      "tab-gd-scene-external",
+      "tab-gd-scene-kotlin",
+      "tab-gd-scene-kotlin-external",
+      "tab-gd-undo",
+      "tab-kt-undo",
+      "tab-other-dirty",
+      "tab-redo",
+      "tab-global-redo-boundary"
+    ],
+    "log": "editor.log"
+  },
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "31819fb8ea2e9f73fa96d0e732c99834c6e771ac16d157fb96f0d7b466e529ae",
+    "parity/editor_vcs_linked_file.py": "a0b8ded7a9c7dd46d11d7d09ab8a483e29473d20434667d740720c22340a54cc"
+  },
+  "observations": [
+    "Applied incoming GDScript to the live instance and verified Undo and Redo.",
+    "Preserved an unrelated attached GDScript or built-in Kotlin script's in-memory source despite a newer disk timestamp.",
+    "Refused when global external editing was enabled or attached Kotlin delegated to its external editor.",
+    "Stock global reload erased an unrelated text tab's redo history on a timestamp-only disk change."
+  ],
+  "remaining_boundaries": [
+    "C# lacks a public source-to-loaded-assembly witness.",
+    "Kotlin script source that requires a native rebuild remains unsupported.",
+    "Global or language-specific external editing and unverified scene-script languages remain guarded.",
+    "Unrelated tab external changes and existing redo remain guarded."
+  ]
+}

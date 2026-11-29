@@ -336,12 +336,16 @@ static func _tab_document(tab: ScriptEditorBase, lists: Array[Node]) -> Resource
 	return ResourceLoader.get_cached_ref(path)
 
 
-# reload_open_files also asks external-editor languages about scripts attached
-# to the edited scene. Mirror the engine's ownership boundary before calling it.
-static func _has_external_scene_script() -> bool:
+# reload_open_files also updates scripts attached to the edited scene when their
+# language uses an external editor. Accept only the pinned, proven opt-outs.
+static func _scene_external_reload_possible() -> bool:
 	var root := EditorInterface.get_edited_scene_root()
 	if root == null:
 		return false
+	var editor_settings := EditorInterface.get_editor_settings()
+	var native_only: bool = editor_settings.get_setting("text_editor/external/use_external_editor") == false
+	var builtin_kotlin: bool = ProjectSettings.get_setting("godot_kotlin/editor/use_builtin_editor",
+		OS.get_environment("GODOT_KOTLIN_EDITOR_LAUNCHER") == "1") == true
 	var nodes: Array[Node] = [root]
 	while not nodes.is_empty():
 		var node: Node = nodes.pop_back()
@@ -349,7 +353,10 @@ static func _has_external_scene_script() -> bool:
 			continue
 		var script := node.get_script() as Script
 		if script != null and not script.is_built_in():
-			return true
+			var known_kotlin: bool = builtin_kotlin and script.get_class() == "KotlinScript" \
+				and script.has_method(&"kotlin_compiled_source_digest")
+			if not native_only or not (script is GDScript or known_kotlin):
+				return true
 		nodes.append_array(node.get_children())
 	return false
 
@@ -403,7 +410,7 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 	for path in paths:
 		if ResourceLoader.has_cached("res://" + path) and not tabs.has("res://" + path):
 			return {}
-	if not tabs.is_empty() and (unrelated_external or _has_external_scene_script() \
+	if not tabs.is_empty() and (unrelated_external or _scene_external_reload_possible() \
 		or not EditorInterface.get_editor_settings().get_setting("text_editor/behavior/files/auto_reload_scripts_on_external_change")):
 		return {}
 	return {"tabs": tabs}

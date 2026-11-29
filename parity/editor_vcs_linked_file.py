@@ -73,7 +73,22 @@ func _run() -> void:
 	var second: CodeEdit
 	var script: Script
 	var live_script: Node
+	var attached_script: Script
+	var attached_original := ""
 	var kotlin_script := mode.begins_with("tab-kt-")
+	var scene_script := mode.begins_with("tab-gd-scene")
+	var attached_path: String = facts.get("attached_path", "attached.gd")
+	var marked_suffix := ("//" if attached_path.ends_with(".kt") else "#") + " unrelated in-memory witness\n"
+	if scene_script:
+		EditorInterface.open_scene_from_path("res://scope_scene.tscn")
+		await get_tree().process_frame
+		var scene := EditorInterface.get_edited_scene_root()
+		var unrelated := scene.get_node_or_null("Independent") if scene != null else null
+		attached_script = unrelated.get_script() as Script if unrelated != null else null
+		if attached_script == null:
+			get_tree().quit(17)
+			return
+		attached_original = attached_script.source_code
 	if mode.begins_with("tab-"):
 		if mode.begins_with("tab-gd-"):
 			script = load("res://" + leaf) as GDScript
@@ -99,6 +114,27 @@ func _run() -> void:
 			target = _open_text("unrelated.txt" if mode == "tab-unrelated" else leaf)
 		if target == null:
 			get_tree().quit(8)
+			return
+		if mode == "tab-global-redo-boundary":
+			var unrelated_tab := _open_text("unrelated.txt")
+			if unrelated_tab == null or unrelated_tab == target:
+				get_tree().quit(19)
+				return
+			var old_text := unrelated_tab.text
+			unrelated_tab.insert_text_at_caret("discarded draft")
+			unrelated_tab.undo()
+			var redo_before := unrelated_tab.has_redo() and unrelated_tab.text == old_text \
+				and unrelated_tab.get_version() == unrelated_tab.get_saved_version()
+			var disk := FileAccess.open("res://unrelated.txt", FileAccess.WRITE)
+			disk.store_string(old_text)
+			disk.close()
+			EditorInterface.get_script_editor().reload_open_files()
+			var outcome := redo_before and not unrelated_tab.has_redo() and unrelated_tab.text == old_text
+			print("VCS_GLOBAL_RELOAD_SAME_BYTES unrelated_redo_before=", redo_before, " unrelated_redo_after=", unrelated_tab.has_redo())
+			EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
+			await get_tree().process_frame
+			print("VCS_LINKED_FILE case=", mode, " outcome=", outcome, " undo=true cleanup=true ok=", outcome)
+			get_tree().quit(int(not outcome))
 			return
 		if mode == "tab-multi":
 			second = _open_text("docs/notes.txt")
@@ -144,6 +180,18 @@ func _run() -> void:
 			if code == null:
 				get_tree().quit(9)
 				return
+	if scene_script:
+		var scene := EditorInterface.get_edited_scene_root()
+		if scene.get_script() != script:
+			get_tree().quit(18)
+			return
+		# Same bytes on disk with a new modification time. The unrelated resource has
+		# an in-memory override so an unexpected external-editor reload is observable.
+		attached_script.source_code = attached_original + marked_suffix
+		var disk := FileAccess.open("res://" + attached_path, FileAccess.WRITE)
+		disk.store_string(attached_original)
+		disk.close()
+		EditorInterface.get_editor_settings().set_setting("text_editor/external/use_external_editor", mode == "tab-gd-scene-external")
 	var original := ""
 	var drafted := ""
 	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open",
@@ -266,6 +314,21 @@ func _run() -> void:
 		outcome = outcome and target.text.contains("# late edit") and target.has_undo()
 		target.undo()
 		outcome = outcome and target.text.contains("return 1") and target.has_redo() and live_script.call("revision") == 1
+	if scene_script:
+		outcome = outcome and attached_script.source_code.ends_with(marked_suffix) \
+			and FileAccess.get_file_as_string("res://" + attached_path) == attached_original \
+			and EditorInterface.get_edited_scene_root().get_script() == script
+		if mode in ["tab-gd-scene", "tab-gd-scene-kotlin"]:
+			var incoming := FileAccess.get_file_as_string("res://" + leaf)
+			outcome = outcome and incoming.contains("return 2") and target.text == incoming and script.source_code == incoming \
+				and target.get_version() == target.get_saved_version() and live_script.call("revision") == 2
+			target.undo()
+			outcome = outcome and target.text.contains("return 1") and target.has_redo()
+			target.redo()
+			outcome = outcome and target.text == incoming and target.get_version() == target.get_saved_version()
+		else:
+			outcome = outcome and target.text.contains("return 1") and live_script.call("revision") == 1
+		EditorInterface.get_editor_settings().set_setting("text_editor/external/use_external_editor", false)
 	if mode == "tab-kt-undo":
 		var expected_source := FileAccess.get_file_as_string("res://" + leaf)
 		outcome = outcome and expected_source.sha256_text() == facts.incoming_sha and target.text == expected_source \
@@ -314,7 +377,7 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
-CASES = ("tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -323,7 +386,7 @@ CASES = ("tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "t
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"tab-kt-undo", "tab-gd-undo", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
 REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
@@ -335,6 +398,8 @@ REF = "refs/remotes/origin/linked"
 EXPECTED = {
     "tab-kt-redo": "Close the affected file", "tab-kt-late-edit": "after verification",
     "tab-kt-mismatch": "Close the affected file",
+    "tab-gd-scene-external": "Close the affected file",
+    "tab-gd-scene-kotlin-external": "Close the affected file",
     "tab-gd-redo": "Close the affected file", "tab-gd-late-edit": "after verification",
     "tab-filtered": "Close the affected file", "tab-crlf": "Close the affected file", "tab-other-dirty": "Close the affected file", "tab-redo": "Close the affected file",
     "tab-timestamp": "Close the affected file", "tab-late-edit": "after verification",
@@ -510,7 +575,22 @@ def check(case, engine, extension_dir):
                 '[gd_scene load_steps=2 format=3]\n[sub_resource type="GDScript" id="GDScript_buffer"]\n'
                 'script/source = "extends Node\n"\n[node name="Offline" type="Node"]\n'
                 'script = SubResource("GDScript_buffer")\n')
-        if case == "tab-unrelated":
+        attached_path = "attached.gd"
+        if case.startswith("tab-gd-scene"):
+            if case.startswith("tab-gd-scene-kotlin"):
+                attached_path = "scripts/tool_store.kt"
+                (primary / "scripts").mkdir()
+                source = ROOT / "binding/src/scripts/kotlin/tool_store.kt"
+                (primary / attached_path).write_bytes(source.read_bytes())
+            else:
+                (primary / attached_path).write_text("extends Node\n# separate scene resource\n")
+            (primary / "scope_scene.tscn").write_text(
+                '[gd_scene load_steps=3 format=3]\n'
+                '[ext_resource type="Script" path="res://target.gd" id="1"]\n'
+                f'[ext_resource type="Script" path="res://{attached_path}" id="2"]\n'
+                '[node name="Scope" type="Node"]\nscript = ExtResource("1")\n'
+                '[node name="Independent" type="Node" parent="."]\nscript = ExtResource("2")\n')
+        if case in ("tab-unrelated", "tab-global-redo-boundary"):
             (primary / "unrelated.txt").write_text("unrelated text\n")
         (primary / "unrelated.gd").write_text("extends Node\n# original unrelated\n")
         git(primary, "add", "-A")
@@ -540,6 +620,7 @@ def check(case, engine, extension_dir):
         (linked / "commits.json").write_text(json.dumps({
             "mode": case, "leaf": leaf, "new": new, "refused": case in REFUSED,
             "incoming_sha": hashlib.sha256(str(after[leaf]).encode()).hexdigest(),
+            "attached_path": attached_path,
             "apply_menu": "Verify and Apply Larger Linked Git Files" if case.startswith("larger-") else
             "Verify and Apply Expanded Linked Git Files" if case.startswith("expanded-") and
             case != "expanded-legacy-limit" else "Verify and Apply Linked Git Files",
@@ -557,8 +638,10 @@ def check(case, engine, extension_dir):
             alias.symlink_to(tool_home, target_is_directory=True)
             tool = alias / tool.name
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve())}
-        if case.startswith("tab-kt-"):
+        if case.startswith("tab-kt-") or case == "tab-gd-scene-kotlin":
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
+        elif case == "tab-gd-scene-kotlin-external":
+            launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "0"
         if case != "no-tool":
             launch["GODOT_KOTLIN_LINKED_PULL_TOOL"] = str(tool)
         if case not in ("no-grant", "expanded-no-grant"):
@@ -580,6 +663,10 @@ def check(case, engine, extension_dir):
             stamp = int(time.time()) + (600 if case == "tab-timestamp" else -60)
             for path in changes:
                 os.utime(linked / path, (stamp, stamp))
+            if case.startswith("tab-gd-scene"):
+                os.utime(linked / attached_path, (stamp, stamp))
+            if case == "tab-global-redo-boundary":
+                os.utime(linked / "unrelated.txt", (stamp, stamp))
         refs = git(primary, "show-ref")
         primary_index = (primary / ".git/index").read_bytes()
         linked_index = (admin / "index").read_bytes()
@@ -587,7 +674,8 @@ def check(case, engine, extension_dir):
         timeout = 240 if case in ("expanded-max", "larger-max") else 45
         result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
-        assert "ERROR:" not in result and "factory: allocated=1 freed=1 live=0" in result
+        factory = "factory: allocated=0 freed=0 live=0" if case == "tab-global-redo-boundary" else "factory: allocated=1 freed=1 live=0"
+        assert "ERROR:" not in result and factory in result
         assert (primary / ".git/index").read_bytes() == primary_index
         assert read_paths(primary, changes) == after
         assert (linked / "unrelated.gd").read_bytes() == unrelated
