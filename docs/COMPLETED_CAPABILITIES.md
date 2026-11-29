@@ -33,6 +33,13 @@
 
 以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
+### Godot beta3 返回标签、前缀断点、打包数组键与 Git 路径保护
+
+- **源码导航**。显式 `return@标签` 跳到作者写出的 lambda 标签。官方 beta3 CodeEdit 覆盖单层及嵌套同名标签，隐式调用名和未知标签拒绝，未保存缓冲区保留。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。自定义一元 `-` 的分组条件和 `+` 的 Elvis 操作数在作者组起点停住。官方 beta3 远程调试验证三个停点，Kotlin/Native 六组结果复验 `!` 与 try/finally、布尔短路、显式方法调用和副作用次序。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。十类打包数组可作为字典键，`PackedArrayKey` 保留打包键型和原始内容。官方 Kotlin/C# 文件往返逐字节一致，含不同类型的相同内容和空数组、特殊浮点分量、明确类型标签及拒绝原子性。代表性 `PackedInt64Array` 键的流和分包也通过，旧数学及标量键回归通过。[文件夹具](../parity/packed-file-variants/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。macOS 原生不同树操作预检待写入的树，拒绝大小写或 Unicode 归一化下相互等价的条目。官方 beta3 不改动工作树、索引与引用地拒绝冲突的文件和目录。单一目标的大小写改名可正常切换，Unicode 等价改名遇到系统 Git 的拒绝时保留原拼写和内容。[无头夹具](../parity/editor_vcs_advanced.py)
+
 ### Godot beta3 父类型跳转、when 标签断点、数学字典键与子模块获取
 
 - **源码导航**。`super` 关键字按 FIR 解析跳到父类型。官方 beta3 CodeEdit 验证普通父类型、泛型父类限定、接口限定和属性接收者，既有成员跳转与 `this` 跳转继续通过。错类型实参拒绝并保留未保存内容。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
