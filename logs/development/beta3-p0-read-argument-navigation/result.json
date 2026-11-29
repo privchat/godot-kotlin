@@ -1,0 +1,31 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisreadargument",
+  "verified": [
+    "A typed local caller parameter picks the authored Int overload",
+    "A two-hop property expression picks the authored String overload",
+    "A nullable receiver's safe property read picks the authored nullable String overload",
+    "An inaccessible property and a nullable read passed to a non-null parameter do not open a destination",
+    "The read-only preview preserves the unsaved input and leaves the source file untouched"
+  ],
+  "before_explanation": "Native FIR fallback selected all three reads before the standalone implementation. The new trace gate requires standalone K2 to select each exact source destination.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 0,
+    "engine_seconds": 56.7,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 3,
+    "engine_seconds": 55.9,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysissafeargument",
+    "harness_exit": 0,
+    "log": "safe-call-control.log"
+  }
+}

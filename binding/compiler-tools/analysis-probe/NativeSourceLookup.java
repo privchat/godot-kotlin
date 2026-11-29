@@ -149,6 +149,7 @@ public final class NativeSourceLookup {
                 && !(argument.getArgumentExpression() instanceof KtCallExpression)
                 && !(argument.getArgumentExpression() instanceof KtLambdaExpression)
                 && nestedArgumentCall(argument.getArgumentExpression()) == null
+                && !isQualifiedPropertyArgument(argument.getArgumentExpression())
                 && !isComputedArgument(argument.getArgumentExpression()))) return "";
         var hasComputed = arguments.stream().anyMatch(argument -> isComputedArgument(argument.getArgumentExpression()));
         if (hasComputed && !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return "";
@@ -1017,10 +1018,17 @@ public final class NativeSourceLookup {
         if (!arrayArgument) {
             var nested = nestedArgumentCall(expression);
             if (nested != null) return matchesNestedCallArgument(session, parameter, expression, nested);
+            if (isQualifiedPropertyArgument(expression)) return matchesQualifiedPropertyArgument(session, parameter, expression);
         }
         var literal = expression;
         if (expression instanceof KtNameReferenceExpression reference) {
-            if (!(session.resolveSymbol(reference) instanceof KaLocalVariableSymbol variable)
+            var input = session.resolveSymbol(reference);
+            if (!arrayArgument && input instanceof KaValueParameterSymbol caller
+                    && caller.getPsi() instanceof KtParameter declaration
+                    && declaration.getOwnerFunction() != null && declaration.getContainingKtFile() == reference.getContainingKtFile()) {
+                return matchesReadArgumentType(session, parameter, reference, caller.getReturnType());
+            }
+            if (!(input instanceof KaLocalVariableSymbol variable)
                     || !(variable.getPsi() instanceof KtProperty property) || !property.isLocal() || property.isVar()
                     || property.getContainingFile() != expression.getContainingFile()) return false;
             literal = property.getInitializer();
@@ -1050,6 +1058,38 @@ public final class NativeSourceLookup {
         }
         return matchesLiteralType(session, expressionType, literal)
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
+    }
+
+    private static boolean isQualifiedPropertyArgument(KtExpression expression) {
+        return expression instanceof KtQualifiedExpression qualified && expression.getTextLength() <= 256
+                && qualified.getSelectorExpression() instanceof KtNameReferenceExpression;
+    }
+
+    private static boolean matchesQualifiedPropertyArgument(KaSession session,
+                                                             KaVariableSignature<KaValueParameterSymbol> parameter,
+                                                             KtExpression expression) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE")) || !exactReceiverPath(session, expression)
+                || !(session.resolveToCall(expression) instanceof KaSuccessCallInfo success)
+                || !(success.getCall() instanceof KaSimpleVariableAccessCall access)) return false;
+        var signature = access.getPartiallyAppliedSymbol().getSignature();
+        var result = signature.getReturnType();
+        if (expression instanceof KtSafeQualifiedExpression) {
+            if (!concreteType(result)) return false;
+            result = session.withNullability(result, true);
+        }
+        return matchesReadArgumentType(session, parameter, expression, result);
+    }
+
+    private static boolean matchesReadArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
+                                                   KtExpression expression, KaType declaredType) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || hasExpressionErrors(session, expression.getContainingKtFile(), expression)) return false;
+        var actual = session.getExpressionType(expression);
+        var expected = parameter.getReturnType();
+        var strict = KaSubtypingErrorTypePolicy.STRICT;
+        return concreteType(actual) && concreteType(expected) && concreteType(declaredType)
+                && session.semanticallyEquals(actual, declaredType, strict)
+                && session.semanticallyEquals(actual, expected, strict);
     }
 
     private static KtCallExpression nestedArgumentCall(KtExpression expression) {
