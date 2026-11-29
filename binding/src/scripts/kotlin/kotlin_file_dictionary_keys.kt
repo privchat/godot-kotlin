@@ -5,6 +5,7 @@ import godot.api.VariantType
 import godot.scripting.ArrayDictionaryKey
 import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
+import godot.scripting.EmptyCallable
 import godot.scripting.GodotSignal
 import godot.scripting.PackedArray
 import godot.scripting.RID
@@ -148,9 +149,17 @@ class KotlinFileDictionaryKeys : Node() {
             arrayKeys[ArrayDictionaryKey(listOf(arrived, leaving), VariantType.SIGNAL)] == "signal_array" &&
             arrayKeys[ArrayDictionaryKey(listOf(leaving, arrived), VariantType.SIGNAL)] == null &&
             runCatching { ArrayDictionaryKey(listOf(GodotSignal(0, "ready")), VariantType.SIGNAL) }.isFailure
+        val emptyCallableArray = ArrayDictionaryKey(listOf(EmptyCallable), VariantType.CALLABLE)
+        val emptyCallableDictionary = DictionaryVariantKey.createVariantEntries(
+            listOf(EmptyCallable to EmptyCallable), VariantType.CALLABLE, VariantType.CALLABLE,
+        )
+        val callableKeys = arrayKeys[emptyCallableArray] == "empty_callable_array" &&
+            dictionaryKeys[emptyCallableDictionary] == "empty_callable_dict" &&
+            arrayKeys[ArrayDictionaryKey(listOf(null))] != "empty_callable_array" &&
+            runCatching { ArrayDictionaryKey(listOf(null), VariantType.CALLABLE) }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && emptyMeta && signalKeys && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && emptyMeta && signalKeys && callableKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()

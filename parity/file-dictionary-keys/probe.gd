@@ -108,7 +108,11 @@ func _probe() -> void:
 	var signal_array: Array[Signal] = [arrived, leaving]
 	var signal_dict: Dictionary[Signal, Signal] = {arrived: leaving}
 	array_keys[signal_array] = "signal_array"
+	var null_callable_array: Array[Callable] = [Callable()]
+	var null_callable_dict: Dictionary[Callable, Callable] = {Callable(): Callable()}
+	array_keys[null_callable_array] = "empty_callable_array"
 	var dictionary_keys: Dictionary[Dictionary, String] = {
+		null_callable_dict: "empty_callable_dict",
 		signal_dict: "signal_dict",
 		empty_callbacks: "empty_callbacks",
 		rid_inner: "rid_inner",
@@ -173,7 +177,7 @@ func _probe() -> void:
 		var actual_typed := actual_arrays.find_key("typed") as Array
 		var actual_ordered := actual_arrays.find_key("ordered") as Array
 		arrays = actual_arrays.get_typed_key_builtin() == TYPE_ARRAY \
-			and actual_arrays.get_typed_value_builtin() == TYPE_STRING and actual_arrays.size() == 14 \
+			and actual_arrays.get_typed_value_builtin() == TYPE_STRING and actual_arrays.size() == 15 \
 			and actual_arrays.get([1, "雪", [9], PackedInt32Array([2])]) == "ordered" \
 			and actual_ordered.size() == 4 and (actual_ordered[2] as Array).get_typed_builtin() == TYPE_INT \
 			and actual_typed.get_typed_builtin() == TYPE_INT and actual_arrays.get([3, 4]) == "typed" \
@@ -184,7 +188,7 @@ func _probe() -> void:
 		var actual_first := actual_dictionaries.find_key("first") as Dictionary
 		var actual_reverse := actual_dictionaries.find_key("reverse") as Dictionary
 		dictionaries = actual_dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY \
-			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 22 + typed_inner_probes.size() \
+			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 23 + typed_inner_probes.size() \
 			and first == reverse and hash(first) != hash(reverse) and actual_dictionaries.get(first) == "first" \
 			and actual_dictionaries.get(reverse) == "reverse" and actual_first.keys() == ["a", "b"] \
 			and actual_reverse.keys() == ["b", "a"] and actual_first.get_typed_key_builtin() == TYPE_STRING \
@@ -213,6 +217,10 @@ func _probe() -> void:
 			and actual_dictionaries.get(float_inner) == "float_inner" \
 			and actual_dictionaries.get(vector_inner) == "vector_inner" \
 			and actual_dictionaries.get(path_inner) == "path_inner" \
+			and actual_arrays.get(null_callable_array) == "empty_callable_array" \
+			and (actual_arrays.find_key("empty_callable_array") as Array).get_typed_builtin() == TYPE_CALLABLE \
+			and actual_dictionaries.get(null_callable_dict) == "empty_callable_dict" \
+			and (actual_dictionaries.find_key("empty_callable_dict") as Dictionary).get_typed_value_builtin() == TYPE_CALLABLE \
 			and actual_dictionaries.get(signal_dict) == "signal_dict" \
 			and (actual_dictionaries.find_key("signal_dict") as Dictionary).get(arrived) == leaving \
 			and actual_arrays.get(signal_array) == "signal_array" \

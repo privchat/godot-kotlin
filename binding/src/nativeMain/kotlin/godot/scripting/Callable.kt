@@ -3,6 +3,9 @@ package godot.scripting
 import godot.binding.CallableBridge
 import godot.binding.signalArgumentAt
 
+/** The engine's empty Callable Variant, as a distinct serialized value. */
+object EmptyCallable
+
 /**
  * Something callable across the engine boundary — the Kotlin side of Godot's `Callable`.
  *

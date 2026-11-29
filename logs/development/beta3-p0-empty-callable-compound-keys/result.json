@@ -1,0 +1,18 @@
+{
+  "engine": "Godot 4.8-beta3 c51ff06e8 macOS arm64",
+  "native_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "library_sha256": "6dafa87c8ebc69f959e97a148b86d9697c96aab7172f1ba8b4a1d9cd9bd3ccc8",
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "empty Callable value inside nonempty typed Array or Dictionary keys",
+    "preserve CALLABLE rather than NIL tag",
+    "exact lookup and byte-identical FileAccess copy"
+  ],
+  "scope": "Empty Callable only. The stock wire format discards active Callable targets."
+}

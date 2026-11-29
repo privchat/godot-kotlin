@@ -69,6 +69,7 @@ class ArrayDictionaryKey private constructor(
                     encodeCompoundKeyObject(value)
                     VariantType.OBJECT
                 }
+                EmptyCallable -> VariantType.CALLABLE
                 is PackedArrayKey -> value.variantType
                 is ArrayDictionaryKey -> VariantType.ARRAY
                 is DictionaryVariantKey -> VariantType.DICTIONARY
@@ -135,7 +136,7 @@ internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (typ
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,
     VariantType.PACKED_COLOR_ARRAY -> true
     VariantType.SIGNAL -> true
-    // The engine preserves the tag on empty containers but does not serialize a Callable target.
+    // Only the empty Callable is supported. The engine does not serialize a Callable target.
     VariantType.CALLABLE -> true
     else -> MathKind.entries.any { it.variantType.toLong() == type.value }
 }

@@ -231,6 +231,7 @@ internal fun godot.scripting.ArrayDictionaryKey.containerKey(): CValue.Items = C
         when (value) {
             is godot.scripting.GodotObject -> encodeCompoundKeyObject(value)
             is godot.scripting.GodotSignal -> encodeCompoundSignal(value)
+            godot.scripting.EmptyCallable -> CValue.Prop(EmptyCompoundCallableValue)
             is godot.scripting.ArrayDictionaryKey -> value.containerKey()
             is godot.scripting.DictionaryVariantKey -> value.containerKey()
             is godot.scripting.PackedArrayKey -> value.array.containerValue()
@@ -274,6 +275,7 @@ internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, hold
         is RidPropValue -> godot.scripting.RID(inner.id)
         is NodePathValue -> inner.value
         is CompoundSignalValue -> inner.signal
+        EmptyCompoundCallableValue -> godot.scripting.EmptyCallable
         else -> null
     }
     is CValue.Nil -> null
