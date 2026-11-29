@@ -6065,6 +6065,33 @@ class BreakStore : GodotScript() {
         return "$sum:$difference:$control:$calls:$continuationTrace"
     }
 
+    fun kotlin_wrap_and_product_divisor_continuations(bits: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val sum = continuationModuleCertainWrapDivisor(24L, bits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "s"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // certain wrap stop
+            ).sum()
+        }
+        val product = continuationModuleBoundedProductDivisor(16, bits.toInt()) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "p"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // bounded product stop
+            ).sum()
+        }
+        val control = continuationModuleWrappingProductControl(bits != 0L, 16, bits.toInt()) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // wrapping product control
+            ).sum()
+        }
+        return "$sum:$product:$control:$calls:$continuationTrace"
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

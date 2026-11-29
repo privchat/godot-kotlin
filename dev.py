@@ -14312,6 +14312,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "bounded-arithmetic-divisors", "--log", str(LOGS / "debugger-bounded-arithmetic-divisors-engine.log")],
                       "debugger-bounded-arithmetic-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "wrap-and-product-divisors", "--log", str(LOGS / "debugger-wrap-and-product-divisors-engine.log")],
+                      "debugger-wrap-and-product-divisors", timeout=150).strip())
         for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",
                                 "split-comparison-inline-guard", "split-prefix-operands"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

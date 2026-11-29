@@ -1130,3 +1130,13 @@ internal inline fun continuationModuleBoundedDifferenceDivisor(value: Int, bits:
 internal inline fun continuationModuleWrappingSumControl(enabled: Boolean, value: Int, bits: Int,
                                                         block: (Long) -> Long): Long =
     if (enabled && value / ((bits or Int.MIN_VALUE) + Int.MIN_VALUE) > 2) block(50L) else block(60L)
+
+internal inline fun continuationModuleCertainWrapDivisor(value: Long, bits: Long, block: (Long) -> Long): Long =
+    if (value / (((bits ushr 1) xor Long.MIN_VALUE) + (Long.MIN_VALUE or 2L)) <= 4L) block(10L) else block(20L)
+
+internal inline fun continuationModuleBoundedProductDivisor(value: Int, bits: Int, block: (Long) -> Long): Long =
+    if (value % (((bits and 3) or 2) * 2) == 0) block(30L) else block(40L)
+
+internal inline fun continuationModuleWrappingProductControl(enabled: Boolean, value: Int, bits: Int,
+                                                            block: (Long) -> Long): Long =
+    if (enabled && value / ((bits or Int.MIN_VALUE) * 2) < 0) block(50L) else block(60L)

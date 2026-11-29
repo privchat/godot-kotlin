@@ -2343,7 +2343,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 (isIncrementedBoundedBits(operation.getArguments().get(0), operation.getArguments().get(1), owner) ||
                  isIncrementedBoundedBits(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
                 return true;
-            if (isNonzeroBoundedSumOrDifference(operation, owner)) return true;
+            if (isNonzeroBoundedArithmetic(operation, owner)) return true;
             if (isNamedCall(operation, owner + ".times", 2)) {
                 // Same-width multiplication wraps modulo 2^32 or 2^64. An odd factor
                 // is invertible modulo that power of two, so it cannot map nonzero to zero.
@@ -2362,9 +2362,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                  isNonzeroRangeDivisor(operation.getArguments().get(1), owner, nonzero));
         }
 
-        private boolean isNonzeroBoundedSumOrDifference(IrCall operation, String owner) {
+        private boolean isNonzeroBoundedArithmetic(IrCall operation, String owner) {
             boolean sum = isNamedCall(operation, owner + ".plus", 2);
-            if (!sum && !isNamedCall(operation, owner + ".minus", 2)) return false;
+            boolean product = isNamedCall(operation, owner + ".times", 2);
+            if (!sum && !product && !isNamedCall(operation, owner + ".minus", 2)) return false;
             var left = operation.getArguments().get(0);
             var right = operation.getArguments().get(1);
             if (left == null || right == null || !left.getType().equals(operation.getType()) ||
@@ -2381,8 +2382,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (sum) {
                 // At least one operand is nonzero, and even the largest sum stays
                 // within the primitive width. Subtract first to avoid host overflow.
-                return (leftBits.ones() | rightBits.ones()) != 0L &&
-                    Long.compareUnsigned(leftMax, mask - rightMax) <= 0;
+                if ((leftBits.ones() | rightBits.ones()) != 0L &&
+                    Long.compareUnsigned(leftMax, mask - rightMax) <= 0)
+                    return true;
+                // A primitive sum can wrap once. If even its minimum exceeds
+                // the wrap point, the wrapped result cannot be zero.
+                long rightMin = rightBits.ones();
+                return rightMin != 0L &&
+                    Long.compareUnsigned(leftBits.ones(), mask - rightMin + 1L) > 0;
+            }
+            if (product) {
+                // Two nonzero factors stay nonzero when even their maximum
+                // product fits the width. Divide before multiplying on the host.
+                return leftBits.ones() != 0L && rightBits.ones() != 0L &&
+                    Long.compareUnsigned(leftMax, Long.divideUnsigned(mask, rightMax)) <= 0;
             }
             // Modular subtraction can reach zero only for equal bit patterns.
             return Long.compareUnsigned(leftMax, rightBits.ones()) < 0 ||

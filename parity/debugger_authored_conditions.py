@@ -1555,6 +1555,23 @@ def bounded_arithmetic_divisors(source):
     return fixture, expected
 
 
+def wrap_and_product_divisors(source):
+    function = "kotlin_wrap_and_product_divisor_continuations"
+    body = method_lines(source, function)
+    markers = ("certain wrap stop", "bounded product stop", "wrapping product control")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, bits] for bits in (0, 1, 6, -1)],
+        "integer_arguments": True,
+        "results": ["48:69:130:3:spc", "48:89:130:3:spc", "28:69:130:3:spc", "28:89:110:3:spc"],
+    }
+    snapshots = (("s", 1, 7), ("sp", 2, 7), ("spc", 2, 2))
+    expected = [([STORE, line, function], {"continuationTrace": trace, "calls": calls, "delta": delta})
+                for _ in fixture["calls"] for line, (trace, calls, delta) in zip(anchors, snapshots)]
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2707,6 +2724,7 @@ CASES = {
     "forced-bit-divisors": forced_bit_divisors,
     "cross-width-divisors": cross_width_divisors,
     "bounded-arithmetic-divisors": bounded_arithmetic_divisors,
+    "wrap-and-product-divisors": wrap_and_product_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

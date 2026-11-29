@@ -1,0 +1,141 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "4497e92b8106f649e4df7682999b0f38210cddedb470ea41335adcd8d41dfb68",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "wrap-and-product-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    },
+    "bounded-arithmetic-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062
+      ],
+      "log": "bounded-arithmetic-divisors.log"
+    },
+    "signed-bound-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529
+      ],
+      "log": "signed-bound-divisors.log"
+    },
+    "parity-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448
+      ],
+      "log": "parity-divisors.log"
+    },
+    "forced-bit-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499
+      ],
+      "log": "forced-bit-divisors.log"
+    },
+    "cross-width-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033
+      ],
+      "log": "cross-width-divisors.log"
+    }
+  },
+  "verified": [
+    "A sign-bit-bounded Long sum guaranteed to wrap past zero retains authored lambda locals.",
+    "A nonzero Int product bounded before modular wrap retains authored lambda locals.",
+    "A multiplication that can wrap to zero keeps its earlier safe snapshot and leaves the original evaluation order intact.",
+    "Four inputs preserve results, exactly-once callbacks and cleanup."
+  ],
+  "early_fixture": {
+    "log": "early-conservative-fixture.log",
+    "scope": "Earlier fixture used a negative constant mask whose sign-bit proof remained unknown, so it conservatively captured the previous snapshot. Final fixture exposes the known sign bit with unsigned shift and xor."
+  },
+  "scope": "Focused headless native debugger probes."
+}
