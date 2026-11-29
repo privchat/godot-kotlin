@@ -99,9 +99,17 @@ class KotlinFileDictionaryKeys : Node() {
         )
         val vectorInner = DictionaryVariantKey.createVariantEntries(listOf(Vector2(1.25, -2.5) to "vector"), VariantType.VECTOR2)
         val pathInner = DictionaryVariantKey.createVariantEntries(listOf(NodePath("Root/Child:origin") to "path"), VariantType.NODE_PATH)
+        val nanInner = DictionaryVariantKey.createVariantEntries(listOf(Double.NaN to "nan"), VariantType.FLOAT)
+        val storedNan = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == nanInner }
+        val nanKeys = dictionaryKeys[nanInner] == "nan_inner" && storedNan?.keyType == VariantType.FLOAT &&
+            (storedNan.variantEntries.single().first as? Double)?.toRawBits() == 0x7ff8000000000001L &&
+            runCatching {
+                val otherNan = Double.fromBits(0x7ff8000000000002L)
+                DictionaryVariantKey.createVariantEntries(listOf(Double.NaN to "first", otherNan to "second"))
+            }.isFailure
         val scalarKeys = dictionaryKeys[floatInner] == "float_inner" && dictionaryKeys[vectorInner] == "vector_inner" &&
             dictionaryKeys[pathInner] == "path_inner" &&
-            runCatching { DictionaryVariantKey.createVariantEntries(listOf(Double.NaN to true)) }.isFailure
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(true to Double.NaN)) }.isFailure
         val nameInner = DictionaryVariantKey.createVariantEntries(listOf(StringName("雪") to "name"), VariantType.STRING_NAME)
         val nestedKeyInner = DictionaryVariantKey.createVariantEntries(listOf(
             ArrayDictionaryKey(listOf("tag", 4L)) to "array",
@@ -120,7 +128,7 @@ class KotlinFileDictionaryKeys : Node() {
             }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()

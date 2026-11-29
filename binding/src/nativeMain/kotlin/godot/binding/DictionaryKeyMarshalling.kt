@@ -23,12 +23,12 @@ private const val MAX_DICTIONARY_KEY_TEXT = 1024
 
 private fun supportedValueType(type: VariantType): Boolean = godot.scripting.supportsArrayKeyElementType(type)
 
-private fun CValue.dictionaryKeyValueType(): VariantType? = when (this) {
+private fun CValue.dictionaryKeyValueType(allowNan: Boolean): VariantType? = when (this) {
     is CValue.Nil -> VariantType.NIL
     is CValue.Instance -> VariantType.OBJECT
     is CValue.Flag -> VariantType.BOOL
     is CValue.Number -> VariantType.INT
-    is CValue.Decimal -> VariantType.FLOAT.takeUnless { value.isNaN() }
+    is CValue.Decimal -> VariantType.FLOAT.takeIf { allowNan || !value.isNaN() }
     is CValue.Text -> VariantType.STRING.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
     is CValue.Name -> VariantType.STRING_NAME.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
     is CValue.Prop -> when (val prop = value) {
@@ -94,7 +94,12 @@ internal fun readCompoundKeyObject(slot: VariantSlot): CValue? = containerElemen
     it is CValue.Nil || it is CValue.Instance && NodeAccess.isRefCounted(it.value)
 }
 
-private fun readKeyValue(slot: VariantSlot, budget: CompoundKeyReadBudget, depth: Int): CValue? =
+private fun readKeyValue(
+    slot: VariantSlot,
+    budget: CompoundKeyReadBudget,
+    depth: Int,
+    allowNan: Boolean = false,
+): CValue? =
     when (variantTypeOf(slot.pointer)) {
     GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(slot.pointer, MAX_DICTIONARY_KEY_TEXT.toLong() * 4L)
@@ -102,7 +107,7 @@ private fun readKeyValue(slot: VariantSlot, budget: CompoundKeyReadBudget, depth
     GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(slot)
     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
-    GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
+    GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType(allowNan) != null }
     GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth, maxText = MAX_DICTIONARY_KEY_TEXT)
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> readDictionaryVariantKey(slot, budget, depth)
     in packedTypes -> readCompoundPacked(slot, budget, MAX_DICTIONARY_KEY_TEXT)
@@ -120,7 +125,7 @@ internal fun readDictionaryVariantKey(
     val keyBuiltin = slot.readKeyInteger("get_typed_key_builtin") ?: return null
     val valueBuiltin = slot.readKeyInteger("get_typed_value_builtin") ?: return null
     if (!supportedValueType(VariantType(keyBuiltin)) || !supportedValueType(VariantType(valueBuiltin))) return null
-    val entries = readArrayKeyDictionary(slot.pointer, { key -> readKeyValue(key, budget, depth + 1) }) { value ->
+    val entries = readArrayKeyDictionary(slot.pointer, { key -> readKeyValue(key, budget, depth + 1, allowNan = true) }) { value ->
         readKeyValue(value, budget, depth + 1)
     }
         ?.takeIf { it.size.toLong() == size } ?: return null
@@ -156,7 +161,7 @@ private fun encodeKeyEntries(
 ): List<Pair<CValue, CValue>> {
     require(entries.size <= MAX_DICTIONARY_KEY_ENTRIES) { "Dictionary key has too many entries" }
     var remaining = MAX_ARRAY_KEY_ELEMENTS - entries.size
-    fun encode(part: Any?, expected: VariantType): CValue {
+    fun encode(part: Any?, expected: VariantType, allowNan: Boolean = false): CValue {
         val size = compoundKeyChildSize(part)
         require(compoundKeyChildDepth(part) < MAX_ARRAY_KEY_DEPTH && size <= remaining) {
             "Dictionary key exceeds its compound bounds"
@@ -178,13 +183,13 @@ private fun encodeKeyEntries(
             else -> if (compoundMathType(part) != null) requireNotNull(containerValue(part))
                 else error("Unsupported Dictionary key entry")
         }
-        val actual = requireNotNull(encoded.dictionaryKeyValueType()) { "Unsupported or out-of-bounds Dictionary key entry" }
+        val actual = requireNotNull(encoded.dictionaryKeyValueType(allowNan)) { "Unsupported or out-of-bounds Dictionary key entry" }
         require(expected == VariantType.NIL || expected == actual || (expected == VariantType.OBJECT && actual == VariantType.NIL)) {
             "Mismatched typed Dictionary key entry"
         }
         return encoded
     }
-    return entries.map { (key, value) -> encode(key, keyType) to encode(value, valueType) }
+    return entries.map { (key, value) -> encode(key, keyType, allowNan = true) to encode(value, valueType) }
 }
 
 internal fun DictionaryVariantKey.containerKey(): CValue.FileDictionary =

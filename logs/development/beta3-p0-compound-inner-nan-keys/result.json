@@ -1,0 +1,21 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_build_exit": 0,
+  "csharp_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "library_sha256": "4b24e2563f76a674473cdf0ba009e2d673e07ef4942e627583ca352842469b6e",
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "typed floating NaN inner key",
+    "cross-payload lookup and duplicate refusal",
+    "raw NaN payload bit preservation in byte-identical FileAccess round trip",
+    "non-reflexive scalar NaN value remains refused",
+    "Kotlin/Native gate"
+  ],
+  "scope": "Focused local test"
+}
