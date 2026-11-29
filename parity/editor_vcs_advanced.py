@@ -163,6 +163,67 @@ def check_checkout(engine, scratch, extension):
 
 
 
+def check_checkout_spelling(engine, scratch, extension, *, cases=None):
+    results = {}
+    for name, before, target_paths, allowed in (
+        ("case-alias", None, ("Renamed.txt", "renamed.txt"), False),
+        ("unicode-alias", None, ("Café.txt", "Cafe\u0301.txt"), False),
+        ("directory-alias", None, ("Capital/one.txt", "capital/two.txt"), False),
+        ("case-only", "Renamed.txt", ("renamed.txt",), True),
+        ("unicode-only", "Café.txt", ("Cafe\u0301.txt",), True),
+        ("directory-case-only", "Capital/one.txt", ("capital/one.txt",), True),
+    ):
+        if cases is not None and name not in cases:
+            continue
+        project = scratch / name
+        prepare(project, extension, True)
+        git(project, "reset", "--hard", "-q")
+        (project / "addons/probe/probe.gd").write_text(CHECKOUT_PROBE)
+        git(project, "config", "core.precomposeUnicode", "false")
+        if before is not None:
+            path = project / before
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"same checkout contents\x00")
+            git(project, "add", "--", before)
+        head = commit(project, "--allow-empty", "-m", "Branch spelling baseline")
+        blob = git(project, "rev-parse", "HEAD:shared.txt").strip()
+        git(project, "switch", "-qc", "selected")
+        if before is not None:
+            git(project, "update-index", "--force-remove", "--", before)
+        for path in target_paths:
+            git(project, "-c", "core.ignoreCase=false", "update-index", "--add", "--cacheinfo",
+                "100644", blob, path)
+        target = commit(project, "-m", "Exact target tree spelling")
+        tree_paths = subprocess.check_output(
+            ["/usr/bin/git", "-C", str(project), "ls-tree", "-r", "-z", "--name-only", target],
+        ).decode().split("\0")
+        assert set(target_paths).issubset(tree_paths)
+        git(project, "switch", "-q", "parity-main", "--discard-changes")
+        (project / "target_branch").write_text("selected")
+        index = (project / ".git/index").read_bytes()
+        refs = git(project, "for-each-ref", "--format=%(refname) %(objectname)")
+        result = run(engine, project, "--editor", write=True, launch_options={
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve()),
+        })
+        marker = f"VCS_CHECKOUT target=selected switched={str(allowed).lower()} unsaved=false preserved=true"
+        expected = "switched authorized different tree" if allowed else "target tree aliases checkout paths"
+        results[name] = witness(result, marker, expected, allocations=2)
+        assert git(project, "rev-parse", "HEAD").strip() == (target if allowed else head)
+        assert git(project, "for-each-ref", "--format=%(refname) %(objectname)") == refs
+        if allowed:
+            part = project
+            for component in target_paths[0].split("/"):
+                assert component in {item.name for item in part.iterdir()}, (name, component)
+                part /= component
+            assert part.read_bytes() == (project / "shared.txt").read_bytes()
+            assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+        else:
+            assert (project / ".git/index").read_bytes() == index
+            assert not any((project / path).exists() for path in target_paths)
+        print(f"VCS_CHECKOUT_SPELLING case={name} exit={result['exit']} switched={str(allowed).lower()} preserved=true", flush=True)
+    return results
+
+
 def check_linked_checkout(engine, scratch, extension, *, cases=None):
     primary = scratch / "checkout-primary"
     primary.mkdir()
@@ -2569,6 +2630,7 @@ def main():
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
+                "checkout_spelling": check_checkout_spelling(engine, scratch, extension),
                 "linked_checkout": check_linked_checkout(engine, scratch, extension),
                 "linked_index": check_linked_index(engine, scratch, extension),
                 "linked_deletion": check_linked_deletion(engine, scratch, extension),

@@ -2370,6 +2370,8 @@ private fun maySwitchWorktree(
     } else null
     if (!worktreeChangesAllowed(project, head, target, gitDirectory, acceptsGitlink = acceptsGitlink))
         return checkoutPreflightRefused("the branch changes a nonregular path")
+    if (head != target && !uniqueCheckoutPaths(project, target, gitDirectory))
+        return checkoutPreflightRefused("target tree aliases checkout paths or could not be read")
     if (branchCheckout && !checkoutStatusMatches(project, alignedGitlinks))
         return checkoutPreflightRefused("the worktree contains unrelated changes")
     // switch refreshes the index under its own lock before checking for untracked and ignored
@@ -2415,6 +2417,20 @@ private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>,
         if (path !in alignedGitlinks || !changed.add(path)) return false
     }
     return changed == alignedGitlinks
+}
+
+private fun uniqueCheckoutPaths(project: String, target: String, gitDirectory: String): Boolean {
+    // Include directories as well as leaves. Differently spelled directories
+    // of the same folded name silently merge even if their files have distinct names.
+    val paths = runGit(project, "ls-tree", "-r", "-t", "--full-tree", "--name-only", target, "--",
+        gitDirectory = gitDirectory) ?: return false
+    val seen = mutableSetOf<String>()
+    for (row in paths.lineSequence().filter { it.isNotEmpty() }) {
+        val path = decodeGitPath(row) ?: return false
+        val spelling = gitCheckoutSpelling(path) ?: return false
+        if (!seen.add(spelling)) return false
+    }
+    return true
 }
 
 private fun worktreeChangesAllowed(
