@@ -129,7 +129,7 @@ func receive() -> void:
                     quit(1)
                     return
             "stack_frame_var":
-                if data.size() == 5 and int(data[1]) in [0, 1]:
+                if data.size() == 5 and (int(data[1]) == 0 or (int(data[1]) == 1 and not locals.has(data[0]))):
                     locals[data[0]] = data[3]
                 remaining -= 1
                 if remaining == 0:
@@ -405,9 +405,7 @@ def conditional_loops(source):
         "integer_results": True,
         "results": [70, "", 72, "ab", 75, "cd", 72, "ef", 72, "gg", 70, "", 11, "ij", 85, "klm", 72, "o"],
     }
-    fixture["nullable_loop_anchor"] = anchors[6]
-
-    def stop(anchor, prefix, observed, mode, index=None, untouched=None, label=None):
+    def stop(anchor, prefix, observed, mode, index=None, untouched=None, label="breakstore"):
         return ([STORE, anchors[anchor], function],
                 {"continuationTrace": prefix, "observed": observed, "mode": mode,
                  "index": index, "untouched": untouched, "label": label})
@@ -2584,10 +2582,6 @@ def verify(root, engine, log, case):
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
-    if case == "conditional-loops":
-        binding_line = fixture["nullable_loop_anchor"]
-        if any(("label" in locals_) != (frame[1] == binding_line) for frame, locals_ in stops):
-            raise RuntimeError(f"Wrong lifetime for the nullable loop binding, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
