@@ -896,6 +896,7 @@ class Outer {
         fun ambiguous(value: Int?): String = "number"
         fun ambiguous(value: String?): String = "text"
         private fun hidden(value: Int): String = "hidden"
+        fun captionFor(value: Int): String = value.toString()
     }
 }
 """)
@@ -1628,7 +1629,7 @@ val String.p5244ExternalLength get() = length
         elif mode == "kanalysisconditionalcall":
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
-                      and decisions == [ANALYSIS_PROBES[mode][1]] * 3 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
+                      and decisions == [ANALYSIS_PROBES[mode][1]] * 5 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 3)
         elif mode == "kanalysiscontextlookup":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysiscontextcall":

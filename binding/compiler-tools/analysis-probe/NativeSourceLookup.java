@@ -148,6 +148,7 @@ public final class NativeSourceLookup {
                 && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression)
                 && !(argument.getArgumentExpression() instanceof KtCallExpression)
                 && !(argument.getArgumentExpression() instanceof KtLambdaExpression)
+                && nestedArgumentCall(argument.getArgumentExpression()) == null
                 && !isComputedArgument(argument.getArgumentExpression()))) return "";
         var hasComputed = arguments.stream().anyMatch(argument -> isComputedArgument(argument.getArgumentExpression()));
         if (hasComputed && !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return "";
@@ -1008,6 +1009,10 @@ public final class NativeSourceLookup {
                     && concreteType(actual) && concreteType(expected)
                     && session.semanticallyEquals(actual, expected, KaSubtypingErrorTypePolicy.STRICT);
         }
+        if (!arrayArgument) {
+            var nested = nestedArgumentCall(expression);
+            if (nested != null) return matchesNestedCallArgument(session, parameter, expression, nested);
+        }
         var literal = expression;
         if (expression instanceof KtNameReferenceExpression reference) {
             if (!(session.resolveSymbol(reference) instanceof KaLocalVariableSymbol variable)
@@ -1040,6 +1045,37 @@ public final class NativeSourceLookup {
         }
         return matchesLiteralType(session, expressionType, literal)
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
+    }
+
+    private static KtCallExpression nestedArgumentCall(KtExpression expression) {
+        if (expression == null || expression.getTextLength() > 256) return null;
+        KtCallExpression call;
+        if (expression instanceof KtCallExpression direct) {
+            call = direct;
+        } else if (expression instanceof KtDotQualifiedExpression qualified
+                && qualified.getReceiverExpression() instanceof KtNameReferenceExpression
+                && qualified.getSelectorExpression() instanceof KtCallExpression member) {
+            call = member;
+        } else {
+            return null;
+        }
+        return call.getCalleeExpression() instanceof KtNameReferenceExpression && call.getValueArgumentList() != null
+                && call.getValueArguments().size() <= 8 && call.getLambdaArguments().isEmpty() ? call : null;
+    }
+
+    private static boolean matchesNestedCallArgument(KaSession session,
+                                                     KaVariableSignature<KaValueParameterSymbol> parameter,
+                                                     KtExpression expression, KtCallExpression call) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return false;
+        var nested = session.resolveCall(call);
+        if (nested == null || !matchesExplicitTypeArguments(session, call, nested)
+                || hasExpressionErrors(session, expression.getContainingKtFile(), expression)) return false;
+        var type = session.getExpressionType(expression);
+        var expected = parameter.getReturnType();
+        var strict = KaSubtypingErrorTypePolicy.STRICT;
+        return concreteType(type) && concreteType(expected)
+                && session.semanticallyEquals(type, nested.getSignature().getReturnType(), strict)
+                && session.semanticallyEquals(type, expected, strict);
     }
 
     /** Prove direct stdlib factories without allowing arbitrary computed arguments into the standalone resolver. */

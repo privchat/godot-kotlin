@@ -1,0 +1,27 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisconditionalcall",
+  "verified": [
+    "Unqualified Kotlin function argument chooses the authored Int overload",
+    "Qualified Kotlin member call argument chooses the authored String overload",
+    "An ill-typed nested call opens no destination",
+    "Existing arithmetic, if and when controls still select through standalone K2",
+    "The read-only destination preview preserves editor and disk source",
+    "Without a complete inventory the standalone worker refuses the nested call argument"
+  ],
+  "before_explanation": "Both nested calls succeeded through Native FIR fallback. Standalone K2 only selected the three existing controls, which failed the new harness gate.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 3,
+    "engine_seconds": 83.1,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 5,
+    "engine_seconds": 81.6,
+    "log": "after.log"
+  }
+}

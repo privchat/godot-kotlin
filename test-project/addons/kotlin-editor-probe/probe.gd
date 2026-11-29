@@ -10870,22 +10870,30 @@ func _kotlin_analysis_conditional_call() -> void:
 		var source := """package test.project
 import sdk.editor.members.Outer
 fun inspect(palette: Outer.Palette, flag: Boolean) = palette.format(7)
+fun chooseNumber(): Int = 7
 """
 		var arithmetic := await _analysis_source_preview(editor, base, source.replace("format(7)", "format(3 + 4)"), 4)
 		var conditional := await _analysis_source_preview(editor, base,
 			source.replace("format(7)", "format(if (flag) 7 else 9)"), 4)
 		var cases := await _analysis_source_preview(editor, base,
 			source.replace("format(7)", 'format(when (3) { 1, 3 -> "yes"; else -> "no" })'), 5)
-		_check(arithmetic and conditional and cases, "conditional argument selected the wrong overload")
+		var nested := await _analysis_source_preview(editor, base,
+			source.replace("format(7)", "format(chooseNumber())"), 4)
+		var qualified_nested := await _analysis_source_preview(editor, base,
+			source.replace("format(7)", "format(palette.captionFor(2))"), 5)
+		_check(arithmetic and conditional and cases and nested and qualified_nested,
+			"computed argument selected the wrong overload")
 		var refused := true
 		for fixture in [
 			"format(if (flag) 7 else unavailable)",
 			"format(when (3) { 2 -> 7 })",
+			"format(palette.captionFor(true))",
 		]:
 			editor.text = source.replace("format(7)", fixture)
 			refused = await _p5295_lookup_refused(editor, base, "format", 2, editor.get_line(2).find("format") + 1) and refused
-		_check(refused, "unresolved or non-exhaustive conditional argument opened a destination")
-		print("KOTLIN_ANALYSIS_CONDITIONAL_CALL arithmetic=", arithmetic, " if=", conditional, " when=", cases, " refused=", refused)
+		_check(refused, "invalid computed argument opened a destination")
+		print("KOTLIN_ANALYSIS_CONDITIONAL_CALL arithmetic=", arithmetic, " if=", conditional, " when=", cases,
+			" nested=", nested, " qualified_nested=", qualified_nested, " refused=", refused)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
