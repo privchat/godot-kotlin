@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立 K2 可按调用者参数、限定属性链和可空安全属性实参定位重载。真实 CodeEdit 新增三项准确定位，两项不匹配正确拒绝，既有安全调用与 Elvis 回归通过。[属性与参数导航](../logs/development/beta3-p0-read-argument-navigation/result.json)
+- Iterable、LongArray、Sequence 和 Map 的极值选择器在真实远程调试器显示参数与回调局部值。五项无头回归核对 104 次停点，新增 17 次并覆盖空集合与单元素分支。[极值回调验收](../logs/development/beta3-p0-extrema-selector-locals/result.json)
+- 默认 FileAccess 可用 getOwnedVar 读回复合键中互相独立的 EncodedObjectAsID，保留原文件字节。释放其中一个凭证会拒绝重写，且不影响另一个凭证。[对象 ID 读回](../logs/development/beta3-p0-borrowed-compound-owned-read/result.json)
+- 关联工作树 Pull 可刷新已打开且干净的 GDScript，保留原脚本资源、标签和线性撤销历史。六项官方无头验收通过，含现有脚本实例使用新代码、待重做及确认后编辑拒绝。[GDScript 刷新验收](../logs/development/beta3-p0-linked-open-gdscript/result.json)
+
 - 独立 K2 可解析安全调用和 Elvis 实参的重载。真实 CodeEdit 中，独立 K2 命中从 1 项增至 3 项，可空性或回退类型不匹配时拒绝跳转。[安全调用导航验收](../logs/development/beta3-p0-safe-argument-navigation/result.json)
 - 两处字符回退转换停点现可读取回调局部值，回调退出恢复同名外部变量且内部变量不会外泄。六项无头回归核对 103 次预期停点。[局部作用域验收](../logs/development/beta3-p0-grouped-callback-locals/result.json)
 - 默认 StreamPeer 和 PacketPeer 写入保留借用对象复合键的原对象 ID。对象释放后，后续写入在传输前拒绝，前一条消息保持完整。[流和包验收](../logs/development/beta3-p0-borrowed-peer-keys/result.json)
