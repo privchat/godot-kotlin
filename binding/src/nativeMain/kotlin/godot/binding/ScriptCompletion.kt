@@ -159,13 +159,16 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         safeCall, compilerSource, lookup)
 }
 
-private const val QUOTED_ARGUMENT_WORD = """[\p{L}_][\p{L}\p{N}\p{M}_]*"""
+// Stock CodeEdit keeps these Unicode glyphs inside its completion word.
+private const val QUOTED_ARGUMENT_WORD_GLYPHS = "\u00a0\u00b7\u2013"
+private const val QUOTED_ARGUMENT_WORD = """[\p{L}_][\p{L}\p{N}\p{M}_${QUOTED_ARGUMENT_WORD_GLYPHS}]*"""
 internal val quotedArgumentLabel = Regex("""$QUOTED_ARGUMENT_WORD(?:[\t !"'#%&*+,\-.=?@^|~]+$QUOTED_ARGUMENT_WORD)*""")
 
-internal fun Char.isQuotedArgumentWordPart(): Boolean = isIdentifierPart() || when (category) {
-    CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
-    else -> false
-}
+internal fun Char.isQuotedArgumentWordPart(): Boolean =
+    this in QUOTED_ARGUMENT_WORD_GLYPHS || isIdentifierPart() || when (category) {
+        CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
+        else -> false
+    }
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(

@@ -1088,6 +1088,11 @@ fun balancedQuoteLabel(`owner'a'keys`: String): Int = `owner'a'keys`.length
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
 annotation class DoubleQuoteLabel(vararg val `search"keys`: String)
 typealias DoubleQuoteAlias = DoubleQuoteLabel
+fun nonbreakingLabel(`trace\u00a0keys`: String): Int = `trace\u00a0keys`.length
+fun dashLabel(`trace\u2013keys`: String): Int = `trace\u2013keys`.length
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class MiddleDotLabel(vararg val `trace\u00b7keys+limit`: String)
+typealias MiddleDotAlias = MiddleDotLabel
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

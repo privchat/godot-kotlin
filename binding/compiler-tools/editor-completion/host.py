@@ -41,6 +41,8 @@ QUOTED_ARGUMENT_SEPARATOR = r"""[\t !"'#%&*+,\-.=?@^|~]+"""
 # Regexes collect whole words first. Validation checks the Unicode categories
 # without normalizing the authored spelling.
 QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
+# Stock CodeEdit keeps these glyphs inside its editable word.
+QUOTED_ARGUMENT_WORD_GLYPHS = "\u00a0\u00b7\u2013"
 QUOTED_ARGUMENT_WORD = rf"[^\W\d]{QUOTED_ARGUMENT_WORD_PART}*"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
@@ -1479,8 +1481,8 @@ def bare_package_candidates(imports, sources, prefix, allow_calls, existing):
 
 def quoted_argument_word_allowed(word):
     return (bool(word) and (word[0] == "_" or word[0].isalpha())
-            and all(character == "_" or character.isalnum() or unicodedata.category(character).startswith("M")
-                    for character in word[1:]))
+            and all(character in QUOTED_ARGUMENT_WORD_GLYPHS or character == "_" or character.isalnum()
+                    or unicodedata.category(character).startswith("M") for character in word[1:]))
 
 
 def quoted_argument_label_allowed(name):

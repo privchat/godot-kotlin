@@ -11497,6 +11497,12 @@ func _kotlin_quoted_label_middle() -> void:
 				"`se", "`sear\"keys`", "`search\"keys`", "search"],
 			["balanced_quotes_left", "fun test() = audit.tags.balancedQuoteLabel(`owner'a'ke` = \"keep\")",
 				"`owner'a'ke", "`owner'a'ke`", "`owner'a'keys`", "keys"],
+			["nonbreaking_space", "fun test() = audit.tags.nonbreakingLabel(`trace\u00a0ke` = \"keep\")",
+				"`trace\u00a0ke", "`trace\u00a0ke`", "`trace\u00a0keys`", "trace\u00a0keys"],
+			["en_dash_tail", "fun test() = audit.tags.dashLabel(`trace\u2013key` = \"keep\")",
+				"`trace\u2013ke", "`trace\u2013key`", "`trace\u2013keys`", "trace\u2013keys"],
+			["middle_dot_alias", "@get:audit.tags.MiddleDotAlias(`trace\u00b7ke+limit` = []) val test: Int get() = 0",
+				"`trace\u00b7k", "`trace\u00b7ke+limit`", "`trace\u00b7keys+limit`", "trace\u00b7keys"],
 		]
 		for row in rows:
 			var source := "package test.project\n" + str(row[1]) + "\n"
@@ -11527,6 +11533,8 @@ func _kotlin_quoted_label_middle() -> void:
 			["@get:audit.tags.DoubleQuoteAlias(`search\"ke` = []) val test: Int get() = 0", "`search\"ke"],
 			["fun test() = audit.tags.singleQuoteLabel(`search` = \"keep\")", "`search"],
 			["@get:audit.tags.DoubleQuoteAlias(`sear\"keys` = [7]) val test: Int get() = 0", "`se"],
+			["fun test() = audit.tags.dashLabel(`trace\u2013kez` = \"keep\")", "`trace\u2013ke"],
+			["@get:audit.tags.MiddleDotAlias(`trace\u00b7ke+limit` = [7]) val test: Int get() = 0", "`trace\u00b7k"],
 		]:
 			var untouched := "package test.project\n" + str(row[0]) + "\n"
 			editor.text = untouched
