@@ -510,10 +510,49 @@ def verify_tracker_descendant(root, admin, incoming, tracker):
     git(root, admin, "merge-base", "--is-ancestor", incoming, tracker)
 
 
-def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_missing=()):
+def verified_git_trees(root, admin, revision, parents, *, limit=8 * MAX_PROOF_METADATA):
+    queries = (revision + "^{tree}", *(f"{revision}:{parent}" for parent in parents))
+    requests = b"".join(os.fsencode(query) + b"\n" for query in queries)
+    metadata = git(root, admin, "cat-file", "--batch-check", input_data=requests, limit=MAX_MANIFEST)
+    headers = metadata.splitlines(keepends=True)
+    need(len(headers) == len(queries), "incomplete Git tree batch")
+    sizes = []
+    for header in headers:
+        fields = header.rstrip(b"\n").split(b" ")
+        need(len(fields) == 3 and fields[1] == b"tree" and len(fields[0]) == len(revision) and
+             OID.fullmatch(fields[0].decode("ascii")) and fields[2].isdigit(),
+             "a changed path has a missing or non-directory Git parent")
+        size = int(fields[2])
+        need(size <= MAX_PROOF_METADATA, "Git parent tree exceeds the path proof size")
+        sizes.append(size)
+    expected = len(metadata) + sum(size + 1 for size in sizes)
+    need(expected <= limit, "Git parent tree batch exceeds the path proof budget")
+    payload = git(root, admin, "cat-file", "--batch", input_data=requests, limit=expected)
+    need(len(payload) == expected, "incomplete Git parent tree payload")
+    result = {}
+    start = 0
+    for parent, header, size in zip(("", *parents), headers, sizes, strict=True):
+        begin = start + len(header)
+        end = begin + size
+        oid = header.partition(b" ")[0].decode("ascii")
+        data = payload[begin:end]
+        need(payload[start:begin] == header and payload[end:end + 1] == b"\n" and
+             proof_git_oid("tree", data, len(oid)) == oid, "Git parent tree payload does not match its ID")
+        result[parent] = (oid, data)
+        start = end + 1
+    return result
+
+
+def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_missing=(), larger=False):
     paths = tuple(paths)
+    saved = {}
     for revision, missing in zip(revisions, (old_missing, new_missing), strict=True):
         names_by_parent = {}
+        if larger:
+            trees = verified_git_trees(root, admin, revision, required_parents(paths))
+            names_by_parent = {parent: [os.fsdecode(name) for name in root_tree_entries(data, len(oid) // 2)]
+                               for parent, (oid, data) in trees.items()}
+            saved.update(trees.values())
         for path in paths:
             parents = (*required_parents([path]), path)
             for item in parents:
@@ -528,6 +567,7 @@ def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_
                     need(not folded_matches(entries, leaf), "an absent Git path has an aliased target path")
                 else:
                     need(exact_spelling(entries, leaf), "a Git tree has an aliased target path")
+    return saved
 
 
 def verify_recorded_blobs(root, admin, commit, files, role, limit, *, retain=False):
@@ -584,15 +624,17 @@ def verify_commit_pair(root, admin, manifest, *, retain_blobs=False):
     old, new = manifest["old"], manifest["new"]
     files = journal_files(manifest)
     git(root, admin, "merge-base", "--is-ancestor", old, new)
-    verify_root_spellings(root, admin, (old, new), (name for name, _, _ in files),
-                          old_missing={name for name, _, pair in files if pair[0] is None},
-                          new_missing={name for name, _, pair in files if pair[1] is None})
+    larger = manifest["schema"] == LARGER_SCHEMA
+    trees = verify_root_spellings(root, admin, (old, new), (name for name, _, _ in files),
+                                  old_missing={name for name, _, pair in files if pair[0] is None},
+                                  new_missing={name for name, _, pair in files if pair[1] is None},
+                                  larger=larger)
     needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new,
                  limit=manifest_size_limit(manifest["schema"]))
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
-    if manifest["schema"] == LARGER_SCHEMA:
-        saved = {}
+    if larger:
+        saved = trees if retain_blobs else {}
         for role, commit in enumerate((old, new)):
             saved.update(verify_recorded_blobs(root, admin, commit, files, role,
                                                manifest_size_limit(LARGER_SCHEMA), retain=retain_blobs))
@@ -699,13 +741,16 @@ def verify_object_proof(manifest, payload):
         changed = {path for path in old.keys() | new.keys() if old.get(path) != new.get(path)}
         need(changed == expected, "archived Git trees changed unrecorded paths")
 
-def prepare_object_proof(root, admin, manifest, *, verified_blobs=None):
+def prepare_object_proof(root, admin, manifest, *, verified_objects=None):
     objects = {}
 
     def payload(label, kind, oid, cap):
-        if kind == "blob" and verified_blobs is not None:
-            data = verified_blobs.get(oid)
-            need(data is not None and len(data) <= cap, "Git blob is missing from the verified commit pair")
+        if kind != "commit" and verified_objects is not None:
+            data = verified_objects.get(oid)
+            need(data is not None, "Git object is missing from the verified commit pair")
+            if kind == "tree" and len(data) > cap:
+                raise ProofTooLarge()
+            need(len(data) <= cap, "Git object exceeds the archived size")
             objects[label] = data
             return data
         need(git(root, admin, "cat-file", "-t", oid) == kind.encode() + b"\n", "Git object has the wrong type")

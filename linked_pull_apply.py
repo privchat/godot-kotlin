@@ -285,7 +285,8 @@ def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, all
 
     verify_root_spellings(root, admin, (old, new), files,
                           old_missing={name for name, row in files.items() if row.original_blob is None},
-                          new_missing={name for name, row in files.items() if row.incoming_bytes is None})
+                          new_missing={name for name, row in files.items() if row.incoming_bytes is None},
+                          larger=schema == LARGER_SCHEMA)
     return dict(sorted(files.items()))
 
 
@@ -412,8 +413,8 @@ class PreparedRefs:
         self.process.stdout.close()
 
 
-def stage_journal_proof(stack, files, root, admin, journal, manifest, *, verified_blobs=None):
-    objects = prepare_object_proof(root, admin, manifest, verified_blobs=verified_blobs)
+def stage_journal_proof(stack, files, root, admin, journal, manifest, *, verified_objects=None):
+    objects = prepare_object_proof(root, admin, manifest, verified_objects=verified_objects)
     if objects is None:
         return
     os.mkdir(OBJECT_PROOF, mode=0o700, dir_fd=journal)
@@ -495,9 +496,9 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
                     index=[old_index, fresh_index], lock=owned_file(journal, "lock-owner")[1])
     verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
-    verified_blobs = verify_commit_pair(root, admin, manifest, retain_blobs=not flush)
+    verified_objects = verify_commit_pair(root, admin, manifest, retain_blobs=not flush)
     record = encode_manifest(manifest)
-    stage_journal_proof(stack, files, root, admin, journal, manifest, verified_blobs=verified_blobs)
+    stage_journal_proof(stack, files, root, admin, journal, manifest, verified_objects=verified_objects)
     new_file(files, journal, "manifest.json", record)
     files.sync(journal)
     checkpoint("initializing-ledger")
