@@ -8,6 +8,8 @@ import godot.scripting.FileDictionarySnapshot
 import godot.scripting.PackedArray
 import godot.scripting.StringName
 import godot.scripting.Node
+import godot.scripting.NodePath
+import godot.scripting.Vector2
 
 class KotlinFileDictionaryKeys : Node() {
     fun copy_dictionary(source: String, target: String): Boolean {
@@ -92,9 +94,17 @@ class KotlinFileDictionaryKeys : Node() {
             storedInteger?.keyType == VariantType.INT && storedInteger.variantEntries.map { it.first } == listOf(1L, -2L) &&
             runCatching { DictionaryVariantKey.createVariantEntries(listOf(1 to true), VariantType.BOOL) }.isFailure &&
             runCatching { DictionaryVariantKey.createVariantEntries(listOf(1 to true, 1L to false)) }.isFailure
+        val floatInner = DictionaryVariantKey.createVariantEntries(
+            listOf(0.0 to "zero", Double.POSITIVE_INFINITY to "infinite", 3.125 to "exact"), VariantType.FLOAT,
+        )
+        val vectorInner = DictionaryVariantKey.createVariantEntries(listOf(Vector2(1.25, -2.5) to "vector"), VariantType.VECTOR2)
+        val pathInner = DictionaryVariantKey.createVariantEntries(listOf(NodePath("Root/Child:origin") to "path"), VariantType.NODE_PATH)
+        val scalarKeys = dictionaryKeys[floatInner] == "float_inner" && dictionaryKeys[vectorInner] == "vector_inner" &&
+            dictionaryKeys[pathInner] == "path_inner" &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(Double.NaN to true)) }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()

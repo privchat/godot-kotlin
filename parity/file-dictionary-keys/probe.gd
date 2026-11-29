@@ -21,7 +21,7 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	var writer := FileAccess.open(path, FileAccess.WRITE)
 	if writer == null:
 		return false
-	writer.store_var({[{3.5: 1}]: "unsupported dictionary key type"})
+	writer.store_var({[{&"name": 1}]: "unsupported dictionary key type"})
 	writer.store_var("compound")
 	writer.store_var({[NAN]: "non-reflexive"})
 	writer.store_var("nan")
@@ -90,7 +90,11 @@ func _probe() -> void:
 	var nested_false := {"child": false_key}
 	var integer_inner: Dictionary[int, String] = {1: "integer", -2: "negative"}
 	var mixed_inner := {true: "boolean", 1: "integer", "1": "text"}
+	var float_inner: Dictionary[float, String] = {negative_zero: "zero", INF: "infinite", 3.125: "exact"}
+	var vector_inner: Dictionary[Vector2, String] = {Vector2(1.25, -2.5): "vector"}
+	var path_inner: Dictionary[NodePath, String] = {NodePath("Root/Child:origin"): "path"}
 	var dictionary_keys: Dictionary[Dictionary, String] = {
+		float_inner: "float_inner", vector_inner: "vector_inner", path_inner: "path_inner",
 		integer_inner: "typed_inner", mixed_inner: "mixed_inner",
 		first: "first", reverse: "reverse", nil_key: "nil", false_key: "false", {"zero": negative_zero}: "zero",
 		array_value: "array_value", nested_forward: "nested_forward", nested_reverse: "nested_reverse",
@@ -138,7 +142,7 @@ func _probe() -> void:
 		var actual_first := actual_dictionaries.find_key("first") as Dictionary
 		var actual_reverse := actual_dictionaries.find_key("reverse") as Dictionary
 		dictionaries = actual_dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY \
-			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 13 \
+			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 16 \
 			and first == reverse and hash(first) != hash(reverse) and actual_dictionaries.get(first) == "first" \
 			and actual_dictionaries.get(reverse) == "reverse" and actual_first.keys() == ["a", "b"] \
 			and actual_reverse.keys() == ["b", "a"] and actual_first.get_typed_key_builtin() == TYPE_STRING \
@@ -157,6 +161,9 @@ func _probe() -> void:
 			and actual_dictionaries.get(integer_inner) == "typed_inner" \
 			and returned_integer.get_typed_key_builtin() == TYPE_INT and returned_integer.keys() == [1, -2] \
 			and actual_dictionaries.get(mixed_inner) == "mixed_inner" \
+			and actual_dictionaries.get(float_inner) == "float_inner" \
+			and actual_dictionaries.get(vector_inner) == "vector_inner" \
+			and actual_dictionaries.get(path_inner) == "path_inner" \
 			and child_dict.get_typed_key_builtin() == TYPE_STRING and child_dict.get_typed_value_builtin() == TYPE_INT \
 			and hash(nested_nil) == hash(nested_false) and actual_dictionaries.get(nested_nil) == "nested_nil" \
 			and actual_dictionaries.get(nested_false) == "nested_false"

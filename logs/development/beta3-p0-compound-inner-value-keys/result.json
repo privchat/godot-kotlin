@@ -1,0 +1,21 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_build_exit": 0,
+  "csharp_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "library_sha256": "2efb614a0d2ce9be07f0ef633f3810b7e0f8aec106f40753ac12d86d89e241c9",
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "typed FLOAT keys including negative zero and infinity",
+    "typed Vector2 and NodePath keys",
+    "byte-identical round trip in both languages",
+    "Kotlin inner scalar NaN refusal",
+    "Kotlin/Native gate"
+  ],
+  "scope": "Focused local test"
+}

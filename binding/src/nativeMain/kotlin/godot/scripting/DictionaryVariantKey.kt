@@ -13,7 +13,7 @@ class DictionaryVariantKey internal constructor(
     val valueScript: RefCounted?,
 ) {
     private val snapshot = entries.toList()
-    /** The exact ordered entries, including integer and boolean keys. */
+    /** The exact ordered entries, with the key types preserved. */
     val variantEntries: List<Pair<Any, Any?>> get() = snapshot.toList()
 
     /** Convenience view for the original string-key API. Use [variantEntries] for other keys. */
@@ -39,8 +39,8 @@ class DictionaryVariantKey internal constructor(
         }
     } ?: 0)
 
-    internal val semanticMapping: Map<Any, Any?> =
-        snapshot.associate { (key, value) -> key to compoundKeySemanticValue(value) }
+    internal val semanticMapping: Map<Any?, Any?> =
+        snapshot.associate { (key, value) -> compoundKeySemanticValue(key) to compoundKeySemanticValue(value) }
 
     // Godot first checks its order-sensitive hash, then compares the mapping, ignoring types of the container itself.
     override fun equals(other: Any?): Boolean =
@@ -56,7 +56,7 @@ class DictionaryVariantKey internal constructor(
             valueType: VariantType = VariantType.NIL,
         ): DictionaryVariantKey = createDictionaryVariantKey(entries, keyType, valueType)
 
-        /** Construct a key that can contain String, integral, or Boolean dictionary keys. */
+        /** Construct a key using String, Boolean, numeric, NodePath, or Godot math keys. */
         fun createVariantEntries(
             entries: List<Pair<Any, Any?>>,
             keyType: VariantType = VariantType.NIL,

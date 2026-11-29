@@ -19,8 +19,11 @@ import kotlinx.cinterop.*
 private const val MAX_DICTIONARY_KEY_ENTRIES = 128
 private const val MAX_DICTIONARY_KEY_TEXT = 1024
 
-private fun supportedKeyType(type: VariantType): Boolean =
-    type == VariantType.NIL || type == VariantType.STRING || type == VariantType.INT || type == VariantType.BOOL
+private fun supportedKeyType(type: VariantType): Boolean = when (type) {
+    VariantType.NIL, VariantType.STRING, VariantType.INT, VariantType.BOOL,
+    VariantType.FLOAT, VariantType.NODE_PATH -> true
+    else -> MathKind.entries.any { it.variantType.toLong() == type.value }
+}
 
 private fun supportedValueType(type: VariantType): Boolean = godot.scripting.supportsArrayKeyElementType(type)
 
@@ -76,8 +79,10 @@ private fun readKeyText(slot: VariantSlot): CValue.Text? {
 
 private fun readInnerDictionaryKey(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
     GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
-    GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_BOOL -> containerElement(slot)
-    else -> null
+    GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_FLOAT ->
+        containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
+    GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
+    else -> readCompoundMath(slot)
 }
 
 internal fun readCompoundNodePath(slot: VariantSlot): CValue.Prop? {
@@ -144,12 +149,7 @@ internal fun CValue.FileDictionary.dictionaryVariantKey(resolve: ((Long) -> RefC
             is CValue.Instance -> requireNotNull(resolve) { "Compound key object requires an owner" }(value.value)
             else -> cvalueToKotlin(value) { "serialized Dictionary key" }
         }
-        val decodedKey = when (key) {
-            is CValue.Text -> key.value
-            is CValue.Number -> key.value
-            is CValue.Flag -> key.value
-            else -> error("Unsupported inner Dictionary key")
-        }
+        val decodedKey = requireNotNull(cvalueToKotlin(key) { "serialized inner Dictionary key" })
         decodedKey to decoded
     }, VariantType(keyBuiltin), VariantType(valueBuiltin), requireNotNull(engineKeyHash), classes.value,
         classes.valueScriptId.takeIf { it != 0L }?.let { requireNotNull(resolve) { "Compound key Script requires an owner" }(it) })
@@ -175,9 +175,12 @@ private fun encodeKeyEntries(
             is String -> CValue.Text(key)
             is Byte, is Short, is Int, is Long -> CValue.Number((key as Number).toLong())
             is Boolean -> CValue.Flag(key)
-            else -> error("Unsupported inner Dictionary key")
+            is Float, is Double -> CValue.Decimal((key as Number).toDouble())
+            is NodePath -> CValue.Prop(NodePathValue(key))
+            else -> if (compoundMathType(key) != null) requireNotNull(containerValue(key))
+                else error("Unsupported inner Dictionary key")
         }
-        val actualKeyType = requireNotNull(encodedKey.dictionaryKeyValueType()) { "Dictionary key text is too long" }
+        val actualKeyType = requireNotNull(encodedKey.dictionaryKeyValueType()) { "Unsupported or out-of-bounds inner Dictionary key" }
         require(keyType == VariantType.NIL || keyType == actualKeyType) { "Mismatched typed inner Dictionary key" }
         val encoded = when (value) {
             null -> CValue.Nil
