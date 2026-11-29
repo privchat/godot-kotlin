@@ -86,25 +86,34 @@ class KotlinFileDictionaryTypes : Node() {
 
     private fun copy_compound(compound: Map<*, *>, output: FileAccess): Boolean {
         val array = compound.keys.filterIsInstance<ArrayDictionaryKey>().single { compound[it] == "array" }
-        val dict = compound.keys.filterIsInstance<DictionaryVariantKey>().single()
+        val dict = compound.keys.filterIsInstance<DictionaryVariantKey>().single { compound[it] == "dict" }
+        val objectKey = compound.keys.filterIsInstance<DictionaryVariantKey>().single { compound[it] == "object" }
+        val keyObject = objectKey.variantEntries.first().first as? RefCounted ?: return false
         val schema = compound.keys.filterIsInstance<ArrayDictionaryKey>().single { compound[it] == "schema" }
         val a = array.elements.first() as? RefCounted ?: return false
         val d = dict.entries.first().second as? RefCounted ?: return false
         val script = (schema.elements[0] as? ArrayDictionaryKey)?.elementScript ?: return false
         if (!script.ownsReference || script !== (schema.elements[1] as? DictionaryVariantKey)?.valueScript ||
-            array.elementClassName != "Resource" || dict.valueClassName != "Resource") return false
+            script !== (schema.elements[2] as? DictionaryVariantKey)?.keyScript ||
+            array.elementClassName != "Resource" || dict.valueClassName != "Resource" ||
+            objectKey.keyClassName != "Resource" || !keyObject.ownsReference) return false
         val alias = d.retainFor(this)
+        val keyAlias = keyObject.retainFor(this)
         try {
             if (compound[ArrayDictionaryKey(listOf(a, null))] != "array" ||
                 compound[DictionaryVariantKey.create(listOf("asset" to alias, "nil" to null))] != "dict" ||
                 compound[DictionaryVariantKey.create(listOf("asset" to a, "nil" to null))] != null ||
+                compound[DictionaryVariantKey.createVariantEntries(listOf(keyAlias to "object", null to "empty"))] != "object" ||
+                compound[DictionaryVariantKey.createVariantEntries(listOf(a to "object", null to "empty"))] != null ||
                 !output.storeVar(compound, true)) return false
             val end = output.getPosition()
-            d.release()
-            if (d.ownsReference || !alias.ownsReference) return false
+            keyObject.release()
+            if (keyObject.ownsReference || !keyAlias.ownsReference) return false
             return runCatching { output.storeVar(compound, true) }.isFailure && output.getPosition() == end
         } finally {
+            keyAlias.release()
             alias.release()
+            d.release()
             a.release()
             script.release()
         }

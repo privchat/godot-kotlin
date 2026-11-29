@@ -11,6 +11,8 @@ class DictionaryVariantKey internal constructor(
     private val engineHash: Long,
     val valueClassName: String,
     val valueScript: RefCounted?,
+    val keyClassName: String,
+    val keyScript: RefCounted?,
 ) {
     private val snapshot = entries.toList()
     /** The exact ordered entries, with the key types preserved. */

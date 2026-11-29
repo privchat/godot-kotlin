@@ -31,7 +31,10 @@ func _trusted_metadata(copy: Node, source: String, target: String) -> bool:
 	var dict_key: Dictionary[String, Resource] = {"asset": asset, "nil": null}
 	var scripted_array := Array([], TYPE_OBJECT, &"Node", fixture)
 	var scripted_dict := Dictionary({}, TYPE_STRING, &"", null, TYPE_OBJECT, &"Node", fixture)
-	writer.store_var({array_key: "array", dict_key: "dict", [scripted_array, scripted_dict]: "schema"}, true)
+	var object_key: Dictionary[Resource, String] = {asset: "object", null: "empty"}
+	var scripted_key := Dictionary({}, TYPE_OBJECT, &"Node", fixture, TYPE_STRING, &"", null)
+	writer.store_var({array_key: "array", dict_key: "dict", object_key: "object",
+		[scripted_array, scripted_dict, scripted_key]: "schema"}, true)
 	writer.close()
 	node.free()
 	if not copy.call("trusted_metadata", source, target):
@@ -57,13 +60,17 @@ func _trusted_metadata(copy: Node, source: String, target: String) -> bool:
 	var compound := reader.get_var(true) as Dictionary
 	var array_key_out := compound.find_key("array") as Array
 	var dict_key_out := compound.find_key("dict") as Dictionary
+	var object_key_out := compound.find_key("object") as Dictionary
 	var schema_key_out := compound.find_key("schema") as Array
 	kept = kept and array_key_out.size() == 2 and array_key_out.get_typed_class_name() == &"Resource" \
 		and array_key_out[0] is Resource and array_key_out[0].resource_name == "compound key resource" \
 		and compound.get([array_key_out[0], null]) == "array" and dict_key_out.get_typed_value_class_name() == &"Resource" \
 		and dict_key_out.asset is Resource and dict_key_out.asset.resource_name == "compound key resource" \
-		and compound.get({"asset": dict_key_out.asset, "nil": null}) == "dict" and schema_key_out.size() == 2 \
-		and schema_key_out[0].get_typed_script() == fixture and schema_key_out[1].get_typed_value_script() == fixture
+		and compound.get({"asset": dict_key_out.asset, "nil": null}) == "dict" and schema_key_out.size() == 3 \
+		and schema_key_out[0].get_typed_script() == fixture and schema_key_out[1].get_typed_value_script() == fixture \
+		and schema_key_out[2].get_typed_key_script() == fixture and object_key_out.get_typed_key_class_name() == &"Resource" \
+		and object_key_out.get(null) == "empty" and object_key_out.find_key("object") is Resource \
+		and object_key_out.find_key("object").resource_name == "compound key resource"
 	kept = kept and reader.get_position() == reader.get_length()
 	reader.close()
 	return kept and observed.is_empty() and observed.get_typed_key_class_name() == &"Node3D" \

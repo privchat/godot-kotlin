@@ -1,0 +1,22 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_build_exit": 0,
+  "csharp_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "library_sha256": "eaf60592698e8f4f9cf028f93464307f78e5cbb46dee5c27fbcd33372ebf1768",
+  "probe": "parity/file-dictionary-types/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "typed Resource and null inner keys",
+    "key-side class and Script metadata",
+    "one Kotlin lease shared between key and value Script metadata",
+    "same-object aliases agree and unrelated Resource keys fail lookup",
+    "released owning key refuses rewrite without cursor movement",
+    "Kotlin/Native gate"
+  ],
+  "scope": "Focused local test"
+}
