@@ -92,6 +92,7 @@ func _check_rejected_outputs(filesystem: EditorFileSystem) -> bool:
 		return false
 	source.store_string("rejected")
 	source.close()
+	filesystem.update_file(path)
 	filesystem.reimport_files(PackedStringArray([path]))
 	var config := ConfigFile.new()
 	var unavailable: bool = config.load(path + ".import") == OK and not bool(config.get_value("remap", "valid", true))
