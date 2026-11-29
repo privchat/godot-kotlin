@@ -880,7 +880,7 @@ def digest_proxy_auth(user, password, nonce):
     return verify, challenge
 
 
-def check_https(engine, scratch, extension, *, host="127.0.0.1"):
+def check_https(engine, scratch, extension, *, host="127.0.0.1", credential_scope_only=False):
     scratch.mkdir(exist_ok=True)
     (scratch / "home").mkdir(exist_ok=True)
     project = scratch / "https-client"
@@ -897,11 +897,21 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
     token = secrets.token_hex(20)
     proxy_token = secrets.token_hex(20)
     helper = scratch / "test-credential-helper"
-    helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
-    helper.chmod(0o700)
     cases = {}
     with https_backend(scratch, token, host) as (origin, ca, requests):
         url = f"{origin}/authorized.git"
+        scope_log = scratch / "origin-helper-scope"
+        helper.write_text(
+            '#!/bin/sh\n[ "$1" = get ] || exit 0\n'
+            # Inspect the effective Git configuration inherited by the real helper.
+            # No alternate endpoint is contacted and the trace contains only booleans.
+            f'for url in "{url}" "{origin}/sibling.git" "https://unused.invalid/authorized.git"; do\n'
+            '  active=$(/usr/bin/git config --get-urlmatch credential.helper "$url")\n'
+            f'  if [ "$active" = "$0" ]; then echo enabled; else echo disabled; fi >> "{scope_log}"\n'
+            'done\n'
+            f'printf "username=parity\\npassword={token}\\n"\n'
+        )
+        helper.chmod(0o700)
         git(project, "config", "remote.transfer.url", url)
         url_option = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
         ca_option = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
@@ -966,6 +976,12 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
             assert any(kind == "authenticated" for kind, _ in requests[before:])
             assert git(project, "rev-parse", tracking).strip() == same
+        scope_rows = scope_log.read_text().splitlines()
+        assert scope_rows and scope_rows == ["enabled", "disabled", "disabled"] * (len(scope_rows) // 3), scope_rows
+        cases["origin-helper-scope"] = {"positive": "granted repository", "refused": ["sibling path", "other host"],
+                                       "verified_helper_calls": len(scope_rows) // 3}
+        if credential_scope_only:
+            return cases
         verify_digest, digest_challenge = digest_proxy_auth("proxy-test", proxy_token, secrets.token_hex(16))
         proxy_auth_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD"
         digest_helper = scratch / "loopback-digest-helper"
@@ -2578,6 +2594,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
     focusing = parser.add_mutually_exclusive_group()
+    focusing.add_argument("--https-credential-scope-only", action="store_true")
     focusing.add_argument("--linked-remote-add-only", action="store_true")
     focusing.add_argument("--linked-commit-only", action="store_true")
     focusing.add_argument("--linked-deletion-only", action="store_true")
@@ -2597,6 +2614,16 @@ def main():
         shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.https_credential_scope_only:
+            results = {host: check_https(engine, scratch / directory, extension, host=host, credential_scope_only=True)
+                       for host, directory in (("127.0.0.1", "ipv4"), ("::1", "ipv6"))}
+            results["fe80::1%lo0"] = check_scoped_https(engine, scratch / "scoped", extension)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            evidence = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+                        "cases": results}
+            args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_HTTPS_CREDENTIAL_SCOPE cases={sum(map(len, results.values()))} failures=0")
+            return
         if args.linked_https_receive_only:
             results = check_linked_receive(engine, scratch, extension, https=True)
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"

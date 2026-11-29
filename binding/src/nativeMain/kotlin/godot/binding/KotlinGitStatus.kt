@@ -2787,8 +2787,7 @@ private fun httpsOptions(url: String): List<String>? {
     }
     getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
         if (!validHttpsHelper(helper)) return null
-        val key = if (authenticatedProxy == null) "credential.helper" else "credential.$url.helper"
-        config += listOf("-c", "$key=$helper")
+        config += listOf("-c", "credential.$url.helper=$helper")
     }
     return config
 }
