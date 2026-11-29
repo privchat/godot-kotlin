@@ -262,7 +262,12 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
                     is Int -> CValue.Number(key.toLong())
                     is Short -> CValue.Number(key.toLong())
                     is Byte -> CValue.Number(key.toLong())
-                    else -> return null
+                    is Boolean -> CValue.Flag(key)
+                    else -> {
+                        val (kind, components) = mathComponents(key) ?: return null
+                        if (!kind.integer) return null
+                        CValue.Prop(mathPropOf(kind, components))
+                    }
                 }
                 encoded to (containerValue(item, nesting + 1, fileDictionaryKeys = true) ?: return null)
             }

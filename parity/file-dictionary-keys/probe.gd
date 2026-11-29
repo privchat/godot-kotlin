@@ -18,7 +18,7 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	var writer := FileAccess.open(path, FileAccess.WRITE)
 	if writer == null:
 		return false
-	writer.store_var({"outer": [{true: "unsupported"}]})
+	writer.store_var({"outer": [{1.5: "unsupported"}]})
 	writer.store_var("tail")
 	writer.close()
 	var read_refused: bool = copy.call("rejects_key_reads", path)

@@ -10499,6 +10499,27 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+FILE_INTEGRAL_KEYS_TRACE = [
+    "FILE_INTEGRAL_KEYS_SHARED copied=true scalars=true geometry=true tags=true identical=true cleanup=true",
+    "FILE_INTEGRAL_KEYS_RESULT failures=0",
+]
+
+
+def file_integral_keys_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("FILE_INTEGRAL_KEYS_")]
+    return (trace == FILE_INTEGRAL_KEYS_TRACE and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_file_integral_keys():
+    name = "file-integral-keys"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/file-integral-keys/probe.gd")], name, timeout=60)
+    if not file_integral_keys_passed(output):
+        raise RuntimeError(f"FileAccess Boolean and integral geometry keys failed; see logs/development/{name}.log")
+    print("FileAccess dictionaries: Boolean and integer geometry keys preserve values and type tags")
+
+
 FILE_NAME_PATH_KEYS_TRACE = [
     "FILE_NAME_PATH_KEYS_SHARED copied=true kinds=true typed=true engine_rules=true identical=true cleanup=true",
     "FILE_NAME_PATH_KEYS_RESULT failures=0",
@@ -13518,6 +13539,7 @@ def main():
         verify_file_dictionary_keys()
         verify_file_dictionary_types()
         verify_file_name_path_keys()
+        verify_file_integral_keys()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

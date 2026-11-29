@@ -141,7 +141,7 @@ internal fun fileVariantSArg(value: Any?): SArg = when (value) {
         is CValue.FileDictionary -> SArg.Entries(
             container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
         )
-        else -> error("FileAccess.storeVar accepts bounded lists and dictionaries with String, StringName, NodePath or signed integer keys and Variant values")
+        else -> error("FileAccess.storeVar accepts bounded lists and dictionaries with text, path, Boolean, signed integer or integral geometry keys and Variant values")
     }
     else -> variantSArg(value)
 }

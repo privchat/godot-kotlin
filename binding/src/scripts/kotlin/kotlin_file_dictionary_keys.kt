@@ -30,7 +30,7 @@ class KotlinFileDictionaryKeys : Node() {
         try {
             if (!output.storeVar(mapOf<Any, String>(-1 to "negative", "1" to "text"))) return false
             val before = output.getPosition()
-            val wrongKind = runCatching { output.storeVar(listOf(mapOf(true to "unsupported"))) }.isFailure
+            val wrongKind = runCatching { output.storeVar(listOf(mapOf(1.5 to "unsupported"))) }.isFailure
             val duplicate = runCatching {
                 output.storeVar(mapOf<Any, String>(1 to "narrow", 1L to "wide"))
             }.isFailure
