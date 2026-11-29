@@ -2205,6 +2205,83 @@ class BreakStore : GodotScript() {
 
     fun kotlin_catch_scope_trace(): String = continuationTrace
 
+    fun kotlin_structured_writes(mode: Long): String {
+        continuationTrace = ""
+        var observed = 240L
+        class Target {
+            var stored = 10L
+            var property: Long
+                get() {
+                    continuationTrace += "g"
+                    return stored
+                }
+                set(value) {
+                    continuationTrace += "s"
+                    stored = value
+                }
+            operator fun set(row: Long, column: Long, value: Long) {
+                continuationTrace += "w"
+                stored = row + column + value
+            }
+        }
+        val target = Target()
+        fun owner(mark: String, exists: Boolean = true): Target? {
+            continuationTrace += mark
+            return if (exists) target else null
+        }
+        fun step(mark: String, value: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return value
+        }
+        fun optional(mark: String): Long? {
+            step(mark, 0L)
+            return null
+        }
+        if (mode == 1L) {
+            owner("a")!!.property =
+                (/* grouped property write */
+                    if (mode == 1L) step("b", 3L) else step("x", 0L) // grouped property write inner
+                )
+        }
+        if (mode == 2L) {
+            owner("c")!![step("d", 1L), step("e", 2L)] =
+                (/* grouped indexed write */
+                    optional("f") ?: step("h", 4L) // grouped indexed write inner
+                )
+        }
+        if (mode == 3L || mode == 4L) {
+            owner("i", mode == 3L)?.property =
+                (/* grouped safe write */
+                    try { // grouped safe write inner
+                        step("j", 6L)
+                    } finally {
+                        step("k", 0L)
+                    }
+                )
+        }
+        if (mode == 5L) {
+            try {
+                owner("l")!![step("m", 1L), step("n", 2L)] =
+                    (/* grouped throwing write */
+                        if (mode == 5L) throw IllegalStateException("expected") else step("x", 0L) // grouped throwing write inner
+                    )
+            } catch (_: IllegalStateException) {
+                continuationTrace += "o"
+            }
+        }
+        if (mode == 6L) {
+            owner("p")!!.set(step("q", 1L), step("r", 2L),
+                (/* grouped explicit set opener */
+                    if (mode == 6L) step("t", 8L) else step("x", 0L) // grouped explicit set inner
+                )
+            )
+        }
+        return target.stored.toString()
+    }
+
+    fun kotlin_structured_writes_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

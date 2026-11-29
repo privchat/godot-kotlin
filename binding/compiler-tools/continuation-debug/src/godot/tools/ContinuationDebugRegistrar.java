@@ -919,13 +919,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         if (instrumented == value) instrumented = instrumentInfixOperand(binary, value);
                         if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
                     }
-                    if (instrumented == value) instrumented = continued(value, site.line(), true);
-                    if (instrumented == value && binary != null)
-                        instrumented = instrumentArithmeticOperand(binary, value);
                     if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
                         expression instanceof IrCall call) {
                         instrumented = instrumentAssignmentValue(call, value);
                     }
+                    if (instrumented == value) instrumented = continued(value, site.line(), true);
+                    if (instrumented == value && binary != null)
+                        instrumented = instrumentArithmeticOperand(binary, value);
                     if (instrumented == value)
                         instrumented = continuedStructuredArgument(value, site.line(), parameter.getName().asString());
                     args.set(index, instrumented);
@@ -1052,7 +1052,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!setter && !indexed) return value;
             // The compiler's assignment call already evaluates the receiver and
             // indices before its final value. Keep the hook on that final edge.
-            return instrumentSplitOperand(value, assignment, call.getStartOffset());
+            var location = splitOperandSite(operatorOperandStart(value), assignment, call.getStartOffset());
+            return location == null ? value : instrument(value, location);
         }
 
         private IrExpression instrumentArithmeticOperand(IrCall call, IrExpression value) {

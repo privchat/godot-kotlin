@@ -805,6 +805,27 @@ def catch_scope(source):
     return fixture, expected
 
 
+def structured_writes(source):
+    function = "kotlin_structured_writes"
+    body = method_lines(source, function)
+    markers = ("/* grouped property write */", "/* grouped indexed write */", "/* grouped safe write */",
+               "/* grouped throwing write */", "// grouped explicit set inner", "// grouped property write inner",
+               "// grouped indexed write inner", "// grouped safe write inner", "// grouped throwing write inner",
+               "/* grouped explicit set opener */")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_writes_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["10", "", "3", "abs", "7", "cdefhw", "6", "ijks", "10", "i", "10", "lmno", "11", "pqrtw"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": observed})
+                for line, prefix, observed in zip(anchors[:5], ("a", "cde", "i", "lmn", "pqr"),
+                                                   (240, 242, 240, 242, 242), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2501,6 +2522,7 @@ CASES = {
     "structured-operator-operands": structured_operator_operands,
     "structured-spreads": structured_spreads,
     "catch-scope": catch_scope,
+    "structured-writes": structured_writes,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
