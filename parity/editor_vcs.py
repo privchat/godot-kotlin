@@ -1663,6 +1663,30 @@ ATTACHED_UPDATE_CASES = ("detach-forward", "detach-aligned", "detach-dirty", "de
                          "detach-missing", "detach-no-worktree-grant")
 
 
+def submodule_alias_commit(repository, base, paths, author):
+    """Build an exact duplicate-spelling tree without writing aliased checkout paths."""
+    blob = git(repository, "rev-parse", f"{base}:asset.txt").strip()
+    with tempfile.TemporaryDirectory(prefix="godot-submodule-alias-index-") as scratch:
+        env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
+               "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_INDEX_FILE": str(Path(scratch) / "index")}
+
+        def index(*args):
+            return subprocess.check_output(
+                ["/usr/bin/git", "-C", str(repository), "-c", "core.ignorecase=false", *args],
+                text=True, env=env,
+            ).strip()
+
+        index("read-tree", base)
+        for path in paths:
+            index("update-index", "--add", "--cacheinfo", "100644", blob, path)
+        tree = index("write-tree")
+    return git(repository, *author, "-c", "commit.gpgSign=false", "commit-tree", tree, "-p", base,
+               "-m", "Selected submodule tree aliases checkout names").strip()
+
+
+SUBMODULE_ALIAS_CASES = ("local-case-alias", "local-unicode-alias")
+
+
 def verify_submodule_update(engine, scratch, extension_dir, *, cases=None):
     source = scratch / "submodule-update-source"
     source.mkdir()
@@ -1677,10 +1701,16 @@ def verify_submodule_update(engine, scratch, extension_dir, *, cases=None):
         git(source, "add", "--", ".")
         git(source, *author, "commit", "-qm", label)
         revisions[label] = git(source, "rev-parse", "HEAD").strip()
+    for case, paths in zip(SUBMODULE_ALIAS_CASES, (
+        ("Capital/one.txt", "capital/two.txt"), ("Café.txt", "Cafe\u0301.txt"),
+    ), strict=True):
+        revisions[case] = submodule_alias_commit(source, revisions["initial"], paths, author)
+        git(source, "update-ref", f"refs/heads/{case}", revisions[case])
     results = {}
     if cases is None:
         cases = ("forward", "reverse", "dirty", "ignored", "attached", "missing",
-                 "sparse", "assume-unchanged", "nonregular", "no-worktree-grant", *ATTACHED_UPDATE_CASES)
+                 "sparse", "assume-unchanged", "nonregular", "no-worktree-grant",
+                 *SUBMODULE_ALIAS_CASES, *ATTACHED_UPDATE_CASES)
     for case in cases:
         attach = case.startswith("detach-")
         variant = case.removeprefix("detach-")
@@ -1714,7 +1744,7 @@ def verify_submodule_update(engine, scratch, extension_dir, *, cases=None):
         elif variant == "missing":
             target = "1" * 40
         else:
-            target = revisions["nonregular"] if case == "nonregular" else revisions["forward"]
+            target = revisions[case] if case in ("nonregular", *SUBMODULE_ALIAS_CASES) else revisions["forward"]
         git(project, "update-index", "--cacheinfo", "160000", target, path)
         expected = variant in ("forward", "aligned")
         (project / "submodule-checkout.json").write_text(json.dumps(
@@ -1744,6 +1774,9 @@ def verify_submodule_update(engine, scratch, extension_dir, *, cases=None):
             assert (child / ".keep").read_bytes() == b"ignored user file"
         if case == "attached" or (attach and (not expected or variant == "aligned")):
             assert git(child, "branch", "--show-current").strip() == "user-branch"
+        if case in SUBMODULE_ALIAS_CASES:
+            assert {item.name for item in child.iterdir()} == {".git", data.name}, case
+        print(f"VCS_SUBMODULE_UPDATE_WORKFLOW case={case} updated={flag} preserved=true", flush=True)
         results[case] = {"exit": result["exit"], "updated": expected, "parent_unchanged": True,
                          "child_edits_preserved": True}
     return results
@@ -1984,6 +2017,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "add", "--", "asset.txt")
     git(leaf, *author, "commit", "-qm", "Target leaf")
     target = git(leaf, "rev-parse", "HEAD").strip()
+    aliased = submodule_alias_commit(leaf, initial, ("Capital/one.txt", "capital/two.txt"), author)
+    git(leaf, "update-ref", "refs/heads/alias-target", aliased)
     remote = scratch / "nested-leaf-authorized.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(remote))
     owner = scratch / "nested-owner-source"
@@ -2002,7 +2037,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     owner_tip = git(owner, "rev-parse", "HEAD").strip()
 
     results = {}
-    all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch",
+    all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias",
                  "misaligned-owner", "staged-owner", "edited-declaration",
                  "dirty-leaf", "no-switch-grant", "no-write-grant")
     for case in cases or all_cases:
@@ -2022,20 +2057,21 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(root, "clone", "--no-hardlinks", "-q", str(owner), outer_path)
         else:
             git(root, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", outer_path)
-        fetching = case in ("managed-fetch", "managed-refuse-fetch")
+        fetching = case in ("managed-fetch", "managed-refuse-fetch", "managed-fetch-alias")
+        selected_target = aliased if case == "managed-fetch-alias" else target
         if fetching:
             git(outer, "update-index", "--cacheinfo", "160000", initial, leaf_path)
             git(outer, "submodule", "init", "--", leaf_path)
             git(outer, "-c", "protocol.file.allow=always", "-c", f"submodule.leaf.url={seed.as_uri()}",
                 "submodule", "update", "--", leaf_path)
-            git(outer, "update-index", "--cacheinfo", "160000", target, leaf_path)
+            git(outer, "update-index", "--cacheinfo", "160000", selected_target, leaf_path)
             git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", sibling_path)
         else:
             git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
         git(child, "switch", "-qc", "keep-leaf-branch", initial)
         objects = lambda: git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
         before_objects = objects()
-        assert (target not in before_objects) == fetching, case
+        assert (selected_target not in before_objects) == fetching, case
         (sibling / "asset.txt").write_bytes(b"preserve unselected child\xff")
         if case in ("misaligned-owner", "staged-owner"):
             git(outer, "switch", "-qc", "owner-diverged")
@@ -2065,7 +2101,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         leaf_before = snapshot(leaf_paths)
         refs = [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories]
         result = run(engine, root, "--editor", write=case != "no-write-grant",
-                     remote_root=remote if case == "managed-fetch" else None, launch_options=(
+                     remote_root=remote if case in ("managed-fetch", "managed-fetch-alias") else None, launch_options=(
             {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
         ))
         flag = str(allowed).lower()
@@ -2081,7 +2117,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             assert (child / "asset.txt").read_bytes() == b"after\x00"
         else:
             assert snapshot(leaf_paths) == leaf_before
-        assert (target in objects()) == (allowed or not fetching), case
+        assert (selected_target in objects()) == (allowed or not fetching), case
         if not allowed or not fetching:
             assert objects() == before_objects, case
         results[case] = {"exit": result["exit"], "updated": allowed, "ancestors_sibling_and_refs_preserved": True}

@@ -2068,7 +2068,8 @@ private fun fetchLocalSubmoduleRevision(
     if (childConfig.lineSequence().any { it.startsWith("url.") }) return false
     if (runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() != "commit" ||
         runGit(remote, "merge-base", "--is-ancestor", current, indexed, gitDirectory = remote) == null ||
-        !worktreeChangesAllowed(remote, current, indexed, remote)) return false
+        !worktreeChangesAllowed(remote, current, indexed, remote) ||
+        !uniqueCheckoutPaths(remote, indexed, remote)) return false
     val fetched = runGitResult(checkout, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules",
         "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", fileRemoteUrl(remote), indexed,
         gitDirectory = admin, protocol = "file", transportOptions = listOf("-c", "fetch.writeCommitGraph=false"))
@@ -2190,7 +2191,8 @@ private fun updateLocalSubmodule(
                 !checkoutStillMatches()) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
-            !worktreeChangesAllowed(checkout, current, indexed, admin)) return@gitWrite false
+            !worktreeChangesAllowed(checkout, current, indexed, admin) ||
+            !uniqueCheckoutPaths(checkout, indexed, admin)) return@gitWrite false
         if (detachAttached && !checkoutStillMatches()) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
             indexed, gitDirectory = admin) != null && verifiedHead() == indexed
