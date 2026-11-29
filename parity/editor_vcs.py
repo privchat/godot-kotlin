@@ -1564,6 +1564,9 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
     asset.write_text("newer remote revision\n")
     git(source, "add", "--", asset.name)
     git(source, *author, "commit", "-qm", "Tip differs from indexed revision")
+    alias = submodule_alias_commit(source, indexed, ("Library/one.txt", "library/two.txt"), author,
+                                    blob_path=asset.name)
+    git(source, "update-ref", "refs/heads/aliased-checkout", alias)
     remote = scratch / "submodule checkout 源.git"
     git(source, "clone", "--bare", "-q", str(source), str(remote))
     wrong_remote = scratch / "submodule checkout other.git"
@@ -1573,7 +1576,7 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
         cases = ("approved-empty", "approved-missing", "approved-absolute", "approved-relative",
                  "relative-noncanonical", "relative-wrong-grant",
                  "nested-admin", "nested-admin-symlink", "nested-admin-repository", "nested-admin-overlap",
-                 "no-file-grant", "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change")
+                 "no-file-grant", "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change", "remote-tree-alias")
     for case in cases:
         project = scratch / f"submodule-checkout-{case}"
         prepare(project, extension_dir, False)
@@ -1595,7 +1598,8 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
         modules.write_text(f'[submodule "{name}"]\n\tpath = {path}\n\turl = {url}\n'
                            f'[submodule "{sibling_name}"]\n\tpath = modules/other\n\turl = {url}\n')
         git(project, "add", "--", modules.name)
-        git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, path)
+        target = alias if case == "remote-tree-alias" else indexed
+        git(project, "update-index", "--add", "--cacheinfo", "160000", target, path)
         git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, "modules/other")
         git(project, *author, "commit", "-qm", "Parent records old child revision")
         git(project, "submodule", "init", "--", path)
@@ -1641,7 +1645,7 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
             assert Path(git(child, "rev-parse", "--absolute-git-dir").strip()) == (
                 project / ".git/modules" / name).resolve()
             assert (child / asset.name).read_text() == "indexed revision\n"
-            assert git(child, "rev-parse", "HEAD").strip() == indexed
+            assert git(child, "rev-parse", "HEAD").strip() == target
             assert git(child, "branch", "--show-current").strip() == ""
         else:
             if case == "nested-admin-symlink":
@@ -1654,6 +1658,8 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
             assert sorted(item.name for item in child.iterdir()) == ([sentinel.name] if sentinel.is_file() else [])
             if sentinel.is_file():
                 assert sentinel.read_bytes() == b"existing content\n"
+        print(f"VCS_SUBMODULE_INITIAL_CHECKOUT case={case} checkout={str(expected).lower()} preserved=true",
+              flush=True)
         results[case] = {"exit": result["exit"], "checked_out": expected,
                          "parent_index_unchanged": True, "sibling_unchanged": True}
     return results
@@ -1663,9 +1669,9 @@ ATTACHED_UPDATE_CASES = ("detach-forward", "detach-aligned", "detach-dirty", "de
                          "detach-missing", "detach-no-worktree-grant")
 
 
-def submodule_alias_commit(repository, base, paths, author):
+def submodule_alias_commit(repository, base, paths, author, *, blob_path="asset.txt"):
     """Build an exact duplicate-spelling tree without writing aliased checkout paths."""
-    blob = git(repository, "rev-parse", f"{base}:asset.txt").strip()
+    blob = git(repository, "rev-parse", f"{base}:{blob_path}").strip()
     with tempfile.TemporaryDirectory(prefix="godot-submodule-alias-index-") as scratch:
         env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
                "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_INDEX_FILE": str(Path(scratch) / "index")}
@@ -2265,11 +2271,13 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir, *, cases=No
         git(source, "add", "--", ".")
         git(source, *author, "commit", "-qm", label)
         revisions[label] = git(source, "rev-parse", "HEAD").strip()
+    alias = submodule_alias_commit(source, revisions["forward"], ("Café.txt", "Cafe\u0301.txt"), author)
+    git(source, "update-ref", "refs/heads/aliased-checkout", alias)
     if cases is None:
         cases = ("exact-empty", "forward-missing", "nested-admin", "no-init", "no-worktree-grant", "no-write-grant",
                  "reverse", "missing-object", "nonregular", "hidden-file", "active-cache", "cached-index-edited",
                  "cached-index-hidden", "cache-alias", "alternates", "linked-worktree", "cache-lock",
-                 "bare-cache", "missing-blob")
+                 "bare-cache", "missing-blob", "cached-unicode-tree-alias")
     outcomes = {}
     for case in cases:
         project = scratch / f"cached-checkout-{case}"
@@ -2300,7 +2308,8 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir, *, cases=No
             return git(admin, f"--git-dir={admin}", f"--work-tree={admin}", *args)
 
         target = {"exact-empty": revisions["initial"], "reverse": revisions["initial"],
-                  "nonregular": revisions["nonregular"], "missing-object": "1" * 40}.get(case, revisions["forward"])
+                  "nonregular": revisions["nonregular"], "missing-object": "1" * 40,
+                  "cached-unicode-tree-alias": alias}.get(case, revisions["forward"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
         if case == "forward-missing":
             child.rmdir()
@@ -2368,6 +2377,7 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir, *, cases=No
             assert cache == {file: file.read_bytes() if file.exists() else None for file in cache_paths}, case
             child_after = {file.relative_to(child): file.read_bytes() for file in child.iterdir() if file.is_file()}
             assert child_after == child_before, case
+        print(f"VCS_SUBMODULE_CACHED_CHECKOUT case={case} checkout={flag} preserved=true", flush=True)
         outcomes[case] = {"exit": result["exit"], "restored": expected, "parent_and_named_refs_unchanged": True,
                           "object_inventory_unchanged": True}
     return outcomes

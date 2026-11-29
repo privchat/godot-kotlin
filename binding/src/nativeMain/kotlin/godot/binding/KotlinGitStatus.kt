@@ -1991,7 +1991,8 @@ private fun verifiedCachedTree(admin: String, indexed: String): Boolean {
         for (component in path.split('/')) {
             if (component.equals(".git", ignoreCase = true)) return false
             prefix = if (prefix.isEmpty()) component else "$prefix/$component"
-            val prior = spellings.put(prefix.lowercase(), prefix)
+            val spelling = gitCheckoutSpelling(prefix) ?: return false
+            val prior = spellings.put(spelling.lowercase(), prefix)
             if (prior != null && prior != prefix) return false
         }
     }
@@ -2018,7 +2019,8 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
         val remote = allowedFileRemote(url, it) ?: return@gitWrite false
         val config = runGit(it, "config", "--list", "--name-only") ?: return@gitWrite false
         if (config.lineSequence().any { key -> key.startsWith("url.") } ||
-            runGit(remote, "cat-file", "-t", indexed, pinRepository = false)?.trim() != "commit") return@gitWrite false
+            runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() != "commit" ||
+            !uniqueCheckoutPaths(remote, indexed, remote)) return@gitWrite false
         val result = runGitResult(it, "submodule", "update", "--checkout", "--no-fetch", "--no-recommend-shallow", "--", path,
             protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=${fileRemoteUrl(remote)}"))
         result?.code == 0L && trustedSubmoduleHead(it, path, admin) == indexed
