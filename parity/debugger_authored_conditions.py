@@ -951,6 +951,28 @@ def structured_arithmetic(source):
     return fixture, expected
 
 
+def structured_elvis_when(source):
+    function = "kotlin_structured_elvis_when"
+    body = method_lines(source, function)
+    markers = ("/* grouped bound Elvis when opener */", "/* grouped subjectless Elvis when opener */",
+               "/* grouped nested Elvis outer opener */", "/* grouped nested Elvis when opener */",
+               "/* grouped control Elvis if opener */", "// grouped bound Elvis when inner",
+               "// grouped subjectless Elvis when inner", "// grouped nested Elvis when inner",
+               "// grouped control Elvis if inner")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = function + "_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["300", "", "8", "abc", "6", "a", "9", "defg", "12", "hijk", "11", "hi", "13", "lm"],
+    }
+    rows = ((0, "a", 301), (1, "d", 301), (2, "h", 301), (3, "hi", 302), (2, "h", 301), (4, "l", 301))
+    expected = [([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": observed})
+                for index, prefix, observed in rows]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2654,6 +2676,7 @@ CASES = {
     "structured-short-circuit": structured_short_circuit,
     "signed-bound-divisors": signed_bound_divisor_continuations,
     "structured-arithmetic": structured_arithmetic,
+    "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

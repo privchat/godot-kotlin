@@ -3397,7 +3397,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(")
                     ? null : location;
             }
-            return splitOperandStart(result);
+            return operatorOperandStart(result);
         }
 
         @Override public IrStatement visitVariable(IrVariable variable) {

@@ -2596,6 +2596,67 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_arithmetic_trace(): String = continuationTrace
 
+    fun kotlin_structured_elvis_when(mode: Long): String {
+        continuationTrace = ""
+        var observed = 300L
+        fun step(mark: String, result: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return result
+        }
+        fun optional(mark: String, result: Long?): Long? {
+            step(mark, 0L)
+            return result
+        }
+        if (mode == 1L || mode == 2L) {
+            val result = optional("a", if (mode == 2L) 6L else null) ?:
+                (/* grouped bound Elvis when opener */
+                    when (val key = step("b", mode)) { // grouped bound Elvis when inner
+                        1L -> step("c", key + 7L)
+                        else -> step("x", key)
+                    }
+                )
+            return result.toString()
+        }
+        if (mode == 3L) {
+            val result = optional("d", null) ?:
+                (/* grouped subjectless Elvis when opener */
+                    when { // grouped subjectless Elvis when inner
+                        step("e", mode) == 3L -> try {
+                            step("f", 9L)
+                        } finally {
+                            step("g", 0L)
+                        }
+                        else -> step("x", 0L)
+                    }
+                )
+            return result.toString()
+        }
+        if (mode == 4L || mode == 5L) {
+            val result = optional("h", null) ?:
+                (/* grouped nested Elvis outer opener */
+                    optional("i", if (mode == 5L) 11L else null) ?:
+                        (/* grouped nested Elvis when opener */
+                            when (step("j", mode)) { // grouped nested Elvis when inner
+                                4L -> step("k", 12L)
+                                else -> step("x", 0L)
+                            }
+                        )
+                )
+            return result.toString()
+        }
+        if (mode == 6L) {
+            val result = optional("l", null) ?:
+                (/* grouped control Elvis if opener */
+                    if (mode == 6L) step("m", 13L) else step("x", 0L) // grouped control Elvis if inner
+                )
+            return result.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_elvis_when_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
