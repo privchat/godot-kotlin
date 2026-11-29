@@ -132,6 +132,7 @@ import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
+import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.CustomAnnotationTypeAttributeKt;
 import org.jetbrains.kotlin.fir.types.FunctionalTypeUtilsKt;
@@ -665,6 +666,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!isRealTypeQualifier(part)) return;
         // Preserve the alias symbol the user wrote when FIR carries its expanded type.
         var original = AbbreviatedTypeAttributeKt.getAbbreviatedTypeOrSelf(ref.getConeType());
+        if (original instanceof ConeTypeParameterType type) {
+            if (annotation == null && parts.size() == 1) {
+                reportSourceTypeParameter(context, type.getLookupTag().getSymbol(), part.getName());
+            }
+            return;
+        }
         if (!(original instanceof ConeClassLikeType type) || type instanceof ConeErrorType) return;
         var id = type.getLookupTag().getClassId();
         if (id.isLocal()) return;
@@ -686,6 +693,28 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         reportSourceClassifier(context, symbol, part.getName());
+    }
+
+    private static void reportSourceTypeParameter(CheckerContext context, FirTypeParameterSymbol parameter,
+                                                   Name visibleName) {
+        var source = parameter.getSource();
+        if (!COMPLETE_SOURCE_SCOPE || !parameter.getName().equals(visibleName) || !parameter.getOrigin().getFromSource()
+                || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.TYPE_PARAMETER) return;
+        var owner = parameter.getContainingDeclarationSymbol();
+        FirFile file;
+        if (owner instanceof FirClassLikeSymbol<?> classifier) {
+            var id = classifier.getClassId();
+            file = id.isLocal() ? context.getContainingFileSymbol().getFir()
+                    : FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(id);
+        } else if (owner instanceof FirCallableSymbol<?> callable) {
+            file = declarationFile(context, callable);
+        } else {
+            return;
+        }
+        // Some invalid type applications retain the original parameter symbol during recovery.
+        System.out.println("GODOT_K2_TYPE_PARAMETER_CANDIDATE");
+        reportSourceLocation(file, source, visibleName, 0);
     }
 
     private static void reportSourceClassifier(CheckerContext context, FirClassLikeSymbol<?> symbol, Name visibleName) {

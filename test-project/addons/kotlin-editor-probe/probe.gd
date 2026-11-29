@@ -118,6 +118,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_indexed_completion_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
 		call_deferred("_kotlin_type_annotation_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeparameterlookup":
+		call_deferred("_kotlin_type_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationnamelookup":
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
@@ -10009,6 +10011,63 @@ fun inspect(): %s = shared
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_type_parameter_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "type parameter lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+class Choice
+class Outer<
+    Choice,
+> {
+    val items: List<Choice?> = emptyList()
+    fun <
+        Choice,
+    > nested(value: Choice): Choice =
+        identity<Choice>(value)
+}
+fun <R> identity(value: R): R = value
+typealias Alias<
+    Item,
+> = List<Item>
+val plain: Choice? = null
+"""
+		var cases := [
+			["class", "Choice", 5, 3],
+			["shadowed_function", "Choice", 8, 7],
+			["call_type_argument", "Choice", 9, 7],
+			["alias_parameter", "Item", 14, 13],
+			["class_control", "Choice", 15, 1],
+		]
+		for fixture in cases:
+			var exact := await _analysis_probe_lookup(editor, source, fixture[1], fixture[2], fixture[3])
+			var unchanged := editor.text == source
+			print("KOTLIN_TYPE_PARAMETER_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "compiler type parameter coordinate did not match the authored source")
+		var invalid := source.replace("List<Choice?>", "List<Choice<Int>>")
+		editor.text = invalid
+		var base := EditorInterface.get_base_control()
+		var refused := await _p5295_lookup_refused(editor, base, "Choice", 5, editor.get_line(5).find("Choice") + 1)
+		print("KOTLIN_TYPE_PARAMETER_LOOKUP invalid_refused=", refused)
+		_check(refused, "invalid applied type parameter supplied a destination")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"type parameter lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_TYPE_PARAMETER_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_type_annotation_lookup() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)

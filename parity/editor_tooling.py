@@ -765,6 +765,8 @@ def main():
                        "KOTLIN_CONTEXT_MEMBER_COMPLETION_RESULT"))
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
+        probes.append(("ktypeparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_TYPE_PARAMETER_LOOKUP_RESULT"))
         probes.append(("kannotationnamelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT"))
         probes.append(("kannotationcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -815,7 +817,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
