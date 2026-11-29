@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 接收者跳转、赋值断点、浮点字典键与目录拆分
+
+- **源码导航**。显式 `this` 关键字跳到 FIR 绑定的作者类或对象声明，包括内层类、命名对象及同一位置的内外层标签。真实 CodeEdit 四种落点准确，未知标签拒绝，未保存缓冲区保留。标签文本本身和由扩展或 lambda 提供的接收者另按源码坐标验证。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。分组条件、Elvis 或 try 作为属性或索引写入的右值时，在作者组起点停住。远程调试验证五个停点，Kotlin/Native 对照七组结果及调用顺序，空接收者跳过、抛异常时跳过 setter、显式方法调用保持原行为。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。浮点字典键可经 `FileAccess`、`StreamPeerBuffer` 和 `PacketPeerStream` 往返。官方 beta3 Kotlin/C# 验证逐字节一致、类型标签、双精度、负零、NaN 原始位模式和无穷。Kotlin 实跑验证等价键碰撞不推进文件位置，无法读取的嵌套键不影响后续读取，所有句柄均释放。[文件夹具](../parity/file-dictionary-keys/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。目录拆分中相同对象和模式的文件可作为同一组精确移动。只有所有实际合并基一致且不存在额外同内容增删才允许选取布局。官方 beta3 无头编辑器验证单基拆分、三基还原、额外同内容副本拒绝及既有回归，核对工作树、索引、受保护分支和工厂清理。[无头夹具](../parity/editor_vcs_protocols.py)
+
 ### Godot beta3 属性后备字段、异常作用域、导入失败与较大 Pull
 
 - **源码导航**。Kotlin 属性访问器中的 `field` 读取、赋值与复合赋值跳到作者属性。官方 beta3 CodeEdit 对照确认同名局部变量仍指向本地声明，拒绝错类型赋值，保留未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
