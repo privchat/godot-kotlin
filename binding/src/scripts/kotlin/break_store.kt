@@ -6343,6 +6343,34 @@ class BreakStore : GodotScript() {
         return "$direct:$relay:$retry:$calls:$continuationTrace" // after try inline callbacks
     }
 
+    fun kotlin_inline_nullable_callback_locals(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val optional = if (mode == 0L) 5L else null
+        val direct = continuationModuleElvisCallback(optional, 9L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "a"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nullable inline direct
+            ).sum()
+        }
+        val relay = continuationModuleNullableWidenRelay(if (mode == 0L) 4 else null, 11L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nullable inline relay
+            ).sum()
+        }
+        val control = continuationModuleElvisSupplier(optional, { continuationTrace += "s"; 17L }) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nullable inline supplier control
+            ).sum()
+        }
+        return "$direct:$relay:$control:$calls:$continuationTrace" // after nullable inline callbacks
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

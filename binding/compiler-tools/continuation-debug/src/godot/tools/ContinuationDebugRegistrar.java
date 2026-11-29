@@ -2100,6 +2100,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     parameters.contains(read.getSymbol().getOwner());
             if (value instanceof IrConst) return true;
             if (value == null) return false;
+            if (value instanceof IrBlock lowered && transparentNullChoice(lowered)) {
+                var subject = (IrVariable) lowered.getStatements().get(0);
+                if (!isPureForwardedValue(subject.getInitializer(), call, block, forwarded)) return false;
+                var branches = ((IrWhen) lowered.getStatements().get(1)).getBranches();
+                if (lowered.getOrigin() == IrStatementOrigin.Companion.getELVIS()) {
+                    // The null arm can compute a fallback. The nonnull arm is
+                    // already proven to read the wrapper's exact temporary.
+                    return isPureForwardedValue(branches.get(0).getResult(), call, block, forwarded);
+                }
+                return isPureSafeWidening(branches.get(1).getResult(), subject);
+            }
 
             // The invocation can compute its arguments without evaluating the callback.
             // Reuse the exact primitive-operation and nonzero-divisor proofs.
@@ -2115,6 +2126,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return value instanceof IrWhen choice &&
                 isPureChoice(choice, guard -> isBooleanGuard(guard, parameters, call, symbol -> false),
                     result -> isPureForwardedValue(result, call, block, forwarded));
+        }
+
+        private boolean isPureSafeWidening(IrExpression selected, IrVariable subject) {
+            if (!(selected instanceof IrCall conversion) || conversion.getArguments().size() != 1)
+                return false;
+            var sourceType = IrTypesKt.makeNotNull(subject.getType());
+            var from = signedIntegerOwner(sourceType);
+            var to = signedIntegerOwner(conversion.getType());
+            if (from == null || to == null || signedIntegerWidth(from) >= signedIntegerWidth(to) ||
+                !isNamedCall(conversion, from + ".to" + to.substring("kotlin.".length()), 1))
+                return false;
+            var receiver = conversion.getArguments().get(0);
+            if (receiver instanceof IrTypeOperatorCall cast && cast.getType().equals(sourceType) &&
+                (cast.getOperator() == IrTypeOperator.IMPLICIT_CAST ||
+                 cast.getOperator() == IrTypeOperator.IMPLICIT_NOTNULL))
+                receiver = cast.getArgument();
+            // The compiler has proven the temporary nonnull on this exact arm.
+            return receiver instanceof IrGetValue read && read.getSymbol() == subject.getSymbol();
         }
 
         private boolean invokesBlockOnEveryPath(IrExpression result, InlineCall call, IrValueParameter block,

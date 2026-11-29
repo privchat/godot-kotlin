@@ -1209,3 +1209,12 @@ internal inline fun continuationModuleTryRetry(value: Long, block: (Long) -> Lon
     } catch (_: IllegalStateException) {
         block(value + 1L)
     }
+
+internal inline fun continuationModuleElvisCallback(value: Long?, fallback: Long, block: (Long) -> Long): Long =
+    block(value ?: fallback)
+
+internal inline fun continuationModuleNullableWidenRelay(value: Int?, fallback: Long, block: (Long) -> Long): Long =
+    continuationModuleElvisCallback(value?.toLong(), fallback + 2L, block)
+
+internal inline fun continuationModuleElvisSupplier(value: Long?, fallback: () -> Long, block: (Long) -> Long): Long =
+    block(value ?: fallback())

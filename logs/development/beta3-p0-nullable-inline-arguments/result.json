@@ -1,0 +1,106 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "0270be13190939bbecef2e594d48ab2fd87a868056e4eac63e372d88bedd4dd1",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "inline-nullable-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6354,
+        6361,
+        6368,
+        6371,
+        6354,
+        6361,
+        6368,
+        6371
+      ],
+      "log": "inline-nullable-callback-locals.log"
+    },
+    "nullable-inline-scope": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5872,
+        5864,
+        5868
+      ],
+      "log": "nullable-inline-scope.log"
+    },
+    "grouped-elvis": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        644,
+        648,
+        651,
+        655,
+        657,
+        644,
+        648,
+        651,
+        655
+      ],
+      "log": "grouped-elvis.log"
+    },
+    "safe-transfer-groups": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1439,
+        1445,
+        1451,
+        1458,
+        1466
+      ],
+      "log": "safe-transfer-groups.log"
+    },
+    "inline-try-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6319,
+        6328,
+        6338,
+        6343,
+        6319,
+        6328,
+        6338,
+        6338,
+        6343,
+        6319,
+        6328,
+        6338,
+        6343
+      ],
+      "log": "inline-try-callback-locals.log"
+    },
+    "inline-derived-binding-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6292,
+        6299,
+        6306,
+        6309,
+        6292,
+        6299,
+        6306,
+        6309,
+        6292,
+        6299,
+        6306,
+        6309
+      ],
+      "log": "inline-derived-binding-locals.log"
+    }
+  },
+  "verified": [
+    "Direct Elvis argument and a safely widened nullable Int forwarded into the authored helper keep live locals.",
+    "The original null and nonnull branches deliver the correct argument values and effects.",
+    "Effectful fallback stays conservative and only runs on the null arm. Caller locals restore after the callback."
+  ],
+  "scope": "Focused headless native debugger probes. Safe calls in this proof are limited to direct built-in signed widening of the compiler temporary."
+}
