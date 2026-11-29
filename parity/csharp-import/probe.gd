@@ -94,8 +94,8 @@ func _check_rejected_outputs(filesystem: EditorFileSystem) -> bool:
 	source.close()
 	filesystem.reimport_files(PackedStringArray([path]))
 	var config := ConfigFile.new()
-	var unavailable := config.load(path + ".import") == OK and not config.get_value("remap", "valid", true)
-	var unpublished := unavailable and not config.has_section_key("deps", "files") and \
+	var unavailable: bool = config.load(path + ".import") == OK and not bool(config.get_value("remap", "valid", true))
+	var unpublished: bool = unavailable and not config.has_section_key("deps", "files") and \
 		not config.has_section_key("deps", "dest_files") and not config.has_section_key("remap", "path.rejected_platform")
 	var expired: bool = importer.call("rejected_import_closed_outputs")
 	print("EDITOR_IMPORT_OUTPUT_SCOPE invalid=", unavailable, " unpublished=", unpublished, " expired=", expired)
