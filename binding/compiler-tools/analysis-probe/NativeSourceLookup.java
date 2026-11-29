@@ -659,8 +659,9 @@ public final class NativeSourceLookup {
                         : exactReceiverPath(session, receiver) || !explicit.isSafeNavigation()
                             && exactQualifiedSingleton(session, files, receiver, type));
         }
-        // Bare expressions cannot borrow a DSL or extension receiver. The implicit receiver
-        // must be the concrete class that lexically encloses this exact reference.
+        // A bare member must have an authored lexical receiver. An arbitrary DSL receiver
+        // cannot prove the enclosing declaration that supplied it.
+        if (exactLexicalExtensionReceiver(session, file, expression, dispatch)) return true;
         return dispatch instanceof KaImplicitReceiverValue implicit
                 && implicit.getSymbol() instanceof KaNamedClassSymbol lexical
                 && type.getClassId().equals(lexical.getClassId())

@@ -1277,8 +1277,12 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     instance_receiver = qualified and LOOKUP_INSTANCE_RECEIVER.search(before) is not None
     implicit_property = False
     if property_candidate and not (qualified or short_template or imported_property) and IDENTIFIER.fullmatch(symbol):
-        scopes = enclosing_scopes(preserved_mask(before), before, len(before), "")
-        implicit_property = scopes is not None and any(header and CLASS_SCOPE.search(header) for header, _ in scopes[0])
+        masked = preserved_mask(before)
+        scopes = enclosing_scopes(masked, before, len(before), "")
+        # The header is only a routing hint. The worker proves the receiver and its source owner.
+        implicit_property = bool(EXTENSION_FUNCTION_SCOPE.search(masked.rsplit("\n", 1)[-1])) or (
+            scopes is not None and any(header and (CLASS_SCOPE.search(header) or EXTENSION_FUNCTION_SCOPE.search(header))
+                                       for header, _ in scopes[0]))
     possible_property = short_template or imported_property or implicit_property or (
         property_candidate and (possible_member or package is not None or instance_receiver))
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property or named_argument)
@@ -2282,6 +2286,7 @@ FUNCTION_SCOPE = re.compile(
     r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|expect|actual|external"
     r"|inline|suspend|operator|infix|tailrec)\s+)*fun\b")
 CLASS_SCOPE = re.compile(CLASS_MODIFIERS.pattern + r"(?:class|interface|object)\s+[^\W\d]\w*")
+EXTENSION_FUNCTION_SCOPE = re.compile(r"\bfun\s+(?:[^\W\d]\w*\.)+[^\W\d]\w*\s*\(")
 LOCAL_BINDING = re.compile(INDEX_QUOTED_NAME + r"|\b(?:val|var)\s+(" + INDEX_IDENTIFIER.pattern
                            + r")\s*(:[^=\n;]*)?(=[^\n;]*)?")
 DESTRUCTURED = re.compile(r"\b(?:val|var)\s*\(")

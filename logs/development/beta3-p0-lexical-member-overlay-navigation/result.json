@@ -1,0 +1,27 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysislexicalmember",
+  "verified": [
+    "An unqualified call in an authored extension jumps to the Int member overload in another unsaved tab",
+    "After revising the argument and moving the dirty declaration, the String member overload opens on its new line",
+    "An unqualified ordinary property read in the same extension opens its authored source declaration",
+    "A private member and wrong receiver are refused",
+    "Both editor buffers and their original on-disk sources are preserved",
+    "The standalone member proof is refused when the full source inventory flag is absent"
+  ],
+  "before_explanation": "Native FIR fallback opened all three declarations; standalone K2 selected none and failed its trace gate.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 0,
+    "engine_seconds": 58.0,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 3,
+    "engine_seconds": 56.1,
+    "log": "after.log"
+  }
+}
