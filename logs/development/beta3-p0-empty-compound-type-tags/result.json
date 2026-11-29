@@ -1,0 +1,19 @@
+{
+  "engine": "Godot 4.8-beta3 c51ff06e8 macOS arm64",
+  "native_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "library_sha256": "082315f996b8c16459462efdd96331bc95644d000af0bfefdc4a5470389f5844",
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "empty Array<Signal> keys and Dictionary<Callable,Signal> keys",
+    "typed metadata",
+    "same FileAccess bytes",
+    "nonempty incompatible element rejection"
+  ],
+  "scope": "Empty serialized type tags only"
+}

@@ -133,9 +133,15 @@ class KotlinFileDictionaryKeys : Node() {
             arrayKeys[ArrayDictionaryKey(listOf(RID(73), RID(37)), VariantType.RID)] == null &&
             dictionaryKeys[DictionaryVariantKey.createVariantEntries(listOf(RID(37) to RID(74)), VariantType.RID, VariantType.RID)] == null &&
             runCatching { DictionaryVariantKey.createVariantEntries(listOf(37L to RID(73)), VariantType.RID, VariantType.RID) }.isFailure
+        val signalArray = ArrayDictionaryKey(emptyList(), VariantType.SIGNAL)
+        val callbackDictionary = DictionaryVariantKey.createVariantEntries(emptyList(), VariantType.CALLABLE, VariantType.SIGNAL)
+        val emptyMeta = arrayKeys[signalArray] == "empty_signals" && dictionaryKeys[callbackDictionary] == "empty_callbacks" &&
+            arrayKeys.keys.filterIsInstance<ArrayDictionaryKey>().single { it == signalArray }.elementType == VariantType.SIGNAL &&
+            dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().single { it == callbackDictionary }.keyType == VariantType.CALLABLE &&
+            runCatching { ArrayDictionaryKey(listOf(false), VariantType.SIGNAL) }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && emptyMeta && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()
