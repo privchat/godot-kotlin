@@ -928,6 +928,29 @@ def signed_bound_divisor_continuations(source):
     return fixture, expected
 
 
+def structured_arithmetic(source):
+    function = "kotlin_structured_arithmetic"
+    body = method_lines(source, function)
+    markers = ("/* grouped arithmetic operator */", "/* grouped arithmetic local update */",
+               "/* grouped arithmetic native division */", "// explicit arithmetic call inner",
+               "// grouped arithmetic operator inner", "// grouped arithmetic local update inner",
+               "// grouped arithmetic native division inner", "/* explicit arithmetic call group */")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = function + "_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["290", "", "5", "abp", "12", "cd", "6", "efg", "11", "efgh", "13", "ijp"],
+    }
+    rows = ((0, "a", 291, None), (1, "", 290, 7), (2, "e", 291, 11),
+            (2, "e", 291, 11), (3, "i", 291, None))
+    expected = [([STORE, anchors[index], function],
+                 {"continuationTrace": prefix, "observed": observed, "local": local})
+                for index, prefix, observed, local in rows]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2630,6 +2653,7 @@ CASES = {
     "structured-infix": structured_infix,
     "structured-short-circuit": structured_short_circuit,
     "signed-bound-divisors": signed_bound_divisor_continuations,
+    "structured-arithmetic": structured_arithmetic,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

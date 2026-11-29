@@ -2534,6 +2534,68 @@ class BreakStore : GodotScript() {
 
     fun kotlin_signed_bound_divisor_continuations_trace(): String = continuationTrace
 
+    fun kotlin_structured_arithmetic(mode: Long): String {
+        continuationTrace = ""
+        var observed = 290L
+        class Left(val number: Long) {
+            operator fun plus(right: Long): Long {
+                continuationTrace += "p"
+                return number + right
+            }
+        }
+        fun step(mark: String, number: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return number
+        }
+        fun optional(mark: String): Long? {
+            step(mark, 0L)
+            return null
+        }
+        if (mode == 1L) {
+            val result = Left(step("a", 2L)) +
+                (/* grouped arithmetic operator */
+                    if (mode == 1L) step("b", 3L) else step("x", 0L) // grouped arithmetic operator inner
+                )
+            return result.toString()
+        }
+        if (mode == 2L) {
+            var local = 7L
+            local +=
+                (/* grouped arithmetic local update */
+                    optional("c") ?: step("d", 5L) // grouped arithmetic local update inner
+                )
+            return local.toString()
+        }
+        if (mode == 3L || mode == 4L) {
+            var local = 11L
+            try {
+                local = step("e", 18L) /
+                    (/* grouped arithmetic native division */
+                        try { // grouped arithmetic native division inner
+                            step("f", 3L).also { if (mode == 4L) throw ArithmeticException("expected") }
+                        } finally {
+                            step("g", 0L)
+                        }
+                    )
+            } catch (_: ArithmeticException) {
+                continuationTrace += "h"
+            }
+            return local.toString()
+        }
+        if (mode == 5L) {
+            val result = Left(step("i", 9L)).plus(
+                (/* explicit arithmetic call group */
+                    if (mode == 5L) step("j", 4L) else step("x", 0L) // explicit arithmetic call inner
+                )
+            )
+            return result.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_arithmetic_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

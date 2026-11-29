@@ -923,9 +923,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         expression instanceof IrCall call) {
                         instrumented = instrumentAssignmentValue(call, value);
                     }
-                    if (instrumented == value) instrumented = continued(value, site.line(), true);
-                    if (instrumented == value && binary != null)
-                        instrumented = instrumentArithmeticOperand(binary, value);
+                    if (instrumented == value) {
+                        instrumented = binary == null ? continued(value, site.line(), true)
+                            : continuedArithmeticOperand(binary, value, site.line());
+                    }
                     if (instrumented == value)
                         instrumented = continuedStructuredArgument(value, site.line(), parameter.getName().asString());
                     args.set(index, instrumented);
@@ -1056,18 +1057,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location == null ? value : instrument(value, location);
         }
 
-        private IrExpression instrumentArithmeticOperand(IrCall call, IrExpression value) {
+        private IrExpression continuedArithmeticOperand(IrCall call, IrExpression value, int callLine) {
             var origin = call.getOrigin();
-            if (origin == null || !call.getSymbol().getOwner().isOperator()) return value;
             var left = call.getArguments().get(0);
-            if (left == null) return value;
-            if (!ARITHMETIC_OPERATORS.contains(origin) &&
+            if (origin == null || left == null || !call.getSymbol().getOwner().isOperator() ||
+                !ARITHMETIC_OPERATORS.contains(origin) &&
                 !(INDEXED_UPDATES.contains(origin) && left instanceof IrGetValue read &&
-                  isAuthoredLocal(read.getSymbol()))) return value;
-            // A compound local update's original RHS can be an argument of either an
-            // in-place operator or an operator whose result is assigned to the local.
-            // Preserve the original receiver read, invocation and write in both forms.
-            return instrumentSplitOperand(value, origin, left.getEndOffset());
+                  isAuthoredLocal(read.getSymbol()))) return continued(value, callLine, true);
+            // Preserve the original receiver read, invocation and write. The
+            // grouped value is evaluated in place, including exceptional edges.
+            if (frameFunction != null && !frameFunction.isInline()) {
+                var location = splitOperandSite(structuredValueStart(value), origin, left.getEndOffset());
+                if (location != null) return instrument(value, location);
+            }
+            var legacy = continued(value, callLine, true);
+            return legacy == value ? instrumentSplitOperand(value, origin, left.getEndOffset()) : legacy;
         }
 
         private IrExpression instrumentPrefixOperand(IrCall call, IrExpression operand, Site operator) {
