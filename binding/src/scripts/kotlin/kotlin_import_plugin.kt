@@ -72,20 +72,26 @@ class KotlinImportPlugin : EditorImportPlugin() {
         sourceFile: String, savePath: String, options: Any?,
         platformVariants: EditorImportOutput, genFiles: EditorImportOutput,
     ): GodotError {
-        if (sourceFile == "res://editor_import_rejected_output.kimp") {
+        if (sourceFile == "res://editor_import_rejected_output.kimp" || sourceFile == "res://editor_import_throw_output.kimp") {
             rejectedImportOutputs = platformVariants to genFiles
             rejectedImportStaged = platformVariants.add("rejected_platform") &&
                 genFiles.add("res://rejected_import_artifact.txt")
+            if (sourceFile == "res://editor_import_throw_output.kimp") error("editor-import-output-witness")
             return GodotError.ERR_INVALID_DATA
+        }
+        if (sourceFile == "res://editor_import_platform_output.kimp") {
+            val windows = saveResource("WINDOWS_ONLY", "$savePath.windows.res")
+            if (windows != GodotError.OK) return windows
+            val macos = saveResource("MACOS_ONLY", "$savePath.macos.res")
+            if (macos != GodotError.OK) return macos
+            val added = platformVariants.add("windows") && platformVariants.add("macos")
+            return if (added) GodotError.OK else GodotError.ERR_INVALID_DATA
         }
         val suffix = ((options as? Map<*, *>)?.get("suffix") as? String).orEmpty()
         val upper = (options as? Map<*, *>)?.get("upper") == true
         val read = FileAccess.getFileAsString(sourceFile).trim()
         val text = (if (upper) read.uppercase() else read) + suffix
-        val made = Godot.instantiateRef("Resource", this)
-        made.asResource().resourceName = text
-        val saved = ResourceSaver.save(made.asResource(), "$savePath.res")
-        made.release()
+        val saved = saveResource(text, "$savePath.res")
         PipelineLog.note("import:$sourceFile=$text:${saved.value}")
         if (saved != GodotError.OK || sourceFile != "res://work.kimp") return saved
         val sidecarPath = "$savePath.note.txt"
@@ -97,6 +103,16 @@ class KotlinImportPlugin : EditorImportPlugin() {
             sidecar.release()
         }
         return if (completed && genFiles.add(sidecarPath)) GodotError.OK else GodotError.ERR_CANT_CREATE
+    }
+
+    private fun saveResource(text: String, path: String): GodotError {
+        val resource = Godot.instantiateRef("Resource", this)
+        return try {
+            resource.asResource().resourceName = text
+            ResourceSaver.save(resource.asResource(), path)
+        } finally {
+            resource.release()
+        }
     }
 
     fun kotlin_state(): String = "script=KotlinImportPlugin"

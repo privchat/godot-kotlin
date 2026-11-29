@@ -661,6 +661,7 @@ IMPORT_EDITOR_TRACE = [
     "CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true",
     "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true",
     "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT platform_variants=2 selected=MACOS_ONLY fallback=false",
     "CSHARP_IMPORT unregistered=true",
     "CSHARP_IMPORT_RESULT failures=0",
 ]
@@ -716,7 +717,7 @@ def compare_editor_import(binary, project, env, dev):
             result[lang]["import_callback_count"] = next(
                 (int(count) for count in re.findall(r"(?:hits=|,)_import:(\d+)", output)), None)
     result["passed"] = (result["kotlin"]["cleanup"] == EXPECTED_KOTLIN_CLEANUP
-                        and result["kotlin"]["import_callback_count"] == 3
+                        and result["kotlin"]["import_callback_count"] == 4
                         and all(result[lang]["exit"] == 0 and not result[lang]["diagnostics"]
                                 and result[lang]["trace"] == IMPORT_EDITOR_TRACE and len(result[lang]["artifacts"]) == 1
                                 and len(result[lang]["generated"]) == 1

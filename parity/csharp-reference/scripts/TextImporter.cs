@@ -31,12 +31,24 @@ public partial class TextImporter : EditorImportPlugin
     public override Error _Import(string sourceFile, string savePath, Dictionary options,
         Array<string> platformVariants, Array<string> generatedFiles)
     {
+        if (sourceFile == "res://editor_import_platform_output.kimp")
+        {
+            var windows = SaveResource("WINDOWS_ONLY", savePath + ".windows.res");
+            if (windows != Error.Ok)
+                return windows;
+            var macos = SaveResource("MACOS_ONLY", savePath + ".macos.res");
+            if (macos != Error.Ok)
+                return macos;
+            platformVariants.Add("windows");
+            platformVariants.Add("macos");
+            return Error.Ok;
+        }
+
         string text = FileAccess.GetFileAsString(sourceFile).Trim();
         if (options["upper"].AsBool())
             text = text.ToUpperInvariant();
         text += options["suffix"].AsString();
-        using var resource = new Resource { ResourceName = text };
-        var saved = ResourceSaver.Save(resource, savePath + ".res");
+        var saved = SaveResource(text, savePath + ".res");
         if (saved != Error.Ok || sourceFile != "res://work.kimp")
             return saved;
         var sidecarPath = savePath + ".note.txt";
@@ -46,5 +58,11 @@ public partial class TextImporter : EditorImportPlugin
         sidecar.Close();
         generatedFiles.Add(sidecarPath);
         return Error.Ok;
+    }
+
+    private static Error SaveResource(string text, string path)
+    {
+        using var resource = new Resource { ResourceName = text };
+        return ResourceSaver.Save(resource, path);
     }
 }

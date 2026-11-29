@@ -8964,7 +8964,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             else -> method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         }
         if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {
-            line("    frame.returnEditorImportOutputs(kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name}) { $call }")
+            line("    frame.returnEditorImportOutputs(")
+            line("        kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name},")
+            line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
+            line("    ) { $call }")
         } else if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "GltfImageExport") {

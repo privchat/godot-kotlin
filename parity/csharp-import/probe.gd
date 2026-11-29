@@ -56,8 +56,12 @@ func _run() -> void:
 	if not _check_artifact("WORLD!"):
 		return
 	print("CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true")
+	if not _check_platform_outputs(filesystem):
+		return
 	if IMPORTER_SCRIPT.get_extension() == "kt" and OS.get_environment("GODOT_KOTLIN_REJECT_IMPORT_OUTPUTS") == "1":
-		if not _check_rejected_outputs(filesystem):
+		if not _check_rejected_outputs(filesystem, "res://editor_import_rejected_output.kimp", "error"):
+			return
+		if not _check_rejected_outputs(filesystem, "res://editor_import_throw_output.kimp", "throw"):
 			return
 	_unregister()
 	print("CSHARP_IMPORT unregistered=", not registered)
@@ -84,22 +88,51 @@ func _check_artifact(expected: String) -> bool:
 		return false
 	return true
 
-func _check_rejected_outputs(filesystem: EditorFileSystem) -> bool:
-	var path := "res://editor_import_rejected_output.kimp"
+func _check_platform_outputs(filesystem: EditorFileSystem) -> bool:
+	var path := "res://editor_import_platform_output.kimp"
+	if not _import_new_source(filesystem, path, "select by operating system"):
+		return false
+	var config := ConfigFile.new()
+	if config.load(path + ".import") != OK or not bool(config.get_value("remap", "valid", true)):
+		_finish(false, "platform variants metadata missing or invalid")
+		return false
+	var windows: String = config.get_value("remap", "path.windows", "")
+	var macos: String = config.get_value("remap", "path.macos", "")
+	if not windows.ends_with(".windows.res") or not macos.ends_with(".macos.res") or \
+			config.has_section_key("remap", "path") or config.get_value("deps", "dest_files", []) != [windows, macos]:
+		_finish(false, "expected two feature-qualified destinations and no fallback")
+		return false
+	var win_product := ResourceLoader.load(windows, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
+	var mac_product := ResourceLoader.load(macos, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
+	var by_feature := ResourceLoader.load(path, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
+	if win_product == null or mac_product == null or by_feature == null or \
+			win_product.resource_name != "WINDOWS_ONLY" or mac_product.resource_name != "MACOS_ONLY" or \
+			by_feature.resource_name != "MACOS_ONLY":
+		_finish(false, "macOS did not select its own imported resource while both variants existed")
+		return false
+	print("CSHARP_IMPORT platform_variants=2 selected=MACOS_ONLY fallback=false")
+	return true
+
+func _import_new_source(filesystem: EditorFileSystem, path: String, text: String) -> bool:
 	var source := FileAccess.open(path, FileAccess.WRITE)
 	if source == null:
-		_finish(false, "could not create rejected import source")
+		_finish(false, "could not create import source " + path)
 		return false
-	source.store_string("rejected")
+	source.store_string(text)
 	source.close()
 	filesystem.update_file(path)
 	filesystem.reimport_files(PackedStringArray([path]))
+	return true
+
+func _check_rejected_outputs(filesystem: EditorFileSystem, path: String, kind: String) -> bool:
+	if not _import_new_source(filesystem, path, "rejected"):
+		return false
 	var config := ConfigFile.new()
 	var unavailable: bool = config.load(path + ".import") == OK and not bool(config.get_value("remap", "valid", true))
 	var unpublished: bool = unavailable and not config.has_section_key("deps", "files") and \
 		not config.has_section_key("deps", "dest_files") and not config.has_section_key("remap", "path.rejected_platform")
 	var expired: bool = importer.call("rejected_import_closed_outputs")
-	print("EDITOR_IMPORT_OUTPUT_SCOPE invalid=", unavailable, " unpublished=", unpublished, " expired=", expired)
+	print("EDITOR_IMPORT_OUTPUT_SCOPE kind=", kind, " invalid=", unavailable, " unpublished=", unpublished, " expired=", expired)
 	if not unpublished or not expired:
 		_finish(false, "failed import published outputs or left its carriers writable")
 		return false

@@ -1077,12 +1077,17 @@ internal class ScriptCallFrame(
     fun returnEditorImportOutputs(
         platforms: godot.scripting.EditorImportOutput,
         files: godot.scripting.EditorImportOutput,
+        site: String,
+        sourcePath: String,
+        line: Int,
         invoke: () -> godot.api.GodotError,
     ) {
         val platformValues: List<String>?
         val fileValues: List<String>?
         val result = try {
-            invoke()
+            // The editor falls back to OK when the virtual call itself fails. Return an explicit
+            // engine Error while preserving the ordinary Kotlin error and debugger report.
+            userBoundary(site, godot.api.GodotError.FAILED, sourcePath, line, invoke)
         } finally {
             platformValues = platforms.finish()
             fileValues = files.finish()
