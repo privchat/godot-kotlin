@@ -7,6 +7,7 @@ import godot.binding.MathKind
 import godot.binding.mathComponents
 import godot.binding.hashArrayDictionaryKey
 import godot.binding.encodeCompoundKeyObject
+import godot.binding.validCompoundSignal
 import godot.binding.normalizeCompoundNodePath
 
 internal const val MAX_ARRAY_KEY_DEPTH = 4
@@ -60,6 +61,10 @@ class ArrayDictionaryKey private constructor(
                 is StringName -> VariantType.STRING_NAME
                 is NodePath -> VariantType.NODE_PATH
                 is RID -> VariantType.RID
+                is GodotSignal -> {
+                    require(validCompoundSignal(value)) { "Compound key Signal requires a live source or the empty Signal" }
+                    VariantType.SIGNAL
+                }
                 is GodotObject -> {
                     encodeCompoundKeyObject(value)
                     VariantType.OBJECT
@@ -129,8 +134,8 @@ internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (typ
     VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,
     VariantType.PACKED_COLOR_ARRAY -> true
-    // The engine serializes these type tags even on empty containers. Nonempty callback and signal entries
-    // still require an explicit lifetime contract and are refused by the individual element codecs.
-    VariantType.CALLABLE, VariantType.SIGNAL -> true
+    VariantType.SIGNAL -> true
+    // The engine preserves the tag on empty containers but does not serialize a Callable target.
+    VariantType.CALLABLE -> true
     else -> MathKind.entries.any { it.variantType.toLong() == type.value }
 }

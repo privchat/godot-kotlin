@@ -230,6 +230,7 @@ internal fun godot.scripting.ArrayDictionaryKey.containerKey(): CValue.Items = C
     elements.map { value ->
         when (value) {
             is godot.scripting.GodotObject -> encodeCompoundKeyObject(value)
+            is godot.scripting.GodotSignal -> encodeCompoundSignal(value)
             is godot.scripting.ArrayDictionaryKey -> value.containerKey()
             is godot.scripting.DictionaryVariantKey -> value.containerKey()
             is godot.scripting.PackedArrayKey -> value.array.containerValue()
@@ -272,6 +273,7 @@ internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, hold
         is MathPropValue -> mathValue(inner.kind, inner.components())
         is RidPropValue -> godot.scripting.RID(inner.id)
         is NodePathValue -> inner.value
+        is CompoundSignalValue -> inner.signal
         else -> null
     }
     is CValue.Nil -> null

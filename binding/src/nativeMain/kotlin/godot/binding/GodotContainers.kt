@@ -473,7 +473,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NodePathValue -> CValue.Prop(default)
                     is RidPropValue -> CValue.Prop(default)
                     // P5-114 — a debugger-only value is never a property default.
-                    is DynamicDebugValue -> return@mapNotNull null
+                    is DynamicDebugValue, is CompoundSignalValue -> return@mapNotNull null
                     is StringNameValue -> CValue.Name(default.value.text)
                     // P5-92 — the empty `Callable()` / `Signal()` an unset export holds, written by its own value class.
                     is CallableValue, is SignalValue -> CValue.Prop(default)
@@ -3070,6 +3070,7 @@ internal fun readFileArrayKey(
                     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
                     GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(child, budget.allowBorrowedObjects)
                     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(child)
+                    GDEXTENSION_VARIANT_TYPE_SIGNAL -> readCompoundSignal(child)
                     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
                     GDEXTENSION_VARIANT_TYPE_RID -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->

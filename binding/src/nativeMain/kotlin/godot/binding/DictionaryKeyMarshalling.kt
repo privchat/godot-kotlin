@@ -6,6 +6,7 @@ import godot.api.VariantType
 import godot.gdext.*
 import godot.scripting.PackedArray
 import godot.scripting.GodotObject
+import godot.scripting.GodotSignal
 import godot.scripting.RefCounted
 import godot.scripting.PackedArrayKey
 import godot.scripting.compoundMathType
@@ -36,6 +37,7 @@ private fun CValue.dictionaryKeyValueType(allowNan: Boolean): VariantType? = whe
     is CValue.Prop -> when (val prop = value) {
         is NodePathValue -> VariantType.NODE_PATH.takeIf { prop.value.path.length <= MAX_DICTIONARY_KEY_TEXT }
         is RidPropValue -> VariantType.RID
+        is CompoundSignalValue -> VariantType.SIGNAL
         is MathPropValue -> VariantType(prop.kind.variantType.toLong())
         else -> null
     }
@@ -43,6 +45,24 @@ private fun CValue.dictionaryKeyValueType(allowNan: Boolean): VariantType? = whe
     is CValue.Items -> VariantType.ARRAY.takeIf { packedType == null && fitsArrayTextLimit() }
     is CValue.FileDictionary -> VariantType.DICTIONARY
     else -> null
+}
+
+internal class CompoundSignalValue(val signal: GodotSignal) : PropValue(GDEXTENSION_VARIANT_TYPE_SIGNAL) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        if (signal.objectId == 0L) variantWriteEmpty(slot, GDEXTENSION_VARIANT_TYPE_SIGNAL)
+        else SignalBridge.write(slot, signal)
+}
+
+internal fun validCompoundSignal(signal: GodotSignal): Boolean =
+    if (signal.objectId == 0L) signal.name.isEmpty()
+    else !signal.isNull && signal.name.length in 1..MAX_DICTIONARY_KEY_TEXT
+
+internal fun readCompoundSignal(slot: VariantSlot): CValue.Prop? =
+    SignalBridge.read(slot.pointer)?.takeIf(::validCompoundSignal)?.let { CValue.Prop(CompoundSignalValue(it)) }
+
+internal fun encodeCompoundSignal(signal: GodotSignal): CValue.Prop {
+    require(validCompoundSignal(signal)) { "Compound key Signal requires a live source or the empty Signal" }
+    return CValue.Prop(CompoundSignalValue(signal))
 }
 
 private fun CValue.fitsArrayTextLimit(): Boolean = when (this) {
@@ -112,6 +132,7 @@ private fun readKeyValue(
     GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(slot, budget.allowBorrowedObjects)
     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
     GDEXTENSION_VARIANT_TYPE_RID -> containerElement(slot)
+    GDEXTENSION_VARIANT_TYPE_SIGNAL -> readCompoundSignal(slot)
     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
     GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType(allowNan) != null }
     GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth, maxText = MAX_DICTIONARY_KEY_TEXT)
@@ -185,6 +206,7 @@ private fun encodeKeyEntries(
             is GodotObject -> encodeCompoundKeyObject(part)
             is NodePath -> CValue.Prop(NodePathValue(part))
             is RID -> CValue.Prop(RidPropValue(part.id))
+            is GodotSignal -> encodeCompoundSignal(part)
             is ArrayDictionaryKey -> part.containerKey()
             is DictionaryVariantKey -> part.containerKey()
             is PackedArray -> part.asDictionaryKey().array.containerValue()

@@ -5,6 +5,7 @@ import godot.api.VariantType
 import godot.scripting.ArrayDictionaryKey
 import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
+import godot.scripting.GodotSignal
 import godot.scripting.PackedArray
 import godot.scripting.RID
 import godot.scripting.StringName
@@ -139,9 +140,17 @@ class KotlinFileDictionaryKeys : Node() {
             arrayKeys.keys.filterIsInstance<ArrayDictionaryKey>().single { it == signalArray }.elementType == VariantType.SIGNAL &&
             dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().single { it == callbackDictionary }.keyType == VariantType.CALLABLE &&
             runCatching { ArrayDictionaryKey(listOf(false), VariantType.SIGNAL) }.isFailure
+        val storedSignalArray = arrayKeys.keys.filterIsInstance<ArrayDictionaryKey>().singleOrNull { arrayKeys[it] == "signal_array" }
+        val arrived = storedSignalArray?.elements?.firstOrNull() as? GodotSignal ?: return false
+        val leaving = GodotSignal(arrived.objectId, "tree_exiting")
+        val signalDictionary = DictionaryVariantKey.createVariantEntries(listOf(arrived to leaving), VariantType.SIGNAL, VariantType.SIGNAL)
+        val signalKeys = !arrived.isNull && arrived.name == "ready" && dictionaryKeys[signalDictionary] == "signal_dict" &&
+            arrayKeys[ArrayDictionaryKey(listOf(arrived, leaving), VariantType.SIGNAL)] == "signal_array" &&
+            arrayKeys[ArrayDictionaryKey(listOf(leaving, arrived), VariantType.SIGNAL)] == null &&
+            runCatching { ArrayDictionaryKey(listOf(GodotSignal(0, "ready")), VariantType.SIGNAL) }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && emptyMeta && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && emptyMeta && signalKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()
