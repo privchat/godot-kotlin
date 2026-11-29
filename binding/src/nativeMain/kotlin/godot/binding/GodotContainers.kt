@@ -3026,7 +3026,11 @@ private fun readFileArrayKey(slot: VariantSlot): CValue? {
 }
 
 private fun readFileDictionaryKey(slot: VariantSlot): CValue? {
-    if (variantTypeOf(slot.pointer) == GDEXTENSION_VARIANT_TYPE_ARRAY) return readFileArrayKey(slot)
+    when (variantTypeOf(slot.pointer)) {
+        GDEXTENSION_VARIANT_TYPE_ARRAY -> return readFileArrayKey(slot)
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY -> return null
+        else -> Unit
+    }
     val value = containerElement(slot)
     return when (value) {
         is CValue.Text, is CValue.Number, is CValue.Decimal, is CValue.Name, is CValue.Flag -> value

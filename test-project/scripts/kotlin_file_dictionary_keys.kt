@@ -53,7 +53,11 @@ class KotlinFileDictionaryKeys : Node() {
     fun rejects_key_writes(target: String): Boolean {
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            val key = ArrayDictionaryKey(listOf(1L), VariantType.INT)
+            val mutableSource = mutableListOf(1L, 2L)
+            val key = ArrayDictionaryKey(mutableSource, VariantType.INT)
+            mutableSource[0] = 99L
+            (key.elements as? MutableList<Any?>)?.set(1, 99L)
+            if (key.elements != listOf(1L, 2L)) return false
             if (!output.storeVar(mapOf<Any, String>(-1 to "negative", "1" to "text", key to "array"))) return false
             val before = output.getPosition()
             val wrongKind = runCatching { output.storeVar(listOf(mapOf(listOf(1L, 2L) to "unsupported"))) }.isFailure

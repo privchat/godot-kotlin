@@ -7,7 +7,9 @@ internal const val MAX_ARRAY_KEY_ELEMENTS = 256
 
 /** An ordered, detached Array key for serialized Variant dictionaries. */
 class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = VariantType.NIL) {
-    val elements: List<Any?>
+    private val snapshot: List<Any?>
+    val elements: List<Any?> get() = snapshot.toList()
+
     internal val depth: Int
     internal val sizeWithChildren: Int
     private val comparable: List<Any?>
@@ -18,7 +20,7 @@ class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = Va
         }
         var count = 0
         var maxDepth = 1
-        this.elements = elements.map { candidate ->
+        snapshot = elements.map { candidate ->
             val value = when (candidate) {
                 is Byte, is Short, is Int -> (candidate as Number).toLong()
                 is Float -> candidate.toDouble()
@@ -55,7 +57,7 @@ class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = Va
         }
         depth = maxDepth
         sizeWithChildren = count
-        comparable = this.elements.map { if (it is Double && it == 0.0) 0.0 else it }
+        comparable = snapshot.map { if (it is Double && it == 0.0) 0.0 else it }
     }
 
     // Engine Array keys compare ordered Variant contents. Typed metadata affects the wire, not equality.

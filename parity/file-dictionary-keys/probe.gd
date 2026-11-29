@@ -13,7 +13,7 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	if reader == null:
 		return false
 	var written := reader.get_var() as Dictionary
-	var stable: bool = written == {-1: "negative", "1": "text", [1]: "array"} \
+	var stable: bool = written == {-1: "negative", "1": "text", [1, 2]: "array"} \
 		and (written.find_key("array") as Array).get_typed_builtin() == TYPE_INT \
 		and reader.get_position() == reader.get_length()
 	reader.close()
