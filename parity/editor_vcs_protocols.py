@@ -1127,10 +1127,14 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         ("crisscross-split", True, True, False, "same"),
         ("crisscross-unsplit", False, False, False, "same"),
         ("crisscross-refuse-source", True, True, False, "different"),
+        ("multi-base-split", True, True, False, "three"),
+        ("multi-base-unsplit", False, False, False, "five"),
+        ("multi-base-refuse-source", True, True, False, "three-different"),
     ):
         if cases is not None and name not in cases:
             continue
-        refused = modified or ancestry == "different"
+        differs = ancestry.endswith("different")
+        refused = modified or differs
         project = initialize(scratch, extension, name)
         bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
         git(project, "config", "user.name", "Parity Probe")
@@ -1143,25 +1147,33 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         base = commit(project, "-m", "Directory split baseline")
         start = base
         expected_bases = {base}
+        ancestor_notes = {}
         if ancestry:
-            (project / "ancestor-a.txt").write_bytes(b"unrelated first ancestor\n")
-            git(project, "add", "ancestor-a.txt")
-            if ancestry == "different":
-                path = project / "original/a.txt"
-                path.write_bytes(path.read_bytes() + b"one ancestor changed the rename source\n")
-                git(project, "add", "original/a.txt")
-            first = commit(project, "-m", "First independent split ancestor")
-            git(project, "reset", "--hard", "-q", base)
-            (project / "ancestor-b.txt").write_bytes(b"unrelated second ancestor\n")
-            git(project, "add", "ancestor-b.txt")
-            second = commit(project, "-m", "Second independent split ancestor")
-            ancestor_tree = git(project, "merge-tree", "--write-tree", first, second).strip()
-            old_left = git(project, "commit-tree", ancestor_tree, "-p", first, "-p", second,
-                           "-m", "Local crisscross start").strip()
-            start = git(project, "commit-tree", ancestor_tree, "-p", second, "-p", first,
-                        "-m", "Incoming crisscross start").strip()
+            count = 5 if ancestry == "five" else 3 if ancestry.startswith("three") else 2
+            parents = []
+            for index in range(count):
+                git(project, "reset", "--hard", "-q", base)
+                name_tag = f"ancestor-{index}.txt"
+                data = f"unrelated ancestor {index}\n".encode()
+                ancestor_notes[name_tag] = data
+                (project / name_tag).write_bytes(data)
+                git(project, "add", "--", name_tag)
+                if differs and index == count - 1:
+                    path = project / "original/a.txt"
+                    path.write_bytes(path.read_bytes() + b"one ancestor changed the rename source\n")
+                    git(project, "add", "--", "original/a.txt")
+                parents.append(commit(project, "-m", f"Independent split ancestor {index}"))
+            git(project, "reset", "--hard", "-q", parents[-1])
+            for path, data in ancestor_notes.items():
+                (project / path).write_bytes(data)
+            git(project, "add", "--", *ancestor_notes)
+            ancestor_tree = git(project, "write-tree").strip()
+            local_parents = [arg for parent in parents for arg in ("-p", parent)]
+            incoming_parents = [arg for parent in reversed(parents) for arg in ("-p", parent)]
+            old_left = git(project, "commit-tree", ancestor_tree, *local_parents, "-m", "Local cross start").strip()
+            start = git(project, "commit-tree", ancestor_tree, *incoming_parents, "-m", "Incoming cross start").strip()
             git(project, "reset", "--hard", "-q", old_left)
-            expected_bases = {first, second}
+            expected_bases = set(parents)
         git(scratch, "init", "--bare", "-q", str(bare))
         git(project, "push", "-q", str(bare), f"{start}:refs/heads/parity-main")
         git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
@@ -1191,8 +1203,8 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         assert set(bases) == expected_bases
         source_blobs = [git(project, "rev-parse", f"{ancestor}:original/a.txt").strip() for ancestor in bases]
         if ancestry:
-            assert len({git(project, "rev-parse", f"{ancestor}^{{tree}}").strip() for ancestor in bases}) == 2
-            assert len(set(source_blobs)) == (2 if refused else 1)
+            assert len({git(project, "rev-parse", f"{ancestor}^{{tree}}").strip() for ancestor in bases}) == len(expected_bases)
+            assert len(set(source_blobs)) == (2 if differs else 1)
         try:
             git(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming)
         except subprocess.CalledProcessError as conflict:
@@ -1209,8 +1221,7 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         unsplit = {**originals, **additions}
         split = {**{destinations[path]: data for path, data in originals.items()}, **additions}
         paths = set(split) | set(unsplit) | set(unaffected)
-        if ancestry:
-            paths.update(("ancestor-a.txt", "ancestor-b.txt"))
+        paths.update(ancestor_notes)
         user_note = project / "preserved-user-note.txt"
         user_note.write_bytes(b"untracked user data\x00\n")
         git(project, "branch", "protected-local", base)
@@ -1265,9 +1276,7 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
         actual = worktree()
         expected = {**(split if keep_split else unsplit), **unaffected}
-        if ancestry:
-            expected["ancestor-a.txt"] = b"unrelated first ancestor\n"
-            expected["ancestor-b.txt"] = b"unrelated second ancestor\n"
+        expected.update(ancestor_notes)
         assert {path: data for path, (data, _) in actual.items()} == expected
         assert actual["destination-b/b.txt" if keep_split else "original/b.txt"][1] & 0o111
         assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""

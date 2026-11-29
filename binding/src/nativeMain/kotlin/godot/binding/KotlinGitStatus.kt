@@ -3558,8 +3558,8 @@ private fun mergeEntries(project: String, tree: String, roots: List<String>): Ma
  * moves. New files stay at their authored paths in both layouts.
  */
 private fun directoryRenameSplit(project: String, merge: WorktreeMerge, tree: String, root: String): MergeConflict? {
-    val bases = merge.baseTrees.takeIf { it.size in 1..2 } ?: return null
-    val base = bases.first()
+    val bases = merge.baseTrees
+    val base = bases.firstOrNull() ?: return null
     val original = mergeEntries(project, base, listOf(root)) ?: return null
     if (original.size !in 2..16 || root in original || original.values.toSet().size != original.size) return null
     val local = mergeEntries(project, merge.transport.commit, listOf(root)) ?: return null
