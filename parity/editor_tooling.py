@@ -659,6 +659,8 @@ ANALYSIS_PROBES = {
                                    "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisvarargstringarraylookup": ("empty_direct_spread=true empty_generic_named=true invalid_arguments_refused=true",
                                          "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysissmartcastargument": ("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT_RESULT failures=0",
+                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisreadargument": ("KOTLIN_ANALYSIS_READ_ARGUMENT_RESULT failures=0",
                               "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysissafeargument": ("KOTLIN_ANALYSIS_SAFE_ARGUMENT_RESULT failures=0",
@@ -890,7 +892,7 @@ class RouteProfile
 class SelectedProfile
 class Outer
 """)
-                elif mode in ("kanalysismemberlookup", "kanalysisconditionalcall", "kanalysissafeargument", "kanalysisreadargument"):
+                elif mode in ("kanalysismemberlookup", "kanalysisconditionalcall", "kanalysissafeargument", "kanalysisreadargument", "kanalysissmartcastargument"):
                     (project / "scripts/AnalysisMembers.kt").write_text("""package sdk.editor.members
 
 class Outer {
@@ -905,6 +907,8 @@ class Outer {
         fun formatOptional(value: String?): String = "optional text"
         val title: String = "title"
         val descriptor: Caption = Caption()
+        val maybeTitle: String? = "stable"
+        var looseTitle: String? = "mutable"
     }
     class Caption {
         val text: String = "caption"
@@ -1638,7 +1642,7 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == (5 if mode == "kanalysismemberlookup" else 3))
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
-        elif mode in ("kanalysissafeargument", "kanalysisreadargument"):
+        elif mode in ("kanalysissafeargument", "kanalysisreadargument", "kanalysissmartcastargument"):
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 3 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)

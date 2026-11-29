@@ -181,6 +181,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_context_exact_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissmartcastargument":
+		call_deferred("_kotlin_analysis_smart_cast_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreadargument":
 		call_deferred("_kotlin_analysis_read_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissafeargument":
@@ -10851,6 +10853,53 @@ func _kotlin_annotation_name_lookup() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_smart_cast_argument() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "smart-cast argument requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import sdk.editor.members.Outer
+fun inspect(palette: Outer.Palette, input: Any?, number: Int?) = BODY
+"""
+		var type_test := await _analysis_source_preview(editor, base,
+			source.replace("BODY", 'if (input is String) palette.format(input) else ""'), 5)
+		var null_test := await _analysis_source_preview(editor, base,
+			source.replace("BODY", 'if (number != null) palette.format(number) else ""'), 4)
+		var property := await _analysis_source_preview(editor, base,
+			source.replace("BODY", 'if (palette.maybeTitle != null) palette.format(palette.maybeTitle) else ""'), 5)
+		_check(type_test and null_test and property, "a stable smart-cast argument selected the wrong overload")
+		var refused := true
+		for fixture in [
+			"palette.format(input)",
+			'if (palette.looseTitle != null) palette.format(palette.looseTitle) else ""',
+		]:
+			editor.text = source.replace("BODY", fixture)
+			refused = await _p5295_lookup_refused(editor, base, "format", 2, editor.get_line(2).find("format") + 1) and refused
+		_check(refused, "an unrefined or unstable read opened a destination")
+		print("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT type=", type_test, " null=", null_test,
+			" property=", property, " refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"smart-cast argument lookup changed the original project source")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

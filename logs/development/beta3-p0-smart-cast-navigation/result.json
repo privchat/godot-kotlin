@@ -1,0 +1,26 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysissmartcastargument",
+  "verified": [
+    "An Any? parameter with an is String check selects the authored String overload",
+    "An Int? parameter with a non-null check selects the authored Int overload",
+    "A stable qualified String? property with a non-null check selects the authored String overload",
+    "An unrefined parameter and a mutable property that cannot smart-cast do not open a destination",
+    "The source preview preserves the editor buffer and disk file"
+  ],
+  "before_explanation": "The standalone worker used only declared read types and declined each successful smart-cast case. Native FIR fallback selected the correct lines, but the new harness requires direct standalone proof.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 0,
+    "engine_seconds": 62.1,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 3,
+    "engine_seconds": 55.3,
+    "log": "after.log"
+  }
+}

@@ -1087,9 +1087,14 @@ public final class NativeSourceLookup {
         var actual = session.getExpressionType(expression);
         var expected = parameter.getReturnType();
         var strict = KaSubtypingErrorTypePolicy.STRICT;
-        return concreteType(actual) && concreteType(expected) && concreteType(declaredType)
-                && session.semanticallyEquals(actual, declaredType, strict)
-                && session.semanticallyEquals(actual, expected, strict);
+        if (!concreteType(actual) || !concreteType(expected) || !concreteType(declaredType)
+                || !session.semanticallyEquals(actual, expected, strict)) return false;
+        if (session.semanticallyEquals(actual, declaredType, strict)) return true;
+        var cast = session.getSmartCastInfo(expression);
+        return cast != null && cast.isStable()
+                && session.semanticallyEquals(cast.getOriginalType(), declaredType, strict)
+                && session.semanticallyEquals(cast.getSmartCastType(), actual, strict)
+                && session.isSubtypeOf(actual, declaredType, strict);
     }
 
     private static KtCallExpression nestedArgumentCall(KtExpression expression) {
