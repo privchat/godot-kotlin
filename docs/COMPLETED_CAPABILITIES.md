@@ -33,6 +33,15 @@
 
 以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
+### Godot beta3 扩展接收者导航、短路断点、复合 Dictionary 键与关联工作树
+
+- **源码导航**。显式 `this` 可跳到函数、属性和带标签成员扩展的接收者类型。真实 CodeEdit 覆盖可空类型和未保存缓冲区，保留普通类接收者导航与对匿名推断类型的拒绝。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。含分组条件、Elvis 或 try 的布尔短路右操作数在组起点停住。真实远程调试与 Kotlin/Native 对照覆盖实际求值的路径、跳过路径、显式急切求值与副作用顺序。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。`DictionaryVariantKey` 支持有界的字符串键和标量值，按 Godot 的实际哈希和映射相等性保留插入顺序。同内容不同顺序及同哈希不同内容的键均可共存。文件、流和分包覆盖精确往返、失败后继续读取和资源清理。[文件夹具](../parity/file-dictionary-keys/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。关联工作树可在保留磁盘现有目录和无关条目的情况下添加首个受跟踪文件或移除最后一个。真实编辑器覆盖这两类变更和缺目录拒绝，CLI 覆盖断点恢复、回滚以及 Git 回收对象后的归档。[恢复约定](LINKED_PULL_RECOVERY.md)
+
+[专项验收记录](../logs/development/beta3-extension-receivers-short-circuit-dictionary-pull/scope.json)
+
 ### Godot beta3 循环标签、中缀停点、有界 Array 键与嵌套子模块
 
 - **源码导航**。显式 `break@` 和 `continue@` 跳到编译器解析的作者循环标签。官方 beta3 CodeEdit 验证外层、内层及同名遮蔽，保留裸 `break`、未知标签拒绝及未保存内容。先前 `return@` 回归通过。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)

@@ -1,0 +1,119 @@
+{
+  "integrated_code_commit": "1dd9a07f57aca17fb6231b7dc2d73004b04e7d40",
+  "engines": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "platform": "macOS arm64",
+  "exit_codes": {
+    "build": 0,
+    "native-only": 0,
+    "source": 0,
+    "debugger": 0,
+    "api-file": 0,
+    "api-managed": 0,
+    "api-peer": 0,
+    "vcs-editor": 0,
+    "vcs-recovery": 0,
+    "vcs-red": 1
+  },
+  "scope": {
+    "vcs_editor": "The changed Python recovery path was tested with the previously built native extension. This batch does not change the extension's VCS editor entry.",
+    "vcs_red": "Baseline refusal for an absent Git parent with an existing checkout directory.",
+    "managed": "The same C# probe binaries built for the API donor were reused against the integrated Kotlin build.",
+    "release": "Unified CI, Debug and Release exports and release-package verification remain pending."
+  },
+  "results": {
+    "build": {
+      "raw_log_sha256": "47bc5a42a21aabbfde86350e58eb864fbc5bbc413a18fb5cdc8ef4620e49bcf2",
+      "markers": [
+        "BUILD SUCCESSFUL in 1m 42s"
+      ]
+    },
+    "native-only": {
+      "raw_log_sha256": "0f2b57294bb25ef213424b69428eefea033a7e1ba718ad75b63de9d077d491b0",
+      "markers": [
+        "verifyNativeOnly: 2466 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+      ]
+    },
+    "source-engine": {
+      "raw_log_sha256": "a512b289dde1fd5cb48d7e39dcf59db31b31b2b541d2e78b3562659301dad868",
+      "markers": [
+        "KOTLIN_EXTENSION_RECEIVER_LOOKUP case=nullable_function exact=true unchanged=true",
+        "KOTLIN_EXTENSION_RECEIVER_LOOKUP case=property exact=true unchanged=true",
+        "KOTLIN_EXTENSION_RECEIVER_LOOKUP case=member_label exact=true unchanged=true",
+        "KOTLIN_EXTENSION_RECEIVER_LOOKUP case=class_control exact=true unchanged=true",
+        "KOTLIN_EXTENSION_RECEIVER_LOOKUP inferred_refused=true",
+        "KOTLIN_EXTENSION_RECEIVER_LOOKUP_RESULT failures=0"
+      ]
+    },
+    "debugger": {
+      "raw_log_sha256": "bd48330587189a651385f5b50ecd6d596511457722012ff78584dd5200aed0ae",
+      "markers": [
+        "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2457, 2464, 2471, 2483] case=structured-short-circuit"
+      ]
+    },
+    "debugger-engine": {
+      "raw_log_sha256": "ffba12417a17059637897350472a31880305e0bfd3bcb3111f1d43c1d9f401b9",
+      "markers": [
+        "game_exit=0",
+        "receiver_exit=0",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2457,\"kotlin_structured_short_circuit\"],{\"continuationTrace\":\"a\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"observed\":281,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2464,\"kotlin_structured_short_circuit\"],{\"continuationTrace\":\"c\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"observed\":281,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2471,\"kotlin_structured_short_circuit\"],{\"continuationTrace\":\"f\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":5,\"observed\":281,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2483,\"kotlin_structured_short_circuit\"],{\"continuationTrace\":\"i\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":6,\"observed\":281,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_DONE [[\"280\",\"\",\"true\",\"ab\",\"false\",\"a\",\"true\",\"cde\",\"true\",\"c\",\"false\",\"fgh\",\"false\",\"ij\"],\"headless\",0]"
+      ]
+    },
+    "api-file": {
+      "raw_log_sha256": "32112d9c1010e4d08354d4bcea84c087da7db1cb828493ea67a32d058fa07800",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-managed": {
+      "raw_log_sha256": "4e2834dd10e066d3e5e9b1e762e77b8d1d35fc9635686ae120d9da8f21b9eacf",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "vcs-editor": {
+      "raw_log_sha256": "89a9bc3f0831d8171990da3b902b527686caeb78d3219060b6c8bbbd9f7c1c0d",
+      "markers": [
+        "VCS_LINKED_FILE case=larger-empty-parent outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE case=larger-last-file outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE case=larger-missing-parent outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE case=new-parent outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE case=deep-remove-parent outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE_RESULT cases=5 failures=0"
+      ]
+    },
+    "vcs-recovery": {
+      "raw_log_sha256": "dd2fe059c0d42ffe0a821315c509821176f8baf743089fcf90eb26e79e0b81e0",
+      "markers": [
+        "LINKED_PULL_PARENT_ABSENCE case=confirmed directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=resume directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=rollback directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=archive directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE_RESULT cases=4 failures=0"
+      ]
+    },
+    "vcs-red": {
+      "raw_log_sha256": "bb45ac1ca47c3f7a74e70d1fc5d0a276efe0eb70f98e510e46f0544ee505e8be",
+      "markers": [
+        "VCS_LINKED_FILE_OUTPUT a changed path has a missing or non-directory Git parent"
+      ]
+    },
+    "api-peer": {
+      "raw_report_sha256": "e4738262a3498d3551b1428c764e94815417fdc4aa19dc5145f21610abf1b9b0",
+      "markers": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "exact_match": true
+    }
+  }
+}
