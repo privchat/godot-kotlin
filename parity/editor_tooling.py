@@ -1220,6 +1220,17 @@ fun gather(
     vararg samples: String,
     factor: Int = 1,
 ) = samples.joinToString().length * factor
+data class CopyState(
+    val health: Int,
+    val label: String,
+) {
+    fun copy(
+        health: String,
+    ): CopyState = CopyState(health.length, "")
+}
+data class Content<T>(
+    val element: T,
+)
 """)
                 elif mode == "kbareexpressioncompletion":
                     prepare_bare_expression_imports(project)

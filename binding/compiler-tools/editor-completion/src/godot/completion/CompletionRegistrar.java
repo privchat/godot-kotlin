@@ -68,6 +68,7 @@ import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirReassignmentAndI
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
+import org.jetbrains.kotlin.fir.declarations.FirDeclarationOrigin;
 import org.jetbrains.kotlin.fir.declarations.FirFile;
 import org.jetbrains.kotlin.fir.declarations.FirResolvedImport;
 import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
@@ -821,6 +822,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 parameter = sourceParameters.get(slot);
                 if (!name.equals(parameter.getName())) return;
             }
+            if (original instanceof FirNamedFunctionSymbol copy
+                    && copy.getOrigin() instanceof FirDeclarationOrigin.Synthetic.DataClassMember
+                    && copy.getName().asString().equals("copy")) {
+                parameter = dataCopyParameter(context, copy, parameter);
+                if (parameter == null) return;
+                cleanCompileCandidate = "GODOT_K2_DATA_COPY_ARGUMENT_CANDIDATE";
+            }
         }
         if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
                 || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
@@ -830,6 +838,28 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         if (cleanCompileCandidate != null) System.out.println(cleanCompileCandidate);
         reportSourceLocation(declarationFile(context, owner), parameter.getSource(), name, 0);
+    }
+
+    private static FirValueParameterSymbol dataCopyParameter(CheckerContext context, FirNamedFunctionSymbol copy,
+                                                               FirValueParameterSymbol selected) {
+        var id = copy.getCallableId().getClassId();
+        if (!COMPLETE_SOURCE_SCOPE || id == null || id.isLocal()) return null;
+        var owner = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
+        if (!(owner instanceof FirRegularClassSymbol dataClass) || !dataClass.getOrigin().getFromSource()
+                || !dataClass.getResolvedStatus().isData()) return null;
+        var constructors = dataClass.getDeclarationSymbols().stream()
+                .filter(symbol -> symbol instanceof FirConstructorSymbol constructor && constructor.isPrimary())
+                .map(FirConstructorSymbol.class::cast).toList();
+        if (constructors.size() != 1) return null;
+        var parameters = constructors.get(0).getValueParameterSymbols();
+        var generated = copy.getValueParameterSymbols();
+        var slot = generated.indexOf(selected);
+        if (slot < 0 || generated.size() != parameters.size()) return null;
+        // The selected generated member must mirror this primary constructor's authored parameters.
+        for (int i = 0; i < parameters.size(); i++) {
+            if (!parameters.get(i).getName().equals(generated.get(i).getName())) return null;
+        }
+        return parameters.get(slot);
     }
 
     private static boolean matchesArgumentLabel(CheckerContext context, KtSourceElement source) {

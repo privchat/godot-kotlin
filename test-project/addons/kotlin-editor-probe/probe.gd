@@ -11705,6 +11705,11 @@ func _named_argument_lookup_workflow(editor: CodeEdit) -> bool:
 		["vararg_empty", "gather", "gather(samples = intArrayOf(), factor = 4)", "samples", 16, "vararg samples: Int,"],
 		["vararg_tail", "gather", "gather(7, 8, factor = 5)", "factor", 17, "factor: Int = 1,"],
 		["vararg_wrong_type", "gather", "gather(samples = booleanArrayOf(true))", "samples", 0, ""],
+		["data_copy_generated", "CopyState", 'CopyState(0, "").copy(health = 7)', "health", 24, "val health: Int,"],
+		["data_copy_second", "CopyState", 'CopyState(0, "").copy(label = "ready")', "label", 25, "val label: String,"],
+		["data_copy_authored", "CopyState", 'CopyState(0, "").copy(health = "authored")', "health", 28, "health: String,"],
+		["data_copy_generic", "Content", 'Content("old").copy(element = "new")', "element", 32, "val element: T,"],
+		["data_copy_invalid", "CopyState", 'CopyState(0, "").copy(health = true)', "health", 0, ""],
 		["unknown_label", "choose", 'choose(format = "r", missing = 7)', "missing", 0, ""],
 		["ambiguous_overload", "nullableChoice", "nullableChoice(level = null)", "level", 0, ""],
 	]
