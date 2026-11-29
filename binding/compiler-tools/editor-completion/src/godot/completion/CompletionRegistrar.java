@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.KtRealSourceElementKind;
 import org.jetbrains.kotlin.KtSourceElement;
 import org.jetbrains.kotlin.com.intellij.lang.LighterASTNode;
+import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType;
 import org.jetbrains.kotlin.com.intellij.util.diff.FlyweightCapableTreeStructure;
 import org.jetbrains.kotlin.com.intellij.openapi.util.Ref;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
@@ -87,6 +88,7 @@ import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
+import org.jetbrains.kotlin.fir.expressions.FirSuperReceiverExpression;
 import org.jetbrains.kotlin.fir.expressions.FirThisReceiverExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression;
@@ -403,18 +405,29 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirThisReceiverExpression receiver) {
-                            var source = receiver.getSource();
-                            if (receiver.isImplicit() || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
-                                    || source.getElementType() != KtNodeTypes.THIS_EXPRESSION
-                                    || receiver.getConeTypeOrNull() instanceof ConeErrorType
-                                    || !(receiver.getCalleeReference().getBoundSymbol() instanceof FirRegularClassSymbol owner)) return;
-                            // The source span can also contain @Class. The clicked token here is the authored this.
-                            var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
-                            if (text == null || (text.length() != 4 && (text.length() < 5 || text.charAt(4) != '@'))
-                                    || !"this".contentEquals(text.subSequence(0, 4))
-                                    || !matchesLookup(context, source.getStartOffset(), source.getStartOffset() + 4)) return;
+                            if (receiver.isImplicit() || receiver.getConeTypeOrNull() instanceof ConeErrorType
+                                    || !(receiver.getCalleeReference().getBoundSymbol() instanceof FirRegularClassSymbol owner)
+                                    || !matchesReceiverKeyword(context, receiver.getSource(), KtNodeTypes.THIS_EXPRESSION, "this")) return;
                             System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
                             reportSourceClassifier(context, owner, Name.identifier("this"));
+                        }
+                    });
+                }
+
+                @Override public Set<FirExpressionChecker<FirSuperReceiverExpression>> getSuperReceiverExpressionCheckers() {
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirSuperReceiverExpression receiver) {
+                            if (!matchesReceiverKeyword(context, receiver.getSource(), KtNodeTypes.SUPER_EXPRESSION, "super")
+                                    || !(receiver.getCalleeReference().getSuperTypeRef() instanceof FirResolvedTypeRef ref)
+                                    || !(ref.getConeType() instanceof ConeClassLikeType type)
+                                    || type instanceof ConeErrorType) return;
+                            var id = type.getLookupTag().getClassId();
+                            if (id.isLocal()) return;
+                            var owner = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
+                            System.out.println("GODOT_K2_SUPER_RECEIVER_CANDIDATE");
+                            reportSourceClassifier(context, owner, Name.identifier("super"));
                         }
                     });
                 }
@@ -1224,6 +1237,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         // An implicit lambda's it has no named declaration to open.
         return source != null && source.getKind() == KtRealSourceElementKind.INSTANCE
                 && source.getElementType() == KtNodeTypes.VALUE_PARAMETER;
+    }
+
+    private static boolean matchesReceiverKeyword(CheckerContext context, KtSourceElement source,
+                                                   IElementType expression, String keyword) {
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != expression) return false;
+        int length = keyword.length();
+        var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
+        // The real receiver node can include a qualifier or a label. Match only the first keyword.
+        return text != null && text.length() >= length && keyword.contentEquals(text.subSequence(0, length))
+                && matchesLookup(context, source.getStartOffset(), source.getStartOffset() + length);
     }
 
     private static boolean matchesLookup(CheckerContext context, KtSourceElement source) {
