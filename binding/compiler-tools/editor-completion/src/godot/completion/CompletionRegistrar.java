@@ -409,14 +409,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirThisReceiverExpression receiver) {
-                            if (receiver.isImplicit() || receiver.getConeTypeOrNull() instanceof ConeErrorType
-                                    || !matchesReceiverKeyword(context, receiver.getSource(), KtNodeTypes.THIS_EXPRESSION, "this")) return;
+                            if (receiver.isImplicit() || receiver.getConeTypeOrNull() instanceof ConeErrorType) return;
                             var symbol = receiver.getCalleeReference().getBoundSymbol();
+                            var source = receiver.getSource();
                             if (symbol instanceof FirRegularClassSymbol owner) {
+                                var name = thisReceiverLookupName(context, source, owner.getClassId().getShortClassName());
+                                if (name == null) return;
                                 System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
-                                reportSourceClassifier(context, owner, Name.identifier("this"));
+                                reportSourceClassifier(context, owner, name);
                             } else if (symbol instanceof FirReceiverParameterSymbol parameter) {
-                                reportSourceExtensionReceiver(context, parameter);
+                                reportSourceExtensionReceiver(context, parameter, source);
                             }
                         }
                     });
@@ -1309,17 +1311,35 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         reportSourceLocation(context.getContainingFileSymbol().getFir(), declaration, Name.identifier(name), 0);
     }
 
-    private static void reportSourceExtensionReceiver(CheckerContext context, FirReceiverParameterSymbol parameter) {
+    private static void reportSourceExtensionReceiver(CheckerContext context, FirReceiverParameterSymbol parameter,
+                                                      KtSourceElement use) {
         var declaration = parameter.getContainingDeclarationSymbol();
         if (!(declaration instanceof FirCallableSymbol<?> callable)
                 || (!(callable instanceof FirNamedFunctionSymbol) && !(callable instanceof FirPropertySymbol))
                 || !callable.getOrigin().getFromSource() || callable.getReceiverParameterSymbol() != parameter) return;
-        var source = parameter.getFir().getTypeRef().getSource();
-        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
-                || source.getElementType() != KtNodeTypes.TYPE_REFERENCE) return;
-        // A named extension has an authored receiver type. Inferred lambda receivers don't share this declaration.
+        var name = thisReceiverLookupName(context, use, callable.getName());
+        if (name == null) return;
+        var receiverType = parameter.getFir().getTypeRef().getSource();
+        if (receiverType == null || receiverType.getKind() != KtRealSourceElementKind.INSTANCE
+                || receiverType.getElementType() != KtNodeTypes.TYPE_REFERENCE) return;
+        // The keyword names the receiver type. An authored label names its declaration.
+        var source = name.asString().equals("this") ? receiverType : callable.getSource();
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE) return;
         System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
-        reportSourceLocation(declarationFile(context, callable), source, Name.identifier("this"), 0);
+        reportSourceLocation(declarationFile(context, callable), source, name, 0);
+    }
+
+    private static Name thisReceiverLookupName(CheckerContext context, KtSourceElement source, Name ownerName) {
+        if (matchesReceiverKeyword(context, source, KtNodeTypes.THIS_EXPRESSION, "this")) {
+            return Name.identifier("this");
+        }
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.THIS_EXPRESSION || ownerName.isSpecial()) return null;
+        var spelling = "this@" + ownerName.asString();
+        var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
+        return text != null && spelling.contentEquals(text)
+                && matchesLookup(context, source.getStartOffset() + "this@".length(), source.getEndOffset())
+                ? ownerName : null;
     }
 
     private static boolean matchesReceiverKeyword(CheckerContext context, KtSourceElement source,

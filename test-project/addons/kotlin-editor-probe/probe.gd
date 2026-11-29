@@ -124,6 +124,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_backing_field_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kthisreceiverlookup":
 		call_deferred("_kotlin_this_receiver_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kthislabellookup":
+		call_deferred("_kotlin_this_label_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kextensionreceiverlookup":
 		call_deferred("_kotlin_extension_receiver_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksuperreceiverlookup":
@@ -10231,6 +10233,57 @@ val inferred: String.() -> String = {
 			"extension receiver lookup changed the saved file")
 	await _frames(3)
 	print("KOTLIN_EXTENSION_RECEIVER_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_this_label_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "this label lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+class Outer {
+    inner class Inner {
+        fun enclosing(): Outer =
+            this@Outer
+        fun own(): Inner =
+            this@Inner
+        fun String.extensionReceiver(): String =
+            this@extensionReceiver
+    }
+}
+"""
+		var cases := [
+			["enclosing_class", "Outer", 4, 1],
+			["inner_class", "Inner", 6, 2],
+			["extension_owner", "extensionReceiver", 8, 7],
+			["keyword_control", "this", 4, 1],
+		]
+		for fixture in cases:
+			var exact := await _analysis_probe_lookup(editor, source, fixture[1], fixture[2], fixture[3])
+			var unchanged := editor.text == source
+			print("KOTLIN_THIS_LABEL_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "this label did not select its authored owner")
+		var invalid := source.replace("this@Outer", "this@Missing")
+		editor.text = invalid
+		var base := EditorInterface.get_base_control()
+		var refused := await _p5295_lookup_refused(editor, base, "Missing", 4, editor.get_line(4).find("Missing") + 1)
+		print("KOTLIN_THIS_LABEL_LOOKUP invalid_refused=", refused)
+		_check(refused, "an unresolved this label supplied a destination")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"this label lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_THIS_LABEL_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
