@@ -22,10 +22,17 @@ public partial class PackedFileVariantsReference : Node
             Variant.Type.PackedVector2Array, Variant.Type.PackedVector3Array, Variant.Type.PackedColorArray,
             Variant.Type.PackedVector4Array,
         ];
-        bool typed = snapshots.Count == 12;
+        bool typed = snapshots.Count == 13;
         for (int index = 0; typed && index < types.Length; index++)
             typed = snapshots[index].VariantType == types[index];
         bool ordinary = snapshots.Count != 0 && snapshots[^1].VariantType == Variant.Type.Array;
+        bool keyed = snapshots.Count == 13 && snapshots[11].VariantType == Variant.Type.Dictionary;
+        if (keyed)
+        {
+            var dictionary = snapshots[11].AsGodotDictionary();
+            for (int index = 0; keyed && index < types.Length; index++)
+                keyed = dictionary.TryGetValue(snapshots[index], out var value) && value.AsInt32() == index;
+        }
 
         using var output = FileAccess.Open(target, FileAccess.ModeFlags.Write);
         if (output == null)
@@ -33,6 +40,6 @@ public partial class PackedFileVariantsReference : Node
         foreach (Variant snapshot in snapshots)
             output.StoreVar(snapshot);
         output.Close();
-        return $"typed={(typed ? "true" : "false")} ordinary={(ordinary ? "true" : "false")}";
+        return $"typed={(typed ? "true" : "false")} ordinary={(ordinary ? "true" : "false")} keys={(keyed ? "true" : "false")}";
     }
 }

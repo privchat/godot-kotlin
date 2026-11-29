@@ -18,6 +18,8 @@ class PackedArray private constructor(internal val type: GDExtensionVariantType,
 
     override fun get(index: Int): Any = values[index]
 
+    fun asDictionaryKey(): PackedArrayKey = PackedArrayKey(this)
+
     companion object {
         internal fun snapshot(type: GDExtensionVariantType, values: List<Any>): PackedArray = PackedArray(type, values)
 
@@ -26,6 +28,7 @@ class PackedArray private constructor(internal val type: GDExtensionVariantType,
         fun int64(values: List<Long>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, values)
         fun float32(values: List<Double>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY, values)
         fun float64(values: List<Double>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY, values)
+        fun strings(values: List<String>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, values)
         fun vector2(values: List<Vector2>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, values)
         fun vector3(values: List<Vector3>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, values)
         fun vector4(values: List<Vector4>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, values)

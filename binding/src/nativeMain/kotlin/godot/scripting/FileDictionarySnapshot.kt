@@ -30,11 +30,7 @@ class FileDictionarySnapshot internal constructor(
     private fun mathLookupKey(value: Any?): MathKey? {
         val (kind, components) = mathComponents(value) ?: return null
         if (kind.integer) return null
-        val bits = components.map { component ->
-            val narrowed = component.toFloat()
-            if (narrowed == 0.0f) 0 else narrowed.toBits()
-        }
-        return MathKey(kind, bits)
+        return MathKey(kind, components.map(::float32KeyBits))
     }
 
     private data class MathKey(val kind: MathKind, val components: List<Int>)

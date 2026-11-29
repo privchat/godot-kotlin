@@ -10701,7 +10701,7 @@ def verify_file_dictionary_keys():
 
 
 PACKED_FILE_VARIANTS_TRACE = [
-    "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true identical=true snapshot=true cleanup=true",
+    "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true keyed=true identical=true snapshot=true cleanup=true",
     "PACKED_FILE_VARIANTS_RESULT failures=0",
 ]
 
@@ -10716,9 +10716,10 @@ def verify_packed_file_variants():
     name = "packed-file-variants"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/packed-file-variants/probe.gd")], name, timeout=60)
-    if not packed_file_variants_passed(output):
+    refusal = "PACKED_FILE_KEYS_KOTLIN refused=true preserved=true cleaned=true"
+    if not packed_file_variants_passed(output) or output.splitlines().count(refusal) != 1:
         raise RuntimeError(f"Packed FileAccess Variant round trip failed; see logs/development/{name}.log")
-    print("FileAccess Variants: packed values and nested/empty payloads round-trip byte-identically")
+    print("FileAccess Variants: packed keys, values and nested/empty payloads round-trip byte-identically")
 
 
 VISUAL_SHADER_HOOKS_TRACE = [

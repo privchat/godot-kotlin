@@ -265,6 +265,7 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
                     is Double -> CValue.Decimal(key)
                     is Float -> CValue.Decimal(key.toDouble())
                     is Boolean -> CValue.Flag(key)
+                    is godot.scripting.PackedArrayKey -> key.array.containerValue()
                     else -> {
                         val (kind, components) = mathComponents(key) ?: return null
                         CValue.Prop(mathPropOf(kind, components))

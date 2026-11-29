@@ -2,6 +2,7 @@ package test.project
 
 import godot.api.FileAccess
 import godot.api.VariantType
+import godot.scripting.FileDictionarySnapshot
 import godot.scripting.Node
 import godot.scripting.PackedArray
 
@@ -20,10 +21,30 @@ class KotlinPackedFileVariants : Node() {
             VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
             VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_COLOR_ARRAY,
             VariantType.PACKED_VECTOR4_ARRAY)
-        val typed = snapshots.size == 12 && types.indices.all { index ->
+        val typed = snapshots.size == 13 && types.indices.all { index ->
             (snapshots[index] as? PackedArray)?.variantType == types[index]
         }
         val ordinary = snapshots.lastOrNull() is List<*> && snapshots.lastOrNull() !is PackedArray
+        val dictionary = snapshots.getOrNull(11) as? Map<*, *> ?: return "missing_keys"
+        val indexed = types.indices.all { index ->
+            val key = snapshots[index] as? PackedArray ?: return@all false
+            dictionary[key.asDictionaryKey()] == index.toLong()
+        }
+        val tiny = listOf(1L)
+        val empty = emptyList<Long>()
+        val typedKeys = dictionary["typed"] as? FileDictionarySnapshot ?: return "missing_typed_keys"
+        val typedResult = typedKeys[PackedArray.int32(listOf(17L)).asDictionaryKey()] as? PackedArray
+        val keys = indexed &&
+            dictionary[PackedArray.bytes(tiny).asDictionaryKey()] == "bytes" &&
+            dictionary[PackedArray.int32(tiny).asDictionaryKey()] == "int32" &&
+            dictionary[PackedArray.int64(tiny).asDictionaryKey()] == "int64" &&
+            dictionary[PackedArray.bytes(empty).asDictionaryKey()] == "empty_bytes" &&
+            dictionary[PackedArray.int32(empty).asDictionaryKey()] == "empty_int32" &&
+            dictionary[PackedArray.float32(listOf(0.0, Double.NaN)).asDictionaryKey()] == "float32_zeros" &&
+            dictionary[PackedArray.float64(listOf(0.0, Double.NaN)).asDictionaryKey()] == "float64_zeros" &&
+            dictionary[PackedArray.strings(listOf("雪", "", "alpha")).asDictionaryKey()] == 5L &&
+            typedKeys.keyType == VariantType.PACKED_INT32_ARRAY && typedKeys.valueType == VariantType.PACKED_STRING_ARRAY &&
+            typedResult?.variantType == VariantType.PACKED_STRING_ARRAY && typedResult == listOf("β")
 
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return "write_failed"
         try {
@@ -32,6 +53,25 @@ class KotlinPackedFileVariants : Node() {
             output.close()
             output.release()
         }
-        return "typed=" + typed + " ordinary=" + ordinary
+        return "typed=" + typed + " ordinary=" + ordinary + " keys=" + keys
+    }
+
+    fun rejects_invalid_keys(target: String): Boolean {
+        val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
+        try {
+            val valid = PackedArray.strings(listOf("β")).asDictionaryKey()
+            if (!output.storeVar(mapOf(valid to "kept"))) return false
+            val position = output.getPosition()
+            val rawList = runCatching { output.storeVar(mapOf(PackedArray.bytes(listOf(1L)) to "needs wrapper")) }.isFailure
+            val byteRange = runCatching { PackedArray.bytes(listOf(256L)).asDictionaryKey() }.isFailure
+            val integerRange = runCatching { PackedArray.int32(listOf(2147483648L)).asDictionaryKey() }.isFailure
+            val a = PackedArray.float32(listOf(-0.0, Double.fromBits(0x7ff8000000000001L), 0.1)).asDictionaryKey()
+            val b = PackedArray.float32(listOf(0.0, Double.NaN, 0.1f.toDouble())).asDictionaryKey()
+            val aliases = a == b && a.hashCode() == b.hashCode()
+            return rawList && byteRange && integerRange && aliases && output.getPosition() == position
+        } finally {
+            output.close()
+            output.release()
+        }
     }
 }

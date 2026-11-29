@@ -2986,7 +2986,7 @@ private val fileContainerBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
     GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
     GDEXTENSION_VARIANT_TYPE_BOOL.toLong(),
-) + MathKind.entries.map { it.variantType.toLong() }
+) + MathKind.entries.map { it.variantType.toLong() } + packedTypes.map { it.toLong() }
 
 /**
  * Every entry of a DICTIONARY Variant: its keys through the `keys()` builtin method, each value through
@@ -3010,14 +3010,16 @@ internal fun readDictionary(
     for (key in walked) {
         val isValueKey = key is CValue.Number || key is CValue.Decimal ||
             (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
+        val packedType = (key as? CValue.Items)?.packedType
         val isFileKey = ContainerNesting.fileDictionaryKeys &&
-            (key is CValue.Number || key is CValue.Decimal || key is CValue.Name || key is CValue.Flag ||
+            (packedType != null || key is CValue.Number || key is CValue.Decimal || key is CValue.Name || key is CValue.Flag ||
                 (key is CValue.Prop && (key.value is NodePathValue || key.value is MathPropValue)))
         if (key !is CValue.Text && !isFileKey && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")
             return null
         }
-        val keySlot = key.build(this)
+        val keySlot = if (key is CValue.Items && packedType != null) buildPacked(this, packedType, key.items)
+        else key.build(this)
         if (keySlot == null) {
             KotlinScriptType.count("container_fail")
             return null
