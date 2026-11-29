@@ -10139,6 +10139,14 @@ PROJECTED_OBSTRUCTIONS_SHARED_RESULT = (
 )
 
 
+NAVIGATION_PATH_SNAPSHOTS_TRACE = [
+    "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 2d linked=true partial=true omitted=true refused=true empty=true",
+    "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 3d linked=true partial=true omitted=true refused=true empty=true",
+    "NAVIGATION_PATH_SNAPSHOTS_SHARED 2d=true 3d=true detached=true",
+    "NAVIGATION_PATH_SNAPSHOTS_RESULT failures=0",
+]
+
+
 PROJECTED_OBSTRUCTIONS_3D_SHARED_RESULT = (
     "PROJECTED_OBSTRUCTIONS_3D_SHARED exact=true detached=true holes=true height=true inflation=true "
     "refused=true binary=true text=true cleared=true released=true"
@@ -10259,6 +10267,21 @@ def verify_projected_obstructions_3d():
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"3D navigation projected obstructions failed; see logs/development/{name}.log")
     print("3D projected obstructions: actual height and carve bake, persistence and release passed")
+
+
+def navigation_path_snapshots_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("NAVIGATION_PATH_SNAPSHOTS_")]
+    return (trace == NAVIGATION_PATH_SNAPSHOTS_TRACE and not engine_diagnostic_lines(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_navigation_path_snapshots():
+    name = "navigation-path-snapshots"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/navigation-path-snapshots/probe.gd")], name, timeout=60)
+    if not navigation_path_snapshots_passed(output):
+        raise RuntimeError(f"Navigation path snapshots failed; see logs/development/{name}.log")
+    print("Navigation path snapshots: 2D/3D links, metadata columns, refusal and detached results passed")
 
 
 NAMED_2D_PATHS_SHARED_RESULT = (
@@ -13393,6 +13416,7 @@ def main():
         verify_named_animation_samples()
         verify_projected_obstructions()
         verify_projected_obstructions_3d()
+        verify_navigation_path_snapshots()
         verify_rpc_payload()
         verify_physics_shape_snapshots()
         verify_physics_ray_snapshots()
