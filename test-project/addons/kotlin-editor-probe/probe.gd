@@ -120,6 +120,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeparameterlookup":
 		call_deferred("_kotlin_type_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbackingfieldlookup":
+		call_deferred("_kotlin_backing_field_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationnamelookup":
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
@@ -10011,6 +10013,59 @@ fun inspect(): %s = shared
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_backing_field_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "backing field lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+class Score {
+    var points: Int = 1
+        get() = field
+        set(value) {
+            field = value
+            field += 1
+        }
+    fun visible(): Int {
+        val field = 9
+        return field
+    }
+}
+"""
+		var cases := [
+			["getter_read", 3, 2],
+			["setter_write", 5, 2],
+			["setter_compound", 6, 2],
+			["local_control", 10, 9],
+		]
+		for fixture in cases:
+			var exact := await _analysis_probe_lookup(editor, source, "field", fixture[1], fixture[2])
+			var unchanged := editor.text == source
+			print("KOTLIN_BACKING_FIELD_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "field did not select its exact source declaration")
+		var invalid := source.replace("field = value", 'field = "bad"')
+		editor.text = invalid
+		var base := EditorInterface.get_base_control()
+		var refused := await _p5295_lookup_refused(editor, base, "field", 5, editor.get_line(5).find("field") + 1)
+		print("KOTLIN_BACKING_FIELD_LOOKUP invalid_refused=", refused)
+		_check(refused, "invalid field assignment supplied a destination")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"backing field lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_BACKING_FIELD_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_type_parameter_lookup() -> void:
 	await _frames(15)

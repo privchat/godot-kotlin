@@ -117,6 +117,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirClassLikeSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirBackingFieldSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
@@ -1040,7 +1041,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportPropertyWrite(CheckerContext context, FirVariableAssignment assignment,
                                             FirPropertyAccessExpression access, BinarySourceLookup.Access write) {
         var reference = access.getCalleeReference();
-        if (!(exactLookup(context, reference) instanceof FirPropertySymbol property) || !property.isVar()) return;
+        var symbol = exactLookup(context, reference);
+        boolean writable = symbol instanceof FirPropertySymbol property && property.isVar()
+                || symbol instanceof FirBackingFieldSymbol backing && backing.getPropertySymbol().isVar();
+        if (!writable) return;
         var assigned = assignment.getRValue().getConeTypeOrNull();
         var target = assignment.getLValue().getConeTypeOrNull();
         if (assigned == null || assigned instanceof ConeErrorType || target == null || target instanceof ConeErrorType) return;
@@ -1137,6 +1141,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                      KtSourceElement delegationOwner) {
         var symbol = exactLookup(context, reference);
         if (symbol == null) return;
+        if (lookup != BinarySourceLookup.Access.CALL && symbol instanceof FirBackingFieldSymbol backing) {
+            reportSourceBackingField(context, reference, backing);
+            return;
+        }
         var accepted = switch (lookup) {
             case CALL -> symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirConstructorSymbol;
             case PROPERTY_READ -> symbol instanceof FirPropertySymbol || symbol instanceof FirEnumEntrySymbol
@@ -1171,6 +1179,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             BinarySourceLookup.select(symbol, reference.getSource().getStartOffset(), expression,
                     lookup, delegationOwner, false);
         }
+    }
+
+    private static void reportSourceBackingField(CheckerContext context, FirNamedReference reference,
+                                                  FirBackingFieldSymbol backing) {
+        if (!COMPLETE_SOURCE_SCOPE) return;
+        var spelling = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
+        if (spelling == null || !"field".contentEquals(spelling)) return;
+        var property = backing.getPropertySymbol();
+        var source = property.getSource();
+        if (!property.getOrigin().getFromSource() || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.PROPERTY) return;
+        boolean insideOwner = context.getContainingDeclarations().stream().anyMatch(declaration ->
+                declaration instanceof FirPropertyAccessorSymbol accessor && accessor.getPropertySymbol() == property);
+        if (!insideOwner) return;
+        System.out.println("GODOT_K2_BACKING_FIELD_CANDIDATE");
+        reportSourceLocation(declarationFile(context, property), source, Name.identifier("field"), 4);
     }
 
     private static boolean hasExplicitParameterSource(FirValueParameterSymbol parameter) {
