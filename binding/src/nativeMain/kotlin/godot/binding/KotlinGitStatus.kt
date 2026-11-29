@@ -3561,7 +3561,7 @@ private fun directoryRenameSplit(project: String, merge: WorktreeMerge, tree: St
     val bases = merge.baseTrees
     val base = bases.firstOrNull() ?: return null
     val original = mergeEntries(project, base, listOf(root)) ?: return null
-    if (original.size !in 2..16 || root in original || original.values.toSet().size != original.size) return null
+    if (original.size !in 2..16 || root in original) return null
     val local = mergeEntries(project, merge.transport.commit, listOf(root)) ?: return null
     val incoming = mergeEntries(project, merge.incoming, listOf(root)) ?: return null
     val localMoved = local.isEmpty()
@@ -3610,7 +3610,38 @@ private fun exactDirectoryMoves(
             !claimed.add(from) || moved.put(to, blob) != null) return null
     }
     if (claimed != original.keys || moved.keys.map { it.substringBeforeLast('/') }.distinct().size < 2) return null
+    val repeated = original.values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+    if (repeated.isNotEmpty() && !exactRepeatedMoveSet(project, base, mover, original, moved, repeated)) return null
     return moved
+}
+
+private fun exactRepeatedMoveSet(
+    project: String, base: String, mover: String, original: Map<String, MergeBlob>,
+    moved: Map<String, MergeBlob>, repeated: Set<MergeBlob>,
+): Boolean {
+    // Git can pair interchangeable blobs arbitrarily. The choice of pairing
+    // doesn't affect the layouts only if every matching removal and addition
+    // belongs to the proven split. An unrelated copy invalidates that proof.
+    val diff = runGit(project, "diff-tree", "-r", "--no-commit-id", "--raw", "--no-abbrev",
+        "--no-renames", "--diff-filter=AD", base, mover, "--") ?: return false
+    val removed = mutableMapOf<String, MergeBlob>()
+    val added = mutableMapOf<String, MergeBlob>()
+    val rows = diff.lineSequence().filter { it.isNotEmpty() }.take(129).toList()
+    if (rows.size > 128) return false
+    for (row in rows) {
+        if ('\t' !in row) return false
+        val fields = row.substringBefore('\t').split(' ')
+        if (fields.size != 5 || !fields[0].startsWith(':')) return false
+        val (target, blob) = when (fields[4]) {
+            "A" -> added to regularBlob(fields[1], fields[3])
+            "D" -> removed to regularBlob(fields[0].drop(1), fields[2])
+            else -> return false
+        }
+        if (blob == null || blob !in repeated) continue
+        val path = decodeGitPath(row.substringAfter('\t'))?.takeIf(::isMergePath) ?: return false
+        if (target.put(path, blob) != null) return false
+    }
+    return removed == original.filterValues { it in repeated } && added == moved.filterValues { it in repeated }
 }
 
 private fun structuralConflict(

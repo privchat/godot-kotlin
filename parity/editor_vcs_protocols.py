@@ -1113,11 +1113,11 @@ def check_overlapping_structure(engine, scratch, extension, *, directory_suggest
 
 def check_directory_rename_split(engine, scratch, extension, *, cases=None):
     results = {}
-    originals = {
+    base_files = {
         "original/a.txt": b"distinct original a file for Git exact move detection\n" * 24,
         "original/b.txt": b"distinct original b file for Git exact move detection\n" * 24,
     }
-    destinations = {"original/a.txt": "destination-a/a.txt", "original/b.txt": "destination-b/b.txt"}
+    base_destinations = {"original/a.txt": "destination-a/a.txt", "original/b.txt": "destination-b/b.txt"}
     additions = {"original/child.txt": b"independent addition without a proven destination\n"}
     for name, local_moved, keep_split, modified, ancestry in (
         ("split-local", True, True, False, ""),
@@ -1130,11 +1130,21 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         ("multi-base-split", True, True, False, "three"),
         ("multi-base-unsplit", False, False, False, "five"),
         ("multi-base-refuse-source", True, True, False, "three-different"),
+        ("equal-blobs-split", True, True, False, ""),
+        ("equal-blobs-unsplit", False, False, False, "three"),
+        ("equal-blobs-refuse-extra-copy", True, True, False, ""),
     ):
         if cases is not None and name not in cases:
             continue
         differs = ancestry.endswith("different")
-        refused = modified or differs
+        duplicate = name.startswith("equal-blobs-")
+        extra_copy = name == "equal-blobs-refuse-extra-copy"
+        refused = modified or differs or extra_copy
+        originals = dict(base_files)
+        destinations = dict(base_destinations)
+        if duplicate:
+            originals["original/c.txt"] = originals["original/a.txt"]
+            destinations["original/c.txt"] = "destination-c/c.txt"
         project = initialize(scratch, extension, name)
         bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
         git(project, "config", "user.name", "Parity Probe")
@@ -1183,6 +1193,10 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         for origin, destination in destinations.items():
             (moved / destination).parent.mkdir()
             git(moved, "mv", origin, destination)
+        if extra_copy:
+            extra = "unrelated-copy.txt"
+            (moved / extra).write_bytes(originals["original/a.txt"])
+            git(moved, "add", "--", extra)
         if modified:
             path = moved / destinations["original/a.txt"]
             path.write_bytes(path.read_bytes() + b"side edit retained only through a similar rename\n")
@@ -1222,6 +1236,8 @@ def check_directory_rename_split(engine, scratch, extension, *, cases=None):
         split = {**{destinations[path]: data for path, data in originals.items()}, **additions}
         paths = set(split) | set(unsplit) | set(unaffected)
         paths.update(ancestor_notes)
+        if extra_copy:
+            paths.add("unrelated-copy.txt")
         user_note = project / "preserved-user-note.txt"
         user_note.write_bytes(b"untracked user data\x00\n")
         git(project, "branch", "protected-local", base)
