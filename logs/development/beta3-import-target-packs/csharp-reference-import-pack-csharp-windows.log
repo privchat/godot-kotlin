@@ -1,0 +1,22 @@
+$ /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot --headless --path /tmp/godot-import-export-proof/work/import-export-orxr9jcx/project --export-pack windows /tmp/godot-import-export-proof/work/import-export-orxr9jcx/windows.zip
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1msavezip[22m | Started Packing (102 steps)[39m[0m
+[   1% ] [90m[1msavezip[22m | Storing File: res://.godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.windows.res[39m[0m
+[   1% ] [90m[1msavezip[22m | Storing File: res://editor_import_platform_output.kimp.import[39m[0m
+[   1% ] [90m[1msavezip[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m
+[   1% ] [90m[1msavezip[22m | Storing File: res://.godot/uid_cache.bin[39m[0m
+[   1% ] [90m[1msavezip[22m | Storing File: res://project.binary[39m[0m
+[92m[ DONE ][39m [1msavezip[22m
+[0m
+
+[exit 0]

@@ -25,6 +25,7 @@
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
 import argparse
+import configparser
 import hashlib
 import json
 import os
@@ -667,6 +668,57 @@ IMPORT_EDITOR_TRACE = [
 ]
 
 
+def check_import_export_packs(engine, imported, lang, env, dev):
+    """Pack real importer outputs without loading language plugins into the target runtime."""
+    source = "editor_import_platform_output.kimp"
+    metadata = configparser.ConfigParser(interpolation=None)
+    metadata.read(imported / (source + ".import"))
+    paths = {tag: json.loads(metadata["remap"][f"path.{tag}"]).removeprefix("res://")
+             for tag in ("macos", "windows")}
+    presets = (("macOS", "macos", "universal"), ("Windows Desktop", "windows", "x86_64"), ("Linux", "linux", "x86_64"))
+    results = {}
+    with tempfile.TemporaryDirectory(prefix="import-export-", dir=WORK) as scratch:
+        project = Path(scratch) / "project"
+        project.mkdir()
+        (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Import pack selection"\n')
+        for name in (source, source + ".import", *paths.values()):
+            destination = project / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(imported / name, destination)
+        (project / "export_presets.cfg").write_text("".join(
+            f'[preset.{i}]\nname="{tag}"\nplatform="{platform}"\nexport_filter="resources"\n'
+            f'export_files=PackedStringArray("res://{source}")\ninclude_filter=""\nexclude_filter=""\n'
+            f'[preset.{i}.options]\nbinary_format/architecture="{arch}"\n'
+            for i, (platform, tag, arch) in enumerate(presets)))
+        for _, tag, _ in presets:
+            output = Path(scratch) / f"{tag}.zip"
+            log = LOGS / f"csharp-reference-import-pack-{lang}-{tag}.log"
+            code, text, _ = run([str(engine), "--headless", "--path", str(project), "--export-pack", tag, str(output)],
+                                log, env=env, timeout=120)
+            row = {"exit": code, "diagnostics": dev.engine_diagnostic_lines(text), "passed": False}
+            results[tag] = row
+            if code or row["diagnostics"] or not zipfile.is_zipfile(output):
+                continue
+            with zipfile.ZipFile(output) as archive:
+                names = set(archive.namelist())
+                if source + ".import" not in names:
+                    continue
+                sidecar = configparser.ConfigParser(interpolation=None)
+                sidecar.read_string(archive.read(source + ".import").removesuffix(b"\0").decode())
+                selected = {key: json.loads(value) for key, value in sidecar["remap"].items()
+                            if key == "path" or key.startswith("path.")}
+                expected = paths.get(tag)
+                packed = sorted(names.intersection(paths.values()))
+                payload_matches = expected is None or (expected in names and
+                    archive.read(expected) == (imported / expected).read_bytes())
+                row.update(remap=selected, packed_variants=packed, source_payload_matches=payload_matches,
+                           packed_sha256=hashlib.sha256(archive.read(expected)).hexdigest() if expected in names else None,
+                           passed=source not in names and payload_matches and
+                           selected == ({f"path.{tag}": "res://" + expected} if expected else {}) and
+                           packed == ([expected] if expected else []))
+    return results
+
+
 def compare_editor_import(binary, project, env, dev):
     cs = WORK / "import-csharp"
     kt = WORK / "import-kotlin"
@@ -724,6 +776,10 @@ def compare_editor_import(binary, project, env, dev):
                                 for lang in ("csharp", "kotlin")))
     if result["passed"]:
         result["passed"] = result["kotlin"]["generated"][0]["sha256"] == result["csharp"]["generated"][0]["sha256"]
+        for lang, workspace in (("kotlin", kt), ("csharp", cs)):
+            packs = check_import_export_packs(dev.ENGINE, workspace, lang, env, dev)
+            result[lang]["target_packs"] = packs
+            result["passed"] = result["passed"] and all(row["passed"] for row in packs.values())
     return result
 
 
