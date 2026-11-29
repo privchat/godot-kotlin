@@ -252,49 +252,79 @@ def checkout_parent_present(root, manifest, name):
     return True
 
 
-def check_created_entries(project, manifest, names):
-    directory = manifest["created_parent"]
-    descriptor = os.open(directory, DIR_FLAGS, dir_fd=project)
-    try:
-        need(identity(os.fstat(descriptor)) == manifest["parents"][directory] and
-             set(os.listdir(descriptor)) == {
-                 name.rpartition("/")[2] for name in names if name.rpartition("/")[0] == directory
-             },
-             "created directory contains untracked files or changed identity")
-    finally:
-        os.close(descriptor)
+def created_directories(manifest):
+    if "created_parent" in manifest:
+        return (manifest["created_parent"],)
+    return tuple(manifest.get("created_parents", ()))
 
 
-def directory_custody(project, journal, manifest):
-    name = manifest["created_parent"]
+def prepared_directory(manifest, index):
+    return PREPARED_DIRECTORY if "created_parent" in manifest else f"{PREPARED_DIRECTORY}-{index}"
+
+
+def check_created_entries(project, manifest, live, names):
+    expected = {directory: set() for directory in live}
+    for name in names:
+        parent, _, leaf = name.rpartition("/")
+        if parent in expected:
+            expected[parent].add(leaf)
+    for directory, entries in expected.items():
+        descriptor = os.open(directory, DIR_FLAGS, dir_fd=project)
+        try:
+            need(identity(os.fstat(descriptor)) == manifest["parents"][directory] and
+                 set(os.listdir(descriptor)) == entries,
+                 "created directory contains untracked files or changed identity")
+        finally:
+            os.close(descriptor)
+
+
+def directory_custody(project, journal, manifest, index, name):
     expected = manifest["parents"][name]
     active = checkout_parent_present(project, manifest, name)
     try:
-        info = os.stat(PREPARED_DIRECTORY, dir_fd=journal, follow_symlinks=False)
+        info = os.stat(prepared_directory(manifest, index), dir_fd=journal, follow_symlinks=False)
     except FileNotFoundError:
         parked = False
     else:
         need(identity(info) == expected, "prepared checkout directory was replaced")
         parked = True
     need(active != parked, "checkout directory is missing or occupies two slots")
-    return "live" if active else "parked"
+    return active
 
 
-def retained_directory(journal, manifest):
-    if "created_parent" not in manifest:
+def live_created_directories(project, journal, manifest):
+    directories = created_directories(manifest)
+    live = tuple(name for index, name in enumerate(directories) if directory_custody(project, journal, manifest, index, name))
+    need(live == directories[:len(live)], "created checkout directories are not a verified prefix")
+    return live
+
+
+def retained_directory(journal, manifest, *, live=None):
+    directories = created_directories(manifest)
+    if not directories:
         return {}
     try:
-        data, _ = owned_file(journal, DIRECTORY_RETAINED, limit=4096)
+        data, _ = owned_file(journal, DIRECTORY_RETAINED, limit=MAX_MANIFEST)
     except FileNotFoundError:
         return {}
-    need(json.loads(data) == {"operation": pending_operation_id(manifest)}, "retained directory receipt differs")
-    return {"retained_directory": manifest["created_parent"]}
+    record = json.loads(data)
+    operation = pending_operation_id(manifest)
+    if "created_parent" in manifest:
+        need(record == {"operation": operation} and (live is None or live == directories),
+             "retained directory receipt differs")
+        return {"retained_directory": directories[0]}
+    retained = record.get("directories") if isinstance(record, dict) else None
+    need(isinstance(retained, list) and 0 < len(retained) <= len(directories) and
+         retained == list(directories[:len(retained)]) and
+         record == {"operation": operation, "directories": retained} and (live is None or retained == list(live)),
+         "retained directory receipt differs")
+    return {"retained_directories": retained}
 
 
 def active_file(root, manifest, name):
     schema = manifest["schema"]
-    directory = manifest.get("created_parent")
-    if directory and name.rpartition("/")[0] == directory and not checkout_parent_present(root, manifest, directory):
+    directory = name.rpartition("/")[0]
+    if directory in created_directories(manifest) and not checkout_parent_present(root, manifest, directory):
         return None, None
     may_be_absent = schema in ABSENT_SLOT_SCHEMAS
     limit = pull_file_limit(schema)
@@ -427,8 +457,16 @@ def load_manifest(journal, root, admin, owner):
     fields = {"leaf", "file"} if schema == SCHEMA else {"paths"}
     if schema in PARENT_SCHEMAS:
         fields.add("parents")
-    if schema == LARGER_SCHEMA and "created_parent" in manifest:
-        fields.add("created_parent")
+    if schema == LARGER_SCHEMA:
+        if "created_parent" in manifest:
+            fields.add("created_parent")
+        elif "created_parents" in manifest:
+            directories = manifest["created_parents"]
+            need(isinstance(directories, list) and 2 <= len(directories) <= max(FILE_COUNTS[schema]) and
+                 all(isinstance(name, str) for name in directories) and directories == sorted(set(directories)) and
+                 len({folded_spelling(name) for name in directories}) == len(directories),
+                 "invalid created checkout directories")
+            fields.add("created_parents")
     need(set(manifest) == common | fields, "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
          manifest["owner"] == identity(owner), "journal or owner inode differs")
@@ -459,8 +497,7 @@ def load_manifest(journal, root, admin, owner):
         ), "invalid recorded checkout parents")
     pairs = [pair for _, _, pair in files] + [manifest["index"]]
     need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
-    if "created_parent" in manifest:
-        directory = manifest["created_parent"]
+    for directory in created_directories(manifest):
         need(isinstance(directory, str) and "/" not in directory and directory in manifest["parents"],
              "invalid created checkout directory")
         children = [(path, pair) for path, _, pair in files if path.startswith(directory + "/")]
@@ -763,8 +800,9 @@ def verify_commit_pair(root, admin, manifest, *, retain_blobs=False):
         names.sort()
     need(needed == b"".join(name.encode() + b"\0" for name in names),
          "commit pair changes paths outside the recorded files")
-    if "created_parent" in manifest:
-        need(not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", manifest["created_parent"]),
+    created = created_directories(manifest)
+    if created:
+        need(not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", *created),
              "created checkout directory already exists in the original commit")
     if larger:
         saved = trees if retain_blobs else {}
@@ -850,7 +888,7 @@ def verify_object_proof(manifest, payload):
             table = entries[parent]
             entry = table.get(leaf.encode())
             spellings = [os.fsdecode(path) for path in table]
-            if role == 0 and name == manifest.get("created_parent"):
+            if role == 0 and name in created_directories(manifest):
                 need(entry is None, "archived tree contains an unexpected checkout directory")
             if entry is None and name in optional:
                 need(not folded_matches(spellings, leaf), "an archived absent Git parent is aliased")
@@ -1033,16 +1071,17 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
     prefix = states.count("new")
     proven = states == ["new"] * prefix + ["old"] * (len(states) - prefix)
     disposition = "foreign"
-    if "created_parent" in manifest:
+    created = created_directories(manifest)
+    if created:
         try:
-            custody = directory_custody(project, journal, manifest)
-            if custody == "live" and slot == "pending" and refs[0] == manifest["old"]:
-                check_created_entries(project, manifest, list(files)[:prefix])
-                proven = proven and (lock == "owned" or bool(retained_directory(journal, manifest)))
-            elif custody != "live":
+            live = live_created_directories(project, journal, manifest)
+            if len(live) != len(created):
                 proven = proven and prefix == 0 and index == "old"
+            if live and slot == "pending" and refs[0] == manifest["old"]:
+                check_created_entries(project, manifest, live, list(files)[:prefix])
+                proven = proven and (lock == "owned" or bool(retained_directory(journal, manifest, live=live)))
             if slot == "rolled-back":
-                proven = proven and (custody == "parked" or bool(retained_directory(journal, manifest)))
+                proven = proven and (not live or bool(retained_directory(journal, manifest, live=live)))
         except (OSError, Refused):
             proven = False
     if lock != "foreign" and proven:

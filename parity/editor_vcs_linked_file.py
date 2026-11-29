@@ -149,8 +149,10 @@ func _run() -> void:
 		var selection_ok := paths != null and not paths.editable and paths.text.split("\n").size() == int(facts.changes.size())
 		if mode == "larger-retain-last-dir":
 			selection_ok = selection_ok and not "Remove directory" in dialog.dialog_text
-		elif mode in ["larger-new-dir", "larger-mixed-new-dir"]:
+		elif mode in ["larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir"]:
 			selection_ok = selection_ok and "Create directory: levels" in dialog.dialog_text
+			if mode == "larger-multi-new-dir":
+				selection_ok = selection_ok and "Create directory: quests" in dialog.dialog_text
 		for change: String in facts.changes:
 			selection_ok = selection_ok and change in paths.text
 		if mode == "cancel":
@@ -229,10 +231,10 @@ CASES = ("tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent",
-         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir", "larger-mixed-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
+         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 APPLIED = {"tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
-           "larger-underscore-parent", "larger-last-file", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-mixed-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
+           "larger-underscore-parent", "larger-last-file", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
 REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -283,6 +285,8 @@ def changes_for(case):
         return {"notes.txt": ("original notes\n", "incoming notes\n")}
     if case in ("larger-retain-last-dir", "larger-keep-dir"):
         return {"levels/intro.txt": ("introduction", None), "levels/outro.txt": ("epilogue", None)}
+    if case == "larger-multi-new-dir":
+        return {**changes_for("larger-mixed-new-dir"), "quests/start.txt": (None, "quest")}
     if case == "larger-mixed-new-dir":
         return {"levels/intro.txt": (None, "introduction"), "levels/outro.txt": (None, "epilogue"),
                 "retired.txt": ("previous", None), "stable/notes.txt": ("before", "after"),

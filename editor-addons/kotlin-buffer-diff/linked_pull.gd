@@ -106,21 +106,30 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 	if digest.length() != 64 or not digest.is_valid_hex_number(false):
 		return {"reason": "The linked Pull tool returned an invalid confirmation ID."}
 	var directory_notice := ""
-	if result.has("created_parent"):
-		var parent: Variant = result["created_parent"]
-		if file_set != FileSet.LARGER or not parent is String or parent.is_empty() or parent.contains("/"):
+	if result.has("created_parent") or result.has("created_parents"):
+		var directories: Variant = result.get("created_parents", [result.get("created_parent")])
+		if file_set != FileSet.LARGER or not directories is Array or directories.is_empty() \
+				or directories.size() > paths.size() or (result.has("created_parent") and result.has("created_parents")):
 			return {"reason": "The linked Pull tool returned an invalid new directory."}
-		var found_addition := false
+		var found := {}
+		for parent: Variant in directories:
+			if not parent is String or parent.is_empty() or parent.contains("/") or found.has(parent):
+				return {"reason": "The linked Pull tool returned an invalid new directory."}
+			found[parent] = false
 		for change: Dictionary in changes:
 			var path: String = change.path
-			if not path.begins_with(parent + "/"):
+			var root := path.get_slice("/", 0)
+			if not found.has(root):
 				continue
-			if path.get_base_dir() != parent or change.operation != "add":
-				return {"reason": "The linked Pull tool reported an invalid change inside the new directory."}
-			found_addition = true
-		if not found_addition:
-			return {"reason": "The linked Pull tool returned a directory outside the verified file set."}
-		directory_notice = "Create directory: " + str(parent) + " (retained if rolled back)"
+			if path.get_base_dir() != root or change.operation != "add":
+				return {"reason": "The linked Pull tool reported an invalid change inside a new directory."}
+			found[root] = true
+		for parent: String in directories:
+			if not found[parent]:
+				return {"reason": "The linked Pull tool returned a directory outside the verified file set."}
+			if not directory_notice.is_empty():
+				directory_notice += "\n"
+			directory_notice += "Create directory: " + parent + " (retained if rolled back)"
 	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
 		"snapshot": snapshot.duplicate(), "file_set": file_set}
 

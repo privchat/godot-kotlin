@@ -1,0 +1,37 @@
+LINKED_PULL_CREATED_DIRECTORY case=confirmed passed
+LINKED_PULL_CREATED_DIRECTORY case=collision passed
+LINKED_PULL_CREATED_DIRECTORY case=journal/rollback passed
+LINKED_PULL_CREATED_DIRECTORY case=journal/resume passed
+LINKED_PULL_CREATED_DIRECTORY case=created-directory/rollback passed
+LINKED_PULL_CREATED_DIRECTORY case=created-directory/resume passed
+LINKED_PULL_CREATED_DIRECTORY case=file-1/rollback passed
+LINKED_PULL_CREATED_DIRECTORY case=file-1/resume passed
+LINKED_PULL_CREATED_DIRECTORY case=file-1/foreign passed
+LINKED_PULL_CREATED_DIRECTORY case=file-1/replace passed
+LINKED_PULL_CREATED_DIRECTORY case=file-1/boundary-move passed
+LINKED_PULL_CREATED_DIRECTORY case=file-1/boundary-case passed
+LINKED_PULL_CREATED_DIRECTORY case=index/rollback-interrupted passed
+LINKED_PULL_CREATED_DIRECTORY case=index/rollback-unlocked passed
+LINKED_PULL_CREATED_DIRECTORY_RESULT cases=14 failures=0
+LINKED_PULL_MIXED_DIRECTORY case=confirmed passed
+LINKED_PULL_MIXED_DIRECTORY case=collision passed
+LINKED_PULL_MIXED_DIRECTORY case=journal/rollback passed
+LINKED_PULL_MIXED_DIRECTORY case=before-create-directory/resume passed
+LINKED_PULL_MIXED_DIRECTORY case=file-1/resume passed
+LINKED_PULL_MIXED_DIRECTORY case=file-2/rollback passed
+LINKED_PULL_MIXED_DIRECTORY case=index/rollback passed
+LINKED_PULL_MIXED_DIRECTORY_RESULT cases=7 failures=0
+LINKED_PULL_MULTI_DIRECTORY case=confirmed passed
+LINKED_PULL_MULTI_DIRECTORY case=journal/rollback passed
+LINKED_PULL_MULTI_DIRECTORY case=created-directory-1/resume passed
+LINKED_PULL_MULTI_DIRECTORY case=created-directory-1/rollback passed
+LINKED_PULL_MULTI_DIRECTORY case=created-directory-1/partial-blocked passed
+LINKED_PULL_MULTI_DIRECTORY case=created-directory-2/rollback passed
+LINKED_PULL_MULTI_DIRECTORY case=file-1/resume passed
+LINKED_PULL_MULTI_DIRECTORY case=file-3/rollback passed
+LINKED_PULL_MULTI_DIRECTORY case=index/rollback-unlocked passed
+LINKED_PULL_MULTI_DIRECTORY_RESULT cases=9 failures=0
+LINKED_PULL_RETAINED_DIRECTORY delete_last_file=true moved=None passed
+LINKED_PULL_RETAINED_DIRECTORY delete_last_file=true moved='moved "Caf\xe9"' passed
+LINKED_PULL_RETAINED_DIRECTORY delete_last_file=true moved='LeVeLs' passed
+LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0

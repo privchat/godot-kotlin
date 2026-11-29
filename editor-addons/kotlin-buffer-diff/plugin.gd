@@ -538,6 +538,9 @@ func _recover_pending() -> void:
 	var message := "Resumed and completed the linked Pull." if resume else "Rolled back the linked Pull."
 	if not resume and result.has("retained_directory"):
 		message += "\nRetained checkout directory: " + str(result["retained_directory"])
+	elif not resume and result.get("retained_directories") is Array:
+		for directory: String in result["retained_directories"]:
+			message += "\nRetained checkout directory: " + directory
 	_show_result(message)
 	EditorInterface.get_resource_filesystem().scan()
 

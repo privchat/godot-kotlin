@@ -52,7 +52,7 @@ def kill(phase, linked, primary, admin, old, new):
     wait_ref_locks(primary, admin)
 
 
-def check(case, *, mixed=False):
+def check(case, *, mixed=False, multiple=False):
     with tempfile.TemporaryDirectory(prefix="godot-pull-new-dir-") as work:
         root = Path(work).resolve()
         primary, linked = root / "primary", root / "linked"
@@ -69,6 +69,9 @@ def check(case, *, mixed=False):
         (primary / "levels").mkdir()
         for i in range(2):
             (primary / "levels" / f"{i}.txt").write_text(f"new:{i}")
+        if multiple:
+            (primary / "quests").mkdir()
+            (primary / "quests/start.txt").write_text("quest")
         if mixed:
             (primary / "before.txt").unlink()
             (primary / "stable/replaced.txt").write_text("replacement")
@@ -79,6 +82,7 @@ def check(case, *, mixed=False):
         run_git(primary, "update-ref", TRACKER, new)
         admin = Path(run_git(linked, "rev-parse", "--absolute-git-dir"))
         directory = linked / "levels"
+        second_directory = linked / "quests"
         commits = ("--expect-old", old, "--expect-incoming", new)
         args = ("--tracker", TRACKER, *commits)
         options = ("--larger-file-set", "--allow-additions")
@@ -87,7 +91,9 @@ def check(case, *, mixed=False):
         protected = snapshot((admin / "HEAD", linked / "untouched", primary / ".git/index"))
         original_index = snapshot((admin / "index",))
         code, plan = invoke("linked_pull_apply.py", linked, *args, *options, "--preview")
-        assert code == 0 and plan["created_parent"] == "levels" and not directory.exists(), plan
+        expected_directories = ["levels", "quests"] if multiple else ["levels"]
+        assert code == 0 and not directory.exists() and not second_directory.exists(), plan
+        assert plan.get("created_parents", [plan.get("created_parent")]) == expected_directories, plan
         if case in ("confirmed", "collision"):
             if case == "collision":
                 directory.mkdir()
@@ -103,6 +109,17 @@ def check(case, *, mixed=False):
             if action == "resume":
                 code, report = invoke("linked_pull_apply.py", linked, *args, "--resume")
             else:
+                if action == "partial-blocked":
+                    second_directory.mkdir()
+                    sentinel = second_directory / "user-owned.txt"
+                    sentinel.write_text("mine")
+                    protected_partial = snapshot((sentinel, admin / "index"))
+                    for command, spec in (("linked_pull_apply.py", (*args, "--resume")),
+                                          ("linked_pull_rollback.py", commits)):
+                        code, report = invoke(command, linked, *spec)
+                        assert code != 0 and snapshot(protected_partial) == protected_partial, report
+                        assert run_git(linked, "rev-parse", BRANCH) == old and not list(directory.iterdir())
+                    second_directory.rename(linked / "preserved-foreign")
                 if action in ("boundary-move", "boundary-case"):
                     alternate = "LeVeLs" if action == "boundary-case" else 'moved "Café"'
                     ino = directory.stat().st_ino
@@ -143,6 +160,8 @@ def check(case, *, mixed=False):
         if case.endswith("resume") or case == "confirmed":
             assert run_git(linked, "rev-parse", BRANCH) == new and run_git(linked, "diff", "--name-only") == ""
             assert sorted(p.read_text() for p in directory.iterdir()) == ["new:0", "new:1"]
+            if multiple:
+                assert (second_directory / "start.txt").read_text() == "quest"
             if mixed:
                 assert not (linked / "before.txt").exists()
                 assert (linked / "stable/replaced.txt").read_text() == "replacement"
@@ -153,12 +172,22 @@ def check(case, *, mixed=False):
                 assert (linked / "before.txt").read_text() == "before"
                 assert (linked / "stable/replaced.txt").read_text() == "original"
                 assert not (linked / "stable/added.txt").exists()
+            receipt_key = "retained_directories" if multiple else "retained_directory"
             if case == "journal/rollback":
-                assert not directory.exists() and "retained_directory" not in report, report
+                assert not directory.exists() and not second_directory.exists() and receipt_key not in report, report
             else:
-                assert directory.is_dir() and not list(directory.iterdir()) and report["retained_directory"] == "levels", report
+                assert directory.is_dir() and not list(directory.iterdir()), report
+                if multiple:
+                    partial = case.startswith("created-directory-1/")
+                    assert report[receipt_key] == (["levels"] if partial else expected_directories), report
+                    if partial:
+                        assert not second_directory.exists()
+                    else:
+                        assert second_directory.is_dir() and not list(second_directory.iterdir())
+                else:
+                    assert report[receipt_key] == "levels", report
             code, status = invoke("linked_pull_recovery.py", linked, "--slot", "rolled-back")
-            assert code == 0 and status["state"] == "rolled-back" and status.get("retained_directory") == report.get("retained_directory"), status
+            assert code == 0 and status["state"] == "rolled-back" and status.get(receipt_key) == report.get(receipt_key), status
             dest = root / "copy"
             dest.mkdir(mode=0o700)
             code, report = invoke("linked_pull_recovery.py", linked, "--sealed-slot", "rolled-back",
@@ -254,6 +283,14 @@ if __name__ == "__main__":
             check(case, mixed=True)
             print(f"LINKED_PULL_MIXED_DIRECTORY case={case} passed", flush=True)
         print(f"LINKED_PULL_MIXED_DIRECTORY_RESULT cases={len(mixed_cases)} failures=0")
+        multiple_cases = ("confirmed", "journal/rollback", "created-directory-1/resume", "created-directory-1/rollback",
+                          "created-directory-1/partial-blocked", "created-directory-1/rollback-unlocked",
+                          "created-directory-2/rollback", "file-1/resume",
+                          "file-3/rollback", "index/rollback-unlocked")
+        for case in multiple_cases:
+            check(case, mixed=True, multiple=True)
+            print(f"LINKED_PULL_MULTI_DIRECTORY case={case} passed", flush=True)
+        print(f"LINKED_PULL_MULTI_DIRECTORY_RESULT cases={len(multiple_cases)} failures=0")
         for alternate in (None, 'moved "Café"', "LeVeLs"):
             check_deleted_files(alternate)
         print("LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0")

@@ -1,0 +1,57 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": "Larger linked Pull can safely add files in multiple absent top-level directories together with ordinary changes in existing owned directories",
+  "baseline": {
+    "commit": "3818d388",
+    "exit": 1,
+    "refusal": "checkout target spelling differs",
+    "log": "before.log"
+  },
+  "cli_suite": {
+    "exit": 0,
+    "cases": 33,
+    "log": "recovery.log"
+  },
+  "cli_final_multi": {
+    "exit": 0,
+    "cases": 10,
+    "log": "final-multi.log"
+  },
+  "other_controls": {
+    "parent_absence": {
+      "exit": 0,
+      "cases": 8,
+      "log": "parent-absence.log"
+    },
+    "folded_rename": {
+      "exit": 0,
+      "cases": 10,
+      "log": "folded-rename.log"
+    }
+  },
+  "editor_confirmation": {
+    "exit": 0,
+    "cases": 3,
+    "log": "editor-confirmation.log"
+  },
+  "editor_rollback": {
+    "exit": 0,
+    "cases": 3,
+    "log": "editor-rollback.log"
+  },
+  "remaining": [
+    "new nested directory creation",
+    "directory renames",
+    "physical removal of published checkout directories"
+  ],
+  "source_sha256": {
+    "linked_pull_apply.py": "568360522820fc9cb57bb400d06a3043fce14775b1b4bf1c5ada95e10a0e22cb",
+    "linked_pull_recovery.py": "023c4e002baa1bcb339b2928d8f37de581b30648924163c58f44747d2e470674",
+    "linked_pull_rollback.py": "8e2a4c0f5d997ae3129f9a457b8699be96452267ed716824d82896aae995fa4c",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "f043a4d477ab4f64dc3ff971f8184b48395e80ad165eb40aa1973005fefc7125",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "9782c9afd66dfbdf4e4f81ea874b1cd387cc37ca63006b2fab8de2b719b8c6b3",
+    "parity/linked_pull_created_directory.py": "ec1d535c1b275eaf2d646edfa071530084d30d6ba32890317b2107614f464895",
+    "parity/editor_vcs_linked_file.py": "c6f1f14b4e5ef5d4cca3248ed9fe6485e0cd3a61a66fedc29c0a3ecf51563971",
+    "parity/editor_vcs_linked_pending.py": "7a6d3191afbf56d3d9b52bcff2ef849239cfd27c08aeacb8d11fae6e8259ba6b"
+  }
+}

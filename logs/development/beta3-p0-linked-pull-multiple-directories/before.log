@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from parity.linked_pull_created_directory import check; check("confirmed", mixed=True, multiple=True)
+                                                            ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-vcs-multi-red-dcz6_83i/parity/linked_pull_created_directory.py", line 95, in check
+    assert code == 0 and not directory.exists() and not second_directory.exists(), plan
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'state': 'refused', 'reason': 'checkout target spelling differs'}
+
+BASELINE_EXIT=1
