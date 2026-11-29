@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 Unicode 标签、布尔控制流断点、文件键和 Pull 字节额度
+
+- **源码分析**。提交 `e610dfd3` 支持反引号参数标签词段内的无间断空格、短划线和中点。官方无头 CodeEdit 复现旧版漏掉的三个形态。新版两种确认和撤销均保留原字符、右侧文本和实参值。[补全说明](../binding/compiler-tools/editor-completion/README.md)
+- **调试**。提交 `b2cb992a` 增加分组安全调用和 Elvis 布尔条件在 `if`、无主体 `when` 与 `while` 中的断点。官方 beta3 远程调试核对六个停点，包括循环最后一次判断。游戏与接收端退出 0。[夹具](../parity/debugger_authored_conditions.py)
+- **文件序列化**。提交 `325e3371` 保留文件字典的 StringName、NodePath 键和值及受支持的定型标签。官方 beta3 Kotlin／C# 同输入往返文件逐字节一致，Kotlin 在写入前拒绝按引擎规则相等的键。[共享夹具](../parity/file-name-path-keys/probe.gd)
+- **Git**。提交 `e71ec107` 将显式扩容事务的原件与新件总额提高到 32 MiB。实际 Git/APFS 验证超出原 16 MiB 的事务可以确认、应用和取回原件，超过 32 MiB 拒绝并保全。原深层模式在相同旧上限仍拒绝。[恢复说明](LINKED_PULL_RECOVERY.md)
+
 ### Godot beta3 类型化文件字典与扩容 Pull 菜单
 
 - **类型化文件字典**。提交 `0a58ab43` 保留支持的内置标量键值类型。官方 beta3 Kotlin／C# 同输入对照覆盖顶层、嵌套、空字典、仅键定型及仅值定型，重新保存的文件逐字节一致。整数键拒绝、打包数组与文件生命周期通过。对象、类与脚本元数据另行验证。[共享夹具](../parity/file-dictionary-types/probe.gd)
