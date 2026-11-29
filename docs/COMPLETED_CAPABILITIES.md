@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 注解跳转、Elvis 断点、打包数组和扩容 Pull
+
+- **源码分析**。提交 `f09ea644` 在直接注解定位时核对编译器报告的完整注解范围。官方无头 CodeEdit 原先对错误实参类型和错误使用位置的两次误跳均已拒绝。直接注解、别名和无关函数体错误等五个合法控制仍准确跳转，保留未保存缓冲区。
+- **调试**。提交 `03be73b5` 覆盖分组 Elvis 作为位置、重排名义和可变实参，以及局部变量初值。固定 Kotlin/Native 对比证明分支与副作用顺序保持一致。官方 beta3 远程调试命中五个作者停点，游戏、调试接收端均退出 0。[夹具](../parity/debugger_authored_conditions.py)
+- **文件序列化**。提交 `41aec6b9` 的 `FileAccess.getVar()` 对十种打包数组提供保留 Variant 类型的只读列表快照。官方 beta3 Kotlin／C# 使用相同输入验证直接、嵌套和空值形态，读回再保存的文件逐字节一致。普通 Array 类型、列表访问和 FileAccess 所有权检查通过。[共享夹具](../parity/packed-file-variants/probe.gd)
+- **Git 工作树**。提交 `36da6e2c` 的显式命令支持 128 个普通文件和 16 层已有父目录，覆盖替换及经授权的新增、删除。实际 Git/APFS 验证预览与确认、续跑、回滚、归档、文件数／深度／字节拒绝。扩容八案、混合变更七案和既有深层混合十一案通过。[使用与恢复](LINKED_PULL_RECOVERY.md)
+
 ### Godot beta3 内部子节点与类型化路径
 
 - 提交 `d022bd39` 补齐 `Node.addChild` 的可读重名和内部前后分组、`getChild`／`getChild2D` 的内部节点选择，以及 `NodePath` 版节点查找。枚举按 Godot ptrcall 的 64 位值传递，非法模式在修改场景树前拒绝。原有单参数方法可作为原类型的可调用引用。官方 beta3 Kotlin／C# 的六个共享结果完全一致，覆盖负索引、默认隐藏、内部节点顺序、名称、路径和释放。原版签名编译反例、Debug 和 Kotlin/Native 门禁均已记录。[共享夹具](../parity/node-child-options/probe.gd)
