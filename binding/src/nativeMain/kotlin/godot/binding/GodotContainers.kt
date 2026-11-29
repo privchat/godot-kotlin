@@ -2971,7 +2971,7 @@ internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.File
     }
     val keyBuiltin = readBuiltin("get_typed_key_builtin") ?: return null
     val valueBuiltin = readBuiltin("get_typed_value_builtin") ?: return null
-    if (keyBuiltin !in fileKeyBuiltins || valueBuiltin !in fileValueBuiltins) {
+    if (keyBuiltin !in fileKeyBuiltins || valueBuiltin !in fileKeyBuiltins) {
         // Other declared element types stay on the pre-existing untyped value view.
         return CValue.FileDictionary(entries)
     }
@@ -2981,13 +2981,12 @@ internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.File
 private val fileKeyBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_NIL.toLong(),
     GDEXTENSION_VARIANT_TYPE_INT.toLong(),
+    GDEXTENSION_VARIANT_TYPE_FLOAT.toLong(),
     GDEXTENSION_VARIANT_TYPE_STRING.toLong(),
     GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
     GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
     GDEXTENSION_VARIANT_TYPE_BOOL.toLong(),
 ) + MathKind.entries.filter { it.integer }.map { it.variantType.toLong() }
-
-private val fileValueBuiltins = fileKeyBuiltins + GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()
 
 /**
  * Every entry of a DICTIONARY Variant: its keys through the `keys()` builtin method, each value through
@@ -3012,7 +3011,7 @@ internal fun readDictionary(
         val isValueKey = key is CValue.Number || key is CValue.Decimal ||
             (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
         val isFileKey = ContainerNesting.fileDictionaryKeys &&
-            (key is CValue.Number || key is CValue.Name || key is CValue.Flag ||
+            (key is CValue.Number || key is CValue.Decimal || key is CValue.Name || key is CValue.Flag ||
                 (key is CValue.Prop && (key.value is NodePathValue || (key.value as? MathPropValue)?.kind?.integer == true)))
         if (key !is CValue.Text && !isFileKey && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")

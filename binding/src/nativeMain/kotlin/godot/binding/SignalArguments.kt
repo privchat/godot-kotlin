@@ -262,6 +262,8 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
                     is Int -> CValue.Number(key.toLong())
                     is Short -> CValue.Number(key.toLong())
                     is Byte -> CValue.Number(key.toLong())
+                    is Double -> CValue.Decimal(key)
+                    is Float -> CValue.Decimal(key.toDouble())
                     is Boolean -> CValue.Flag(key)
                     else -> {
                         val (kind, components) = mathComponents(key) ?: return null

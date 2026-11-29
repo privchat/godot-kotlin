@@ -10675,7 +10675,7 @@ def verify_file_dictionary_types():
 
 
 FILE_DICTIONARY_KEYS_TRACE = [
-    "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true identical=true cleanup=true",
+    "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true identical=true cleanup=true",
     "FILE_DICTIONARY_KEYS_RESULT failures=0",
 ]
 FILE_DICTIONARY_KEYS_REFUSAL = (
@@ -10695,8 +10695,8 @@ def verify_file_dictionary_keys():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/file-dictionary-keys/probe.gd")], name, timeout=60)
     if not file_dictionary_keys_passed(output):
-        raise RuntimeError(f"FileAccess signed dictionary keys failed; see logs/development/{name}.log")
-    print("FileAccess dictionaries: nested signed keys, byte-identical copies and atomic refusal passed")
+        raise RuntimeError(f"FileAccess integer and float dictionary keys failed; see logs/development/{name}.log")
+    print("FileAccess dictionaries: integer and float keys, byte-identical copies and atomic refusal passed")
 
 
 PACKED_FILE_VARIANTS_TRACE = [

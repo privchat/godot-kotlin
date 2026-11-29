@@ -2,7 +2,7 @@ package godot.scripting
 
 import godot.api.VariantType
 
-/** A read-only serialized Dictionary whose builtin type tags survive FileAccess and peer Variant round trips. */
+/** A read-only serialized Dictionary whose supported builtin type tags survive Variant round trips. */
 class FileDictionarySnapshot internal constructor(
     val keyType: VariantType,
     val valueType: VariantType,
@@ -10,9 +10,14 @@ class FileDictionarySnapshot internal constructor(
 ) : AbstractMap<Any?, Any?>() {
     override val size: Int get() = snapshot.size
 
-    override fun get(key: Any?): Any? = snapshot[key]
+    override fun get(key: Any?): Any? = snapshot[lookupKey(key)]
 
-    override fun containsKey(key: Any?): Boolean = snapshot.containsKey(key)
+    override fun containsKey(key: Any?): Boolean = snapshot.containsKey(lookupKey(key))
+
+    // Godot considers the signs of zero identical for Dictionary lookup. Keep the stored sign
+    // in entries, where it can be re-encoded byte for byte. Kotlin's boxed NaNs already compare equal.
+    private fun lookupKey(key: Any?): Any? =
+        if (key is Double && key == 0.0 && !snapshot.containsKey(key)) -key else key
 
     override fun containsValue(value: Any?): Boolean = snapshot.containsValue(value)
 

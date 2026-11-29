@@ -141,7 +141,7 @@ internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
         is CValue.FileDictionary -> SArg.Entries(
             container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
         )
-        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, signed integer or integral geometry keys and Variant values")
+        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, integer, float or integral geometry keys and Variant values")
     }
     else -> variantSArg(value)
 }
@@ -171,7 +171,9 @@ private fun dictionaryVariantValue(
     val values = entries.associate { (key, value) ->
         cvalueToKotlin(key, preservePacked, site) to cvalueToKotlin(value, preservePacked, site)
     }
-    if (keyBuiltin == 0L && valueBuiltin == 0L) return values
+    if (keyBuiltin == 0L && valueBuiltin == 0L &&
+        (!preservePacked || entries.none { (key, _) -> key is CValue.Decimal })
+    ) return values
     return godot.scripting.FileDictionarySnapshot(
         godot.api.VariantType(keyBuiltin), godot.api.VariantType(valueBuiltin), values,
     )

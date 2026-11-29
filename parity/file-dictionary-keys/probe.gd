@@ -18,7 +18,7 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	var writer := FileAccess.open(path, FileAccess.WRITE)
 	if writer == null:
 		return false
-	writer.store_var({"outer": [{1.5: "unsupported"}]})
+	writer.store_var({"outer": [{Vector2(1.5, 2.5): "unsupported"}]})
 	writer.store_var("tail")
 	writer.close()
 	var read_refused: bool = copy.call("rejects_key_reads", path)
@@ -43,8 +43,14 @@ func _probe() -> void:
 		print("FILE_DICTIONARY_KEYS_RESULT failures=1 fixture=false")
 		quit(1)
 		return
-	writer.store_var({MIN_KEY: "min", MAX_KEY: "max", 7: "integer", "7": "text", 0: null,
-		"nested": [{-9: "inside", "packed": PackedByteArray([0, 255])}]})
+	var negative_zero := PackedByteArray([0, 0, 0, 128]).decode_float(0)
+	var payload_nan := PackedByteArray([1, 0, 0, 0, 0, 0, 248, 127]).decode_double(0)
+	var floats: Dictionary[float, String] = {
+		1.0000000000000002: "precision", negative_zero: "zero", payload_nan: "nan",
+		INF: "positive", -INF: "negative",
+	}
+	writer.store_var({MIN_KEY: "min", MAX_KEY: "max", 7: "integer", 7.0: "decimal", "7": "text", 0: null,
+		negative_zero: null, "floats": floats, "nested": [{-9: "inside", "packed": PackedByteArray([0, 255])}]})
 	writer.close()
 	var copied: bool = copy.call("copy_dictionary", source, target)
 	var original := FileAccess.get_file_as_bytes(source)
@@ -54,11 +60,17 @@ func _probe() -> void:
 	var disjoint := false
 	var nested := false
 	var nil := false
+	var floating := false
 	if reader != null:
 		var value := reader.get_var() as Dictionary
 		width = value.get(MIN_KEY) == "min" and value.get(MAX_KEY) == "max"
-		disjoint = value.get(7) == "integer" and value.get("7") == "text"
-		nil = value.has(0) and value.get(0) == null
+		disjoint = value.get(7) == "integer" and value.get(7.0) == "decimal" and value.get("7") == "text"
+		nil = value.has(0) and value.get(0) == null and value.has(0.0) and value.get(0.0) == null
+		var actual_floats := value.get("floats", {}) as Dictionary
+		floating = actual_floats.get_typed_key_builtin() == TYPE_FLOAT and actual_floats.get_typed_value_builtin() == TYPE_STRING \
+			and actual_floats.size() == 5 and actual_floats.get(1.0000000000000002) == "precision" \
+			and actual_floats.get(0.0) == "zero" and actual_floats.get(negative_zero) == "zero" \
+			and actual_floats.get(NAN) == "nan" and actual_floats.get(INF) == "positive" and actual_floats.get(-INF) == "negative"
 		var children := value.get("nested", []) as Array
 		if children.size() == 1:
 			var child := children[0] as Dictionary
@@ -74,7 +86,7 @@ func _probe() -> void:
 	copy.free()
 	var cleanup := reference.get_ref() == null and source_removed and target_removed
 	print("FILE_DICTIONARY_KEYS_SHARED copied=", copied, " width=", width, " disjoint=", disjoint,
-		" nested=", nested, " nil=", nil, " identical=", identical, " cleanup=", cleanup)
-	var passed := copied and width and disjoint and nested and nil and identical and cleanup and refused
+		" nested=", nested, " nil=", nil, " float=", floating, " identical=", identical, " cleanup=", cleanup)
+	var passed := copied and width and disjoint and nested and nil and floating and identical and cleanup and refused
 	print("FILE_DICTIONARY_KEYS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
