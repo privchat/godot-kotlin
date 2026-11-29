@@ -962,6 +962,26 @@ class BreakStore : GodotScript() {
                 }
             return untouched
         }
+        if (mode == 7L) {
+            val pairs = listOf(3L to "first", 5L to null)
+            for ((mode, label) in pairs)
+                when (label) { // destructured conditional body
+                    "first" -> effect("k", mode)
+                    else -> effect("l", mode)
+                }
+            effect(
+                "m", // loop locals restored
+                mode
+            )
+        }
+        if (mode == 8L) {
+            class Token(val value: Long)
+            for (observed in listOf(Token(2L)))
+                when (observed.value) { // opaque shadowed loop binding
+                    2L -> effect("o", observed.value)
+                    else -> effect("x", 0L)
+                }
+        }
         return observed
     }
 

@@ -59,30 +59,33 @@ internal fun debugContinuationWithLocals(
         return
     }
 
-    // Each IR read carries a discovery marker. Proven late assignments and direct
-    // map callback components may be absent from the token-based snapshot.
+    // Proven late assignments, direct callback components, and loop bindings
+    // can introduce names absent from the token-based statement snapshot.
     val previous = frame.bodyLocals
     val indexedReads = (values.indices step 3).associate { index -> (values[index] as String) to index }
     val masked = indexedReads.filterValues { values[it + 2] == "masked-local" }.keys
+    val loopBindings = indexedReads.filterValues { values[it + 2] == "loop-binding" }.keys
     val previousMask = frame.maskedLocalNames
     fun readLocal(index: Int): Any? =
         if (values[index + 2] == "map-component") mapComponentValue(values[index + 1]) else values[index + 1]
     val knownNames = previous.mapTo(HashSet()) { it.first }
     val discovered = indexedReads.mapNotNull { (name, index) ->
         val marker = values[index + 2]
-        if ((marker == true || marker == "map-component") && name !in knownNames) name to readLocal(index) else null
+        if ((marker == true || marker == "map-component" || name in loopBindings) && name !in knownNames)
+            name to readLocal(index) else null
     }
     frame.bodyLocals = previous.mapNotNull { (name, value) ->
         if (name in masked) return@mapNotNull null
         val index = indexedReads[name]
         val refreshed = when {
             index == null -> value
-            values[index + 2] == "map-component" -> readLocal(index)
+            values[index + 2] == "map-component" || name in loopBindings -> readLocal(index)
             else -> values[index + 1] ?: value
         }
         name to refreshed
     } + discovered
-    if (masked.isNotEmpty()) frame.maskedLocalNames = previousMask + masked
+    if (masked.isNotEmpty() || loopBindings.isNotEmpty())
+        frame.maskedLocalNames = previousMask + masked + loopBindings
     try {
         ScriptBreaks.line(line, source)
     } finally {

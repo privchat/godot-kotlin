@@ -135,7 +135,7 @@ internal class ScriptStackFrame(
         // The Variant takes the evaluator's first reference (a RefCounted's `init_ref`), and destroying it frees it.
         alloc<COpaquePointerVar>().also { it.value = pointer }.let { holder -> toVariant.invoke(evaluator.pointer, holder.ptr) }
         try {
-            val inputs = (locals() + members()).filterNot { it.first in maskedLocalNames }.distinctBy { it.first }
+            val inputs = (locals() + members().filterNot { it.first in maskedLocalNames }).distinctBy { it.first }
             fun invoke(method: String, args: List<CValue>): VariantSlot? {
                 val slots = args.map { it.build(this) ?: return null }
                 val argv = allocArray<GDExtensionConstVariantPtrVar>(maxOf(slots.size, 1))
@@ -184,7 +184,9 @@ internal class ScriptStackFrame(
      */
     fun expressionValue(expression: String): String? {
         val name = expression.trim()
-        if (name.isEmpty() || name in maskedLocalNames) return null
+        if (name.isEmpty()) return null
+        if (name in maskedLocalNames)
+            return bodyLocals.lastOrNull { it.first == name }?.let { debugText(it.second) }
         // Matrix 5.4 (P5-113) — anything but a bare name goes to the engine's own Expression evaluator.
         if (name.any { !it.isLetterOrDigit() && it != '_' }) return evaluate(name)
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }

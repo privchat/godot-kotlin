@@ -3780,16 +3780,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var enclosingScalars = liveScalars;
                     var visible = new LinkedHashMap<>(enclosingScalars);
                     var masked = new LinkedHashSet<Name>();
+                    var bindings = new LinkedHashMap<Name, IrValueDeclaration>();
                     for (int local = 0; local < index; local++) {
-                        var name = ((IrVariable) statements.get(local)).getName();
-                        if (!name.isSpecial()) {
-                            masked.add(name);
-                            visible.remove(name);
-                        }
+                        var binding = (IrVariable) statements.get(local);
+                        var name = binding.getName();
+                        if (name.isSpecial()) continue;
+                        masked.add(name);
+                        visible.remove(name);
+                        if (readableLoopBinding(binding)) bindings.put(name, binding);
                     }
                     liveScalars = visible;
                     try {
-                        statements.set(index, instrumentUnbracedLoopBody((IrExpression) statements.get(index), owner.line(), masked));
+                        statements.set(index, instrumentUnbracedLoopBody((IrExpression) statements.get(index),
+                            owner.line(), bindings, masked));
                     } finally {
                         liveScalars = enclosingScalars;
                     }
@@ -3816,22 +3819,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isArgumentTemporary(variable) && variable.getName().asString().equals("<destruct>");
         }
 
-        private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine) {
-            return instrumentUnbracedLoopBody(body, ownerLine, Set.of());
+        private boolean readableLoopBinding(IrVariable variable) {
+            if (variable.getInitializer() == null) return false;
+            var types = context.getIrBuiltIns();
+            var type = IrTypesKt.makeNotNull(variable.getType());
+            return type.equals(types.getIntType()) || type.equals(types.getLongType()) ||
+                type.equals(types.getDoubleType()) || type.equals(types.getBooleanType()) ||
+                type.equals(types.getStringType());
         }
 
-        private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine, Set<Name> maskedBindings) {
+        private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine) {
+            return instrumentUnbracedLoopBody(body, ownerLine, Map.of(), Set.of());
+        }
+
+        private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine,
+                                                        Map<Name, IrValueDeclaration> bindings, Set<Name> maskedBindings) {
             var value = loopBodyValue(body);
             var location = expressionSite(value);
-            IrExpression instrumented;
-            if (location == null || location.line() <= ownerLine || !isUnbracedOperand(value, location)) {
+            if (location == null || location.line() <= ownerLine || !isUnbracedOperand(value, location))
                 location = unbracedConditionalLoopSite(body, ownerLine);
-                if (location == null) return body;
-                instrumented = BuildersKt.IrBlockImpl(location.offset(), value.getEndOffset(), value.getType(), null,
-                    List.of(continuationCall(location, Map.of(), maskedBindings), value));
-            } else {
-                instrumented = instrument(value, location);
-            }
+            if (location == null) return body;
+            // Reads occur after next() and every resolved component initializer.
+            // The loop's own scalar bindings take priority over masked caller names.
+            var instrumented = BuildersKt.IrBlockImpl(location.offset(), value.getEndOffset(), value.getType(), null,
+                List.of(continuationCall(location, bindings, maskedBindings), value));
             if (body == value) return instrumented;
             ((IrTypeOperatorCall) body).setArgument(instrumented);
             return body;
@@ -4045,13 +4056,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // Proven late-assigned scalars and direct callback components can add a
                 // name that the token-based statement snapshot did not recognize.
                 var introduced = components.containsKey(variable.getName())
-                    ? IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component")
+                    ? IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                        maskedBindings.contains(variable.getName()) ? "loop-binding" : "map-component")
                     : BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(), IrConstKind.Boolean.INSTANCE,
                         variable instanceof IrVariable local && local.getInitializer() == null);
                 fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), introduced));
             }
             for (var name : maskedBindings) {
+                if (components.containsKey(name)) continue;
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), name.asString()));
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), ""));
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), "masked-local"));

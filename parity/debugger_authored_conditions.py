@@ -394,25 +394,33 @@ def conditional_loops(source):
     function = "kotlin_conditional_loops"
     body = method_lines(source, function)
     markers = ("while conditional body", "for conditional body", "do conditional body",
-               "grouped ordinary loop body control", "skipped conditional body", "shadowed conditional body")
+               "grouped ordinary loop body control", "skipped conditional body", "shadowed conditional body",
+               "destructured conditional body", "loop locals restored", "opaque shadowed loop binding")
     anchors = [next(i for i, line in body if marker in line) for marker in markers]
     trace = "kotlin_conditional_loops_trace"
     fixture = {
         "anchors": anchors,
-        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "calls": [call for mode in range(9) for call in ([function, mode], [trace])],
         "integer_arguments": True,
         "integer_results": True,
-        "results": [70, "", 72, "ab", 75, "cd", 72, "ef", 72, "gg", 70, "", 11, "ij"],
+        "results": [70, "", 72, "ab", 75, "cd", 72, "ef", 72, "gg", 70, "", 11, "ij", 85, "klm", 72, "o"],
     }
+    fixture["nullable_loop_anchor"] = anchors[6]
+
+    def stop(anchor, prefix, observed, mode, index=None, untouched=None, label=None):
+        return ([STORE, anchors[anchor], function],
+                {"continuationTrace": prefix, "observed": observed, "mode": mode,
+                 "index": index, "untouched": untouched, "label": label})
+
     expected = [
-        ([STORE, line, function], {"continuationTrace": prefix, "observed": count, "untouched": None})
-        for line, first in zip(anchors[:4], ("a", "c", "e", "g"), strict=True)
-        for prefix, count in (("", 70), (first, 72 if first == "c" else 71))
+        stop(0, "", 70, 1), stop(0, "a", 71, 1),
+        stop(1, "", 70, 2, index=1), stop(1, "c", 72, 2, index=2),
+        stop(2, "", 70, 3), stop(2, "e", 71, 3),
+        stop(3, "", 70, 4), stop(3, "g", 71, 4),
+        stop(5, "", 1, 6, untouched=8), stop(5, "i", 2, 6, untouched=9),
+        stop(6, "", 70, 3, label="first"), stop(6, "k", 73, 5, label=None),
+        stop(7, "kl", 78, 7), stop(8, "", None, 8),
     ]
-    expected.extend(
-        ([STORE, anchors[5], function], {"continuationTrace": prefix, "observed": None, "untouched": count})
-        for prefix, count in (("", 8), ("i", 9))
-    )
     return fixture, expected
 
 
@@ -2576,6 +2584,10 @@ def verify(root, engine, log, case):
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
+    if case == "conditional-loops":
+        binding_line = fixture["nullable_loop_anchor"]
+        if any(("label" in locals_) != (frame[1] == binding_line) for frame, locals_ in stops):
+            raise RuntimeError(f"Wrong lifetime for the nullable loop binding, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
