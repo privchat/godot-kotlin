@@ -1527,6 +1527,9 @@ func _run() -> void:
     var restoring: bool = plan.get("restore", false)
     var method := &"update_local_submodule" if updating else &"checkout_unpopulated_submodule"
     var label := "VCS_SUBMODULE_UPDATE" if updating else "VCS_SUBMODULE_CHECKOUT"
+    if plan.get("detach_attached", false):
+        method = &"update_attached_local_submodule"
+        label = "VCS_SUBMODULE_DETACH_UPDATE"
     if restoring:
         method = &"restore_local_submodule"
         label = "VCS_SUBMODULE_RESTORE"
@@ -1538,7 +1541,7 @@ func _run() -> void:
         return
     var refused := not bool(vcs.call(method, "modules")) \
         and not bool(vcs.call(method, "../outside"))
-    if restoring and plan.get("forward_refused", false):
+    if plan.get("detach_attached", false) or (restoring and plan.get("forward_refused", false)):
         refused = refused and not bool(vcs.call(&"update_local_submodule", plan.path))
     var checked_out := bool(vcs.call(method, plan.path))
     var repeated := bool(vcs.call(method, plan.path))
@@ -1656,7 +1659,11 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
     return results
 
 
-def verify_submodule_update(engine, scratch, extension_dir):
+ATTACHED_UPDATE_CASES = ("detach-forward", "detach-aligned", "detach-dirty", "detach-reverse",
+                         "detach-missing", "detach-no-worktree-grant")
+
+
+def verify_submodule_update(engine, scratch, extension_dir, *, cases=None):
     source = scratch / "submodule-update-source"
     source.mkdir()
     git(source, "init", "-q", "-b", "child")
@@ -1671,8 +1678,12 @@ def verify_submodule_update(engine, scratch, extension_dir):
         git(source, *author, "commit", "-qm", label)
         revisions[label] = git(source, "rev-parse", "HEAD").strip()
     results = {}
-    for case in ("forward", "reverse", "dirty", "ignored", "attached", "missing",
-                 "sparse", "assume-unchanged", "nonregular", "no-worktree-grant"):
+    if cases is None:
+        cases = ("forward", "reverse", "dirty", "ignored", "attached", "missing",
+                 "sparse", "assume-unchanged", "nonregular", "no-worktree-grant", *ATTACHED_UPDATE_CASES)
+    for case in cases:
+        attach = case.startswith("detach-")
+        variant = case.removeprefix("detach-")
         project = scratch / f"submodule-update-{case}"
         prepare(project, extension_dir, False)
         git(project, "init", "-q", "-b", "parity-main")
@@ -1680,54 +1691,58 @@ def verify_submodule_update(engine, scratch, extension_dir):
         child = project / path
         modules = project / ".gitmodules"
         modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {source.as_uri()}\n')
-        start = revisions["forward"] if case == "reverse" else revisions["initial"]
+        start = revisions["forward"] if variant == "reverse" else revisions["initial"]
         git(project, "add", "--", modules.name)
         git(project, "update-index", "--add", "--cacheinfo", "160000", start, path)
         git(project, *author, "commit", "-qm", "Recorded starting submodule revision")
         git(project, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--checkout", "--", path)
         admin = project / ".git/modules/selected"
-        if case == "dirty":
+        if attach or case == "attached":
+            git(child, "switch", "-qc", "user-branch")
+        if variant == "dirty":
             (child / data.name).write_text("user edit\n")
         elif case == "ignored":
             (admin / "info/exclude").write_text(".keep\n")
             (child / ".keep").write_bytes(b"ignored user file")
-        elif case == "attached":
-            git(child, "switch", "-qc", "user-branch")
         elif case == "sparse":
             git(child, "config", "core.sparseCheckout", "true")
         elif case == "assume-unchanged":
             git(child, "update-index", "--assume-unchanged", "--", data.name)
             (child / data.name).write_text("hidden user edit\n")
-        if case == "reverse":
+        if variant in ("reverse", "aligned"):
             target = revisions["initial"]
-        elif case == "missing":
+        elif variant == "missing":
             target = "1" * 40
         else:
             target = revisions["nonregular"] if case == "nonregular" else revisions["forward"]
         git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case == "forward"
-        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
+        expected = variant in ("forward", "aligned")
+        (project / "submodule-checkout.json").write_text(json.dumps(
+            {"path": path, "expected": expected, "update": True, "detach_attached": attach}))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules, child / ".git", admin / "config")
         parent_snapshot = {item: item.read_bytes() for item in watched}
         child_snapshot = {item: item.read_bytes() for item in (admin / "index", admin / "HEAD", child / data.name)}
-        opts = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+        refs = git(child, "for-each-ref", "--format=%(refname) %(objectname)")
+        opts = {} if variant == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
         result = run(engine, project, "--editor", write=True, launch_options=opts)
         output = result["output"]
         flag = str(expected).lower()
-        assert f"VCS_SUBMODULE_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        marker = "VCS_SUBMODULE_DETACH_UPDATE" if attach else "VCS_SUBMODULE_UPDATE"
+        assert f"{marker} refused=true checkout={flag} repeated={flag}" in output, (case, output)
         assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
         assert parent_snapshot == {item: item.read_bytes() for item in watched}
         assert git(child, "rev-parse", "HEAD").strip() == (target if expected else start)
         assert not (child / "alias").is_symlink()
-        if expected:
+        assert git(child, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        if expected and variant != "aligned":
             assert (child / data.name).read_text() == "forward\n"
             assert git(child, "branch", "--show-current").strip() == ""
         else:
             assert child_snapshot == {item: item.read_bytes() for item in child_snapshot}
         if case == "ignored":
             assert (child / ".keep").read_bytes() == b"ignored user file"
-        if case == "attached":
+        if case == "attached" or (attach and (not expected or variant == "aligned")):
             assert git(child, "branch", "--show-current").strip() == "user-branch"
         results[case] = {"exit": result["exit"], "updated": expected, "parent_unchanged": True,
                          "child_edits_preserved": True}
@@ -1927,7 +1942,7 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
     return results
 
 
-def verify_embedded_submodule_update(engine, scratch, extension_dir):
+def verify_embedded_submodule_update(engine, scratch, extension_dir, *, cases=None):
     scratch = scratch.resolve()
     source = scratch / "embedded-source"
     source.mkdir()
@@ -1954,10 +1969,12 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
 
     local_cases = ("local-forward", "reverse", "dirty", "hidden-edit", "ignored", "attached",
                    "nonregular", "gitdir-alias", "configured-worktree", "competing-admin",
-                   "alternate-objects", "no-worktree-grant")
+                   "alternate-objects", "no-worktree-grant", "detach-forward", "detach-dirty", "detach-competing-admin")
     fetch_cases = ("remote-forward", "no-file-grant", "wrong-file-grant", "child-url-rewritten", "missing")
     results = {}
-    for case in local_cases + fetch_cases:
+    for case in (local_cases + fetch_cases if cases is None else cases):
+        attach = case.startswith("detach-")
+        variant = case.removeprefix("detach-")
         project = scratch / f"embedded-update-{case}"
         prepare(project, extension_dir, False)
         git(project, "init", "-q", "-b", "parity-main")
@@ -1977,7 +1994,9 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
         git(project, "update-index", "--add", "--cacheinfo", "160000", initial, path)
         git(project, *author, "commit", "-qm", "Parent records child at old commit")
         git(project, "submodule", "init", "--", path)
-        if case == "dirty":
+        if attach or case == "attached":
+            git(child, "switch", "-qc", "user-branch")
+        if variant == "dirty":
             (child / asset.name).write_bytes(b"uncommitted\x00\xff\r\n")
         elif case == "hidden-edit":
             git(child, "update-index", "--assume-unchanged", "--", asset.name)
@@ -1985,15 +2004,13 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
         elif case == "ignored":
             (admin / "info/exclude").write_text(".local\n")
             (child / ".local").write_bytes(b"ignored\x00\xff\r\n")
-        elif case == "attached":
-            git(child, "switch", "-qc", "user-branch")
         elif case == "gitdir-alias":
             alias = child.with_name(".embedded-admin")
             admin.rename(alias)
             admin.symlink_to(alias, target_is_directory=True)
         elif case == "configured-worktree":
             git(child, "config", "core.worktree", "..")
-        elif case == "competing-admin":
+        elif variant == "competing-admin":
             managed.mkdir(parents=True)
             (managed / "keep").write_bytes(b"preserve existing admin state")
         elif case == "alternate-objects":
@@ -2003,8 +2020,9 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
         target = {"reverse": revisions["initial"], "nonregular": revisions["nonregular"],
                   "missing": "1" * 40}.get(case, revisions["forward"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case in ("local-forward", "remote-forward")
-        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
+        expected = case in ("local-forward", "remote-forward", "detach-forward")
+        (project / "submodule-checkout.json").write_text(json.dumps(
+            {"path": path, "expected": expected, "update": True, "detach_attached": attach}))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules,
                    admin / "config", admin / "FETCH_HEAD", child / ".local", managed / "keep")
@@ -2019,7 +2037,8 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
         result = run(engine, project, "--editor", write=True, remote_root=grant, launch_options=options)
         flag = str(expected).lower()
         output = result["output"]
-        assert f"VCS_SUBMODULE_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        marker = "VCS_SUBMODULE_DETACH_UPDATE" if attach else "VCS_SUBMODULE_UPDATE"
+        assert f"{marker} refused=true checkout={flag} repeated={flag}" in output, (case, output)
         assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
         assert parent_and_metadata == {file: file.read_bytes() if file.exists() else None for file in watched}, case
         assert git(child, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
@@ -2037,10 +2056,10 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
             assert final_objects == objects, case
         assert admin.is_dir()
         assert admin.is_symlink() == (case == "gitdir-alias")
-        assert (project / ".git/modules").exists() == (case == "competing-admin"), case
+        assert (project / ".git/modules").exists() == (variant == "competing-admin"), case
         results[case] = {"exit": result["exit"], "updated": expected, "target_already_local": local_object,
                          "parent_unchanged": True, "child_refs_and_config_unchanged": True,
-                         "witness": [line for line in output.splitlines() if line.startswith("VCS_SUBMODULE_UPDATE")]}
+                         "witness": [line for line in output.splitlines() if line.startswith(marker)]}
     return results
 
 
@@ -2951,6 +2970,7 @@ def main() -> int:
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--submodule-restore-only", action="store_true")
+    parser.add_argument("--submodule-attached-update-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -2959,6 +2979,16 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.submodule_attached_update_only:
+            managed = verify_submodule_update(engine, scratch, args.extension_dir,
+                                              cases=(*ATTACHED_UPDATE_CASES, "forward", "attached"))
+            embedded = verify_embedded_submodule_update(engine, scratch, args.extension_dir,
+                                                         cases=("detach-forward", "detach-dirty",
+                                                                "detach-competing-admin", "local-forward", "attached"))
+            if args.evidence:
+                args.evidence.write_text(json.dumps({"managed": managed, "embedded": embedded}, indent=2) + "\n")
+            print(f"VCS_SUBMODULE_ATTACHED_UPDATE managed={len(managed)} embedded={len(embedded)} failures=0")
+            return 0
         if args.submodule_restore_only:
             results = verify_submodule_restore(engine, scratch.resolve(), args.extension_dir)
             if args.evidence:

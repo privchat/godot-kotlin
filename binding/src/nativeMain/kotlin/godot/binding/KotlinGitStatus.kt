@@ -159,6 +159,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "update_attached_local_submodule",
+                arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitUpdateAttachedLocalSubmoduleCall),
+                ptrcall = staticCFunction(::gitUpdateAttachedLocalSubmodulePtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "restore_local_submodule",
                 arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -2098,8 +2106,10 @@ private fun trustedEmbeddedSubmoduleHead(project: String, path: String, name: St
     return head.takeIf { worktree.code == 1L && worktree.output.isEmpty() }
 }
 
-/** Update a clean, detached submodule to the indexed descendant of its current HEAD. */
-private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
+/** Update a clean child to its indexed descendant. The explicit attached entry keeps the local branch. */
+private fun updateLocalSubmodule(
+    instance: GDExtensionClassInstancePtr?, path: String?, detachAttached: Boolean = false,
+): Boolean {
     val project = editorProject(instance) ?: return false
     if (path == null || !isProjectPath(path)) return false
     val completed = gitWrite(project, "update local submodule") {
@@ -2113,11 +2123,18 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
         val admin = if (embedded) marker else submoduleAdminPath(it, name) ?: return@gitWrite false
         fun verifiedHead(): String? = if (embedded) trustedEmbeddedSubmoduleHead(project, path, name)
             else trustedSubmoduleHead(project, path, admin)
+        fun headReference() = runGitResult(checkout, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
+        val originalHead = if (detachAttached) {
+            if (verifiedSubmoduleWorktreeAdmin(it, path, name) != admin) return@gitWrite false
+            headReference() ?: return@gitWrite false
+        } else null
         val current = verifiedHead() ?: return@gitWrite false
-        if (!cleanSubmoduleWorktree(checkout, admin)) return@gitWrite false
+        if (!cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)) return@gitWrite false
         if (current == indexed) return@gitWrite true
         val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
         if (indexedType == null) {
+            // Detaching a user's branch is a local operation against an already present commit.
+            if (detachAttached) return@gitWrite false
             if (!fetchLocalSubmoduleRevision(it, checkout, admin, name, current, indexed)) return@gitWrite false
             // Re-read both sides after the fetch so an intervening editor or Git operation
             // cannot silently change the requested revision or establish a branch checkout.
@@ -2128,6 +2145,10 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
             !worktreeChangesAllowed(checkout, current, indexed, admin)) return@gitWrite false
+        if (detachAttached && (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
+                indexedGitlink(it, path) != indexed || trackedSubmoduleName(it, path) != name ||
+                verifiedSubmoduleWorktreeAdmin(it, path, name) != admin || headReference() != originalHead ||
+                verifiedHead() != current || !cleanSubmoduleWorktree(checkout, admin, allowAttached = true))) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
             indexed, gitDirectory = admin) != null && verifiedHead() == indexed
     }
@@ -2154,6 +2175,27 @@ private fun gitUpdateLocalSubmodulePtrCall(
     result: GDExtensionTypePtr?,
 ) {
     writeBoolSlot(result, updateLocalSubmodule(instance, stringFromSlot(args?.get(0))))
+}
+
+private fun gitUpdateAttachedLocalSubmoduleCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val path = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, updateLocalSubmodule(instance, path, detachAttached = true))
+}
+
+private fun gitUpdateAttachedLocalSubmodulePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, updateLocalSubmodule(instance, stringFromSlot(args?.get(0)), detachAttached = true))
 }
 
 /** The retained revision must still be reachable from a direct local branch or tag. */
