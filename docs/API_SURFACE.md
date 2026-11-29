@@ -150,3 +150,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `FileAccess` 字典往返保留 `StringName` 和 `NodePath` 键和值的 Variant 类型及其内置类型标签。Kotlin 快照按键的实际类型查找，写入前由 Godot 检查暂存字典的键数。同文本的 `String`／`StringName`，以及规范化后相同的 `NodePath` 会在写入前整次拒绝；同文本的 `String` 和 `NodePath` 可并存。beta3 .NET 对照复验类型标签、Unicode 内容、引擎等价规则和文件逐字节一致。[无头验证脚本](../parity/file-name-path-keys/probe.gd)
 
 `FileAccess` 无类型及内置类型字典支持布尔、`Vector2i`、`Vector3i`、`Vector4i` 与 `Rect2i` 键和值。布尔 `true` 和整数 `1` 保持独立键，整型坐标保留 32 位范围。官方 beta3 .NET 对照验证嵌套类型声明、数值、逐字节文件往返及引用释放。[无头验证脚本](../parity/file-integral-keys/probe.gd)
+
+`StreamPeer` 与 `PacketPeer` 的 `getVar`／`putVar` 保留打包数组类型和受支持的字典快照，包括空包内数组与嵌套内置类型字典。官方 beta3 .NET 与 Kotlin 使用独立的 `StreamPeerBuffer` 和 `PacketPeerStream` 验证原始数据及带帧数据逐字节一致、接收队列读空和引用释放。[无头验证脚本](../parity/stream-packet-variants/probe.gd)

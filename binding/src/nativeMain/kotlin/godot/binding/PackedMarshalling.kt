@@ -133,15 +133,15 @@ internal fun variantSArg(value: Any?): SArg = when (value) {
     else -> signalArgument(value) ?: error("${value::class.simpleName} has no Variant spelling on this boundary")
 }
 
-/** FileAccess preserves the supported engine dictionary keys instead of converting names and paths to text. */
-internal fun fileVariantSArg(value: Any?): SArg = when (value) {
+/** Godot Variant serialization preserves supported engine dictionary keys and typed metadata. */
+internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
     is godot.scripting.PackedArray -> variantSArg(value)
     is List<*>, is Map<*, *> -> when (val container = containerValue(value, fileDictionaryKeys = true)) {
         is CValue.Items -> SArg.Items(container.items)
         is CValue.FileDictionary -> SArg.Entries(
             container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
         )
-        else -> error("FileAccess.storeVar accepts bounded lists and dictionaries with text, path, Boolean, signed integer or integral geometry keys and Variant values")
+        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, signed integer or integral geometry keys and Variant values")
     }
     else -> variantSArg(value)
 }

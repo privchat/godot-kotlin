@@ -2,7 +2,7 @@ package godot.scripting
 
 import godot.api.VariantType
 
-/** A read-only FileAccess dictionary whose scalar type tags also survive writing it back with storeVar. */
+/** A read-only serialized Dictionary whose builtin type tags survive FileAccess and peer Variant round trips. */
 class FileDictionarySnapshot internal constructor(
     val keyType: VariantType,
     val valueType: VariantType,

@@ -1353,8 +1353,10 @@ fun generatedMethod(
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
         writers.add(when {
             meshLods -> "godot.binding.meshLodsSArg($name)"
-            declaring == "FileAccess" && method.name == "store_var" && index == 0 && argument.type == "Variant" ->
-                "godot.binding.fileVariantSArg($name)"
+            index == 0 && argument.type == "Variant" &&
+                ((declaring == "FileAccess" && method.name == "store_var") ||
+                    (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->
+                "godot.binding.serializedVariantSArg($name)"
             else -> sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null")
         })
     }

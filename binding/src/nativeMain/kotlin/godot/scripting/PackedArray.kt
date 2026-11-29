@@ -7,7 +7,7 @@ import godot.gdext.*
 
 /**
  * A Packed Variant in an untyped argument or container, such as a mesh surface's vertex or index array.
- * Untyped file Variant reads return an independent read-only list with its original [variantType].
+ * File and peer Variant reads return an independent read-only list with its original [variantType].
  * Generated methods with a declared Packed type accept ordinary Kotlin lists.
  */
 class PackedArray private constructor(internal val type: GDExtensionVariantType, values: List<Any>) : AbstractList<Any>() {

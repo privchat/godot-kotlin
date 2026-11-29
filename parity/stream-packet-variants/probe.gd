@@ -1,0 +1,80 @@
+extends SceneTree
+
+const SOURCE := "res://scripts/kotlin_stream_packet_variants.kt"
+
+func _initialize() -> void:
+	_probe.call_deferred()
+
+func _matches(value: Variant, empty: Variant) -> bool:
+	if typeof(value) != TYPE_DICTIONARY or typeof(empty) != TYPE_PACKED_STRING_ARRAY:
+		return false
+	var map := value as Dictionary
+	var typed := map.get("typed", {}) as Dictionary
+	return typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
+		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
+		and typed.get(-7) == "payload" and empty.is_empty()
+
+func _probe() -> void:
+	var script := load(SOURCE) as Script
+	var copy := script.new() as Node if script and script.can_instantiate() else null
+	if copy == null:
+		print("STREAM_PACKET_VARIANTS_RESULT failures=1 mount=false")
+		quit(1)
+		return
+	var typed: Dictionary[int, String] = {-7: "payload"}
+	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed}
+	var empty := PackedStringArray()
+	var stream_input := StreamPeerBuffer.new()
+	var stream_output := StreamPeerBuffer.new()
+	var packet_source := StreamPeerBuffer.new()
+	var packet_target := StreamPeerBuffer.new()
+	var packet_input := PacketPeerStream.new()
+	var packet_output := PacketPeerStream.new()
+	packet_input.stream_peer = packet_source
+	packet_output.stream_peer = packet_target
+	stream_input.put_var(payload)
+	stream_input.put_var(empty)
+	var seeded := packet_input.put_var(payload) == OK and packet_input.put_var(empty) == OK
+	stream_input.seek(0)
+	packet_source.seek(0)
+
+	var copied: bool = copy.call("copy_variants", stream_input, stream_output, packet_input, packet_output)
+	var stream_bytes := stream_input.data_array
+	var packet_bytes := packet_source.data_array
+	var exact := not stream_bytes.is_empty() and stream_bytes == stream_output.data_array \
+		and not packet_bytes.is_empty() and packet_bytes == packet_target.data_array
+	stream_output.seek(0)
+	packet_target.seek(0)
+	var stream_values := _matches(stream_output.get_var(), stream_output.get_var()) \
+		and stream_output.get_position() == stream_output.get_size()
+	var packet_values := packet_output.get_available_packet_count() == 2 \
+		and _matches(packet_output.get_var(), packet_output.get_var()) \
+		and packet_output.get_packet_error() == OK and packet_output.get_available_packet_count() == 0
+
+	var refs := [weakref(copy), weakref(stream_input), weakref(stream_output),
+		weakref(packet_source), weakref(packet_target), weakref(packet_input), weakref(packet_output)]
+	copy.free()
+	packet_input.stream_peer = null
+	packet_output.stream_peer = null
+	stream_input = null
+	stream_output = null
+	packet_source = null
+	packet_target = null
+	packet_input = null
+	packet_output = null
+	if ResourceLoader.exists("res://scripts/BuildProfileLifetime.cs"):
+		var gc := Node.new()
+		gc.set_script(load("res://scripts/BuildProfileLifetime.cs"))
+		for _frame in range(3):
+			gc.call("CollectWrappers")
+			await process_frame
+		gc.free()
+	await process_frame
+	var cleanup := true
+	for reference: WeakRef in refs:
+		cleanup = cleanup and reference.get_ref() == null
+	print("STREAM_PACKET_VARIANTS_SHARED seeded=", seeded, " copied=", copied, " exact=", exact,
+		" stream=", stream_values, " packet=", packet_values, " cleanup=", cleanup)
+	var passed := seeded and copied and exact and stream_values and packet_values and cleanup
+	print("STREAM_PACKET_VARIANTS_RESULT failures=", 0 if passed else 1)
+	quit(0 if passed else 1)

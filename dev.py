@@ -10499,6 +10499,27 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+STREAM_PACKET_VARIANTS_TRACE = [
+    "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+    "STREAM_PACKET_VARIANTS_RESULT failures=0",
+]
+
+
+def stream_packet_variants_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("STREAM_PACKET_VARIANTS_")]
+    return (trace == STREAM_PACKET_VARIANTS_TRACE and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_stream_packet_variants():
+    name = "stream-packet-variants"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/stream-packet-variants/probe.gd")], name, timeout=60)
+    if not stream_packet_variants_passed(output):
+        raise RuntimeError(f"Peer Variant round trip failed; see logs/development/{name}.log")
+    print("Peer Variants: independent raw streams and packet frames round-trip byte-identically")
+
+
 FILE_INTEGRAL_KEYS_TRACE = [
     "FILE_INTEGRAL_KEYS_SHARED copied=true scalars=true geometry=true tags=true identical=true cleanup=true",
     "FILE_INTEGRAL_KEYS_RESULT failures=0",
@@ -13540,6 +13561,7 @@ def main():
         verify_file_dictionary_types()
         verify_file_name_path_keys()
         verify_file_integral_keys()
+        verify_stream_packet_variants()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
