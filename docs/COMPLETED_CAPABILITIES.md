@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 完整索引内，独立 K2 按实参里的有界 if 或 when 表达式定位 Int／String 重载，无完整分支的调用拒绝。真实 CodeEdit 独立 K2 命中由 1 项增至 3 项，并保留缓冲区和磁盘内容。[条件实参导航](../logs/development/beta3-p0-conditional-call-navigation/result.json)
+- 调试器可在加法必然回绕但不归零、乘法可证明不溢出且非零时读取作者局部值。六项无头回归核对 80 次停点，其中新增场景 12 次，可能归零仍保留安全快照。[断点对照](../logs/development/beta3-p0-wrap-product-divisors/result.json)
+- 关联工作树 Pull 支持同一事务创建多个顶层目录。部分发布后可从已确认的位置恢复，回滚记录实际保留的目录，并拒绝覆盖外来文件。最终 10 个多目录、33 个事务、18 个边界和 6 个真实编辑器用例通过。用例之间有重叠。[多目录事务证据](../logs/development/beta3-p0-linked-pull-multiple-directories/result.json)
+
 - 独立 K2 在完整索引内定位字面量算术和括号字符串拼接的确切重载。在真实 CodeEdit 中，独立 K2 命中由 3 个增至 5 个，未解析、不可见与歧义的调用仍正确拒绝，超限保留 FIR 路径。[源码导航验收](../logs/development/beta3-p0-computed-call-navigation/result.json)
 - 调试器在可证明不为零的窄范围动态加减法中捕获作者局部值。可能回绕到零时使用已有安全快照。五项真实引擎回归共有 68 次预期停点，其中 9 次覆盖新增场景。[断点验收](../logs/development/beta3-p0-bounded-arithmetic-divisors/result.json)
 - 16 种数学类型与 10 种 PackedArray 在内层有类型字典键的实际查找、类型元数据及文件字节往返，全部通过 Kotlin 和官方 C# 同源夹具。[容器验收](../logs/development/beta3-p0-compound-inner-typed-families/result.json)
