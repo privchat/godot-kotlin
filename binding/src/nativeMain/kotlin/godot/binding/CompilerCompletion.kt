@@ -847,8 +847,11 @@ internal object CompilerCompletion {
             } else if (request.lookup == null && QUOTED_ARGUMENT_COMPLETION_MARKER in request.source) {
                 val value = runCatching { Base64.UrlSafe.decode(wireName.removePrefix("~")).decodeToString() }
                     .getOrNull() ?: return null
+                val right = request.source.substringAfter(QUOTED_ARGUMENT_COMPLETION_MARKER).substringBefore('`')
+                val currentWord = request.prefix + right.substringBefore(' ')
                 if (!wireName.startsWith("~") || !quotedArgumentWords.matches(value) ||
-                    !value.startsWith(request.prefix) || value == request.prefix) return null
+                    !value.startsWith(currentWord) || value == currentWord ||
+                    (' ' in right && ' ' in value)) return null
                 value
             } else wireName
             if (request.lookup != null && name != request.lookup.symbol) return null

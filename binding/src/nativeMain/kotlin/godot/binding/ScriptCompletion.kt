@@ -47,15 +47,16 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                     val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
                     if (name.isEmpty()) return null
                     if (symbol == null) {
-                        if (masked == null || closing != caret + 1 || !quotedArgumentWords.matches(name)) return null
+                        if (masked == null || !quotedArgumentWords.matches(name)) return null
                         val before = masked.substring(0, lastBacktick).trimEnd()
                         val after = KotlinEditorSource(code.substring(closing + 1)).mask()?.trimStart()
                         if ((!before.endsWith('(') && !before.endsWith(',')) ||
                             after == null || !after.startsWith('=') || after.startsWith("==")) return null
-                        // Godot replaces the current word, so keep any earlier words and both backticks.
-                        val prefix = name.substringAfterLast(' ')
+                        // Keep both backticks and all text to the right of the caret in the compiler request.
+                        val prefix = code.substring(lastBacktick + 1, caret).substringAfterLast(' ')
+                        if (prefix.isEmpty()) return null
                         val source = code.substring(0, caret - prefix.length) +
-                            QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(closing)
+                            QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(caret + 1)
                         return CompletionTarget(prefix, null, before, compilerSource = source, compilerOnlyCompletion = true)
                     }
                     // CodeEdit may report a word within the escaped identifier instead of its whole name.

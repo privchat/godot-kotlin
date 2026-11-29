@@ -1471,37 +1471,47 @@ def bare_package_candidates(imports, sources, prefix, allow_calls, existing):
     return candidates
 
 
-def argument_label_completions(before, after, sources, output, env, prefix, compile_sources, *, earlier_words=None):
-    quoted = earlier_words is not None
-    if quoted:
-        typed = earlier_words + prefix
-        parameter = re.compile(r"(`" + re.escape(typed) + r"\w*(?: [^\W\d]\w*)*`)\s*:(?![:=])")
-    else:
-        typed = prefix
+def argument_label_completions(before, after, sources, output, env, prefix, compile_sources, *, quoted_context=None):
+    if quoted_context is None:
+        current = prefix
         parameter = re.compile(r"(?<!\w)(" + re.escape(prefix) + r"\w+)\s*:(?![:=])")
-    names = set()
-    prefix_bytes = typed.encode("utf-8")
+    else:
+        earlier_words, tail, following_words = quoted_context
+        current = earlier_words + prefix + tail
+        parameter = re.compile(r"(`" + re.escape(current) + r"\w*(?: [^\W\d]\w*)*`)\s*:(?![:=])")
+    candidates = {}
+    prefix_bytes = current.encode("utf-8")
     for source in sources:
         content = source.read_bytes()
         if prefix_bytes not in content:
             continue
-        # Text only seeds spellings. A matching declaration type, property or
-        # parameter of another callable cannot prove a label at the caret.
-        text = anchor_source_text(content.decode("utf-8"), keep_quoted_identifiers=quoted)
+        # A name from the text must still map to the selected compiler parameter.
+        text = anchor_source_text(content.decode("utf-8"), keep_quoted_identifiers=quoted_context is not None)
         for match in parameter.finditer(text):
-            if not quoted or match[1][1:-1] != typed:
-                names.add(match[1])
-                if len(names) > ARGUMENT_LABEL_CANDIDATES:
-                    return "- false false"
-    result = verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
+            authored = match[1]
+            if quoted_context is None:
+                candidates[authored] = authored
+            else:
+                semantic = authored[1:-1]
+                if semantic == current + following_words or not semantic.endswith(following_words):
+                    continue
+                word_end = len(semantic) - len(following_words)
+                insertion = semantic[len(earlier_words):word_end]
+                # Godot replaces one word and merges only a matching right-hand suffix.
+                # The words after that edit must already match the proved label.
+                if following_words and " " in insertion:
+                    continue
+                candidates[authored] = insertion
+            if len(candidates) > ARGUMENT_LABEL_CANDIDATES:
+                return "- false false"
+    result = verified_completion_rows(before, after, sorted(candidates), sources, output, env, compile_sources,
                                       kinds=("0",), proof=("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF",
-                                                          ARGUMENT_LABEL_CONFIRMED), quoted_labels=quoted)
+                                                          ARGUMENT_LABEL_CONFIRMED), quoted_labels=quoted_context is not None)
     header, *rows = result.splitlines()
     inserts = [row.split(" ")[1] for row in rows]
-    if quoted:
-        semantic_by_wire = {completion_wire_name(name[1:-1]): name[1:-1] for name in names}
-        # The editor already owns the paired backticks and any earlier words.
-        inserts = ["~" + base64.urlsafe_b64encode(semantic_by_wire[wire][len(earlier_words):].encode("utf-8")).decode("ascii")
+    if quoted_context is not None:
+        insertion_by_wire = {completion_wire_name(name[1:-1]): insertion for name, insertion in candidates.items()}
+        inserts = ["~" + base64.urlsafe_b64encode(insertion_by_wire[wire].encode("utf-8")).decode("ascii")
                    for wire in inserts]
     return "\n".join([header, *(f"4 {name} - 0" for name in inserts)])
 
@@ -1511,12 +1521,13 @@ def quoted_argument_completions(source_text, sources, output, env, prefix, compl
         return "- false false"
     before, _, after = source_text.partition(QUOTED_ARGUMENT_MARKER)
     quoted = re.search(r"`((?:[^\W\d]\w* )*)\Z", before)
-    if (quoted is None or not after.startswith("`")
+    right = re.match(r"(\w*)((?: [^\W\d]\w*)*)`", after)
+    if (quoted is None or right is None
             or not anchor_source_text(before[:quoted.start()]).rstrip().endswith(("(", ","))
-            or not re.match(r"\s*=(?!=)", anchor_source_text(after[1:]))):
+            or not re.match(r"\s*=(?!=)", anchor_source_text(after[right.end():]))):
         return "- false false"
-    return argument_label_completions(before[:quoted.start()], after[1:], sources, output, env, prefix,
-                                      compile_sources, earlier_words=quoted[1])
+    return argument_label_completions(before[:quoted.start()], after[right.end():], sources, output, env, prefix,
+                                      compile_sources, quoted_context=(quoted[1], right[1], right[2]))
 
 
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,

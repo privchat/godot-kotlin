@@ -128,6 +128,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_delegated_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationvararglabels":
 		call_deferred("_kotlin_annotation_vararg_labels")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kquotedlabelmiddle":
+		call_deferred("_kotlin_quoted_label_middle")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationargumentlabels":
 		call_deferred("_kotlin_annotation_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedargumentcompletion":
@@ -11449,6 +11451,69 @@ func _kotlin_annotation_vararg_labels() -> void:
 			"annotation vararg labels changed the saved file")
 	await _frames(3)
 	print("KOTLIN_ANNOTATION_VARARG_LABEL_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_quoted_label_middle() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "quoted label middle requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var rows := [
+			["current_tail", "@audit.tags.QuotedTag(`search key` = [\"keep\"]) fun test() = 0",
+				"`search ke", "`search key`", "`search keys`", "keys"],
+			["following_word", "@get:audit.tags.QuotedAlias(`sear keys` = []) val test: Int get() = 0",
+				"`sea", "`sear keys`", "`search keys`", "search"],
+			["both_sides", "fun test() = audit.tags.submit(`channel rou name` = \"keep\")",
+				"`channel ro", "`channel rou name`", "`channel route name`", "route"],
+		]
+		for row in rows:
+			var source := "package test.project\n" + str(row[1]) + "\n"
+			var expected := source.replace(row[3], row[4])
+			var passed := true
+			for replace in [true, false]:
+				var present := await _await_compiler_options(editor, source, 1, row[2], [row[5]], 8000)
+				if present:
+					editor.set_code_completion_selected_index(0)
+					editor.confirm_code_completion(replace)
+					present = editor.text == expected
+					if present:
+						editor.undo()
+						present = editor.text == source
+				editor.cancel_code_completion()
+				passed = passed and present
+			print("KOTLIN_QUOTED_LABEL_MIDDLE case=", row[0], " preserved=", passed)
+			_check(passed, "quoted label middle completion failed for " + row[0])
+		var refused := true
+		for row in [
+			["@audit.tags.QuotedTag(`search kez` = [\"keep\"]) fun test() = 0", "search ke"],
+			["@audit.tags.QuotedTag(`sear notes` = []) fun test() = 0", "sea"],
+			["@audit.tags.QuotedAlias(`search key` = [7]) fun test() = 0", "search ke"],
+		]:
+			var untouched := "package test.project\n" + str(row[0]) + "\n"
+			editor.text = untouched
+			editor.set_caret_line(1)
+			editor.set_caret_column(editor.get_line(1).find(row[1]) + str(row[1]).length())
+			editor.request_code_completion(true)
+			var opened := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 4000)
+			refused = refused and not opened and editor.text == untouched
+			editor.cancel_code_completion()
+		print("KOTLIN_QUOTED_LABEL_MIDDLE refused=", refused)
+		_check(refused, "quoted label middle should preserve mismatched suffix or invalid value")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"quoted label middle changed the saved file")
+	await _frames(3)
+	print("KOTLIN_QUOTED_LABEL_MIDDLE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
