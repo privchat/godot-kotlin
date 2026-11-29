@@ -11474,6 +11474,12 @@ func _kotlin_quoted_label_middle() -> void:
 				"`sea", "`sear keys`", "`search keys`", "search"],
 			["both_sides", "fun test() = audit.tags.submit(`channel rou name` = \"keep\")",
 				"`channel ro", "`channel rou name`", "`channel route name`", "route"],
+			["punctuation_end", "@audit.tags.PunctuatedTag(`search-ke` = \"kept\") fun test() = 0",
+				"`search-ke", "`search-ke`", "`search-keys`", "keys"],
+			["punctuation_both", "@get:audit.tags.PunctuatedAlias(`range-fi+limit` = []) val test: Int get() = 0",
+				"`range-f", "`range-fi+limit`", "`range-filter+limit`", "filter"],
+			["punctuation_right", "fun test() = audit.tags.owners(`owner!trac-id` = \"keep\")",
+				"`owner!tra", "`owner!trac-id`", "`owner!trace-id`", "trace"],
 		]
 		for row in rows:
 			var source := "package test.project\n" + str(row[1]) + "\n"
@@ -11497,6 +11503,8 @@ func _kotlin_quoted_label_middle() -> void:
 			["@audit.tags.QuotedTag(`search kez` = [\"keep\"]) fun test() = 0", "search ke"],
 			["@audit.tags.QuotedTag(`sear notes` = []) fun test() = 0", "sea"],
 			["@audit.tags.QuotedAlias(`search key` = [7]) fun test() = 0", "search ke"],
+			["@audit.tags.PunctuatedAlias(`range-fi+wrong` = []) fun test() = 0", "range-f"],
+			["@audit.tags.PunctuatedAlias(`range-fi+limit` = [7]) fun test() = 0", "range-f"],
 		]:
 			var untouched := "package test.project\n" + str(row[0]) + "\n"
 			editor.text = untouched

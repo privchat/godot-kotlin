@@ -36,6 +36,9 @@ CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
 ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
+# These punctuation separators split words in both stock CodeEdit confirmation modes.
+QUOTED_ARGUMENT_SEPARATOR = r"[ !#%&*+,\-.=?@^|~]+"
+QUOTED_ARGUMENT_WORD = r"[^\W\d]\w*"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
@@ -1478,7 +1481,8 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
     else:
         earlier_words, tail, following_words = quoted_context
         current = earlier_words + prefix + tail
-        parameter = re.compile(r"(`" + re.escape(current) + r"\w*(?: [^\W\d]\w*)*`)\s*:(?![:=])")
+        parameter = re.compile(
+            rf"(`{re.escape(current)}\w*(?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*`)\s*:(?![:=])")
     candidates = {}
     prefix_bytes = current.encode("utf-8")
     for source in sources:
@@ -1499,7 +1503,7 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
                 insertion = semantic[len(earlier_words):word_end]
                 # Godot replaces one word and merges only a matching right-hand suffix.
                 # The words after that edit must already match the proved label.
-                if following_words and " " in insertion:
+                if following_words and not IDENTIFIER.fullmatch(insertion):
                     continue
                 candidates[authored] = insertion
             if len(candidates) > ARGUMENT_LABEL_CANDIDATES:
@@ -1520,8 +1524,8 @@ def quoted_argument_completions(source_text, sources, output, env, prefix, compl
     if not complete_scope or coverage or not prefix or source_text.count(QUOTED_ARGUMENT_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(QUOTED_ARGUMENT_MARKER)
-    quoted = re.search(r"`((?:[^\W\d]\w* )*)\Z", before)
-    right = re.match(r"(\w*)((?: [^\W\d]\w*)*)`", after)
+    quoted = re.search(rf"`((?:{QUOTED_ARGUMENT_WORD}{QUOTED_ARGUMENT_SEPARATOR})*)\Z", before)
+    right = re.match(rf"(\w*)((?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*)`", after)
     if (quoted is None or right is None
             or not anchor_source_text(before[:quoted.start()]).rstrip().endswith(("(", ","))
             or not re.match(r"\s*=(?!=)", anchor_source_text(after[right.end():]))):

@@ -1071,6 +1071,10 @@ fun trace(
     `trace id`: String,
 ): Int = `trace id`.length
 fun submit(`channel route name`: String): Int = `channel route name`.length
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class PunctuatedTag(val `search-keys`: String = "", vararg val `range-filter+limit`: String)
+typealias PunctuatedAlias = PunctuatedTag
+fun owners(`owner!trace-id`: String): Int = `owner!trace-id`.length
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

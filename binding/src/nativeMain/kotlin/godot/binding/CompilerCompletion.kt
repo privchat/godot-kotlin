@@ -848,10 +848,11 @@ internal object CompilerCompletion {
                 val value = runCatching { Base64.UrlSafe.decode(wireName.removePrefix("~")).decodeToString() }
                     .getOrNull() ?: return null
                 val right = request.source.substringAfter(QUOTED_ARGUMENT_COMPLETION_MARKER).substringBefore('`')
-                val currentWord = request.prefix + right.substringBefore(' ')
-                if (!wireName.startsWith("~") || !quotedArgumentWords.matches(value) ||
+                val suffix = right.takeWhile(Char::isIdentifierPart)
+                val currentWord = request.prefix + suffix
+                if (!wireName.startsWith("~") || !quotedArgumentLabel.matches(value) ||
                     !value.startsWith(currentWord) || value == currentWord ||
-                    (' ' in right && ' ' in value)) return null
+                    (right.length != suffix.length && !value.all(Char::isIdentifierPart))) return null
                 value
             } else wireName
             if (request.lookup != null && name != request.lookup.symbol) return null

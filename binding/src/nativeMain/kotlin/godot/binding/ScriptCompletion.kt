@@ -47,13 +47,13 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                     val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
                     if (name.isEmpty()) return null
                     if (symbol == null) {
-                        if (masked == null || !quotedArgumentWords.matches(name)) return null
+                        if (masked == null || !quotedArgumentLabel.matches(name)) return null
                         val before = masked.substring(0, lastBacktick).trimEnd()
                         val after = KotlinEditorSource(code.substring(closing + 1)).mask()?.trimStart()
                         if ((!before.endsWith('(') && !before.endsWith(',')) ||
                             after == null || !after.startsWith('=') || after.startsWith("==")) return null
                         // Keep both backticks and all text to the right of the caret in the compiler request.
-                        val prefix = code.substring(lastBacktick + 1, caret).substringAfterLast(' ')
+                        val prefix = code.substring(lastBacktick + 1, caret).takeLastWhile(Char::isIdentifierPart)
                         if (prefix.isEmpty()) return null
                         val source = code.substring(0, caret - prefix.length) +
                             QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(caret + 1)
@@ -159,7 +159,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         safeCall, compilerSource, lookup)
 }
 
-internal val quotedArgumentWords = Regex("""[\p{L}_][\p{L}\p{N}_]*(?: [\p{L}_][\p{L}\p{N}_]*)*""")
+internal val quotedArgumentLabel = Regex("""[\p{L}_][\p{L}\p{N}_]*(?:[ !#%&*+,\-.=?@^|~]+[\p{L}_][\p{L}\p{N}_]*)*""")
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(
@@ -167,7 +167,7 @@ private val qualifiedAnnotationStart = Regex(
 )
 private val annotationUseSites = setOf("file:", "field:", "property:", "get:", "set:", "receiver:", "param:", "setparam:", "delegate:")
 
-private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
+internal fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 
 /** Discard quoted content, including balanced Kotlin interpolations and nested block comments. */
 private class KotlinEditorSource(private val source: String, private val lookupCaret: Int = -1) {
