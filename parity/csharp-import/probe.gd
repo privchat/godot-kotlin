@@ -56,6 +56,9 @@ func _run() -> void:
 	if not _check_artifact("WORLD!"):
 		return
 	print("CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true")
+	if IMPORTER_SCRIPT.get_extension() == "kt" and OS.get_environment("GODOT_KOTLIN_REJECT_IMPORT_OUTPUTS") == "1":
+		if not _check_rejected_outputs(filesystem):
+			return
 	_unregister()
 	print("CSHARP_IMPORT unregistered=", not registered)
 	_finish(true, "")
@@ -78,6 +81,26 @@ func _check_artifact(expected: String) -> bool:
 	var product := ResourceLoader.load(artifact, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
 	if resource == null or product == null or resource.resource_name != expected or product.resource_name != expected:
 		_finish(false, "expected resource name " + expected)
+		return false
+	return true
+
+func _check_rejected_outputs(filesystem: EditorFileSystem) -> bool:
+	var path := "res://editor_import_rejected_output.kimp"
+	var source := FileAccess.open(path, FileAccess.WRITE)
+	if source == null:
+		_finish(false, "could not create rejected import source")
+		return false
+	source.store_string("rejected")
+	source.close()
+	filesystem.reimport_files(PackedStringArray([path]))
+	var config := ConfigFile.new()
+	var unavailable := config.load(path + ".import") == OK and not config.get_value("remap", "valid", true)
+	var unpublished := unavailable and not config.has_section_key("deps", "files") and \
+		not config.has_section_key("deps", "dest_files") and not config.has_section_key("remap", "path.rejected_platform")
+	var expired: bool = importer.call("rejected_import_closed_outputs")
+	print("EDITOR_IMPORT_OUTPUT_SCOPE invalid=", unavailable, " unpublished=", unpublished, " expired=", expired)
+	if not unpublished or not expired:
+		_finish(false, "failed import published outputs or left its carriers writable")
 		return false
 	return true
 

@@ -19,6 +19,28 @@ import godot.scripting.Tool
 
 @Tool
 class KotlinImportPlugin : EditorImportPlugin() {
+    private var rejectedImportOutputs: Pair<EditorImportOutput, EditorImportOutput>? = null
+    private var rejectedImportStaged = false
+
+    fun rejected_import_closed_outputs(): Boolean {
+        val (platformVariants, genFiles) = rejectedImportOutputs ?: return false
+        rejectedImportOutputs = null
+        val expected = "EditorImportOutput is only writable during its import callback"
+        val closedPlatforms = try {
+            platformVariants.add("late_platform")
+            false
+        } catch (error: IllegalStateException) {
+            error.message == expected
+        }
+        val closedFiles = try {
+            genFiles.add("res://late_import_artifact.txt")
+            false
+        } catch (error: IllegalStateException) {
+            error.message == expected
+        }
+        return rejectedImportStaged && closedPlatforms && closedFiles
+    }
+
     fun _get_importer_name(): String = "kotlin.kimp"
     fun _get_visible_name(): String = "Kotlin text"
     fun _get_recognized_extensions(): List<String> {
@@ -50,6 +72,12 @@ class KotlinImportPlugin : EditorImportPlugin() {
         sourceFile: String, savePath: String, options: Any?,
         platformVariants: EditorImportOutput, genFiles: EditorImportOutput,
     ): GodotError {
+        if (sourceFile == "res://editor_import_rejected_output.kimp") {
+            rejectedImportOutputs = platformVariants to genFiles
+            rejectedImportStaged = platformVariants.add("rejected_platform") &&
+                genFiles.add("res://rejected_import_artifact.txt")
+            return GodotError.ERR_INVALID_DATA
+        }
         val suffix = ((options as? Map<*, *>)?.get("suffix") as? String).orEmpty()
         val upper = (options as? Map<*, *>)?.get("upper") == true
         val read = FileAccess.getFileAsString(sourceFile).trim()
