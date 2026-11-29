@@ -70,6 +70,7 @@ import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtensi
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
 import org.jetbrains.kotlin.fir.declarations.FirDeclarationOrigin;
+import org.jetbrains.kotlin.fir.declarations.FirAnonymousFunction;
 import org.jetbrains.kotlin.fir.declarations.FirFile;
 import org.jetbrains.kotlin.fir.declarations.FirResolvedImport;
 import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
@@ -88,6 +89,7 @@ import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
+import org.jetbrains.kotlin.fir.expressions.FirReturnExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSuperReceiverExpression;
 import org.jetbrains.kotlin.fir.expressions.FirThisReceiverExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
@@ -410,6 +412,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                     || !matchesReceiverKeyword(context, receiver.getSource(), KtNodeTypes.THIS_EXPRESSION, "this")) return;
                             System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
                             reportSourceClassifier(context, owner, Name.identifier("this"));
+                        }
+                    });
+                }
+
+                @Override public Set<FirExpressionChecker<FirReturnExpression>> getReturnExpressionCheckers() {
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirReturnExpression expression) {
+                            reportReturnLabel(context, expression);
                         }
                     });
                 }
@@ -1237,6 +1249,31 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         // An implicit lambda's it has no named declaration to open.
         return source != null && source.getKind() == KtRealSourceElementKind.INSTANCE
                 && source.getElementType() == KtNodeTypes.VALUE_PARAMETER;
+    }
+
+    private static void reportReturnLabel(CheckerContext context, FirReturnExpression expression) {
+        var source = expression.getSource();
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.RETURN) return;
+        var target = expression.getTarget();
+        var name = target.getLabelName();
+        if (name == null || !IDENTIFIER.matcher(name).matches()
+                || !(target.getLabeledElement() instanceof FirAnonymousFunction function)) return;
+        int labelStart = source.getStartOffset() + "return@".length();
+        if (!matchesLookup(context, labelStart, labelStart + name.length())) return;
+        var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
+        var spelling = "return@" + name;
+        if (text == null || text.length() < spelling.length()
+                || !spelling.contentEquals(text.subSequence(0, spelling.length()))) return;
+        var label = function.getLabel();
+        var declaration = label == null ? null : label.getSource();
+        if (declaration == null || declaration.getKind() != KtRealSourceElementKind.INSTANCE
+                || !label.getName().equals(name)) return;
+        var authored = org.jetbrains.kotlin.KtSourceElementKt.getText(declaration);
+        if (authored == null || !(name + "@").contentEquals(authored)) return;
+        // Lambda targets are local to the source file. An implicit call label has no authored label span.
+        System.out.println("GODOT_K2_RETURN_LABEL_CANDIDATE");
+        reportSourceLocation(context.getContainingFileSymbol().getFir(), declaration, Name.identifier(name), 0);
     }
 
     private static boolean matchesReceiverKeyword(CheckerContext context, KtSourceElement source,

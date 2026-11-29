@@ -773,6 +773,8 @@ def main():
                        "KOTLIN_THIS_RECEIVER_LOOKUP_RESULT"))
         probes.append(("ksuperreceiverlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_SUPER_RECEIVER_LOOKUP_RESULT"))
+        probes.append(("kreturnlabellookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_RETURN_LABEL_LOOKUP_RESULT"))
         probes.append(("kannotationnamelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT"))
         probes.append(("kannotationcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -823,7 +825,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kbackingfieldlookup", "kthisreceiverlookup", "ksuperreceiverlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kbackingfieldlookup", "kthisreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:

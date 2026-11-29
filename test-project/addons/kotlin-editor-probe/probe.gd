@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_this_receiver_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksuperreceiverlookup":
 		call_deferred("_kotlin_super_receiver_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kreturnlabellookup":
+		call_deferred("_kotlin_return_label_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationnamelookup":
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
@@ -10017,6 +10019,57 @@ fun inspect(): %s = shared
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_return_label_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "return label lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+fun single(): Int =
+    run step@ {
+        return@step 7
+    }
+fun nested(): Int =
+    run step@ {
+        run step@ {
+            return@step 9
+        }
+    }
+fun implicit(): Int =
+    run {
+        return@run 11
+    }
+"""
+		for fixture in [["single", 3, 2], ["shadowed", 8, 7]]:
+			var exact := await _analysis_probe_lookup(editor, source, "step", fixture[1], fixture[2])
+			var unchanged := editor.text == source
+			print("KOTLIN_RETURN_LABEL_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "return did not select its authored label")
+		var base := EditorInterface.get_base_control()
+		editor.text = source
+		var implicit_refused := await _p5295_lookup_refused(editor, base, "run", 13, editor.get_line(13).find("run") + 1)
+		var invalid := source.replace("return@step 7", "return@unknown 7")
+		editor.text = invalid
+		var unknown_refused := await _p5295_lookup_refused(editor, base, "unknown", 3, editor.get_line(3).find("unknown") + 1)
+		print("KOTLIN_RETURN_LABEL_LOOKUP implicit_refused=", implicit_refused, " unknown_refused=", unknown_refused)
+		_check(implicit_refused and unknown_refused, "unproven return label supplied a destination")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"return label lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_RETURN_LABEL_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_super_receiver_lookup() -> void:
 	await _frames(15)
