@@ -8,15 +8,7 @@
 //     InvalidResource / InProgress / Failed / Loaded. Error is a global enum, also `: long`.
 //     Kotlin answers a `value class ThreadLoadStatus(val value: Long)` and `GodotError(val value: Long)`;
 //     both sides compare the same integers, which is what kotlin_enum and every status cell measure.
-//   * THE PROGRESS OUT-CHANNEL IS A REAL LANGUAGE DIFFERENCE, measured by kotlin_progress rather than assumed.
-//     core/core_bind.cpp:59-71 resizes the caller's Array to 1 and writes r_progress[0]. Godot's Array is a shared
-//     mutable reference (core/variant/array.cpp `operator=` only `_ref`s, `resize` mutates `_p->array` in place,
-//     no copy-on-write detach), and the generator passes the caller's OWN native handle
-//     (bindings_generator.cpp:5001-5003: cs_type Godot.Collections.Array, cs_in_expr
-//     `(%1)(%0 ?? new()).NativeValue`, c_arg_in `&%s`), so the write is observable here: size=1, value=1.0.
-//     Kotlin's generated parameter is an immutable `List<Any?>` and `variantSArg` builds a FRESH native Array
-//     from it (PackedMarshalling.kt:127-134 → SignalArguments.kt `is List<*> -> SArg.Items`), so the engine
-//     writes into a temporary the Kotlin list can never see: size=0. This cell is printed, not hidden.
+//   * C# reads the progress Array populated by the same engine MethodBind that Kotlin's detached snapshot uses.
 //   * load_threaded_get answers Resource and the scripting wrapper SWALLOWS the error
 //     (core/core_bind.cpp:73-77 takes `Error error` and drops it), so a failed or unrequested collection is a
 //     null with no diagnostic from that channel. Kotlin's `Resource?` behind an explicit owner lease is the

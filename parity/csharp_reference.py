@@ -346,17 +346,8 @@ PROBES = [
     # (engine-resourceloader.kt:21-29). All 15 of the dump's ResourceLoader methods are generated and all 15
     # (class, name, hash) triples were re-checked against the pinned dump with zero mismatches; the threaded subset
     # is load_threaded_request (enum::Error), load_threaded_get_status (nested enum + progress Array) and
-    # load_threaded_get (Resource). THE PROGRESS OUT-CHANNEL IS A REAL LANGUAGE DIFFERENCE, printed by THR_PROGRESS
-    # rather than hidden: core/core_bind.cpp:59-71 resizes the caller's Array to 1 and writes r_progress[0]; Godot's
-    # Array is a shared mutable reference (core/variant/array.cpp `operator=` only `_ref`s, `resize` mutates
-    # `_p->array` in place with no copy-on-write detach) and the generator passes the caller's OWN native handle
-    # (:5001-5003, cs_type Godot.Collections.Array, cs_in_expr `(%1)(%0 ?? new()).NativeValue`, c_arg_in `&%s`), so
-    # C# observes size=1 value=1.0. Kotlin's generated parameter is an immutable `List<Any?>`
-    # (engine-resourceloader.kt:88-89) and variantSArg -> signalArgument builds a FRESH native Array from it
-    # (PackedMarshalling.kt:127-134, SignalArguments.kt `is List<*> -> SArg.Items`), so the engine writes into a
-    # temporary the Kotlin list can never see: size=0 value=<none>. A second consequence of the same shape:
-    # ClassDB::is_default_array_arg compares by IDENTITY (core/object/class_db.cpp:2084-2087, a read-only sentinel),
-    # so Kotlin's emptyList() default is not the sentinel and a default-argument call still computes progress.
+    # load_threaded_get (Resource). THR_PROGRESS compares the engine's progress Array with the detached Kotlin
+    # snapshot, and THR_PROGRESS_AFTER requires 0.0 and invalid status after the load token has been collected.
     # The engine semantics the cells lean on (core/io/resource_loader.cpp): CACHE_MODE_REUSE on a cached path never
     # reaches a worker (:800-810 sets THREAD_LOAD_LOADED and progress 1.0 from ResourceCache) while CACHE_MODE_IGNORE
     # always spawns one (:845 add_native_task) and answers a DISTINCT instance; collecting erases the user token
@@ -452,7 +443,6 @@ LANGUAGE_DIFFERENCES = {
     "ref_life_probe": {"REF2_BORROW", "REF2_BORROW_DROP", "REF2_TAIL"},
     "null_semantics_probe": {"NULL_STRING", "NULL_DEFAULT_META", "NULL_NONNULL"},
     "signal_ownership_probe": {"OWN_EVENT_BASELINE", "OWN_LANG_DUP"},
-    "threaded_probe": {"THR_PROGRESS"},
     "logger_virtuals_probe": {"LOGGER_VIRTUALS_RELEASE"},
     "audio_stream_virtuals_probe": {"AUDIO_STREAM_VIRTUALS_RELEASE"},
     "video_stream_virtuals_probe": {"VIDEO_STREAM_VIRTUALS_RELEASE"},

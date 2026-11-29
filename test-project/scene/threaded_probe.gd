@@ -12,16 +12,8 @@ extends Node
 #     its nested enum as `public enum ThreadLoadStatus : long` (:2259) with the common THREAD_LOAD_ prefix stripped
 #     (:1457-1489, :1522) -> InvalidResource/InProgress/Failed/Loaded. Kotlin emits `object ResourceLoader` and a
 #     `value class ThreadLoadStatus(val value: Long)` keeping the dump's suffixes. THR_ENUM compares the integers.
-#   * THE PROGRESS OUT-CHANNEL IS A REAL LANGUAGE DIFFERENCE and THR_PROGRESS prints it instead of hiding it.
-#     core/core_bind.cpp:59-71 resizes the caller's Array to 1 and writes r_progress[0]; Godot's Array is a shared
-#     mutable reference (core/variant/array.cpp operator= only _ref's, resize mutates _p->array in place, no CoW
-#     detach) and C# passes the caller's own native handle (bindings_generator.cpp:5001-5003), so C# reads size=1
-#     value=1.0. Kotlin's generated parameter is an immutable List<Any?> and variantSArg builds a FRESH native Array
-#     (PackedMarshalling.kt:127-134 -> SignalArguments.kt `is List<*> -> SArg.Items`), so Kotlin reads size=0.
-#     Related: ClassDB::is_default_array_arg compares by IDENTITY (core/object/class_db.cpp:2084-2087), so Kotlin's
-#     emptyList() default is not the read-only sentinel and still asks the engine to compute progress.
-#
-# The engine semantics the cells lean on, read in the locked checkout (core/io/resource_loader.cpp):
+#   * core/core_bind.cpp:59-71 writes one progress fraction into a Godot Array. Kotlin copies
+#     it during a status call while C# reads its Array after the call. The trace checks both.
 #   * CACHE_MODE_REUSE on an already-cached path never reaches a worker (:800-810 sets THREAD_LOAD_LOADED and
 #     progress 1.0 straight from ResourceCache); CACHE_MODE_IGNORE always spawns one (:845 add_native_task) and so
 #     answers a DISTINCT instance. THR_CACHE measures both against this driver's own cached instance id.
@@ -86,6 +78,7 @@ func _ready() -> void:
 	_progress()
 	_collect()
 	_after()
+	_progress_after()
 	_unknown()
 	_spin()
 	_sub()
@@ -152,10 +145,7 @@ func _status() -> void:
 		"the language's threaded status channel disagrees with the engine's own answer: %s" % answer)
 	print("THR_STATUS ", answer)
 
-# --- 6.5 the progress out-channel: THE LANGUAGE DIFFERENCE, printed not hidden ----------------------------------
-# C# hands its own Godot.Collections.Array handle and observes the engine's resize+write (size=1 value=1.0).
-# Kotlin hands a fresh native Array built from an immutable List and cannot observe it (size=0 value=<none>).
-# Both must still report the LOADED status, which is the part of the cell that is shared.
+# --- 6.5 progress from the same engine call -------------------------------------------------------------------
 func _progress() -> void:
 	var path := DIR + "/res.tres"
 	var progress := []
@@ -163,8 +153,8 @@ func _progress() -> void:
 	_check(expected == ResourceLoader.THREAD_LOAD_LOADED, "the driver's own progress poll is not LOADED")
 	_check(progress.size() == 1, "the engine did not write the driver's own progress array: %s" % str(progress))
 	var answer := str(store.call("kotlin_progress", path))
-	_check(answer.ends_with("loaded=true"),
-		"the language's progress call lost the LOADED status: %s" % answer)
+	_check(answer == "size=1 value=1.0 loaded=true" and progress[0] == 1.0,
+		"the language's progress result disagrees with the LOADED engine poll: %s" % answer)
 	print("THR_PROGRESS ", answer)
 
 # --- 6.5 collecting the token answers the saved resource (shared) -----------------------------------------------
@@ -187,6 +177,15 @@ func _after() -> void:
 	print("THR_AFTER ", answer)
 
 # --- 6.5 a path that was never requested answers the same pair (shared) -----------------------------------------
+func _progress_after() -> void:
+	var progress := []
+	var status := ResourceLoader.load_threaded_get_status(DIR + "/res.tres", progress)
+	var answer := str(store.call("kotlin_progress", DIR + "/res.tres"))
+	_check(status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE and progress == [0.0] \
+		and answer == "size=1 value=0.0 loaded=false",
+		"collecting the resource did not clear the subsequent progress poll: %s" % answer)
+	print("THR_PROGRESS_AFTER ", answer)
+
 func _unknown() -> void:
 	var path := DIR + "/unknown.tres"
 	var expected := ResourceLoader.load_threaded_get_status(path)

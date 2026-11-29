@@ -495,6 +495,8 @@ internal object NodeAccess {
         values: List<SArg>,
         allowDictionaryValueKeys: Boolean = false,
         allowDictionaryArrayKeys: Boolean = false,
+        /** A mutable engine argument can be copied before its temporary Variant leaves this call. */
+        afterInvocation: ((List<VariantSlot>) -> Unit)? = null,
         /** P2-3 — runs with the read answer while the engine's returned Variant (and any reference it holds) is alive. */
         whileAlive: ((SArg) -> Unit)? = null,
     ): SArg = memScoped {
@@ -549,6 +551,7 @@ internal object NodeAccess {
                 check(callError.error == GDEXTENSION_CALL_OK) {
                     "Godot could not call $type.$name on object $id (engine call error ${callError.error})"
                 }
+                afterInvocation?.invoke(built)
                 readSignalArgument(result.pointer, borrows, allowDictionaryValueKeys, allowDictionaryArrayKeys)
                     .also { answer -> whileAlive?.invoke(answer) }
             } finally {
