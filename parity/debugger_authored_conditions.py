@@ -654,6 +654,26 @@ def null_boolean_headers(source):
     return fixture, expected
 
 
+def structured_template_operands(source):
+    function = "kotlin_structured_template_operands"
+    body = method_lines(source, function)
+    markers = ("grouped conditional interpolation", "grouped Elvis interpolation",
+               "first raw safe interpolation", "second raw conditional interpolation",
+               "ordinary interpolation control", "unopened interpolation")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_template_operands_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "z", "first:value", "ab", "second:fallback", "cd",
+                    "raw:chosen:second", "efgh", "ordinary:control", "i", "none", "jz"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": count})
+                for line, prefix, count in zip(anchors[:5], ("", "", "", "ef", ""), (181, 182, 183, 184, 184), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2344,6 +2364,7 @@ CASES = {
     "elvis-argument-groups": elvis_argument_groups,
     "null-control-operands": null_control_operands,
     "null-boolean-headers": null_boolean_headers,
+    "structured-template-operands": structured_template_operands,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

@@ -293,7 +293,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<SourcePosition, InfixOperandToken> infixOperands,
                                   Map<SourcePosition, TypeOperandToken> typeOperands,
                                   Map<SourcePosition, IndexOperandToken> indexOperands,
-                                  Map<SourcePosition, TransferOperandToken> transferOperands) {
+                                  Map<SourcePosition, TransferOperandToken> transferOperands,
+                                  Map<SourcePosition, SourcePosition> templateOperands) {
         private static final Map<IElementType, IrTypeOperator> TYPE_OPERATORS = Map.of(
             KtTokens.AS_KEYWORD, IrTypeOperator.CAST,
             KtTokens.AS_SAFE, IrTypeOperator.SAFE_CAST,
@@ -343,6 +344,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var typeOperands = new HashMap<SourcePosition, TypeOperandToken>();
             var indexGroups = new IndexGroups();
             var transferGroups = new TransferGroups();
+            var templateOperands = new HashMap<SourcePosition, SourcePosition>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -364,6 +366,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             SourcePosition pendingReceiverEnd = null;
             String pendingSpelling = null;
             SourcePosition pendingTypeLeftEnd = null;
+            SourcePosition pendingTemplateEntry = null;
             IrTypeOperator pendingTypeOperation = null;
             int previousTokenEnd = -1;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
@@ -377,6 +380,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 int column = start - lineStart;
                 leadingTokens.putIfAbsent(line, column);
                 var position = new SourcePosition(line, column);
+                if (token == KtTokens.LONG_TEMPLATE_ENTRY_START) {
+                    pendingTemplateEntry = position;
+                } else if (pendingTemplateEntry != null && token != KtTokens.LPAR) {
+                    if (line > pendingTemplateEntry.line())
+                        templateOperands.put(position, pendingTemplateEntry);
+                    pendingTemplateEntry = null;
+                }
                 if (pendingSplitOperator != null) {
                     if (token == KtTokens.LPAR) {
                         if (groupedOperand == null) groupedOperand = position;
@@ -472,7 +482,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return new SplitOperators(selectors, elvisFallbacks, leadingTokens, trailingIndexOpeners,
                 authoredConditionHeaders,
                 authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands,
-                typeOperands, indexGroups.operands, transferGroups.operands);
+                typeOperands, indexGroups.operands, transferGroups.operands, templateOperands);
         }
     }
 
@@ -3346,10 +3356,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // an actual nonconstant operand at the start of a braced continuation.
                 var operand = arg instanceof IrConst ? null : expressionSite(arg);
                 if (operand != null && operand.line() > template.line() && operand.prefix().isEmpty() &&
-                    lines.get(operand.line() - 1).stripTrailing().endsWith("$" + "{"))
+                    lines.get(operand.line() - 1).stripTrailing().endsWith("$" + "{")) {
                     args.set(index, instrument(arg, operand));
+                } else {
+                    operand = structuredTemplateOperand(arg, template);
+                    if (operand != null) args.set(index, instrument(arg, operand));
+                }
             }
             return expression;
+        }
+
+        private Site structuredTemplateOperand(IrExpression operand, Site template) {
+            var start = structuredValueStart(operand);
+            if (start == null || start.line() <= template.line()) return null;
+            var position = new SourcePosition(start.line(), entry.getColumnNumber(start.offset()));
+            var opening = splitOperators.templateOperands().get(position);
+            if (opening == null || opening.line() < template.line() ||
+                opening.line() == template.line() && opening.column() <= entry.getColumnNumber(template.offset()))
+                return null;
+            // Only the lexer's actual long-template entry can own this exact resolved argument.
+            return splitOperandLocation(position);
         }
 
         private Site stringTemplateSite(IrStringConcatenation expression) {

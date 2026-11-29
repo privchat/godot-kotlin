@@ -1758,6 +1758,71 @@ class BreakStore : GodotScript() {
 
     fun kotlin_null_boolean_headers_trace(): String = continuationTrace
 
+    fun kotlin_structured_template_operands(mode: Long): String {
+        continuationTrace = ""
+        var observed = 180L
+        class Node {
+            fun label(tag: String): String {
+                continuationTrace += tag
+                return "chosen"
+            }
+        }
+        fun owner(tag: String): Node? {
+            continuationTrace += tag
+            observed += 1L
+            return Node()
+        }
+        fun nullable(tag: String): String? {
+            continuationTrace += tag
+            return null
+        }
+        fun text(tag: String, value: String): String {
+            continuationTrace += tag
+            return value
+        }
+        fun test(tag: String, value: Boolean): Boolean {
+            continuationTrace += tag
+            return value
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return "first:${
+                (/* grouped conditional interpolation */ if (test("a", true)) text("b", "value") else text("n", "wrong"))
+            }"
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return "second:${
+                (/* grouped Elvis interpolation */ nullable("c") ?: text("d", "fallback"))
+            }"
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return """raw:${
+                (/* first raw safe interpolation */ owner("e")?.label("f") ?: text("n", "wrong"))
+            }:${
+                (/* second raw conditional interpolation */ when (text("g", "selected")) {
+                    "selected" -> text("h", "second")
+                    else -> text("n", "wrong")
+                })
+            }"""
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return "ordinary:${
+                text("i", "control") // ordinary interpolation control
+            }"
+        }
+        if (mode == 5L && test("j", false)) {
+            return "skip:${
+                (/* unopened interpolation */ nullable("n") ?: text("n", "wrong"))
+            }"
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_structured_template_operands_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
