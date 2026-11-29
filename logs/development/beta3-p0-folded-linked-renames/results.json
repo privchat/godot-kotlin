@@ -1,0 +1,134 @@
+{
+  "base_commit": "2c3a35f3",
+  "tested_source_sha256": {
+    "linked_pull_apply.py": "9a073198cf5fc2e6d34acb17f62983cfdce3ea9968d6a8c8f24dae0cb2436f4a",
+    "linked_pull_recovery.py": "e14f53bd99c81babe44a0fecc36c44c711ea42c537c00f709cc5058d00abecf4",
+    "linked_pull_rollback.py": "b395c28588d557b62b8e0f33bfb7b3812e42517c61c7a46fdb761c29a648e58a",
+    "parity/editor_vcs_linked_file.py": "b52f22bb06fa44d0b2784e3aa8b9f224cd8a9ac738e3c6e3191c77584cf925f5",
+    "parity/editor_vcs_linked_pending.py": "ba48ec028b80a157f5a50a1503fced836ec550683f9f9ec4582f43e04efbb9d5",
+    "parity/linked_pull_created_directory.py": "3ec2708f63e2443d83d06c30aed9f56c21a22cecdc092c264f54062b47412edd",
+    "parity/linked_pull_folded_rename.py": "30efeec68749de5860f0bbdb8c86a00235d5ac712da532bca78d0b69b19f240a",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "5bd6325e051344f745846d6b31dfb7888aed3e230782c0cbfa582c89fe809663",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "01d3c5ef3d4bc0c231e608e21102afed0f2aca19c80d07996f87ccac643d4e47"
+  },
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "cases": 118,
+  "runs": [
+    {
+      "log": "directory-lifecycle.log",
+      "command": [
+        "python3",
+        "parity/linked_pull_created_directory.py"
+      ],
+      "exit_code": 0,
+      "cases": 17,
+      "log_sha256": "262d795a05a4cf1f49f32fb05fdd7fd8773821b7e178bfe4a8170df40378ec5d"
+    },
+    {
+      "log": "transactions.log",
+      "command": [
+        "python3",
+        "parity/linked_pull_folded_rename.py"
+      ],
+      "exit_code": 0,
+      "cases": 10,
+      "log_sha256": "35d329da22336a1b2b7fb67543d43dc7e232026a8638fa4e190a2fb6f29ce8d7"
+    },
+    {
+      "log": "editor.log",
+      "command": [
+        "python3",
+        "parity/editor_vcs_linked_file.py",
+        "--case",
+        "larger-retain-last-dir",
+        "--case",
+        "larger-keep-dir",
+        "--case",
+        "larger-new-dir",
+        "--case",
+        "larger-dir-collision",
+        "--case",
+        "larger-missing-parent",
+        "--case",
+        "larger-last-file",
+        "--case",
+        "larger-case-rename",
+        "--case",
+        "larger-case-rename-open",
+        "--case",
+        "larger-unicode-rename"
+      ],
+      "exit_code": 0,
+      "cases": 9,
+      "log_sha256": "93217ad7e48ecdb51d38f23d80947a3d5aa4d4a2b62ad9dbac1f2aeebf1cb18b"
+    },
+    {
+      "log": "editor-rollback.log",
+      "command": [
+        "python3",
+        "parity/editor_vcs_linked_pending.py",
+        "--case",
+        "rollback-new-directory",
+        "--case",
+        "rollback"
+      ],
+      "exit_code": 0,
+      "cases": 2,
+      "log_sha256": "a04f4256947f5bfc300958c752ca2d12818d479f7f800c1f01b65ae90ef0d58e"
+    },
+    {
+      "log": "parent-controls.log",
+      "command": [
+        "python3",
+        "parity/linked_pull_parent_absence.py"
+      ],
+      "exit_code": 0,
+      "cases": 8,
+      "log_sha256": "3696a94d71994e71f5130fc8640fcd6885fc98fb115d9067a59291bdb59442f6"
+    },
+    {
+      "log": "spelling-controls.log",
+      "command": [
+        "python3",
+        "parity/linked_pull_tree_spelling.py"
+      ],
+      "exit_code": 0,
+      "cases": 8,
+      "log_sha256": "1b08f349742a401b63679592848abb7a5d29bb76a132f85fa07517a822b6c92a"
+    },
+    {
+      "log": "rollback-controls.log",
+      "command": [
+        "python3",
+        "parity/linked_pull_rollback.py"
+      ],
+      "exit_code": 0,
+      "cases": 24,
+      "log_sha256": "c9afe6bc2b0162c7ad30b07ba0541e9ad0ad5f0c3dfd99a457f8bb816341367a"
+    },
+    {
+      "log": "finalize-controls.log",
+      "command": [
+        "python3",
+        "parity/linked_pull_finalize.py"
+      ],
+      "exit_code": 0,
+      "cases": 40,
+      "log_sha256": "273cce038b3eb8181c31318d4441707dec732bd4673510362befbdd7dbcca912"
+    }
+  ],
+  "scope": "An isolated same-parent ordinary-file rename by case or canonical Unicode spelling; first regular files in a single newly created top-level directory. A visibly published directory is retained when reverting tracked files; the rollback result identifies it. Removing the last tracked file also retains the checkout directory.",
+  "kernel_control": {
+    "command": [
+      "python3",
+      "parity/linked_pull_created_directory.py",
+      "--identity-only"
+    ],
+    "exit_code": 0,
+    "log": "kernel-control.log",
+    "sha256": "8bc5e19d844fe037d5f59246fbceae9de00d3f7153d6e15541c937a120dd3384",
+    "result": "Inode-only unlink targets a relocated original; a kernel literal path filter allows case and canonical Unicode aliases on this volume. No checkout directory deletion is issued by this implementation."
+  },
+  "pending": "Physical deletion, directory renames, multiple or nested missing parents, and mixed directory topology transactions."
+}

@@ -1,0 +1,54 @@
+{
+  "base": "2c3a35f315274e8a9ccf0bc5c871270345ba44df",
+  "tested_inputs_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "6a5563e005eed0a260e0b06d8bdd38208a3a90517db9f619197c862c323cdd79",
+    "binding/src/nativeMain/kotlin/godot/binding/SignalArguments.kt": "448499ee3d2cb5dbd1417a7ef1fe860a837f45f89e7ea768501cecdc3edf87f7",
+    "binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt": "c24cc0d75fc6e99c64b262d5a8159e7c70ff886de3e433cdb36a8f87dd0ccf3a",
+    "binding/src/nativeMain/kotlin/godot/scripting/FileDictionarySnapshot.kt": "ea242121d676f830b4d4823acaae3128663aab2fde1de739a8a076918ebdf814",
+    "binding/src/scripts/kotlin/kotlin_file_dictionary_types.kt": "2e41bc34146706accac1a14b65e628f28d140ebfe5ebb536cbf5b7819682b52e",
+    "test-project/scripts/kotlin_file_dictionary_types.kt": "2e41bc34146706accac1a14b65e628f28d140ebfe5ebb536cbf5b7819682b52e",
+    "parity/file-dictionary-types/probe.gd": "2622510f278f5ef37642b30cdb2f8fa0a3a9f5960a427ffc4c973dd1151dbe46",
+    "parity/stream-packet-variants/probe.gd": "e9a8e5c41ce303217162706541fc0e2368c6e6b3577cf3d2e052cfb0f03bf725",
+    "parity/csharp-reference/scripts/FileDictionaryTypesReference.cs": "04fe9daf4487d88a7c38af3d10795079a33a6cf16b9e1d05c377efb93e1844a3"
+  },
+  "native_library_sha256": "e91f6a85f243ba284cd064889db0b8db6af2256794c72429099b6f1b9c681b56",
+  "engines": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "platform": "macOS arm64; headless",
+  "build": {
+    "command": "binding/gradlew -p binding --console=plain deployDebugMacos",
+    "exit": 0,
+    "sha256": "d39f9246aa9017b6a42d9cf932c2b90d23d274608c6364cfa7555db9fd212830",
+    "markers": [
+      "verifyNativeOnly: 2466 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "BUILD SUCCESSFUL in 2m"
+    ]
+  },
+  "csharp_build": {
+    "exit": 0,
+    "sha256": "d899bb9927a2a31bcabbae3ccae57fc60ce91ae8d7a3adb879bff7248cf60ba7"
+  },
+  "exit": {
+    "managed": 0,
+    "native": 0,
+    "red": 124
+  },
+  "old_library": "The pre-fix reader rejected the Array containing typed dictionaries with RID keys. The old method failed and the script timed out after 60 seconds.",
+  "covered": [
+    "top-level and nested declared builtins, including a Dictionary value type, nullable object class, empty object key and Signal type, and RID keys and values",
+    "default object-disabled decoding turns native and script classes into EncodedObjectAsID and discards script identity in Godot",
+    "trusted Node3D and Resource key/value class metadata, populated trusted Node3D with transform and explicit cleanup",
+    "Kotlin declines a live EncodedObjectAsID and retained Script schema, then successfully reads both subsequent sentinel records; C# reads both, retains Script identity in trusted mode",
+    "StreamPeerBuffer and PacketPeerStream preserve default nullable object class and RID typed dictionary key/value; raw bytes equal and queues drained"
+  ],
+  "test_logs": {
+    "managed-engine.log": "c7bdc5454f19b53ec3fb04ec3100b11d9497630540f4e73c5ed4b8453d002475",
+    "native-engine.log": "577a475f06dd9399f7fb49bcd6ac019b9e5dbfc0227fa845a5f793f89154af06",
+    "red-engine.log": "f7e388a5c416eb6c76a1d75eed2ac8b2e9403fca26de1c001cfe8b5cb9686b62",
+    "peer-compare.json": "1e05e085cc0cca19fc4a9269ad5cce592ce619c127c41071fa0fe2dae3d297d5",
+    "csharp-reference-stream-packet-variants-csharp.log": "82564e330f73db495407769bf32afb7771f98daef944bea61c1ec722db3b52fe",
+    "csharp-reference-stream-packet-variants-kotlin.log": "7d3e659e3fb5e96cb27ea231be2ae08281174b72821452b3ed91d01c08be4045"
+  }
+}

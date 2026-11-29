@@ -1,0 +1,3 @@
+Verified input SHA-256 f9adb7d924ed98c558040c910600d7363d749e7d20e8d355626edd53b4fb929f
+CI_EVIDENCE_FIXTURE inputs=13 wrong_digest_refused=true stale_excluded=true debug_release_executable=true wrong_checkout_refused=true failure_without_exports=true digests_verified=true
+CI_ARTIFACT_VERIFY steps=10 input_git_blobs=true wrong_run_refused=true wrong_attempt_refused=true wrong_archive_refused=true

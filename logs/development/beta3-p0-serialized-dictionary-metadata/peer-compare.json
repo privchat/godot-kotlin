@@ -1,0 +1,25 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "trace": [
+      "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+      "STREAM_PACKET_VARIANTS_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-stream-packet-variants-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 1.0,
+    "trace": [
+      "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+      "STREAM_PACKET_VARIANTS_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-stream-packet-variants-kotlin.log",
+    "passed": true
+  },
+  "passed": true
+}

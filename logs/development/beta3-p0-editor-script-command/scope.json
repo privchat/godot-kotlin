@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "csharp": {
+    "warmup_exit": 0,
+    "warmup_seconds": 3.9,
+    "warmup_diagnostics": [],
+    "warmup_log": "csharp-reference-editor-script-csharp-warmup.log",
+    "exit": 0,
+    "seconds": 2.3,
+    "trace": [
+      "CSHARP_EDITOR_SCRIPT_ROUND scene=First cancelled=true executed=true authored=true released=true",
+      "CSHARP_EDITOR_SCRIPT_ROUND scene=Second cancelled=true executed=true authored=true released=true",
+      "CSHARP_EDITOR_SCRIPT_RESULT failures=0"
+    ],
+    "diagnostics": [
+      "ERROR: Window 0 spawned at invalid position: (0, 24).",
+      "WARNING: EditorInterface is a global singleton and can be accessed directly by its name.",
+      "WARNING: EditorScript::get_scene is deprecated. Use EditorInterface::get_edited_scene_root instead.",
+      "ERROR: Window 0 spawned at invalid position: (0, 24).",
+      "ERROR: Window 0 spawned at invalid position: (0, 24)."
+    ],
+    "log": "csharp-reference-editor-script-csharp.log",
+    "callbacks": "es:run scene=First\nes:run scene=Second\n",
+    "headless_placement_notices": 3,
+    "passed": true
+  },
+  "kotlin": {
+    "warmup_exit": 0,
+    "warmup_seconds": 4.5,
+    "warmup_diagnostics": [],
+    "warmup_log": "csharp-reference-editor-script-kotlin-warmup.log",
+    "exit": 0,
+    "seconds": 2.1,
+    "trace": [
+      "CSHARP_EDITOR_SCRIPT_ROUND scene=First cancelled=true executed=true authored=true released=true",
+      "CSHARP_EDITOR_SCRIPT_ROUND scene=Second cancelled=true executed=true authored=true released=true",
+      "CSHARP_EDITOR_SCRIPT_RESULT failures=0"
+    ],
+    "diagnostics": [
+      "ERROR: Window 0 spawned at invalid position: (0, 24).",
+      "WARNING: EditorInterface is a global singleton and can be accessed directly by its name.",
+      "WARNING: EditorScript::get_scene is deprecated. Use EditorInterface::get_edited_scene_root instead.",
+      "ERROR: Window 0 spawned at invalid position: (0, 24).",
+      "ERROR: Window 0 spawned at invalid position: (0, 24)."
+    ],
+    "log": "csharp-reference-editor-script-kotlin.log",
+    "callbacks": "es:run scene=First\nes:run scene=Second\n",
+    "cleanup": {
+      "instance_create": "2",
+      "instance_free": "2",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "headless_placement_notices": 3,
+    "passed": true
+  },
+  "build": {
+    "exit": 0,
+    "log_sha256": "27c8be87e084c43250a09b558843e8887188b22b90baa99f00143ef7343745d7",
+    "sdk_reference_fixture_sha256": "3d9fcf4707087ffd0a3a526bb786b4302e1e14e2c95d4faa89c1f1873cac8251"
+  },
+  "driver_sha256": "903b8c81bce468d1c0178d8d12f51da7b1bb7f90bfb865c084035c1839be5491",
+  "kotlin_library_sha256": "2dc9b8fbab1085a8c1014f92a248f8237ff5418a9b68e350435981fbcae6d18a",
+  "environment": "Godot 4.8.beta3.official.c51ff06e8 and 4.8.beta3.mono.official.c51ff06e8, macOS arm64, headless editor",
+  "scope": "Menu activation, palette search, identity and confirmation/cancellation signals. Pointer input and rendered windows require separate GUI evidence."
+}

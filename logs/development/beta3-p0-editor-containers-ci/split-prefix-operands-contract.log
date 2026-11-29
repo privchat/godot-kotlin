@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6124, 6128, 6132, 6134, 6136, 6137, 6124, 6128, 6130, 6132, 6134, 6136, 6137] log=/private/tmp/godot-debug-hook-lexing.46ylHV/split-prefix-operands-engine.log case=split-prefix-operands

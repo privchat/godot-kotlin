@@ -1,0 +1,101 @@
+{
+  "base_commit": "2c3a35f315274e8a9ccf0bc5c871270345ba44df",
+  "tested_input_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "3a9d2fc515fe13d338a221aa7d7a555a6b26011096041755de09a848a8dbfb24",
+    "binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt": "7a76680869afa1b0da241c06a136eb74b4eb7740a129770a4fae6a45c9674057",
+    "binding/src/nativeMain/kotlin/godot/binding/SignalArguments.kt": "d6a33dd8fe933ec888ee46b18fb2d8f4b83a23ad3e56b7669b8da1ee315eca4a",
+    "binding/src/nativeMain/kotlin/godot/binding/EngineCall.kt": "80081ff733473b2f36c85681f7ae462e36317f67c029efea893c566a952b0d9c",
+    "binding/src/nativeMain/kotlin/godot/binding/FileSnapshotRefs.kt": "414d15d002f33b928f0511b038c7008b8f1d7f17f01df5ca237137846a2d807c",
+    "binding/src/nativeMain/kotlin/godot/scripting/OwnedSerializedVariants.kt": "fde686e716b34557f6bcd9854a1c3d2d2f781d6e74319fd667d48a0d2ed38acc",
+    "binding/src/nativeMain/kotlin/godot/scripting/FileDictionarySnapshot.kt": "ac1f065e1f6362faf06465e6bc44852b0ed787eef427d5c0b20e77da0e5e9dcb",
+    "binding/src/scripts/kotlin/kotlin_stream_packet_variants.kt": "edaa7c840ab974967c1f4ea3a3c86694aeb1baa535046c905f9c75a96b00e65e",
+    "binding/src/scripts/kotlin/kotlin_file_dictionary_types.kt": "28167cf4a275f7ac83d3bccb8424856214a6b6f1dac98d44a0ed9ef0a8ff9cb6",
+    "parity/stream-packet-variants/probe.gd": "99b241a77e8d504f29e36d4a2adacf4a45da76f9f1cd3d799fdcffd3d79e1d9b",
+    "parity/file-dictionary-types/probe.gd": "d2e6b1118b89c31b5a2744eb4f812f19c25dd33d78f603b1275968935371b5b4",
+    "parity/csharp-reference/scripts/FileDictionaryTypesReference.cs": "7703abe97c9f57c8548f18c088311a9896ba5486bd7c0752f5bf8ebb7aff64b2"
+  },
+  "platform": "macOS arm64, headless engine",
+  "versions": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "native_library_sha256": "2b7d50d09eabee6245e4ab91b5aa35fa10630936502892baaa23621e04df3d02",
+  "build": {
+    "command": "binding/gradlew -p binding --console=plain deployDebugMacos",
+    "exit": 0,
+    "markers": [
+      "verifyNativeOnly: 2468 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "BUILD SUCCESSFUL in 2m 2s"
+    ],
+    "log_sha256": "5c8d1a7784947410b9c6a7618549e7c90a9c7474c693fc23e0c69d9c36f3fa2a"
+  },
+  "csharp_build": {
+    "exit": 0,
+    "log_sha256": "5120fe79a85cb0750d406bbe62d146f9a057db1aaac1d875105d62edd70a46e9"
+  },
+  "file_exit": {
+    "final-native": 0,
+    "managed": 0,
+    "compound-regression": 0
+  },
+  "peers": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "ledgers": {
+    "final-native-engine.log": {
+      "instance_create": 1,
+      "instance_free": 1,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "script_refs_held": 0,
+      "pending_release": 0
+    },
+    "csharp-reference-stream-packet-variants-kotlin.log": {
+      "instance_create": 1,
+      "instance_free": 1,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "script_refs_held": 0,
+      "pending_release": 0
+    }
+  },
+  "checks": [
+    "FileAccess ordinary read refuses Script schema and live RefCounted wrapper, then reads sentinel records",
+    "Owned trusted read retains the same Script both as key and value schema with one reference wrapper and writes the original Script identity",
+    "Default ID-only read with an owner rewrites the encoded Godot object ID, not the new wrapper instance ID",
+    "Early release of schema and object value refuses a second write without changing file position",
+    "Both peer inputs retain nested object values and two distinct object keys whose encoded object IDs are identical; independently retained aliases resolve to each respective entry",
+    "Confirmed stream and framed packet bytes stable across round trip; original keys still reference the same encoded ID, queues drained and owner cleanup balanced",
+    "Regression on 54 compound Array/Dictionary keys and nested bounds passed using the same measured library"
+  ],
+  "logs_sha256": {
+    "final-native-engine.log": "78d39aefad76cf2a979e117fffd0991fa4b6b5e88da744a69ab66704edd4a085",
+    "managed-engine.log": "eae3e8b7214895a3e3c088d1f5f4437b2159318a5b65403eea743508bcfe17d8",
+    "peer-compare.json": "e4738262a3498d3551b1428c764e94815417fdc4aa19dc5145f21610abf1b9b0",
+    "csharp-reference-stream-packet-variants-csharp.log": "77ac014650c6e819576fb520543f7ea10ecdb4786c3943aa1ad503ad7c300620",
+    "csharp-reference-stream-packet-variants-kotlin.log": "7b48c2be1eb7720cb99774dd510bcacd20916caa9b1f4b7886ba182fa279f199",
+    "compound-regression-engine.log": "ce339185fd33240ea3a96ac44eea9c634e4006f61f18c629204238bdd8897c23"
+  }
+}

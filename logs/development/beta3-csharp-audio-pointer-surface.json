@@ -1,0 +1,53 @@
+{
+  "archive": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+  "archive_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+  "native": [
+    "AudioEffectInstance._process",
+    "AudioStreamPlayback._mix",
+    "AudioStreamPlaybackResampled._mix_resampled"
+  ],
+  "configurations": [
+    {
+      "configuration": "Debug",
+      "assembly_sha256": "dd3fb19a61a44e644e681a99fa7728569c76c24677d8ba1d347670446fd76d27",
+      "rows": [
+        {
+          "owner": "AudioEffectInstance",
+          "absent": "_Process",
+          "public_virtual_control": "_ProcessSilence"
+        },
+        {
+          "owner": "AudioStreamPlayback",
+          "absent": "_Mix",
+          "public_virtual_control": "_GetPlaybackPosition"
+        },
+        {
+          "owner": "AudioStreamPlaybackResampled",
+          "absent": "_MixResampled",
+          "public_virtual_control": "_GetStreamSamplingRate"
+        }
+      ]
+    },
+    {
+      "configuration": "Release",
+      "assembly_sha256": "9b6781858ec48e10a002c46926b2fb7a68d04f679a226f82d4f4b9df9f4dcca0",
+      "rows": [
+        {
+          "owner": "AudioEffectInstance",
+          "absent": "_Process",
+          "public_virtual_control": "_ProcessSilence"
+        },
+        {
+          "owner": "AudioStreamPlayback",
+          "absent": "_Mix",
+          "public_virtual_control": "_GetPlaybackPosition"
+        },
+        {
+          "owner": "AudioStreamPlaybackResampled",
+          "absent": "_MixResampled",
+          "public_virtual_control": "_GetStreamSamplingRate"
+        }
+      ]
+    }
+  ]
+}

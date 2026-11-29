@@ -1,0 +1,72 @@
+{
+  "baseline": "Godot 4.8.beta3.official.c51ff06e8 / macOS arm64",
+  "source_base": "2c3a35f315274e8a9ccf0bc5c871270345ba44df",
+  "results": [
+    {
+      "workflow": "CodeEdit local type annotations and safe casts",
+      "before_exit": 2,
+      "exit": 0,
+      "positive": 6,
+      "negative": 2,
+      "log": "navigation-after.log"
+    },
+    {
+      "workflow": "CodeEdit escaped argument punctuation, replace/merge/undo",
+      "exit": 0,
+      "new_workflows": 5,
+      "prior_workflows": 16,
+      "log": "completion-after.log",
+      "control": "completion-control.log"
+    },
+    {
+      "workflow": "authored remote breakpoints with inert hook text",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "cases": 7,
+      "stops": 42,
+      "log": "debug-combined.log",
+      "native_comparison": "debug-native.json"
+    },
+    {
+      "workflow": "headless API scene, including MultiMesh changes",
+      "exit": 0,
+      "log": "api-headless.log"
+    },
+    {
+      "workflow": "headless video callbacks",
+      "exit": 0,
+      "log": "video-headless.log"
+    },
+    {
+      "workflow": "require-rendering-device without GPU device",
+      "api_exit": 1,
+      "video_exit": 1,
+      "logs": [
+        "multimesh-no-device.log",
+        "video-no-device.log"
+      ],
+      "positive_gpu_validation": "pending"
+    },
+    {
+      "workflow": "CI input preflight",
+      "exit": 0,
+      "verified_archives": 3,
+      "verified_analysis_jars": 10,
+      "log": "ci-preflight.log"
+    },
+    {
+      "workflow": "CI packager and verifier with synthetic local Git checkout and executable archive fixtures",
+      "exit": 0,
+      "log": "ci-packet-fixture.log",
+      "github_actions_run": "pending"
+    },
+    {
+      "workflow": "HTTPS credential helper repository scoping through editor and local test servers",
+      "exit": 0,
+      "cases": 33,
+      "editor_report": "https-editor.json",
+      "git_control": "https-git-control.json"
+    }
+  ],
+  "release": "Focused runs used the libraries identified in the individual records. The final unified clean-checkout run and remote artifact validation are pending."
+}

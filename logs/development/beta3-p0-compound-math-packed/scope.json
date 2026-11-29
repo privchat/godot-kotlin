@@ -1,0 +1,82 @@
+{
+  "base_commit": "2c3a35f315274e8a9ccf0bc5c871270345ba44df",
+  "source_tree": "shared main working tree; measured library and relevant sources identified below",
+  "platform": "macOS arm64",
+  "engines": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/DictionaryKeyMarshalling.kt": "0cb80cc63f70c28f292b2a33073a6b7f2f8adb43e935adbc9b113959f84b1414",
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "72ff555a32e6c414d82844c094cf74eaf3aa0929eb095322938c559817a59798",
+    "binding/src/nativeMain/kotlin/godot/scripting/ArrayDictionaryKey.kt": "6f63907ee6c9bb5cd63bf2e7e623429eeab48fdc6b729744ca634811a9ace543",
+    "binding/src/nativeMain/kotlin/godot/scripting/DictionaryVariantKey.kt": "348c833989a2bc2d0d893dd7f236ca55b7c802c5360524da52afd4dc11707da2",
+    "binding/src/scripts/kotlin/kotlin_file_name_path_keys.kt": "72011ca0f0a77b0f60c97e7d400f235552e1f368e2949b5bddf0549505b58499",
+    "parity/file-name-path-keys/probe.gd": "6f166b046c985ef79c8576e1f5a4b5fbbcdaf279ee5d4a62c8932e4ccf3704c5",
+    "parity/stream-packet-variants/probe.gd": "127bac095a5882ccf4adbfe4e39f64b65b25b5257be7b523a4f77debfce9ad4f",
+    "test-project/scripts/kotlin_file_name_path_keys.kt": "72011ca0f0a77b0f60c97e7d400f235552e1f368e2949b5bddf0549505b58499"
+  },
+  "library_sha256": "e70ec02319b7ea36de9b42e463915914bdb414ba15a47276417ed8fa5ab1b1e8",
+  "gradle": {
+    "command": "binding/gradlew -p binding --console=plain deployDebugMacos",
+    "exit": 0,
+    "log_sha256": "c275f06a420d70e2c8aea912f42a5adf26bb5b3fb8c584285965629ca981912f",
+    "markers": [
+      "verifyNativeOnly: 2466 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "BUILD SUCCESSFUL in 1m 55s"
+    ]
+  },
+  "file_access": {
+    "shape_count": 54,
+    "math_kinds": 16,
+    "packed_kinds": 10,
+    "math_nan_key_forms": 2,
+    "old_library_exit": 124,
+    "old_library_sha256": "cae22e44b209694fca1565a5e5275f4a93a18d7194dc256d798a0e3bf403f7ee",
+    "old_result": "Kotlin script copy_dictionary failed to decode the dictionary. GDScript stopped; the 60-second runner timed out.",
+    "kotlin_exit": 0,
+    "csharp_exit": 0,
+    "csharp_reference": "Existing official .NET project, unchanged FileNamePathKeysReference.cs assembly reused.",
+    "kotlin_checks": [
+      "fresh constructed lookup with binary32 rounding",
+      "typed keys and both signs of zero with vector NaN",
+      "scalar NaN rejection",
+      "packed nested text and element count rejection",
+      "subsequent records readable after rejection",
+      "byte-identical file roundtrip and cleanup"
+    ]
+  },
+  "peers": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "logs_sha256": {
+    "native-engine.log": "5dac59a547df44dc599f80aea1088c01443b1d86c080cde6f6010eb1dde71498",
+    "managed-engine.log": "36409d1e753b4df8e650ab97c062f04336e6144b417475719e15e4bac79d79b0",
+    "red-engine.log": "67612d572eb2f957e677811f1d9eac57b6f757b24ec6f47714e39ce44c7d6f12",
+    "csharp-reference-stream-packet-variants-kotlin.log": "cda3f1e45dc421e614f57934c5daf4c3c661581573448b537071c7402f4d4073",
+    "csharp-reference-stream-packet-variants-csharp.log": "82564e330f73db495407769bf32afb7771f98daef944bea61c1ec722db3b52fe",
+    "peer-compare.json": "e4738262a3498d3551b1428c764e94815417fdc4aa19dc5145f21610abf1b9b0"
+  }
+}

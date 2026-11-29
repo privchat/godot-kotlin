@@ -1,0 +1,31 @@
+$ /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-beta3-p0-workflows.8sWO3Y/typed-metadata-close/red-native-project --script /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/file-dictionary-types/probe.gd
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta3.official
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin script KotlinFileDictionaryTypes.copy_dictionary failed: FileAccess.get_var answered a ARRAY Variant, which has no Kotlin value here
+SCRIPT ERROR: Kotlin script KotlinFileDictionaryTypes.copy_dictionary failed: FileAccess.get_var answered a ARRAY Variant, which has no Kotlin value here
+          at: copy_dictionary (res://scripts/kotlin_file_dictionary_types.kt:9)
+          GDScript backtrace (most recent call first):
+              [0] _probe (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/file-dictionary-types/probe.gd:80)
+          Kotlin backtrace (most recent call first):
+              [0] copy_dictionary (res://scripts/kotlin_file_dictionary_types.kt:9)
+SCRIPT ERROR: Invalid call. Nonexistent function 'copy_dictionary (via call)' in base 'Node (kotlin_file_dictionary_types.kt)'.
+          at: _probe (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/file-dictionary-types/probe.gd:80)
+          GDScript backtrace (most recent call first):
+              [0] _probe (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/file-dictionary-types/probe.gd:80)
+
+[timeout after 60s]
+[exit 124]

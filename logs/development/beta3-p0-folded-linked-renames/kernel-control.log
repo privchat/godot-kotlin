@@ -1,0 +1,4 @@
+DIRECTORY_IDENTITY_CONTROL guard=inode-only moved_original_survived=False
+DIRECTORY_IDENTITY_CONTROL original='levels' moved='moved "Caf\xe9"' guard=literal rc=1 original_survived=True
+DIRECTORY_IDENTITY_CONTROL original='levels' moved='LeVeLs' guard=literal rc=0 original_survived=False
+DIRECTORY_IDENTITY_CONTROL original='Caf\xe9' moved='Cafe\u0301' guard=literal rc=0 original_survived=False

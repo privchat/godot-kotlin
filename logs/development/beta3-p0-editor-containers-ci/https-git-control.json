@@ -1,0 +1,30 @@
+{
+  "unscoped": {
+    "origin": {
+      "exit": 0,
+      "fixture_selected": true
+    },
+    "sibling": {
+      "exit": 0,
+      "fixture_selected": true
+    },
+    "other_host": {
+      "exit": 0,
+      "fixture_selected": true
+    }
+  },
+  "scoped": {
+    "origin": {
+      "exit": 0,
+      "fixture_selected": true
+    },
+    "sibling": {
+      "exit": 128,
+      "fixture_selected": false
+    },
+    "other_host": {
+      "exit": 128,
+      "fixture_selected": false
+    }
+  }
+}

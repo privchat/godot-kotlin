@@ -1,0 +1,7 @@
+$ /private/tmp/godot-beta3-p0-workflows.8sWO3Y/native-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-beta3-p0-workflows.8sWO3Y/owned-metadata-close/managed-work/project --script /private/tmp/godot-beta3-p0-workflows.8sWO3Y/owned-metadata-close/managed-work/project/stream_packet_variants_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true
+STREAM_PACKET_VARIANTS_RESULT failures=0
+
+[exit 0]

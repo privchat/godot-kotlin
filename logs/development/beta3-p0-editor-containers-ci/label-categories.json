@@ -1,0 +1,39 @@
+{
+  "godot_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "KotlinNative": "2.4.21",
+  "ascii_nonword_syntax_rejected": [
+    "#",
+    "$",
+    "%",
+    "&",
+    "(",
+    ")",
+    "*",
+    ",",
+    ".",
+    "/",
+    ":",
+    ";",
+    "<",
+    ">",
+    "?",
+    "@",
+    "[",
+    "\\",
+    "]",
+    "{",
+    "|",
+    "}",
+    "~"
+  ],
+  "ascii_printable_punctuation_accepted": [
+    "!",
+    "\"",
+    "'",
+    "+",
+    "-",
+    "=",
+    "^"
+  ],
+  "stock_unicode_confirm_undo_checks": 36
+}

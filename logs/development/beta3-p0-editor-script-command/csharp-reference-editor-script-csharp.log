@@ -1,0 +1,69 @@
+$ /private/tmp/godot-beta3-p0-workflows.8sWO3Y/native-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --editor --path /private/tmp/godot-beta3-p0-workflows.8sWO3Y/editor-script-close/work/editor-script-csharp --max-fps 60 --quit-after 2100
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reopening scenes...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Loading central editor layout...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Loading plugin window layout...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Editor layout ready.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+ERROR: Window 0 spawned at invalid position: (0, 24).
+   at: _popup_base (scene/main/window.cpp:2350)
+   GDScript backtrace (most recent call first):
+       [0] _palette_action (res://addons/editor-script_probe/probe.gd:21)
+       [1] _probe (res://addons/editor-script_probe/probe.gd:77)
+       [2] _palette_action (res://addons/editor-script_probe/probe.gd:56)
+       [3] _frames (res://addons/editor-script_probe/probe.gd:13)
+WARNING: EditorInterface is a global singleton and can be accessed directly by its name.
+     at: get_editor_interface (editor/script/editor_script.cpp:54)
+     GDScript backtrace (most recent call first):
+         [0] _palette_action (res://addons/editor-script_probe/probe.gd:52)
+         [1] _frames (res://addons/editor-script_probe/probe.gd:13)
+     C# backtrace (most recent call first):
+         [0] Godot.GodotObject Godot.NativeCalls.godot_icall_0_53(nint, nint) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/NativeCalls.cs:466)
+         [1] Godot.EditorInterface Godot.EditorScript.GetEditorInterface() (/root/godot/modules/mono/glue/GodotSharp/GodotSharpEditor/Generated/GodotObjects/EditorScript.cs:99)
+         [2] void KotlinEditorScriptProbe._Run() (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/editor-script-close/work/project/scripts/KotlinEditorScriptProbe.cs:8)
+         [3] Godot.NativeInterop.godot_variant KotlinEditorScriptProbe+GodotInternal.<GetGodotMethodTrampolines>g__trampoline_0__Run|0_0(object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant_call_error&) (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/editor-script-close/work/project/.godot/mono/temp/obj/Debug/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KotlinEditorScriptProbe_ScriptMethods.generated.cs:38)
+         [4] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.CallViaTrampoline(Godot.NativeInterop.godot_variant(System.Object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant_call_error&), nint, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:161)
+WARNING: EditorScript::get_scene is deprecated. Use EditorInterface::get_edited_scene_root instead.
+     at: get_scene (editor/script/editor_script.cpp:44)
+     GDScript backtrace (most recent call first):
+         [0] _palette_action (res://addons/editor-script_probe/probe.gd:52)
+         [1] _frames (res://addons/editor-script_probe/probe.gd:13)
+     C# backtrace (most recent call first):
+         [0] Godot.GodotObject Godot.NativeCalls.godot_icall_0_53(nint, nint) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/NativeCalls.cs:466)
+         [1] Godot.Node Godot.EditorScript.GetScene() (/root/godot/modules/mono/glue/GodotSharp/GodotSharpEditor/Generated/GodotObjects/EditorScript.cs:85)
+         [2] void KotlinEditorScriptProbe._Run() (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/editor-script-close/work/project/scripts/KotlinEditorScriptProbe.cs:9)
+         [3] Godot.NativeInterop.godot_variant KotlinEditorScriptProbe+GodotInternal.<GetGodotMethodTrampolines>g__trampoline_0__Run|0_0(object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant_call_error&) (/private/tmp/godot-beta3-p0-workflows.8sWO3Y/editor-script-close/work/project/.godot/mono/temp/obj/Debug/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KotlinEditorScriptProbe_ScriptMethods.generated.cs:38)
+         [4] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.CallViaTrampoline(Godot.NativeInterop.godot_variant(System.Object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant_call_error&), nint, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:161)
+CSHARP_EDITOR_SCRIPT_ROUND scene=First cancelled=true executed=true authored=true released=true
+ERROR: Window 0 spawned at invalid position: (0, 24).
+   at: _popup_base (scene/main/window.cpp:2350)
+   GDScript backtrace (most recent call first):
+       [0] _palette_action (res://addons/editor-script_probe/probe.gd:21)
+       [1] _probe (res://addons/editor-script_probe/probe.gd:75)
+       [2] _palette_action (res://addons/editor-script_probe/probe.gd:56)
+       [3] _frames (res://addons/editor-script_probe/probe.gd:13)
+ERROR: Window 0 spawned at invalid position: (0, 24).
+   at: _popup_base (scene/main/window.cpp:2350)
+   GDScript backtrace (most recent call first):
+       [0] _palette_action (res://addons/editor-script_probe/probe.gd:21)
+       [1] _probe (res://addons/editor-script_probe/probe.gd:77)
+       [2] _palette_action (res://addons/editor-script_probe/probe.gd:56)
+       [3] _frames (res://addons/editor-script_probe/probe.gd:13)
+CSHARP_EDITOR_SCRIPT_ROUND scene=Second cancelled=true executed=true authored=true released=true
+CSHARP_EDITOR_SCRIPT_RESULT failures=0
+
+[exit 0]
