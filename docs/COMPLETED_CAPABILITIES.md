@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 可变参数导航、索引断点、元数据所有权与大文件 Pull
+
+- **源码导航**。提交 `ba0627d7` 从 K2 的已解析参数组追踪普通命名 vararg。官方 beta3 CodeEdit 验证 IntArray、显式展开 String 数组和空数组跳到各自参数声明，保留错型、未知标签和歧义拒绝及未保存内容。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。提交 `e05ac8bf` 为读、写及复合赋值中的分组 if、when、Elvis 索引定位作者断点。官方 beta3 远程调试通过七个停点。固定 Kotlin/Native 对照覆盖六个括号首行、一次显式调用对照及未执行分支，核对单次求值和读写顺序。[无头夹具](../parity/debugger_authored_conditions.py)
+- **元数据**。提交 `16a15542` 的 `getOwnedMeta(owner, name)` 按脚本实例保留顶层资源和 Callable。官方 Kotlin／C# 同输入复验调用、删除原元数据、主动释放和所有者释放。Kotlin 无所有者拒绝重复执行后临时借用归零。容器内的引用所有权继续按对应 API 边界处理。[共享夹具](../parity/owned-metadata/probe.gd)
+- **Git**。提交 `883a560a` 将显式扩容 Pull 的单个版本上限提高到 4 MiB，整批 32 MiB 与既有模式 1 MiB 保持。实际 Git/APFS 混合新增、删除和替换通过预览、确认、续跑、回滚、收尾及对象回收后的原件导出。超出上限拒绝并保全。无头编辑器通过 4 MiB 应用与超一字节拒绝。证明为快进的超大补丁可省略补丁展示，由编辑器 Apply 入口再做精确校验。[恢复说明](LINKED_PULL_RECOVERY.md)
+
 ### Godot beta3 调用参数导航、插值断点、传输 Variant 与 Pull 预检
 
 - **源码导航**。提交 `30d27dc9` 用 K2 已解析映射为隐式 `operator invoke` 的命名实参定位参数。真实 CodeEdit 验证 Int、String 重载分别跳到对应声明，调用名仍跳到接收者变量，错型与未知标签拒绝，未保存文本保持。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)

@@ -510,10 +510,10 @@ def verify_slot_metadata(files, project, entries, journal, manifest, prefix, ind
         active, parked = pair[::-1] if position < prefix else pair
         with worktree_target(project, name, manifest.get("parents"), allow_absent=active is None) as (directory, leaf):
             if active is None:
-                need(optional_file(directory, leaf, limit=0)[1] is None, "an absent checkout path acquired a file")
+                need(optional_file(directory, leaf)[1] is None, "an absent checkout path acquired a file")
                 files.ordinary(journal, saved, parked)
             elif parked is None:
-                need(optional_file(journal, saved, limit=0)[1] is None, "an empty archive slot acquired a file")
+                need(optional_file(journal, saved)[1] is None, "an empty archive slot acquired a file")
                 files.ordinary(directory, leaf, active)
             else:
                 need(files.ordinary(directory, leaf, active) == files.ordinary(journal, saved, parked),
@@ -783,7 +783,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             added = name in additions
             with worktree_target(project, name, manifest.get("parents"), allow_absent=added) as (directory, leaf):
                 if added:
-                    record = optional_file(directory, leaf, limit=0)[1]
+                    record = optional_file(directory, leaf)[1]
                     need(record is None, "an incoming addition would overwrite a local file")
                 else:
                     data, record = owned_file(directory, leaf, limit=pull_file_limit(schema))

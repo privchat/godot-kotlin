@@ -427,7 +427,7 @@ def retained_archive(journal, manifest, slot, *, linked_index_lock=False):
     files = {}
     for name, parked, pair in journal_files(manifest):
         if pair[role] is None:
-            need(optional_file(journal, parked, limit=0)[1] is None, "an absent retained slot acquired a file")
+            need(optional_file(journal, parked)[1] is None, "an absent retained slot acquired a file")
             continue
         data, record = owned_file(journal, parked, limit=min(pull_file_limit(schema), remaining))
         remaining -= len(data)
