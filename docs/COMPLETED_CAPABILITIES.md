@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 数据类参数导航、索引赋值断点、Callable 返回值与 IPv6 Git
+
+- **源码导航**。提交 `841f6b41` 把数据类生成的 `copy` 参数定位到作者主构造器。真实 CodeEdit 验证普通字段、泛型字段及手写同名重载准确导航，保留错型拒绝和未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。提交 `00eaa18c` 支持索引复合赋值的分组条件或空值右侧停点。官方 beta3 远程调试命中五个停点，固定 Kotlin/Native 对照核对读后写顺序、原地 `plusAssign` 及抛异常时保留原值。[无头夹具](../parity/debugger_authored_conditions.py)
+- **Callable**。提交 `42a2b80b` 的 `callResult(owner, ...)` 返回 Godot Variant，并为脚本所有者保留顶层资源或回调。官方 Kotlin／C# 用标准对象方法回调通过返回值与生命周期对照，Kotlin 另验失效回调拒绝、显式释放、所有者清理和零临时借用。嵌套引用另行验证。[共享夹具](../parity/callable-result/probe.gd)
+- **Git**。提交 `b759874e` 支持精确授权的规范非回环 IPv6 Git daemon 接收。用只接受本机连接的全局单播 IPv6 夹具在官方 beta3 通过十案，包括 SHA-256 Fetch、同树 Pull、错误或缺失授权与 Push 拒绝。回环和带接口的链路本地地址回归通过。当前唯一本地地址上的系统 Git 客户端对同机监听连接失败，跨主机及唯一本地实跑仍待补。[协议规格](SPEC.md)
+
 ### Godot beta3 可变参数导航、索引断点、元数据所有权与大文件 Pull
 
 - **源码导航**。提交 `ba0627d7` 从 K2 的已解析参数组追踪普通命名 vararg。官方 beta3 CodeEdit 验证 IntArray、显式展开 String 数组和空数组跳到各自参数声明，保留错型、未知标签和歧义拒绝及未保存内容。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)

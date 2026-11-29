@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise authorized SSH, native Git fetch and guarded worktree Pull in headless Godot."""
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import hashlib
 import ipaddress
 import json
@@ -13,6 +13,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 
 from editor_vcs import EXPECTED_VERSION, ROOT, TRANSPORT_PROBE, git, prepare, run
@@ -1823,33 +1824,72 @@ def check_crisscross_merge(engine, scratch, extension, *, shapes=None):
 
 
 @contextmanager
-def linked_daemon_source(scratch, bare, case, base, incoming, host, *, loopback_fixture=True):
-    port = free_port(host)
-    authority = f"[{host.replace('%', '%25')}]" if ":" in host else host
-    url = f"git://{authority}:{port}/{bare.name}"
-    if case == "fetch-nonnumeric-authority":
-        url = f"git://localhost:{port}/{bare.name}"
-    elif case == "fetch-noncanonical-ipv6":
-        literal = ipaddress.IPv6Address(host).exploded.upper()
-        url = f"git://[{literal}]:{port}/{bare.name}"
-    key = "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT"
-    options = {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": url, key: incoming}
-    if case == "fetch-no-commit-pin":
-        del options[key]
-    elif case == "fetch-invalid-commit-pin":
-        options[key] = "0" * len(incoming)
-    elif case == "fetch-wrong-hash-format":
-        options[key] = "a" * (64 if len(incoming) == 40 else 40)
-    elif case == "fetch-wrong-commit-pin":
-        options[key] = base
+def self_only_ipv6_daemon(host, arguments, log):
+    """Run stock upload-pack for IPv6 connections originating on this exact host."""
+    stop = threading.Event()
+    with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as listener, log.open("w") as output:
+        listener.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+        listener.bind((host, 0))
+        listener.listen(4)
+        listener.settimeout(0.2)
+
+        def serve_local():
+            while not stop.is_set():
+                try:
+                    client, peer = listener.accept()
+                except TimeoutError:
+                    continue
+                with client:
+                    if peer[0] != host:
+                        continue
+                    try:
+                        subprocess.run(arguments, stdin=client, stdout=client, stderr=output, timeout=10, check=False)
+                    except subprocess.TimeoutExpired:
+                        pass
+
+        worker = threading.Thread(target=serve_local)
+        worker.start()
+        try:
+            yield listener.getsockname()[1]
+        finally:
+            stop.set()
+            worker.join(timeout=11)
+            assert not worker.is_alive(), "local IPv6 Git listener did not exit"
+
+
+@contextmanager
+def linked_daemon_source(scratch, bare, case, base, incoming, host, *, loopback_fixture=True, self_only=False):
     log = scratch / "linked-git-daemon.log"
-    # Deliberately give the local fixture a writable receive-pack. The adapter
-    # must refuse Push before sending a command to the unauthenticated daemon.
+    # Loopback controls deliberately offer receive-pack. Non-loopback fixtures never do.
     receive = "--enable=receive-pack" if loopback_fixture else "--disable=receive-pack"
-    command = ["/usr/bin/git", "daemon", "--verbose", "--reuseaddr", f"--listen={host}", f"--port={port}",
-               f"--base-path={scratch}", "--export-all", receive, "--strict-paths", str(bare)]
-    with serve(command, port, log, host):
-        yield url, options, log, ""
+    options = ["--verbose", f"--base-path={scratch}", "--export-all", receive, "--strict-paths", str(bare)]
+    executable = ["/usr/bin/git", "daemon"]
+    with ExitStack() as stack:
+        if self_only:
+            port = stack.enter_context(self_only_ipv6_daemon(
+                host, [*executable, "--inetd", "--log-destination=stderr", *options], log))
+        else:
+            port = free_port(host)
+            command = [*executable, "--reuseaddr", f"--listen={host}", f"--port={port}", *options]
+            stack.enter_context(serve(command, port, log, host))
+        authority = f"[{host.replace('%', '%25')}]" if ":" in host else host
+        url = f"git://{authority}:{port}/{bare.name}"
+        if case == "fetch-nonnumeric-authority":
+            url = f"git://localhost:{port}/{bare.name}"
+        elif case == "fetch-noncanonical-ipv6":
+            literal = ipaddress.IPv6Address(host).exploded.upper()
+            url = f"git://[{literal}]:{port}/{bare.name}"
+        key = "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT"
+        grants = {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": url, key: incoming}
+        if case == "fetch-no-commit-pin":
+            del grants[key]
+        elif case == "fetch-invalid-commit-pin":
+            grants[key] = "0" * len(incoming)
+        elif case == "fetch-wrong-hash-format":
+            grants[key] = "a" * (64 if len(incoming) == 40 else 40)
+        elif case == "fetch-wrong-commit-pin":
+            grants[key] = base
+        yield url, grants, log, ""
 
 
 def check_linked_git_daemon_receive(engine, scratch, extension):
@@ -1935,17 +1975,18 @@ def main():
     focusing.add_argument("--linked-git-daemon-receive-only", action="store_true")
     focusing.add_argument("--linked-git-private-ipv4", type=ipaddress.IPv4Address,
                           help="run the read-only daemon fixture on this private IPv4 interface")
-    focusing.add_argument("--linked-git-private-ipv6", type=ipaddress.IPv6Address,
-                          help="run the read-only daemon fixture on this local unique-local IPv6 address")
+    focusing.add_argument("--linked-git-local-ipv6", type=ipaddress.IPv6Address,
+                          help="run the self-only read-only Git fixture on an existing local IPv6 address")
     args = parser.parse_args()
     ipv4 = args.linked_git_private_ipv4
-    ipv6 = args.linked_git_private_ipv6
+    ipv6 = args.linked_git_local_ipv6
     address = ipv4 or ipv6
     if ipv4 is not None and (not ipv4.is_private or ipv4.is_loopback or ipv4.is_unspecified
                              or ipv4.is_reserved or ipv4.is_multicast):
         parser.error("--linked-git-private-ipv4 requires a private non-loopback IPv4 interface")
-    if ipv6 is not None and (ipv6 not in ipaddress.IPv6Network("fc00::/7") or ipv6.scope_id is not None):
-        parser.error("--linked-git-private-ipv6 requires a local unscoped unique-local IPv6 address")
+    if ipv6 is not None and (ipv6.scope_id is not None or not any(
+            ipv6 in ipaddress.IPv6Network(prefix) for prefix in ("fc00::/7", "2000::/3"))):
+        parser.error("--linked-git-local-ipv6 requires a local unscoped unicast IPv6 address")
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-protocols-") as directory:
         scratch = Path(directory).resolve()
@@ -1967,13 +2008,14 @@ def main():
                 results = check_linked_git_daemon_receive(engine, scratch, extension)
             else:
                 def local_peer(home, bare, case, base, incoming):
-                    return linked_daemon_source(home, bare, case, base, incoming, str(address), loopback_fixture=False)
+                    return linked_daemon_source(home, bare, case, base, incoming, str(address),
+                                               loopback_fixture=False, self_only=ipv6 is not None)
 
                 chosen = {"fetch-first", "pull-first", "fetch-no-commit-pin", "fetch-invalid-commit-pin",
                           "fetch-wrong-commit-pin", "pull-different-tree", "push-refused"}
                 if ipv6 is not None:
                     chosen.update(("fetch-nonnumeric-authority", "fetch-noncanonical-ipv6", "fetch-sha256"))
-                family = "private_ipv6" if ipv6 is not None else "private_ipv4"
+                family = "local_ipv6" if ipv6 is not None else "private_ipv4"
                 results = {family: check_linked_receive(engine, scratch, extension, cases=chosen,
                                                         daemon_source=local_peer)}
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"

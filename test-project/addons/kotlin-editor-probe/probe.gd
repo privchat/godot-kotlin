@@ -11713,7 +11713,11 @@ func _named_argument_lookup_workflow(editor: CodeEdit) -> bool:
 		["unknown_label", "choose", 'choose(format = "r", missing = 7)', "missing", 0, ""],
 		["ambiguous_overload", "nullableChoice", "nullableChoice(level = null)", "level", 0, ""],
 	]
+	var analysis_only := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisnamedargumentlookup"
 	for fixture in cases:
+		var id: String = fixture[0]
+		if analysis_only and (id.begins_with("vararg_") or id.begins_with("data_copy_")):
+			continue
 		var source := "package test.project\nimport audit.named.%s\nval selected = %s\n" % [fixture[1], fixture[2]]
 		var label: String = fixture[3]
 		var line: int = fixture[4]
