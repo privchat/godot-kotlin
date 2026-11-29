@@ -303,7 +303,7 @@ func _apply_file_pull() -> void:
 		_show_result(result["reason"])
 		return
 	_show_result("Applied verified linked Pull to %d file(s). The original files are retained in the recovery archive.\n%s"
-		% [paths.size(), "\n".join(paths)])
+		% [paths.size(), "\n".join(paths)] + ("\n" + result.refresh_warning if result.has("refresh_warning") else ""))
 	EditorInterface.get_resource_filesystem().scan()
 
 

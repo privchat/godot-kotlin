@@ -3,6 +3,8 @@
 
 import argparse
 import json
+import os
+import time
 from pathlib import Path
 import shutil
 import sys
@@ -46,6 +48,18 @@ func _open_buffer(path: String) -> CodeEdit:
 	var tab := EditorInterface.get_script_editor().get_current_editor()
 	return tab.get_base_editor() as CodeEdit if tab != null else null
 
+func _open_text(path: String) -> CodeEdit:
+	var editor := EditorInterface.get_script_editor()
+	for control in EditorInterface.get_base_control().find_children("*", "", true, false):
+		if not control.has_signal(&"result_selected"):
+			continue
+		for connection in control.get_signal_connection_list(&"result_selected"):
+			if connection.callable.get_object() == editor:
+				control.emit_signal(&"result_selected", "res://" + path, 1, 0, 0)
+				var tab := editor.get_current_editor()
+				return tab.get_base_editor() as CodeEdit if tab != null else null
+	return null
+
 func _run() -> void:
 	for frame in 15:
 		await get_tree().process_frame
@@ -54,6 +68,49 @@ func _run() -> void:
 	var mode: String = facts.mode
 	var leaf: String = facts.leaf
 	var code: CodeEdit
+	var target: CodeEdit
+	var second: CodeEdit
+	if mode.begins_with("tab-"):
+		target = _open_text("unrelated.txt" if mode == "tab-unrelated" else leaf)
+		if target == null:
+			get_tree().quit(8)
+			return
+		if mode == "tab-multi":
+			second = _open_text("docs/notes.txt")
+			if second == null or second == target:
+				get_tree().quit(10)
+				return
+		if mode == "tab-filtered":
+			for filter in EditorInterface.get_script_editor().find_children("*", "LineEdit", true, false):
+				if filter.get_parent().get_class() == "DocumentList":
+					filter.text = "no-matching-document-zzzz"
+					filter.text_changed.emit(filter.text)
+		if mode == "tab-undo":
+			target.text = "older draft\n"
+			target.text = "original notes\n"
+			target.tag_saved_version()
+			if not target.has_undo() or target.has_redo():
+				get_tree().quit(11)
+				return
+		if mode == "tab-redo":
+			target.insert_text_at_caret("draft")
+			target.undo()
+		if mode == "tab-unrelated":
+			code = target
+		elif mode == "tab-builtin-dirty":
+			var scene: PackedScene = load("res://offline.tscn")
+			var node := scene.instantiate()
+			EditorInterface.edit_script(node.get_script(), 0, 0, false)
+			code = EditorInterface.get_script_editor().get_current_editor().get_base_editor() as CodeEdit
+			node.free()
+			if code == null:
+				get_tree().quit(9)
+				return
+		elif mode == "tab-other-dirty":
+			code = _open_buffer("unrelated.gd")
+			if code == null:
+				get_tree().quit(9)
+				return
 	var original := ""
 	var drafted := ""
 	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open",
@@ -62,6 +119,7 @@ func _run() -> void:
 		if code == null:
 			get_tree().quit(2)
 			return
+	if code != null:
 		original = code.text
 		code.set_caret_line(0)
 		code.set_caret_column(0)
@@ -114,10 +172,37 @@ func _run() -> void:
 				var file := FileAccess.open("res://" + leaf, FileAccess.WRITE)
 				file.store_string("outside editor\n")
 				file.close()
+			if mode == "tab-late-edit":
+				target.insert_text_at_caret("late edit ")
 			dialog.get_ok_button().pressed.emit()
 			outcome = selection_ok and expected in panel.text
+	if mode.begins_with("tab-"):
+		await get_tree().process_frame
+		while EditorInterface.get_resource_filesystem().is_scanning():
+			await get_tree().process_frame
 	if not outcome and panel != null:
 		print("VCS_LINKED_FILE_OUTPUT ", panel.text)
+	if mode in ["tab-replace", "tab-builtin-dirty", "tab-multi", "tab-undo"]:
+		outcome = outcome and target.text == "incoming notes\n" and target.get_version() == target.get_saved_version() and not "Verify the open text tab" in panel.text
+		if mode == "tab-builtin-dirty":
+			outcome = outcome and EditorInterface.get_script_editor().get_current_editor().get_base_editor() == code
+		if mode == "tab-undo":
+			target.undo()
+			outcome = outcome and target.text == "original notes\n" and target.has_undo()
+			target.undo()
+			outcome = outcome and target.text == "older draft\n" and target.has_redo()
+			target.redo()
+			outcome = outcome and target.text == "original notes\n" and target.has_redo()
+			target.redo()
+			outcome = outcome and target.text == "incoming notes\n" and target.get_version() == target.get_saved_version()
+		if mode == "tab-multi":
+			outcome = outcome and second.text == "incoming second\n" and second.get_version() == second.get_saved_version()
+	elif mode == "tab-late-edit":
+		outcome = outcome and target.text.begins_with("late edit") and target.has_undo()
+		target.undo()
+		outcome = outcome and target.text == "original notes\n" and target.has_redo()
+	elif mode == "tab-redo":
+		outcome = outcome and target.has_redo() and target.text == "original notes\n"
 	var undo := true
 	if code != null:
 		undo = drafted != original and code.text == drafted and code.has_undo()
@@ -136,7 +221,7 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
-CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -145,16 +230,18 @@ CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool"
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-filtered": "Close the affected file", "tab-crlf": "Close the affected file", "tab-other-dirty": "Close the affected file", "tab-redo": "Close the affected file",
+    "tab-timestamp": "Close the affected file", "tab-late-edit": "after verification",
     "open": "Close the affected file",
     "open-batch": "Close the affected file",
     "late-open": "after verification",
@@ -187,6 +274,13 @@ EXPECTED = {
 
 
 def changes_for(case):
+    if case == "tab-multi":
+        return {"notes.txt": ("original notes\n", "incoming notes\n"),
+                "docs/notes.txt": ("original second\n", "incoming second\n")}
+    if case == "tab-crlf":
+        return {"notes.txt": ("original notes\n", "incoming notes\r\n")}
+    if case.startswith("tab-"):
+        return {"notes.txt": ("original notes\n", "incoming notes\n")}
     if case in ("larger-retain-last-dir", "larger-keep-dir"):
         return {"levels/intro.txt": ("introduction", None), "levels/outro.txt": ("epilogue", None)}
     if case in ("larger-new-dir", "larger-dir-collision"):
@@ -277,7 +371,7 @@ def read_paths(root, paths):
     for path in paths:
         target = root / path
         exact = target.parent.is_dir() and any(entry.name == target.name for entry in target.parent.iterdir())
-        result[path] = target.read_text() if exact else None
+        result[path] = target.read_bytes().decode() if exact else None
     return result
 
 def check(case, engine, extension_dir):
@@ -293,6 +387,13 @@ def check(case, engine, extension_dir):
         before = {path: pair[0] for path, pair in changes.items()}
         after = {path: pair[1] for path, pair in changes.items()}
         write_paths(primary, before)
+        if case == "tab-builtin-dirty":
+            (primary / "offline.tscn").write_text(
+                '[gd_scene load_steps=2 format=3]\n[sub_resource type="GDScript" id="GDScript_buffer"]\n'
+                'script/source = "extends Node\n"\n[node name="Offline" type="Node"]\n'
+                'script = SubResource("GDScript_buffer")\n')
+        if case == "tab-unrelated":
+            (primary / "unrelated.txt").write_text("unrelated text\n")
         (primary / "unrelated.gd").write_text("extends Node\n# original unrelated\n")
         git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "base")
@@ -351,6 +452,10 @@ def check(case, engine, extension_dir):
             before[leaf] = "user-owned content"
         if case == "dirty":
             live.write_text("outside editor\n")
+        if case.startswith("tab-"):
+            stamp = int(time.time()) + (600 if case == "tab-timestamp" else -60)
+            for path in changes:
+                os.utime(linked / path, (stamp, stamp))
         refs = git(primary, "show-ref")
         primary_index = (primary / ".git/index").read_bytes()
         linked_index = (admin / "index").read_bytes()

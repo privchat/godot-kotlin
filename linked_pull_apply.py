@@ -744,6 +744,23 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
+def editor_text_hashes(incoming):
+    """Hashes of replacement blobs the native plain-text editor can render byte-for-byte."""
+    result = {}
+    for path, row in incoming.items():
+        data = row.incoming_bytes
+        if row.original_blob is None or data is None or not path.lower().endswith((".txt", ".md")):
+            continue
+        if b"\r" in data or b"\x00" in data or data.startswith(b"\xef\xbb\xbf"):
+            continue
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        result[path] = hashlib.sha256(data).hexdigest()
+    return result
+
+
 def preview_id(root, project, entries, manifest, index, paths, options):
     snapshot = {
         "format": 1,
@@ -906,6 +923,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             if preview:
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan,
+                        "editor_text_sha256": editor_text_hashes(incoming),
                         **({"created_parent": manifest["created_parent"]} if "created_parent" in manifest else {})}
             need(plan == expect_plan, "the confirmed Pull preview no longer matches the checkout or options")
         owner = lock_owner(stack, files, entries)

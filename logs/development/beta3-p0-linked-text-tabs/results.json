@@ -1,0 +1,18 @@
+{
+  "baseline_addon_commit": "ad92cc04",
+  "baseline_editor_exit": 1,
+  "editor_exit": 0,
+  "preview_exit": 0,
+  "commands": [
+    "python3 -u parity/editor_vcs_linked_file.py --case tab-replace --case tab-multi --case tab-undo --case tab-builtin-dirty --case tab-other-dirty --case tab-unrelated --case tab-filtered --case tab-redo --case tab-late-edit --case tab-timestamp --case tab-crlf --case apply --case open --case late-open",
+    "python3 -u parity/linked_pull_preview.py"
+  ],
+  "source_sha256": {
+    "linked_pull_apply.py": "b9391ce45a5b8afb7cc4a8dc65bcdd88b2b3f1872fe2e1e35db7f9616ee83be7",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "49e405ffed1066299a1f7030900edf2e65e0c103d0df075a1c1a89ccb9a20d6e",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "1ffebb4d892bd63bc21a87b57193c7f3af9df491f9027d0d7bda5b8c95f03fa6",
+    "parity/editor_vcs_linked_file.py": "d8324d1ccb79c0ec911a6ed4b2a0887369a709ce6ae6251ed7a3a4b5014a0049",
+    "parity/linked_pull_preview.py": "6ac186ff4e4f904b5ad7c00c0e9899464475fc0b0584fcb3540693cabe083c61"
+  },
+  "log_selection": "Engine version, per-case results, factory lifetime, and whole-suite markers from the original outputs. The CLI preview includes expected per-case refusal exit codes."
+}

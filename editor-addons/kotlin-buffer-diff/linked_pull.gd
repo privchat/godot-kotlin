@@ -79,6 +79,8 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 		max_parents = 8
 	var paths := PackedStringArray()
 	var operations := PackedStringArray()
+	var replacements := {}
+	var incoming_hashes: Dictionary = result.get("editor_text_sha256", {})
 	for change in changes:
 		if not change is Dictionary:
 			return {"reason": "The linked Pull tool returned an invalid path record."}
@@ -93,8 +95,12 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 			or not _supported_path(path, max_parents) or paths.has(path):
 			return {"reason": "Only regular non-executable project text and script files are supported."}
 		paths.append(path)
+		var incoming_hash: String = incoming_hashes.get(path, "")
+		if operation == "replace" and incoming_hash.length() == 64 and incoming_hash.is_valid_hex_number(false):
+			replacements[path] = incoming_hash
 		operations.append("%s %s" % [operation.capitalize(), path])
-	if not _can_change(paths):
+	var open_plan := _open_file_plan(paths, replacements)
+	if not open_plan.has("tabs"):
 		return {"reason": "Close the affected file and resolve any open text tabs before applying the update."}
 	var digest: String = result.get("plan_sha256", "")
 	if digest.length() != 64 or not digest.is_valid_hex_number(false):
@@ -108,7 +114,7 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 			if path.get_base_dir() != parent:
 				return {"reason": "The linked Pull tool returned a directory outside the verified file set."}
 		directory_notice = "Create directory: " + str(parent) + " (retained if rolled back)"
-	return {"paths": paths, "operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
+	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
 		"snapshot": snapshot.duplicate(), "file_set": file_set}
 
 
@@ -116,12 +122,22 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty() or tools != confirmation["tools"]:
 		return {"reason": "The linked Pull tool configuration changed. Verify the update again."}
-	if not _can_change(confirmation["paths"]):
+	var current := _open_file_plan(confirmation["paths"], confirmation["replacements"])
+	if not current.has("tabs") or current.tabs != confirmation.tabs:
 		return {"reason": "The affected file or a text tab opened after verification. Close it and verify again."}
 	var snapshot: PackedStringArray = confirmation["snapshot"]
 	var result := _run(tools, snapshot, confirmation["file_set"], "--expect-plan", confirmation["digest"])
 	if result.get("state") == "published" and result.get("old") == snapshot[2] \
 		and result.get("new") == snapshot[3] and result.get("retained_preimage") == true:
+		if not current.tabs.is_empty():
+			for path: String in current.tabs:
+				if FileAccess.get_sha256(path) != confirmation.replacements[path.trim_prefix("res://")]:
+					return {"applied": true, "refresh_warning": "Git published the update. The file changed again before editor refresh: " + path}
+			EditorInterface.get_script_editor().reload_open_files()
+			for path: String in current.tabs:
+				var code := instance_from_id(current.tabs[path]) as CodeEdit
+				if not is_instance_valid(code) or code.text.sha256_text() != confirmation.replacements[path.trim_prefix("res://")] or code.get_version() != code.get_saved_version():
+					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + path}
 		return {"applied": true}
 	return {"reason": result.get("reason", "Git could not confirm publication. Inspect the linked Pull recovery state.")}
 
@@ -258,6 +274,88 @@ static func _supported_path(path: String, max_parents: int) -> bool:
 		if part.is_empty() or part in [".", "..", ".git"]:
 			return false
 	return true
+
+
+# Pinned beta3's DocumentList stores the tab index in item metadata and the
+# Resource path in its tooltip. Filters can hide a row. Match each visible row
+# back to the exact native tab, and reject missing or duplicate witnesses.
+static func _tab_document(tab: ScriptEditorBase, lists: Array[Node]) -> Resource:
+	var container := tab.get_parent() as TabContainer
+	if container == null:
+		return null
+	var path := ""
+	for list: ItemList in lists:
+		if list.get_parent().get_class() != "DocumentList":
+			continue
+		for i in list.item_count:
+			var index: Variant = list.get_item_metadata(i)
+			if index is int and index >= 0 and index < container.get_tab_count() and container.get_tab_control(index) == tab:
+				if not path.is_empty():
+					return null
+				path = list.get_item_tooltip(i)
+	if not path.begins_with("res://") or not ResourceLoader.has_cached(path):
+		return null
+	return ResourceLoader.get_cached_ref(path)
+
+
+# reload_open_files also asks external-editor languages about scripts attached
+# to the edited scene. Mirror the engine's ownership boundary before calling it.
+static func _has_external_scene_script() -> bool:
+	var root := EditorInterface.get_edited_scene_root()
+	if root == null:
+		return false
+	var nodes: Array[Node] = [root]
+	while not nodes.is_empty():
+		var node: Node = nodes.pop_back()
+		if node != root and node.owner != root:
+			continue
+		var script := node.get_script() as Script
+		if script != null and not script.is_built_in():
+			return true
+		nodes.append_array(node.get_children())
+	return false
+
+
+static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) -> Dictionary:
+	var editor := EditorInterface.get_script_editor()
+	if editor.get_open_scripts().size() == editor.get_open_script_editors().size():
+		return {"tabs": {}} if _can_change(paths) else {}
+	var directory := DirAccess.open("res://")
+	if directory == null:
+		return {}
+	var tabs := {}
+	var unrelated_external := false
+	var lists := editor.find_children("*", "ItemList", true, false)
+	for tab in editor.get_open_script_editors():
+		var code := tab.get_base_editor() as CodeEdit
+		if code == null:
+			return {}
+		var document := _tab_document(tab, lists)
+		if document == null or document.resource_path.is_empty():
+			return {}
+		var resource_path := document.resource_path.get_slice("::", 0)
+		var affected := false
+		for path in paths:
+			var target := "res://" + path
+			if resource_path.nocasecmp_to(target) != 0 and not directory.is_equivalent(resource_path, target):
+				continue
+			if tab.get_class() != "TextEditor" or document.resource_path != target or not path in replacements or not path.get_extension().to_lower() in ["txt", "md"] \
+				or document.get_class() != "TextFile" or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
+				or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
+				or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
+				or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
+				return {}
+			tabs[target] = code.get_instance_id()
+			affected = true
+		if not affected and not document.is_built_in():
+			unrelated_external = true
+	for path in paths:
+		if ResourceLoader.has_cached("res://" + path) and not tabs.has("res://" + path):
+			return {}
+	if not tabs.is_empty() and (unrelated_external or _has_external_scene_script() \
+		or not EditorInterface.get_editor_settings().get_setting("text_editor/behavior/files/auto_reload_scripts_on_external_change")):
+		return {}
+	return {"tabs": tabs}
 
 
 static func _can_change(paths: PackedStringArray) -> bool:

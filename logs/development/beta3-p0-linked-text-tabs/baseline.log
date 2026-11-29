@@ -1,0 +1,4 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE_OUTPUT Close the affected file and resolve any open text tabs before applying the update.
+VCS_LINKED_FILE case=tab-replace outcome=false undo=true cleanup=true ok=false
+BASELINE_TAB_REPLACEMENT rejected by ad92cc04 exit=1
