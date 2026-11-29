@@ -132,7 +132,6 @@ import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
-import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.CustomAnnotationTypeAttributeKt;
 import org.jetbrains.kotlin.fir.types.FunctionalTypeUtilsKt;
