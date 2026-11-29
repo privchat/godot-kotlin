@@ -1918,16 +1918,64 @@ func _verify_nested_int64_map_inspector() -> void:
 			and empty.get_typed_value_builtin() == TYPE_DICTIONARY)
 		resource.set(name, expected)
 		saved_values[name] = expected
+	var mixed_count := 0
+	for entry in resource.get_property_list():
+		var name := str(entry.name)
+		if not name.begins_with("group_"):
+			continue
+		mixed_count += 1
+		var parts := name.split("_")
+		var nullable := parts[4] == "nullable"
+		var outer_key: Variant = "wide" if parts[1] == "string" else -1
+		var group_text := '"wide"' if parts[1] == "string" else ("18446744073709551615" if parts[1] == "ulong" else "-1")
+		var key_text := "18446744073709551615" if parts[2] == "ulong" else "-1"
+		var cell_text := "18446744073709551615" if parts[3] == "ulong" else "-1"
+		var initial := {outer_key: {-1: minimum if parts[3] == "ulong" else -maximum}}
+		defaults = defaults and resource.get(name) == initial and script.get_property_default_value(name) == initial
+		storage = storage and (int(entry.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+		var widget := _inspector_property(name)
+		var kind := ("" if nullable else "NonNull") + ("GroupMap" if parts[1] == "string" else "KeyGroupMap")
+		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			mounted = false
+			continue
+		mounted = mounted and field.text.contains(key_text + ":")
+		controls.append(field.get_instance_id())
+		var bad_key := "-1" if parts[2] == "ulong" else "9223372036854775808"
+		var bad_cell := "-1" if parts[3] == "ulong" else "9223372036854775808"
+		for invalid in [group_text + ": {" + bad_key + ": 0}", group_text + ": {0: " + bad_cell + "}"]:
+			field.text = invalid
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initial
+		var expected := {outer_key: {-1: -1, 0: null if nullable else 0}}
+		field.text = group_text + ": {" + key_text + ": " + cell_text + ", 0: " + ("null" if nullable else "0") + "}"
+		apply.pressed.emit()
+		exact = exact and resource.get(name) == expected
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history == null or not history.has_undo():
+			undone = false
+		else:
+			history.undo()
+			undone = undone and resource.get(name) == initial
+			history.redo()
+			redone = redone and resource.get(name) == expected
+		field.text = ""
+		apply.pressed.emit()
+		cleared = cleared and resource.get(name) == {}
+		resource.set(name, expected)
+		saved_values[name] = expected
 	var file := "user://kotlin-nested-int64-map-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, file) == OK
 	var loaded := ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var persisted := loaded != null and saved_values.size() == cases.size()
+	var persisted := loaded != null and mixed_count == 14 and saved_values.size() == cases.size() + mixed_count
 	for name in saved_values:
 		persisted = persisted and loaded.get(name) == saved_values[name]
 	var deleted := DirAccess.remove_absolute(file) == OK if saved else false
 	EditorInterface.inspect_object(null)
 	await _frames(8)
-	var cleaned := deleted and controls.size() == cases.size() and controls.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := deleted and controls.size() == cases.size() + mixed_count and controls.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_NESTED_MIXED_GROUPS cases=", mixed_count)
 	print("EDITOR_NESTED_INT64_MAP defaults=", defaults, " storage=", storage, " mounted=", mounted,
 		" exact=", exact, " detached=", detached, " refused=", refused, " undo=", undone, " redo=", redone,
 		" persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)
@@ -3810,9 +3858,64 @@ func _verify_int32_rows_inspector() -> void:
 			field.text = ""
 			apply.pressed.emit()
 			cleared = cleared and resource.get(property) == {}
+	var domains := {"Byte": [-128, 127, "128"], "UByte": [0, 255, "256"],
+		"Short": [-32768, 32767, "32768"], "UShort": [0, 65535, "65536"],
+		"Int": [-2147483648, 2147483647, "2147483648"], "UInt": [0, 4294967295, "4294967296"],
+		"ULong": [-9223372036854775807 - 1, -1, "18446744073709551616"]}
+	var checked_pairs := 0
+	for key: String in domains.keys() + ["Long"]:
+		var key_domain: Array = [-9223372036854775807 - 1, 9223372036854775807, "9223372036854775808"] if key == "Long" else domains[key]
+		var key_text := String.num_uint64(key_domain[1]) if key == "ULong" else str(key_domain[1])
+		for cell: String in domains:
+			var cell_domain: Array = domains[cell]
+			var cell_text := String.num_uint64(cell_domain[1]) if cell == "ULong" else str(cell_domain[1])
+			for nullable in [false, true]:
+				if key == "Long" and nullable:
+					continue
+				var name: String = ("optional" if nullable else "required") + key + "To" + cell
+				var widget := _inspector_property(name)
+				var kind := "KeyMap" if nullable else "NonNullKeyMap"
+				var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+				var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+				if not field or not apply:
+					continue
+				ids.append(field.get_instance_id())
+				var wanted := {key_domain[1]: cell_domain[1]}
+				var text := "%s: %s" % [key_text, cell_text]
+				if nullable:
+					wanted[1] = null
+					text += "\n1: null"
+				field.text = text
+				apply.pressed.emit()
+				if resource.get(name) != wanted:
+					continue
+				widget.update_property()
+				if not field.text.contains("%s: %s" % [key_text, cell_text]):
+					continue
+				var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+				if not history or not history.has_undo():
+					continue
+				history.undo()
+				if resource.get(name) != {}:
+					continue
+				history.redo()
+				if resource.get(name) != wanted:
+					continue
+				var version := history.get_version()
+				var rejected := true
+				for invalid in ["%s: 0" % key_domain[2], "%s: %s" % [key_text, cell_domain[2]], "1: 0\n1: 1"]:
+					field.text = invalid
+					apply.pressed.emit()
+					rejected = rejected and resource.get(name) == wanted and history.get_version() == version
+				field.text = ""
+				apply.pressed.emit()
+				if rejected and resource.get(name) == {}:
+					checked_pairs += 1
+	print("EDITOR_FLAT_INTEGER_PAIRS checked=", checked_pairs, " expected=105")
+	exact = exact and checked_pairs == 105
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 28 and ids.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := ids.size() == 133 and ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(exact and refused and undone and cleared and cleaned, "Int32 row Inspector boundary failed")

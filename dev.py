@@ -10905,9 +10905,10 @@ def verify_int32_rows():
     if (expected not in output or INT32_ROWS_SHARED_RESULT not in output or "INT32_ROWS_RESULT failures=0" not in output
             or "NARROW_INTEGER_ROWS shapes=10 expected=10" not in output
             or "FLAT_INTEGER_KEYS shapes=14 expected=14" not in output
+            or "FLAT_INTEGER_PAIRS shapes=105 expected=105" not in output
             or sum("Cannot convert argument 1 from Array to Array" in line for line in refusals) != 58
-            or sum("Cannot convert argument 1 from Dictionary to Dictionary" in line for line in refusals) != 72
-            or len(refusals) != 130
+            or sum("Cannot convert argument 1 from Dictionary to Dictionary" in line for line in refusals) != 86
+            or len(refusals) != 144
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Int32 row boundary failed; see logs/development/{name}.log")
 
@@ -11240,7 +11241,7 @@ def verify_nested_int64_map_inspector():
                      "editor-nested-int64-map", env=env, timeout=95)
     expected = ("EDITOR_NESTED_INT64_MAP defaults=true storage=true mounted=true exact=true detached=true "
                 "refused=true undo=true redo=true persisted=true cleared=true cleaned=true")
-    if expected not in output or engine_diagnostic_lines(output):
+    if expected not in output or "EDITOR_NESTED_MIXED_GROUPS cases=14" not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Nested Int64 Inspector failed; see logs/development/editor-nested-int64-map.log")
     print("Nested Int64 Inspector: exact editing, undo, serialization and control cleanup passed")
 
@@ -11250,7 +11251,7 @@ def verify_nested_int64_map_storage():
                       "--script", str(ROOT / "parity/nested-int64-map/storage.gd")], "nested-int64-storage", timeout=60)
     expected = ("NESTED_INT64_STORAGE defaults=true exact=true refused=true detached=true "
                 "persisted=true cleared=true cleaned=true")
-    if expected not in output or engine_diagnostic_lines(output):
+    if expected not in output or "NESTED_MIXED_STORAGE cases=14" not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Nested Int64 property failed; see logs/development/nested-int64-storage.log")
     print("Nested Int64 storage: native setter validation, persistence and release passed")
 
@@ -11265,8 +11266,9 @@ def verify_nested_int64_map():
     variants = "NESTED_INT64_VARIANTS exact=true typed=true detached=true bounded=true refused=true"
     unsigned = "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
     indexed = "NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
-    if (expected not in output or variants not in output or unsigned not in output or indexed not in output
-            or len(errors) != 20 or any(invalid_argument not in error for error in errors)):
+    mixed = "NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true"
+    if (mixed not in output or expected not in output or variants not in output or unsigned not in output or indexed not in output
+            or len(errors) != 34 or any(invalid_argument not in error for error in errors)):
         raise RuntimeError("Nested Int64 method boundary failed; see logs/development/nested-int64-map.log")
     print("Nested Int64 map: typed arguments, detached output, rejection and cleanup passed")
 

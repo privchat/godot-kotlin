@@ -55,12 +55,13 @@ func _probe() -> void:
 	var recovered: bool = recovery is Dictionary and recovery["main"][high] == 11
 	var shapes := _probe_other_group_shapes(holder, managed_reference)
 	var full_unsigned := _probe_unsigned_groups(holder, managed_reference)
+	var mixed := _probe_mixed_groups(holder, managed_reference)
 	var integral_unsigned := _probe_integral_unsigned_groups(holder, managed_reference)
 	holder.free()
 	var released := not is_instance_id_valid(id)
 	print("NESTED_INT64_MAP exact=", exact, " typed=", typed, " detached=", detached,
 		" refused=", refused, " return_refused=", wide_return == null, " recovered=", recovered, " released=", released)
-	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes and full_unsigned and integral_unsigned else 1)
+	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes and full_unsigned and integral_unsigned and mixed else 1)
 
 
 func _probe_other_group_shapes(holder: Node2D, managed_reference: bool) -> bool:
@@ -188,3 +189,41 @@ func _probe_integral_unsigned_groups(holder: Node2D, managed_reference: bool) ->
 	print("NESTED_INTEGRAL_ULONG_MAP exact=", exact, " unsigned_order=", unsigned_order, " detached=", detached,
 		" binding_shape=", native_shape, " refused=", refused)
 	return exact and unsigned_order and detached and native_shape and refused
+
+func _probe_mixed_groups(holder: Node, managed: bool) -> bool:
+	var count := 0
+	var exact := true
+	var rejected := true
+	var detached := true
+	var shape := true
+	var minimum := -9223372036854775807 - 1
+	for outer in ["string", "long", "ulong"]:
+		for inner in ["long", "ulong"]:
+			for cell in ["long", "ulong"]:
+				if inner == cell and not (outer == "ulong" and inner == "long"):
+					continue
+				for nullable in [false, true]:
+					var method := "group_%s_%s_%s_%s" % [outer, inner, cell, "nullable" if nullable else "nonnull"]
+					if not holder.has_method(method):
+						print("NESTED_MIXED_MISSING ", method)
+						return false
+					var key: Variant = "名字🎮" if outer == "string" else -1
+					var values := {-1: minimum, minimum: 9007199254740993, 0: null if nullable else -1}
+					var argument := {key: values}
+					var expected := argument.duplicate(true)
+					var actual: Variant = holder.call(method, argument)
+					var empty: Variant = holder.call(method, {})
+					if not actual is Dictionary or not actual.has(key):
+						return false
+					exact = exact and actual == expected and empty is Dictionary and empty.is_empty()
+					shape = shape and actual.get_typed_key_builtin() == (TYPE_NIL if managed else (TYPE_STRING if outer == "string" else TYPE_INT))
+					shape = shape and actual[key].get_typed_value_builtin() == (TYPE_NIL if managed or nullable else TYPE_INT)
+					values[-1] = 17
+					detached = detached and actual[key][-1] == minimum
+					actual[key][minimum] = 42
+					detached = detached and values[minimum] == 9007199254740993
+					var bad := {key: {1: 2, -1: false if nullable else null}}
+					rejected = holder.callv(method, [bad]) == null and rejected
+					count += 1
+	print("NESTED_MIXED_GROUPS cases=", count, " exact=", exact, " shape=", shape, " detached=", detached, " refused=", rejected)
+	return count == 14 and exact and shape and detached and rejected

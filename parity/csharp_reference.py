@@ -2157,6 +2157,7 @@ def compare_nested_int64_map(binary, project, env, dev):
                         "variants": prefixed(output, "NESTED_INT64_VARIANTS "),
                         "unsigned": prefixed(output, "NESTED_ULONG_MAP "),
                         "indexed_unsigned": prefixed(output, "NESTED_INTEGRAL_ULONG_MAP "),
+                        "mixed": prefixed(output, "NESTED_MIXED_GROUPS "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     expected = ("NESTED_INT64_MAP exact=true typed={typed} detached=true refused=true "
                 "return_refused=true recovered=true released=true")
@@ -2171,7 +2172,9 @@ def compare_nested_int64_map(binary, project, env, dev):
                         and result["csharp"]["variants"] == [variants.format(typed="false")]
                         and result["kotlin"]["unsigned"] == result["csharp"]["unsigned"] == [unsigned]
                         and result["kotlin"]["indexed_unsigned"] == result["csharp"]["indexed_unsigned"] == [indexed]
-                        and not result["csharp"]["diagnostics"] and len(kotlin_errors) == 20
+                        and result["kotlin"]["mixed"] == result["csharp"]["mixed"] == [
+                            "NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true"]
+                        and not result["csharp"]["diagnostics"] and len(kotlin_errors) == 34
                         and all("Cannot convert argument 1 from Dictionary to Dictionary" in error for error in kotlin_errors))
     return result
 

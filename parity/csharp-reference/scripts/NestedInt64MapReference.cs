@@ -29,6 +29,34 @@ public partial class NestedInt64MapReference : Node2D
 
     public Variant kotlin_unsigned_key_nullable_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
 
+    public Variant group_string_long_ulong_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.String, false, false);
+
+    public Variant group_string_long_ulong_nullable(Dictionary source) => CopyGroups(source, Variant.Type.String, true, false);
+
+    public Variant group_string_ulong_long_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.String, false, false);
+
+    public Variant group_string_ulong_long_nullable(Dictionary source) => CopyGroups(source, Variant.Type.String, true, false);
+
+    public Variant group_long_long_ulong_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant group_long_long_ulong_nullable(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public Variant group_long_ulong_long_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant group_long_ulong_long_nullable(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public Variant group_ulong_long_long_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant group_ulong_long_long_nullable(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public Variant group_ulong_long_ulong_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant group_ulong_long_ulong_nullable(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public Variant group_ulong_ulong_long_nonnull(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant group_ulong_ulong_long_nullable(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
     public string kotlin_unsigned_index_order(Dictionary source)
     {
         var keys = source.Keys.Select(key => unchecked((ulong)key.AsInt64())).ToArray();

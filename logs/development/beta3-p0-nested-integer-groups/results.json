@@ -1,0 +1,43 @@
+{
+  "family": {
+    "outer_key": [
+      "String",
+      "Long",
+      "ULong"
+    ],
+    "inner_key": [
+      "Long",
+      "ULong"
+    ],
+    "inner_cell": [
+      "Long",
+      "ULong"
+    ],
+    "nullable_cell": [
+      false,
+      true
+    ],
+    "total": 24,
+    "previously_accepted": 10,
+    "newly_accepted": 14
+  },
+  "baseline_exit": 1,
+  "native_compile_and_deploy_exit": 0,
+  "managed_build_exit": 0,
+  "method_reference_comparison": "shared.json",
+  "native_resource_storage_exit": 0,
+  "headless_native_editor_exit": 0,
+  "macos_debug_library_sha256": "63a510067a8b5c8d7eb1edabdee7f96834c37c7446b2422b0e0de187d172d5f3",
+  "baseline_debug_library_sha256": "111ed6f7d796233bef93f83940b50182d474f0dbeca8ce754dee10e0b23ef20a",
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "c9a9fd88bf0d13230e65f59d4b38d532a5ceffe353fb9fc003e5ef690a094862",
+    "binding/src/scripts/kotlin/container_meta_store.kt": "ddb322a3e2569c34b6d0f4d7567f89321bea07348da0de41086913018b71db5a",
+    "binding/src/scripts/kotlin/kotlin_resource_lifecycle.kt": "896c2d1ceb1511bc5862f1e05e97607ec7ef7b0e715341db983ed2d45462ce75",
+    "parity/csharp-reference/scripts/NestedInt64MapReference.cs": "5fe1db39a2ed82da93af28fc03f24c0866724cb2df0cf9c3842b56e1461519d0",
+    "test-project/addons/godot-kotlin/kotlin_exact_int64_inspector.gd": "d5d5f41d957cae74005030bde5624c992a05f16f2aed8238f04106a592b9caa9",
+    "parity/nested-int64-map/probe.gd": "d906305a55758bd476c8a0d3767e05627862961cec0611f0f626e60040c7917c",
+    "parity/nested-int64-map/storage.gd": "5de4293c19b72702b4d33bc5e904a8e0ea54764e04010b6d8fcaed69e2bbee25",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "1f23573aac55596c6c2fcaa7818f67117863d5903a0590b7a924ff6453398473"
+  },
+  "scope": "Godot 4.8-beta3 macOS arm64. C# shared method fixture uses Godot.Collections.Dictionary. Inspector and resource serialization ran in Kotlin/Native. Debug extension used for these probes."
+}

@@ -66,7 +66,32 @@ func _probe() -> void:
 		returned[update_key][-1 if unsigned else wide - 1] = 6
 		detached = detached and resource.get(name) == expected
 		desired_values[name] = [expected, outer_type, cell_type]
-	var persisted := desired_values.size() == cases.size()
+	var mixed_count := 0
+	for entry in resource.get_property_list():
+		var name := str(entry.name)
+		if not name.begins_with("group_"):
+			continue
+		var parts := name.split("_")
+		var key: Variant = "wide" if parts[1] == "string" else -1
+		var initial_cell := minimum if parts[3] == "ulong" else -maximum
+		var initial := {key: {-1: initial_cell}}
+		var nullable := parts[4] == "nullable"
+		var cell_type := TYPE_NIL if nullable else TYPE_INT
+		var outer_type := TYPE_STRING if parts[1] == "string" else TYPE_INT
+		defaults = defaults and resource.get(name) == initial and _shape(resource.get(name), outer_type, cell_type)
+		resource.set(name, {key: {1: 2, 0: false}})
+		refused = refused and resource.get(name) == initial
+		var desired := {key: {minimum: wide, -1: null if nullable else -maximum}}
+		var expected := desired.duplicate(true)
+		resource.set(name, desired)
+		var returned: Variant = resource.get(name)
+		exact = exact and returned == expected and _shape(returned, outer_type, cell_type)
+		desired[key][minimum] = 17
+		returned[key][-1] = 22
+		detached = detached and resource.get(name) == expected
+		desired_values[name] = [expected, outer_type, cell_type]
+		mixed_count += 1
+	var persisted := mixed_count == 14 and desired_values.size() == cases.size() + mixed_count
 	var deleted := true
 	for extension in ["tres", "res"]:
 		var path := "user://nested-int64-storage-%d.%s" % [OS.get_process_id(), extension]
@@ -86,6 +111,7 @@ func _probe() -> void:
 		cleared = cleared and empty is Dictionary and empty.is_empty() and _shape(empty, expected[1], expected[2])
 	resource = null
 	var released := not is_instance_id_valid(id)
+	print("NESTED_MIXED_STORAGE cases=", mixed_count)
 	print("NESTED_INT64_STORAGE defaults=", defaults, " exact=", exact, " refused=", refused,
 		" detached=", detached, " persisted=", persisted, " cleared=", cleared, " cleaned=", deleted and released)
 	quit(0 if defaults and exact and refused and detached and persisted and cleared and deleted and released else 1)

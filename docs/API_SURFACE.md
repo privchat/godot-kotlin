@@ -82,6 +82,14 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Control._structured_text_parser` 返回带 Vector3i 元素类型的范围数组。范围以 Unicode 码点定位，须无重叠地完整覆盖引擎传入的段落，可以按作者指定的显示顺序重排。空结果回到默认排版，越界、缺段、重叠或方向值无效时也回到默认排版。
 
+二维整数列表的元素支持八种 Kotlin 整数类型，含可空单元。`Byte`、`UByte`、`Short`、`UShort` 和 `UInt` 的数组行在方法、导出属性及精确 Inspector 中按各自位宽校验。错误单元使整次写入失败。内层非空行使用类型化 INT 数组，允许 NIL 时使用 Variant 数组。
+
+`Map<K, Long>` 和 `Map<K, Long?>` 的 `K` 可以是全部八种原始整数类型。六种窄键在转换前校验上下限，完整 `ULong` 键使用 Variant INT 位模式。精确 Inspector 按键类型解释十进制输入，值单独按有符号 Int64 解释。官方 C# 对照的可空值使用 `Dictionary<K, Variant>`。
+
+七种非 `Long` 原始整数键和同七种整数值支持全部 49 种组合，各有可空和非空值两种形式。用 `Long` 作键也支持上述七种非空值。键与值的位宽、符号分别校验，`ULong` 在这些签名中使用完整 64 位。精确 Inspector 显示无符号十进制；越界键、越界值或非法 NIL 均拒绝整份写入。已有 `Map<Long, ULong?>` 的历史值域见下段。
+
+官方 .NET SDK 对 `Godot.Collections.Array<ulong?>` 报 GD0301。平面数组可在 C# 声明为 `Array<Variant>`，通过 `AsUInt64()` 读回 NIL 以外的单元。Kotlin 可在边界声明 `List<Long?>`，对非空位模式调用 `toULong()`，同一数组能保存 NIL、零、2⁶³ 和 2⁶⁴−1。已有平面 `List<ULong?>` 继续执行其显式数值范围检查。
+
 `Map<String, Map<ULong, ULong>>` 和 `Map<String, Map<ULong, ULong?>>` 允许使用 UTF-8 分组名以及全宽无符号内层键和单元。Godot Variant INT 保留其原始位模式，Kotlin 按 ULong 读取，精确 Inspector 按无符号十进制编辑。可空形状允许 NIL，错型、越限或无效编辑拒绝整组修改。
 
 嵌套 ULong 单元的分组外键也支持 `Long` 或 `ULong`。精确 Inspector 分别按外键和内键的整数类型显示和校验。混合 `Long` 外键可以是负数，`ULong` 外键则用完整的无符号十进制范围。
@@ -144,6 +152,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `FileAccess.getVar` 将全部十种 Godot 打包数组读为带 `variantType` 的只读 `PackedArray` 快照，包括无类型数组或文本键字典中的嵌套值及空打包数组。`PackedArray` 兼容 `List` 读取，交回 `storeVar` 时保留打包类型。官方 beta3 对照验证十种类型、标量边界、嵌套数据以及读写前后文件逐字节一致。[无头验证脚本](../parity/packed-file-variants/probe.gd)
 
 序列化字典支持全部十种打包数组作为键。`PackedArray.asDictionaryKey()` 构造带类型及内容标识的 `PackedArrayKey`，其 `array` 保留原有只读列表。不同打包类型即使内容相同或为空也保持独立。零符号和 NaN 载荷遵循 Godot 的内容比较规则，回写保留原始数组值。带打包键和值的字典保留类型标签。字节或 Int32 键的越界输入在构造时拒绝。[无头验证脚本](../parity/packed-file-variants/probe.gd)
+
+脚本声明 `Map<外层键, Map<内层键, 单元>>` 支持外层键为 `String`、`Long` 或 `ULong`，内层键为 `Long` 或 `ULong`，单元为 `Long`、`Long?`、`ULong` 或 `ULong?`，共 24 种组合。Godot INT 保留全部 64 位。启用 `@Export(exactInt64Inspector = true)` 后，各层分别按声明的有符号或无符号十进制解析。beta3 验收覆盖真实方法调用、错型整组拒绝、独立副本、Inspector 撤销重做及文本和二进制资源重载。[专项证据](../logs/development/beta3-p0-nested-integer-groups/results.json)
 
 序列化字典的复合 Array 键通过 `ArrayDictionaryKey` 表示。支持布尔、整数、非 NaN 浮点数、字符串、StringName、NodePath、NIL、16 种数学值、打包数组、嵌套 Array 与 `DictionaryVariantKey`。每个键最多 4 层 Array、256 个元素及子元素，保留键和嵌套 Array 的内置类型标签。查找按 Godot 的有序内容规则处理并忽略 Array 类型标签，区分不同 Variant 类型。包含字典或 NodePath 的 Array 键在引擎线程生成，NodePath 由引擎规范化。包含字典时按 Godot 实际哈希区分内部字典的顺序，并按严格映射处理哈希碰撞。超限、标量 NaN 和对象子元素拒绝整次操作。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
 

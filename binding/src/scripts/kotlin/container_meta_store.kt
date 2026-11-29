@@ -84,6 +84,34 @@ class ContainerMetaStore : Node2D() {
     fun kotlin_unsigned_key_nullable_groups(groups: Map<ULong, Map<ULong, ULong?>>): Map<ULong, Map<ULong, ULong?>> =
         groups
 
+    fun group_string_long_ulong_nonnull(groups: Map<String, Map<Long, ULong>>): Map<String, Map<Long, ULong>> = groups
+
+    fun group_string_long_ulong_nullable(groups: Map<String, Map<Long, ULong?>>): Map<String, Map<Long, ULong?>> = groups
+
+    fun group_string_ulong_long_nonnull(groups: Map<String, Map<ULong, Long>>): Map<String, Map<ULong, Long>> = groups
+
+    fun group_string_ulong_long_nullable(groups: Map<String, Map<ULong, Long?>>): Map<String, Map<ULong, Long?>> = groups
+
+    fun group_long_long_ulong_nonnull(groups: Map<Long, Map<Long, ULong>>): Map<Long, Map<Long, ULong>> = groups
+
+    fun group_long_long_ulong_nullable(groups: Map<Long, Map<Long, ULong?>>): Map<Long, Map<Long, ULong?>> = groups
+
+    fun group_long_ulong_long_nonnull(groups: Map<Long, Map<ULong, Long>>): Map<Long, Map<ULong, Long>> = groups
+
+    fun group_long_ulong_long_nullable(groups: Map<Long, Map<ULong, Long?>>): Map<Long, Map<ULong, Long?>> = groups
+
+    fun group_ulong_long_long_nonnull(groups: Map<ULong, Map<Long, Long>>): Map<ULong, Map<Long, Long>> = groups
+
+    fun group_ulong_long_long_nullable(groups: Map<ULong, Map<Long, Long?>>): Map<ULong, Map<Long, Long?>> = groups
+
+    fun group_ulong_long_ulong_nonnull(groups: Map<ULong, Map<Long, ULong>>): Map<ULong, Map<Long, ULong>> = groups
+
+    fun group_ulong_long_ulong_nullable(groups: Map<ULong, Map<Long, ULong?>>): Map<ULong, Map<Long, ULong?>> = groups
+
+    fun group_ulong_ulong_long_nonnull(groups: Map<ULong, Map<ULong, Long>>): Map<ULong, Map<ULong, Long>> = groups
+
+    fun group_ulong_ulong_long_nullable(groups: Map<ULong, Map<ULong, Long?>>): Map<ULong, Map<ULong, Long?>> = groups
+
     fun kotlin_unsigned_index_order(groups: Map<ULong, Map<ULong, ULong>>): String {
         val first = groups.keys.minOrNull() ?: return ""
         val last = groups.keys.maxOrNull() ?: return ""

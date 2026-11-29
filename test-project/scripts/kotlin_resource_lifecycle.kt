@@ -11,6 +11,48 @@ import godot.scripting.Vector2
 import godot.scripting.Vector2i
 
 class KotlinResourceLifecycle : Resource() {
+    @Export(exactInt64Inspector = true) var group_string_long_ulong_nonnull: Map<String, Map<Long, ULong>> =
+        mapOf("wide" to mapOf(-1L to 9223372036854775808uL))
+
+    @Export(exactInt64Inspector = true) var group_string_long_ulong_nullable: Map<String, Map<Long, ULong?>> =
+        mapOf("wide" to mapOf(-1L to 9223372036854775808uL))
+
+    @Export(exactInt64Inspector = true) var group_string_ulong_long_nonnull: Map<String, Map<ULong, Long>> =
+        mapOf("wide" to mapOf(18446744073709551615uL to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_string_ulong_long_nullable: Map<String, Map<ULong, Long?>> =
+        mapOf("wide" to mapOf(18446744073709551615uL to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_long_long_ulong_nonnull: Map<Long, Map<Long, ULong>> =
+        mapOf(-1L to mapOf(-1L to 9223372036854775808uL))
+
+    @Export(exactInt64Inspector = true) var group_long_long_ulong_nullable: Map<Long, Map<Long, ULong?>> =
+        mapOf(-1L to mapOf(-1L to 9223372036854775808uL))
+
+    @Export(exactInt64Inspector = true) var group_long_ulong_long_nonnull: Map<Long, Map<ULong, Long>> =
+        mapOf(-1L to mapOf(18446744073709551615uL to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_long_ulong_long_nullable: Map<Long, Map<ULong, Long?>> =
+        mapOf(-1L to mapOf(18446744073709551615uL to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_ulong_long_long_nonnull: Map<ULong, Map<Long, Long>> =
+        mapOf(18446744073709551615uL to mapOf(-1L to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_ulong_long_long_nullable: Map<ULong, Map<Long, Long?>> =
+        mapOf(18446744073709551615uL to mapOf(-1L to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_ulong_long_ulong_nonnull: Map<ULong, Map<Long, ULong>> =
+        mapOf(18446744073709551615uL to mapOf(-1L to 9223372036854775808uL))
+
+    @Export(exactInt64Inspector = true) var group_ulong_long_ulong_nullable: Map<ULong, Map<Long, ULong?>> =
+        mapOf(18446744073709551615uL to mapOf(-1L to 9223372036854775808uL))
+
+    @Export(exactInt64Inspector = true) var group_ulong_ulong_long_nonnull: Map<ULong, Map<ULong, Long>> =
+        mapOf(18446744073709551615uL to mapOf(18446744073709551615uL to -9223372036854775807L))
+
+    @Export(exactInt64Inspector = true) var group_ulong_ulong_long_nullable: Map<ULong, Map<ULong, Long?>> =
+        mapOf(18446744073709551615uL to mapOf(18446744073709551615uL to -9223372036854775807L))
+
     @Export(exactInt64Inspector = true) var exactIndexedUnsignedGroups: Map<Long, Map<ULong, ULong>> =
         mapOf(9007199254740993L to mapOf(18446744073709551615uL to 9223372036854775808uL, 0uL to 0uL), 0L to mapOf())
 

@@ -1,0 +1,80 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 1.2,
+    "trace": [
+      "NESTED_INT64_MAP exact=true typed=false detached=true refused=true return_refused=true recovered=true released=true"
+    ],
+    "variants": [
+      "NESTED_INT64_VARIANTS exact=true typed=false detached=true bounded=true refused=true"
+    ],
+    "unsigned": [
+      "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+    ],
+    "indexed_unsigned": [
+      "NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+    ],
+    "mixed": [
+      "NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-nested-int64-map-csharp.log"
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 1.3,
+    "trace": [
+      "NESTED_INT64_MAP exact=true typed=true detached=true refused=true return_refused=true recovered=true released=true"
+    ],
+    "variants": [
+      "NESTED_INT64_VARIANTS exact=true typed=true detached=true bounded=true refused=true"
+    ],
+    "unsigned": [
+      "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+    ],
+    "indexed_unsigned": [
+      "NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+    ],
+    "mixed": [
+      "NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true"
+    ],
+    "diagnostics": [
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_nullable_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_nullable_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_long_ulong_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_long_ulong_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_ulong_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_ulong_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_long_ulong_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_long_ulong_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_ulong_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_ulong_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_ulong_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_ulong_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_ulong_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_ulong_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_unsigned_key_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_unsigned_key_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary."
+    ],
+    "log": "csharp-reference-nested-int64-map-kotlin.log"
+  },
+  "passed": true
+}

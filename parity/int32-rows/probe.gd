@@ -52,6 +52,9 @@ func _probe() -> void:
 	var flat := _check_flat_integer_keys(resource, csharp)
 	print("FLAT_INTEGER_KEYS shapes=", flat, " expected=14")
 	passed = flat == 14 and passed
+	var all_pairs := _check_flat_pairs(resource, csharp)
+	print("FLAT_INTEGER_PAIRS shapes=", all_pairs, " expected=105")
+	passed = all_pairs == 105 and passed
 	if not csharp:
 		passed = _check_kotlin(resource, expected) and passed
 	print("INT32_ROWS_RESULT failures=", 0 if passed else 1)
@@ -227,3 +230,75 @@ func _check_flat_integer_keys(resource: Resource, shared_only: bool) -> int:
 			if good and resource.get(field) == {}:
 				passed += 1
 	return passed
+
+const INTEGER_WIDTHS := {
+	"Byte": [-128, 127, "int8"], "UByte": [0, 255, "uint8"],
+	"Short": [-32768, 32767, "int16"], "UShort": [0, 65535, "uint16"],
+	"Int": [-2147483648, 2147483647, "int32"], "UInt": [0, 4294967295, "uint32"],
+	"ULong": [MID, -1, "uint64"],
+}
+
+func _check_flat_pairs(resource: Resource, shared_only: bool) -> int:
+	var kotlin: bool = resource.get_script().resource_path.ends_with(".kt")
+	var properties := {}
+	for info in resource.get_property_list():
+		properties[String(info.name)] = info
+	var saved := {}
+	for key: String in INTEGER_WIDTHS.keys() + ["Long"]:
+		for cell: String in INTEGER_WIDTHS:
+			for nullable in [false, true]:
+				if key == "Long" and nullable:
+					continue
+				var name: String = ("optional" if nullable else "required") + key + "To" + cell
+				var method := "echo_" + name
+				var keys: Array = [MID, 9223372036854775807, "int64"] if key == "Long" else INTEGER_WIDTHS[key]
+				var cells: Array = INTEGER_WIDTHS[cell]
+				var hint: String = "godot_kotlin:%s_keys:%s_%s_key_map" % [keys[2], "nullable" if nullable else "nonnull", cells[2]]
+				if key == "Long":
+					hint = hint.replace("int64_keys:", "")
+				if not properties.has(name) or properties[name].type != TYPE_DICTIONARY or not resource.has_method(method):
+					continue
+				if kotlin and properties[name].hint_string != hint:
+					continue
+				var strict: Dictionary[int, int] = {keys[0]: cells[0], keys[1]: cells[1]}
+				var optional: Dictionary[int, Variant] = {keys[0]: cells[0], keys[1]: cells[1], 1: null}
+				var expected: Dictionary = optional if nullable else strict
+				var result: Variant = resource.callv(method, [expected])
+				if not result is Dictionary or result != expected or result.get_typed_key_builtin() != TYPE_INT or result.get_typed_value_builtin() != (TYPE_NIL if nullable else TYPE_INT):
+					continue
+				resource.set(name, result)
+				result.clear()
+				if kotlin and resource.get(name) != expected:
+					continue
+				# Managed Dictionary assignment intentionally shares its reference. Supply a fresh value for persistence.
+				if not kotlin:
+					resource.set(name, expected.duplicate())
+				if not shared_only:
+					var wrong: Array = [{keys[0]: cells[0], keys[1]: 1.0}]
+					if not nullable:
+						wrong.append({keys[0]: null})
+					if key not in ["ULong", "Long"]:
+						wrong.append({keys[0]: cells[0], keys[1] + 1: cells[1]})
+					if cell != "ULong":
+						wrong.append({keys[0]: cells[0], keys[1]: cells[0] - 1})
+						wrong.append({keys[0]: cells[0], keys[1]: cells[1] + 1})
+					var rejected := true
+					for bad: Dictionary in wrong:
+						resource.set(name, bad)
+						rejected = rejected and resource.get(name) == expected
+					if key == cell:
+						rejected = resource.callv(method, [wrong.back()]) == null and rejected
+					if not rejected:
+						continue
+				saved[name] = expected
+	var path := "user://integer-pairs-%d.res" % OS.get_process_id()
+	if ResourceSaver.save(resource, path) != OK:
+		return 0
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if not loaded or DirAccess.remove_absolute(path) != OK:
+		return 0
+	var count := 0
+	for name: String in saved:
+		if loaded.get(name) == saved[name]:
+			count += 1
+	return count
