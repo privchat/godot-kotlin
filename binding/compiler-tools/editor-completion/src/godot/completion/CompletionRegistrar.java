@@ -33,6 +33,7 @@ import org.jetbrains.kotlin.descriptors.Visibilities;
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter;
 import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl;
 import org.jetbrains.kotlin.fir.ClassMembersKt;
+import org.jetbrains.kotlin.fir.FirLabel;
 import org.jetbrains.kotlin.fir.FirSession;
 import org.jetbrains.kotlin.fir.FirVisibilityCheckerKt;
 import org.jetbrains.kotlin.fir.SessionAndScopeSessionHolder;
@@ -89,6 +90,7 @@ import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
+import org.jetbrains.kotlin.fir.expressions.FirLoopJump;
 import org.jetbrains.kotlin.fir.expressions.FirReturnExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSuperReceiverExpression;
 import org.jetbrains.kotlin.fir.expressions.FirThisReceiverExpression;
@@ -422,6 +424,28 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirReturnExpression expression) {
                             reportReturnLabel(context, expression);
+                        }
+                    });
+                }
+
+                @Override public Set<FirExpressionChecker<FirLoopJump>> getLoopJumpCheckers() {
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirLoopJump jump) {
+                            var source = jump.getSource();
+                            if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE) return;
+                            String keyword;
+                            if (source.getElementType() == KtNodeTypes.BREAK) {
+                                keyword = "break";
+                            } else if (source.getElementType() == KtNodeTypes.CONTINUE) {
+                                keyword = "continue";
+                            } else {
+                                return;
+                            }
+                            var target = jump.getTarget();
+                            if (target.getLabelName() != null) {
+                                reportJumpLabel(context, source, keyword, target.getLabelName(), target.getLabeledElement().getLabel());
+                            }
                         }
                     });
                 }
@@ -1256,23 +1280,28 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
                 || source.getElementType() != KtNodeTypes.RETURN) return;
         var target = expression.getTarget();
-        var name = target.getLabelName();
-        if (name == null || !IDENTIFIER.matcher(name).matches()
-                || !(target.getLabeledElement() instanceof FirAnonymousFunction function)) return;
-        int labelStart = source.getStartOffset() + "return@".length();
+        if (target.getLabeledElement() instanceof FirAnonymousFunction function) {
+            reportJumpLabel(context, source, "return", target.getLabelName(), function.getLabel());
+        }
+    }
+
+    private static void reportJumpLabel(CheckerContext context, KtSourceElement source, String keyword,
+                                        String name, FirLabel label) {
+        if (name == null || !IDENTIFIER.matcher(name).matches()) return;
+        var prefix = keyword + "@";
+        int labelStart = source.getStartOffset() + prefix.length();
         if (!matchesLookup(context, labelStart, labelStart + name.length())) return;
         var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
-        var spelling = "return@" + name;
+        var spelling = prefix + name;
         if (text == null || text.length() < spelling.length()
                 || !spelling.contentEquals(text.subSequence(0, spelling.length()))) return;
-        var label = function.getLabel();
         var declaration = label == null ? null : label.getSource();
         if (declaration == null || declaration.getKind() != KtRealSourceElementKind.INSTANCE
                 || !label.getName().equals(name)) return;
         var authored = org.jetbrains.kotlin.KtSourceElementKt.getText(declaration);
         if (authored == null || !(name + "@").contentEquals(authored)) return;
-        // Lambda targets are local to the source file. An implicit call label has no authored label span.
-        System.out.println("GODOT_K2_RETURN_LABEL_CANDIDATE");
+        // The jump target is local to this file, with a real source span for its authored label.
+        System.out.println("GODOT_K2_JUMP_LABEL_CANDIDATE");
         reportSourceLocation(context.getContainingFileSymbol().getFir(), declaration, Name.identifier(name), 0);
     }
 

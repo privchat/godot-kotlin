@@ -128,6 +128,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_super_receiver_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kreturnlabellookup":
 		call_deferred("_kotlin_return_label_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "klooplabellookup":
+		call_deferred("_kotlin_loop_label_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationnamelookup":
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
@@ -10019,6 +10021,57 @@ fun inspect(): %s = shared
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_loop_label_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "loop label lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+fun scan() {
+    outer@ for (item in 0..2) {
+        inner@ while (item >= 0) {
+            if (item == 0) continue@outer
+            break@inner
+        }
+    }
+    same@ for (item in 0..2) {
+        same@ do {
+            if (item > 0) break@same
+            break
+        } while (false)
+    }
+}
+"""
+		for fixture in [["outer_continue", "outer", 4, 2], ["inner_break", "inner", 5, 3], ["shadowed_do_while", "same", 10, 9]]:
+			var exact := await _analysis_probe_lookup(editor, source, fixture[1], fixture[2], fixture[3])
+			var unchanged := editor.text == source
+			print("KOTLIN_LOOP_LABEL_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "loop jump did not select its authored label")
+		var base := EditorInterface.get_base_control()
+		editor.text = source
+		var bare := await _p5295_lookup_refused(editor, base, "break", 11, editor.get_line(11).find("break") + 1)
+		var invalid := source.replace("break@inner", "break@missing")
+		editor.text = invalid
+		var unknown := await _p5295_lookup_refused(editor, base, "missing", 5, editor.get_line(5).find("missing") + 1)
+		print("KOTLIN_LOOP_LABEL_LOOKUP bare_refused=", bare, " unknown_refused=", unknown)
+		_check(bare and unknown, "a loop jump without a proven label supplied a destination")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"loop label lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_LOOP_LABEL_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_return_label_lookup() -> void:
 	await _frames(15)

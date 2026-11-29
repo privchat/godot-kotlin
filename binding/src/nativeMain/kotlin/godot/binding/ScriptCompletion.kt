@@ -102,8 +102,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     }
     val before = masked.substring(0, start).trimEnd()
     val callableReference = before.endsWith("::")
-    val returnLabel = symbol != null && returnLabelStart.containsMatchIn(before)
-    val annotation = before.endsWith('@') && !returnLabel
+    val jumpLabel = symbol != null && jumpLabelStart.containsMatchIn(before)
+    val annotation = before.endsWith('@') && !jumpLabel
     val marker = when {
         annotation -> before.lastIndex
         symbol == null && before.endsWith(':') -> before.lastIndexOf('@')
@@ -131,7 +131,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
     // this token is a visible callable read; lexical receiver syntax cannot establish that.
     val lookup = if (canCompile && symbol != null &&
-        (qualifiedLookup || annotation || returnLabel || callableReference || next.startsWith('(') ||
+        (qualifiedLookup || annotation || jumpLabel || callableReference || next.startsWith('(') ||
             next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
@@ -175,7 +175,7 @@ internal fun Char.isQuotedArgumentWordPart(): Boolean =
         else -> false
     }
 
-private val returnLabelStart = Regex("""(?<![\p{L}\p{N}_`])return@\z""")
+private val jumpLabelStart = Regex("""(?<![\p{L}\p{N}_`])(?:return|break|continue)@\z""")
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(
     """(?<![\p{L}\p{N}_`])@(?:([\p{L}_][\p{L}\p{N}_]*):\s*)?(?:[\p{L}_][\p{L}\p{N}_]*\s*\.\s*)+\z""",
