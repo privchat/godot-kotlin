@@ -2,20 +2,22 @@ package godot.scripting
 
 import godot.api.VariantType
 import godot.binding.hashArrayDictionaryKey
+import godot.binding.normalizeCompoundNodePath
 
 internal const val MAX_ARRAY_KEY_DEPTH = 4
 internal const val MAX_ARRAY_KEY_ELEMENTS = 256
 
 /**
  * An ordered, detached Array key for serialized Variant dictionaries.
- * Construct a key containing DictionaryVariantKey on the engine thread to capture its Godot hash.
+ * Construct keys containing DictionaryVariantKey or NodePath on the engine thread for hashing or normalization.
  */
 class ArrayDictionaryKey private constructor(
     elements: List<Any?>,
     val elementType: VariantType,
     storedHash: Long?,
+    decoded: Boolean,
 ) {
-    constructor(elements: List<Any?>, elementType: VariantType = VariantType.NIL) : this(elements, elementType, null)
+    constructor(elements: List<Any?>, elementType: VariantType = VariantType.NIL) : this(elements, elementType, null, false)
     private val snapshot: List<Any?>
     val elements: List<Any?> get() = snapshot.toList()
 
@@ -36,6 +38,7 @@ class ArrayDictionaryKey private constructor(
                 is Byte, is Short, is Int -> (candidate as Number).toLong()
                 is Float -> candidate.toDouble()
                 is PackedArray -> candidate.asDictionaryKey()
+                is NodePath -> if (decoded) candidate else normalizeCompoundNodePath(candidate)
                 else -> candidate
             }
             val kind = when (value) {
@@ -48,6 +51,7 @@ class ArrayDictionaryKey private constructor(
                 }
                 is String -> VariantType.STRING
                 is StringName -> VariantType.STRING_NAME
+                is NodePath -> VariantType.NODE_PATH
                 is PackedArrayKey -> value.variantType
                 is ArrayDictionaryKey -> VariantType.ARRAY
                 is DictionaryVariantKey -> VariantType.DICTIONARY
@@ -86,7 +90,7 @@ class ArrayDictionaryKey private constructor(
 
     companion object {
         internal fun snapshot(elements: List<Any?>, elementType: VariantType, engineHash: Long?): ArrayDictionaryKey =
-            ArrayDictionaryKey(elements, elementType, engineHash)
+            ArrayDictionaryKey(elements, elementType, engineHash, true)
     }
 }
 
@@ -99,7 +103,7 @@ internal fun compoundKeySemanticValue(value: Any?): Any? = when (value) {
 
 internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (type) {
     VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING, VariantType.STRING_NAME,
-    VariantType.ARRAY, VariantType.DICTIONARY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
+    VariantType.NODE_PATH, VariantType.ARRAY, VariantType.DICTIONARY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
     VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,
     VariantType.PACKED_COLOR_ARRAY -> true

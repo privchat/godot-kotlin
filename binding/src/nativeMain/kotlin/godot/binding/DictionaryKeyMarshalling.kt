@@ -8,6 +8,8 @@ import godot.scripting.ArrayDictionaryKey
 import godot.scripting.DictionaryVariantKey
 import godot.scripting.MAX_ARRAY_KEY_DEPTH
 import godot.scripting.MAX_ARRAY_KEY_ELEMENTS
+import godot.scripting.NodePath
+import godot.scripting.StringName
 import kotlinx.cinterop.*
 
 private const val MAX_DICTIONARY_KEY_ENTRIES = 128
@@ -18,7 +20,7 @@ private fun supportedKeyType(type: VariantType): Boolean =
 
 private fun supportedValueType(type: VariantType): Boolean = when (type) {
     VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING,
-    VariantType.ARRAY, VariantType.DICTIONARY -> true
+    VariantType.STRING_NAME, VariantType.NODE_PATH, VariantType.ARRAY, VariantType.DICTIONARY -> true
     else -> false
 }
 
@@ -28,6 +30,10 @@ private fun CValue.dictionaryKeyValueType(): VariantType? = when (this) {
     is CValue.Number -> VariantType.INT
     is CValue.Decimal -> VariantType.FLOAT.takeUnless { value.isNaN() }
     is CValue.Text -> VariantType.STRING.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
+    is CValue.Name -> VariantType.STRING_NAME.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
+    is CValue.Prop -> VariantType.NODE_PATH.takeIf {
+        (value as? NodePathValue)?.value?.let { it.path.length <= MAX_DICTIONARY_KEY_TEXT } == true
+    }
     is CValue.Items -> VariantType.ARRAY.takeIf { packedType == null && fitsArrayTextLimit() }
     is CValue.FileDictionary -> VariantType.DICTIONARY
     else -> null
@@ -36,6 +42,7 @@ private fun CValue.dictionaryKeyValueType(): VariantType? = when (this) {
 private fun CValue.fitsArrayTextLimit(): Boolean = when (this) {
     is CValue.Text -> value.length <= MAX_DICTIONARY_KEY_TEXT
     is CValue.Name -> value.length <= MAX_DICTIONARY_KEY_TEXT
+    is CValue.Prop -> (value as? NodePathValue)?.value?.path?.let { it.length <= MAX_DICTIONARY_KEY_TEXT } ?: true
     is CValue.Items -> items.all { it.fitsArrayTextLimit() }
     is CValue.Packed -> items.all { it.fitsArrayTextLimit() }
     else -> true
@@ -63,9 +70,29 @@ private fun readKeyText(slot: VariantSlot): CValue.Text? {
     return value.takeIf { it.value.length <= MAX_DICTIONARY_KEY_TEXT }
 }
 
+internal fun readCompoundNodePath(slot: VariantSlot): CValue.Prop? {
+    val path = variantText(slot.pointer, MAX_DICTIONARY_KEY_TEXT.toLong() * 4L)
+        ?.takeIf { it.length <= MAX_DICTIONARY_KEY_TEXT } ?: return null
+    return CValue.Prop(NodePathValue(NodePath(path)))
+}
+
+internal fun normalizeCompoundNodePath(path: NodePath): NodePath = memScoped {
+    require(path.path.length <= MAX_DICTIONARY_KEY_TEXT) { "Compound key NodePath is too long" }
+    val slot = buildNodePath(this, path.path) ?: error("Godot refused to build a compound key NodePath")
+    try {
+        val normalized = readCompoundNodePath(slot)?.value as? NodePathValue
+        requireNotNull(normalized) { "Godot refused to normalize a compound key NodePath" }.value
+    } finally {
+        slot.destroy()
+    }
+}
+
 private fun readKeyValue(slot: VariantSlot, budget: CompoundKeyReadBudget, depth: Int): CValue? =
     when (variantTypeOf(slot.pointer)) {
     GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
+    GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(slot.pointer, MAX_DICTIONARY_KEY_TEXT.toLong() * 4L)
+        ?.takeIf { it.length <= MAX_DICTIONARY_KEY_TEXT }?.let { CValue.Name(it) }
+    GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
     GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
     GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth, maxText = MAX_DICTIONARY_KEY_TEXT)
@@ -117,6 +144,8 @@ private fun encodeKeyEntries(entries: List<Pair<String, Any?>>, valueType: Varia
             is Byte, is Short, is Int, is Long -> CValue.Number((value as Number).toLong())
             is Float, is Double -> CValue.Decimal((value as Number).toDouble())
             is String -> CValue.Text(value)
+            is StringName -> CValue.Name(value.text)
+            is NodePath -> CValue.Prop(NodePathValue(value))
             is ArrayDictionaryKey -> value.containerKey()
             is DictionaryVariantKey -> value.containerKey()
             else -> error("Unsupported Dictionary key value")

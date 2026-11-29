@@ -10632,10 +10632,10 @@ def verify_file_integral_keys():
 
 
 FILE_NAME_PATH_KEYS_TRACE = [
-    "FILE_NAME_PATH_KEYS_SHARED copied=true kinds=true typed=true engine_rules=true identical=true cleanup=true",
+    "FILE_NAME_PATH_KEYS_SHARED copied=true kinds=true typed=true engine_rules=true compound=true identical=true cleanup=true",
     "FILE_NAME_PATH_KEYS_RESULT failures=0",
 ]
-FILE_NAME_PATH_KEYS_REFUSAL = "FILE_NAME_PATH_KEYS_KOTLIN refused=true kept=true cleaned=true"
+FILE_NAME_PATH_KEYS_REFUSAL = "FILE_NAME_PATH_KEYS_KOTLIN refused=true kept=true bounded_reads=true cleaned=true"
 
 
 def file_name_path_keys_passed(output, shared=False):

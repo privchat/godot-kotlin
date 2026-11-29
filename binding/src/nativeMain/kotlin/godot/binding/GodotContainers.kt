@@ -3040,6 +3040,7 @@ internal fun readFileArrayKey(
                     }?.let { CValue.Items(it, packedType = type) }
                     GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
+                    GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(child)
                     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->
                         containerElement(child)?.takeIf { it is CValue.Decimal && !it.value.isNaN() }

@@ -2,6 +2,8 @@ package test.project
 
 import godot.api.FileAccess
 import godot.api.VariantType
+import godot.scripting.ArrayDictionaryKey
+import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.Node
 import godot.scripting.NodePath
@@ -24,9 +26,28 @@ class KotlinFileNamePathKeys : Node() {
             names[StringName("雪")] == NodePath("Branch:property") &&
             paths.keyType == VariantType.NODE_PATH && paths.valueType == VariantType.STRING_NAME &&
             paths[NodePath("Branch:property")] == StringName("雪")
+        val compoundArrays = dictionary["array_keys"] as? FileDictionarySnapshot ?: return false
+        val compoundDictionaries = dictionary["dictionary_keys"] as? FileDictionarySnapshot ?: return false
+        val content = "Root/雪:field"
+        val alias = NodePath("Root//雪:field")
+        val name = StringName(content)
+        val pathArray = ArrayDictionaryKey(listOf(alias))
+        val directArray = ArrayDictionaryKey(listOf(NodePath(content)), VariantType.NODE_PATH)
+        val pathDictionary = DictionaryVariantKey.create(listOf("value" to alias))
+        val nameDictionary = DictionaryVariantKey.create(listOf("value" to name), VariantType.STRING, VariantType.STRING_NAME)
+        val pathRead = compoundArrays.keys.filterIsInstance<ArrayDictionaryKey>().firstOrNull { it == pathArray }
+        val nameRead = compoundDictionaries.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == nameDictionary }
+        val compound = pathArray == directArray && pathArray.hashCode() == directArray.hashCode() &&
+            compoundArrays[pathArray] == "path" && pathRead?.elementType == VariantType.NODE_PATH &&
+            compoundArrays[ArrayDictionaryKey(listOf(content))] == "text" &&
+            compoundArrays[ArrayDictionaryKey(listOf(name))] == "name" &&
+            compoundArrays[ArrayDictionaryKey(listOf(nameDictionary))] == "nested name" &&
+            compoundDictionaries[pathDictionary] == "path" && compoundDictionaries[nameDictionary] == "name" &&
+            nameRead?.valueType == VariantType.STRING_NAME &&
+            compoundDictionaries[DictionaryVariantKey.create(listOf("value" to content))] == "text"
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return verified && output.storeVar(dictionary)
+            return verified && compound && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()
@@ -44,10 +65,30 @@ class KotlinFileNamePathKeys : Node() {
             val pathEqual = runCatching {
                 output.storeVar(listOf(mapOf(NodePath("Root//Child:field") to "one", NodePath("Root/Child:field") to "two")))
             }.isFailure
-            return textEqual && pathEqual && output.getPosition() == before
+            val oversizedPath = runCatching { ArrayDictionaryKey(listOf(NodePath("x".repeat(1025)))) }.isFailure
+            val oversizedName = runCatching {
+                DictionaryVariantKey.create(listOf("name" to StringName("x".repeat(1025))))
+            }.isFailure
+            val wrongType = runCatching {
+                DictionaryVariantKey.create(listOf("name" to NodePath("Root:field")), valueType = VariantType.STRING_NAME)
+            }.isFailure
+            return textEqual && pathEqual && oversizedPath && oversizedName && wrongType && output.getPosition() == before
         } finally {
             output.close()
             output.release()
+        }
+    }
+
+    fun rejects_oversized_compound_paths(source: String): Boolean {
+        val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
+        try {
+            for (tail in listOf("path-tail", "name-tail")) {
+                if (!runCatching { input.getVar() }.isFailure || input.getVar() != tail) return false
+            }
+            return true
+        } finally {
+            input.close()
+            input.release()
         }
     }
 }

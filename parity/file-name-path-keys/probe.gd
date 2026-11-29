@@ -25,9 +25,18 @@ func _verify_refusals(copy: Node, path: String) -> bool:
 	var kept: bool = value.size() == 2 and value.get("same") == "text" and value.get(NodePath("same")) == "path" \
 		and reader.get_position() == reader.get_length()
 	reader.close()
+	var writer := FileAccess.open(path, FileAccess.WRITE)
+	if writer == null:
+		return false
+	writer.store_var({[NodePath("x".repeat(1025))]: "oversized path"})
+	writer.store_var("path-tail")
+	writer.store_var({{"value": StringName("x".repeat(1025))}: "oversized name"})
+	writer.store_var("name-tail")
+	writer.close()
+	var rejected_reads: bool = copy.call("rejects_oversized_compound_paths", path)
 	var removed := DirAccess.remove_absolute(path) == OK
-	print("FILE_NAME_PATH_KEYS_KOTLIN refused=", refused, " kept=", kept, " cleaned=", removed)
-	return refused and kept and removed
+	print("FILE_NAME_PATH_KEYS_KOTLIN refused=", refused, " kept=", kept, " bounded_reads=", rejected_reads, " cleaned=", removed)
+	return refused and kept and rejected_reads and removed
 
 func _probe() -> void:
 	var script := load(SOURCE) as Script
@@ -47,7 +56,16 @@ func _probe() -> void:
 		print("FILE_NAME_PATH_KEYS_RESULT failures=1 fixture=false")
 		quit(1)
 		return
-	writer.store_var({&"雪/name": "name", ^"same": "path", "same": "text", "names": names, "list": [paths]})
+	var content := "Root/雪:field"
+	var name := StringName(content)
+	var path := NodePath("Root//雪:field")
+	var path_array: Array[NodePath] = [path]
+	var path_dict: Dictionary[String, NodePath] = {"value": path}
+	var name_dict: Dictionary[String, StringName] = {"value": name}
+	var array_keys: Dictionary[Array, String] = {path_array: "path", [content]: "text", [name]: "name", [name_dict]: "nested name"}
+	var dictionary_keys: Dictionary[Dictionary, String] = {path_dict: "path", {"value": content}: "text", name_dict: "name"}
+	writer.store_var({&"雪/name": "name", ^"same": "path", "same": "text", "names": names, "list": [paths],
+		"array_keys": array_keys, "dictionary_keys": dictionary_keys})
 	writer.close()
 	var copied: bool = copy.call("copy_dictionary", source, target)
 	var original := FileAccess.get_file_as_bytes(source)
@@ -55,6 +73,7 @@ func _probe() -> void:
 	var reader := FileAccess.open(target, FileAccess.READ)
 	var kinds := false
 	var typed := false
+	var compound := false
 	if reader != null:
 		var value := reader.get_var() as Dictionary
 		var has_name := false
@@ -70,6 +89,18 @@ func _probe() -> void:
 				and typed_names.get_typed_value_builtin() == TYPE_NODE_PATH and typed_names.get(&"雪") == ^"Branch:property" \
 				and typed_paths.get_typed_key_builtin() == TYPE_NODE_PATH \
 				and typed_paths.get_typed_value_builtin() == TYPE_STRING_NAME and typed_paths.get(^"Branch:property") == &"雪"
+		var arrays := value.get("array_keys", {}) as Dictionary
+		var dictionaries := value.get("dictionary_keys", {}) as Dictionary
+		var stored_array := arrays.find_key("path") as Array
+		var stored_name_dict := dictionaries.find_key("name") as Dictionary
+		var normalized := NodePath("Root/雪:field")
+		compound = arrays.size() == 4 and dictionaries.size() == 3 \
+			and arrays.get([normalized]) == "path" and stored_array.get_typed_builtin() == TYPE_NODE_PATH \
+			and arrays.get([content]) == "text" and arrays.get([name]) == "name" \
+			and arrays.get([{"value": name}]) == "nested name" \
+			and dictionaries.get({"value": normalized}) == "path" \
+			and dictionaries.get({"value": content}) == "text" and dictionaries.get({"value": name}) == "name" \
+			and stored_name_dict.get_typed_value_builtin() == TYPE_STRING_NAME
 		reader.close()
 	var engine_rules := _engine_collisions()
 	var refused := true
@@ -81,7 +112,7 @@ func _probe() -> void:
 	copy.free()
 	var cleanup := reference.get_ref() == null and source_removed and target_removed
 	print("FILE_NAME_PATH_KEYS_SHARED copied=", copied, " kinds=", kinds, " typed=", typed,
-		" engine_rules=", engine_rules, " identical=", identical, " cleanup=", cleanup)
-	var passed := copied and kinds and typed and engine_rules and identical and cleanup and refused
+		" engine_rules=", engine_rules, " compound=", compound, " identical=", identical, " cleanup=", cleanup)
+	var passed := copied and kinds and typed and engine_rules and compound and identical and cleanup and refused
 	print("FILE_NAME_PATH_KEYS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
