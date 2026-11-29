@@ -20,14 +20,14 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, DEEP_PARENT_LIMIT, DEEP_SCHEMA, DEEP_SCHEMAS, DELETION_SCHEMA,
-    DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS,
+    ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, DEEP_SCHEMA, DEEP_SCHEMAS, DELETION_SCHEMA,
+    DIGEST, DIR_FLAGS, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, EXPANDED_SCHEMA, EXTENDED_SCHEMA, FILE_COUNTS,
     FILE_FLAGS, GIT, GIT_ENV, LARGE_PAYLOAD_SCHEMAS, LARGE_SCHEMA, MAX_LARGE_BLOB_BYTES, MAX_MANIFEST,
     MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
     git, identity, journal_files, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
-    supported_path, worktree_target,
+    pull_parent_limit, supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, pending_operation_id, publication_reflog_message, prepare_object_proof, publication_record, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -190,7 +190,7 @@ def check_owner(descriptor, entries):
     return owner
 
 
-def safe_index(root, admin, entries, old):
+def safe_index(root, admin, entries, old, schema):
     need(all(absent(entries, name) for name in GIT_IN_PROGRESS), "another Git operation is in progress")
     keys = git(root, admin, "config", "--no-includes", "--list", "--name-only").splitlines()
     banned = {b"core.sparsecheckout", b"core.sparsecheckoutcone", b"index.sparse", b"core.splitindex",
@@ -205,9 +205,10 @@ def safe_index(root, admin, entries, old):
          git(root, admin, "rev-parse", "--shared-index-path") == b"" and
          git(root, admin, "rev-parse", "--show-ref-format") == b"files\n",
          "shallow repositories, split indexes and alternate ref storage are outside scope")
-    rows = git(root, admin, "ls-files", "-v", "-z").split(b"\0")
+    listing_limit = MAX_MANIFEST if schema == EXPANDED_SCHEMA else 16_384
+    rows = git(root, admin, "ls-files", "-v", "-z", limit=listing_limit).split(b"\0")
     need(rows[-1:] == [b""] and all(row.startswith(b"H ") for row in rows[:-1]), "unsafe index flags")
-    indexed = git(root, admin, "ls-files", "--stage", "-z").split(b"\0")
+    indexed = git(root, admin, "ls-files", "--stage", "-z", limit=listing_limit).split(b"\0")
     need(indexed[-1:] == [b""] and all(row.startswith((b"100644 ", b"100755 ")) and
          row.partition(b"\t")[0].endswith(b" 0") for row in indexed[:-1]), "unsafe paths or unresolved index entries")
     # Compare only the index to the parent. Unstaged edits on unaffected paths are preserved,
@@ -235,7 +236,7 @@ def changed_rows(root, admin, old, new, *, large):
 def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, allow_utf8_paths,
                   allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
     large = schema in LARGE_PAYLOAD_SCHEMAS
-    max_parents = DEEP_PARENT_LIMIT if schema in DEEP_SCHEMAS else (3 if allow_nested_paths else 0)
+    max_parents = pull_parent_limit(schema, legacy_nested=allow_nested_paths)
     need(len(rows) in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
     files = {}
     blob_bytes = 0
@@ -592,7 +593,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
             branch = direct_refs(root, admin, manifest)[0]
             need(branch == manifest["old"], "linked branch changed before preparation")
             verify_branch_owner(root, admin, manifest, branch)
-            safe_index(root, admin, entries, manifest[index_state])
+            safe_index(root, admin, entries, manifest[index_state], manifest["schema"])
             verify_indexes(root, admin, manifest, index_state)
             need(not git(root, admin, "--literal-pathspecs", "check-attr", "-z", "--all", "--", *(name for name, _, _ in targets)),
                  "tracked target uses Git checkout attributes")
@@ -681,7 +682,7 @@ def preview_id(root, project, entries, manifest, index, paths, options):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, deep=False,
-          auto_file_set=False, allow_deep_replacements=False, allow_deep_file_changes=False,
+          expanded=False, auto_file_set=False, allow_deep_replacements=False, allow_deep_file_changes=False,
           allow_mode_change=False, allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False,
           allow_deletions=False, allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
@@ -689,7 +690,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
     need(not preview or expect_plan is None, "preview and confirmed apply are distinct operations")
     need(expect_plan is None or DIGEST.fullmatch(expect_plan), "a full lowercase SHA-256 preview ID is required")
     needs_plan = preview or expect_plan is not None
-    need(sum((multi, wide, extended, large, deep, auto_file_set)) <= 1, "choose one multi-file transaction mode")
+    need(sum((multi, wide, extended, large, deep, expanded, auto_file_set)) <= 1, "choose one multi-file transaction mode")
     need(not allow_deep_replacements or auto_file_set,
          "automatic deep replacements require automatic file selection")
     need(not allow_deep_file_changes or auto_file_set,
@@ -698,7 +699,9 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
          "deep Pull supports only existing ordinary files")
     need(not large or not any((allow_nested_paths, allow_deletions, allow_additions)),
          "large Pull supports only existing ordinary root paths")
-    if deep:
+    if expanded:
+        schema = EXPANDED_SCHEMA
+    elif deep:
         schema = DEEP_SCHEMA
     elif large:
         schema = LARGE_SCHEMA
@@ -725,8 +728,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
         if preview and not absent(entries, OWNER):
             open_recovery_owner(stack, entries)
         index = owned_file(entries, "index")[1]
-        safe_index(root, admin, entries, old)
-        rows = changed_rows(root, admin, old, new, large=large or deep or auto_file_set)
+        safe_index(root, admin, entries, old, schema)
+        rows = changed_rows(root, admin, old, new, large=large or deep or expanded or auto_file_set)
         if auto_file_set:
             supported = (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA, EXTENDED_SCHEMA, LARGE_SCHEMA)
             schema = next((item for item in supported if len(rows) in FILE_COUNTS[item]), None)
@@ -798,7 +801,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                               (multi, wide, extended, allow_mode_change, allow_utf8_paths, allow_literal_names,
                                allow_nested_paths, allow_deletions, allow_additions) +
                               (("large",) if large else ()) + (("auto",) if auto_file_set else ()) +
-                              (("deep",) if deep else ()) +
+                              (("deep",) if deep else ()) + (("expanded",) if expanded else ()) +
                               (("allow-deep-replacements",) if allow_deep_replacements else ()) +
                               (("allow-deep-file-changes",) if allow_deep_file_changes else ()))
             if preview:
@@ -870,6 +873,8 @@ def main():
     mode.add_argument("--auto-file-set", action="store_true", help="select the file capacity from the exact commit pair")
     mode.add_argument("--deep-file-set", action="store_true",
                       help="allow up to 64 existing ordinary files under up to eight parent directories")
+    mode.add_argument("--expanded-file-set", action="store_true",
+                      help=f"allow up to {EXPANDED_FILE_LIMIT} ordinary files under up to {EXPANDED_PARENT_LIMIT} existing parent directories")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     parser.add_argument("--allow-deep-replacements", action="store_true",
                         help="permit automatic selection of the deep existing-file replacement mode")
@@ -912,7 +917,7 @@ def main():
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,
-                           deep=args.deep_file_set, auto_file_set=args.auto_file_set,
+                           deep=args.deep_file_set, expanded=args.expanded_file_set, auto_file_set=args.auto_file_set,
                            allow_deep_replacements=args.allow_deep_replacements,
                            allow_deep_file_changes=args.allow_deep_file_changes,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,

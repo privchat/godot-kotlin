@@ -52,7 +52,7 @@ def fixture(root, count, *, long=False, nested=False, depth=0):
     run_git(primary, *USER, "commit", "-qm", "original")
     old = run_git(primary, "rev-parse", "HEAD")
     run_git(primary, "worktree", "add", "-qb", BRANCH.removeprefix("refs/heads/"), str(linked), old)
-    run_git(root, "clone", "--no-hardlinks", "-q", str(primary), str(source))
+    run_git(root, "clone", "--no-local", "-q", str(primary), str(source))
     for name in names:
         (source / name).write_bytes(contents(name, True))
     run_git(source, "add", ".")

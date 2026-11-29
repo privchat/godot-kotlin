@@ -37,15 +37,19 @@ ADDITION_SCHEMA = "godot-kotlin-linked-pull-7"
 LARGE_SCHEMA = "godot-kotlin-linked-pull-8"
 DEEP_SCHEMA = "godot-kotlin-linked-pull-9"
 DEEP_CHANGES_SCHEMA = "godot-kotlin-linked-pull-10"
-DEEP_SCHEMAS = (DEEP_SCHEMA, DEEP_CHANGES_SCHEMA)
-ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA)
+EXPANDED_SCHEMA = "godot-kotlin-linked-pull-11"
+DEEP_SCHEMAS = (DEEP_SCHEMA, DEEP_CHANGES_SCHEMA, EXPANDED_SCHEMA)
+ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, EXPANDED_SCHEMA)
 PARENT_SCHEMAS = (NESTED_SCHEMA, *DEEP_SCHEMAS, DELETION_SCHEMA, ADDITION_SCHEMA)
 LARGE_PAYLOAD_SCHEMAS = (LARGE_SCHEMA, *DEEP_SCHEMAS)
 DEEP_PARENT_LIMIT = 8
+EXPANDED_PARENT_LIMIT = 16
+EXPANDED_FILE_LIMIT = 128
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
     **{schema: range(1, 33) for schema in PARENT_SCHEMAS},
     LARGE_SCHEMA: range(33, 65), **{schema: range(1, 65) for schema in DEEP_SCHEMAS},
+    EXPANDED_SCHEMA: range(1, EXPANDED_FILE_LIMIT + 1),
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -116,6 +120,14 @@ def leaf_name(name):
 
 def folded_spelling(name):
     return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
+
+
+def pull_parent_limit(schema, *, legacy_nested=False):
+    if schema == EXPANDED_SCHEMA:
+        return EXPANDED_PARENT_LIMIT
+    if schema in DEEP_SCHEMAS:
+        return DEEP_PARENT_LIMIT
+    return 3 if legacy_nested else 0
 
 
 def supported_path(name, *, max_parents):
@@ -311,7 +323,7 @@ def load_manifest(journal, root, admin, owner):
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
-    max_parents = DEEP_PARENT_LIMIT if schema in DEEP_SCHEMAS else (3 if schema in PARENT_SCHEMAS else 0)
+    max_parents = pull_parent_limit(schema, legacy_nested=schema in PARENT_SCHEMAS)
     need(all(supported_path(name, max_parents=max_parents) for name in names) and
          names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
     if schema in PARENT_SCHEMAS:
@@ -331,6 +343,9 @@ def load_manifest(journal, root, admin, owner):
     elif schema == DEEP_CHANGES_SCHEMA:
         need(any(None in pair for pair in pairs[:-1]) and all(any(record is not None for record in pair)
              for pair in pairs[:-1]) and None not in pairs[-1], "invalid absence in deep file or index slots")
+    elif schema == EXPANDED_SCHEMA:
+        need(all(any(record is not None for record in pair) for pair in pairs[:-1]) and None not in pairs[-1],
+             "invalid absence in expanded file or index slots")
     else:
         need(all(row is not None for pair in pairs for row in pair), "unexpected absent file slot")
     records = [row for pair in pairs for row in pair if row is not None] + [manifest["lock"]]

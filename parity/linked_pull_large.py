@@ -24,6 +24,8 @@ PUBLISHED = ("minimum", "maximum", "resume", "finalize")
 REFUSED = ("below", "above", "old-option", "nested", "byte-budget")
 DEEP_REFUSED = ("above", "overdepth", "byte-budget", "addition", "deletion", "untracked-parent", "legacy-option")
 DEEP_CASES = ("single", "minimum", "maximum", "resume", "finalize", "rollback", *DEEP_REFUSED)
+EXPANDED_REFUSED = ("above", "overdepth", "byte-budget", "legacy-option")
+EXPANDED_CASES = ("maximum", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
 
 
 def worker(linked, old, new, interrupt, mode):
@@ -33,20 +35,30 @@ def worker(linked, old, new, interrupt, mode):
         if phase == interrupt:
             os.kill(os.getpid(), signal.SIGKILL)
 
-    writer.apply(linked, TRACKER, old, new, large=mode == "large", deep=mode == "deep", checkpoint=checkpoint)
+    writer.apply(linked, TRACKER, old, new, large=mode == "large", deep=mode == "deep",
+                 expanded=mode == "expanded", checkpoint=checkpoint)
     raise AssertionError("did not reach the interruption checkpoint")
 
 
-def check(case, *, deep=False):
-    count = {"single": 1, "maximum": 64, "below": 32, "above": 65, "legacy-option": 32}.get(case, 33)
-    schema = recovery.DEEP_SCHEMA if deep else recovery.LARGE_SCHEMA
-    mode = "--deep-file-set" if deep else "--large-file-set"
-    marker = "LINKED_PULL_DEEP" if deep else "LINKED_PULL_LARGE"
+def check(case, *, kind="large"):
+    deep = kind == "deep"
+    expanded = kind == "expanded"
+    maximum = 128 if expanded else 64
+    count = {"single": 1, "maximum": maximum, "below": 32, "above": maximum + 1,
+             "legacy-option": 32}.get(case, 33)
+    schema = {"large": recovery.LARGE_SCHEMA, "deep": recovery.DEEP_SCHEMA,
+              "expanded": recovery.EXPANDED_SCHEMA}[kind]
+    mode = f"--{kind}-file-set"
+    marker = f"LINKED_PULL_{kind.upper()}"
+    refused = {"large": REFUSED, "deep": DEEP_REFUSED, "expanded": EXPANDED_REFUSED}[kind]
     with tempfile.TemporaryDirectory(prefix="godot-linked-large-pull-") as work:
         root = Path(work).resolve()
-        depth = (9 if case == "overdepth" else 8) if deep else 0
-        primary, linked, admin, old, new, names = fixture(root, count, long=case == "maximum",
+        depth = 16 if expanded else 8 if deep else 0
+        if case == "overdepth":
+            depth += 1
+        primary, linked, admin, old, new, names = fixture(root, count, long=case == "maximum" and not expanded,
                                                           nested=case == "nested", depth=depth)
+        names = tuple(sorted(names))
         if case in ("byte-budget", "addition", "deletion"):
             source = root / "source"
             if case == "addition":
@@ -71,10 +83,10 @@ def check(case, *, deep=False):
         options = ("--tracker", TRACKER, "--expect-old", old, "--expect-incoming", new)
         commits = ("--expect-old", old, "--expect-incoming", new)
         pending, done = (admin / recovery.SLOTS[key] for key in ("pending", "completed"))
-        if case in (DEEP_REFUSED if deep else REFUSED):
+        if case in refused:
             refused_options = ("--extended-file-set",) if case == "old-option" else (mode,)
             if case == "legacy-option":
-                refused_options = ("--extended-file-set", "--allow-nested-paths")
+                refused_options = ("--deep-file-set",) if expanded else ("--extended-file-set", "--allow-nested-paths")
             status, detail = invoke("linked_pull_apply.py", linked, *options, *refused_options, timeout=90)
             assert status == 1 and detail["state"] == "refused", detail
             if case == "byte-budget":
@@ -94,7 +106,7 @@ def check(case, *, deep=False):
             if case in ("resume", "rollback", "finalize"):
                 phase = "ref" if case == "finalize" else "file-12"
                 stop = subprocess.run([sys.executable, __file__, "--worker", str(linked), old, new, phase,
-                                       "deep" if deep else "large"],
+                                       kind],
                                       capture_output=True, timeout=160)
                 assert stop.returncode == -signal.SIGKILL and not stop.stderr, stop.stderr
                 wait_ref_locks(primary, admin)
@@ -157,9 +169,11 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
         worker(Path(sys.argv[2]), *sys.argv[3:])
     else:
-        deep = len(sys.argv) > 1 and sys.argv[1] == "--deep"
-        cases = sys.argv[(2 if deep else 1):] or (DEEP_CASES if deep else (*PUBLISHED, "rollback", *REFUSED))
+        kind = sys.argv[1][2:] if sys.argv[1:2] in (["--deep"], ["--expanded"]) else "large"
+        cases = sys.argv[(1 if kind == "large" else 2):] or {
+            "large": (*PUBLISHED, "rollback", *REFUSED), "deep": DEEP_CASES, "expanded": EXPANDED_CASES,
+        }[kind]
         for scenario in cases:
-            check(scenario, deep=deep)
-        marker = "LINKED_PULL_DEEP" if deep else "LINKED_PULL_LARGE"
+            check(scenario, kind=kind)
+        marker = f"LINKED_PULL_{kind.upper()}"
         print(f"{marker}_RESULT cases={len(cases)} failures=0")

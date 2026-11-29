@@ -29,19 +29,23 @@ CASES = ("confirmed", "resume", "rollback", "finalize", "pruned", "unapproved", 
          "late-addition", "delete-only", "add-only", "byte-budget")
 
 
-def worker(linked, old, new, phase):
+def worker(linked, old, new, phase, expanded):
     os.environ.update(grants(linked))
 
     def checkpoint(event):
         if phase == event:
             os.kill(os.getpid(), signal.SIGKILL)
 
-    writer.apply(linked, TRACKER, old, new, auto_file_set=True, allow_deep_file_changes=True,
-                 allow_additions=True, allow_deletions=True, checkpoint=checkpoint)
+    writer.apply(linked, TRACKER, old, new, expanded=expanded, auto_file_set=not expanded,
+                 allow_deep_file_changes=not expanded, allow_additions=True, allow_deletions=True,
+                 checkpoint=checkpoint)
     raise AssertionError("interruption was not reached")
 
 
-def check(case):
+def check(case, *, expanded=False):
+    options = ("--expanded-file-set", "--allow-additions", "--allow-deletions") if expanded else OPTIONS
+    schema = recovery.EXPANDED_SCHEMA if expanded else recovery.DEEP_CHANGES_SCHEMA
+    marker = "LINKED_PULL_EXPANDED_MIXED" if expanded else "LINKED_PULL_DEEP_CHANGES"
     with tempfile.TemporaryDirectory(prefix="godot-linked-deep-changes-") as work:
         root = Path(work).resolve()
         primary, linked = root / "primary", root / "linked"
@@ -83,7 +87,7 @@ def check(case):
 
         if case in ("resume", "rollback", "finalize", "late-addition"):
             phase = "ref" if case == "finalize" else "file-1"
-            result = subprocess.run([sys.executable, __file__, "--worker", str(linked), old, new, phase],
+            result = subprocess.run([sys.executable, __file__, "--worker", str(linked), old, new, phase, "expanded" if expanded else "deep"],
                                     capture_output=True, timeout=30)
             assert result.returncode == -signal.SIGKILL, result.stderr
             wait_ref_locks(primary, admin)
@@ -101,10 +105,10 @@ def check(case):
                             if case != "unapproved" or option != "--allow-deep-file-changes")
             code, report = invoke("linked_pull_apply.py", linked, *args, *options)
         else:
-            code, plan = invoke("linked_pull_apply.py", linked, *args, *OPTIONS, "--preview")
-            assert code == 0 and plan["schema"] == recovery.DEEP_CHANGES_SCHEMA, plan
+            code, plan = invoke("linked_pull_apply.py", linked, *args, *options, "--preview")
+            assert code == 0 and plan["schema"] == schema, plan
             assert snapshot(checkout) == before and run_git(primary, "show-ref") == refs
-            code, report = invoke("linked_pull_apply.py", linked, *args, *OPTIONS,
+            code, report = invoke("linked_pull_apply.py", linked, *args, *options,
                                   "--expect-plan", plan["plan_sha256"])
 
         assert snapshot(protected) == protected, (case, report)
@@ -137,7 +141,7 @@ def check(case):
                 prune(primary, linked, admin, old, new, both=True)
                 selection = ("--archive", archive_id)
             code, report = invoke("linked_pull_recovery.py", linked, *selection)
-            assert code == 0 and report["schema"] == recovery.DEEP_CHANGES_SCHEMA, (case, report)
+            assert code == 0 and report["schema"] == schema, (case, report)
             if case == "pruned":
                 out = root / "copy"
                 out.mkdir(mode=0o700)
@@ -145,13 +149,18 @@ def check(case):
                 code, copied = invoke("linked_pull_recovery.py", linked, *selection, "--file", DELETED,
                                       "--copy-directory", str(out))
                 assert code == 0 and Path(copied["copy"]).read_text() == f"old: {DELETED}", copied
-        print(f"LINKED_PULL_DEEP_CHANGES_CASE name={case} preserved=true ok=true")
+        print(f"{marker}_CASE name={case} preserved=true ok=true")
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
-        worker(Path(sys.argv[2]), *sys.argv[3:])
+        worker(Path(sys.argv[2]), *sys.argv[3:6], expanded=sys.argv[6] == "expanded")
     else:
-        for case in CASES:
-            check(case)
-        print(f"LINKED_PULL_DEEP_CHANGES_RESULT cases={len(CASES)} failures=0")
+        expanded = sys.argv[1:2] == ["--expanded"]
+        cases = sys.argv[(2 if expanded else 1):] or (
+            ("confirmed", "resume", "rollback", "finalize", "pruned", "local-addition", "late-addition")
+            if expanded else CASES)
+        for case in cases:
+            check(case, expanded=expanded)
+        marker = "LINKED_PULL_EXPANDED_MIXED" if expanded else "LINKED_PULL_DEEP_CHANGES"
+        print(f"{marker}_RESULT cases={len(cases)} failures=0")
