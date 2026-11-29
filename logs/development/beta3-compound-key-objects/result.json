@@ -1,0 +1,76 @@
+{
+  "file": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+        "FILE_DICTIONARY_TYPES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-types-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "trace": [
+        "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+        "FILE_DICTIONARY_TYPES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-types-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "peer": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "library_sha256": "c4b2fc1cb3f34e6e1cde34f02eda0b8cb12d3235ab9f5049b46dd0f8add1605d",
+  "managed_dll_sha256": "2318ce1acb790bfbd8fd88f710822495509d5dc739e9d5fe8b3c66cad8178eae",
+  "baseline_library_sha256": "63a510067a8b5c8d7eb1edabdee7f96834c37c7446b2422b0e0de187d172d5f3",
+  "baseline_file_exit": 1,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "controls": {
+    "file-dictionary-keys": {
+      "exit": 0,
+      "lines": [
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ],
+      "passed": true,
+      "log": "file-dictionary-keys-control.log"
+    },
+    "file-name-path-keys": {
+      "exit": 0,
+      "lines": [
+        "FILE_NAME_PATH_KEYS_RESULT failures=0"
+      ],
+      "passed": true,
+      "log": "file-name-path-keys-control.log"
+    }
+  },
+  "passed": true
+}

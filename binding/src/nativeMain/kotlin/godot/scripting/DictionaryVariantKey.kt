@@ -9,6 +9,8 @@ class DictionaryVariantKey internal constructor(
     val keyType: VariantType,
     val valueType: VariantType,
     private val engineHash: Long,
+    val valueClassName: String,
+    val valueScript: RefCounted?,
 ) {
     private val snapshot = entries.toList()
     val entries: List<Pair<String, Any?>> get() = snapshot.toList()

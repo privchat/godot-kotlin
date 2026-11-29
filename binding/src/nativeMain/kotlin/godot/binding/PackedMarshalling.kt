@@ -178,10 +178,10 @@ private fun dictionaryVariantValue(
             if (key.packedType != null) {
                 (cvalueToKotlin(key, preservePacked = true, site = site) as godot.scripting.PackedArray).asDictionaryKey()
             } else {
-                key.arrayDictionaryKey(site)
+                key.arrayDictionaryKey(holds?.let { it::retain }, site)
             }
         } else if (preservePacked && key is CValue.FileDictionary && key.engineKeyHash != null) {
-            key.dictionaryVariantKey()
+            key.dictionaryVariantKey(holds?.let { it::retain })
         } else {
             cvalueToKotlin(key, preservePacked, holds, site)
         }
@@ -202,25 +202,34 @@ private fun dictionaryVariantValue(
     )
 }
 
-internal fun CValue.Items.arrayDictionaryKey(site: () -> String): godot.scripting.ArrayDictionaryKey =
+internal fun CValue.Items.arrayDictionaryKey(resolve: ((Long) -> godot.scripting.RefCounted)?, site: () -> String): godot.scripting.ArrayDictionaryKey =
     godot.scripting.ArrayDictionaryKey.snapshot(items.map { item ->
         when {
-            item is CValue.Items && item.packedType == null -> item.arrayDictionaryKey(site)
-            item is CValue.FileDictionary -> item.dictionaryVariantKey()
+            item is CValue.Items && item.packedType == null -> item.arrayDictionaryKey(resolve, site)
+            item is CValue.FileDictionary -> item.dictionaryVariantKey(resolve)
+            item is CValue.Instance -> requireNotNull(resolve) { "${site()} requires an owner for compound key objects" }(item.value)
             else -> cvalueToKotlin(item, preservePacked = true, site = site)
         }
-    }, godot.api.VariantType(elementBuiltin), engineKeyHash)
+    }, godot.api.VariantType(elementBuiltin), engineKeyHash, elementClass,
+        elementScriptId.takeIf { it != 0L }?.let { requireNotNull(resolve) { "${site()} requires an owner for compound key Scripts" }(it) })
+
+internal fun encodeCompoundKeyRef(value: godot.scripting.RefCounted): CValue.Instance {
+    require(value.ownsReference) { "Compound key reference lease was released" }
+    return CValue.Instance(value.instanceId)
+}
 
 internal fun godot.scripting.ArrayDictionaryKey.containerKey(): CValue.Items = CValue.Items(
     elements.map { value ->
         when (value) {
+            is godot.scripting.RefCounted -> encodeCompoundKeyRef(value)
             is godot.scripting.ArrayDictionaryKey -> value.containerKey()
             is godot.scripting.DictionaryVariantKey -> value.containerKey()
             is godot.scripting.PackedArrayKey -> value.array.containerValue()
             else -> requireNotNull(containerValue(value))
         }
     },
-    elementBuiltin = elementType.value,
+    elementBuiltin = elementType.value, elementClass = elementClassName,
+    elementScriptId = elementScript?.let { encodeCompoundKeyRef(it).value } ?: 0L,
 )
 
 private fun indexedVariantValue(

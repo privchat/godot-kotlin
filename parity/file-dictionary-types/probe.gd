@@ -25,6 +25,13 @@ func _trusted_metadata(copy: Node, source: String, target: String) -> bool:
 	node.position = Vector3(1, 2, 3)
 	var nodes: Dictionary[String, Node3D] = {"saved": node}
 	writer.store_var(nodes, true)
+	var asset := Resource.new()
+	asset.resource_name = "compound key resource"
+	var array_key: Array[Resource] = [asset, null]
+	var dict_key: Dictionary[String, Resource] = {"asset": asset, "nil": null}
+	var scripted_array := Array([], TYPE_OBJECT, &"Node", fixture)
+	var scripted_dict := Dictionary({}, TYPE_STRING, &"", null, TYPE_OBJECT, &"Node", fixture)
+	writer.store_var({array_key: "array", dict_key: "dict", [scripted_array, scripted_dict]: "schema"}, true)
 	writer.close()
 	node.free()
 	if not copy.call("trusted_metadata", source, target):
@@ -44,6 +51,19 @@ func _trusted_metadata(copy: Node, source: String, target: String) -> bool:
 	var encoded := ids.get("live") as EncodedObjectAsID
 	kept = kept and scripted.get_typed_key_script() == fixture and scripted.get_typed_value_script() == fixture \
 		and encoded != null and encoded.get_object_id() == object_values["live"].get_instance_id()
+	if reader.get_position() >= reader.get_length():
+		reader.close()
+		return false
+	var compound := reader.get_var(true) as Dictionary
+	var array_key_out := compound.find_key("array") as Array
+	var dict_key_out := compound.find_key("dict") as Dictionary
+	var schema_key_out := compound.find_key("schema") as Array
+	kept = kept and array_key_out.size() == 2 and array_key_out.get_typed_class_name() == &"Resource" \
+		and array_key_out[0] is Resource and array_key_out[0].resource_name == "compound key resource" \
+		and compound.get([array_key_out[0], null]) == "array" and dict_key_out.get_typed_value_class_name() == &"Resource" \
+		and dict_key_out.asset is Resource and dict_key_out.asset.resource_name == "compound key resource" \
+		and compound.get({"asset": dict_key_out.asset, "nil": null}) == "dict" and schema_key_out.size() == 2 \
+		and schema_key_out[0].get_typed_script() == fixture and schema_key_out[1].get_typed_value_script() == fixture
 	kept = kept and reader.get_position() == reader.get_length()
 	reader.close()
 	return kept and observed.is_empty() and observed.get_typed_key_class_name() == &"Node3D" \

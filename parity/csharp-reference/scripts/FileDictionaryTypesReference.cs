@@ -39,13 +39,14 @@ public partial class FileDictionaryTypesReference : Node
             return false;
         var schema = input.GetVar(true);
         var nodes = input.GetVar(true);
+        var compound = input.GetVar(true);
         if (nodes.AsGodotDictionary()["saved"].AsGodotObject() is not Node3D restored)
             return false;
         try
         {
             using var output = FileAccess.Open(target, FileAccess.ModeFlags.Write);
             return restored.Position == new Vector3(1, 2, 3) && output != null && output.StoreVar(schema, true)
-                && output.StoreVar(nodes, true) && output.StoreVar(scripted, true) && output.StoreVar(ids);
+                && output.StoreVar(nodes, true) && output.StoreVar(scripted, true) && output.StoreVar(ids) && output.StoreVar(compound, true);
         }
         finally
         {

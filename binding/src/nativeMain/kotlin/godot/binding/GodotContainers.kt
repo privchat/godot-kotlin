@@ -154,6 +154,7 @@ internal sealed class CValue {
         val elementClass: String = "",
         val packedType: GDExtensionVariantType? = null,
         val engineKeyHash: Long? = null,
+        val elementScriptId: Long = 0L,
     ) : CValue()
 
     /**
@@ -282,7 +283,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         val slot = if (elementBuiltin == 0L) {
             constructBasic(mem, GDEXTENSION_VARIANT_TYPE_ARRAY)
         } else {
-            typedArraySlot(mem, elementBuiltin, elementClass)
+            typedArraySlot(mem, elementBuiltin, elementClass, elementScriptId)
         } ?: return null
         for (item in items) {
             val child = item.build(mem)
@@ -372,17 +373,16 @@ internal fun constructBasic(mem: MemScope, type: GDExtensionVariantType): Varian
  * ([scene/resources/packed_scene.cpp:693-716](file:///Users/brian/projects/MMORPG/godot/scene/resources/packed_scene.cpp#L693)),
  * so an untyped answer would save pointers that cannot be saved and load back paths that cannot be resolved.
  *
- * `script` is NIL — the constructor's fourth argument is declared `Variant::NIL`, so it accepts any type, but this
- * boundary has no scripted element class to name.
+ * The fourth argument takes the Script for a serialized object-typed key, or NIL for native classes.
  */
-internal fun typedArraySlot(mem: MemScope, elementBuiltin: Long, elementClass: String): VariantSlot? =
+internal fun typedArraySlot(mem: MemScope, elementBuiltin: Long, elementClass: String, scriptId: Long = 0L): VariantSlot? =
     typedContainer(
         mem = mem,
         type = GDEXTENSION_VARIANT_TYPE_ARRAY,
         arguments = listOf(
             CValue.Number(elementBuiltin),
             CValue.Name(elementClass),
-            CValue.Nil,
+            if (scriptId == 0L) CValue.Nil else CValue.Instance(scriptId),
         ),
         cell = "typed_array_fail",
     )
@@ -2977,6 +2977,21 @@ internal fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method
     return result
 }
 
+internal fun objectClassMetadata(value: GDExtensionConstVariantPtr?, builtin: Long, side: String = ""): Pair<String, Long>? = memScoped {
+    if (builtin != GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) return@memScoped "" to 0L
+    val script = callNoArgs(this, value, "get_typed_${side}script") ?: return@memScoped null
+    val scriptId = try {
+        when (variantTypeOf(script.pointer)) {
+            GDEXTENSION_VARIANT_TYPE_NIL -> 0L
+            GDEXTENSION_VARIANT_TYPE_OBJECT -> Gd.variantGetObjectInstanceId?.invoke(script.pointer)?.toLong()
+            else -> null
+        }
+    } finally { script.destroy() }
+    if (scriptId == null) return@memScoped null
+    val name = callNoArgs(this, value, "get_typed_${side}class_name") ?: return@memScoped null
+    try { variantText(name.pointer)?.let { it to scriptId } } finally { name.destroy() }
+}
+
 /** Preserve the engine's actual declared types. Script resources and RefCounted entries require an explicit owner. */
 internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.FileDictionary? {
     if (value == null) return null
@@ -2984,26 +2999,12 @@ internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.File
         val slot = callNoArgs(this, value, method) ?: return@memScoped null
         try { variantReadInt(slot.pointer) } finally { slot.destroy() }
     }
-    fun objectClass(builtin: Long, side: String): Pair<String, Long>? = memScoped {
-        if (builtin != GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) return@memScoped "" to 0L
-        val script = callNoArgs(this, value, "get_typed_${side}_script") ?: return@memScoped null
-        val scriptId = try {
-            when (variantTypeOf(script.pointer)) {
-                GDEXTENSION_VARIANT_TYPE_NIL -> 0L
-                GDEXTENSION_VARIANT_TYPE_OBJECT -> Gd.variantGetObjectInstanceId?.invoke(script.pointer)?.toLong()
-                else -> null
-            }
-        } finally { script.destroy() }
-        if (scriptId == null) return@memScoped null
-        val name = callNoArgs(this, value, "get_typed_${side}_class_name") ?: return@memScoped null
-        try { variantText(name.pointer)?.let { it to scriptId } } finally { name.destroy() }
-    }
     val keyBuiltin = builtin("get_typed_key_builtin") ?: return null
     val valueBuiltin = builtin("get_typed_value_builtin") ?: return null
     val objectType = GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()
     val classes = if (keyBuiltin == objectType || valueBuiltin == objectType) {
-        val (key, keyScript) = objectClass(keyBuiltin, "key") ?: return null
-        val (item, valueScript) = objectClass(valueBuiltin, "value") ?: return null
+        val (key, keyScript) = objectClassMetadata(value, keyBuiltin, "key_") ?: return null
+        val (item, valueScript) = objectClassMetadata(value, valueBuiltin, "value_") ?: return null
         DictionaryClasses(key, item, keyScript, valueScript)
     } else DictionaryClasses.EMPTY
     val entries = readArrayKeyDictionary(value, ::readFileDictionaryKey) ?: return null
@@ -3057,6 +3058,7 @@ internal fun readFileArrayKey(
             val builtin = try { variantReadInt(typeSlot.pointer) } finally { typeSlot.destroy() }
                 ?: return@memScoped null
             if (!godot.scripting.supportsArrayKeyElementType(godot.api.VariantType(builtin))) return@memScoped null
+            val (className, scriptId) = objectClassMetadata(array.pointer, builtin) ?: return@memScoped null
             val items = walkIndexed(this, array.pointer) { child ->
                 if (!budget.take()) return@walkIndexed null
                 when (val type = variantTypeOf(child.pointer)) {
@@ -3065,6 +3067,7 @@ internal fun readFileArrayKey(
                     in packedTypes -> readCompoundPacked(child, budget, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
+                    GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(child)
                     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(child)
                     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->
@@ -3074,7 +3077,7 @@ internal fun readFileArrayKey(
             } ?: return@memScoped null
             val containsDictionary = items.any { it is CValue.FileDictionary || it is CValue.Items && it.engineKeyHash != null }
             val hash = if (containsDictionary) array.compoundKeyHash() ?: return@memScoped null else null
-            CValue.Items(items, elementBuiltin = builtin, engineKeyHash = hash)
+            CValue.Items(items, elementBuiltin = builtin, elementClass = className, engineKeyHash = hash, elementScriptId = scriptId)
         }
     }
 

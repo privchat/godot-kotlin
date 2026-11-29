@@ -20,6 +20,8 @@ class ArrayDictionaryKey private constructor(
     val elementType: VariantType,
     storedHash: Long?,
     decoded: Boolean,
+    val elementClassName: String = "",
+    val elementScript: RefCounted? = null,
 ) {
     constructor(elements: List<Any?>, elementType: VariantType = VariantType.NIL) : this(elements, elementType, null, false)
     private val snapshot: List<Any?>
@@ -56,12 +58,16 @@ class ArrayDictionaryKey private constructor(
                 is String -> VariantType.STRING
                 is StringName -> VariantType.STRING_NAME
                 is NodePath -> VariantType.NODE_PATH
+                is RefCounted -> {
+                    require(value.ownsReference) { "Compound key object needs a live reference lease" }
+                    VariantType.OBJECT
+                }
                 is PackedArrayKey -> value.variantType
                 is ArrayDictionaryKey -> VariantType.ARRAY
                 is DictionaryVariantKey -> VariantType.DICTIONARY
                 else -> compoundMathType(value) ?: error("Unsupported Array dictionary key element")
             }
-            require(elementType == VariantType.NIL || kind == elementType) {
+            require(elementType == VariantType.NIL || kind == elementType || (kind == VariantType.NIL && elementType == VariantType.OBJECT)) {
                 "Array dictionary key element does not match its builtin type"
             }
             count += 1 + when (value) {
@@ -93,12 +99,16 @@ class ArrayDictionaryKey private constructor(
     override fun hashCode(): Int = engineHash?.toInt() ?: semanticElements.hashCode()
 
     companion object {
-        internal fun snapshot(elements: List<Any?>, elementType: VariantType, engineHash: Long?): ArrayDictionaryKey =
-            ArrayDictionaryKey(elements, elementType, engineHash, true)
+        internal fun snapshot(elements: List<Any?>, elementType: VariantType, engineHash: Long?,
+                              className: String, script: RefCounted?): ArrayDictionaryKey =
+            ArrayDictionaryKey(elements, elementType, engineHash, true, className, script)
     }
 }
 
+private data class ObjectKeyIdentity(val id: Long)
+
 internal fun compoundKeySemanticValue(value: Any?): Any? = when (value) {
+    is RefCounted -> ObjectKeyIdentity(value.instanceId)
     is ArrayDictionaryKey -> value.semanticElements
     is DictionaryVariantKey -> value.semanticMapping
     is Double -> if (value == 0.0) 0.0 else value
@@ -112,7 +122,7 @@ private data class CompoundMathKey(val kind: MathKind, val components: List<Int>
 internal fun compoundMathType(value: Any?): VariantType? = mathComponents(value)?.first?.let { VariantType(it.variantType.toLong()) }
 
 internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (type) {
-    VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING, VariantType.STRING_NAME,
+    VariantType.NIL, VariantType.OBJECT, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING, VariantType.STRING_NAME,
     VariantType.NODE_PATH, VariantType.ARRAY, VariantType.DICTIONARY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
     VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,

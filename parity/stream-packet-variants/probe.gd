@@ -27,7 +27,13 @@ func _matches(value: Variant, empty: Variant) -> bool:
 	var key_pair := keys.size() == 2 and keys.values().has("first") and keys.values().has("second")
 	for key in keys:
 		key_pair = key_pair and key is EncodedObjectAsID and key.get_object_id() == map.expect_id
-	return key_pair and typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
+	var ids: Dictionary = map.get("compound_ids", {})
+	var id_array := ids.find_key("array") as Array
+	var id_dict := ids.find_key("dict") as Dictionary
+	return key_pair and id_array.size() == 1 and id_array.get_typed_class_name() == &"EncodedObjectAsID" \
+		and id_dict.get_typed_value_class_name() == &"EncodedObjectAsID" and id_dict.live is EncodedObjectAsID \
+		and id_array[0] is EncodedObjectAsID and id_array[0].get_object_id() == map.expect_id \
+		and id_dict.live.get_object_id() == map.expect_id and typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
 		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
 		and map.get("idkeys", {}).get_typed_key_builtin() == TYPE_RID \
 		and map.get("idkeys", {}).get(rid_from_int64(37)) == rid_from_int64(73) \
@@ -95,7 +101,10 @@ func _probe() -> void:
 	first.set_object_id(live.get_instance_id())
 	second.set_object_id(live.get_instance_id())
 	var object_keys: Dictionary[RefCounted, String] = {first: "first", second: "second"}
-	var payload := {"object_keys": object_keys, "expect_id": live.get_instance_id(), "idkeys": idkeys, "classes": classes, "bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
+	var array_id_key: Array[Resource] = [live]
+	var dict_id_key: Dictionary[String, Resource] = {"live": live}
+	var compound_ids := {array_id_key: "array", dict_id_key: "dict"}
+	var payload := {"compound_ids": compound_ids, "object_keys": object_keys, "expect_id": live.get_instance_id(), "idkeys": idkeys, "classes": classes, "bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
 		"math": math, "packed": packed, "arrays": arrays, "dictionaries": dictionaries, "mixed_arrays": mixed_arrays,
 		"named_paths": named_paths}
 	var empty := PackedStringArray()

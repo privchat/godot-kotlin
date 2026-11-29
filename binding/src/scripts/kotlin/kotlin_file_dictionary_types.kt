@@ -2,6 +2,8 @@ package test.project
 
 import godot.api.FileAccess
 import godot.api.VariantType
+import godot.scripting.ArrayDictionaryKey
+import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.GodotObject
 import godot.scripting.RefCounted
@@ -54,12 +56,13 @@ class KotlinFileDictionaryTypes : Node() {
     }
     fun trusted_metadata(source: String, target: String): Boolean {
         val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
-        val (snapshot, objects) = try {
+        val (snapshot, objects, compound) = try {
             if (!runCatching { input.getVar(true) }.isFailure || input.getVar() != "script-tail") return false
             if (!runCatching { input.getVar() }.isFailure || input.getVar() != "id-tail") return false
             val schema = input.getVar(true) as? FileDictionarySnapshot ?: return false
             val values = input.getVar(true) as? FileDictionarySnapshot ?: return false
-            schema to values
+            val keys = input.getOwnedVar(this, true) as? Map<*, *> ?: return false
+            Triple(schema, values, keys)
         } finally {
             input.close()
             input.release()
@@ -71,13 +74,39 @@ class KotlinFileDictionaryTypes : Node() {
             val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
             try {
                 if (!output.storeVar(snapshot, true) || !output.storeVar(objects, true)) return false
-                return copy_owned(source, output)
+                return copy_owned(source, output) && copy_compound(compound, output)
             } finally {
                 output.close()
                 output.release()
             }
         } finally {
             restored.free()
+        }
+    }
+
+    private fun copy_compound(compound: Map<*, *>, output: FileAccess): Boolean {
+        val array = compound.keys.filterIsInstance<ArrayDictionaryKey>().single { compound[it] == "array" }
+        val dict = compound.keys.filterIsInstance<DictionaryVariantKey>().single()
+        val schema = compound.keys.filterIsInstance<ArrayDictionaryKey>().single { compound[it] == "schema" }
+        val a = array.elements.first() as? RefCounted ?: return false
+        val d = dict.entries.first().second as? RefCounted ?: return false
+        val script = (schema.elements[0] as? ArrayDictionaryKey)?.elementScript ?: return false
+        if (!script.ownsReference || script !== (schema.elements[1] as? DictionaryVariantKey)?.valueScript ||
+            array.elementClassName != "Resource" || dict.valueClassName != "Resource") return false
+        val alias = d.retainFor(this)
+        try {
+            if (compound[ArrayDictionaryKey(listOf(a, null))] != "array" ||
+                compound[DictionaryVariantKey.create(listOf("asset" to alias, "nil" to null))] != "dict" ||
+                compound[DictionaryVariantKey.create(listOf("asset" to a, "nil" to null))] != null ||
+                !output.storeVar(compound, true)) return false
+            val end = output.getPosition()
+            d.release()
+            if (d.ownsReference || !alias.ownsReference) return false
+            return runCatching { output.storeVar(compound, true) }.isFailure && output.getPosition() == end
+        } finally {
+            alias.release()
+            a.release()
+            script.release()
         }
     }
 
