@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 包限定调用补全、运算断点、后台进度与深目录 Pull
+
+- **源码补全**。提交 `9b0124b4` 在完整包名下为已有实参的顶层函数调用补全形参匹配的函数名。真实 CodeEdit 验证两种确认和撤销保留实参，局部变量遮蔽仍走值成员补全，错类型、私有、异包及无实参输入拒绝。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。提交 `70b43fde` 补齐数值和自定义比较、自定义区间及成员测试中的分组条件或空值操作数断点。官方 beta3 远程调试命中五个作者行。固定 Kotlin/Native 对照验证四个分组起始行及显式调用，七组结果和副作用顺序保持。[无头夹具](../parity/debugger_authored_conditions.py)
+- **后台载入**。提交 `c2debeca` 的 `ResourceLoader.loadThreadedProgress` 返回同一次真实引擎轮询的状态和进度快照。官方 Kotlin／C# 对照 16 条结果，覆盖完成进度 1.0、已收取和未请求路径的无效状态与 0.0，既有后台加载行为保持。[共享夹具](../test-project/scene/threaded_probe.gd)
+- **Git**。提交 `a80b33ae` 的显式扩容 Pull 支持 32 层已存在且归属可验证的目录。无头编辑器通过 128 文件的上限事务、33 层拒绝、打开标签拒绝和深层 4 MiB 处理。真实 Git/APFS 混合事务通过续跑、回滚、收尾和归档，确认后换入同内容目录的事务拒绝且保全。[恢复说明](LINKED_PULL_RECOVERY.md)
+
 ### Godot beta3 数据类参数导航、索引赋值断点、Callable 返回值与 IPv6 Git
 
 - **源码导航**。提交 `841f6b41` 把数据类生成的 `copy` 参数定位到作者主构造器。真实 CodeEdit 验证普通字段、泛型字段及手写同名重载准确导航，保留错型拒绝和未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
