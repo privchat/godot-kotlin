@@ -1,0 +1,192 @@
+{
+  "first_debugger_test_commit": "24c9fcef6aa398360118bfe2d2d6b79f1c44abbb",
+  "integrated_code_commit": "9c4f9a4694381072ae43e343c6c47be4aefafaff",
+  "engines": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "platform": "macOS arm64",
+  "exit_codes": {
+    "build": 0,
+    "source": 0,
+    "debugger": 0,
+    "api-file": 0,
+    "api-managed": 0,
+    "api-peer": 0,
+    "api-depth": 0,
+    "api-limit": 0,
+    "debugger-short-control": 0,
+    "debugger-initial": 1,
+    "vcs-editor": 0,
+    "vcs-recovery": 0,
+    "vcs-spelling": 0,
+    "vcs-red": 1
+  },
+  "scope": {
+    "vcs_editor": "The changed Python recovery path was tested with the previously built native extension. This batch does not change the extension's VCS editor entry.",
+    "vcs_red": "Baseline refusal for path components starting with an underscore.",
+    "debugger_initial": "The first build lost the captured calls local at the first explicit trailing lambda. The final build keeps it and uses the same expected results.",
+    "managed": "The C# probe binaries built for the API donor were reused to compare against the integrated Kotlin build.",
+    "api_depth": "Unsupported Dictionary inside Array and over-depth nested Dictionary are rejected without consuming a subsequent FileAccess record.",
+    "api_limit": "Unsupported Dictionary inside Array and over-budget nested Dictionary are rejected without consuming a subsequent FileAccess record.",
+    "release": "Unified CI, Debug and Release exports and release-package verification remain pending."
+  },
+  "results": {
+    "build": {
+      "raw_log_sha256": "1513b3a3f229e5b146223f7f41f097c5f61138d50d03a407d18558abe814d23b",
+      "markers": [
+        "verifyNativeOnly: 2466 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+        "BUILD SUCCESSFUL in 1m 43s"
+      ]
+    },
+    "source-engine": {
+      "raw_log_sha256": "8a2f10d4493c7e171aebc8977a6acadb35cfb8af97fed0e08eb7bf423b4ae201",
+      "markers": [
+        "KOTLIN_THIS_LABEL_LOOKUP case=enclosing_class exact=true unchanged=true",
+        "KOTLIN_THIS_LABEL_LOOKUP case=inner_class exact=true unchanged=true",
+        "KOTLIN_THIS_LABEL_LOOKUP case=extension_owner exact=true unchanged=true",
+        "KOTLIN_THIS_LABEL_LOOKUP case=keyword_control exact=true unchanged=true",
+        "KOTLIN_THIS_LABEL_LOOKUP invalid_refused=true",
+        "KOTLIN_THIS_LABEL_LOOKUP_RESULT failures=0"
+      ]
+    },
+    "debugger": {
+      "raw_log_sha256": "a7519010a13b6f6eab1c7151accbb4770ed2241a8949d2615484b6b7d10db135",
+      "markers": [
+        "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2508, 2515, 2522, 2529, 2508, 2515, 2522, 2529, 2508, 2515, 2522, 2529, 2508, 2515, 2522, 2529] case=signed-bound-divisors"
+      ]
+    },
+    "debugger-engine": {
+      "raw_log_sha256": "eb75fa86e3291a62c75b45bcc7c3ea30dab870dad0a159cc2e65f29722ffc4a0",
+      "markers": [
+        "game_exit=0",
+        "receiver_exit=0",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":1,\"continuationTrace\":\"q\",\"delta\":7,\"divisor\":0,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":3,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":0,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"selected\":11,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":0,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":17,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":0,\"exact\":44,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":23,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":1,\"continuationTrace\":\"q\",\"delta\":7,\"divisor\":2,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":5,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":2,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"quotient\":18,\"recent\":[\"first\"],\"selected\":11,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":2,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"quotient\":18,\"recent\":[\"first\"],\"remainder\":31,\"selected\":17,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":2,\"exact\":44,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"quotient\":18,\"recent\":[\"first\"],\"remainder\":31,\"selected\":23,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":1,\"continuationTrace\":\"q\",\"delta\":7,\"divisor\":-4,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":3,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":-4,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"selected\":7,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":-4,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":23,\"selected\":17,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":-4,\"exact\":44,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":23,\"selected\":19,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":1,\"continuationTrace\":\"q\",\"delta\":7,\"divisor\":-1,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":3,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":-1,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"selected\":11,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":-1,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":13,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":-1,\"exact\":36,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":19,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_DONE [[\"14:31:44:57:4\",\"qreu\",\"18:31:44:57:4\",\"qreu\",\"14:23:44:49:4\",\"qreu\",\"14:31:36:49:4\",\"qreu\"],\"headless\",0]"
+      ]
+    },
+    "debugger-short-control": {
+      "raw_log_sha256": "a028a00aaaf97e37ea6f95def22d63e7fcad362a9044aafaea696b8a2dfbff2b",
+      "markers": [
+        "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2457, 2464, 2471, 2483] case=structured-short-circuit"
+      ]
+    },
+    "debugger-initial-engine": {
+      "raw_log_sha256": "af723101f4b5ba937e23b0ef1865a109a20cdda48878ee77e4edc722aaa71777",
+      "markers": [
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"continuationTrace\":\"q\",\"delta\":7,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":3,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":0,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"selected\":11,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":0,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":17,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":0,\"exact\":44,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":0,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":23,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"continuationTrace\":\"q\",\"delta\":7,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":5,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":2,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"quotient\":18,\"recent\":[\"first\"],\"selected\":11,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":2,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"quotient\":18,\"recent\":[\"first\"],\"remainder\":31,\"selected\":17,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":2,\"exact\":44,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"origin\":\"(spawn, 7)\",\"quotient\":18,\"recent\":[\"first\"],\"remainder\":31,\"selected\":23,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"continuationTrace\":\"q\",\"delta\":7,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":3,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":-4,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"selected\":7,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":-4,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":23,\"selected\":17,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":-4,\"exact\":44,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":2,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":23,\"selected\":19,\"value\":8,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2508,\"kotlin_signed_bound_divisor_continuations\"],{\"continuationTrace\":\"q\",\"delta\":7,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"selected\":3,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2515,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":2,\"continuationTrace\":\"qr\",\"delta\":7,\"divisor\":-1,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"selected\":11,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2522,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qre\",\"delta\":7,\"divisor\":-1,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":13,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2529,\"kotlin_signed_bound_divisor_continuations\"],{\"calls\":3,\"continuationTrace\":\"qreu\",\"delta\":2,\"divisor\":-1,\"exact\":36,\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":3,\"origin\":\"(spawn, 7)\",\"quotient\":14,\"recent\":[\"first\"],\"remainder\":31,\"selected\":19,\"value\":-9223372036854775808,\"warm\":\"<lazy: not initialized>\"}]"
+      ]
+    },
+    "api-file": {
+      "raw_log_sha256": "0bd856e534e781448a4a12d371b5e8682e24620423587df7f92a727f6ce23843",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-managed": {
+      "raw_log_sha256": "b7fcaf516c87248706d89c1709026fc28dfe4bbd5d6b61a9427794106621e210",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-depth": {
+      "raw_log_sha256": "0bd856e534e781448a4a12d371b5e8682e24620423587df7f92a727f6ce23843",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-limit": {
+      "raw_log_sha256": "0bd856e534e781448a4a12d371b5e8682e24620423587df7f92a727f6ce23843",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "vcs-editor": {
+      "raw_log_sha256": "f283ad7ee7cf63123dbe19c93027e00367d51278a0028d7eec2a4de0b50bb380",
+      "markers": [
+        "VCS_LINKED_FILE case=larger-underscore-parent outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE case=larger-missing-parent outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE_RESULT cases=2 failures=0"
+      ]
+    },
+    "vcs-recovery": {
+      "raw_log_sha256": "3696a94d71994e71f5130fc8640fcd6885fc98fb115d9067a59291bdb59442f6",
+      "markers": [
+        "LINKED_PULL_PARENT_ABSENCE case=confirmed underscore=false directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=confirmed underscore=true directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=resume underscore=false directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=resume underscore=true directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=rollback underscore=false directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=rollback underscore=true directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=archive underscore=false directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE case=archive underscore=true directories_preserved=true archive_valid=true",
+        "LINKED_PULL_PARENT_ABSENCE_RESULT cases=8 failures=0"
+      ]
+    },
+    "vcs-spelling": {
+      "raw_log_sha256": "1b08f349742a401b63679592848abb7a5d29bb76a132f85fa07517a822b6c92a",
+      "markers": [
+        "LINKED_PULL_TREE_SPELLING case=single exit=0 state=published",
+        "LINKED_PULL_TREE_SPELLING case=multi exit=0 state=published",
+        "LINKED_PULL_TREE_SPELLING case=ascii-alias exit=1 state=refused",
+        "LINKED_PULL_TREE_SPELLING case=unicode-alias exit=1 state=refused",
+        "LINKED_PULL_TREE_SPELLING case=directory-alias exit=1 state=refused",
+        "LINKED_PULL_TREE_SPELLING case=unrelated-alias exit=0 state=published",
+        "LINKED_PULL_TREE_SPELLING case=live-recovery-alias exit=1 state=refused",
+        "LINKED_PULL_TREE_SPELLING case=archived-recovery-alias exit=1 state=refused",
+        "LINKED_PULL_TREE_SPELLING_RESULT cases=8 failures=0"
+      ]
+    },
+    "vcs-red": {
+      "raw_log_sha256": "8e89b86c24823343cd82d3bf0b5ce0c6a08277a1678175b14ed8fa4c07583e2a",
+      "markers": [
+        "AssertionError: {'state': 'refused', 'reason': 'tracked target must be a unique supported ordinary path'}"
+      ]
+    },
+    "api-peer": {
+      "raw_report_sha256": "1e05e085cc0cca19fc4a9269ad5cce592ce619c127c41071fa0fe2dae3d297d5",
+      "markers": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "exact_match": true
+    }
+  }
+}

@@ -33,6 +33,15 @@
 
 以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
+### Godot beta3 接收者标签、动态除数、嵌套 Dictionary 键与下划线路径
+
+- **源码导航**。点击 `this@标签` 的标签可跳到编译器绑定的类或扩展函数声明。三个真实 CodeEdit 用例定位到声明，保留点击 `this` 时的接收者跳转、未知标签拒绝及未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。同类型的内建带符号整数比较可证明当前分支的动态除数非零。恢复内联回调局部值，并保留可能为零时的拒绝以及整数溢出边界。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。`DictionaryVariantKey` 支持有界 Array 和 Dictionary 值，保留内层类型标签、插入顺序及原生哈希。官方 Kotlin/C# 文件、流与分包对照覆盖逐字节往返、同哈希不同内容、超深超限和拒绝后的后续读取。[文件夹具](../parity/file-dictionary-keys/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。关联工作树的显式大文件集接受文件与目录的下划线前缀。CLI 验证应用、中断续跑、回滚及回收对象后的归档，真实编辑器验证应用保留原目录和无关文件，并拒绝磁盘上缺失父目录。[恢复约定](LINKED_PULL_RECOVERY.md)
+
+[专项验收记录](../logs/development/beta3-this-label-divisor-nested-keys-linked-paths/scope.json)
+
 ### Godot beta3 扩展接收者导航、短路断点、复合 Dictionary 键与关联工作树
 
 - **源码导航**。显式 `this` 可跳到函数、属性和带标签成员扩展的接收者类型。真实 CodeEdit 覆盖可空类型和未保存缓冲区，保留普通类接收者导航与对匿名推断类型的拒绝。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
