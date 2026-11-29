@@ -33,6 +33,15 @@
 
 以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
+### Godot beta3 循环与异常变量导航、Elvis 分支断点、名称路径键与子模块签出
+
+- **源码导航**。循环变量和异常参数引用跳到编译器绑定的 `for` 或 `catch` 声明。真实 CodeEdit 验证局部遮蔽、无效引用拒绝和未保存文本保全。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。作为 Elvis 空值分支的分组 `when` 会在进入分支时停住。覆盖带主体、无主体与嵌套写法，左侧有值时跳过。Kotlin/Native 对照保留求值次数和异常清理顺序。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。复合 Dictionary 键支持 `StringName` 和 `NodePath` 值，Array 键也支持 `NodePath`。官方 Kotlin/C# 对照验证同文本类型区分、等价路径、内层类型标签及逐字节往返。输入超限时保全文件和后续记录。[无头夹具](../parity/file-name-path-keys/probe.gd)
+- **Git**。首次签出检查授权本机远端目标的路径拼写，使用缓存恢复时也按平台拼写裁定 Unicode 等价路径。真实编辑器分别验证拒绝前保持父仓、兄弟目录、缓存状态与已有文件，并复验可签出目标。[无头夹具](../parity/editor_vcs.py)
+
+[专项验收记录](../logs/development/beta3-scoped-binding-elvis-name-path-submodule-checkout/scope.json)
+
 ### Godot beta3 类型约束跳转、算术断点、Array 内字典与子模块路径
 
 - **源码导航**。类和泛型函数的 `where T : Bound` 左侧按编译器的类型参数绑定跳到声明。真实 CodeEdit 覆盖两种声明，保留既有用法、非法类型应用拒绝、未知约束拒绝和未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
