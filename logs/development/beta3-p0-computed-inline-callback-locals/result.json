@@ -1,0 +1,115 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "6269d5f2d0136b9161afa0606b0f3111d3fabbb0300a8cd9e9a07da19574622d",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "inline-computed-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "earlier-inline": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5513,
+        5522,
+        5530,
+        5539,
+        5547,
+        5547,
+        5556
+      ],
+      "log": "earlier-inline.log"
+    },
+    "reordered-inline-scope": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5903,
+        5904,
+        5905,
+        5907
+      ],
+      "log": "reordered-inline-scope.log"
+    },
+    "when-inline-scope": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5939,
+        5946,
+        5960,
+        5966,
+        5980,
+        5986
+      ],
+      "log": "when-inline-scope.log"
+    },
+    "wrap-and-product-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    },
+    "inline-extrema-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6186,
+        6186,
+        6186,
+        6191,
+        6191,
+        6191,
+        6196,
+        6196,
+        6196,
+        6202,
+        6202,
+        6202,
+        6204,
+        6191,
+        6202,
+        6204,
+        6204
+      ],
+      "log": "inline-extrema-locals.log"
+    }
+  },
+  "verified": [
+    "Direct and delegated authored inline calls use exact resolved pure computed arguments.",
+    "An immutable derived value and a conditional guarded nonzero divisor preserve the current callback locals.",
+    "Effectful supplier retains its prior snapshot and executes in original order exactly once.",
+    "Caller stops do not leak the callback locals."
+  ],
+  "scope": "Focused headless native debugger probes."
+}

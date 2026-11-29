@@ -6204,6 +6204,48 @@ class BreakStore : GodotScript() {
         return "$maximum:$minimumValue:$minimum:$maximumValue:$calls:$continuationTrace" // after extrema selectors
     }
 
+    fun kotlin_inline_computed_callback_locals(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val scale = if (mode == 0L) 4L else 0L
+        val direct = continuationModuleComputedCallback(8L, scale) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "d"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // computed callback direct
+            ).sum()
+        }
+        val relay = continuationModuleComputedRelay(8L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "r"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // computed callback relay
+            ).sum()
+        }
+        val binding = continuationModuleComputedBinding(8L, scale) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // computed callback binding
+            ).sum()
+        }
+        val choice = continuationModuleComputedChoice(8L, scale) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // computed callback choice
+            ).sum()
+        }
+        val opaque = continuationModuleComputedOpaque({ continuationTrace += "s"; 17L }) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "o"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // computed callback opaque
+            ).sum()
+        }
+        return "$direct:$relay:$binding:$choice:$opaque:$calls:$continuationTrace" // after computed callbacks
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

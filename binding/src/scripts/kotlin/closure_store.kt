@@ -1140,3 +1140,20 @@ internal inline fun continuationModuleBoundedProductDivisor(value: Int, bits: In
 internal inline fun continuationModuleWrappingProductControl(enabled: Boolean, value: Int, bits: Int,
                                                             block: (Long) -> Long): Long =
     if (enabled && value / ((bits or Int.MIN_VALUE) * 2) < 0) block(50L) else block(60L)
+
+internal inline fun continuationModuleComputedCallback(value: Long, scale: Long, block: (Long) -> Long): Long =
+    block(value * scale + 1L)
+
+internal inline fun continuationModuleComputedRelay(value: Long, block: (Long) -> Long): Long =
+    continuationModuleComputedCallback(value + 2L, 3L, block)
+
+internal inline fun continuationModuleComputedBinding(value: Long, scale: Long, block: (Long) -> Long): Long {
+    val shifted = value - scale
+    return block(shifted)
+}
+
+internal inline fun continuationModuleComputedChoice(value: Long, scale: Long, block: (Long) -> Long): Long =
+    block(if (scale != 0L) value / scale else 7L)
+
+internal inline fun continuationModuleComputedOpaque(supply: () -> Long, block: (Long) -> Long): Long =
+    block(supply())

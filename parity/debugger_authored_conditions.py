@@ -1643,6 +1643,25 @@ def inline_extrema_locals(source):
     return fixture, expected
 
 
+def inline_computed_callback_locals(source):
+    function = "kotlin_inline_computed_callback_locals"
+    body = method_lines(source, function)
+    markers = tuple(f"computed callback {kind}" for kind in ("direct", "relay", "binding", "choice", "opaque"))
+    markers += ("after computed callbacks",)
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, mode] for mode in range(2)], "integer_arguments": True,
+        "results": ["74:71:18:15:46:5:drbcso", "10:71:26:25:46:5:drbcso"],
+    }
+    expected = []
+    for _ in fixture["calls"]:
+        snapshots = (("d", 1, 7), ("dr", 2, 7), ("drb", 3, 7), ("drbc", 4, 7),
+                     ("drbcso", 4, 2), ("drbcso", 5, None))
+        expected.extend(([STORE, line, function], {"continuationTrace": trace, "calls": calls, "delta": delta})
+                        for line, (trace, calls, delta) in zip(anchors, snapshots))
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2798,6 +2817,7 @@ CASES = {
     "wrap-and-product-divisors": wrap_and_product_divisors,
     "inline-fallback-locals": inline_fallback_locals,
     "inline-extrema-locals": inline_extrema_locals,
+    "inline-computed-callback-locals": inline_computed_callback_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

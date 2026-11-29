@@ -2084,6 +2084,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return read.getSymbol() != block.getSymbol() &&
                     (parameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol()));
             if (value instanceof IrConst) return true;
+            if (value == null) return false;
+
+            // The invocation can compute its arguments without evaluating the callback.
+            // Reuse the exact primitive-operation and nonzero-divisor proofs.
+            var type = value.getType();
+            var types = context.getIrBuiltIns();
+            if (type.equals(types.getBooleanType()) && isBooleanGuard(value, parameters, call, forwarded::contains))
+                return true;
+            var owner = signedIntegerOwner(type);
+            if (owner == null) owner = floatingPointOwner(type);
+            if (type.equals(types.getCharType())) owner = "kotlin.Char";
+            if (owner != null && isRangeEndpoint(value, type, owner, parameters)) return true;
+
             return value instanceof IrWhen choice &&
                 isPureChoice(choice, guard -> isBooleanGuard(guard, parameters, call, forwarded::contains),
                     result -> isPureForwardedValue(result, call, block, forwarded));
@@ -2091,7 +2104,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean invokesBlockOnEveryPath(IrExpression result, InlineCall call, IrValueParameter block,
                                                 Set<IrValueSymbol> forwarded, Set<IrSimpleFunctionSymbol> activeHelpers) {
-            var callee = call.callee();
             if (result instanceof IrBlock lowered) {
                 var statements = lowered.getStatements();
                 if (lowered.getOrigin() != IrStatementOrigin.Companion.getWHEN())
@@ -2103,7 +2115,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return invokesBlockInBranches(conditional, call, block, subject, forwarded, activeHelpers);
             }
             if (!(result instanceof IrWhen conditional))
-                return result instanceof IrCall invoke && (isDirectBlockInvoke(invoke, callee, block, forwarded) ||
+                return result instanceof IrCall invoke && (isDirectBlockInvoke(invoke, call, block, forwarded) ||
                     invokesDelegatedBlockOnce(invoke, call, block, forwarded, activeHelpers));
             var origin = conditional.getOrigin();
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
@@ -2930,34 +2942,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!target.isInline() || target.isSuspend() || invoke.getSuperQualifierSymbol() != null ||
                 args.isEmpty() || args.size() != parameters.size()) return false;
             // Forward exactly this callback at its resolved position. Other
-            // arguments must be reads, which cannot evaluate or expose it again.
-            var allowedParameters = owner.callee().getParameters();
+            // arguments may compute only proven values without invoking it.
             IrValueParameter delegate = null;
             for (int index = 0; index < args.size(); index++) {
-                if (!(args.get(index) instanceof IrGetValue read)) return false;
-                if (read.getSymbol() == block.getSymbol()) {
+                var argument = args.get(index);
+                if (argument instanceof IrGetValue read && read.getSymbol() == block.getSymbol()) {
                     var parameter = parameters.get(index);
                     if (delegate != null || !eligibleInlineBlock(parameter)) return false;
                     delegate = parameter;
-                } else if (!allowedParameters.contains(read.getSymbol().getOwner()) &&
-                           !forwarded.contains(read.getSymbol())) return false;
+                } else if (!isPureForwardedValue(argument, owner, block, forwarded)) return false;
             }
             return delegate != null && invokesScriptBlockOnce(new InlineCall(invoke, owner), delegate, activeHelpers);
         }
 
-        private static boolean isDirectBlockInvoke(IrCall invoke, IrSimpleFunction callee, IrValueParameter block,
-                                                   Set<IrValueSymbol> forwarded) {
+        private boolean isDirectBlockInvoke(IrCall invoke, InlineCall caller, IrValueParameter block,
+                                            Set<IrValueSymbol> forwarded) {
             if (!(invoke.getDispatchReceiver() instanceof IrGetValue receiver) ||
                 receiver.getSymbol() != block.getSymbol()) return false;
             var arguments = invoke.getArguments();
             var name = IrUtilsKt.getFqNameWhenAvailable(invoke.getSymbol());
             if (name == null || !name.asString().equals("kotlin.Function" + (arguments.size() - 1) + ".invoke"))
                 return false;
-            var parameters = callee.getParameters();
-            // Constants cannot run user code or expose the callback before invoke.
-            return arguments.stream().skip(1).allMatch(argument -> argument instanceof IrConst ||
-                argument instanceof IrGetValue read &&
-                    (parameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol())));
+            return arguments.stream().skip(1).allMatch(argument ->
+                isPureForwardedValue(argument, caller, block, forwarded));
         }
 
         private static boolean isReceiver(IrParameterKind kind) {
