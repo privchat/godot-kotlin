@@ -141,7 +141,7 @@ internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
         is CValue.FileDictionary -> SArg.Entries(
             container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
         )
-        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, integer, float, math or Packed keys and Variant values")
+        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, integer, float, math, Array or Packed keys and Variant values")
     }
     else -> variantSArg(value)
 }
@@ -169,9 +169,15 @@ private fun dictionaryVariantValue(
     preservePacked: Boolean, site: () -> String,
 ): Map<Any?, Any?> {
     val values = entries.associate { (key, value) ->
-        val packed = key is CValue.Items && key.packedType != null
-        val decoded = cvalueToKotlin(key, preservePacked || packed, site)
-        val snapshotKey = if (packed) (decoded as godot.scripting.PackedArray).asDictionaryKey() else decoded
+        val snapshotKey = if (preservePacked && key is CValue.Items) {
+            if (key.packedType != null) {
+                (cvalueToKotlin(key, preservePacked = true, site) as godot.scripting.PackedArray).asDictionaryKey()
+            } else {
+                key.arrayDictionaryKey(site)
+            }
+        } else {
+            cvalueToKotlin(key, preservePacked, site)
+        }
         snapshotKey to cvalueToKotlin(value, preservePacked, site)
     }
     if (keyBuiltin == 0L && valueBuiltin == 0L &&
@@ -183,6 +189,23 @@ private fun dictionaryVariantValue(
         godot.api.VariantType(keyBuiltin), godot.api.VariantType(valueBuiltin), values,
     )
 }
+
+private fun CValue.Items.arrayDictionaryKey(site: () -> String): godot.scripting.ArrayDictionaryKey =
+    godot.scripting.ArrayDictionaryKey(items.map { item ->
+        if (item is CValue.Items && item.packedType == null) item.arrayDictionaryKey(site)
+        else cvalueToKotlin(item, preservePacked = true, site)
+    }, godot.api.VariantType(elementBuiltin))
+
+internal fun godot.scripting.ArrayDictionaryKey.containerKey(): CValue.Items = CValue.Items(
+    elements.map { value ->
+        when (value) {
+            is godot.scripting.ArrayDictionaryKey -> value.containerKey()
+            is godot.scripting.PackedArrayKey -> value.array.containerValue()
+            else -> requireNotNull(containerValue(value))
+        }
+    },
+    elementBuiltin = elementType.value,
+)
 
 private fun indexedVariantValue(
     items: List<CValue>, packedType: GDExtensionVariantType?, preservePacked: Boolean, site: () -> String,

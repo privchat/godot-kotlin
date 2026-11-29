@@ -1158,7 +1158,11 @@ private inline fun nested(read: () -> CValue?): CValue? {
  * Answers null for an unsupported element, and the whole walk is all-or-nothing: a `[1, "two"]` array handed to
  * a `List<Long>` parameter is refused, not truncated.
  */
-internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List<CValue>? {
+internal fun walkIndexed(
+    mem: MemScope,
+    self: GDExtensionConstVariantPtr?,
+    readElement: (VariantSlot) -> CValue? = ::containerElement,
+): List<CValue>? {
     val getIndexed = Gd.variantGetIndexed ?: return null
     val element = VariantSlot.raw(mem)
     val valid = mem.alloc<UByteVar>()
@@ -1170,7 +1174,7 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
         getIndexed.invoke(self, out.size.toLong(), element.pointer, valid.ptr, oob.ptr)
         element.markConstructed()
         val ended = oob.value != 0.toUByte() || valid.value == 0.toUByte()
-        val value = if (ended) null else containerElement(element)
+        val value = if (ended) null else readElement(element)
         element.destroy()
         if (ended) return out
         if (value == null) {
@@ -2961,10 +2965,10 @@ private fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method:
     return result
 }
 
-/** File Variant snapshots preserve typed builtin scalar tags without carrying Object classes or scripts. */
+/** Serialized dictionaries retain supported builtin tags without carrying Object classes or scripts. */
 internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.FileDictionary? {
     if (value == null) return null
-    val entries = readDictionary(value) ?: return null
+    val entries = readArrayKeyDictionary(value, ::readFileDictionaryKey) ?: return null
     fun readBuiltin(name: String): Long? = memScoped {
         val slot = callNoArgs(this, value, name) ?: return@memScoped null
         try { variantReadInt(slot.pointer) } finally { slot.destroy() }
@@ -2986,7 +2990,51 @@ private val fileContainerBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
     GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
     GDEXTENSION_VARIANT_TYPE_BOOL.toLong(),
+    GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
 ) + MathKind.entries.map { it.variantType.toLong() } + packedTypes.map { it.toLong() }
+
+/** Decode a bounded Array key while its exact typed engine argument is still in scope. */
+private fun readFileArrayKey(slot: VariantSlot): CValue? {
+    var remaining = godot.scripting.MAX_ARRAY_KEY_ELEMENTS
+
+    fun readArray(array: VariantSlot, depth: Int): CValue? = nested {
+        if (depth > godot.scripting.MAX_ARRAY_KEY_DEPTH) return@nested null
+        memScoped {
+            val typeSlot = callNoArgs(this, array.pointer, "get_typed_builtin") ?: return@memScoped null
+            val builtin = try { variantReadInt(typeSlot.pointer) } finally { typeSlot.destroy() }
+                ?: return@memScoped null
+            if (!godot.scripting.supportsArrayKeyElementType(godot.api.VariantType(builtin))) return@memScoped null
+            val items = walkIndexed(this, array.pointer) { child ->
+                if (remaining-- <= 0) return@walkIndexed null
+                when (val type = variantTypeOf(child.pointer)) {
+                    GDEXTENSION_VARIANT_TYPE_ARRAY -> readArray(child, depth + 1)
+                    in packedTypes -> walkIndexed(this, child.pointer) { element ->
+                        if (remaining-- <= 0) null else containerElement(element)
+                    }?.let { CValue.Items(it, packedType = type) }
+                    GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
+                    GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME -> containerElement(child)
+                    GDEXTENSION_VARIANT_TYPE_FLOAT ->
+                        containerElement(child)?.takeIf { it is CValue.Decimal && !it.value.isNaN() }
+                    else -> null
+                }
+            } ?: return@memScoped null
+            CValue.Items(items, elementBuiltin = builtin)
+        }
+    }
+
+    return readArray(slot, depth = 1)
+}
+
+private fun readFileDictionaryKey(slot: VariantSlot): CValue? {
+    if (variantTypeOf(slot.pointer) == GDEXTENSION_VARIANT_TYPE_ARRAY) return readFileArrayKey(slot)
+    val value = containerElement(slot)
+    return when (value) {
+        is CValue.Text, is CValue.Number, is CValue.Decimal, is CValue.Name, is CValue.Flag -> value
+        is CValue.Items -> value.takeIf { it.packedType != null }
+        is CValue.Prop -> value.takeIf { it.value is NodePathValue || it.value is MathPropValue }
+        else -> null
+    }
+}
 
 /**
  * Every entry of a DICTIONARY Variant: its keys through the `keys()` builtin method, each value through
@@ -3010,16 +3058,11 @@ internal fun readDictionary(
     for (key in walked) {
         val isValueKey = key is CValue.Number || key is CValue.Decimal ||
             (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
-        val packedType = (key as? CValue.Items)?.packedType
-        val isFileKey = ContainerNesting.fileDictionaryKeys &&
-            (packedType != null || key is CValue.Number || key is CValue.Decimal || key is CValue.Name || key is CValue.Flag ||
-                (key is CValue.Prop && (key.value is NodePathValue || key.value is MathPropValue)))
-        if (key !is CValue.Text && !isFileKey && !(allowValueKeys && isValueKey)) {
+        if (key !is CValue.Text && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")
             return null
         }
-        val keySlot = if (key is CValue.Items && packedType != null) buildPacked(this, packedType, key.items)
-        else key.build(this)
+        val keySlot = key.build(this)
         if (keySlot == null) {
             KotlinScriptType.count("container_fail")
             return null
@@ -3059,7 +3102,10 @@ internal fun readDictionary(
  * value lookup needs the engine's own key type. Bounded by the same [ContainerNesting] rule as any nested API
  * answer, and all-or-nothing: a key or value the walk cannot read refuses the whole dictionary.
  */
-internal fun readArrayKeyDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue, CValue>>? = memScoped {
+internal fun readArrayKeyDictionary(
+    self: GDExtensionConstVariantPtr?,
+    readKey: (VariantSlot) -> CValue? = ::containerElement,
+): List<Pair<CValue, CValue>>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
     val getIndexed = Gd.variantGetIndexed ?: return null
     val keys = callNoArgs(this, self, "keys") ?: return null
@@ -3078,7 +3124,7 @@ internal fun readArrayKeyDictionary(self: GDExtensionConstVariantPtr?): List<Pai
             keySlot.destroy()
             break
         }
-        val key = containerElement(keySlot)
+        val key = readKey(keySlot)
         valid.value = 0.toUByte()
         getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
         value.markConstructed()

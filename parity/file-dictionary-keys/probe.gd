@@ -13,13 +13,21 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	if reader == null:
 		return false
 	var written := reader.get_var() as Dictionary
-	var stable := written == {-1: "negative", "1": "text"} and reader.get_position() == reader.get_length()
+	var stable: bool = written == {-1: "negative", "1": "text", [1]: "array"} \
+		and (written.find_key("array") as Array).get_typed_builtin() == TYPE_INT \
+		and reader.get_position() == reader.get_length()
 	reader.close()
 	var writer := FileAccess.open(path, FileAccess.WRITE)
 	if writer == null:
 		return false
-	writer.store_var({"outer": [{[1, 2]: "unsupported"}]})
-	writer.store_var("tail")
+	writer.store_var({[{"x": 1}]: "unsupported"})
+	writer.store_var("compound")
+	writer.store_var({[NAN]: "non-reflexive"})
+	writer.store_var("nan")
+	var too_large := []
+	too_large.resize(257)
+	writer.store_var({too_large: "oversized"})
+	writer.store_var("oversize")
 	writer.close()
 	var read_refused: bool = copy.call("rejects_key_reads", path)
 	var cleaned := DirAccess.remove_absolute(path) == OK
@@ -49,8 +57,16 @@ func _probe() -> void:
 		1.0000000000000002: "precision", negative_zero: "zero", payload_nan: "nan",
 		INF: "positive", -INF: "negative",
 	}
+	var inner: Array[int] = [9]
+	var typed_key: Array[int] = [3, 4]
+	var array_keys: Dictionary[Array, String] = {
+		[1, "雪", inner, PackedInt32Array([2])]: "ordered", typed_key: "typed",
+		[1, null]: "integer", [1.0, null]: "float", [negative_zero]: "zero",
+		["id"]: "text", [&"id"]: "name",
+	}
 	writer.store_var({MIN_KEY: "min", MAX_KEY: "max", 7: "integer", 7.0: "decimal", "7": "text", 0: null,
-		negative_zero: null, "floats": floats, "nested": [{-9: "inside", "packed": PackedByteArray([0, 255])}]})
+		negative_zero: null, "floats": floats, "nested": [{-9: "inside", "packed": PackedByteArray([0, 255])}],
+		"array_keys": array_keys})
 	writer.close()
 	var copied: bool = copy.call("copy_dictionary", source, target)
 	var original := FileAccess.get_file_as_bytes(source)
@@ -61,6 +77,7 @@ func _probe() -> void:
 	var nested := false
 	var nil := false
 	var floating := false
+	var arrays := false
 	if reader != null:
 		var value := reader.get_var() as Dictionary
 		width = value.get(MIN_KEY) == "min" and value.get(MAX_KEY) == "max"
@@ -71,6 +88,17 @@ func _probe() -> void:
 			and actual_floats.size() == 5 and actual_floats.get(1.0000000000000002) == "precision" \
 			and actual_floats.get(0.0) == "zero" and actual_floats.get(negative_zero) == "zero" \
 			and actual_floats.get(NAN) == "nan" and actual_floats.get(INF) == "positive" and actual_floats.get(-INF) == "negative"
+		var actual_arrays := value.get("array_keys", {}) as Dictionary
+		var actual_typed := actual_arrays.find_key("typed") as Array
+		var actual_ordered := actual_arrays.find_key("ordered") as Array
+		arrays = actual_arrays.get_typed_key_builtin() == TYPE_ARRAY \
+			and actual_arrays.get_typed_value_builtin() == TYPE_STRING and actual_arrays.size() == 7 \
+			and actual_arrays.get([1, "雪", [9], PackedInt32Array([2])]) == "ordered" \
+			and actual_ordered.size() == 4 and (actual_ordered[2] as Array).get_typed_builtin() == TYPE_INT \
+			and actual_typed.get_typed_builtin() == TYPE_INT and actual_arrays.get([3, 4]) == "typed" \
+			and actual_arrays.get([1, null]) == "integer" and actual_arrays.get([1.0, null]) == "float" \
+			and actual_arrays.get([0.0]) == "zero" and actual_arrays.get(["id"]) == "text" \
+			and actual_arrays.get([&"id"]) == "name"
 		var children := value.get("nested", []) as Array
 		if children.size() == 1:
 			var child := children[0] as Dictionary
@@ -86,7 +114,7 @@ func _probe() -> void:
 	copy.free()
 	var cleanup := reference.get_ref() == null and source_removed and target_removed
 	print("FILE_DICTIONARY_KEYS_SHARED copied=", copied, " width=", width, " disjoint=", disjoint,
-		" nested=", nested, " nil=", nil, " float=", floating, " identical=", identical, " cleanup=", cleanup)
-	var passed := copied and width and disjoint and nested and nil and floating and identical and cleanup and refused
+		" nested=", nested, " nil=", nil, " float=", floating, " arrays=", arrays, " identical=", identical, " cleanup=", cleanup)
+	var passed := copied and width and disjoint and nested and nil and floating and arrays and identical and cleanup and refused
 	print("FILE_DICTIONARY_KEYS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

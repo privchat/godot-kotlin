@@ -13,6 +13,8 @@ func _matches(value: Variant, empty: Variant) -> bool:
 	var floats := map.get("floats", {}) as Dictionary
 	var math := map.get("math", {}) as Dictionary
 	var packed := map.get("packed", {}) as Dictionary
+	var arrays := map.get("arrays", {}) as Dictionary
+	var array_key := arrays.find_key("typed key") as Array
 	return typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
 		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
 		and typed.get(-7) == "payload" and empty.is_empty() \
@@ -22,7 +24,9 @@ func _matches(value: Variant, empty: Variant) -> bool:
 		and math.get(Vector2(0.0, -0.25)) == Rect2(0.5, -1.25, 2.5, 3.75) \
 		and packed.get_typed_key_builtin() == TYPE_PACKED_INT64_ARRAY \
 		and packed.get_typed_value_builtin() == TYPE_PACKED_STRING_ARRAY \
-		and packed.get(PackedInt64Array([9223372036854775807])) == PackedStringArray(["β"])
+		and packed.get(PackedInt64Array([9223372036854775807])) == PackedStringArray(["β"]) \
+		and arrays.get_typed_key_builtin() == TYPE_ARRAY and arrays.get_typed_value_builtin() == TYPE_STRING \
+		and array_key.get_typed_builtin() == TYPE_INT and arrays.get([9, 7]) == "typed key"
 
 func _probe() -> void:
 	var script := load(SOURCE) as Script
@@ -39,7 +43,10 @@ func _probe() -> void:
 	var packed: Dictionary[PackedInt64Array, PackedStringArray] = {
 		PackedInt64Array([9223372036854775807]): PackedStringArray(["β"])
 	}
-	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats, "math": math, "packed": packed}
+	var array_key: Array[int] = [9, 7]
+	var arrays: Dictionary[Array, String] = {array_key: "typed key"}
+	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
+		"math": math, "packed": packed, "arrays": arrays}
 	var empty := PackedStringArray()
 	var stream_input := StreamPeerBuffer.new()
 	var stream_output := StreamPeerBuffer.new()

@@ -145,6 +145,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 序列化字典支持全部十种打包数组作为键。`PackedArray.asDictionaryKey()` 构造带类型及内容标识的 `PackedArrayKey`，其 `array` 保留原有只读列表。不同打包类型即使内容相同或为空也保持独立。零符号和 NaN 载荷遵循 Godot 的内容比较规则，回写保留原始数组值。带打包键和值的字典保留类型标签。字节或 Int32 键的越界输入在构造时拒绝。[无头验证脚本](../parity/packed-file-variants/probe.gd)
 
+序列化字典的复合 Array 键通过 `ArrayDictionaryKey` 表示。支持布尔、整数、非 NaN 浮点数、字符串、StringName、NIL、打包数组与嵌套 Array。每个键最多 4 层 Array、256 个元素及子元素，保留键和嵌套 Array 的内置类型标签。查找按 Godot 的有序内容规则处理并忽略 Array 类型标签，区分不同 Variant 类型。超限、标量 NaN、Dictionary 和对象子元素拒绝整次操作。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
+
 `FileAccess.getVar` 与 `storeVar` 支持无类型字典混用文本及有符号整数键，覆盖有符号 64 位边界、空值与嵌套数组或字典。读取整数键得到 `Long`，写入支持 `Byte`、`Short`、`Int`、`Long`。写前拒绝超出支持范围的键和折叠成同一 Godot 整数的键，保持文件位置。beta3 .NET 对照的文件逐字节一致。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
 
 `FileAccess` 字典往返也支持浮点键，与整数和同文字符串的键类型独立。Kotlin 使用 `Double` 读取，按 Godot 的规则以任意符号的零和 NaN 查找，同时保留原始键位模式用于重新写入。窄浮点与宽浮点、符号不同的零，以及多个等价 NaN 导致的键合并在写入前整次拒绝。官方 beta3 .NET 对照覆盖嵌套类型标签、Double 精度、带符号零、NaN 载荷、无穷及逐字节文件往返。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)

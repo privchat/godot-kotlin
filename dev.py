@@ -10676,7 +10676,7 @@ def verify_file_dictionary_types():
 
 
 FILE_DICTIONARY_KEYS_TRACE = [
-    "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true identical=true cleanup=true",
+    "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true identical=true cleanup=true",
     "FILE_DICTIONARY_KEYS_RESULT failures=0",
 ]
 FILE_DICTIONARY_KEYS_REFUSAL = (
