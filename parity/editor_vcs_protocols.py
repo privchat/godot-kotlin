@@ -1829,6 +1829,9 @@ def linked_daemon_source(scratch, bare, case, base, incoming, host, *, loopback_
     url = f"git://{authority}:{port}/{bare.name}"
     if case == "fetch-nonnumeric-authority":
         url = f"git://localhost:{port}/{bare.name}"
+    elif case == "fetch-noncanonical-ipv6":
+        literal = ipaddress.IPv6Address(host).exploded.upper()
+        url = f"git://[{literal}]:{port}/{bare.name}"
     key = "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT"
     options = {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": url, key: incoming}
     if case == "fetch-no-commit-pin":
@@ -1931,12 +1934,18 @@ def main():
     focusing.add_argument("--linked-ssh-receive-only", action="store_true")
     focusing.add_argument("--linked-git-daemon-receive-only", action="store_true")
     focusing.add_argument("--linked-git-private-ipv4", type=ipaddress.IPv4Address,
-                          help="run the read-only daemon fixture on this private local interface")
+                          help="run the read-only daemon fixture on this private IPv4 interface")
+    focusing.add_argument("--linked-git-private-ipv6", type=ipaddress.IPv6Address,
+                          help="run the read-only daemon fixture on this local unique-local IPv6 address")
     args = parser.parse_args()
-    address = args.linked_git_private_ipv4
-    if address is not None and (not address.is_private or address.is_loopback or address.is_unspecified
-                                or address.is_reserved or address.is_multicast):
+    ipv4 = args.linked_git_private_ipv4
+    ipv6 = args.linked_git_private_ipv6
+    address = ipv4 or ipv6
+    if ipv4 is not None and (not ipv4.is_private or ipv4.is_loopback or ipv4.is_unspecified
+                             or ipv4.is_reserved or ipv4.is_multicast):
         parser.error("--linked-git-private-ipv4 requires a private non-loopback IPv4 interface")
+    if ipv6 is not None and (ipv6 not in ipaddress.IPv6Network("fc00::/7") or ipv6.scope_id is not None):
+        parser.error("--linked-git-private-ipv6 requires a local unscoped unique-local IPv6 address")
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-protocols-") as directory:
         scratch = Path(directory).resolve()
@@ -1962,8 +1971,11 @@ def main():
 
                 chosen = {"fetch-first", "pull-first", "fetch-no-commit-pin", "fetch-invalid-commit-pin",
                           "fetch-wrong-commit-pin", "pull-different-tree", "push-refused"}
-                results = {"private_ipv4": check_linked_receive(engine, scratch, extension, cases=chosen,
-                                                                daemon_source=local_peer)}
+                if ipv6 is not None:
+                    chosen.update(("fetch-nonnumeric-authority", "fetch-noncanonical-ipv6", "fetch-sha256"))
+                family = "private_ipv6" if ipv6 is not None else "private_ipv4"
+                results = {family: check_linked_receive(engine, scratch, extension, cases=chosen,
+                                                        daemon_source=local_peer)}
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
             data = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
                     "linked_git_daemon_receive": results}

@@ -2834,8 +2834,9 @@ private fun linkedGitDaemonCommit(url: String, objectIdLength: Int): String? {
     if (port !in 1..65535) return null
     val approvedAddress = host == "127.0.0.1" || host == "[::1]" ||
         canonicalNonLoopbackIpv4(host) ||
-        (host.startsWith('[') && scopedIpv6.matches(host.substring(1, host.length - 1)) &&
-            validBracketedHost(host))
+        (host.startsWith('[') && host.substring(1, host.length - 1).let { literal ->
+            canonicalNonLoopbackIpv6(literal) || (scopedIpv6.matches(literal) && validBracketedHost(host))
+        })
     if (!approvedAddress) return null
     return getenv("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT")?.toKString()?.takeIf {
         it.length == objectIdLength && objectIdPattern.matches(it) && it.any { digit -> digit != '0' }

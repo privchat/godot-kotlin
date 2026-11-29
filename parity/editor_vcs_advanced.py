@@ -2097,7 +2097,9 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False,
             "pull-locked-tracker", "push-refused",
         )
         no_origin_request.update(("fetch-no-commit-pin", "fetch-invalid-commit-pin", "fetch-wrong-hash-format",
-                                  "fetch-nonnumeric-authority", "fetch-project-gitproxy", "fetch-project-fsck-override"))
+                                  "fetch-nonnumeric-authority", "fetch-noncanonical-ipv6", "fetch-project-gitproxy", "fetch-project-fsck-override"))
+    if daemon_source and cases is not None and "fetch-noncanonical-ipv6" in cases:
+        combinations += ("fetch-noncanonical-ipv6",)
     for case in combinations:
         if cases is not None and case not in cases:
             continue
