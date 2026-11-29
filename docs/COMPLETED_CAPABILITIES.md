@@ -36,7 +36,7 @@
 - **源码导航**。Kotlin 属性访问器中的 `field` 读取、赋值与复合赋值跳到作者属性。官方 beta3 CodeEdit 对照确认同名局部变量仍指向本地声明，拒绝错类型赋值，保留未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
 - **调试**。异常处理的续行停点报告当前捕获的异常类型与可安全读取的内层局部值，离开捕获范围后恢复外层值。官方 beta3 远程调试十个停点，独立 Kotlin/Native 对照三组行为，检查无重复局部值且异常的用户 `toString` 无副作用。[无头夹具](../parity/debugger_authored_conditions.py)
 - **导入**。官方 beta3 Kotlin/C# 编辑器六条共享输出一致。Windows 变体排在前时，macOS 从源资源入口加载正确平台资源，两端的平台产物逐字节一致。Kotlin 导入错误返回与抛异常均标为失效，暂存输出不进入清单，两个输出对象结束后失效。Windows 上的资源选择仍待实跑。[共享夹具](../parity/csharp-import/probe.gd)
-- **Git**。显式 v12 模式支持同卷关联工作树的 256 文件和每路径 64 个现存父目录，每个文件版本最多 8 MiB，原始和新 blob 合计最多 64 MiB。真实 Godot Tools 菜单通过 256 文件／64 层混合增删改、打开文件拒绝与旧 4 MiB 模式，保留无关草稿、撤销和重做。目录和等价拼写保护随事务继续生效。[恢复说明](LINKED_PULL_RECOVERY.md)
+- **Git**。显式 v12 模式支持同卷关联工作树的 256 文件和每路径 64 个现存父目录，每个文件版本最多 8 MiB，原始和新 blob 合计最多 64 MiB。真实 Godot Tools 菜单通过 256 文件／64 层混合增删改、打开文件拒绝与旧 4 MiB 模式，保留无关草稿、撤销和重做。CLI 专项验证 8 MiB 文件版本与超过 56 MiB 的事务，以及中断后续跑、回滚和结算，均核对工作树、索引、引用及保留文件。目录与等价拼写保护继续生效。[恢复说明](LINKED_PULL_RECOVERY.md)
 
 ### Godot beta3 类型形参导航、循环局部值、导入输出与多合并基
 
