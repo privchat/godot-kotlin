@@ -659,6 +659,8 @@ ANALYSIS_PROBES = {
                                    "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisvarargstringarraylookup": ("empty_direct_spread=true empty_generic_named=true invalid_arguments_refused=true",
                                          "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysissamebuffercall": ("KOTLIN_ANALYSIS_SAME_BUFFER_CALL_RESULT failures=0",
+                                "KOTLIN_ANALYSIS_CODEEDIT selected"),
     "kanalysissmartcastargument": ("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT_RESULT failures=0",
                                    "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisreadargument": ("KOTLIN_ANALYSIS_READ_ARGUMENT_RESULT failures=0",
@@ -1642,7 +1644,7 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == (5 if mode == "kanalysismemberlookup" else 3))
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
-        elif mode in ("kanalysissafeargument", "kanalysisreadargument", "kanalysissmartcastargument"):
+        elif mode in ("kanalysissafeargument", "kanalysisreadargument", "kanalysissmartcastargument", "kanalysissamebuffercall"):
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 3 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)

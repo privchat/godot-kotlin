@@ -1,0 +1,24 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysissamebuffercall",
+  "verified": [
+    "An unqualified same-buffer overload call jumps to its authored Int declaration",
+    "A fully package-qualified call jumps to the authored String declaration in the unchanged unsaved buffer",
+    "An explicitly aliased call in the same buffer jumps to the same authored String overload",
+    "Type mismatch and ambiguous nullable overloads leave caret and source unchanged"
+  ],
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_buffer_selections": 0,
+    "engine_seconds": 61.7,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_buffer_selections": 3,
+    "engine_seconds": 57.3,
+    "log": "after.log"
+  }
+}

@@ -181,6 +181,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_context_exact_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissamebuffercall":
+		call_deferred("_kotlin_analysis_same_buffer_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissmartcastargument":
 		call_deferred("_kotlin_analysis_smart_cast_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreadargument":
@@ -10853,6 +10855,58 @@ func _kotlin_annotation_name_lookup() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_same_buffer_call() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "same-buffer call requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+
+fun choose(value: Int): String = "number"
+fun choose(value: String): String = "text"
+fun maybe(value: Int?): String = "optional number"
+fun maybe(value: String?): String = "optional text"
+fun inspect() = BODY
+"""
+		var direct := source.replace("BODY", "choose(7)")
+		var direct_jump := await _analysis_probe_lookup(editor, direct, "choose", 6, 2)
+		direct_jump = direct_jump and editor.text == direct
+		var qualified := source.replace("BODY", 'test.project.choose("value")')
+		var qualified_jump := await _analysis_probe_lookup(editor, qualified, "choose", 6, 3)
+		qualified_jump = qualified_jump and editor.text == qualified
+		var aliased := source.replace("package test.project\n\n", "package test.project\nimport test.project.choose as nearAlias\n") \
+			.replace("BODY", 'nearAlias("value")')
+		var alias_jump := await _analysis_probe_lookup(editor, aliased, "nearAlias", 6, 3)
+		alias_jump = alias_jump and editor.text == aliased
+		_check(direct_jump and qualified_jump and alias_jump, "a same-buffer call selected the wrong overload")
+		var refused := true
+		for fixture in [["choose(true)", "choose"], ["maybe(null)", "maybe"]]:
+			editor.text = source.replace("BODY", fixture[0])
+			refused = await _p5295_lookup_refused(editor, base, fixture[1], 6, editor.get_line(6).find(fixture[1]) + 1) and refused
+		_check(refused, "a wrong or ambiguous same-buffer call opened a destination")
+		print("KOTLIN_ANALYSIS_SAME_BUFFER_CALL direct=", direct_jump, " qualified=", qualified_jump,
+			" alias=", alias_jump, " refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"same-buffer call lookup changed the original project source")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_SAME_BUFFER_CALL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

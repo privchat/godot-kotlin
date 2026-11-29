@@ -207,13 +207,14 @@ public final class NativeSourceLookup {
                 fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
             } else if (qualified instanceof KtSafeQualifiedExpression) {
                 return "";
-            } else if (target == file) {
-                if (qualified != null || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
+            } else if (target == file && declaration.isLocal()) {
+                if (qualified != null || !name.getText().equals(requestedName)) return "";
                 fileName = "buffer.kt";
             } else {
                 if (declaration.getParent() != target || target.getVirtualFile() == null || !files.contains(target)
                         || files.stream().anyMatch(PsiTreeUtil::hasErrorElements) || symbol.getCallableId() == null) return "";
-                var path = Path.of(target.getVirtualFile().getPath());
+                if (target == file && (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                        || hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified))) return "";
                 var callable = symbol.getCallableId();
                 var canonicalName = callable.getCallableName().asString();
                 if (!name.getText().equals(canonicalName) && !name.getText().equals("`" + canonicalName + "`")) return "";
@@ -238,7 +239,7 @@ public final class NativeSourceLookup {
                                 && visibleImports.stream().anyMatch(directive -> directive.getAliasName() != null)) return "";
                     }
                 }
-                fileName = path.getFileName().toString();
+                fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
             }
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
