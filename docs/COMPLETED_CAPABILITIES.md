@@ -31,6 +31,11 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 反引号参数标签中的制表符
+
+- 提交 `dde8f806` 支持普通函数和注解别名可变参数的标签补全，加号及已匹配的词尾保持原样。官方无头 CodeEdit 的两项新场景由失败转为通过，六个既有场景和拒绝用例通过。替换、合并及撤销保留反引号、制表符和实参值。固定 Kotlin/Native 可编译两种标签。
+- 原版 CodeEdit 的独立探针验证，候选 `keys` 替换 `kez` 成功，合并会留下 `keysz`。现有拒绝保护保留，等待引擎提供显式编辑范围或只允许替换的候选。[补全说明](../binding/compiler-tools/editor-completion/README.md)
+
 ### Godot beta3 反引号参数标签的标点补全
 
 - **保留标点、词尾和实参值**。提交 `e5ab7f6f` 扩展到可由原版 CodeEdit 安全分词的 ASCII 标点。官方 beta3 无头 CodeEdit 验证带连字符的末尾补全、含连字符与加号的注解别名可变参数，以及感叹号和连字符之间的普通函数实参。替换、合并和撤销均保留既有文本。旧版本在三项新场景失败，修复后六项补全与拒绝通过，既有标签末尾补全及导航通过。固定编译器六案、Debug 和 Kotlin/Native 门禁通过。[补全说明](../binding/compiler-tools/editor-completion/README.md)
