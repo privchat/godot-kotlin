@@ -510,14 +510,23 @@ def verify_tracker_descendant(root, admin, incoming, tracker):
     git(root, admin, "merge-base", "--is-ancestor", incoming, tracker)
 
 
-def verified_git_trees(root, admin, revision, parents, *, limit=8 * MAX_PROOF_METADATA):
+def optional_git_parents(paths, missing):
+    # Directories are untracked; only a subtree whose selected leaves are
+    # all absent may disappear from this side of the verified Git tree.
+    return set(required_parents(paths)) - set(required_parents(path for path in paths if path not in missing))
+
+
+def verified_git_trees(root, admin, revision, parents, *, optional=(), limit=8 * MAX_PROOF_METADATA):
     queries = (revision + "^{tree}", *(f"{revision}:{parent}" for parent in parents))
     requests = b"".join(os.fsencode(query) + b"\n" for query in queries)
     metadata = git(root, admin, "cat-file", "--batch-check", input_data=requests, limit=MAX_MANIFEST)
     headers = metadata.splitlines(keepends=True)
     need(len(headers) == len(queries), "incomplete Git tree batch")
     sizes = []
-    for header in headers:
+    for parent, query, header in zip(("", *parents), queries, headers, strict=True):
+        if parent in optional and header == os.fsencode(query) + b" missing\n":
+            sizes.append(None)
+            continue
         fields = header.rstrip(b"\n").split(b" ")
         need(len(fields) == 3 and fields[1] == b"tree" and len(fields[0]) == len(revision) and
              OID.fullmatch(fields[0].decode("ascii")) and fields[2].isdigit(),
@@ -525,7 +534,7 @@ def verified_git_trees(root, admin, revision, parents, *, limit=8 * MAX_PROOF_ME
         size = int(fields[2])
         need(size <= MAX_PROOF_METADATA, "Git parent tree exceeds the path proof size")
         sizes.append(size)
-    expected = len(metadata) + sum(size + 1 for size in sizes)
+    expected = len(metadata) + sum(size + 1 for size in sizes if size is not None)
     need(expected <= limit, "Git parent tree batch exceeds the path proof budget")
     payload = git(root, admin, "cat-file", "--batch", input_data=requests, limit=expected)
     need(len(payload) == expected, "incomplete Git parent tree payload")
@@ -533,11 +542,15 @@ def verified_git_trees(root, admin, revision, parents, *, limit=8 * MAX_PROOF_ME
     start = 0
     for parent, header, size in zip(("", *parents), headers, sizes, strict=True):
         begin = start + len(header)
+        need(payload[start:begin] == header, "Git parent tree metadata changed")
+        if size is None:
+            start = begin
+            continue
         end = begin + size
         oid = header.partition(b" ")[0].decode("ascii")
         data = payload[begin:end]
-        need(payload[start:begin] == header and payload[end:end + 1] == b"\n" and
-             proof_git_oid("tree", data, len(oid)) == oid, "Git parent tree payload does not match its ID")
+        need(payload[end:end + 1] == b"\n" and proof_git_oid("tree", data, len(oid)) == oid,
+             "Git parent tree payload does not match its ID")
         result[parent] = (oid, data)
         start = end + 1
     return result
@@ -548,10 +561,14 @@ def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_
     saved = {}
     for revision, missing in zip(revisions, (old_missing, new_missing), strict=True):
         names_by_parent = {}
+        absent_parents = set()
         if larger:
-            trees = verified_git_trees(root, admin, revision, required_parents(paths))
+            optional = optional_git_parents(paths, missing)
+            trees = verified_git_trees(root, admin, revision, required_parents(paths), optional=optional)
             names_by_parent = {parent: [os.fsdecode(name) for name in root_tree_entries(data, len(oid) // 2)]
                                for parent, (oid, data) in trees.items()}
+            absent_parents = optional - trees.keys()
+            names_by_parent.update((path, []) for path in absent_parents)
             saved.update(trees.values())
         for path in paths:
             parents = (*required_parents([path]), path)
@@ -563,7 +580,7 @@ def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_
                         root, admin, "ls-tree", "-z", "--name-only", tree, limit=MAX_PROOF_METADATA,
                     )).split("\0")[:-1]
                 entries = names_by_parent[parent]
-                if item in missing:
+                if item in missing or item in absent_parents:
                     need(not folded_matches(entries, leaf), "an absent Git path has an aliased target path")
                 else:
                     need(exact_spelling(entries, leaf), "a Git tree has an aliased target path")
@@ -710,12 +727,18 @@ def verify_object_proof(manifest, payload):
         width = len(tree_oid) // 2
         entries = {"": root_tree_entries(tree, width)}
         remaining = 4 * MAX_PROOF_METADATA - len(tree)
+        optional = optional_git_parents(paths, {name for name, _, pair in files if pair[role] is None}) \
+            if manifest["schema"] == LARGER_SCHEMA else set()
         for i, name in enumerate(parents):
             parent, _, leaf = name.rpartition("/")
             table = entries[parent]
             entry = table.get(leaf.encode())
-            need(entry is not None and entry[0] == b"40000" and
-                 exact_spelling([os.fsdecode(path) for path in table], leaf),
+            spellings = [os.fsdecode(path) for path in table]
+            if entry is None and name in optional:
+                need(not folded_matches(spellings, leaf), "an archived absent Git parent is aliased")
+                entries[name] = {}
+                continue
+            need(entry is not None and entry[0] == b"40000" and exact_spelling(spellings, leaf),
                  "archived Git parent tree is missing or aliased")
             data = object_bytes(f"tree-{role}-{i}", "tree", entry[1], min(MAX_PROOF_METADATA, remaining))
             remaining -= len(data)
