@@ -1,0 +1,28 @@
+{
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "stock_exit": 0,
+  "dotnet_exit": 0,
+  "probe": "parity/movie-writer-registration/startup.gd",
+  "logs": [
+    "stock.log",
+    "dotnet.log"
+  ],
+  "arguments": [
+    "--headless",
+    "--write-movie",
+    "<scratch>/fixture.p0unsupported",
+    "--script",
+    "<probe>"
+  ],
+  "verified": [
+    "unsupported writer selected and refused during setup before the SceneTree script initializes",
+    "no movie output"
+  ],
+  "source_sites": [
+    "main/main.cpp:3835",
+    "main/main.cpp:3842",
+    "main/main.cpp:4898",
+    "servers/movie_writer/movie_writer.cpp:199"
+  ],
+  "scope": "Startup order only. Does not run a registered writer or acquire a rendered frame."
+}

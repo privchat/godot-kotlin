@@ -1,0 +1,5 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+
+ERROR: Can't find movie writer for file type, aborting: /tmp/godot-movie-startup-boundary-round11/fixture.p0unsupported
+   at: setup2 (main/main.cpp:3844)
+MOVIE_WRITER_SCENE_SCRIPT_STARTED
