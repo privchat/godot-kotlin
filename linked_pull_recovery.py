@@ -25,7 +25,8 @@ DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_PAYLOAD = 1_048_576
 MAX_LEGACY_MANIFEST = 16_384
-MAX_MANIFEST = 65_536
+MAX_LARGE_MANIFEST = 65_536
+MAX_MANIFEST = 131_072
 MAX_LARGE_BLOB_BYTES = 16 * MAX_PAYLOAD
 MAX_EXPANDED_BLOB_BYTES = 32 * MAX_PAYLOAD
 SCHEMA = "godot-kotlin-linked-pull-1"
@@ -299,7 +300,9 @@ def journal_files(manifest):
 
 
 def manifest_size_limit(schema):
-    return MAX_MANIFEST if schema in LARGE_PAYLOAD_SCHEMAS else MAX_LEGACY_MANIFEST
+    if schema == EXPANDED_SCHEMA:
+        return MAX_MANIFEST
+    return MAX_LARGE_MANIFEST if schema in LARGE_PAYLOAD_SCHEMAS else MAX_LEGACY_MANIFEST
 
 
 def load_manifest(journal, root, admin, owner):

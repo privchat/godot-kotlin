@@ -224,10 +224,10 @@ class PullPath:
     incoming_executable: bool
 
 
-def changed_rows(root, admin, old, new, *, large):
+def changed_rows(root, admin, old, new, *, limit):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id",
-              old, new, limit=MAX_MANIFEST if large else 16_384)
+              old, new, limit=limit)
     rows = raw.split(b"\0")
     need(not rows[-1] and len(rows) % 2 == 1, "invalid changed path list")
     return list(zip(rows[0:-1:2], rows[1:-1:2], strict=True))
@@ -729,7 +729,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             open_recovery_owner(stack, entries)
         index = owned_file(entries, "index")[1]
         safe_index(root, admin, entries, old, schema)
-        rows = changed_rows(root, admin, old, new, large=large or deep or expanded or auto_file_set)
+        diff_schema = LARGE_SCHEMA if auto_file_set else schema
+        rows = changed_rows(root, admin, old, new, limit=manifest_size_limit(diff_schema))
         if auto_file_set:
             supported = (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA, EXTENDED_SCHEMA, LARGE_SCHEMA)
             schema = next((item for item in supported if len(rows) in FILE_COUNTS[item]), None)

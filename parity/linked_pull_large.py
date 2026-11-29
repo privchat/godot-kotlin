@@ -25,7 +25,7 @@ REFUSED = ("below", "above", "old-option", "nested", "byte-budget")
 DEEP_REFUSED = ("above", "overdepth", "byte-budget", "addition", "deletion", "untracked-parent", "legacy-option")
 DEEP_CASES = ("single", "minimum", "maximum", "resume", "finalize", "rollback", *DEEP_REFUSED)
 EXPANDED_REFUSED = ("above", "overdepth", "byte-budget", "legacy-option")
-EXPANDED_CASES = ("maximum", "wider-bytes", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
+EXPANDED_CASES = ("maximum", "wider-bytes", "wide-manifest", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
 
 
 def worker(linked, old, new, interrupt, mode):
@@ -44,7 +44,7 @@ def check(case, *, kind="large"):
     deep = kind == "deep"
     expanded = kind == "expanded"
     maximum = 128 if expanded else 64
-    count = {"single": 1, "maximum": maximum, "below": 32, "above": maximum + 1,
+    count = {"single": 1, "maximum": maximum, "wide-manifest": maximum, "below": 32, "above": maximum + 1,
              "legacy-option": 32}.get(case, 33)
     schema = {"large": recovery.LARGE_SCHEMA, "deep": recovery.DEEP_SCHEMA,
               "expanded": recovery.EXPANDED_SCHEMA}[kind]
@@ -56,8 +56,10 @@ def check(case, *, kind="large"):
         depth = 16 if expanded else 8 if deep else 0
         if case == "overdepth":
             depth += 1
-        primary, linked, admin, old, new, names = fixture(root, count, long=case == "maximum" and not expanded,
-                                                          nested=case == "nested", depth=depth)
+        wide_manifest = case == "wide-manifest"
+        primary, linked, admin, old, new, names = fixture(
+            root, count, long=wide_manifest or (case == "maximum" and not expanded),
+            nested=case == "nested", depth=depth, wide_parents=wide_manifest)
         names = tuple(sorted(names))
         wider_payloads = set(names[:17]) if case == "wider-bytes" else set()
         if case in ("byte-budget", "wider-bytes", "addition", "deletion"):
@@ -137,6 +139,9 @@ def check(case, *, kind="large"):
         terminal = admin / recovery.SLOTS[slot]
         if case == "maximum":
             assert (terminal / "manifest.json").stat().st_size > recovery.MAX_LEGACY_MANIFEST
+        if wide_manifest:
+            size = (terminal / "manifest.json").stat().st_size
+            assert recovery.MAX_LARGE_MANIFEST < size <= recovery.MAX_MANIFEST, size
         commit = old if case == "rollback" else new
         assert run_git(linked, "rev-parse", BRANCH) == commit
         run_git(linked, "diff-index", "--cached", "--quiet", commit, "--")
@@ -166,6 +171,8 @@ def check(case, *, kind="large"):
             for name in names:
                 late = LATE if case == "finalize" and name == names[0] else b""
                 assert archive.read(name) == contents(name, slot == "rolled-back") + late
+        if wide_manifest:
+            print(f"LINKED_PULL_EXPANDED_MANIFEST bytes={size} recovered=true")
         print(f"{marker} case={case} files={count} exit=0 slot={slot} preserved=true")
 
 

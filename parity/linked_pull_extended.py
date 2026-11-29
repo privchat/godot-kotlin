@@ -32,14 +32,15 @@ def contents(name, incoming):
     return f"{'new' if incoming else 'old'}:{name}\x00\r\n".encode()
 
 
-def fixture(root, count, *, long=False, nested=False, depth=0):
-    names = tuple(f"asset-{i:02d}{'-' + 'x' * 115 if long else ''}.bin" for i in range(count))
+def fixture(root, count, *, long=False, nested=False, depth=0, wide_parents=False):
+    names = tuple(f"asset-{i:02d}{'-' + 'x' * (117 - max(2, len(str(i)))) if long else ''}.bin"
+                  for i in range(count))
     if nested:
         names = (*names[:-1], "nested/asset.bin")
     if depth:
         # Shared and distinct parent chains exercise both directory identity and file count limits.
-        names = tuple("/".join((f"assets-{i // 8}", *(f"d{j}" for j in range(1, depth)), name))
-                      for i, name in enumerate(names))
+        parents = tuple(f"directory-{j:02d}" if wide_parents else f"d{j}" for j in range(1, depth))
+        names = tuple("/".join((f"assets-{i // 8}", *parents, name)) for i, name in enumerate(names))
     primary, linked, source = (root / name for name in ("primary", "linked", "source"))
     run_git(root, "init", "-qb", "main", str(primary))
     for name in names:
