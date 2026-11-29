@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 同一未保存文件内的普通、包限定和导入别名顶层调用可跳到正确重载。官方无头 CodeEdit 三项正例通过，另验证错型与歧义拒绝，不写回缓冲区或磁盘。[同一缓冲区重载](../logs/development/beta3-p0-same-buffer-overload-navigation/result.json)
+- 自定义 crossinline 回调在可证明同步单次执行时显示作者局部值，覆盖直接执行和经内联转发。五项回归共核对 59 次停点，延迟或重复回调仍采用安全快照。[crossinline 验收](../logs/development/beta3-p0-authored-crossinline/result.json)
+- 空复合键保留 Array<Signal> 和 Dictionary<Callable, Signal> 类型标签。官方 beta3 Kotlin 与 C# 的 FileAccess 字节往返通过。[空类型标签验收](../logs/development/beta3-p0-empty-compound-type-tags/result.json)
+- 活动场景挂载原生 GDScript 或内置 Kotlin 时，已验证的标签可随 Pull 刷新。九项无头用例通过，含场景对象运行新脚本、原撤销重做及外部编辑器拒绝。[活动场景刷新](../logs/development/beta3-p0-linked-scene-native-refresh/result.json)
+
 - 独立 K2 按稳定智能转换定位重载，CodeEdit 中三项类型检查、判空及稳定属性命中正确位置，未收窄参数和可变属性仍拒绝。[智能转换导航](../logs/development/beta3-p0-smart-cast-navigation/result.json)
 - 自定义内联函数直接调用或转发计算型实参时，调试器可读取已证明的局部值。六项无头回归核对 58 次停点，12 次覆盖新增场景，含可能触发副作用时的保守处理。[内联计算回调](../logs/development/beta3-p0-computed-inline-callback-locals/result.json)
 - 复合字典支持 Array<RID> 与 Dictionary<RID, RID> 键。Kotlin 和官方 C# 的 FileAccess 验证类型、原始 ID、比较与字节往返。[RID 复合键](../logs/development/beta3-p0-compound-rid-keys/result.json)
