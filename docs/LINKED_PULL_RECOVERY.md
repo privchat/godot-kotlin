@@ -226,7 +226,7 @@ python3 linked_pull_apply.py /absolute/linked/checkout \
 python3 parity/linked_pull_deep_changes.py
 ```
 
-With the explicitly enabled v12 larger file set, a parent tree can be absent from one commit if every changed leaf below it is absent on that side. Git tree spelling and the absence of aliases are verified against both live and archived objects. Every affected checkout directory must already exist with exact spelling and stable identity. Pull can add the first tracked file or remove the last one while preserving that directory and any unrelated entries. Resume, rollback, and archive inspection use the same proof.
+With the explicitly enabled v12 larger file set, a parent tree can be absent from one commit if every changed leaf below it is absent on that side. Git tree spelling and the absence of aliases are verified against both live and archived objects. Every affected checkout directory must already exist with exact spelling and stable identity. Pull can add the first tracked file or remove the last one while preserving that directory and any unrelated entries. The larger set also accepts a leading underscore in each file or directory component. Resume, rollback, and archive inspection use the same spelling and identity checks.
 
 ```sh
 python3 parity/linked_pull_parent_absence.py

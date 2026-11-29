@@ -261,7 +261,8 @@ def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, all
             need(old_regular and new_regular and fields[4] == b"M", "expected modified regular files")
             need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
         name = leaf.decode("utf-8")
-        need(supported_path(name, max_parents=max_parents) and name not in files,
+        need(supported_path(name, max_parents=max_parents, allow_leading_underscore=schema == LARGER_SCHEMA) and
+             name not in files,
              "tracked target must be a unique supported ordinary path")
         need(allow_literal_names or all(portable_leaf_name(part) for part in name.split("/")),
              "literal punctuation or symbols require explicit authorization")

@@ -37,24 +37,25 @@ def interrupt(linked, old, new):
     raise AssertionError("transaction never reached the interruption point")
 
 
-def check(case):
+def check(case, *, prefixed=False):
+    removed, added = ("_before/_nested/_original.txt", "_after/_nested/_incoming.txt") if prefixed else (REMOVED, ADDED)
     with tempfile.TemporaryDirectory(prefix="godot-linked-existing-parents-") as work:
         root = Path(work).resolve()
         primary, linked = root / "primary", root / "linked"
         run_git(root, "init", "-qb", "main", str(primary))
-        (primary / REMOVED).parent.mkdir(parents=True)
-        (primary / REMOVED).write_bytes(OLD_DATA)
+        (primary / removed).parent.mkdir(parents=True)
+        (primary / removed).write_bytes(OLD_DATA)
         (primary / "unrelated.txt").write_text("untouched")
         run_git(primary, "add", "-A")
         run_git(primary, *AUTHOR, "commit", "-qm", "Old tree")
         old = run_git(primary, "rev-parse", "HEAD")
         run_git(primary, "worktree", "add", "-qb", BRANCH.removeprefix("refs/heads/"), str(linked), old)
-        (linked / ADDED).parent.mkdir(parents=True)
-        neighbor = (linked / ADDED).parent / "note.txt"
+        (linked / added).parent.mkdir(parents=True)
+        neighbor = (linked / added).parent / "note.txt"
         neighbor.write_text("keep local content")
-        (primary / REMOVED).unlink()
-        (primary / ADDED).parent.mkdir(parents=True)
-        (primary / ADDED).write_bytes(NEW_DATA)
+        (primary / removed).unlink()
+        (primary / added).parent.mkdir(parents=True)
+        (primary / added).write_bytes(NEW_DATA)
         run_git(primary, "add", "-A")
         run_git(primary, *AUTHOR, "commit", "-qm", "New tree")
         new = run_git(primary, "rev-parse", "HEAD")
@@ -63,11 +64,11 @@ def check(case):
             run_git(primary, "reset", "--hard", old)
         admin = Path(run_git(linked, "rev-parse", "--absolute-git-dir"))
         protected = snapshot((primary / ".git/index", linked / "unrelated.txt", admin / "HEAD", neighbor))
-        directories = tuple((linked / path).parent for path in (ADDED, REMOVED))
+        directories = tuple((linked / path).parent for path in (added, removed))
         identities = tuple(path.stat().st_ino for path in directories)
         commits = ("--expect-old", old, "--expect-incoming", new)
         args = ("--tracker", TRACKER, *commits)
-        before = snapshot((admin / "index", linked / ADDED, linked / REMOVED))
+        before = snapshot((admin / "index", linked / added, linked / removed))
         code, report = invoke("linked_pull_apply.py", linked, *args, *OPTIONS, "--preview")
         assert code == 0 and report["state"] == "preview" and snapshot(before) == before, report
 
@@ -90,7 +91,7 @@ def check(case):
         if restored:
             assert snapshot(before) == before
         else:
-            assert not (linked / REMOVED).exists() and (linked / ADDED).read_bytes() == NEW_DATA
+            assert not (linked / removed).exists() and (linked / added).read_bytes() == NEW_DATA
         slot = "rolled-back" if restored else "completed"
         selection = ("--sealed-slot", slot)
         if case == "archive":
@@ -107,10 +108,10 @@ def check(case):
         assert code == 0, report
         if case == "archive":
             assert report["object_proof"] == "archived", report
-        key, contents = (ADDED, NEW_DATA) if restored else (REMOVED, OLD_DATA)
+        key, contents = (added, NEW_DATA) if restored else (removed, OLD_DATA)
         with ZipFile(report["bundle"]) as archive:
             assert archive.namelist() == [key] and archive.read(key) == contents
-        print(f"LINKED_PULL_PARENT_ABSENCE case={case} directories_preserved=true archive_valid=true")
+        print(f"LINKED_PULL_PARENT_ABSENCE case={case} underscore={str(prefixed).lower()} directories_preserved=true archive_valid=true")
 
 
 if __name__ == "__main__":
@@ -119,5 +120,6 @@ if __name__ == "__main__":
     else:
         cases = ("confirmed", "resume", "rollback", "archive")
         for case in cases:
-            check(case)
-        print(f"LINKED_PULL_PARENT_ABSENCE_RESULT cases={len(cases)} failures=0")
+            for prefixed in (False, True):
+                check(case, prefixed=prefixed)
+        print(f"LINKED_PULL_PARENT_ABSENCE_RESULT cases={2 * len(cases)} failures=0")

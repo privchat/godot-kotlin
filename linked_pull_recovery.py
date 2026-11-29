@@ -116,11 +116,13 @@ def portable_leaf_name(name):
     return all(char in " ._-" or unicodedata.category(char)[0] in "LMN" for char in name)
 
 
-def leaf_name(name):
-    if not isinstance(name, str) or not name or not name[0].isalnum() or name.endswith(" "):
+def leaf_name(name, *, allow_leading_underscore=False):
+    if not isinstance(name, str) or not name or name.endswith(" "):
         return False
-    # Paths start with an alphanumeric character and never contain separators,
-    # a volume qualifier, control characters or Unicode formatting controls.
+    if not name[0].isalnum() and not (allow_leading_underscore and name[0] == "_"):
+        return False
+    # Keep separators, volume qualifiers, control characters and Unicode
+    # formatting controls out of components that are passed to Git and APFS.
     punctuation = " ._-[](){}!#&+@%=,~*?"
     return len(name.encode()) <= 128 and not any(char in "<>|" for char in name) and all(
         char in punctuation or unicodedata.category(char)[0] in "LMNS" for char in name
@@ -153,11 +155,13 @@ def pull_parent_limit(schema, *, legacy_nested=False):
     return 3 if legacy_nested else 0
 
 
-def supported_path(name, *, max_parents):
+def supported_path(name, *, max_parents, allow_leading_underscore=False):
     if not isinstance(name, str):
         return False
     parts = name.split("/")
-    return len(parts) <= max_parents + 1 and all(leaf_name(part) for part in parts)
+    return len(parts) <= max_parents + 1 and all(
+        leaf_name(part, allow_leading_underscore=allow_leading_underscore) for part in parts
+    )
 
 
 def required_parents(names):
@@ -353,7 +357,8 @@ def load_manifest(journal, root, admin, owner):
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
     max_parents = pull_parent_limit(schema, legacy_nested=schema in PARENT_SCHEMAS)
-    need(all(supported_path(name, max_parents=max_parents) for name in names) and
+    need(all(supported_path(name, max_parents=max_parents, allow_leading_underscore=schema == LARGER_SCHEMA)
+             for name in names) and
          names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
     if schema in PARENT_SCHEMAS:
         parents = manifest["parents"]

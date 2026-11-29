@@ -139,9 +139,10 @@ CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool"
          "deep-remove-parent", "expanded-max", "expanded-legacy-limit", "expanded-over-count", "expanded-over-depth",
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
-         "larger-empty-parent", "larger-last-file", "larger-missing-parent")
+         "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent")
 APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
-           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent", "larger-last-file"}
+           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
+           "larger-underscore-parent", "larger-last-file"}
 REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -179,6 +180,8 @@ EXPECTED = {
 
 
 def changes_for(case):
+    if case == "larger-underscore-parent":
+        return {"_empty/_nested/_asset.txt": (None, "first tracked leaf\n")}
     if case in ("larger-empty-parent", "larger-missing-parent"):
         return {"empty/nested/asset.txt": (None, "first tracked leaf\n")}
     if case == "larger-last-file":
@@ -309,7 +312,7 @@ def check(case, engine, extension_dir):
         if case not in ("no-grant", "expanded-no-grant"):
             launch["GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"] = str(linked)
         live = linked / leaf
-        if case == "larger-empty-parent":
+        if case in ("larger-empty-parent", "larger-underscore-parent"):
             live.parent.mkdir(parents=True)
             (live.parent / "personal.txt").write_text("untracked sibling\n")
         directory_before = (live.parent.stat().st_dev, live.parent.stat().st_ino) if live.parent.is_dir() else None
@@ -359,9 +362,9 @@ def check(case, engine, extension_dir):
             assert not (linked / "maps").exists()
         if case == "larger-missing-parent":
             assert not (linked / "empty").exists()
-        if case in ("larger-empty-parent", "larger-last-file"):
+        if case in ("larger-empty-parent", "larger-underscore-parent", "larger-last-file"):
             assert (live.parent.stat().st_dev, live.parent.stat().st_ino) == directory_before
-        if case == "larger-empty-parent":
+        if case in ("larger-empty-parent", "larger-underscore-parent"):
             assert (live.parent / "personal.txt").read_text() == "untracked sibling\n"
         if case == "larger-last-file":
             assert not list(live.parent.iterdir())
