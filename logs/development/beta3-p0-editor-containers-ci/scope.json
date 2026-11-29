@@ -68,5 +68,20 @@
       "git_control": "https-git-control.json"
     }
   ],
-  "release": "Focused runs used the libraries identified in the individual records. The final unified clean-checkout run and remote artifact validation are pending."
+  "release": "Focused runs used the libraries identified in the individual records. The final unified clean-checkout run and remote artifact validation are pending.",
+  "final_native_controls": {
+    "implementation_commit": "504bb43e",
+    "library_sha256": "c4b2fc1cb3f34e6e1cde34f02eda0b8cb12d3235ab9f5049b46dd0f8add1605d",
+    "navigation_exit": 0,
+    "positives": 6,
+    "refusals": 2,
+    "navigation_log": "frozen-navigation.log",
+    "debugger_game_exit": 0,
+    "debugger_receiver_exit": 0,
+    "stops": 8,
+    "debugger_logs": [
+      "frozen-debug-contract.log",
+      "frozen-debug-engine.log"
+    ]
+  }
 }

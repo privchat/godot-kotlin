@@ -7,11 +7,15 @@
 | CodeEdit 导航 | 局部类遮蔽外层同名类时，类型注解与安全转换均跳到局部声明。六个正例和两个拒绝通过，磁盘内容保持原值。 [旧版](navigation-before.log) · [修复后](navigation-after.log) |
 | CodeEdit 补全 | 已闭合反引号参数的 Unicode 标点、空格、表情、首尾已有分隔符及数字开头的词段在替换、合并和撤销中保持正确。五个新增工作流及十六个原有工作流通过。 [新用例](completion-after.log) · [回归](completion-control.log) |
 | 远程调试 | 九处判断改用词法分析区分真实调用和注释或字符串。四个漏停点复现后修复，十组原生执行的结果及副作用顺序相同。七项真实远程调试共命中 42 个停点。 [原生对照](debug-native.json) · [真实引擎](debug-combined.log) |
-| 文件和传输 | Kotlin 与官方 C# 在 FileAccess、StreamPeer、PacketPeer 上核对复合键、值类型和对象身份。显式 owner 管理引用和生命周期。 [54 个复合键](../beta3-p0-compound-math-packed/scope.json) · [类型元数据](../beta3-p0-serialized-dictionary-metadata/scope.json) · [对象及脚本](../beta3-p0-owned-serialized-dictionaries/scope.json) |
+| 文件和传输 | Kotlin 与官方 C# 在 FileAccess、StreamPeer、PacketPeer 上核对复合键、值类型和对象身份。显式 owner 管理引用和生命周期。 [54 个复合键](../beta3-p0-compound-math-packed/scope.json) · [类型元数据](../beta3-p0-serialized-dictionary-metadata/scope.json) · [对象及脚本](../beta3-p0-owned-serialized-dictionaries/scope.json) · [复合键内对象的别名及所有权](../beta3-compound-key-objects/result.json) |
+| 整数容器 | 窄整数二维数组与平面整数键值族通过 Kotlin、C# 和实际 Inspector，包括新生成的一百零五组方法与导出属性，及官方 SDK 的可空 ULong 能力边界。[行容器](../beta3-p0-integer-container-families/scope.json) · [平面字典](../beta3-p0-all-flat-integer-dictionaries/scope.json) · [24 种嵌套字典](../beta3-p0-nested-integer-groups/results.json) |
 | 编辑器脚本 | 在两个实际场景通过命令面板执行和取消，核对场景所有权和实例清理。 [C# 和 Kotlin 对照](../beta3-p0-editor-script-command/scope.json) |
 | 关联工作树 | 118 个用例覆盖单文件大小写和 Unicode 等价改名、一级父目录创建、工作树恢复与拒绝。回滚保留已暴露的空目录并告知用户。 [命令、源码及日志摘要](../beta3-p0-folded-linked-renames/results.json) |
+| 已打开的文本标签 | 实际编辑器对同名不同路径的文本就地刷新，覆盖连续撤销及重做、取消、其他脏标签、CRLF 和时间戳。14 个编辑器用例及 17 个预检用例通过。[专项记录](../beta3-p0-linked-text-tabs/results.json) |
 | HTTPS 仓库凭据 | 在本机 IPv4、IPv6 和带接口的 IPv6 上，通过真实编辑器验证仓库级凭据选择以及匿名代理。核对同主机兄弟仓库和其他主机均无法选中目标助手。 [编辑器结果](https-editor.json) · [Git 对照](https-git-control.json) |
 | GPU 门禁 | 普通无头 API 和视频工作流通过。显式要求 RenderingDevice 的两项检查在无头模式均以 1 退出。 [视频](video-no-device.log) · [MultiMesh](multimesh-no-device.log) |
+
+最后一次复验使用提交 `504bb43e` 对应的原生库。CodeEdit 的六个准确跳转和两个拒绝全部通过；远程调试命中八次预期停点，游戏及接收端都以 0 退出。[导航原始日志](frozen-navigation.log) · [调试器记录](frozen-debug-contract.log) · [逐项结果及库摘要](scope.json)
 
 ## 复验条件
 

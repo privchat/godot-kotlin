@@ -1,0 +1,16 @@
+{
+  "macos_release": "27.2.1",
+  "cpu": "arm64",
+  "codesigning_query_exit": 0,
+  "identity_count_line": "0 valid identities found",
+  "github_cli_auth_status_exit": 1,
+  "github_cli_signed_in": false,
+  "vs_code_system_bundle_present": false,
+  "vscode_user_codelldb_extensions": 0,
+  "privchat_default_sdk_roots_present": [
+    false,
+    false
+  ],
+  "headless_gpu_control": "multimesh-no-device.log",
+  "github_main_observed": "0fac30583e06b7dc12f047df4ea680a7403c9c26"
+}

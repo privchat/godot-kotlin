@@ -259,6 +259,9 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 ## 验收与发布
 
+远端 Apple Silicon 验收产物须关联完整提交 SHA、GitHub 运行 ID 及尝试号。接收方以 GitHub 提供的归档摘要校验下载内容，以对应提交的 Git 对象核对工具锁，并验证逐步退出码、日志、Debug 与 Release 归档。显式 GPU 门禁需要 RenderingDevice，视频验证读取两帧实际绘制的像素。[本地预检与复验入口](../logs/development/beta3-p0-editor-containers-ci/README.md)
+
+
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
 2. 对新增能力使用真实引擎入口和对应验收场景。记录退出码、成功标记、预期错误、拒绝后的状态和必要的清理计数。API 生成变更补跑 `python3 dev.py verify-generator` 与 `python3 dev.py verify-coverage`。
 3. 核对两种导出产物各自的模板和库、PCK 内容与产物内用例。发布归档另外运行 `python3 release.py verify --headless --tools <归档目录>`。窗口、设备和远端工作流分别记录运行环境与结果。

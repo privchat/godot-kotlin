@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2613, 2623, 2637, 2639, 2637, 2650, 2657, 2662] log=/private/tmp/p0-final-debug-engine.log case=structured-elvis-when
