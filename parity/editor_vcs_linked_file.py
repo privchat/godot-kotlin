@@ -72,6 +72,8 @@ func _run() -> void:
 	var target: CodeEdit
 	var second: CodeEdit
 	var script: Script
+	var json_asset: JSON
+	var json_old_text := ""
 	var live_script: Node
 	var attached_script: Script
 	var attached_original := ""
@@ -97,6 +99,14 @@ func _run() -> void:
 			if live_script == null or live_script.call("revision") != 1:
 				get_tree().quit(12)
 				return
+		elif mode.begins_with("tab-json-"):
+			json_asset = load("res://" + leaf) as JSON
+			if json_asset != null:
+				EditorInterface.edit_resource(json_asset)
+				var tab := EditorInterface.get_script_editor().get_current_editor()
+				if tab != null and tab.get_class() == "TextEditor":
+					target = tab.get_base_editor() as CodeEdit
+				json_old_text = json_asset.get_parsed_text()
 		elif kotlin_script:
 			script = load("res://" + leaf) as Script
 			target = _open_buffer(leaf)
@@ -154,6 +164,13 @@ func _run() -> void:
 			if not target.has_undo() or target.has_redo() or script.source_code != previous:
 				get_tree().quit(13)
 				return
+		if mode == "tab-json-undo":
+			target.text = '{"version":0}\n'
+			target.text = json_old_text
+			target.tag_saved_version()
+			if not target.has_undo() or target.has_redo():
+				get_tree().quit(20)
+				return
 		if mode == "tab-undo":
 			target.text = "older draft\n"
 			target.text = "original notes\n"
@@ -161,7 +178,7 @@ func _run() -> void:
 			if not target.has_undo() or target.has_redo():
 				get_tree().quit(11)
 				return
-		if mode in ["tab-redo", "tab-gd-redo", "tab-kt-redo"]:
+		if mode in ["tab-redo", "tab-gd-redo", "tab-kt-redo", "tab-json-redo"]:
 			target.insert_text_at_caret("draft")
 			target.undo()
 		if mode == "tab-unrelated":
@@ -262,6 +279,8 @@ func _run() -> void:
 				var file := FileAccess.open("res://" + leaf, FileAccess.WRITE)
 				file.store_string("outside editor\n")
 				file.close()
+			if mode == "tab-json-late-data":
+				json_asset.data["version"] = 99
 			if mode in ["tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit"]:
 				var edit := "// late edit\n" if kotlin_script else "# late edit\n" if mode == "tab-gd-late-edit" else "late edit "
 				target.insert_text_at_caret(edit)
@@ -294,6 +313,26 @@ func _run() -> void:
 		outcome = outcome and target.text == "original notes\n" and target.has_redo()
 	elif mode == "tab-redo":
 		outcome = outcome and target.has_redo() and target.text == "original notes\n"
+	if mode == "tab-json-undo":
+		var incoming := FileAccess.get_file_as_string("res://" + leaf)
+		outcome = outcome and incoming.sha256_text() == facts.incoming_sha and target.text == incoming \
+			and target.get_version() == target.get_saved_version() and target.has_undo() and not target.has_redo() \
+			and json_asset == ResourceLoader.get_cached_ref("res://" + leaf) \
+			and json_asset.get_parsed_text() == incoming and json_asset.data["version"] == 2
+		target.undo()
+		outcome = outcome and target.text == json_old_text and target.has_undo() and target.has_redo()
+		target.undo()
+		outcome = outcome and target.text == '{"version":0}\n' and target.has_redo()
+		target.redo()
+		outcome = outcome and target.text == json_old_text and target.has_redo()
+		target.redo()
+		outcome = outcome and target.text == incoming and target.get_version() == target.get_saved_version()
+	elif mode == "tab-json-late-data":
+		outcome = outcome and target.text == json_old_text and json_asset.get_parsed_text() == json_old_text \
+			and json_asset.data["version"] == 99
+	elif mode in ["tab-json-invalid", "tab-json-redo", "tab-json-budget"]:
+		outcome = outcome and target.text == json_old_text and json_asset.data["version"] == 1 \
+			and target.has_redo() == (mode == "tab-json-redo")
 	if mode == "tab-gd-undo":
 		var expected_source := FileAccess.get_file_as_string("res://" + leaf)
 		outcome = outcome and expected_source.contains("return 2") and target.text == expected_source \
@@ -377,7 +416,7 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
-CASES = ("tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -386,16 +425,20 @@ CASES = ("tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "t
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set(CASES) - APPLIED - {"tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-json-late-data": "after verification",
+    "tab-json-invalid": "Close the affected file",
+    "tab-json-redo": "Close the affected file",
+    "tab-json-budget": "Close the affected file",
     "tab-kt-redo": "Close the affected file", "tab-kt-late-edit": "after verification",
     "tab-kt-mismatch": "Close the affected file",
     "tab-gd-scene-external": "Close the affected file",
@@ -434,6 +477,13 @@ EXPECTED = {
 
 
 def changes_for(case):
+    if case == "json-closed" or case.startswith("tab-json-"):
+        incoming = '{"version":2,"labels":["café","✓"]}\n'
+        if case == "tab-json-invalid":
+            incoming = '{"version": }\n'
+        elif case == "tab-json-budget":
+            incoming = '{"version":2,"data":"' + 'a' * (16 * 1024) + '"}\n'
+        return {"config.json": ('{"version":1}\n', incoming)}
     if case.startswith("tab-kt-"):
         filename = "kotlin_resource_picker_probe.kt"
         compiled = (ROOT / "binding/src/scripts/kotlin" / filename).read_text()

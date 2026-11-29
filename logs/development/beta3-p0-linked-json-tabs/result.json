@@ -1,0 +1,40 @@
+{
+  "baseline": "51d2e95c",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "editor": {
+    "exit_code": 0,
+    "cases": [
+      "tab-json-undo",
+      "json-closed",
+      "tab-json-invalid",
+      "tab-json-redo",
+      "tab-json-budget",
+      "tab-json-late-data",
+      "tab-undo",
+      "tab-gd-scene"
+    ],
+    "failures": 0,
+    "command": "python3 parity/editor_vcs_linked_file.py --case tab-json-undo --case json-closed --case tab-json-invalid --case tab-json-redo --case tab-json-budget --case tab-json-late-data --case tab-undo --case tab-gd-scene",
+    "log": "editor.log"
+  },
+  "cli_preview": {
+    "command": "python3 parity/linked_pull_preview.py",
+    "exit_code": 0
+  },
+  "report_budget": {
+    "exit_code": 0,
+    "log": "report-budget.log"
+  },
+  "sources_sha256": {
+    "linked_pull_apply.py": "be7f3f52fe87721533c53a3d5ac5803db0961a953fb6256219eaf1d9e1b720dc",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "861288cf7309e1f3680756aa2978a28b3d39b5158c7fae23a31ca0744d04a939",
+    "parity/editor_vcs_linked_file.py": "3fe5129b2f7447d94fb6b14bc4ccced2092e271b1a103ded4f576595cf32201b"
+  },
+  "observations": [
+    "The native TextEditor retained its cached JSON resource and reloaded the exact incoming UTF-8 text and parsed values.",
+    "Undo and Redo reached both earlier saved text and the new saved revision.",
+    "Invalid JSON, over-budget JSON, a pending Redo branch, and parsed data changed after preview refused before Git publication.",
+    "The Git fixture checked refs, index, checkout, retained originals, and addon cleanup."
+  ],
+  "scope": "Ordinary closed JSON files and verified existing native JSON tabs. The global reload safeguards remain active."
+}

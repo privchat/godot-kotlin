@@ -3,7 +3,7 @@ extends RefCounted
 
 const TOOL_ENV := "GODOT_KOTLIN_LINKED_PULL_TOOL"
 const PYTHON_ENV := "GODOT_KOTLIN_LINKED_PULL_PYTHON"
-const EDITABLE_EXTENSIONS := ["txt", "md", "kt", "gd", "cs"]
+const EDITABLE_EXTENSIONS := ["txt", "md", "kt", "gd", "cs", "json"]
 const DEEP_REPLACEMENT_SCHEMA := "godot-kotlin-linked-pull-9"
 const DEEP_FILE_CHANGES_SCHEMA := "godot-kotlin-linked-pull-10"
 const EXPANDED_FILE_SET_SCHEMA := "godot-kotlin-linked-pull-11"
@@ -12,11 +12,13 @@ const EXPANDED_FILE_LIMIT := 128
 const LARGER_FILE_LIMIT := 256
 const LARGER_PARENT_LIMIT := 64
 const MAX_TOOL_REPORT_LENGTH := 524288
+const MAX_JSON_PREVIEW_BYTES := 16384
 
 enum FileSet { AUTOMATIC, EXPANDED, LARGER }
 const EXPANDED_PARENT_LIMIT := 32
 const RUN_TOOL := """
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -46,6 +48,8 @@ if not allowed:
     raise SystemExit(1)
 sys.path.append(str(tool.parent))
 sys.argv = [str(target), str(project), *sys.argv[4:]]
+if mode == "apply" and "--preview" in sys.argv:
+    os.environ["GODOT_KOTLIN_LINKED_PULL_EDITOR_PREVIEW"] = "1"
 runpy.run_path(str(target), run_name="__main__")
 """
 
@@ -81,6 +85,7 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 	var operations := PackedStringArray()
 	var replacements := {}
 	var incoming_hashes: Dictionary = result.get("editor_text_sha256", {})
+	var incoming_json: Dictionary = result.get("editor_json_base64", {})
 	for change in changes:
 		if not change is Dictionary:
 			return {"reason": "The linked Pull tool returned an invalid path record."}
@@ -97,7 +102,8 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 		paths.append(path)
 		var incoming_hash: String = incoming_hashes.get(path, "")
 		if operation == "replace" and incoming_hash.length() == 64 and incoming_hash.is_valid_hex_number(false):
-			replacements[path] = incoming_hash
+			if path.get_extension().to_lower() != "json" or _verified_json_source(incoming_json.get(path), incoming_hash):
+				replacements[path] = incoming_hash
 		operations.append("%s %s" % [operation.capitalize(), path])
 	var open_plan := _open_file_plan(paths, replacements)
 	if not open_plan.has("tabs"):
@@ -171,6 +177,8 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 						or resource.get_instance_id() != tab.resource or code.text.sha256_text() != digest \
 						or code.get_version() != code.get_saved_version():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + path}
+				if tab.json and (not resource is JSON or not _json_matches_text(resource, code.text)):
+					return {"applied": true, "refresh_warning": "Git published the update. Verify the reloaded JSON data before editing: " + path}
 				if tab.script:
 					var script := resource as Script
 					if script == null or script.source_code.sha256_text() != digest \
@@ -361,6 +369,23 @@ static func _scene_external_reload_possible() -> bool:
 	return false
 
 
+static func _verified_json_source(encoded: Variant, digest: String) -> bool:
+	if not encoded is String or encoded.is_empty() or encoded.length() > ceili(MAX_JSON_PREVIEW_BYTES / 3.0) * 4:
+		return false
+	var bytes := Marshalls.base64_to_raw(encoded)
+	var source := bytes.get_string_from_utf8()
+	return bytes.size() <= MAX_JSON_PREVIEW_BYTES and not source.is_empty() \
+		and source.to_utf8_buffer() == bytes and source.sha256_text() == digest \
+		and JSON.new().parse(source) == OK
+
+
+static func _json_matches_text(document: JSON, text: String) -> bool:
+	if document.get_parsed_text() != text or not document.get_error_message().is_empty():
+		return false
+	var parsed := JSON.new()
+	return parsed.parse(text) == OK and typeof(parsed.data) == typeof(document.data) and parsed.data == document.data
+
+
 static func _kotlin_compiled_matches(script: Script, path: String, digest: String) -> bool:
 	return script.get_class() == "KotlinScript" and script.has_method(&"kotlin_compiled_source_digest") \
 		and digest.length() == 64 and script.call(&"kotlin_compiled_source_digest", path) == digest
@@ -391,19 +416,21 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 				continue
 			var extension := path.get_extension().to_lower()
 			var plain_text := tab.get_class() == "TextEditor" and extension in ["txt", "md"] and document.get_class() == "TextFile"
+			var json: bool = tab.get_class() == "TextEditor" and extension == "json" and document is JSON \
+				and _json_matches_text(document, code.text)
 			var script := document as Script
 			var known_script := tab.get_class() == "ScriptTextEditor" and script != null \
 				and script.has_source_code() and script.source_code == code.text
 			var gdscript := known_script and extension == "gd" and script is GDScript
 			var kotlin := known_script and extension == "kt" and _kotlin_compiled_matches(script, target, replacements.get(path, ""))
-			if not (plain_text or gdscript or kotlin) or document.resource_path != target or not path in replacements \
+			if not (plain_text or json or gdscript or kotlin) or document.resource_path != target or not path in replacements \
 					or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
 					or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
 					or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
 					or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
 				return {}
 			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
-				"script": gdscript or kotlin, "kotlin": kotlin}
+				"script": gdscript or kotlin, "kotlin": kotlin, "json": json}
 			affected = true
 		if not affected and not document.is_built_in():
 			unrelated_external = true

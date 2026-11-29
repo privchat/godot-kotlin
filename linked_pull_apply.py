@@ -2,6 +2,7 @@
 """Apply an explicitly authorized fast-forward from an already-local linked tracker."""
 
 import argparse
+import base64
 from contextlib import ExitStack
 import ctypes
 from dataclasses import dataclass
@@ -767,12 +768,15 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
-def editor_text_hashes(incoming):
-    """Hashes of replacement blobs known edit paths can reload byte-for-byte."""
-    result = {}
+def editor_text_report(incoming):
+    """Report round-trippable replacement hashes and bounded editor-only JSON previews."""
+    hashes = {}
+    json_sources = {}
+    json_budget = 24 * 1024 if os.environ.get("GODOT_KOTLIN_LINKED_PULL_EDITOR_PREVIEW") == "1" else 0
     for path, row in incoming.items():
         data = row.incoming_bytes
-        if row.original_blob is None or data is None or not path.lower().endswith((".txt", ".md", ".gd", ".kt")):
+        extension = Path(path).suffix.lower()
+        if row.original_blob is None or data is None or extension not in (".txt", ".md", ".gd", ".kt", ".json"):
             continue
         if b"\r" in data or b"\x00" in data or data.startswith(b"\xef\xbb\xbf"):
             continue
@@ -780,8 +784,16 @@ def editor_text_hashes(incoming):
             data.decode("utf-8")
         except UnicodeDecodeError:
             continue
-        result[path] = hashlib.sha256(data).hexdigest()
-    return result
+        if extension == ".json":
+            if not data or len(data) > min(16 * 1024, json_budget):
+                continue
+            json_sources[path] = base64.b64encode(data).decode("ascii")
+            json_budget -= len(data)
+        hashes[path] = hashlib.sha256(data).hexdigest()
+    report = {"editor_text_sha256": hashes}
+    if json_sources:
+        report["editor_json_base64"] = json_sources
+    return report
 
 
 def preview_id(root, project, entries, manifest, index, paths, options):
@@ -970,7 +982,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             if preview:
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan,
-                        "editor_text_sha256": editor_text_hashes(incoming),
+                        **editor_text_report(incoming),
                         **{field: manifest[field] for field in ("created_parent", "created_parents", "created_trees") if field in manifest}}
             need(plan == expect_plan, "the confirmed Pull preview no longer matches the checkout or options")
         owner = lock_owner(stack, files, entries)
