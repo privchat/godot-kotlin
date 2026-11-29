@@ -28,7 +28,7 @@ from linked_pull_recovery import (
     PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
     git, identity, journal_files, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
     supported_path, worktree_target,
-    metadata, need, orientation, owned_directory, owned_file, pending_operation_id, prepare_object_proof, publication_record, receipt, verify_archived_proof,
+    metadata, need, orientation, owned_directory, owned_file, pending_operation_id, publication_reflog_message, prepare_object_proof, publication_record, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
 
@@ -346,7 +346,7 @@ class PreparedRefs:
         self.process = subprocess.Popen(
             [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
              "-c", "core.fsyncMethod=fsync", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}",
-             "update-ref", "--stdin", "-m", "Godot linked explicit Pull"],
+             "update-ref", "--stdin", "-m", publication_reflog_message(manifest)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=GIT_ENV,
         )
         stack.callback(self.close)

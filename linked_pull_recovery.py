@@ -939,6 +939,44 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         return result
 
 
+def publication_reflog_message(manifest):
+    return "Godot linked explicit Pull " + pending_operation_id(manifest)
+
+
+def pending_publication_evidence(root, admin, journal, manifest):
+    if optional_file(journal, SETTLEMENT)[1] is not None:
+        return "settlement", verify_receipt(journal, "completed")
+    if optional_file(journal, PUBLICATION)[1] is not None:
+        return "receipt", verify_publication(journal)
+    # A branch update and its checked-out HEAD each record the same transaction.
+    # Bind both to the exact journal and old/new IDs before discarding the live-state checks.
+    git(root, admin, "check-ref-format", manifest["branch"])
+    need(git(root, admin, "rev-parse", "--show-ref-format") == b"files\n",
+         "publication reflog proof requires Git files refs")
+    logs = (admin.parent.parent / "logs" / manifest["branch"], admin / "logs" / "HEAD")
+    message = publication_reflog_message(manifest).encode("ascii")
+    commits = (manifest["old"].encode("ascii"), manifest["new"].encode("ascii"))
+    for log in logs:
+        try:
+            with ExitStack() as stack:
+                parent = owned_directory(stack, log.parent)
+                need(exact_spelling(os.listdir(parent), log.name), "reflog path differs")
+                data, _ = owned_file(parent, log.name, limit=MAX_PAYLOAD)
+        except FileNotFoundError:
+            raise Refused("pending Pull has no durable publication receipt or matching reflogs") from None
+        matches = 0
+        for line in data.split(b"\n")[:-1]:
+            header, _, text = line.partition(b"\t")
+            if text != message:
+                continue
+            fields = header.split(b" ", 2)
+            need(len(fields) == 3 and tuple(fields[:2]) == commits,
+                 "the journal marker names another reflog transition")
+            matches += 1
+        need(matches == 1, "pending Pull has no durable publication receipt or matching reflogs")
+    return "reflogs", receipt(journal, "completed")["archive_id"]
+
+
 def inspect_pending_publication(root):
     with ExitStack() as stack:
         project, entries, admin, _ = metadata(stack, root)
@@ -947,12 +985,7 @@ def inspect_pending_publication(root):
         path = admin / name
         journal = owned_directory(stack, path, private=True)
         manifest = load_manifest(journal, project, entries, owner)
-        has_settlement = optional_file(journal, SETTLEMENT)[1] is not None
-        need(has_settlement or optional_file(journal, PUBLICATION)[1] is not None,
-             "pending Pull has no durable publication receipt")
-        verify_evidence = verify_receipt if has_settlement else verify_publication
-        evidence_args = (journal, "completed") if has_settlement else (journal,)
-        archive = verify_evidence(*evidence_args)
+        evidence, archive = pending_publication_evidence(root, admin, journal, manifest)
         verify_historical_objects(stack, root, admin, path, journal, manifest)
         lock = index_lock_state(entries, journal, manifest)
         need(lock != "foreign", "the index lock does not belong to this journal")
@@ -964,13 +997,14 @@ def inspect_pending_publication(root):
              identity(os.fstat(entries)) == identity(admin.lstat()) and
              identity(os.fstat(journal)) == identity(os.stat(name, dir_fd=entries, follow_symlinks=False)) and
              load_manifest(journal, project, entries, owner) == manifest and
-             index_lock_state(entries, journal, manifest) == lock and verify_evidence(*evidence_args) == archive,
+             index_lock_state(entries, journal, manifest) == lock and
+             pending_publication_evidence(root, admin, journal, manifest) == (evidence, archive),
              "pending publication changed during inspection")
         return {"state": "archive-published", "archive_id": archive, "operation": {
             "id": pending_operation_id(manifest), "state": "archive-published",
             "old": manifest["old"], "incoming": manifest["new"],
             "files": [name for name, _, _ in journal_files(manifest)],
-            "owned_index_lock": lock == "owned",
+            "owned_index_lock": lock == "owned", "publication_evidence": evidence,
         }}
 
 

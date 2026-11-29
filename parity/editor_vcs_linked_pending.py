@@ -18,9 +18,9 @@ from parity.linked_pull_retire import advance, apply_crash, invoke
 
 CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
          "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant",
-         "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock",
+         "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock", "archive-reflogs",
          "tracker-advanced", "tracker-stale", "tracker-diverged", "tracker-unpublished")
-MUTATING = {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled", "tracker-advanced"}
+MUTATING = {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled", "tracker-advanced", "archive-reflogs"}
 INSPECTION_REFUSALS = {
     "archive-no-receipt": "no durable publication receipt",
     "archive-foreign-lock": "index lock does not belong",
@@ -77,8 +77,10 @@ func _run() -> void:
 		var choice := dialog.find_child("KotlinGitPullPendingActionMode", true, false) as OptionButton
 		if facts.archive_only:
 			var offers_release := "Release this journal's verified index lock." in dialog.dialog_text
-			if choice.item_count != 1 or choice.get_item_text(0) != "Archive the verified publication receipt" \
-				or offers_release != (facts.case == "archive-drift"):
+			var caption := "Archive the publication verified by Git reflogs" if facts.case == "archive-reflogs" \
+				else "Archive the verified publication receipt"
+			if choice.item_count != 1 or choice.get_item_text(0) != caption \
+				or offers_release != (facts.case in ["archive-drift", "archive-reflogs"]):
 				get_tree().quit(3)
 				return
 		elif str(facts.case).begins_with("finalize") or not str(facts.expected_tracker).is_empty():
@@ -168,6 +170,7 @@ def check(case, engine, extension_dir):
         live_path, index_path = linked / leaf, admin / "index"
         original = live_path.read_bytes()
         phase = {"archive-settled": "unlocked", "archive-no-receipt": "before-publication-record",
+                 "archive-reflogs": "before-publication-record",
                  "resume": "worktree"}.get(case, "ref" if published else "index")
         if advanced_tracker and published:
             phase = "before-publication-record"
@@ -180,6 +183,11 @@ def check(case, engine, extension_dir):
         if archive_only:
             later = advance(root, linked)
             run_git(linked, "update-ref", BRANCH, later)
+            if case == "archive-no-receipt":
+                run_git(linked, "reflog", "expire", "--expire=all", "HEAD")
+            if case == "archive-reflogs":
+                assert not (admin / "kotlin-pull-pending" / "published.json").exists()
+                live_path.write_bytes(b"keep the checkout edit after reflog publication")
             if case == "archive-foreign-lock":
                 lock = admin / "index.lock"
                 lock.unlink()
@@ -191,7 +199,9 @@ def check(case, engine, extension_dir):
                 assert code == 1 and inspect_refusal in report["reason"], report
             else:
                 assert code == 0 and report["state"] == "archive-published", report
-                assert report["operation"]["owned_index_lock"] == (case == "archive-drift"), report
+                assert report["operation"]["owned_index_lock"] == (case in ("archive-drift", "archive-reflogs")), report
+                if case == "archive-reflogs":
+                    assert report["operation"]["publication_evidence"] == "reflogs", report
         else:
             code, report = invoke("linked_pull_recovery.py", linked, "--slot", "pending", "--identify-operation")
             if inspect_refusal:
@@ -228,6 +238,7 @@ def check(case, engine, extension_dir):
                 "finalize-late-disk": "Linked Pull recovery refused", "finalize-missing-grant": "grants are required",
                 "archive-drift": "Archived the verified linked Pull publication",
                 "archive-settled": "Archived the verified linked Pull publication",
+                "archive-reflogs": "Archived the verified linked Pull publication",
                 "tracker-advanced": "Finalized the published linked Pull",
                 "tracker-stale": "the recorded branch or tracker has changed"}
         prepare(linked, extension_dir, False)

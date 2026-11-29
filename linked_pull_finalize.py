@@ -17,8 +17,9 @@ from linked_pull_apply import (
 )
 from linked_pull_recovery import (
     DIGEST, FILE_FLAGS, MAX_MANIFEST, OID, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files,
-    load_manifest, metadata, need, owned_directory, owned_file, pending_operation_id, retained_archive, verify_branch_owner,
-    verify_commit_pair, verify_historical_objects, verify_publication, verify_receipt, verify_tracker_descendant,
+    load_manifest, metadata, need, owned_directory, owned_file, pending_operation_id, pending_publication_evidence,
+    retained_archive, verify_branch_owner,
+    verify_commit_pair, verify_historical_objects, verify_receipt, verify_tracker_descendant,
     SETTLEMENT,
 )
 
@@ -107,7 +108,7 @@ def archive_settled_journal(stack, files, root, admin, project, entries, owner, 
     needs_settlement = recover_publication and absent(journal, SETTLEMENT)
     if needs_settlement:
         need(slot == "pending", "publication recovery requires a pending journal")
-        archive_id = verify_publication(journal)
+        publication_evidence, archive_id = pending_publication_evidence(root, admin, journal, manifest)
     else:
         archive_id = verify_receipt(journal, "completed")
     verify_historical_objects(stack, root, admin, admin / SLOTS[slot], journal, manifest)
@@ -119,9 +120,13 @@ def archive_settled_journal(stack, files, root, admin, project, entries, owner, 
              identity(os.fstat(entries)) == identity(admin.lstat()) and exact_spelling(os.listdir(entries), name) and
              identity(os.fstat(journal)) == identity(os.stat(name, dir_fd=entries, follow_symlinks=False)),
              "the linked worktree or archive identity changed")
-        evidence = verify_publication(journal) if needs_settlement else verify_receipt(journal, "completed")
-        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
-             evidence == archive_id, "archive receipt changed")
+        if needs_settlement:
+            proof = pending_publication_evidence(root, admin, journal, manifest)
+            need(proof == (publication_evidence, archive_id), "publication evidence changed")
+        else:
+            need(verify_receipt(journal, "completed") == archive_id, "archive receipt changed")
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record,
+             "archive manifest changed")
         need(all(absent(entries, path) for path in ("HEAD.lock", *GIT_IN_PROGRESS)),
              "the linked worktree has another Git operation in progress")
         if allow_owned_lock:

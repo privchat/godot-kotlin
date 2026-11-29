@@ -478,7 +478,10 @@ func _confirm_pending_recovery() -> void:
 	var published: bool = archive_only or _pending_snapshot.get("state") == "published"
 	_pending_choice.clear()
 	if archive_only:
-		_pending_choice.add_item("Archive the verified publication receipt")
+		if _pending_snapshot.get("publication_evidence") == "reflogs":
+			_pending_choice.add_item("Archive the publication verified by Git reflogs")
+		else:
+			_pending_choice.add_item("Archive the verified publication receipt")
 	elif published:
 		_pending_choice.add_item("Finalize the published fast-forward")
 	else:

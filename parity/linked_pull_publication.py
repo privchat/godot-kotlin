@@ -17,9 +17,10 @@ from parity.linked_pull_recovery import BRANCH, EDIT, LEAF, OLD, fixture, grants
 from parity.linked_pull_retire import advance, apply_crash, invoke
 from parity.linked_pull_rollback import wait_ref_locks
 
-PROCEED = ("branch-moved", "live-edited", "late-original", "no-index-lock", "interrupted-seal")
+PROCEED = ("branch-moved", "live-edited", "late-original", "no-index-lock", "interrupted-seal", "reflog-advance")
 REFUSE = ("unpublished", "ack-without-record", "implicit-lock-release", "invalid-record", "foreign-index-lock",
-          "missing-parked", "foreign-terminal", "archive-settled-only")
+          "missing-parked", "foreign-terminal", "archive-settled-only", "reflog-wrong-pair", "reflog-duplicate",
+          "reflog-stale", "reflog-missing-branch")
 
 
 def worker(root, old, new):
@@ -43,7 +44,12 @@ def check(case):
         evidence = pending / recovery.PUBLICATION
         settlement = pending / recovery.SETTLEMENT
         with (linked / LEAF).open("r+b") as editor:
-            phase = {"unpublished": "index", "ack-without-record": "before-publication-record"}.get(case, "ref")
+            if case == "unpublished":
+                phase = "index"
+            elif case == "ack-without-record" or case.startswith("reflog-"):
+                phase = "before-publication-record"
+            else:
+                phase = "ref"
             apply_crash(root, admin, phase)
             assert evidence.exists() == (phase == "ref") and not settlement.exists(), case
             if case == "late-original":
@@ -55,7 +61,20 @@ def check(case):
         if case != "unpublished":
             # Deliberately move the branch and then verify that archive-only recovery never rewrites it.
             run_git(linked, "update-ref", BRANCH, tracker)
-        if case == "live-edited":
+        head_log = admin / "logs" / "HEAD"
+        if case == "ack-without-record":
+            run_git(linked, "reflog", "expire", "--expire=all", "HEAD")
+        elif case in ("reflog-wrong-pair", "reflog-duplicate"):
+            records = head_log.read_bytes().splitlines(keepends=True)
+            marked = [i for i, line in enumerate(records) if b"\tGodot linked explicit Pull " in line]
+            assert len(marked) == 1, records
+            index = marked[0]
+            if case == "reflog-duplicate":
+                records.append(records[index])
+            else:
+                records[index] = records[index].replace(f"{old} {new} ".encode(), f"{old} {old} ".encode(), 1)
+            head_log.write_bytes(b"".join(records))
+        if case in ("live-edited", "reflog-advance"):
             (linked / LEAF).write_bytes(EDIT)
         elif case == "invalid-record":
             record = json.loads(evidence.read_bytes())
@@ -70,6 +89,16 @@ def check(case):
         elif case == "foreign-terminal":
             completed.mkdir()
             (completed / "foreign.txt").write_bytes(EDIT)
+
+        inspected_operation = None
+        if case in ("reflog-advance", "reflog-stale"):
+            state, inspection = invoke("linked_pull_recovery.py", linked, "--pending-publication")
+            assert state == 0 and inspection["operation"]["publication_evidence"] == "reflogs", inspection
+            inspected_operation = inspection["operation"]["id"]
+        if case == "reflog-stale":
+            run_git(linked, "reflog", "expire", "--expire=all", "HEAD")
+        elif case == "reflog-missing-branch":
+            run_git(linked, "reflog", "expire", "--expire=all", BRANCH)
 
         protected_paths = (linked / LEAF, linked / "protected.txt", admin / "HEAD", admin / "logs/HEAD",
                            admin / "index", primary / LEAF, primary / ".git/index", primary / ".git/logs" / BRANCH,
@@ -89,6 +118,8 @@ def check(case):
             assert child.returncode == -signal.SIGKILL and not child.stderr, child.stderr
             wait_ref_locks(primary, admin)
             assert settlement.exists() and snapshot([lock]) == index_lock
+        if inspected_operation:
+            options += ("--expect-operation-id", inspected_operation)
         status, result = invoke("linked_pull_finalize.py", linked, *options)
         success = case in PROCEED
         assert status == int(not success), (case, result)
