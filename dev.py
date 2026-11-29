@@ -13907,6 +13907,12 @@ def main():
             parent_absence = execute([sys.executable, "parity/linked_pull_parent_absence.py"],
                                      "linked-pull-parent-absence", timeout=180)
             print(parent_absence.rstrip().splitlines()[-1])
+            folded_rename = execute([sys.executable, "parity/linked_pull_folded_rename.py"],
+                                    "linked-pull-folded-rename", timeout=180)
+            print(folded_rename.rstrip().splitlines()[-1])
+            created_dir = execute([sys.executable, "parity/linked_pull_created_directory.py"],
+                                  "linked-pull-created-directory", timeout=180)
+            print(created_dir.rstrip().splitlines()[-1])
             expanded_mixed = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded"],
                                      "linked-pull-expanded-mixed", timeout=240)
             print(expanded_mixed.rstrip().splitlines()[-1])

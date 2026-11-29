@@ -282,6 +282,9 @@ func _confirm_file_pull(file_set: LinkedPull.FileSet) -> void:
 	_file_dialog.dialog_text = "Apply changes to %s and advance %s? The recovery archive keeps the original files.\n\n%s\n→ %s" % [
 		selection, _file_snapshot[0], _file_snapshot[2], _file_snapshot[3],
 	]
+	var directory_notice: String = _file_confirmation["directory_notice"]
+	if not directory_notice.is_empty():
+		_file_dialog.dialog_text += "\n" + directory_notice
 	_file_dialog.popup_centered()
 
 
@@ -532,7 +535,10 @@ func _recover_pending() -> void:
 		var message := "Archived the verified linked Pull publication." if archive_only else "Finalized the published linked Pull."
 		_show_result(message + " The working files remain in place.\n" + str(result["archive_id"]))
 		return
-	_show_result("Resumed and completed the linked Pull." if resume else "Rolled back the linked Pull.")
+	var message := "Resumed and completed the linked Pull." if resume else "Rolled back the linked Pull."
+	if not resume and result.has("retained_directory"):
+		message += "\nRetained checkout directory: " + str(result["retained_directory"])
+	_show_result(message)
 	EditorInterface.get_resource_filesystem().scan()
 
 

@@ -133,6 +133,28 @@ def folded_spelling(name):
     return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
 
 
+def folded_rename(names):
+    """An isolated pair of distinct spellings in one physical parent."""
+    if len(names) != 2:
+        return {}
+    left, right = names
+    parent, _, first = left.rpartition("/")
+    other_parent, _, second = right.rpartition("/")
+    # Admit canonical Unicode equivalence and case changes only. Compatibility
+    # aliases still count as collisions during directory enumeration.
+    first_fold = unicodedata.normalize("NFD", first).casefold()
+    second_fold = unicodedata.normalize("NFD", second).casefold()
+    if parent != other_parent or first == second or first_fold != second_fold:
+        return {}
+    return {left: second, right: first}
+
+
+def manifest_rename(manifest):
+    if manifest["schema"] != LARGER_SCHEMA or len(manifest["paths"]) != 2:
+        return {}
+    return folded_rename([row["path"] for row in manifest["paths"]])
+
+
 def pull_blob_budget(schema):
     if schema == LARGER_SCHEMA:
         return 2 * MAX_EXPANDED_BLOB_BYTES
@@ -169,7 +191,7 @@ def required_parents(names):
 
 
 @contextmanager
-def worktree_target(root, name, parents=None, *, allow_absent=False):
+def worktree_target(root, name, parents=None, *, allow_absent=False, alternate=None):
     parts = name.split("/")
     with ExitStack() as stack:
         directory = root
@@ -190,12 +212,13 @@ def worktree_target(root, name, parents=None, *, allow_absent=False):
             directory = child
         entries = os.listdir(directory)
         leaf = parts[-1]
-        need(exact_spelling(entries, leaf) or (allow_absent and not folded_matches(entries, leaf)),
+        matches = folded_matches(entries, leaf)
+        need(matches == [leaf] or (allow_absent and (not matches or matches == [alternate])),
              "checkout target spelling differs")
         yield directory, leaf
 
 
-def capture_parents(root, names, *, missing=()):
+def capture_parents(root, names, *, missing=(), alternates=None):
     result = {}
     for prefix in required_parents(names):
         # The path check descends only as far as the parent being captured.
@@ -206,23 +229,84 @@ def capture_parents(root, names, *, missing=()):
             finally:
                 os.close(descriptor)
     for name in names:
-        with worktree_target(root, name, result, allow_absent=name in missing):
+        with worktree_target(root, name, result, allow_absent=name in missing, alternate=(alternates or {}).get(name)):
             pass
     return result
 
 
+PREPARED_DIRECTORY = "prepared-directory"
+DIRECTORY_RETAINED = "directory-retained.json"
+
+
+def checkout_parent_present(root, manifest, name):
+    matches = folded_matches(os.listdir(root), name)
+    if not matches:
+        try:
+            os.stat(name, dir_fd=root, follow_symlinks=False)
+        except FileNotFoundError:
+            return False
+        raise Refused("an absent checkout directory has an alternate spelling")
+    need(matches == [name], "checkout directory has an alternate spelling")
+    info = os.stat(name, dir_fd=root, follow_symlinks=False)
+    need(identity(info) == manifest["parents"][name], "checkout directory was replaced")
+    return True
+
+
+def check_created_entries(project, manifest, names):
+    directory = manifest["created_parent"]
+    descriptor = os.open(directory, DIR_FLAGS, dir_fd=project)
+    try:
+        need(identity(os.fstat(descriptor)) == manifest["parents"][directory] and
+             set(os.listdir(descriptor)) == {name.rpartition("/")[2] for name in names},
+             "created directory contains untracked files or changed identity")
+    finally:
+        os.close(descriptor)
+
+
+def directory_custody(project, journal, manifest):
+    name = manifest["created_parent"]
+    expected = manifest["parents"][name]
+    active = checkout_parent_present(project, manifest, name)
+    try:
+        info = os.stat(PREPARED_DIRECTORY, dir_fd=journal, follow_symlinks=False)
+    except FileNotFoundError:
+        parked = False
+    else:
+        need(identity(info) == expected, "prepared checkout directory was replaced")
+        parked = True
+    need(active != parked, "checkout directory is missing or occupies two slots")
+    return "live" if active else "parked"
+
+
+def retained_directory(journal, manifest):
+    if "created_parent" not in manifest:
+        return {}
+    try:
+        data, _ = owned_file(journal, DIRECTORY_RETAINED, limit=4096)
+    except FileNotFoundError:
+        return {}
+    need(json.loads(data) == {"operation": pending_operation_id(manifest)}, "retained directory receipt differs")
+    return {"retained_directory": manifest["created_parent"]}
+
+
 def active_file(root, manifest, name):
     schema = manifest["schema"]
+    directory = manifest.get("created_parent")
+    if directory and not checkout_parent_present(root, manifest, directory):
+        return None, None
     may_be_absent = schema in ABSENT_SLOT_SCHEMAS
     limit = pull_file_limit(schema)
-    with worktree_target(root, name, manifest.get("parents"), allow_absent=may_be_absent) as (directory, leaf):
+    alternate = manifest_rename(manifest).get(name)
+    with worktree_target(root, name, manifest.get("parents"), allow_absent=may_be_absent, alternate=alternate) as (directory, leaf):
         if may_be_absent:
-            return optional_file(directory, leaf, limit=limit)
+            return optional_file(directory, leaf, limit=limit, alternate=alternate)
         return owned_file(directory, leaf, limit=limit)
 
 
-def optional_file(directory, name, *, limit=MAX_PAYLOAD):
+def optional_file(directory, name, *, limit=MAX_PAYLOAD, alternate=None):
     matches = folded_matches(os.listdir(directory), name)
+    if alternate is not None and matches == [alternate]:
+        return None, None
     if not matches:
         try:
             os.stat(name, dir_fd=directory, follow_symlinks=False)
@@ -341,6 +425,8 @@ def load_manifest(journal, root, admin, owner):
     fields = {"leaf", "file"} if schema == SCHEMA else {"paths"}
     if schema in PARENT_SCHEMAS:
         fields.add("parents")
+    if schema == LARGER_SCHEMA and "created_parent" in manifest:
+        fields.add("created_parent")
     need(set(manifest) == common | fields, "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
          manifest["owner"] == identity(owner), "journal or owner inode differs")
@@ -358,8 +444,11 @@ def load_manifest(journal, root, admin, owner):
     names = [name for name, _, _ in files]
     max_parents = pull_parent_limit(schema, legacy_nested=schema in PARENT_SCHEMAS)
     need(all(supported_path(name, max_parents=max_parents, allow_leading_underscore=schema == LARGER_SCHEMA)
-             for name in names) and
-         names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
+             for name in names), "unsupported journal paths")
+    rename = manifest_rename(manifest)
+    if not rename:
+        need(names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names),
+             "unsafe or unordered paths")
     if schema in PARENT_SCHEMAS:
         parents = manifest["parents"]
         need(isinstance(parents, dict) and sorted(parents) == required_parents(names) and all(
@@ -368,6 +457,15 @@ def load_manifest(journal, root, admin, owner):
         ), "invalid recorded checkout parents")
     pairs = [pair for _, _, pair in files] + [manifest["index"]]
     need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
+    if "created_parent" in manifest:
+        directory = manifest["created_parent"]
+        need(isinstance(directory, str) and sorted(manifest["parents"]) == [directory] and
+             all(path.rpartition("/")[0] == directory for path in names) and
+             all(pair[0] is None and pair[1] is not None for pair in pairs[:-1]),
+             "created directory must contain only added regular files")
+    if rename:
+        need(pairs[0][0] is not None and pairs[0][1] is None and
+             pairs[1][0] is None and pairs[1][1] is not None, "rename must park the original before adding the new spelling")
     if schema == DELETION_SCHEMA:
         need(any(pair[1] is None for pair in pairs[:-1]) and all(pair[0] is not None for pair in pairs) and
              pairs[-1][1] is not None, "deletion journal does not describe existing originals and indexes")
@@ -564,6 +662,7 @@ def verified_git_trees(root, admin, revision, parents, *, optional=(), limit=8 *
 def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_missing=(), larger=False):
     paths = tuple(paths)
     saved = {}
+    alternates = folded_rename(paths) if larger else {}
     for revision, missing in zip(revisions, (old_missing, new_missing), strict=True):
         names_by_parent = {}
         absent_parents = set()
@@ -586,7 +685,9 @@ def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_
                     )).split("\0")[:-1]
                 entries = names_by_parent[parent]
                 if item in missing or item in absent_parents:
-                    need(not folded_matches(entries, leaf), "an absent Git path has an aliased target path")
+                    matches = folded_matches(entries, leaf)
+                    need(not matches or (item in alternates and matches == [alternates[item]]),
+                         "an absent Git path has an aliased target path")
                 else:
                     need(exact_spelling(entries, leaf), "a Git tree has an aliased target path")
     return saved
@@ -653,8 +754,14 @@ def verify_commit_pair(root, admin, manifest, *, retain_blobs=False):
                                   larger=larger)
     needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new,
                  limit=manifest_size_limit(manifest["schema"]))
-    need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
+    names = [name for name, _, _ in files]
+    if manifest_rename(manifest):
+        names.sort()
+    need(needed == b"".join(name.encode() + b"\0" for name in names),
          "commit pair changes paths outside the recorded files")
+    if "created_parent" in manifest:
+        need(not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", manifest["created_parent"]),
+             "created checkout directory already exists in the original commit")
     if larger:
         saved = trees if retain_blobs else {}
         for role, commit in enumerate((old, new)):
@@ -739,6 +846,8 @@ def verify_object_proof(manifest, payload):
             table = entries[parent]
             entry = table.get(leaf.encode())
             spellings = [os.fsdecode(path) for path in table]
+            if role == 0 and name == manifest.get("created_parent"):
+                need(entry is None, "archived tree contains an unexpected checkout directory")
             if entry is None and name in optional:
                 need(not folded_matches(spellings, leaf), "an archived absent Git parent is aliased")
                 entries[name] = {}
@@ -755,7 +864,10 @@ def verify_object_proof(manifest, payload):
             table = entries[parent]
             names = [os.fsdecode(path) for path in table]
             if record is None:
-                need(not folded_matches(names, leaf), "an archived absence still has a matching path")
+                matches = folded_matches(names, leaf)
+                alternate = manifest_rename(manifest).get(name)
+                need(not matches or (alternate is not None and matches == [alternate]),
+                     "an archived absence still has a matching path")
                 continue
             need(exact_spelling(names, leaf), "an archived Git tree has an aliased target path")
             entry = table.get(leaf.encode())
@@ -917,6 +1029,18 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
     prefix = states.count("new")
     proven = states == ["new"] * prefix + ["old"] * (len(states) - prefix)
     disposition = "foreign"
+    if "created_parent" in manifest:
+        try:
+            custody = directory_custody(project, journal, manifest)
+            if custody == "live" and slot == "pending" and refs[0] == manifest["old"]:
+                check_created_entries(project, manifest, list(files)[:prefix])
+                proven = proven and (lock == "owned" or bool(retained_directory(journal, manifest)))
+            elif custody != "live":
+                proven = proven and prefix == 0 and index == "old"
+            if slot == "rolled-back":
+                proven = proven and (custody == "parked" or bool(retained_directory(journal, manifest)))
+        except (OSError, Refused):
+            proven = False
     if lock != "foreign" and proven:
         if slot == "pending" and refs[0] == manifest["old"] and pending_orientation(prefix, len(files), index, lock):
             disposition = "pending"
@@ -925,6 +1049,8 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
         if slot == "rolled-back" and refs[0] == manifest["old"] and lock == "absent" and index == "old" and prefix == 0:
             disposition = "rolled-back"
     result = {"schema": manifest["schema"], "state": disposition, "files": files, "index": index, "index_lock": lock}
+    if slot == "rolled-back" and disposition == "rolled-back":
+        result.update(retained_directory(journal, manifest))
     if destination is not None:
         need(selected is not None, "multi-file copy-out requires --file")
         result.update(copy_selected(stack, root, primary, journal, copies, destination, selected))

@@ -13,14 +13,16 @@ from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
 from parity.linked_pull_advanced_tracker import diverge
+from parity.linked_pull_created_directory import kill
+from parity.linked_pull_modes import AUTHOR
 from parity.linked_pull_recovery import BRANCH, LEAF, TRACKER, fixture, run_git, snapshot
 from parity.linked_pull_retire import advance, apply_crash, invoke
 
-CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
+CASES = ("resume", "rollback", "rollback-new-directory", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
          "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant",
          "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock", "archive-reflogs",
          "tracker-advanced", "tracker-stale", "tracker-diverged", "tracker-unpublished")
-MUTATING = {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled", "tracker-advanced", "archive-reflogs"}
+MUTATING = {"resume", "rollback", "rollback-new-directory", "finalize", "finalize-open", "archive-drift", "archive-settled", "tracker-advanced", "archive-reflogs"}
 INSPECTION_REFUSALS = {
     "archive-no-receipt": "no durable publication receipt",
     "archive-foreign-lock": "index lock does not belong",
@@ -174,7 +176,17 @@ def check(case, engine, extension_dir):
                  "resume": "worktree"}.get(case, "ref" if published else "index")
         if advanced_tracker and published:
             phase = "before-publication-record"
-        apply_crash(root, admin, phase)
+        if case == "rollback-new-directory":
+            (primary / "levels").mkdir()
+            for name in ("first.txt", "second.txt"):
+                (primary / "levels" / name).write_text(name)
+            run_git(primary, "add", "levels")
+            run_git(primary, *AUTHOR, "commit", "-qm", "Add project directory")
+            new = run_git(primary, "rev-parse", "HEAD")
+            run_git(primary, "update-ref", TRACKER, new)
+            kill("file-1", linked, primary, admin, old, new)
+        else:
+            apply_crash(root, admin, phase)
         inspect_refusal = INSPECTION_REFUSALS.get(case, "")
         tracker = ""
         if advanced_tracker:
@@ -212,7 +224,8 @@ def check(case, engine, extension_dir):
                 if advanced_tracker:
                     assert report["operation"]["expected_tracker"] == tracker, report
         if not inspect_refusal:
-            assert report["operation"]["files"] == [leaf]
+            expected_files = ["levels/first.txt", "levels/second.txt"] if case == "rollback-new-directory" else [leaf]
+            assert report["operation"]["files"] == expected_files
         published_checkout = snapshot([live_path, index_path])
         operation = report.get("operation", {}).get("id", "")
         previous_admin = set(admin.rglob("*"))
@@ -241,12 +254,13 @@ def check(case, engine, extension_dir):
                 "archive-reflogs": "Archived the verified linked Pull publication",
                 "tracker-advanced": "Finalized the published linked Pull",
                 "tracker-stale": "the recorded branch or tracker has changed"}
+        want["rollback-new-directory"] = "Retained checkout directory: levels"
         prepare(linked, extension_dir, False)
         shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
         (linked / "project.godot").write_text(PROJECT)
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "cases.json").write_text(json.dumps({
-            "case": case, "operation": operation, "leaf": leaf, "old": old, "new": new, "want": want.get(case, ""),
+            "case": case, "operation": operation, "leaf": "levels/first.txt" if case == "rollback-new-directory" else leaf, "old": old, "new": new, "want": want.get(case, ""),
             "archive_only": archive_only, "inspect_refusal": inspect_refusal, "expected_tracker": tracker,
             "tracker_ref": TRACKER,
         }))
@@ -266,12 +280,15 @@ def check(case, engine, extension_dir):
         assert snapshot(primary_paths) == primary_paths
         assert (primary / leaf).read_bytes() == original
         if case in MUTATING:
-            slot = admin / ("kotlin-pull-rolled-back" if case == "rollback" else "kotlin-pull-completed")
+            slot = admin / ("kotlin-pull-rolled-back" if case in ("rollback", "rollback-new-directory") else "kotlin-pull-completed")
             assert slot.is_dir() and not (admin / "kotlin-pull-pending").exists()
             assert not (admin / "index.lock").exists()
             if case == "resume":
                 refs = refs.replace(f"{old} {BRANCH}", f"{new} {BRANCH}")
                 assert (slot / "swap-file").read_bytes() == original
+            elif case == "rollback-new-directory":
+                assert (linked / "levels").is_dir() and not list((linked / "levels").iterdir())
+                assert (slot / "directory-retained.json").is_file()
             elif published:
                 # git diff can refresh the index; check the editor's effects first.
                 current = snapshot(published_checkout)

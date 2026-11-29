@@ -57,8 +57,8 @@ func _run() -> void:
 	var original := ""
 	var drafted := ""
 	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open",
-			"expanded-max", "expanded-open", "larger-max", "larger-open"]:
-		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open", "expanded-open", "larger-open"] else "unrelated.gd")
+			"expanded-max", "expanded-open", "larger-max", "larger-open", "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir"]:
+		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open", "expanded-open", "larger-open", "larger-case-rename-open"] else "unrelated.gd")
 		if code == null:
 			get_tree().quit(2)
 			return
@@ -89,6 +89,10 @@ func _run() -> void:
 	elif dialog != null and dialog.visible and dialog.title == apply_menu and str(facts.new) in dialog.dialog_text:
 		var paths := dialog.find_child("KotlinGitApplyPaths", true, false) as TextEdit
 		var selection_ok := paths != null and not paths.editable and paths.text.split("\n").size() == int(facts.changes.size())
+		if mode == "larger-retain-last-dir":
+			selection_ok = selection_ok and not "Remove directory" in dialog.dialog_text
+		elif mode == "larger-new-dir":
+			selection_ok = selection_ok and "Create directory: levels" in dialog.dialog_text
 		for change: String in facts.changes:
 			selection_ok = selection_ok and change in paths.text
 		if mode == "cancel":
@@ -139,10 +143,11 @@ CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool"
          "deep-remove-parent", "expanded-max", "expanded-legacy-limit", "expanded-over-count", "expanded-over-depth",
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
-         "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent")
+         "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent",
+         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
-           "larger-underscore-parent", "larger-last-file"}
+           "larger-underscore-parent", "larger-last-file", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
 REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -171,6 +176,8 @@ EXPECTED = {
     "expanded-over-depth": "supported ordinary path",
     "expanded-open": "Close the affected file",
     "larger-open": "Close the affected file",
+    "larger-case-rename-open": "Close the affected file",
+    "larger-dir-collision": "overwrite a local file",
     "larger-missing-parent": "checkout target spelling differs",
     "expanded-late-open": "after verification",
     "expanded-late-disk": "has local contents",
@@ -180,6 +187,14 @@ EXPECTED = {
 
 
 def changes_for(case):
+    if case in ("larger-retain-last-dir", "larger-keep-dir"):
+        return {"levels/intro.txt": ("introduction", None), "levels/outro.txt": ("epilogue", None)}
+    if case in ("larger-new-dir", "larger-dir-collision"):
+        return {"levels/intro.txt": (None, "introduction"), "levels/outro.txt": (None, "epilogue")}
+    if case in ("larger-case-rename", "larger-case-rename-open"):
+        return {"assets/shirt.gd": (OLD, None), "assets/Shirt.gd": (None, NEW)}
+    if case == "larger-unicode-rename":
+        return {"assets/Café.txt": (OLD, None), "assets/Cafe\u0301.txt": (None, NEW)}
     if case == "larger-underscore-parent":
         return {"_empty/_nested/_asset.txt": (None, "first tracked leaf\n")}
     if case in ("larger-empty-parent", "larger-missing-parent"):
@@ -248,7 +263,7 @@ def changes_for(case):
 
 
 def write_paths(root, contents):
-    for path, value in contents.items():
+    for path, value in sorted(contents.items(), key=lambda item: item[1] is not None):
         target = root / path
         if value is None:
             target.unlink(missing_ok=True)
@@ -258,7 +273,12 @@ def write_paths(root, contents):
 
 
 def read_paths(root, paths):
-    return {path: (root / path).read_text() if (root / path).exists() else None for path in paths}
+    result = {}
+    for path in paths:
+        target = root / path
+        exact = target.parent.is_dir() and any(entry.name == target.name for entry in target.parent.iterdir())
+        result[path] = target.read_text() if exact else None
+    return result
 
 def check(case, engine, extension_dir):
     with tempfile.TemporaryDirectory(prefix="godot-linked-file-editor-") as work:
@@ -267,6 +287,7 @@ def check(case, engine, extension_dir):
         primary = root / "primary"
         primary.mkdir()
         git(primary, "init", "-qb", "main")
+        git(primary, "config", "core.precomposeunicode", "false")
         changes = changes_for(case)
         leaf = next(iter(changes))
         before = {path: pair[0] for path, pair in changes.items()}
@@ -276,7 +297,13 @@ def check(case, engine, extension_dir):
         git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "base")
         old = git(primary, "rev-parse", "HEAD").strip()
-        write_paths(primary, after)
+        if case in ("larger-case-rename", "larger-case-rename-open", "larger-unicode-rename"):
+            previous, incoming = changes
+            git(primary, "mv", previous, "assets/intermediate")
+            git(primary, "mv", "assets/intermediate", incoming)
+            (primary / incoming).write_text(after[incoming])
+        else:
+            write_paths(primary, after)
         git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "incoming")
         new = git(primary, "rev-parse", "HEAD").strip()
@@ -316,6 +343,12 @@ def check(case, engine, extension_dir):
             live.parent.mkdir(parents=True)
             (live.parent / "personal.txt").write_text("untracked sibling\n")
         directory_before = (live.parent.stat().st_dev, live.parent.stat().st_ino) if live.parent.is_dir() else None
+        if case == "larger-keep-dir":
+            (live.parent / "personal.txt").write_text("mine")
+        if case == "larger-dir-collision":
+            live.parent.mkdir()
+            live.write_text("user-owned content")
+            before[leaf] = "user-owned content"
         if case == "dirty":
             live.write_text("outside editor\n")
         refs = git(primary, "show-ref")
@@ -358,6 +391,10 @@ def check(case, engine, extension_dir):
             assert read_paths(linked, changes) == before
             assert (admin / "index").read_bytes() == linked_index
             assert not list(admin.glob("kotlin-pull-*"))
+        if case == "larger-retain-last-dir":
+            assert live.parent.is_dir() and not list(live.parent.iterdir())
+        if case == "larger-keep-dir":
+            assert (live.parent / "personal.txt").read_text() == "mine"
         if case == "new-parent":
             assert not (linked / "maps").exists()
         if case == "larger-missing-parent":

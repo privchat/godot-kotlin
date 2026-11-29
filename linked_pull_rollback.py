@@ -13,10 +13,10 @@ import sys
 from linked_pull_apply import (
     GIT_IN_PROGRESS, INDEX_LOCK, LARGER_CHECKPOINT_INTERVAL, OWNER, RENAME_EXCL, MacFiles, PreparedRefs,
     absent, acquire_index_lock, check_index_lock, check_owner, ref_lock_identities, verify_indexes, require_grants, settle_journal, slot_orientations, snapshot_matches, verify_ref_paths,
-    verify_path_metadata, verify_slot_metadata,
+    install_receipt, verify_path_metadata, verify_slot_metadata,
 )
 from linked_pull_recovery import (
-    DIGEST, pending_operation_id,
+    DIRECTORY_RETAINED, DIGEST, directory_custody, pending_operation_id, retained_directory,
     LARGER_SCHEMA, MAX_MANIFEST,
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory, owned_file,
     verify_branch_owner, verify_commit_pair, worktree_target,
@@ -31,6 +31,9 @@ def check_refs(root, admin, manifest, *, require_clear_locks):
 
 
 def rollback_locked(files, root, admin, project, entries, owner, journal, manifest, manifest_record, states, checkpoint):
+    if ("created_parent" in manifest and directory_custody(project, journal, manifest) == "live" and
+            not retained_directory(journal, manifest)):
+        check_index_lock(entries, journal, manifest)
     new_lock = acquire_index_lock(files, entries, journal, manifest, states)
     checkpoint("rollback-index-lock")
     exchanged = False
@@ -81,6 +84,16 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
             verify_indexes(root, admin, manifest, index_state)
             check()
             check_index_lock(entries, journal, manifest)
+            if "created_parent" in manifest and directory_custody(project, journal, manifest) == "live":
+                # No public macOS operation binds empty-directory removal to both the
+                # observed inode and exact live name. A concurrent rename must retain
+                # the original at its new location and any replacement at the old one.
+                checkpoint("retain-created-directory")
+                need(directory_custody(project, journal, manifest) == "live", "created directory moved during rollback")
+                if absent(journal, DIRECTORY_RETAINED):
+                    install_receipt(files, journal, DIRECTORY_RETAINED, {"operation": pending_operation_id(manifest)})
+                need(retained_directory(journal, manifest), "missing retained directory receipt")
+                checkpoint("directory-retained")
             os.unlink(INDEX_LOCK, dir_fd=entries)
             files.sync(entries)
             checkpoint("rollback-unlocked")
@@ -140,7 +153,7 @@ def rollback(root, old, new, *, expected_operation=None, checkpoint=lambda _: No
             need(absent(entries, SLOTS["rolled-back"]), "another rolled-back archive already occupies the slot")
             rollback_locked(files, root, admin, project, entries, owner, journal, manifest, manifest_record, states, checkpoint)
         return {"state": "rolled-back", "archive_slot": "rolled-back", "already_rolled_back": slot == "rolled-back",
-                "old": old, "incoming": new}
+                "old": old, "incoming": new, **retained_directory(journal, manifest)}
 
 
 def main():
