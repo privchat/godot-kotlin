@@ -1,4 +1,4 @@
-# Godot Kotlin 已验收能力
+# Godot Kotlin 已具备能力
 
 验收基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（引擎提交 `c51ff06e8`）及 Kotlin/Native 2.4.21；P5-336 已在该基线下复跑整份 `check --headless`（105 条 `: passed` 与 P5-335 基线集合逐条相同、CHECK_RC=0、0 条脚本/用户错误标记）与 27 驱动 C# 对照（beta3 mono 编辑器）。此前各批能力逐行实测于 4.8-beta2（`cafc17a19`）。以下按能力组织已实测的范围，后附交付批次和原始执行记录。其他平台及窗口模式的历史记录以各自当时的环境为准。
 
@@ -29,7 +29,9 @@
 | P3 · 调用语义与源码坐标 | 普通、无括号和泛型尾随 lambda 跳到正确声明，错型调用被拒绝。无头 CodeEdit 的悬停信号显示声明与行号，源码编辑后清除提示。带接收者 lambda、投影泛型、默认表达式中的引用和两个不同类型的上下文值各通过一个正例。 | [语义与悬停](../logs/development/beta3-kotlin-semantic-hover/README.md) · [四类实跑样例](../logs/development/beta3-gradle-model-refresh/README.md) · [上下文函数与同类型值消歧](../logs/development/beta3-codeedit-context-boundaries/README.md) · [KLIB 构造委托及反引号属性](../logs/development/beta3-codeedit-escaped-lookup/README.md) · [相同配对与冲突源码附件](../logs/development/beta3-codeedit-attachment-pairing/README.md) · [复合调用导航](../logs/development/beta3-codeedit-context-combinations/README.md) · [构造器参数类型错配](../logs/development/beta3-codeedit-constructor-anchor/README.md) · [嵌套泛型锚点](../logs/development/beta3-codeedit-generic-anchor/README.md) |
 | P4 · 启动与回归 | `python3 dev.py editor` 离线发布模型。默认 Native K2/FIR 与显式启用的 Analysis API 均通过专项。最新完整回归的十步均退出 0，官方 C# 对照通过 35 个共享探针，Debug 和 Release 各通过 64 个场景。 | [启动工作流](../logs/development/beta3-kotlin-source-workflow/README.md) · [最新回归](../logs/development/beta3-gradle-roots-refresh/ci-results.json) |
 
-## 本地已实现，待统一验收
+## 已实现，待统一验收
+
+以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
 ### Godot beta3 父类型跳转、when 标签断点、数学字典键与子模块获取
 

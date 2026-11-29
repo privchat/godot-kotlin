@@ -1,8 +1,8 @@
 # Godot Kotlin 待办
 
-目标基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（c51ff06e8）。按现有 P0 编号推进。专项通过后把实现和证据归入[已具备能力](docs/COMPLETED_CAPABILITIES.md)，统一验收状态以[能力矩阵](docs/CSHARP_PARITY_MATRIX.md)和 [macOS 核销表](docs/MACOS_SIGNOFF.md)为准。
+目标基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（c51ff06e8）。本清单记录仍需实现的行为、待验证的边界及发布事项。已实现能力及专项证据见[已具备能力](docs/COMPLETED_CAPABILITIES.md)，整体验收状态见[能力矩阵](docs/CSHARP_PARITY_MATRIX.md)和 [macOS 核销表](docs/MACOS_SIGNOFF.md)。
 
-## 第一组 · 开发与专项复验
+## 第一组 · 本地开发缺口
 
 P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补齐。
 
@@ -23,8 +23,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-12 · GPU 与视频输出**。用 RenderingDevice 验原版资源预览实际图像交付、像素读回、等待和取消，验证视频 GPU 输出及 MultiMesh 逐实例变换、颜色和自定义分量。[GPU 边界](logs/development/p5-228-gpu-headless.log)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机未检出有效代码签名身份。取得 Developer ID Application 和发布凭据后给同一候选的独立应用签名及公证。核对与 Debug／Release 产物的来源关系、校验值和实际运行。
 
-## 第三组 · 统一验收与发布
+## 第三组 · 待执行的验收与发布
 
 - [ ] **统一回归**。功能范围核对完并收到统一验收指示后冻结一个 SHA，从干净副本运行锁定 beta3 十步无头回归、Kotlin/Native 门禁、CodeEdit、C# 对照和 Debug／Release 导出。记录退出码、原始日志和产物校验值。[验收规则](docs/SPEC.md#验收与发布)
-- [ ] **发布并确认远端 SHA**。按实跑证据更新 SPEC、能力矩阵、已具备能力及剩余待办。按发布流程正常推送并直接核对 origin/main。
+- [ ] **发布并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。用可读私有 Actions 的凭据核对同一 SHA 的运行、上传日志及产物和工具锁。
