@@ -299,7 +299,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         }
         slot
     }
-    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin, valueBuiltin)
+    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin, valueBuiltin, rejectDuplicateKeys = true)
     is CValue.Entries -> {
         val slot = if (valueBuiltin == 0L && !typedStringKeys) {
             constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
@@ -606,6 +606,7 @@ private fun dictAssign(mem: MemScope, dict: VariantSlot, key: VariantSlot, value
 /** Builds a snapshot, discarding the whole dictionary if an entry cannot be written. */
 internal fun buildDictionaryEntries(
     mem: MemScope, entries: List<Pair<CValue, CValue>>, keyBuiltin: Long, valueBuiltin: Long,
+    rejectDuplicateKeys: Boolean = false,
 ): VariantSlot? {
     val dictionary = if (keyBuiltin == 0L && valueBuiltin == 0L) {
         constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
@@ -627,6 +628,17 @@ internal fun buildDictionaryEntries(
             }
         }
         if (!written) {
+            dictionary.destroy()
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+    }
+    if (rejectDuplicateKeys) {
+        // Compare the staged dictionary using Godot's key equality, including StringName/String and normalized NodePath.
+        val size = callNoArgs(mem, dictionary.pointer, "size")
+        val distinct = size != null && variantReadInt(size.pointer) == entries.size.toLong()
+        size?.destroy()
+        if (!distinct) {
             dictionary.destroy()
             KotlinScriptType.count("container_fail")
             return null
@@ -1060,8 +1072,10 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (val type = var
         }
     }
     GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(slot.pointer)?.let { CValue.Flag(it) }
-    GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
-        variantText(slot.pointer)?.let { CValue.Text(it) }
+    GDEXTENSION_VARIANT_TYPE_STRING -> variantText(slot.pointer)?.let { CValue.Text(it) }
+    GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(slot.pointer)?.let {
+        if (ContainerNesting.fileDictionaryKeys) CValue.Name(it) else CValue.Text(it)
+    }
     // P5-23 — an empty slot (a NIL, or an OBJECT Variant holding no object) reads as [CValue.Nil]. Every existing
     // rule refuses it exactly as it refused the failed walk before; only the nullable-element rules accept it.
     GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
@@ -1080,7 +1094,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (val type = var
         memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it, packedType = type) }
     }
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> nested {
-        if (ContainerNesting.signedDictionaryKeys) readFileDictionary(slot.pointer)
+        if (ContainerNesting.fileDictionaryKeys) readFileDictionary(slot.pointer)
         else readDictionary(slot.pointer)?.let { pairs ->
             val entries = pairs.map { (key, value) -> ((key as? CValue.Text)?.value ?: return@let null) to value }
             CValue.Entries(entries)
@@ -1100,18 +1114,18 @@ private var nestingDepth = 0
 @kotlin.native.concurrent.ThreadLocal
 internal object ContainerNesting {
     var allowed = false
-    var signedDictionaryKeys = false
+    var fileDictionaryKeys = false
 
-    inline fun <R> allowing(signedKeys: Boolean = false, read: () -> R): R {
+    inline fun <R> allowing(fileKeys: Boolean = false, read: () -> R): R {
         val before = allowed
-        val previousSignedKeys = signedDictionaryKeys
+        val previousFileKeys = fileDictionaryKeys
         allowed = true
-        signedDictionaryKeys = signedKeys
+        fileDictionaryKeys = fileKeys
         try {
             return read()
         } finally {
             allowed = before
-            signedDictionaryKeys = previousSignedKeys
+            fileDictionaryKeys = previousFileKeys
         }
     }
 }
@@ -2968,6 +2982,8 @@ private val fileKeyBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_NIL.toLong(),
     GDEXTENSION_VARIANT_TYPE_INT.toLong(),
     GDEXTENSION_VARIANT_TYPE_STRING.toLong(),
+    GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
+    GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
 )
 
 private val fileValueBuiltins = fileKeyBuiltins + setOf(
@@ -2997,8 +3013,9 @@ internal fun readDictionary(
     for (key in walked) {
         val isValueKey = key is CValue.Number || key is CValue.Decimal ||
             (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
-        val isSignedKey = ContainerNesting.signedDictionaryKeys && key is CValue.Number
-        if (key !is CValue.Text && !isSignedKey && !(allowValueKeys && isValueKey)) {
+        val isFileKey = ContainerNesting.fileDictionaryKeys &&
+            (key is CValue.Number || key is CValue.Name || (key is CValue.Prop && key.value is NodePathValue))
+        if (key !is CValue.Text && !isFileKey && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")
             return null
         }

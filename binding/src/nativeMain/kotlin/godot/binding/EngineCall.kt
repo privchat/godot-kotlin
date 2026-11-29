@@ -388,7 +388,7 @@ internal object EngineCall {
         // SyntaxHighlighter returns a dictionary indexed by integer source columns.
         val allowDictionaryValueKeys = type == "SyntaxHighlighter" && name == "get_line_syntax_highlighting"
         val fileVariant = type == "FileAccess" && name == "get_var"
-        ContainerNesting.allowing(signedKeys = fileVariant) {
+        ContainerNesting.allowing(fileKeys = fileVariant) {
             NodeAccess.callGenerated(
                 id, type, name, hash, declaredArgs, args.toList(),
                 allowDictionaryValueKeys = allowDictionaryValueKeys,

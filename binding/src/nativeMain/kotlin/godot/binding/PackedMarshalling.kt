@@ -133,13 +133,15 @@ internal fun variantSArg(value: Any?): SArg = when (value) {
     else -> signalArgument(value) ?: error("${value::class.simpleName} has no Variant spelling on this boundary")
 }
 
-/** FileAccess stores Godot signed INT dictionary keys as well as text keys. */
+/** FileAccess preserves the supported engine dictionary keys instead of converting names and paths to text. */
 internal fun fileVariantSArg(value: Any?): SArg = when (value) {
     is godot.scripting.PackedArray -> variantSArg(value)
-    is List<*>, is Map<*, *> -> when (val container = containerValue(value, signedDictionaryKeys = true)) {
+    is List<*>, is Map<*, *> -> when (val container = containerValue(value, fileDictionaryKeys = true)) {
         is CValue.Items -> SArg.Items(container.items)
-        is CValue.FileDictionary -> SArg.Entries(container.entries, container.keyBuiltin, container.valueBuiltin)
-        else -> error("FileAccess.storeVar accepts bounded lists and dictionaries with String or signed integer keys and Variant values")
+        is CValue.FileDictionary -> SArg.Entries(
+            container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
+        )
+        else -> error("FileAccess.storeVar accepts bounded lists and dictionaries with String, StringName, NodePath or signed integer keys and Variant values")
     }
     else -> variantSArg(value)
 }
@@ -201,6 +203,7 @@ internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, site
     is CValue.Decimal -> value.value
     is CValue.Flag -> value.value
     is CValue.Text -> value.value
+    is CValue.Name -> godot.scripting.StringName(value.value)
     is CValue.Instance -> borrowedObject(value.value, site)
     is CValue.Prop -> when (val inner = value.value) {
         is MathPropValue -> mathValue(inner.kind, inner.components())

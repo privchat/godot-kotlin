@@ -82,6 +82,7 @@ internal sealed class SArg {
         val values: List<Pair<CValue, CValue>>,
         val keyBuiltin: Long = 0,
         val valueBuiltin: Long = 0,
+        val rejectDuplicateKeys: Boolean = false,
     ) : SArg()
 
     /**
@@ -221,7 +222,7 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
 }
 
 /** A container element as the writer that builds the engine's Variant wants it, or null when it has no spelling. */
-internal fun containerValue(value: Any?, nesting: Int = 0, signedDictionaryKeys: Boolean = false): CValue? = when (value) {
+internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: Boolean = false): CValue? = when (value) {
     is Long -> CValue.Number(value)
     is Double -> CValue.Decimal(value)
     is Int -> CValue.Number(value.toLong())
@@ -247,23 +248,23 @@ internal fun containerValue(value: Any?, nesting: Int = 0, signedDictionaryKeys:
     is godot.scripting.PackedStringArray -> CValue.PackedTexts(value.values)
     is List<*> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
-        CValue.Items(value.map { containerValue(it, nesting + 1, signedDictionaryKeys) ?: return null })
+        CValue.Items(value.map { containerValue(it, nesting + 1, fileDictionaryKeys) ?: return null })
     }
     is Map<*, *> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
-        if (signedDictionaryKeys) {
-            val integerKeys = HashSet<Long>()
+        if (fileDictionaryKeys) {
             val entries = value.entries.map { (key, item) ->
                 val encoded = when (key) {
                     is String -> CValue.Text(key)
+                    is StringName -> CValue.Name(key.text)
+                    is godot.scripting.NodePath -> CValue.Prop(NodePathValue(key))
                     is Long -> CValue.Number(key)
                     is Int -> CValue.Number(key.toLong())
                     is Short -> CValue.Number(key.toLong())
                     is Byte -> CValue.Number(key.toLong())
                     else -> return null
                 }
-                if (encoded is CValue.Number && !integerKeys.add(encoded.value)) return null
-                encoded to (containerValue(item, nesting + 1, signedDictionaryKeys = true) ?: return null)
+                encoded to (containerValue(item, nesting + 1, fileDictionaryKeys = true) ?: return null)
             }
             val typed = value as? godot.scripting.FileDictionarySnapshot
             CValue.FileDictionary(entries, typed?.keyType?.value ?: 0L, typed?.valueType?.value ?: 0L)
@@ -358,7 +359,7 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
     }
     is SArg.Items -> CValue.Items(values, elementBuiltin).build(mem)
 
-    is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin)
+    is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin, rejectDuplicateKeys)
 
     is SArg.CallableArg -> {
         val wrapper = value
@@ -506,7 +507,7 @@ internal fun readSignalArgument(
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
             memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
-            if (ContainerNesting.signedDictionaryKeys) {
+            if (ContainerNesting.fileDictionaryKeys) {
                 readFileDictionary(value)?.let { SArg.Entries(it.entries, it.keyBuiltin, it.valueBuiltin) }
                     ?: SArg.Unsupported("DICTIONARY")
             } else {
