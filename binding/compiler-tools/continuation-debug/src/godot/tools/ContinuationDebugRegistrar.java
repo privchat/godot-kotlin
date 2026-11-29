@@ -2392,32 +2392,63 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean equality = symbol == types.getEqeqSymbol();
             var left = equality ? primitiveEqualityOperand(call.getArguments().get(0)) : call.getArguments().get(0);
             var right = equality ? primitiveEqualityOperand(call.getArguments().get(1)) : call.getArguments().get(1);
-            if (left == null || !(left.getType() instanceof IrSimpleType type)) return;
+            if (left == null || right == null || !(left.getType() instanceof IrSimpleType type)) return;
             var classifier = type.getClassifier();
-            // On a strict true edge or an inclusive false edge, a same-width
-            // signed comparison against literal zero excludes zero on either side.
-            boolean excludesZero = taken
-                ? symbol == types.getLessFunByOperandType().get(classifier) ||
-                  symbol == types.getGreaterFunByOperandType().get(classifier)
-                : equality || symbol == types.getLessOrEqualFunByOperandType().get(classifier) ||
-                  symbol == types.getGreaterOrEqualFunByOperandType().get(classifier);
-            if (!excludesZero) return;
-            var parameter = zeroComparedParameter(left, right);
-            if (parameter == null) parameter = zeroComparedParameter(right, left);
-            if (parameter != null) facts.add(parameter);
+            var comparison = signedComparedParameter(left, right);
+            boolean parameterOnLeft = comparison != null;
+            if (!parameterOnLeft) comparison = signedComparedParameter(right, left);
+            if (comparison == null) return;
+
+            // A resolved signed comparison proves nonzero when substituting
+            // zero for the parameter would put execution on the other edge.
+            // Lossless widening preserves that substitution, even at signed limits.
+            long bound = comparison.bound();
+            long leftAtZero = parameterOnLeft ? 0L : bound;
+            long rightAtZero = parameterOnLeft ? bound : 0L;
+            boolean atZero;
+            if (equality) {
+                atZero = leftAtZero == rightAtZero;
+            } else if (symbol == types.getLessFunByOperandType().get(classifier)) {
+                atZero = leftAtZero < rightAtZero;
+            } else if (symbol == types.getGreaterFunByOperandType().get(classifier)) {
+                atZero = leftAtZero > rightAtZero;
+            } else if (symbol == types.getLessOrEqualFunByOperandType().get(classifier)) {
+                atZero = leftAtZero <= rightAtZero;
+            } else if (symbol == types.getGreaterOrEqualFunByOperandType().get(classifier)) {
+                atZero = leftAtZero >= rightAtZero;
+            } else {
+                return;
+            }
+            if (atZero != taken) facts.add(comparison.parameter());
         }
 
-        private IrValueSymbol zeroComparedParameter(IrExpression operand, IrExpression zero) {
-            if (operand == null || !(zero instanceof IrConst constant) ||
-                !(constant.getValue() instanceof Number number) || number.longValue() != 0L ||
-                !zero.getType().equals(operand.getType()) || signedIntegerOwner(operand.getType()) == null)
-                return null;
+        private record SignedComparison(IrValueSymbol parameter, long bound) {}
+
+        private SignedComparison signedComparedParameter(IrExpression operand, IrExpression literal) {
+            var owner = signedIntegerOwner(operand.getType());
+            if (owner == null || !literal.getType().equals(operand.getType())) return null;
+            var bound = signedLiteral(literal, owner);
+            if (bound == null) return null;
             while (operand instanceof IrCall call) {
                 operand = widenedSignedOperand(call);
                 if (operand == null) return null;
             }
             return operand instanceof IrGetValue read && read.getSymbol().getOwner() instanceof IrValueParameter
-                ? read.getSymbol() : null;
+                ? new SignedComparison(read.getSymbol(), bound) : null;
+        }
+
+        private static Long signedLiteral(IrExpression expression, String owner) {
+            if (expression instanceof IrConst constant && constant.getValue() instanceof Number number)
+                return number.longValue();
+            // K2 retains an explicit unaryMinus for some signed constants,
+            // such as a negative literal in an equality test.
+            if (expression instanceof IrCall operation && isNamedCall(operation, owner + ".unaryMinus", 1) &&
+                operation.getArguments().get(0) instanceof IrConst constant &&
+                constant.getType().equals(expression.getType()) && constant.getValue() instanceof Number number) {
+                if (owner.equals("kotlin.Long")) return -number.longValue();
+                if (owner.equals("kotlin.Int")) return (long) -number.intValue();
+            }
+            return null;
         }
 
         private IrExpression widenedSignedOperand(IrCall conversion) {

@@ -14260,6 +14260,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-short-circuit-engine.log")],
                       "debugger-structured-short-circuit", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "signed-bound-divisors",
+                       "--log", str(LOGS / "debugger-signed-bound-divisors-engine.log")],
+                      "debugger-signed-bound-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

@@ -908,6 +908,26 @@ def structured_short_circuit(source):
     return fixture, expected
 
 
+def signed_bound_divisor_continuations(source):
+    function = "kotlin_signed_bound_divisor_continuations"
+    body = method_lines(source, function)
+    markers = ("signed positive bound stop", "signed reversed bound stop",
+               "signed equality bound stop", "signed zero-permitting control")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    trace = function + "_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(4) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": [result for summary in ("14:31:44:57:4", "18:31:44:57:4",
+                                           "14:23:44:49:4", "14:31:36:49:4") for result in (summary, "qreu")],
+    }
+    rows = (("q", 1, 7), ("qr", 2, 7), ("qre", 3, 7), ("qreu", 3, 2))
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "calls": calls, "delta": delta})
+                for _ in range(4) for line, (prefix, calls, delta) in zip(anchors, rows, strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2609,6 +2629,7 @@ CASES = {
     "structured-prefix": structured_prefix,
     "structured-infix": structured_infix,
     "structured-short-circuit": structured_short_circuit,
+    "signed-bound-divisors": signed_bound_divisor_continuations,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

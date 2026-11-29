@@ -1059,6 +1059,18 @@ internal inline fun continuationModuleParityOpaque(enabled: Boolean, value: Long
                                                     bits: () -> Long, block: (Long) -> Long): Long =
     if (enabled && value / ((bits() and -2L) + 3L) == 0L) block(hit) else block(miss)
 
+internal inline fun continuationBoundQuotient(value: Long, divisor: Long, block: (Long) -> Long): Long =
+    if ((if (divisor >= 2L) value / divisor else 1L) <= 3L) block(3L) else block(5L)
+
+internal inline fun continuationBoundRemainder(value: Long, divisor: Int, block: (Long) -> Long): Long =
+    if ((if (-2 > divisor) value % divisor else 1L) == 0L) block(7L) else block(11L)
+
+internal inline fun continuationBoundExact(value: Long, divisor: Long, block: (Long) -> Long): Long =
+    if ((if (-1L == divisor) value / divisor else 1L) < 0L) block(13L) else block(17L)
+
+internal inline fun continuationBoundUnproven(enabled: Boolean, value: Long, divisor: Long, block: (Long) -> Long): Long =
+    if (enabled && (if (divisor >= 0L) value / divisor else 1L) <= 3L) block(19L) else block(23L)
+
 internal inline fun continuationModuleEarlierBlock(block: (Long) -> Long, value: Long): Long = block(value)
 
 internal inline fun continuationModuleEarlierDefault(block: (Long) -> Long, value: Long = 13L): Long = block(value)

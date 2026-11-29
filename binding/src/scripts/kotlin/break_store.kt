@@ -2490,6 +2490,50 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_short_circuit_trace(): String = continuationTrace
 
+    fun kotlin_signed_bound_divisor_continuations(mode: Long): String {
+        continuationTrace = ""
+        val divisor = when (mode) {
+            1L -> 2L
+            2L -> -4L
+            3L -> -1L
+            else -> 0L
+        }
+        val value = if (mode == 3L) Long.MIN_VALUE else 8L
+        var calls = 0L
+        fun scalar(value: Long): Long = value
+        val quotient = continuationBoundQuotient(value, divisor) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "q"; selected },
+                scalar(selected + calls + delta), // signed positive bound stop
+            ).sum()
+        }
+        val remainder = continuationBoundRemainder(value, divisor.toInt()) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "r"; selected },
+                scalar(selected + calls + delta), // signed reversed bound stop
+            ).sum()
+        }
+        val exact = continuationBoundExact(value, divisor) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "e"; selected },
+                scalar(selected + calls + delta), // signed equality bound stop
+            ).sum()
+        }
+        val unproven = continuationBoundUnproven(divisor != 0L, value, divisor) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "u"; selected },
+                scalar(selected + calls + delta), // signed zero-permitting control
+            ).sum()
+        }
+        return listOf(quotient, remainder, exact, unproven, calls).joinToString(":")
+    }
+
+    fun kotlin_signed_bound_divisor_continuations_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
