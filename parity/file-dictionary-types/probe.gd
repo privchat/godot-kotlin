@@ -95,9 +95,13 @@ func _borrowed_compound_keys(copy: Node, path: String) -> bool:
 		and array_object.get_object_id() == id and dictionary_object.get_object_id() == id
 	var consumed := input.get_position() == input.get_length()
 	input.close()
-	var cleaned := DirAccess.remove_absolute(path) == OK
-	print("FILE_BORROWED_COMPOUND stored=", stored, " ids=", ids, " freed=", freed, " consumed=", consumed, " cleaned=", cleaned)
-	return stored and ids and freed and consumed and cleaned
+	var roundtrip := path + "-roundtrip"
+	var copied: bool = copy.call("copy_borrowed_compound_ids", path, roundtrip)
+	var exact := copied and FileAccess.get_file_as_bytes(path) == FileAccess.get_file_as_bytes(roundtrip)
+	var cleaned := DirAccess.remove_absolute(path) == OK and DirAccess.remove_absolute(roundtrip) == OK
+	print("FILE_BORROWED_COMPOUND stored=", stored, " ids=", ids, " freed=", freed,
+		" consumed=", consumed, " cleaned=", cleaned, " kotlin_readback=", copied, " exact=", exact)
+	return stored and ids and freed and consumed and cleaned and copied and exact
 
 func _probe() -> void:
 	var script := load(SOURCE) as Script

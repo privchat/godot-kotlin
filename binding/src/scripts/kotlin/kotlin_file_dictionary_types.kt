@@ -31,6 +31,42 @@ class KotlinFileDictionaryTypes : Node() {
         }
     }
 
+    fun copy_borrowed_compound_ids(source: String, target: String): Boolean {
+        val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
+        val snapshot = try {
+            if (runCatching { input.getVar() }.isSuccess) return false
+            input.seek(0L)
+            val value = input.getOwnedVar(this) as? Map<*, *> ?: return false
+            if (input.getPosition() != input.getLength()) return false
+            value
+        } finally {
+            input.close()
+            input.release()
+        }
+        val array = snapshot.keys.filterIsInstance<ArrayDictionaryKey>().singleOrNull() ?: return false
+        val dictionary = snapshot.keys.filterIsInstance<DictionaryVariantKey>().singleOrNull() ?: return false
+        val arrayId = array.elements.firstOrNull() as? RefCounted ?: return false
+        val dictionaryId = dictionary.variantEntries.singleOrNull()?.first as? RefCounted ?: return false
+        try {
+            if (arrayId === dictionaryId || !arrayId.ownsReference || !dictionaryId.ownsReference ||
+                arrayId.className != "EncodedObjectAsID" || dictionaryId.className != "EncodedObjectAsID") return false
+            val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
+            try {
+                if (!output.storeVar(snapshot)) return false
+                val end = output.getPosition()
+                arrayId.release()
+                return !arrayId.ownsReference && dictionaryId.ownsReference &&
+                    runCatching { output.storeVar(snapshot) }.isFailure && output.getPosition() == end
+            } finally {
+                output.close()
+                output.release()
+            }
+        } finally {
+            if (arrayId.ownsReference) arrayId.release()
+            dictionaryId.release()
+        }
+    }
+
     fun copy_dictionary(source: String, target: String): Boolean {
         val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
         val (top, container) = try {
