@@ -313,7 +313,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirAnnotationCall annotation) {
                             if (QUALIFIED_NAVIGATION && annotation.getAnnotationTypeRef() instanceof FirResolvedTypeRef type) {
-                                reportTypeLookup(context, type, true);
+                                reportTypeLookup(context, type, annotation);
                             }
                             reportAnnotationArgumentLookup(context, annotation);
                         }
@@ -635,10 +635,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref) {
-        reportTypeLookup(context, ref, false);
+        reportTypeLookup(context, ref, null);
     }
 
-    private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref, boolean annotationUse) {
+    private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref, FirAnnotationCall annotation) {
         if (!isLookupBuffer(context) || ref instanceof FirErrorTypeRef || ref.getConeType() instanceof ConeErrorType
                 || !(ref.getDelegatedTypeRef() instanceof FirUserTypeRef user) || user.getQualifier().isEmpty()) return;
         var parts = user.getQualifier();
@@ -661,11 +661,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (id == null) return;
         }
         var symbol = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
-        if (annotationUse) {
-            if (!(symbol instanceof FirTypeAliasSymbol alias) || !alias.getOrigin().getFromSource()
-                    || alias.getSource() == null) return;
-            // FIR can resolve an alias before Kotlin rejects its annotation target or arguments.
-            System.out.println("GODOT_K2_ANNOTATION_ALIAS_CANDIDATE");
+        if (annotation != null) {
+            if (symbol == null || !symbol.getOrigin().getFromSource() || symbol.getSource() == null) return;
+            if (symbol instanceof FirTypeAliasSymbol) {
+                // FIR can resolve an alias before Kotlin rejects its annotation target or arguments.
+                System.out.println("GODOT_K2_ANNOTATION_ALIAS_CANDIDATE");
+            } else {
+                // A recovered type can still have a real source declaration even if the annotation is invalid.
+                var source = annotation.getSource();
+                if (source == null) return;
+                System.out.println("GODOT_K2_CALL_SPAN " + source.getStartOffset() + " " + source.getEndOffset());
+            }
         }
         reportSourceClassifier(context, symbol, part.getName());
     }
