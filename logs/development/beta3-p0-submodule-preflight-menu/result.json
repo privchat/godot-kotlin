@@ -1,0 +1,72 @@
+{
+  "baseline": "05d9e088",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "7598e1ae3f3b1a10f7d3e0a38370d7f752c157142141cc701a3d7387e4034950",
+    "parity/editor_vcs.py": "aae3dda6a69aaebbdfb280b68ecb83788c7a440dfc0b7d216dc56566e1703d23"
+  },
+  "editor_menu": {
+    "command": "python3 parity/editor_vcs.py --submodule-group-preflight-menu-only --evidence /tmp/p0-vcs-submodule-menu-frozen.json",
+    "exit_code": 0,
+    "cases": {
+      "managed": {
+        "exit": 0,
+        "ready": true,
+        "all_repositories_preserved": true
+      },
+      "embedded-owner": {
+        "exit": 0,
+        "ready": true,
+        "all_repositories_preserved": true
+      },
+      "managed-fetch": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dirty-sibling": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "no-switch-grant": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dialog-empty": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dialog-over-count": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dialog-duplicate": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dialog-cancel": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      }
+    },
+    "log": "editor.log",
+    "dialog_cancellation_and_cleanup_verified": true
+  },
+  "linked_pull_regression": {
+    "command": "python3 parity/editor_vcs_linked_file.py --case apply --case tab-undo --case tab-json-undo",
+    "exit_code": 0,
+    "cases": [
+      "apply",
+      "tab-undo",
+      "tab-json-undo"
+    ],
+    "log": "linked-pull.log"
+  },
+  "scope": "Read-only editor menu for explicit local group preflight. No fetch or worktree mutation is part of the menu action."
+}

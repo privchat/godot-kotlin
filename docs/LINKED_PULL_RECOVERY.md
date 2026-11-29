@@ -63,6 +63,8 @@ To resume or roll back an unpublished interruption, inspect **Pending status**, 
 
 ## Preflight a group of local submodule updates
 
+With the Kotlin Git diff addon enabled, choose **Project > Tools > Preflight Local Git Submodule Updates**. Enter one project-relative path per line and select **Preflight**. The Git Diff panel lists the selected paths and reports whether the whole group is ready on the current local state. Opening the dialog again starts with an empty input. [Editor menu evidence](../logs/development/beta3-p0-submodule-preflight-menu/result.json)
+
 The native `KotlinGitStatus.preflight_local_submodule_updates(PackedStringArray)` editor method accepts up to 16 explicitly selected leaf checkouts. Each path can name a nested child of an already aligned and verified owner. The method checks every selected checkout and its administration, the exact parent gitlink, clean index and working files, root and selected checkout locks, and the locally present target tree. It requires the same repository and checkout grants as an update. Duplicate paths, ancestor-child pairs, and selected checkouts whose indexes contain Gitlinks are refused.
 
 A successful result means that the selected local-only updates passed the read-only preflight. The method performs no fetch or checkout and leaves files, indexes, refs and object stores in place. If a target is missing locally, this group check refuses it even when an individually authorized update could fetch it. Each subsequent update has its own checks. Applying a group as one recoverable transaction remains pending. [Headless evidence](../logs/development/beta3-p0-submodule-group-preflight/result.json)

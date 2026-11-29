@@ -2041,7 +2041,88 @@ func _run() -> void:
 '''
 
 
-def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False):
+SUBMODULE_PREFLIGHT_MENU_PROBE = r'''@tool
+extends EditorPlugin
+
+const ADDON := "kotlin-buffer-diff"
+const ACTION := "Preflight Local Git Submodule Updates"
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _menu_action(invoke: bool = false) -> bool:
+    for menu in EditorInterface.get_base_control().find_children("*", "PopupMenu", true, false):
+        for index in menu.item_count:
+            if menu.get_item_text(index) == ACTION:
+                if invoke:
+                    menu.index_pressed.emit(index)
+                return true
+    return false
+
+func _run() -> void:
+    await get_tree().process_frame
+    EditorInterface.set_plugin_enabled(ADDON, true)
+    var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
+    var case: String = plan.case
+    var base := EditorInterface.get_base_control()
+    var menu := _menu_action(true)
+    var dialog := base.find_child("KotlinGitSubmodulePreflight", true, false) as ConfirmationDialog
+    if not menu or dialog == null or not dialog.visible:
+        get_tree().quit(1)
+        return
+    var paths := dialog.find_child("SubmodulePaths", true, false) as TextEdit
+    if paths == null or dialog.get_ok_button().text != "Preflight":
+        get_tree().quit(2)
+        return
+    var expected_paths := "\n".join(PackedStringArray(plan.paths))
+    paths.text = expected_paths
+    var cancelled := case == "dialog-cancel"
+    var result := false
+    var panel: TextEdit
+    if cancelled:
+        dialog.get_cancel_button().pressed.emit()
+        await get_tree().process_frame
+        var closed := not dialog.visible
+        var no_result := base.find_child("KotlinGitBufferDiff", true, false) == null
+        var reopened := _menu_action(true)
+        await get_tree().process_frame
+        result = closed and no_result and reopened and dialog.visible and paths.text.is_empty()
+        if not result:
+            print("VCS_SUBMODULE_MENU_CANCEL closed=", closed, " no_result=", no_result, " reopened=", reopened,
+                " visible=", dialog.visible, " empty=", paths.text.is_empty())
+        dialog.get_cancel_button().pressed.emit()
+    else:
+        var expected := "%d local submodule checkouts passed preflight." % plan.paths.size() if plan.expected else "Git refused the selected submodule group."
+        if case == "dialog-empty":
+            paths.clear()
+            expected_paths = ""
+            expected = "Enter between 1 and 16 submodule paths."
+        elif case == "dialog-over-count":
+            var repeated := PackedStringArray()
+            for index in 17:
+                repeated.append("modules/" + str(index))
+            paths.text = "\n".join(repeated)
+            expected_paths = ""
+            expected = "Enter between 1 and 16 submodule paths."
+        elif case == "dialog-duplicate":
+            expected_paths = plan.paths[0] + "\n" + plan.paths[0]
+            paths.text = expected_paths
+        var expected_text := expected if expected_paths.is_empty() else expected + "\n" + expected_paths
+        dialog.get_ok_button().pressed.emit()
+        panel = base.find_child("KotlinGitBufferDiff", true, false) as TextEdit
+        result = not dialog.visible and panel != null and not panel.editable and panel.text == expected_text
+        if not result and panel != null:
+            print("VCS_SUBMODULE_MENU_TEXT ", panel.text)
+    EditorInterface.set_plugin_enabled(ADDON, false)
+    await get_tree().process_frame
+    var cleanup := not _menu_action() and not is_instance_valid(dialog) and not is_instance_valid(panel)
+    print("VCS_SUBMODULE_PREFLIGHT_MENU case=", case, " ready=", bool(plan.expected), " cancelled=", cancelled,
+        " result=", result, " cleanup=", cleanup)
+    get_tree().quit(int(not result or not cleanup))
+'''
+
+
+def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False, preflight_menu=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2080,7 +2161,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias",
                  "misaligned-owner", "staged-owner", "edited-declaration",
                  "dirty-leaf", "no-switch-grant", "no-write-grant")
-    if preflight:
+    if preflight_menu:
+        all_cases = ("managed", "embedded-owner", "managed-fetch", "dirty-sibling", "no-switch-grant",
+                     "dialog-empty", "dialog-over-count", "dialog-duplicate", "dialog-cancel")
+    elif preflight:
         all_cases = ("managed", "embedded-owner", "managed-aligned", "managed-fetch", "misaligned-owner", "staged-owner",
                      "edited-declaration", "dirty-leaf", "dirty-sibling", "locked-sibling",
                      "no-switch-grant", "no-write-grant")
@@ -2136,9 +2220,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         selected = f"{outer_path}/{leaf_path}"
         payload = {"path": selected, "expected": allowed, "update": True, "detach_attached": True}
         if preflight:
-            payload.update(paths=[selected, f"{outer_path}/{sibling_path}"], owner=outer_path)
+            payload.update(paths=[selected, f"{outer_path}/{sibling_path}"], owner=outer_path, case=case)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
-        (root / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE)
+        probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
+        if preflight_menu:
+            addon = "kotlin-buffer-diff"
+            shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
+            probe = SUBMODULE_PREFLIGHT_MENU_PROBE
+        (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
         admins = [Path(git(repo, "rev-parse", "--absolute-git-dir").strip()) for repo in repositories]
         if case == "locked-sibling":
@@ -2166,8 +2255,16 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         output = result["output"]
         marker = (f"VCS_SUBMODULE_GROUP_PREFLIGHT ready={flag} variant={flag} invalid_refused=true" if preflight else
                   f"VCS_SUBMODULE_DETACH_UPDATE refused=true checkout={flag} repeated={flag}")
+        adapter_count = 2
+        if preflight_menu:
+            cancelled = str(case == "dialog-cancel").lower()
+            marker = (f"VCS_SUBMODULE_PREFLIGHT_MENU case={case} ready={flag} cancelled={cancelled} "
+                      "result=true cleanup=true")
+            if case in ("dialog-empty", "dialog-over-count", "dialog-cancel"):
+                adapter_count = 1
         assert marker in output, (case, output)
-        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert f"KotlinGitStatus factory: allocated={adapter_count} freed={adapter_count} live=0" in output
+        assert "ERROR:" not in output, (case, output)
         assert snapshot(protected) == before, case
         assert [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories] == refs, case
         if preflight:
@@ -3224,6 +3321,7 @@ def main() -> int:
     parser.add_argument("--submodule-restore-only", action="store_true")
     parser.add_argument("--submodule-attached-update-only", action="store_true")
     parser.add_argument("--submodule-group-preflight-only", action="store_true")
+    parser.add_argument("--submodule-group-preflight-menu-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3232,8 +3330,9 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
-        if args.submodule_group_preflight_only:
-            results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True)
+        if args.submodule_group_preflight_only or args.submodule_group_preflight_menu_only:
+            results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
+                                                     preflight_menu=args.submodule_group_preflight_menu_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

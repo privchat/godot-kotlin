@@ -12,6 +12,9 @@ const RECOVERY_MENU_LABEL := "Inspect Linked Git Pull Recovery"
 const EXPORT_MENU_LABEL := "Export Inspected Linked Pull Archive"
 const RETIRE_MENU_LABEL := "Move Settled Linked Pull to History"
 const PENDING_MENU_LABEL := "Recover Inspected Pending Pull"
+const SUBMODULE_PREFLIGHT_MENU_LABEL := "Preflight Local Git Submodule Updates"
+const SUBMODULE_GROUP_LIMIT := 16
+const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
@@ -37,6 +40,8 @@ var _inspected_pending: Dictionary
 var _pending_snapshot: Dictionary
 var _pending_dialog: ConfirmationDialog
 var _pending_choice: OptionButton
+var _submodule_dialog: ConfirmationDialog
+var _submodule_paths: TextEdit
 
 
 func _enter_tree() -> void:
@@ -51,6 +56,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(EXPORT_MENU_LABEL, _open_archive_export)
 	add_tool_menu_item(RETIRE_MENU_LABEL, _confirm_archive_retirement)
 	add_tool_menu_item(PENDING_MENU_LABEL, _confirm_pending_recovery)
+	add_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL, _open_submodule_preflight)
 
 
 func _exit_tree() -> void:
@@ -65,6 +71,11 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(EXPORT_MENU_LABEL)
 	remove_tool_menu_item(RETIRE_MENU_LABEL)
 	remove_tool_menu_item(PENDING_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL)
+	if is_instance_valid(_submodule_dialog):
+		_submodule_dialog.free()
+		_submodule_dialog = null
+		_submodule_paths = null
 	_inspected_pending.clear()
 	_pending_snapshot.clear()
 	if is_instance_valid(_pending_dialog):
@@ -543,6 +554,47 @@ func _recover_pending() -> void:
 			message += "\nRetained checkout directory: " + directory
 	_show_result(message)
 	EditorInterface.get_resource_filesystem().scan()
+
+
+func _open_submodule_preflight() -> void:
+	if not is_instance_valid(_submodule_dialog):
+		_submodule_dialog = ConfirmationDialog.new()
+		_submodule_dialog.name = &"KotlinGitSubmodulePreflight"
+		_submodule_dialog.title = SUBMODULE_PREFLIGHT_MENU_LABEL
+		_submodule_dialog.dialog_text = "Enter up to 16 project-relative submodule checkout paths, one per line."
+		_submodule_dialog.ok_button_text = "Preflight"
+		_submodule_paths = TextEdit.new()
+		_submodule_paths.name = &"SubmodulePaths"
+		_submodule_paths.custom_minimum_size = Vector2(420, 150)
+		_submodule_paths.placeholder_text = "modules/terrain\nmodules/audio"
+		_submodule_dialog.add_child(_submodule_paths)
+		_submodule_dialog.confirmed.connect(_preflight_submodule_updates)
+		EditorInterface.get_base_control().add_child(_submodule_dialog)
+	_submodule_paths.clear()
+	_submodule_dialog.popup_centered()
+
+
+func _preflight_submodule_updates() -> void:
+	var input := _submodule_paths.text
+	if input.length() > (SUBMODULE_PATH_LIMIT + 1) * SUBMODULE_GROUP_LIMIT:
+		_show_result("Enter at most 16 submodule paths of up to 1024 characters each.")
+		return
+	var paths := input.split("\n", false)
+	if paths.is_empty() or paths.size() > SUBMODULE_GROUP_LIMIT:
+		_show_result("Enter between 1 and 16 submodule paths.")
+		return
+	for path in paths:
+		if path.length() > SUBMODULE_PATH_LIMIT:
+			_show_result("Enter submodule paths of up to 1024 characters each.")
+			return
+	var adapter := _git_adapter(&"preflight_local_submodule_updates")
+	if adapter == null:
+		_show_result("Kotlin Git submodule preflight is unavailable in this editor.")
+		return
+	var ready: bool = adapter.call(&"preflight_local_submodule_updates", paths)
+	adapter.free()
+	var message := "%d local submodule checkouts passed preflight." % paths.size() if ready else "Git refused the selected submodule group."
+	_show_result(message + "\n" + "\n".join(paths))
 
 
 func _git_adapter(method: StringName) -> Object:
