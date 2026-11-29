@@ -2129,6 +2129,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
                 return invokesBlockInBranches(conditional, call, block, subject, forwarded, activeHelpers);
             }
+            if (result instanceof IrTry attempted) {
+                // The guarded body must already prove one callback attempt.
+                // Catch and finally may recover, but cannot replay or expose it.
+                var cleanup = attempted.getFinallyExpression();
+                return invokesBlockOnEveryPath(attempted.getTryResult(), call, block, forwarded, activeHelpers) &&
+                    (cleanup == null || isPureCallbackRemainder(cleanup, call, block, forwarded)) &&
+                    attempted.getCatches().stream().allMatch(caught ->
+                        isPureCallbackRemainder(caught.getResult(), call, block, forwarded));
+            }
             if (!(result instanceof IrWhen conditional))
                 return result instanceof IrCall invoke && (isDirectBlockInvoke(invoke, call, block, forwarded) ||
                     invokesDelegatedBlockOnce(invoke, call, block, forwarded, activeHelpers));
@@ -2136,6 +2145,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
             return invokesBlockInBranches(conditional, call, block, null, forwarded, activeHelpers);
+        }
+
+        private boolean isPureCallbackRemainder(IrExpression expression, InlineCall call, IrValueParameter block,
+                                                Set<IrValueSymbol> forwarded) {
+            if (expression instanceof IrBlock body && body.getOrigin() == null)
+                return body.getStatements().stream().allMatch(statement ->
+                    isGeneratedStatementHook(statement, call.callee(), forwarded) ||
+                    statement instanceof IrExpression item && isPureCallbackRemainder(item, call, block, forwarded));
+            if (expression instanceof IrGetObjectValue unit &&
+                unit.getType().equals(context.getIrBuiltIns().getUnitType())) return true;
+            if (expression instanceof IrTypeOperatorCall conversion &&
+                conversion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
+                return isPureCallbackRemainder(conversion.getArgument(), call, block, forwarded);
+            return isPureForwardedValue(expression, call, block, forwarded);
         }
 
         private boolean isPureWhenSubject(IrVariable subject, InlineCall call, Set<IrValueSymbol> forwarded) {

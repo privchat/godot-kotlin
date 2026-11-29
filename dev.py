@@ -14330,6 +14330,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "inline-derived-binding-locals", "--log", str(LOGS / "debugger-inline-derived-binding-locals-engine.log")],
                       "debugger-inline-derived-binding-locals", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "inline-try-callback-locals", "--log", str(LOGS / "debugger-inline-try-callback-locals-engine.log")],
+                      "debugger-inline-try-callback-locals", timeout=150).strip())
         for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",
                                 "split-comparison-inline-guard", "split-prefix-operands"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

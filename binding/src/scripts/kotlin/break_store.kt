@@ -6309,6 +6309,40 @@ class BreakStore : GodotScript() {
         return "$quotient:$branch:$mutable:$calls:$continuationTrace" // after derived bindings
     }
 
+    fun kotlin_inline_try_callback_locals(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val direct = continuationModuleTryComputed(12L, 19L) { selected ->
+            var delta = 2L
+            val result = listOf(
+                run { continuationTrace += "d"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // try inline direct
+            ).sum()
+            if (mode == 1L) throw IllegalStateException("direct fixture")
+            result
+        }
+        val relay = continuationModuleTryForwarded(12L) { selected ->
+            var delta = 2L
+            val result = listOf(
+                run { continuationTrace += "r"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // try inline relay
+            ).sum()
+            if (mode == 1L) throw IllegalStateException("inner fixture")
+            if (mode == 2L) throw IllegalArgumentException("outer fixture")
+            result
+        }
+        val retry = continuationModuleTryRetry(7L) { selected ->
+            var delta = 2L
+            val result = listOf(
+                run { continuationTrace += "n$selected;"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // try inline retry control
+            ).sum()
+            if (mode == 1L && selected == 7L) throw IllegalStateException("retry fixture")
+            result
+        }
+        return "$direct:$relay:$retry:$calls:$continuationTrace" // after try inline callbacks
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

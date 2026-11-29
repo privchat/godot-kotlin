@@ -1186,3 +1186,26 @@ internal inline fun continuationModuleMutableBindingControl(value: Long, bits: L
     divisor += 1L
     return block(value / divisor)
 }
+
+internal inline fun continuationModuleTryComputed(value: Long, fallback: Long, block: (Long) -> Long): Long =
+    try {
+        block(value + 2L)
+    } catch (_: IllegalStateException) {
+        fallback
+    } finally {
+        Unit
+    }
+
+internal inline fun continuationModuleTryForwarded(value: Long, block: (Long) -> Long): Long =
+    try {
+        continuationModuleTryComputed(value + 1L, 23L, block)
+    } catch (_: IllegalArgumentException) {
+        29L
+    }
+
+internal inline fun continuationModuleTryRetry(value: Long, block: (Long) -> Long): Long =
+    try {
+        block(value)
+    } catch (_: IllegalStateException) {
+        block(value + 1L)
+    }

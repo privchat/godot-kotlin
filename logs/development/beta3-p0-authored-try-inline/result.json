@@ -1,0 +1,106 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "6dafa87c8ebc69f959e97a148b86d9697c96aab7172f1ba8b4a1d9cd9bd3ccc8",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "inline-try-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6319,
+        6328,
+        6338,
+        6343,
+        6319,
+        6328,
+        6338,
+        6338,
+        6343,
+        6319,
+        6328,
+        6338,
+        6343
+      ],
+      "log": "inline-try-callback-locals.log"
+    },
+    "grouped-try-transfers": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        718,
+        731,
+        743,
+        753
+      ],
+      "log": "grouped-try-transfers.log"
+    },
+    "finally-definite-assignment": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6535,
+        6540,
+        6535,
+        6540
+      ],
+      "log": "finally-definite-assignment.log"
+    },
+    "catch-scope": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2195,
+        2200,
+        2174,
+        2195,
+        2200,
+        2179,
+        2185,
+        2190,
+        2195,
+        2200
+      ],
+      "log": "catch-scope.log"
+    },
+    "inline-derived-binding-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6292,
+        6299,
+        6306,
+        6309,
+        6292,
+        6299,
+        6306,
+        6309,
+        6292,
+        6299,
+        6306,
+        6309
+      ],
+      "log": "inline-derived-binding-locals.log"
+    },
+    "crossinline-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6256,
+        6263,
+        6270,
+        6279,
+        6279,
+        6282
+      ],
+      "log": "crossinline-callback-locals.log"
+    }
+  },
+  "verified": [
+    "Live authored callback locals through a direct and a transitively forwarded try/catch invocation.",
+    "Callback exceptions handled by inner and outer catch regions, plus a pure finally, preserve order and results.",
+    "A catch that retries the callback remains conservative and both original effects occur in order.",
+    "Caller after return contains no leaked callback local."
+  ],
+  "scope": "Focused headless native debugger probes."
+}
