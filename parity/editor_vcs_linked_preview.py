@@ -69,7 +69,7 @@ func _run() -> void:
 	var symbolic := _has("refs/remotes/origin/HEAD", "Git could not preview this tracker.")
 	var revision := _has("refs/remotes/origin/work^{commit}", "Git could not preview this tracker.")
 	var local := _has("refs/heads/main", "Git could not preview this tracker.")
-	var budget := _has("refs/remotes/origin/large", "Git could not preview this tracker.")
+	var budget := _has("refs/remotes/origin/large", "The patch is unavailable within the preview limits.")
 	var dialog := EditorInterface.get_base_control().find_child("KotlinGitPullPreview", true, false)
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
 	await get_tree().process_frame

@@ -205,7 +205,10 @@ func _compare_branch() -> void:
 		elif comparison["relation"] == "fast-forward":
 			_file_snapshot = snapshot
 	var patch: String = comparison["patch"]
-	_show_result(heading + "\n" + (patch if not patch.is_empty() else "The committed trees match."))
+	if comparison.get("patch_omitted", false):
+		_show_result(heading + "\nThe patch is unavailable within the preview limits. The Apply menu verifies the exact file set separately.")
+	else:
+		_show_result(heading + "\n" + (patch if not patch.is_empty() else "The committed trees match."))
 
 func _confirm_same_tree_pull() -> void:
 	if _tracker_snapshot.is_empty():

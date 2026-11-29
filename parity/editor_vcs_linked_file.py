@@ -12,7 +12,7 @@ from editor_vcs import ROOT, git, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
-from linked_pull_recovery import EXPANDED_SCHEMA, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, journal_files
+from linked_pull_recovery import EXPANDED_SCHEMA, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, MAX_EXPANDED_PAYLOAD, journal_files
 
 PROBE = r'''@tool
 extends EditorPlugin
@@ -133,9 +133,10 @@ CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool"
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
          "deep-remove-parent", "expanded-max", "expanded-legacy-limit", "expanded-over-count", "expanded-over-depth",
-         "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant")
+         "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
+         "expanded-payload", "expanded-payload-over")
 APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
-           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max"}
+           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload"}
 REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -166,6 +167,7 @@ EXPECTED = {
     "expanded-late-open": "after verification",
     "expanded-late-disk": "has local contents",
     "expanded-no-grant": "grants are required",
+    "expanded-payload-over": "incoming blob exceeds the size limit",
 }
 
 
@@ -178,6 +180,10 @@ def changes_for(case):
             count = 2
         parent = "/".join(f"p{i}" for i in range(depth))
         changes = {f"{parent}/victim.gd": (OLD, NEW)}
+        if case in ("expanded-payload", "expanded-payload-over"):
+            excess = case == "expanded-payload-over"
+            changes[f"{parent}/large.txt"] = ("a" * MAX_EXPANDED_PAYLOAD, "b" * (MAX_EXPANDED_PAYLOAD + excess))
+            return changes
         if count > 2:
             changes[f"{parent}/retired.txt"] = ("preserved in archive\n", None)
             changes[f"{parent}/added.txt"] = (None, "added via menu\n")
@@ -316,6 +322,9 @@ def check(case, engine, extension_dir):
             if case == "expanded-max":
                 assert manifest["schema"] == EXPANDED_SCHEMA and len(manifest["parents"]) == EXPANDED_PARENT_LIMIT
                 assert len(manifest["paths"]) == EXPANDED_FILE_LIMIT
+            if case == "expanded-payload":
+                assert manifest["schema"] == EXPANDED_SCHEMA
+                assert max(record[4] for _, _, pair in journal_files(manifest) for record in pair) == MAX_EXPANDED_PAYLOAD
             originals = {path: (archive / slot).read_text() if (archive / slot).is_file() else None
                          for path, slot, _ in journal_files(manifest)}
             assert originals == before

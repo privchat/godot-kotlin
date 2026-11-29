@@ -771,9 +771,11 @@ private fun compareLocalBranch(branch: String?): List<Pair<String, CValue>> {
 }
 
 private data class LinkedTrackerSnapshot(val branch: String, val tracker: String, val current: String, val incoming: String) {
-    fun sameTree(project: String, admin: String): Boolean {
-        val before = runGit(project, "rev-parse", "--verify", "$current^{tree}", gitDirectory = admin) ?: return false
-        return before == runGit(project, "rev-parse", "--verify", "$incoming^{tree}", gitDirectory = admin)
+    fun sameTree(project: String, admin: String): Boolean? {
+        fun tree(commit: String): String? = runGit(project, "rev-parse", "--verify", "$commit^{tree}", gitDirectory = admin)
+            ?.removeSuffix("\n")?.takeIf(gitOid::matches)
+        val before = tree(current) ?: return null
+        return before == (tree(incoming) ?: return null)
     }
 }
 
@@ -802,18 +804,19 @@ private fun previewLinkedTracker(tracker: String?): List<Pair<String, CValue>> {
         if (!permitsStatus(project, admin)) return refused
         val observed = linkedTrackerSnapshot(project, admin, tracker) ?: return refused
         val (branch, _, current, incoming) = observed
-        val patch = boundedBranchPatch(project, current, incoming, admin) ?: return refused
         val relation = if (current == incoming) "same-commit" else when (
             runGitResult(project, "merge-base", "--is-ancestor", current, incoming, gitDirectory = admin)?.code
         ) {
-            0L -> if (observed.sameTree(project, admin)) "same-tree" else if (patch.isNotEmpty()) "fast-forward" else return refused
+            0L -> if (observed.sameTree(project, admin) ?: return refused) "same-tree" else "fast-forward"
             1L -> "not-fast-forward"
             else -> return refused
         }
+        val patch = boundedBranchPatch(project, current, incoming, admin)
+        if (patch == null && relation != "fast-forward") return refused
         if (linkedGitAdmin(project) != admin || linkedTrackerSnapshot(project, admin, tracker) != observed) return refused
         listOf("ok" to CValue.Flag(true), "branch" to CValue.Text(branch), "tracker" to CValue.Text(tracker),
             "current" to CValue.Text(current), "target" to CValue.Text(incoming), "relation" to CValue.Text(relation),
-            "patch" to CValue.Text(patch))
+            "patch" to CValue.Text(patch.orEmpty()), "patch_omitted" to CValue.Flag(patch == null))
     }.getOrDefault(refused)
 }
 
@@ -848,7 +851,7 @@ private fun applyLinkedSameTreeWithIndexLock(
         journals.all { missingGitPath("$admin/$it") } && gitOperationIdle(project, admin) &&
             linkedGitAdmin(project) == admin && permitsStatus(project, admin) &&
             linkedTrackerSnapshot(project, admin, tracker) == expected
-    if (!ready() || !expected.sameTree(project, admin) ||
+    if (!ready() || expected.sameTree(project, admin) != true ||
         runGit(project, "merge-base", "--is-ancestor", current, incoming, gitDirectory = admin) == null)
         return false
     val directory = mkdtemp("$admin/kotlin-transport-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false

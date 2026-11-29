@@ -24,6 +24,7 @@ GIT_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_PAYLOAD = 1_048_576
+MAX_EXPANDED_PAYLOAD = 4 * MAX_PAYLOAD
 MAX_LEGACY_MANIFEST = 16_384
 MAX_LARGE_MANIFEST = 65_536
 MAX_MANIFEST = 131_072
@@ -128,6 +129,10 @@ def pull_blob_budget(schema):
     return MAX_EXPANDED_BLOB_BYTES if schema == EXPANDED_SCHEMA else MAX_LARGE_BLOB_BYTES
 
 
+def pull_file_limit(schema):
+    return MAX_EXPANDED_PAYLOAD if schema == EXPANDED_SCHEMA else MAX_PAYLOAD
+
+
 def pull_parent_limit(schema, *, legacy_nested=False):
     if schema == EXPANDED_SCHEMA:
         return EXPANDED_PARENT_LIMIT
@@ -191,14 +196,16 @@ def capture_parents(root, names, *, missing=()):
 
 
 def active_file(root, manifest, name):
-    may_be_absent = manifest["schema"] in ABSENT_SLOT_SCHEMAS
+    schema = manifest["schema"]
+    may_be_absent = schema in ABSENT_SLOT_SCHEMAS
+    limit = pull_file_limit(schema)
     with worktree_target(root, name, manifest.get("parents"), allow_absent=may_be_absent) as (directory, leaf):
         if may_be_absent:
-            return optional_file(directory, leaf)
-        return owned_file(directory, leaf)
+            return optional_file(directory, leaf, limit=limit)
+        return owned_file(directory, leaf, limit=limit)
 
 
-def optional_file(directory, name):
+def optional_file(directory, name, *, limit=MAX_PAYLOAD):
     matches = folded_matches(os.listdir(directory), name)
     if not matches:
         try:
@@ -207,7 +214,7 @@ def optional_file(directory, name):
             return None, None
         raise Refused("a purportedly absent slot now exists")
     need(matches == [name], "file identity has an aliased path")
-    return owned_file(directory, name)
+    return owned_file(directory, name, limit=limit)
 
 
 def folded_matches(names, target):
@@ -288,8 +295,8 @@ def integers(row, count):
     return isinstance(row, list) and len(row) == count and all(type(item) is int and item >= 0 for item in row)
 
 
-def file_record(row):
-    return (isinstance(row, list) and len(row) == 6 and integers(row[:5], 5) and row[4] <= MAX_PAYLOAD and
+def file_record(row, limit=MAX_PAYLOAD):
+    return (isinstance(row, list) and len(row) == 6 and integers(row[:5], 5) and row[4] <= limit and
             isinstance(row[5], str) and DIGEST.fullmatch(row[5]) and stat.S_ISREG(row[3]))
 
 
@@ -356,11 +363,15 @@ def load_manifest(journal, root, admin, owner):
              "invalid absence in expanded file or index slots")
     else:
         need(all(row is not None for pair in pairs for row in pair), "unexpected absent file slot")
-    records = [row for pair in pairs for row in pair if row is not None] + [manifest["lock"]]
-    need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
+    payloads = [row for pair in pairs[:-1] for row in pair if row is not None]
+    metadata = pairs[-1] + [manifest["lock"]]
+    records = payloads + metadata
+    limit = pull_file_limit(schema)
+    need(all(file_record(row, limit) for row in payloads) and all(map(file_record, metadata)) and
+         len({tuple(value[:2]) for value in records}) == len(records),
          "invalid or aliased recovery fingerprint")
     if schema in LARGE_PAYLOAD_SCHEMAS:
-        need(sum(record[4] for pair in pairs[:-1] for record in pair if record is not None) <= pull_blob_budget(schema),
+        need(sum(record[4] for record in payloads) <= pull_blob_budget(schema),
              "large Pull archive exceeds its file byte budget")
     need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
          "swap data must belong to the same volume and owner")
@@ -411,12 +422,15 @@ def verify_history(project, entries, directory, owner):
 
 def retained_archive(journal, manifest, slot, *, linked_index_lock=False):
     role = 0 if slot == "completed" else 1
+    schema = manifest["schema"]
+    remaining = pull_blob_budget(schema) if schema == EXPANDED_SCHEMA else len(journal_files(manifest)) * MAX_PAYLOAD
     files = {}
     for name, parked, pair in journal_files(manifest):
         if pair[role] is None:
-            need(optional_file(journal, parked)[1] is None, "an absent retained slot acquired a file")
+            need(optional_file(journal, parked, limit=0)[1] is None, "an absent retained slot acquired a file")
             continue
-        data, record = owned_file(journal, parked)
+        data, record = owned_file(journal, parked, limit=min(pull_file_limit(schema), remaining))
+        remaining -= len(data)
         need(record[:4] == pair[role][:4], "retained file inode differs")
         files[name] = (parked, data, record, record != pair[role])
     retained_index = manifest["index"][role]
@@ -432,7 +446,7 @@ def copy_selected(stack, root, primary, journal, files, destination, selected):
         selected = next(iter(files))
     need(selected in files, "select a recorded retained file with --file")
     parked, data, fingerprint, _ = files[selected]
-    need(owned_file(journal, parked) == (data, fingerprint), "retained inode changed before copy")
+    need(owned_file(journal, parked, limit=len(data)) == (data, fingerprint), "retained inode changed before copy")
     return {"copy": archive_copy(stack, root, primary, destination, data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -443,9 +457,9 @@ def copy_retained_index(stack, root, primary, journal, original, destination):
             "sha256": fingerprint[5], "retained_index_bytes_changed": fingerprint != original}
 
 
-def observe(directory, name):
+def observe(directory, name, *, limit=MAX_PAYLOAD):
     try:
-        return owned_file(directory, name)
+        return owned_file(directory, name, limit=limit)
     except (OSError, Refused):
         return None, None
 
@@ -718,9 +732,12 @@ def pending_orientation(prefix, count, index, lock):
 def inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot, destination, selected, check_snapshot):
     files = {}
     copies = {}
-    for name, parked_name, pair in journal_files(manifest):
+    schema = manifest["schema"]
+    rows = journal_files(manifest)
+    remaining = pull_blob_budget(schema) if schema == EXPANDED_SCHEMA else len(rows) * MAX_PAYLOAD
+    for name, parked_name, pair in rows:
         try:
-            data, parked = optional_file(journal, parked_name)
+            data, parked = optional_file(journal, parked_name, limit=min(pull_file_limit(schema), remaining))
         except (OSError, Refused):
             data, parked = None, False
         try:
@@ -739,6 +756,7 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
         edited = eligible and parked != pair[role]
         files[name] = {"file": state, "retained": eligible, "retained_bytes_changed": edited}
         if eligible:
+            remaining -= len(data)
             copies[name] = (parked_name, data, parked, edited)
     _, parked_index = observe(journal, "swap-index")
     _, active_index = observe(entries, "index")
@@ -885,7 +903,7 @@ def copy_bundle(stack, root, primary, journal, files, destination):
     # Recheck every retained inode after collecting the complete bundle. As with
     # single-file copy-out, later outside writes remain on the original inode.
     for parked, data, fingerprint, _ in files.values():
-        need(owned_file(journal, parked) == (data, fingerprint), "retained inode changed before bundle copy")
+        need(owned_file(journal, parked, limit=len(data)) == (data, fingerprint), "retained inode changed before bundle copy")
     payload = buffer.getvalue()
     return {
         "bundle": archive_copy(stack, root, primary, destination, payload, name="godot-kotlin-retained-files.zip"),
@@ -926,10 +944,13 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
              "pending journal changed since inspection")
         archived_proof = verify_historical_objects(stack, root, admin, admin / name, journal, manifest)
         rows = journal_files(manifest)
+        schema = manifest["schema"]
+        remaining = pull_blob_budget(schema) if schema == EXPANDED_SCHEMA else len(rows) * MAX_PAYLOAD
         files = {}
         for path, parked, (original, _) in rows:
-            data, record = observe(journal, parked)
+            data, record = observe(journal, parked, limit=min(pull_file_limit(schema), remaining))
             if original is not None and record is not None and record[:4] == original[:4]:
+                remaining -= len(data)
                 files[path] = (parked, data, record, record != original)
         original_index = manifest["index"][0]
         _, parked_index = observe(journal, "swap-index")

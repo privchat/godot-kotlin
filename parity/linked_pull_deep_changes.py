@@ -23,6 +23,7 @@ ADDED = f"{PARENT}/added.txt"
 DELETED = f"{PARENT}/deleted.txt"
 REPLACED = f"{PARENT}/replaced.txt"
 KEEP = f"{PARENT}/keep.txt"
+LARGE_PAYLOAD = 4 * recovery.MAX_PAYLOAD
 OPTIONS = ("--auto-file-set", "--allow-deep-replacements", "--allow-deep-file-changes",
            "--allow-additions", "--allow-deletions")
 CASES = ("confirmed", "resume", "rollback", "finalize", "pruned", "unapproved", "local-addition",
@@ -42,17 +43,24 @@ def worker(linked, old, new, phase, expanded):
     raise AssertionError("interruption was not reached")
 
 
-def check(case, *, expanded=False):
+def check(case, *, expanded=False, large_payload=False):
     options = ("--expanded-file-set", "--allow-additions", "--allow-deletions") if expanded else OPTIONS
     schema = recovery.EXPANDED_SCHEMA if expanded else recovery.DEEP_CHANGES_SCHEMA
     marker = "LINKED_PULL_EXPANDED_MIXED" if expanded else "LINKED_PULL_DEEP_CHANGES"
+    if large_payload:
+        marker = "LINKED_PULL_LARGE_PAYLOAD"
+    before_replacement = b"b" * LARGE_PAYLOAD if large_payload else f"old: {REPLACED}".encode()
+    before_deletion = b"d" * LARGE_PAYLOAD if large_payload else f"old: {DELETED}".encode()
+    after_replacement = b"r" * (LARGE_PAYLOAD + (case == "oversize")) if large_payload else b"new replacement"
+    after_addition = b"a" * LARGE_PAYLOAD if large_payload else b"new addition"
     with tempfile.TemporaryDirectory(prefix="godot-linked-deep-changes-") as work:
         root = Path(work).resolve()
         primary, linked = root / "primary", root / "linked"
         run_git(root, "init", "-qb", "main", str(primary))
         (primary / PARENT).mkdir(parents=True)
-        for name in (DELETED, REPLACED, KEEP):
-            (primary / name).write_text(f"old: {name}")
+        (primary / DELETED).write_bytes(before_deletion)
+        (primary / REPLACED).write_bytes(before_replacement)
+        (primary / KEEP).write_text(f"old: {KEEP}")
         oversized = [f"{PARENT}/extra-{i:02}.txt" for i in range(17)] if case == "byte-budget" else []
         for name in oversized:
             (primary / name).write_bytes(bytes(recovery.MAX_PAYLOAD))
@@ -61,11 +69,11 @@ def check(case, *, expanded=False):
         old = run_git(primary, "rev-parse", "HEAD")
         run_git(primary, "worktree", "add", "-qb", BRANCH.removeprefix("refs/heads/"), str(linked), old)
         if case != "delete-only":
-            (primary / ADDED).write_text("new addition")
+            (primary / ADDED).write_bytes(after_addition)
         if case != "add-only":
             (primary / DELETED).unlink()
         if case not in ("add-only", "delete-only"):
-            (primary / REPLACED).write_text("new replacement")
+            (primary / REPLACED).write_bytes(after_replacement)
         for name in oversized:
             (primary / name).unlink()
         run_git(primary, "add", "-A")
@@ -100,6 +108,13 @@ def check(case, *, expanded=False):
                 code, report = invoke("linked_pull_finalize.py", linked, *commits)
             else:
                 code, report = invoke("linked_pull_rollback.py", linked, *commits)
+        elif case in ("oversize", "legacy-size"):
+            selected = options if case == "oversize" else OPTIONS
+            preview, message = invoke("linked_pull_apply.py", linked, *args, *selected, "--preview")
+            assert preview == 1 and "exceeds the size limit" in message["reason"], message
+            code, report = invoke("linked_pull_apply.py", linked, *args, *selected)
+            assert "exceeds the size limit" in report["reason"], report
+            assert not list(admin.glob("kotlin-pull-*"))
         elif case in ("unapproved", "local-addition", "byte-budget"):
             options = tuple(option for option in OPTIONS
                             if case != "unapproved" or option != "--allow-deep-file-changes")
@@ -113,7 +128,7 @@ def check(case, *, expanded=False):
 
         assert snapshot(protected) == protected, (case, report)
         assert [(linked / path).stat().st_ino for path in recovery.required_parents([ADDED])] == parents
-        if case in ("unapproved", "local-addition", "late-addition", "byte-budget"):
+        if case in ("unapproved", "local-addition", "late-addition", "byte-budget", "oversize", "legacy-size"):
             assert code == 1 and snapshot(checkout) == before and run_git(primary, "show-ref") == refs, report
             assert (admin / "kotlin-pull-pending").exists() == (case == "late-addition")
             if case == "byte-budget":
@@ -128,8 +143,10 @@ def check(case, *, expanded=False):
             else:
                 assert (linked / ADDED).is_file() == (case != "delete-only")
                 assert (linked / DELETED).is_file() == (case == "add-only")
+                if case != "delete-only":
+                    assert (linked / ADDED).read_bytes() == after_addition
                 if case not in ("add-only", "delete-only"):
-                    assert (linked / REPLACED).read_text() == "new replacement"
+                    assert (linked / REPLACED).read_bytes() == after_replacement
                 run_git(linked, "diff", "--quiet", "HEAD", "--")
             selection = ("--sealed-slot", slot)
             if case == "pruned":
@@ -148,7 +165,20 @@ def check(case, *, expanded=False):
                 assert report["object_proof"] == "archived", report
                 code, copied = invoke("linked_pull_recovery.py", linked, *selection, "--file", DELETED,
                                       "--copy-directory", str(out))
-                assert code == 0 and Path(copied["copy"]).read_text() == f"old: {DELETED}", copied
+                assert code == 0 and Path(copied["copy"]).read_bytes() == before_deletion, copied
+            if large_payload:
+                from zipfile import ZipFile
+
+                out = root / "bundle"
+                out.mkdir(mode=0o700)
+                code, bundle = invoke("linked_pull_recovery.py", linked, *selection, "--bundle",
+                                      "--copy-directory", str(out))
+                assert code == 0, bundle
+                expected = ({ADDED: after_addition, REPLACED: after_replacement} if rolled_back
+                            else {DELETED: before_deletion, REPLACED: before_replacement})
+                with ZipFile(bundle["bundle"]) as archive:
+                    assert archive.namelist() == sorted(expected)
+                    assert all(archive.read(name) == data for name, data in expected.items())
         print(f"{marker}_CASE name={case} preserved=true ok=true")
 
 
@@ -156,11 +186,15 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
         worker(Path(sys.argv[2]), *sys.argv[3:6], expanded=sys.argv[6] == "expanded")
     else:
-        expanded = sys.argv[1:2] == ["--expanded"]
+        large_payload = sys.argv[1:2] == ["--expanded-payload"]
+        expanded = large_payload or sys.argv[1:2] == ["--expanded"]
         cases = sys.argv[(2 if expanded else 1):] or (
+            ("confirmed", "resume", "rollback", "finalize", "pruned", "oversize", "legacy-size") if large_payload else
             ("confirmed", "resume", "rollback", "finalize", "pruned", "local-addition", "late-addition")
             if expanded else CASES)
         for case in cases:
-            check(case, expanded=expanded)
+            check(case, expanded=expanded, large_payload=large_payload)
         marker = "LINKED_PULL_EXPANDED_MIXED" if expanded else "LINKED_PULL_DEEP_CHANGES"
+        if large_payload:
+            marker = "LINKED_PULL_LARGE_PAYLOAD"
         print(f"{marker}_RESULT cases={len(cases)} failures=0")

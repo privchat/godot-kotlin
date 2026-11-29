@@ -23,11 +23,11 @@ from linked_pull_recovery import (
     ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, DEEP_SCHEMA, DEEP_SCHEMAS, DELETION_SCHEMA,
     DIGEST, DIR_FLAGS, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, EXPANDED_SCHEMA, EXTENDED_SCHEMA, FILE_COUNTS,
     FILE_FLAGS, GIT, GIT_ENV, LARGE_PAYLOAD_SCHEMAS, LARGE_SCHEMA, MAX_MANIFEST,
-    MAX_PAYLOAD, NESTED_SCHEMA,
+    NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
     git, identity, journal_files, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
-    pull_blob_budget, pull_parent_limit, supported_path, worktree_target,
+    pull_blob_budget, pull_file_limit, pull_parent_limit, supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, pending_operation_id, publication_reflog_message, prepare_object_proof, publication_record, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -81,7 +81,7 @@ class MacFiles:
         # A replacement or a newly written file belongs at its observed live path.
         for (directory, item), fingerprint in zip(((source, name), (journal, slot)), expected, strict=True):
             need(exact_spelling(os.listdir(directory), item), "a swap slot has aliased spelling")
-            need(owned_file(directory, item)[1] == fingerprint,
+            need(owned_file(directory, item, limit=fingerprint[4])[1] == fingerprint,
                  "file identity or contents changed immediately before exchange")
         self.rename(source, name, journal, slot, RENAME_SWAP)
 
@@ -90,7 +90,7 @@ class MacFiles:
             self.swap_regular(source, name, journal, slot, expected)
             return
         for (directory, item), record in zip(((source, name), (journal, slot)), expected, strict=True):
-            need(optional_file(directory, item)[1] == record, "file or absent slot changed immediately before exchange")
+            need(optional_file(directory, item, limit=record[4] if record is not None else 0)[1] == record, "file or absent slot changed immediately before exchange")
         if expected[0] is None:
             self.rename(journal, slot, source, name, RENAME_EXCL)
         else:
@@ -237,6 +237,7 @@ def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, all
                   allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
     large = schema in LARGE_PAYLOAD_SCHEMAS
     max_parents = pull_parent_limit(schema, legacy_nested=allow_nested_paths)
+    limit = pull_file_limit(schema)
     need(len(rows) in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
     files = {}
     blob_bytes = 0
@@ -269,11 +270,11 @@ def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, all
         oid = None if deleted else fields[3].decode("ascii")
         need(oid is None or (OID.fullmatch(oid) and len(oid) == len(new)), "malformed incoming blob")
         length = 0 if oid is None else int(git(root, admin, "cat-file", "-s", oid))
-        need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
+        need(0 <= length <= limit, "incoming blob exceeds the size limit")
         if large:
             original_length = 0 if original_blob is None else int(git(root, admin, "cat-file", "-s", original_blob))
             blob_bytes += length + original_length
-            need(0 <= original_length <= MAX_PAYLOAD and blob_bytes <= pull_blob_budget(schema),
+            need(0 <= original_length <= limit and blob_bytes <= pull_blob_budget(schema),
                  "large Pull exceeds its file byte budget")
         data = None if oid is None else git(root, admin, "cat-file", "blob", oid, limit=length)
         files[name] = PullPath(original_blob, fields[0] == b":100755", data, fields[1] == b"100755")
@@ -305,9 +306,10 @@ def verify_ref_paths(admin, manifest, *, require_clear_locks):
 
 def slot_orientations(project, entries, journal, manifest, *, allow_original_edit=False):
     states = []
+    limit = pull_file_limit(manifest["schema"])
     for name, slot, pair in journal_files(manifest):
         active = active_file(project, manifest, name)[1]
-        parked = optional_file(journal, slot)[1] if None in pair else owned_file(journal, slot)[1]
+        parked = (optional_file if None in pair else owned_file)(journal, slot, limit=limit)[1]
         state = orientation(active, parked, pair)
         if (allow_original_edit and pair[0] is not None and active == pair[1] and
                 parked is not None and parked[:4] == pair[0][:4]):
@@ -461,7 +463,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
             pair.extend((current, None))
         else:
             new_file(files, journal, slot, data, mode=mode)
-            pair.extend((current, owned_file(journal, slot)[1]))
+            pair.extend((current, owned_file(journal, slot, limit=len(data))[1]))
     checkpoint("initializing")
     # The CLI is single threaded. Pin the child's cwd to the owned directory
     # inode so moving/replacing its textual path cannot redirect the staged index.
@@ -508,10 +510,10 @@ def verify_slot_metadata(files, project, entries, journal, manifest, prefix, ind
         active, parked = pair[::-1] if position < prefix else pair
         with worktree_target(project, name, manifest.get("parents"), allow_absent=active is None) as (directory, leaf):
             if active is None:
-                need(optional_file(directory, leaf)[1] is None, "an absent checkout path acquired a file")
+                need(optional_file(directory, leaf, limit=0)[1] is None, "an absent checkout path acquired a file")
                 files.ordinary(journal, saved, parked)
             elif parked is None:
-                need(optional_file(journal, saved)[1] is None, "an empty archive slot acquired a file")
+                need(optional_file(journal, saved, limit=0)[1] is None, "an empty archive slot acquired a file")
                 files.ordinary(directory, leaf, active)
             else:
                 need(files.ordinary(directory, leaf, active) == files.ordinary(journal, saved, parked),
@@ -781,10 +783,10 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             added = name in additions
             with worktree_target(project, name, manifest.get("parents"), allow_absent=added) as (directory, leaf):
                 if added:
-                    record = optional_file(directory, leaf)[1]
+                    record = optional_file(directory, leaf, limit=0)[1]
                     need(record is None, "an incoming addition would overwrite a local file")
                 else:
-                    data, record = owned_file(directory, leaf)
+                    data, record = owned_file(directory, leaf, limit=pull_file_limit(schema))
                     files.ordinary(directory, leaf, record, flush=not preview)
                     if needs_plan:
                         need(proof_git_oid("blob", data, len(old)) == row.original_blob and
