@@ -31,6 +31,10 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 反引号参数标签的标点补全
+
+- **保留标点、词尾和实参值**。提交 `e5ab7f6f` 扩展到可由原版 CodeEdit 安全分词的 ASCII 标点。官方 beta3 无头 CodeEdit 验证带连字符的末尾补全、含连字符与加号的注解别名可变参数，以及感叹号和连字符之间的普通函数实参。替换、合并和撤销均保留既有文本。旧版本在三项新场景失败，修复后六项补全与拒绝通过，既有标签末尾补全及导航通过。固定编译器六案、Debug 和 Kotlin/Native 门禁通过。[补全说明](../binding/compiler-tools/editor-completion/README.md)
+
 ### Godot beta3 光标在反引号参数标签中间时的补全
 
 - **保留已写词尾和后续词**。提交 `c7977bf1` 对匹配候选的词尾及后续词补齐当前词。真实无头 CodeEdit 验证同一词的尾部、右侧已有单词及两边都有单词时的替换、合并和撤销。每种操作保留反引号、实参值和磁盘源码。词尾冲突、后续词冲突、错型值和不完整源域拒绝。标签末尾补全和导航回归、Debug 构建与 Kotlin/Native 门禁均通过。[补全说明](../binding/compiler-tools/editor-completion/README.md)
