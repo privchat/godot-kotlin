@@ -1456,6 +1456,73 @@ class BreakStore : GodotScript() {
 
     fun kotlin_safe_transfer_groups_trace(): String = continuationTrace
 
+    fun kotlin_safe_values(mode: Long): String? {
+        continuationTrace = ""
+        var observed = 160L
+        var current: String? = "original"
+        class Receiver {
+            fun next(tag: String, present: Boolean): Receiver? {
+                continuationTrace += tag
+                return if (present) this else null
+            }
+            fun label(tag: String): String {
+                continuationTrace += tag
+                return "present"
+            }
+        }
+        fun owner(tag: String, present: Boolean): Receiver? {
+            continuationTrace += tag
+            return if (present) Receiver() else null
+        }
+        fun value(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun collect(first: String, selected: String?, last: String): String {
+            continuationTrace += "!"
+            return selected ?: first + last
+        }
+        if (mode == 1L) {
+            observed += 1L
+            val initial = (
+                (/* safe value initializer */ owner("a", true)?.next("b", true)?.label("c"))
+            )
+            return initial
+        }
+        if (mode == 2L) {
+            observed += 2L
+            current = (
+                (/* safe value assignment */ owner("d", false)?.label("n"))
+            )
+            return current
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return collect(value("e", "first"),
+                (/* safe value positional */ owner("f", true)?.label("g")),
+                value("h", "last"))
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return collect(last = value("i", "last"),
+                selected = (/* safe value reordered */ owner("j", true)?.next("k", false)?.label("n")),
+                first = value("l", "first"))
+        }
+        if (mode == 5L) {
+            observed += 5L
+            current =
+                value("m", "control") // safe value original control
+        }
+        if (mode == 6L && value("o", "skipped").isEmpty()) {
+            current = (
+                (/* safe value skipped */ owner("n", true)?.label("n"))
+            )
+        }
+        return current
+    }
+
+    fun kotlin_safe_values_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

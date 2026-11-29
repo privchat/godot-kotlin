@@ -574,6 +574,25 @@ def safe_transfer_groups(source):
     return fixture, expected
 
 
+def safe_values(source):
+    function = "kotlin_safe_values"
+    body = method_lines(source, function)
+    markers = ("safe value initializer", "safe value assignment", "safe value positional",
+               "safe value reordered", "safe value original control", "safe value skipped")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_safe_values_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["original", "", "present", "abc", None, "d", "present", "efgh!",
+                    "firstlast", "ijkl!", "control", "m", "original", "o"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": progress, "observed": count})
+                for line, count, progress in zip(anchors[:5], range(161, 166), ("", "", "e", "i", ""), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2261,6 +2280,7 @@ CASES = {
     "boolean-return-groups": boolean_return_groups,
     "elvis-transfer-groups": elvis_transfer_groups,
     "safe-transfer-groups": safe_transfer_groups,
+    "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

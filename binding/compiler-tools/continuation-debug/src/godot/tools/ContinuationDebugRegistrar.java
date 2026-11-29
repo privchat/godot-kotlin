@@ -875,7 +875,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         if (elements.get(item) instanceof IrExpression element) {
                             var instrumented = continued(element, site.line(), true);
                             if (instrumented == element)
-                                instrumented = continuedConditionalArgument(element, site.line(), parameter.getName().asString());
+                                instrumented = continuedStructuredArgument(element, site.line(), parameter.getName().asString());
                             elements.set(item, instrumented);
                         } else if (elements.get(item) instanceof IrSpreadElement spread)
                             spread.setExpression(continued(spread.getExpression(), site.line(), true, "*"));
@@ -901,7 +901,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         instrumented = instrumentAssignmentValue(call, value);
                     }
                     if (instrumented == value)
-                        instrumented = continuedConditionalArgument(value, site.line(), parameter.getName().asString());
+                        instrumented = continuedStructuredArgument(value, site.line(), parameter.getName().asString());
                     args.set(index, instrumented);
                 }
             }
@@ -2992,7 +2992,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (!(statements.get(index) instanceof IrVariable slot)) continue;
                 var name = names.get(slot.getSymbol());
                 if (name != null)
-                    slot.setInitializer(continuedConditionalArgument(slot.getInitializer(), owner.line(), name));
+                    slot.setInitializer(continuedStructuredArgument(slot.getInitializer(), owner.line(), name));
             }
         }
 
@@ -3301,7 +3301,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 } else if (owner != null) {
                     var value = continued(initializer, owner.line(), false);
                     if (value == initializer)
-                        value = continuedConditionalAssignment(initializer, owner);
+                        value = continuedStructuredAssignment(initializer, owner);
                     variable.setInitializer(value);
                 }
             }
@@ -3357,7 +3357,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var updated = continued(original, owner.line(), false);
                 if (updated == original && assignment.getOrigin() == IrStatementOrigin.Companion.getEQ() &&
                     isAuthoredLocal(assignment.getSymbol())) {
-                    updated = continuedConditionalAssignment(original, owner);
+                    updated = continuedStructuredAssignment(original, owner);
                     if (updated == original)
                         updated = instrumentSplitOperand(original, assignment.getOrigin(), owner.offset());
                 }
@@ -3366,32 +3366,37 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return assignment;
         }
 
-        private IrExpression continuedConditionalAssignment(IrExpression value, Site owner) {
+        private Site structuredValueStart(IrExpression value) {
             if (value == null) return null;
-            var start = site(value.getStartOffset());
+            String keyword = conditionalKeyword(value);
+            if (keyword != null) {
+                var start = site(value.getStartOffset());
+                return start != null && startsConditionalKeyword(start, keyword) ? start : null;
+            }
+            var receiver = safeCallReceiver(value);
+            return receiver == value ? null : expressionSite(receiver);
+        }
+
+        private IrExpression continuedStructuredAssignment(IrExpression value, Site owner) {
+            var start = structuredValueStart(value);
             if (start == null || start.line() <= owner.line()) return value;
             var proof = splitOperandToken(start);
             int column = entry.getColumnNumber(start.offset());
-            String keyword = conditionalKeyword(value);
-            if (keyword == null || proof == null || proof.origin() != IrStatementOrigin.Companion.getEQ() ||
+            if (proof == null || proof.origin() != IrStatementOrigin.Companion.getEQ() ||
                 proof.operator().line() > start.line() ||
                 proof.operator().line() == start.line() && proof.operator().column() >= column ||
                 proof.operator().line() < owner.line() ||
                 proof.operator().line() == owner.line() &&
                     proof.operator().column() <= entry.getColumnNumber(owner.offset())) return value;
-            if (!startsConditionalKeyword(start, keyword)) return value;
-            // Unlike an authored open parenthesis, the conditional keyword is an executable
-            // line. Keep the entire value before initialization or assignment.
+            // The receiver or conditional keyword is the first executable token. Wrap the whole
+            // authored value so the safe-call branch or conditional still evaluates in place.
             var location = splitOperandLocation(new SourcePosition(start.line(), column));
             return location == null ? value : instrument(value, location);
         }
 
-        private IrExpression continuedConditionalArgument(IrExpression value, int callLine, String parameterName) {
-            if (value == null) return null;
-            var start = site(value.getStartOffset());
-            String keyword = conditionalKeyword(value);
-            if (keyword == null || start == null || start.line() <= callLine ||
-                !startsConditionalKeyword(start, keyword) || !conditionalArgumentPrefix(start.prefix(), parameterName))
+        private IrExpression continuedStructuredArgument(IrExpression value, int callLine, String parameterName) {
+            var start = structuredValueStart(value);
+            if (start == null || start.line() <= callLine || !conditionalArgumentPrefix(start.prefix(), parameterName))
                 return value;
             var location = splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
             return location == null ? value : instrument(value, location);

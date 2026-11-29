@@ -13913,6 +13913,10 @@ def main():
                        "--log", str(LOGS / "debugger-safe-transfer-groups-engine.log")],
                       "debugger-safe-transfer-groups", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "safe-values",
+                       "--log", str(LOGS / "debugger-safe-values-engine.log")],
+                      "debugger-safe-values", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
