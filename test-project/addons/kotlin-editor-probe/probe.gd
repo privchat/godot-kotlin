@@ -9510,10 +9510,12 @@ func _kotlin_qualified_package_calls() -> void:
 		var cases := [
 			["int", "package test.project\nfun inspect(): String = editor.assets.zoneLo(7)\n", 1, "zoneLo", "zoneLookup"],
 			["string", 'package test.project\nfun inspect(): String = editor.assets.zoneLo(text = "yes")\n', 1, "zoneLo", "zoneLocal"],
+			["value", "package test.project\nfun inspect(): String = editor.assets.zoneCa\n", 1, "zoneCa", "zoneCaption"],
+			["empty_call", "package test.project\nfun inspect(): String = editor.assets.areaTi()\n", 1, "areaTi", "areaTitle"],
 		]
 		for fixture in cases:
 			var source: String = fixture[1]
-			var expected := source.replace("zoneLo(", str(fixture[4]) + "(")
+			var expected := source.replace(fixture[3], fixture[4])
 			var passed := true
 			for replace in [true, false]:
 				var completed := await _await_compiler_options(editor, source, fixture[2], fixture[3], [fixture[4]], 10000)
@@ -9527,7 +9529,7 @@ func _kotlin_qualified_package_calls() -> void:
 				editor.cancel_code_completion()
 				passed = completed and passed
 			print("KOTLIN_QUALIFIED_PACKAGE_CALL case=", fixture[0], " preserved=", passed)
-			_check(passed, "qualified package call did not offer the compiler-resolved function")
+			_check(passed, "qualified package call did not offer the compiler-resolved declaration")
 		var source := """package test.project
 class LocalAssets { fun zoneLocal(id: Int): String = id.toString() }
 class LocalEditor(val assets: LocalAssets)
@@ -9540,6 +9542,7 @@ fun inspect(): String = editor.assets.zoneLo(7)
 		for fixture in [
 			["package test.project\nfun inspect(): String = editor.assets.zoneLo(true)\n", "zoneLo"],
 			["package test.project\nfun inspect(): String = editor.assets.areaTi\n", "areaTi"],
+			["package test.project\nfun inspect(): String = editor.assets.zoneCa()\n", "zoneCa"],
 		]:
 			editor.cancel_code_completion()
 			editor.text = fixture[0]

@@ -28,6 +28,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
+        RECEIVER_ARGUMENT_MARKER !in code &&
         CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code &&
         ANNOTATION_COMPLETION_MARKER !in code && QUOTED_ARGUMENT_COMPLETION_MARKER !in code
     if (symbol != null || canCompile) {
@@ -150,7 +151,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()
     val receiver = completionReceiver(qualified)
     val compilerSource = exactSource ?: if (canCompile) {
-        val arguments = if (next.startsWith('(')) "" else "()"
+        // Preserve whether the source already had parentheses without changing the receiver probe's call.
+        val arguments = if (next.startsWith('(')) RECEIVER_ARGUMENT_MARKER else "($RECEIVER_ARGUMENT_MARKER)"
         code.substring(0, start) + COMPILER_COMPLETION_MARKER + arguments + suffix
     } else null
     // The FIR checker does not need a receiver grammar. Keep qualified requests even when the fast
@@ -158,6 +160,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
         safeCall, compilerSource, lookup)
 }
+
+private const val RECEIVER_ARGUMENT_MARKER = "/*__godot_kotlin_editor_args_42__*/"
 
 // Stock CodeEdit keeps these Unicode glyphs inside its completion word.
 private const val QUOTED_ARGUMENT_WORD_GLYPHS = "\u00a0\u00b7\u2013"

@@ -1272,6 +1272,9 @@ fun zoneLocal(text: String): String = text
 private fun zoneLocked(id: Int): String = id.toString()
 fun zoneLost(id: Int): Int = id
 fun areaTitle(): String = "area"
+val zoneCaption: String = "visible value"
+val zoneCapacity: Int = 7
+private val zoneCache: String = "private value"
 """)
                     (project / "scripts/OtherPackageCalls.kt").write_text("""package editor.other
 fun zoneLocation(id: Int): String = id.toString()

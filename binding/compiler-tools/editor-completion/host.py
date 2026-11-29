@@ -29,9 +29,10 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[
 CONTEXT_DEFERRED = re.compile(r"^GODOT_K2_CONTEXT_DEFERRED ([^\s]+)$", re.MULTILINE)
 PACKAGE_RECEIVER = re.compile(r"^GODOT_K2_PACKAGE_RECEIVER ([^\s]+)$", re.MULTILINE)
 CONTEXT_CONFIRMED = re.compile(r"^GODOT_K2_CONTEXT_CONFIRMED ([^\s]+)$", re.MULTILINE)
-PACKAGE_CALL_CONFIRMED = re.compile(r"^GODOT_K2_PACKAGE_CALL_CONFIRMED ([^\s]+)$", re.MULTILINE)
+PACKAGE_SOURCE_CONFIRMED = re.compile(r"^GODOT_K2_PACKAGE_SOURCE_CONFIRMED ([^\s]+)$", re.MULTILINE)
 ARGUMENT_LABEL_CONFIRMED = re.compile(r"^GODOT_K2_ARGUMENT_LABEL ([^\s]+)$", re.MULTILINE)
 RECEIVER_MARKER = "__godot_kotlin_editor_receiver_42"
+RECEIVER_ARGUMENT_MARKER = "/*__godot_kotlin_editor_args_42__*/"
 CONTEXT_COMPLETION_CANDIDATES = 4
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
@@ -1441,7 +1442,7 @@ def visible_source_packages(imports):
     return packages
 
 
-def bare_package_candidates(packages, sources, prefix, allow_calls, existing, *, functions_only=False):
+def bare_package_candidates(packages, sources, prefix, allow_calls, existing, *, declarations=()):
     names = set(existing)
     candidates = {}
     prefix_bytes = prefix.encode("utf-8")
@@ -1461,7 +1462,7 @@ def bare_package_candidates(packages, sources, prefix, allow_calls, existing, *,
             elif token in (")", "}", "]"):
                 depth = max(0, depth - 1)
             elif depth == 0 and not token.startswith("::"):
-                if functions_only and token != "fun":
+                if declarations and token not in declarations:
                     continue
                 if token in ("fun", "class", "typealias") and not allow_calls:
                     continue
@@ -1593,23 +1594,34 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
                                     attached_source=attached_source)
 
 
-def qualified_package_call_completions(source_text, sources, output, env, prefix, package, complete_scope, coverage,
-                                       compile_sources):
+def qualified_package_completions(source_text, sources, output, env, prefix, package, complete_scope, coverage,
+                                  compile_sources):
     if (not complete_scope or coverage or not IDENTIFIER.fullmatch(prefix)
             or source_text.count(RECEIVER_MARKER) != 1):
         return ""
     before, _, after = source_text.partition(RECEIVER_MARKER)
-    # The receiver probe inserts empty parentheses for a bare selector. Only an
-    # authored argument gives us an actual call to compile for this menu.
-    if not re.match(r"\s*\(\s*[^)\s]", after):
+    synthetic_arguments = f"({RECEIVER_ARGUMENT_MARKER})"
+    if after.startswith(synthetic_arguments):
+        after = after.removeprefix(synthetic_arguments)
+        call = False
+    elif after.startswith(RECEIVER_ARGUMENT_MARKER):
+        after = after.removeprefix(RECEIVER_ARGUMENT_MARKER)
+        if not after.lstrip().startswith("("):
+            return ""
+        call = True
+    elif re.match(r"\s*\(\s*[^)\s]", after):
+        # Older editor requests explicitly prove a call only when arguments are present.
+        call = True
+    else:
         return ""
-    indexed = bare_package_candidates({package}, sources, prefix, True, (), functions_only=True)
+    declarations = ("fun",) if call else ("val", "var")
+    indexed = bare_package_candidates({package}, sources, prefix, call, (), declarations=declarations)
     if not indexed:
         return ""
-    probe_env = dict(env, GODOT_KOTLIN_COMPLETION_PACKAGE_CALL_NAME=package)
+    probe_env = dict(env, GODOT_KOTLIN_COMPLETION_PACKAGE_SOURCE_NAME=package)
     result = verified_completion_rows(before, after, sorted(indexed), sources, output, probe_env, compile_sources,
-                                      kinds=("1",), imported_names=(), indexed_names=indexed,
-                                      proof=("GODOT_KOTLIN_COMPLETION_PACKAGE_CALL_PROOF", PACKAGE_CALL_CONFIRMED))
+                                      kinds=("1",) if call else ("4", "5"), imported_names=(), indexed_names=indexed,
+                                      proof=("GODOT_KOTLIN_COMPLETION_PACKAGE_SOURCE_PROOF", PACKAGE_SOURCE_CONFIRMED))
     return result if "\n" in result else ""
 
 
@@ -1884,7 +1896,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if not types:
         packages = set(PACKAGE_RECEIVER.findall(stdout))
         if len(packages) == 1:
-            return qualified_package_call_completions(source_text, sources, output, env, prefix, packages.pop(),
+            return qualified_package_completions(source_text, sources, output, env, prefix, packages.pop(),
                                                       complete_scope, coverage, compile_sources)
     if len(types) != 1:
         return ""

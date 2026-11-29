@@ -165,8 +165,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SINGLETON_VALUE"));
     private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
     private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
-    private static final String PACKAGE_CALL = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_PACKAGE_CALL_PROOF"))
-            ? System.getenv("GODOT_KOTLIN_COMPLETION_PACKAGE_CALL_NAME") : null;
+    private static final String PACKAGE_SOURCE = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_PACKAGE_SOURCE_PROOF"))
+            ? System.getenv("GODOT_KOTLIN_COMPLETION_PACKAGE_SOURCE_NAME") : null;
     // Send one extra spelling so the host can detect an incomplete verification set.
     private static final int CONTEXT_CANDIDATE_LIMIT = 5;
 
@@ -283,7 +283,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 if (!(call instanceof FirImplicitInvokeCall)) {
                                     if (QUALIFIED_NAVIGATION) reportExpressionQualifierLookup(context, call);
                                     if (CONTEXT_PROOF) reportContextProof(context, call);
-                                    if (PACKAGE_CALL != null) reportPackageCallProof(context, call);
+                                    if (PACKAGE_SOURCE != null) reportPackageSourceProof(context, call.getCalleeReference());
                                     reportFunctionLookup(context, call);
                                 }
                                 return;
@@ -408,6 +408,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             if ((!exact && !qualified) || invalidInvocationReceiver(context, access)) return;
                             if (qualified) reportExpressionQualifierLookup(context, access);
                             if (exact && !isAssignmentTarget(context, access)) {
+                                if (PACKAGE_SOURCE != null) reportPackageSourceProof(context, reference);
                                 reportLookup(context, reference, access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
                             }
                         }
@@ -981,13 +982,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 && Objects.equals(owner.getOuterClassId(), match.getResolvedParentClassId());
     }
 
-    private static void reportPackageCallProof(CheckerContext context, FirFunctionCall call) {
-        if (!COMPLETE_SOURCE_SCOPE
-                || !(exactLookup(context, call.getCalleeReference()) instanceof FirNamedFunctionSymbol function)
-                || !function.getOrigin().getFromSource() || function.getFir().getReceiverParameter() != null) return;
-        var id = function.getCallableId();
-        if (!id.isLocal() && id.getClassId() == null && id.getPackageName().asString().equals(PACKAGE_CALL)) {
-            System.out.println("GODOT_K2_PACKAGE_CALL_CONFIRMED " + memberWireName(call.getCalleeReference().getName()));
+    private static void reportPackageSourceProof(CheckerContext context, FirNamedReference reference) {
+        if (!COMPLETE_SOURCE_SCOPE) return;
+        var callable = exactLookup(context, reference);
+        if ((!(callable instanceof FirNamedFunctionSymbol) && !(callable instanceof FirPropertySymbol))
+                || !callable.getOrigin().getFromSource() || callable.getFir().getReceiverParameter() != null) return;
+        var id = callable.getCallableId();
+        if (!id.isLocal() && id.getClassId() == null && id.getPackageName().asString().equals(PACKAGE_SOURCE)) {
+            System.out.println("GODOT_K2_PACKAGE_SOURCE_CONFIRMED " + memberWireName(reference.getName()));
         }
     }
 
