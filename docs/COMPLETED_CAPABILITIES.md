@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 包值补全、展开断点、动画资源键与子模块更新
+
+- **源码补全**。提交 `4ad2a960` 支持完整包名下的顶层值读取和作者已写空括号的零实参调用。官方 beta3 CodeEdit 验证补全和撤销保留源码，有参调用和同名局部值成员补全仍通过。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。提交 `b45f7b13` 为可变参数中分组 if 与 Elvis 展开补齐作者断点。官方 beta3 远程调试命中两处新增断点和一处既有停点。固定 Kotlin/Native 对照验证参数求值顺序、局部值及未进入分支。[无头夹具](../parity/debugger_authored_conditions.py)
+- **动画**。提交 `bb1f9cdc` 支持按脚本所有者读取 Animation 资源键和采样离散轨道，保留打包结果。官方 Kotlin／C# 对照验证移除原键后资源和快照仍可使用，错误索引、提前释放与所有者销毁在专项中复验。[共享夹具](../parity/animation-track-values/probe.gd)
+- **Git**。提交 `66ddc559` 支持通过原生 `update_attached_local_submodule` 分离检出父索引指向且子仓已具备的后继提交，保留子仓命名分支；已对齐时保持当前检出。验证父仓管理与子仓内嵌两种布局，以及脏子仓、回退、缺对象、重叠管理目录和缺授权拒绝。[无头夹具](../parity/editor_vcs.py)
+
 ### Godot beta3 包限定调用补全、运算断点、后台进度与深目录 Pull
 
 - **源码补全**。提交 `9b0124b4` 在完整包名下为已有实参的顶层函数调用补全形参匹配的函数名。真实 CodeEdit 验证两种确认和撤销保留实参，局部变量遮蔽仍走值成员补全，错类型、私有、异包及无实参输入拒绝。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
