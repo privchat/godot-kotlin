@@ -767,6 +767,8 @@ def main():
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("ktypeparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_PARAMETER_LOOKUP_RESULT"))
+        probes.append(("kscopedbindinglookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_SCOPED_BINDING_LOOKUP_RESULT"))
         probes.append(("kbackingfieldlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BACKING_FIELD_LOOKUP_RESULT"))
         probes.append(("kthisreceiverlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -831,7 +833,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:

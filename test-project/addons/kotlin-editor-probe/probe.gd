@@ -120,6 +120,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeparameterlookup":
 		call_deferred("_kotlin_type_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscopedbindinglookup":
+		call_deferred("_kotlin_scoped_binding_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbackingfieldlookup":
 		call_deferred("_kotlin_backing_field_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kthisreceiverlookup":
@@ -10391,6 +10393,54 @@ class Score {
 			"backing field lookup changed the saved file")
 	await _frames(3)
 	print("KOTLIN_BACKING_FIELD_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_scoped_binding_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "scoped binding lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+fun scan(items: List<Int>): Int {
+    val item = 42
+    for (item in items) {
+        return item
+    }
+    return item
+}
+fun recover(): String? = try {
+    error("broken")
+} catch (caught: Exception) {
+    caught.message
+}
+"""
+		var cases := [["loop", "item", 4, 3], ["local_control", "item", 6, 2], ["catch", "caught", 11, 10]]
+		for fixture in cases:
+			var exact := await _analysis_probe_lookup(editor, source, fixture[1], fixture[2], fixture[3])
+			var unchanged := editor.text == source
+			print("KOTLIN_SCOPED_BINDING_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "local reference did not select its exact authored binding")
+		var invalid := source.replace("caught.message", "unbound.message")
+		editor.text = invalid
+		var base := EditorInterface.get_base_control()
+		var refused := await _p5295_lookup_refused(editor, base, "unbound", 11, editor.get_line(11).find("unbound") + 1)
+		print("KOTLIN_SCOPED_BINDING_LOOKUP invalid_refused=", refused)
+		_check(refused, "unbound local reference supplied a destination")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"scoped binding lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_SCOPED_BINDING_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

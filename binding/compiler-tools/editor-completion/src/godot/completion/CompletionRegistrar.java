@@ -2321,12 +2321,24 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             var element = source.getElementType();
             // Each named destructuring entry is a separate local property in FIR.
             return element == KtNodeTypes.PROPERTY || element == KtNodeTypes.DESTRUCTURING_DECLARATION_ENTRY
+                    || (element == KtNodeTypes.VALUE_PARAMETER && isScopedLocalParameter(source))
                     ? context.getContainingFileSymbol().getFir() : null;
         }
         var id = symbol.getCallableId();
         if (id == null) return null;
         return id.isLocal() ? context.getContainingFileSymbol().getFir()
                 : FirProviderKt.getFirProvider(context.getSession()).getFirCallableContainerFile(symbol);
+    }
+
+    private static boolean isScopedLocalParameter(KtSourceElement source) {
+        var tree = source.getTreeStructure();
+        var parent = tree.getParent(source.getLighterASTNode());
+        if (parent == null) return false;
+        // Kotlin lowers both authored bindings to local properties, even though their syntax is a parameter.
+        if (parent.getTokenType() == KtNodeTypes.FOR) return true;
+        if (parent.getTokenType() != KtNodeTypes.VALUE_PARAMETER_LIST) return false;
+        var enclosing = tree.getParent(parent);
+        return enclosing != null && enclosing.getTokenType() == KtNodeTypes.CATCH;
     }
 
     private static int declarationNameOffset(KtSourceElement source) {
