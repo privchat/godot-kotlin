@@ -81,9 +81,20 @@ class KotlinFileDictionaryKeys : Node() {
             absentArray != falseArray && absentArray.hashCode() == falseArray.hashCode() &&
             arrayOfDictionaries?.elementType == VariantType.DICTIONARY &&
             (arrayOfDictionaries.elements.singleOrNull() as? DictionaryVariantKey)?.valueType == VariantType.INT
+        val integerInner = DictionaryVariantKey.createVariantEntries(
+            listOf(1 to "integer", -2 to "negative"), VariantType.INT, VariantType.STRING,
+        )
+        val mixedInner = DictionaryVariantKey.createVariantEntries(
+            listOf(true to "boolean", 1L to "integer", "1" to "text"),
+        )
+        val storedInteger = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == integerInner }
+        val innerKeys = dictionaryKeys[integerInner] == "typed_inner" && dictionaryKeys[mixedInner] == "mixed_inner" &&
+            storedInteger?.keyType == VariantType.INT && storedInteger.variantEntries.map { it.first } == listOf(1L, -2L) &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(1 to true), VariantType.BOOL) }.isFailure &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(1 to true, 1L to false)) }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()

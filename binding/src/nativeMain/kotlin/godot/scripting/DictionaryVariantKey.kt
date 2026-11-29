@@ -5,7 +5,7 @@ import godot.binding.createDictionaryVariantKey
 
 /** An ordered, detached Dictionary key for serialized Variant dictionaries. */
 class DictionaryVariantKey internal constructor(
-    entries: List<Pair<String, Any?>>,
+    entries: List<Pair<Any, Any?>>,
     val keyType: VariantType,
     val valueType: VariantType,
     private val engineHash: Long,
@@ -13,7 +13,14 @@ class DictionaryVariantKey internal constructor(
     val valueScript: RefCounted?,
 ) {
     private val snapshot = entries.toList()
-    val entries: List<Pair<String, Any?>> get() = snapshot.toList()
+    /** The exact ordered entries, including integer and boolean keys. */
+    val variantEntries: List<Pair<Any, Any?>> get() = snapshot.toList()
+
+    /** Convenience view for the original string-key API. Use [variantEntries] for other keys. */
+    val entries: List<Pair<String, Any?>> get() = snapshot.map { (key, value) ->
+        require(key is String) { "Use variantEntries for non-string Dictionary keys" }
+        key to value
+    }
 
     internal val sizeWithChildren: Int = snapshot.sumOf { (_, value) ->
         1 + when (value) {
@@ -32,7 +39,7 @@ class DictionaryVariantKey internal constructor(
         }
     } ?: 0)
 
-    internal val semanticMapping: Map<String, Any?> =
+    internal val semanticMapping: Map<Any, Any?> =
         snapshot.associate { (key, value) -> key to compoundKeySemanticValue(value) }
 
     // Godot first checks its order-sensitive hash, then compares the mapping, ignoring types of the container itself.
@@ -45,6 +52,13 @@ class DictionaryVariantKey internal constructor(
         /** Stages an ordered key through the live Godot engine. Call on the engine thread. */
         fun create(
             entries: List<Pair<String, Any?>>,
+            keyType: VariantType = VariantType.NIL,
+            valueType: VariantType = VariantType.NIL,
+        ): DictionaryVariantKey = createDictionaryVariantKey(entries, keyType, valueType)
+
+        /** Construct a key that can contain String, integral, or Boolean dictionary keys. */
+        fun createVariantEntries(
+            entries: List<Pair<Any, Any?>>,
             keyType: VariantType = VariantType.NIL,
             valueType: VariantType = VariantType.NIL,
         ): DictionaryVariantKey = createDictionaryVariantKey(entries, keyType, valueType)

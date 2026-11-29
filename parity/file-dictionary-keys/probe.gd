@@ -21,7 +21,7 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	var writer := FileAccess.open(path, FileAccess.WRITE)
 	if writer == null:
 		return false
-	writer.store_var({[{3: 1}]: "unsupported dictionary key type"})
+	writer.store_var({[{3.5: 1}]: "unsupported dictionary key type"})
 	writer.store_var("compound")
 	writer.store_var({[NAN]: "non-reflexive"})
 	writer.store_var("nan")
@@ -88,7 +88,10 @@ func _probe() -> void:
 	var nested_reverse := {"child": reverse}
 	var nested_nil := {"child": nil_key}
 	var nested_false := {"child": false_key}
+	var integer_inner: Dictionary[int, String] = {1: "integer", -2: "negative"}
+	var mixed_inner := {true: "boolean", 1: "integer", "1": "text"}
 	var dictionary_keys: Dictionary[Dictionary, String] = {
+		integer_inner: "typed_inner", mixed_inner: "mixed_inner",
 		first: "first", reverse: "reverse", nil_key: "nil", false_key: "false", {"zero": negative_zero}: "zero",
 		array_value: "array_value", nested_forward: "nested_forward", nested_reverse: "nested_reverse",
 		nested_nil: "nested_nil", nested_false: "nested_false", {"mixed": array_of_dictionaries}: "mixed_value"
@@ -135,7 +138,7 @@ func _probe() -> void:
 		var actual_first := actual_dictionaries.find_key("first") as Dictionary
 		var actual_reverse := actual_dictionaries.find_key("reverse") as Dictionary
 		dictionaries = actual_dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY \
-			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 11 \
+			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 13 \
 			and first == reverse and hash(first) != hash(reverse) and actual_dictionaries.get(first) == "first" \
 			and actual_dictionaries.get(reverse) == "reverse" and actual_first.keys() == ["a", "b"] \
 			and actual_reverse.keys() == ["b", "a"] and actual_first.get_typed_key_builtin() == TYPE_STRING \
@@ -143,6 +146,7 @@ func _probe() -> void:
 			and actual_dictionaries.get(nil_key) == "nil" and actual_dictionaries.get(false_key) == "false" \
 			and actual_dictionaries.get({"zero": 0.0}) == "zero"
 		var returned_array := actual_dictionaries.find_key("array_value") as Dictionary
+		var returned_integer := actual_dictionaries.find_key("typed_inner") as Dictionary
 		var returned_nested := actual_dictionaries.find_key("nested_forward") as Dictionary
 		var child_dict := returned_nested.get("child", {}) as Dictionary
 		containers = actual_dictionaries.get({"array": [7, 8]}) == "array_value" \
@@ -150,6 +154,9 @@ func _probe() -> void:
 			and (returned_array.get("array", []) as Array).get_typed_builtin() == TYPE_INT \
 			and actual_dictionaries.get(nested_forward) == "nested_forward" \
 			and actual_dictionaries.get(nested_reverse) == "nested_reverse" \
+			and actual_dictionaries.get(integer_inner) == "typed_inner" \
+			and returned_integer.get_typed_key_builtin() == TYPE_INT and returned_integer.keys() == [1, -2] \
+			and actual_dictionaries.get(mixed_inner) == "mixed_inner" \
 			and child_dict.get_typed_key_builtin() == TYPE_STRING and child_dict.get_typed_value_builtin() == TYPE_INT \
 			and hash(nested_nil) == hash(nested_false) and actual_dictionaries.get(nested_nil) == "nested_nil" \
 			and actual_dictionaries.get(nested_false) == "nested_false"

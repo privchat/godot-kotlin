@@ -1,0 +1,17 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build_exit": 0,
+  "engine_exit": 0,
+  "library_sha256": "415197ae0b4a825a1b6a85ed12157181b5b25a5329fb7b59f1ef4309b7b737db",
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "engine_log": "engine.log",
+  "verified": [
+    "typed integer keys",
+    "mixed Boolean, integral and String keys",
+    "byte-identical FileAccess copy",
+    "wrong typed key and normalized duplicate rejection",
+    "unsupported floating key refusal with read cursor preservation",
+    "Kotlin/Native gate"
+  ],
+  "scope": "Focused local test"
+}
