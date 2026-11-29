@@ -2906,7 +2906,7 @@ private fun <K : Any, T> readDictionaryValues(
     self: GDExtensionConstVariantPtr?,
     exactKeyType: GDExtensionVariantType?,
     decodeKey: (CValue) -> K?,
-    readKeyText: (GDExtensionConstVariantPtr) -> String? = ::variantText,
+    readKeyText: (GDExtensionConstVariantPtr) -> String? = { variantText(it) },
     read: (GDExtensionConstVariantPtr) -> T?,
 ): Map<K, T>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
@@ -2995,10 +2995,29 @@ private val fileContainerBuiltins = setOf(
     GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
 ) + MathKind.entries.map { it.variantType.toLong() } + packedTypes.map { it.toLong() }
 
-/** Decode a bounded Array key while its exact typed engine argument is still in scope. */
-private fun readFileArrayKey(slot: VariantSlot): CValue? {
-    var remaining = godot.scripting.MAX_ARRAY_KEY_ELEMENTS
+internal class CompoundKeyReadBudget(
+    private var remaining: Int = godot.scripting.MAX_ARRAY_KEY_ELEMENTS,
+    val maxText: Int? = null,
+) {
+    fun take(count: Int = 1): Boolean {
+        if (count > remaining) return false
+        remaining -= count
+        return true
+    }
+}
 
+private fun readArrayKeyText(slot: VariantSlot, type: GDExtensionVariantType, budget: CompoundKeyReadBudget): CValue? {
+    val limit = budget.maxText ?: return containerElement(slot)
+    val text = variantText(slot.pointer, limit.toLong() * 4L)?.takeIf { it.length <= limit } ?: return null
+    return if (type == GDEXTENSION_VARIANT_TYPE_STRING_NAME) CValue.Name(text) else CValue.Text(text)
+}
+
+/** Decode a bounded Array key while its exact typed engine argument is still in scope. */
+internal fun readFileArrayKey(
+    slot: VariantSlot,
+    budget: CompoundKeyReadBudget = CompoundKeyReadBudget(),
+    rootDepth: Int = 1,
+): CValue? {
     fun readArray(array: VariantSlot, depth: Int): CValue? = nested {
         if (depth > godot.scripting.MAX_ARRAY_KEY_DEPTH) return@nested null
         memScoped {
@@ -3007,14 +3026,18 @@ private fun readFileArrayKey(slot: VariantSlot): CValue? {
                 ?: return@memScoped null
             if (!godot.scripting.supportsArrayKeyElementType(godot.api.VariantType(builtin))) return@memScoped null
             val items = walkIndexed(this, array.pointer) { child ->
-                if (remaining-- <= 0) return@walkIndexed null
+                if (!budget.take()) return@walkIndexed null
                 when (val type = variantTypeOf(child.pointer)) {
                     GDEXTENSION_VARIANT_TYPE_ARRAY -> readArray(child, depth + 1)
                     in packedTypes -> walkIndexed(this, child.pointer) { element ->
-                        if (remaining-- <= 0) null else containerElement(element)
+                        if (!budget.take()) null
+                        else if (type == GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)
+                            readArrayKeyText(element, GDEXTENSION_VARIANT_TYPE_STRING, budget)
+                        else containerElement(element)
                     }?.let { CValue.Items(it, packedType = type) }
-                    GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
-                    GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME -> containerElement(child)
+                    GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, budget)
+                    GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, budget)
+                    GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->
                         containerElement(child)?.takeIf { it is CValue.Decimal && !it.value.isNaN() }
                     else -> null
@@ -3024,7 +3047,7 @@ private fun readFileArrayKey(slot: VariantSlot): CValue? {
         }
     }
 
-    return readArray(slot, depth = 1)
+    return readArray(slot, rootDepth)
 }
 
 private fun readFileDictionaryKey(slot: VariantSlot): CValue? {

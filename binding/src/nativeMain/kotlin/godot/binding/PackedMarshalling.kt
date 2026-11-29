@@ -192,7 +192,7 @@ private fun dictionaryVariantValue(
     )
 }
 
-private fun CValue.Items.arrayDictionaryKey(site: () -> String): godot.scripting.ArrayDictionaryKey =
+internal fun CValue.Items.arrayDictionaryKey(site: () -> String): godot.scripting.ArrayDictionaryKey =
     godot.scripting.ArrayDictionaryKey(items.map { item ->
         if (item is CValue.Items && item.packedType == null) item.arrayDictionaryKey(site)
         else cvalueToKotlin(item, preservePacked = true, site)

@@ -29,8 +29,10 @@ func _kotlin_refusals(copy: Node, path: String) -> bool:
 	too_large.resize(257)
 	writer.store_var({too_large: "oversized"})
 	writer.store_var("oversize")
-	writer.store_var({{"x": [1]}: "unsupported dictionary value"})
+	writer.store_var({{"x": [{"inner": 1}]}: "unsupported dictionary inside Array"})
 	writer.store_var("dictionary_nested")
+	writer.store_var({{"x": ["x".repeat(1025)]}: "oversized array text"})
+	writer.store_var("dictionary_text")
 	writer.close()
 	var read_refused: bool = copy.call("rejects_key_reads", path)
 	var cleaned := DirAccess.remove_absolute(path) == OK
@@ -71,8 +73,16 @@ func _probe() -> void:
 	var reverse := {"b": 2, "a": 1}
 	var nil_key := {"v": null}
 	var false_key := {"v": false}
+	var nested_array: Array[int] = [7, 8]
+	var array_value: Dictionary[String, Array] = {"array": nested_array}
+	var nested_forward := {"child": first}
+	var nested_reverse := {"child": reverse}
+	var nested_nil := {"child": nil_key}
+	var nested_false := {"child": false_key}
 	var dictionary_keys: Dictionary[Dictionary, String] = {
-		first: "first", reverse: "reverse", nil_key: "nil", false_key: "false", {"zero": negative_zero}: "zero"
+		first: "first", reverse: "reverse", nil_key: "nil", false_key: "false", {"zero": negative_zero}: "zero",
+		array_value: "array_value", nested_forward: "nested_forward", nested_reverse: "nested_reverse",
+		nested_nil: "nested_nil", nested_false: "nested_false"
 	}
 	writer.store_var({MIN_KEY: "min", MAX_KEY: "max", 7: "integer", 7.0: "decimal", "7": "text", 0: null,
 		negative_zero: null, "floats": floats, "nested": [{-9: "inside", "packed": PackedByteArray([0, 255])}],
@@ -89,6 +99,7 @@ func _probe() -> void:
 	var floating := false
 	var arrays := false
 	var dictionaries := false
+	var containers := false
 	if reader != null:
 		var value := reader.get_var() as Dictionary
 		width = value.get(MIN_KEY) == "min" and value.get(MAX_KEY) == "max"
@@ -114,13 +125,24 @@ func _probe() -> void:
 		var actual_first := actual_dictionaries.find_key("first") as Dictionary
 		var actual_reverse := actual_dictionaries.find_key("reverse") as Dictionary
 		dictionaries = actual_dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY \
-			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 5 \
+			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 10 \
 			and first == reverse and hash(first) != hash(reverse) and actual_dictionaries.get(first) == "first" \
 			and actual_dictionaries.get(reverse) == "reverse" and actual_first.keys() == ["a", "b"] \
 			and actual_reverse.keys() == ["b", "a"] and actual_first.get_typed_key_builtin() == TYPE_STRING \
 			and actual_first.get_typed_value_builtin() == TYPE_INT and hash(nil_key) == hash(false_key) \
 			and actual_dictionaries.get(nil_key) == "nil" and actual_dictionaries.get(false_key) == "false" \
 			and actual_dictionaries.get({"zero": 0.0}) == "zero"
+		var returned_array := actual_dictionaries.find_key("array_value") as Dictionary
+		var returned_nested := actual_dictionaries.find_key("nested_forward") as Dictionary
+		var child_dict := returned_nested.get("child", {}) as Dictionary
+		containers = actual_dictionaries.get({"array": [7, 8]}) == "array_value" \
+			and returned_array.get_typed_value_builtin() == TYPE_ARRAY \
+			and (returned_array.get("array", []) as Array).get_typed_builtin() == TYPE_INT \
+			and actual_dictionaries.get(nested_forward) == "nested_forward" \
+			and actual_dictionaries.get(nested_reverse) == "nested_reverse" \
+			and child_dict.get_typed_key_builtin() == TYPE_STRING and child_dict.get_typed_value_builtin() == TYPE_INT \
+			and hash(nested_nil) == hash(nested_false) and actual_dictionaries.get(nested_nil) == "nested_nil" \
+			and actual_dictionaries.get(nested_false) == "nested_false"
 		var children := value.get("nested", []) as Array
 		if children.size() == 1:
 			var child := children[0] as Dictionary
@@ -136,7 +158,7 @@ func _probe() -> void:
 	copy.free()
 	var cleanup := reference.get_ref() == null and source_removed and target_removed
 	print("FILE_DICTIONARY_KEYS_SHARED copied=", copied, " width=", width, " disjoint=", disjoint,
-		" nested=", nested, " nil=", nil, " float=", floating, " arrays=", arrays, " dictionaries=", dictionaries, " identical=", identical, " cleanup=", cleanup)
-	var passed := copied and width and disjoint and nested and nil and floating and arrays and dictionaries and identical and cleanup and refused
+		" nested=", nested, " nil=", nil, " float=", floating, " arrays=", arrays, " dictionaries=", dictionaries, " containers=", containers, " identical=", identical, " cleanup=", cleanup)
+	var passed := copied and width and disjoint and nested and nil and floating and arrays and dictionaries and containers and identical and cleanup and refused
 	print("FILE_DICTIONARY_KEYS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

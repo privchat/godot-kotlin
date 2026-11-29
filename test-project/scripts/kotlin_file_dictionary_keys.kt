@@ -49,12 +49,28 @@ class KotlinFileDictionaryKeys : Node() {
         val absent = DictionaryVariantKey.create(listOf("v" to null))
         val falseValue = DictionaryVariantKey.create(listOf("v" to false))
         val storedFirst = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == first }
+        val arrayValue = DictionaryVariantKey.create(
+            listOf("array" to ArrayDictionaryKey(listOf(7L, 8L))),
+            valueType = VariantType.ARRAY,
+        )
+        val childForward = DictionaryVariantKey.create(listOf("a" to 1L, "b" to 2L))
+        val childReverse = DictionaryVariantKey.create(listOf("b" to 2L, "a" to 1L))
+        val nestedForward = DictionaryVariantKey.create(listOf("child" to childForward))
+        val nestedReverse = DictionaryVariantKey.create(listOf("child" to childReverse))
+        val storedArray = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == arrayValue }
+        val storedNested = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == nestedForward }
+        val nestedArrayType = (storedArray?.entries?.singleOrNull()?.second as? ArrayDictionaryKey)?.elementType
+        val nestedDictValue = storedNested?.entries?.singleOrNull()?.second as? DictionaryVariantKey
         val dictionaries = dictionaryKeys.keyType == VariantType.DICTIONARY && dictionaryKeys.valueType == VariantType.STRING &&
             dictionaryKeys[first] == "first" && dictionaryKeys[reverse] == "reverse" && first != reverse &&
             dictionaryKeys[absent] == "nil" && dictionaryKeys[falseValue] == "false" &&
             absent != falseValue && absent.hashCode() == falseValue.hashCode() && dictionaryKeys[zero] == "zero" &&
             storedFirst?.keyType == VariantType.STRING && storedFirst.valueType == VariantType.INT &&
-            storedFirst.entries.map { it.first } == listOf("a", "b")
+            storedFirst.entries.map { it.first } == listOf("a", "b") &&
+            dictionaryKeys[arrayValue] == "array_value" && storedArray?.valueType == VariantType.ARRAY &&
+            nestedArrayType == VariantType.INT && dictionaryKeys[nestedForward] == "nested_forward" &&
+            dictionaryKeys[nestedReverse] == "nested_reverse" && nestedForward != nestedReverse &&
+            nestedDictValue?.keyType == VariantType.STRING && nestedDictValue.valueType == VariantType.INT
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
             return width && disjoint && nested && nil && floating && arrays && dictionaries && output.storeVar(dictionary)
@@ -107,9 +123,20 @@ class KotlinFileDictionaryKeys : Node() {
             }.isFailure
             val nonreflexiveDictionary = runCatching { DictionaryVariantKey.create(listOf("a" to Double.NaN)) }.isFailure
             val duplicateDictionary = runCatching { DictionaryVariantKey.create(listOf("a" to 1L, "a" to 2L)) }.isFailure
+            val exhaustedDictionary = runCatching {
+                DictionaryVariantKey.create(listOf("a" to ArrayDictionaryKey(List(256) { 0L })))
+            }.isFailure
+            val deepDictionary = runCatching {
+                var item = DictionaryVariantKey.create(emptyList())
+                repeat(4) { item = DictionaryVariantKey.create(listOf("child" to item)) }
+            }.isFailure
+            val oversizedText = runCatching {
+                DictionaryVariantKey.create(listOf("a" to ArrayDictionaryKey(listOf("x".repeat(1025)))))
+            }.isFailure
             return wrongKind && duplicate && duplicateWidth && duplicateZeros && duplicateNan &&
                 sizeRefused && depthRefused && invalidType && nanRefused && oversizedDictionary &&
-                mismatchedDictionary && nonreflexiveDictionary && duplicateDictionary && output.getPosition() == before
+                mismatchedDictionary && nonreflexiveDictionary && duplicateDictionary && exhaustedDictionary &&
+                deepDictionary && oversizedText && output.getPosition() == before
         } finally {
             output.close()
             output.release()
@@ -119,7 +146,7 @@ class KotlinFileDictionaryKeys : Node() {
     fun rejects_key_reads(source: String): Boolean {
         val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
         try {
-            for (tail in listOf("compound", "nan", "oversize", "dictionary_nested")) {
+            for (tail in listOf("compound", "nan", "oversize", "dictionary_nested", "dictionary_text")) {
                 if (!runCatching { input.getVar() }.isFailure || input.getVar() != tail) return false
             }
             return true

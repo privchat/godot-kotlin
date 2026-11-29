@@ -17,6 +17,8 @@ func _matches(value: Variant, empty: Variant) -> bool:
 	var array_key := arrays.find_key("typed key") as Array
 	var dictionaries := map.get("dictionaries", {}) as Dictionary
 	var dict_key := dictionaries.find_key("forward") as Dictionary
+	var nested_key := dictionaries.find_key("nested") as Dictionary
+	var nested_rows := nested_key.get("rows", []) as Array
 	return typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
 		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
 		and typed.get(-7) == "payload" and empty.is_empty() \
@@ -31,7 +33,10 @@ func _matches(value: Variant, empty: Variant) -> bool:
 		and array_key.get_typed_builtin() == TYPE_INT and arrays.get([9, 7]) == "typed key" \
 		and dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY and dictionaries.get_typed_value_builtin() == TYPE_STRING \
 		and dict_key.get_typed_value_builtin() == TYPE_INT and dictionaries.get({"a": 1, "b": 2}) == "forward" \
-		and dictionaries.get({"b": 2, "a": 1}) == "reverse"
+		and dictionaries.get({"b": 2, "a": 1}) == "reverse" \
+		and dictionaries.get({"rows": [3, 5], "child": {"a": 1, "b": 2}}) == "nested" \
+		and nested_rows.get_typed_builtin() == TYPE_INT \
+		and (nested_key.get("child", {}) as Dictionary).get_typed_value_builtin() == TYPE_INT
 
 func _probe() -> void:
 	var script := load(SOURCE) as Script
@@ -51,7 +56,10 @@ func _probe() -> void:
 	var array_key: Array[int] = [9, 7]
 	var arrays: Dictionary[Array, String] = {array_key: "typed key"}
 	var dict_key: Dictionary[String, int] = {"a": 1, "b": 2}
-	var dictionaries: Dictionary[Dictionary, String] = {dict_key: "forward", {"b": 2, "a": 1}: "reverse"}
+	var nested_rows: Array[int] = [3, 5]
+	var dictionaries: Dictionary[Dictionary, String] = {
+		dict_key: "forward", {"b": 2, "a": 1}: "reverse", {"rows": nested_rows, "child": dict_key}: "nested"
+	}
 	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
 		"math": math, "packed": packed, "arrays": arrays, "dictionaries": dictionaries}
 	var empty := PackedStringArray()

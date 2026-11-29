@@ -13,8 +13,28 @@ class DictionaryVariantKey internal constructor(
     private val snapshot = entries.toList()
     val entries: List<Pair<String, Any?>> get() = snapshot.toList()
 
-    private val mapping = snapshot.associate { (key, value) ->
-        key to if (value is Double && value == 0.0) 0.0 else value
+    internal val sizeWithChildren: Int = snapshot.sumOf { (_, value) ->
+        1 + when (value) {
+            is ArrayDictionaryKey -> value.sizeWithChildren
+            is DictionaryVariantKey -> value.sizeWithChildren
+            else -> 0
+        }
+    }
+
+    internal val depth: Int = 1 + (snapshot.maxOfOrNull { (_, value) ->
+        when (value) {
+            is ArrayDictionaryKey -> value.depth
+            is DictionaryVariantKey -> value.depth
+            else -> 0
+        }
+    } ?: 0)
+
+    private val mapping: Map<String, Any?> = snapshot.associate { (key, value) ->
+        key to when {
+            value is DictionaryVariantKey -> value.mapping
+            value is Double && value == 0.0 -> 0.0
+            else -> value
+        }
     }
 
     // Godot first checks its order-sensitive hash, then compares the mapping, ignoring types of the container itself.

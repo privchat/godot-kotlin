@@ -236,11 +236,11 @@ internal fun variantWriteNil(slot: GDExtensionVariantPtr?): Boolean {
  * from it and decoded as UTF-8.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal fun stringFromSlot(slot: GDExtensionConstTypePtr?): String? {
+internal fun stringFromSlot(slot: GDExtensionConstTypePtr?, maxUtf8Bytes: Long = Int.MAX_VALUE.toLong()): String? {
     val convert = Gd.stringToUtf8Chars ?: return null
     if (slot == null) return null
     val needed = convert.invoke(slot, null, 0)
-    if (needed < 0L) return null
+    if (needed !in 0L..maxUtf8Bytes) return null
     if (needed == 0L) return ""
     memScoped {
         val buffer = allocArray<ByteVar>(needed.toInt())
@@ -583,14 +583,14 @@ internal fun variantReadBoolean(value: GDExtensionConstVariantPtr?): Boolean? {
  * release path is `variant_get_ptr_destructor(STRING)`.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal fun variantText(value: GDExtensionConstVariantPtr?): String? {
+internal fun variantText(value: GDExtensionConstVariantPtr?, maxUtf8Bytes: Long = Int.MAX_VALUE.toLong()): String? {
     if (value == null) return null
     val stringify = Gd.variantStringify ?: return null
     val destructor = Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING)
     memScoped {
         val holder = alloc<COpaquePointerVar>()
         stringify.invoke(value, holder.ptr)
-        val text = stringFromSlot(holder.ptr)
+        val text = stringFromSlot(holder.ptr, maxUtf8Bytes)
         destructor?.invoke(holder.ptr)
         return text
     }
