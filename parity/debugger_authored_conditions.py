@@ -888,6 +888,26 @@ def structured_infix(source):
     return fixture, expected
 
 
+def structured_short_circuit(source):
+    function = "kotlin_structured_short_circuit"
+    body = method_lines(source, function)
+    markers = ("/* structured and opener */", "/* structured or opener */", "/* structured Boolean try opener */",
+               "// explicit Boolean argument inner", "// structured and inner", "// structured or inner",
+               "// structured Boolean try inner", "/* explicit Boolean argument opener */")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_short_circuit_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["280", "", "true", "ab", "false", "a", "true", "cde",
+                    "true", "c", "false", "fgh", "false", "ij"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": 281})
+                for line, prefix in zip(anchors[:4], ("a", "c", "f", "i"), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2588,6 +2608,7 @@ CASES = {
     "structured-when-labels": structured_when_labels,
     "structured-prefix": structured_prefix,
     "structured-infix": structured_infix,
+    "structured-short-circuit": structured_short_circuit,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

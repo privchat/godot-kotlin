@@ -2440,6 +2440,56 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_infix_trace(): String = continuationTrace
 
+    fun kotlin_structured_short_circuit(mode: Long): String {
+        continuationTrace = ""
+        var observed = 280L
+        fun step(mark: String, truth: Boolean): Boolean {
+            continuationTrace += mark
+            observed += 1L
+            return truth
+        }
+        fun optional(mark: String): Boolean? {
+            step(mark, false)
+            return null
+        }
+        if (mode == 1L || mode == 2L) {
+            val result = step("a", mode == 1L) &&
+                (/* structured and opener */
+                    if (mode == 1L) step("b", true) else step("x", false) // structured and inner
+                )
+            return result.toString()
+        }
+        if (mode == 3L || mode == 4L) {
+            val result = step("c", mode == 4L) ||
+                (/* structured or opener */
+                    optional("d") ?: step("e", true) // structured or inner
+                )
+            return result.toString()
+        }
+        if (mode == 5L) {
+            val result = step("f", true) &&
+                (/* structured Boolean try opener */
+                    try { // structured Boolean try inner
+                        step("g", false)
+                    } finally {
+                        step("h", true)
+                    }
+                )
+            return result.toString()
+        }
+        if (mode == 6L) {
+            val result = step("i", false).and(
+                (/* explicit Boolean argument opener */
+                    if (mode == 6L) step("j", true) else step("x", false) // explicit Boolean argument inner
+                )
+            )
+            return result.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_short_circuit_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

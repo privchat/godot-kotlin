@@ -14256,6 +14256,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-infix-engine.log")],
                       "debugger-structured-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "structured-short-circuit",
+                       "--log", str(LOGS / "debugger-structured-short-circuit-engine.log")],
+                      "debugger-structured-short-circuit", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

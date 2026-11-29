@@ -3656,8 +3656,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var left = lhs.getCondition();
                     var rhs = branches.get(and ? 0 : 1);
                     var operand = rhs.getResult();
-                    var value = continued(operand, owner.line(), false, and ? "&&" : "||");
-                    if (value == operand && shortCircuitOperand(expression) == operand)
+                    var value = operand;
+                    boolean proven = shortCircuitOperand(expression) == operand;
+                    if (proven && frameFunction != null && !frameFunction.isInline()) {
+                        var location = splitOperandSite(structuredValueStart(operand), origin, left.getEndOffset());
+                        if (location != null) value = instrument(operand, location);
+                    }
+                    if (value == operand) value = continued(operand, owner.line(), false, and ? "&&" : "||");
+                    if (value == operand && proven)
                         value = instrumentSplitOperand(operand, origin, left.getEndOffset());
                     lhs.setCondition(continued(left, owner.line(), false));
                     rhs.setResult(value);
