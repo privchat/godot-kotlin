@@ -87,6 +87,7 @@ import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
+import org.jetbrains.kotlin.fir.expressions.FirThisReceiverExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
@@ -393,6 +394,27 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                     || (requiresImport && !matchesImportedClassName(context, name, id, false))) return;
                             System.out.println("GODOT_K2_SINGLETON_VALUE_CANDIDATE");
                             reportSourceClassifier(context, singleton, name);
+                        }
+                    });
+                }
+
+                @Override public Set<FirExpressionChecker<FirThisReceiverExpression>> getThisReceiverExpressionCheckers() {
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirThisReceiverExpression receiver) {
+                            var source = receiver.getSource();
+                            if (receiver.isImplicit() || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                                    || source.getElementType() != KtNodeTypes.THIS_EXPRESSION
+                                    || receiver.getConeTypeOrNull() instanceof ConeErrorType
+                                    || !(receiver.getCalleeReference().getBoundSymbol() instanceof FirRegularClassSymbol owner)) return;
+                            // The source span can also contain @Class. The clicked token here is the authored this.
+                            var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
+                            if (text == null || (text.length() != 4 && (text.length() < 5 || text.charAt(4) != '@'))
+                                    || !"this".contentEquals(text.subSequence(0, 4))
+                                    || !matchesLookup(context, source.getStartOffset(), source.getStartOffset() + 4)) return;
+                            System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
+                            reportSourceClassifier(context, owner, Name.identifier("this"));
                         }
                     });
                 }

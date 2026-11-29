@@ -1874,6 +1874,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
                             "GODOT_K2_DATA_COPY_ARGUMENT_CANDIDATE",
                             "GODOT_K2_TYPE_PARAMETER_CANDIDATE",
                             "GODOT_K2_BACKING_FIELD_CANDIDATE",
+                            "GODOT_K2_THIS_RECEIVER_CANDIDATE",
                             "GODOT_K2_INHERITED_ARGUMENT_CANDIDATE", "GODOT_K2_CONSTRUCTOR_ALIAS_ARGUMENT_CANDIDATE"}
             if exact_values.intersection(stdout.splitlines()) or not errors_allow_fir_call(
                     source, lookup, stdout, "".join(diagnostics)):
