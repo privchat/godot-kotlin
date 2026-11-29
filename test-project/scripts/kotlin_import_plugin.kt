@@ -9,8 +9,10 @@ package test.project
 
 import godot.api.EditorImportPlugin
 import godot.api.FileAccess
+import godot.api.GodotError
 import godot.api.ResourceSaver
 import godot.api.asResource
+import godot.scripting.EditorImportOutput
 import godot.scripting.Godot
 import godot.scripting.PackedStringArray
 import godot.scripting.Tool
@@ -44,7 +46,10 @@ class KotlinImportPlugin : EditorImportPlugin() {
     fun _get_format_version(): Long = 1L
     fun _can_import_threaded(): Boolean = false
 
-    fun _import(sourceFile: String, savePath: String, options: Any?, platformVariants: Any?, genFiles: Any?): Long {
+    fun _import(
+        sourceFile: String, savePath: String, options: Any?,
+        platformVariants: EditorImportOutput, genFiles: EditorImportOutput,
+    ): GodotError {
         val suffix = ((options as? Map<*, *>)?.get("suffix") as? String).orEmpty()
         val upper = (options as? Map<*, *>)?.get("upper") == true
         val read = FileAccess.getFileAsString(sourceFile).trim()
@@ -54,7 +59,16 @@ class KotlinImportPlugin : EditorImportPlugin() {
         val saved = ResourceSaver.save(made.asResource(), "$savePath.res")
         made.release()
         PipelineLog.note("import:$sourceFile=$text:${saved.value}")
-        return saved.value
+        if (saved != GodotError.OK || sourceFile != "res://work.kimp") return saved
+        val sidecarPath = "$savePath.note.txt"
+        val sidecar = FileAccess.open(this, sidecarPath, FileAccess.ModeFlags.WRITE) ?: return GodotError.ERR_CANT_CREATE
+        val completed = try {
+            sidecar.storeString(text)
+        } finally {
+            sidecar.close()
+            sidecar.release()
+        }
+        return if (completed && genFiles.add(sidecarPath)) GodotError.OK else GodotError.ERR_CANT_CREATE
     }
 
     fun kotlin_state(): String = "script=KotlinImportPlugin"

@@ -521,6 +521,7 @@ val engineTypes = mapOf(
     "PreviewMetadata" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "previewMetadataArg", "", false),
     "MultiplayerRpcPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "multiplayerRpcPayloadArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
+    "EditorImportOutput" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "editorImportOutputArg", "", false),
     "GltfNodeExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeExportArg", "", false),
     "GltfImageExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfImageExportArg", "", false),
     "GltfTextureExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfTextureExportArg", "", false),
@@ -873,7 +874,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
-            type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "EditorImportOutput" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6457,6 +6458,11 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
+        declaredReturn.removeSuffix("?") == "EditorImportOutput" -> {
+            c.fail("EditorImportOutput is an EditorImportPlugin._import callback argument only")
+            rejected = true
+            null
+        }
         declaredReturn.removeSuffix("?") == "PreviewMetadata" -> {
             c.fail("`$name` returns `$declaredReturn` — PreviewMetadata is an editor preview callback argument only")
             rejected = true
@@ -7653,6 +7659,15 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             "_generate_from_path(path: String, size: Vector2i, metadata: PreviewMetadata), returning GodotObject?")
                         return null
                     }
+                }
+                if (method.arguments.any { it.type == "EditorImportOutput" } &&
+                    (!engineDerives(chain.baseType, "EditorImportPlugin") || method.name != "_import" ||
+                        method.returnType != "godot.api.GodotError" ||
+                        method.arguments.map { it.type } != listOf("String", "String", "Any?", "EditorImportOutput", "EditorImportOutput") ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "EditorImportOutput requires EditorImportPlugin._import with both output arrays and a GodotError return")
+                    return null
                 }
                 if (method.arguments.any { it.type == "GltfImageExport" || it.type == "GltfTextureExport" }) {
                     val signature = when (method.name) {
@@ -8948,7 +8963,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             script.baseType == "EditorExportPlugin" && method.returnType == "ExportPresetOptions" -> "returnExportPluginOptions"
             else -> method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         }
-        if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
+        if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {
+            line("    frame.returnEditorImportOutputs(kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name}) { $call }")
+        } else if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "GltfImageExport") {
             line("    frame.returnGltfImageExport(2, kotlinArg_${method.arguments[2].name}) { $call }")

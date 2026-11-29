@@ -658,9 +658,9 @@ def compare_mixed_debugger(binary, project, env, dev):
 
 
 IMPORT_EDITOR_TRACE = [
-    "CSHARP_IMPORT initial=hello valid_artifact=true",
-    "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true",
-    "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true",
+    "CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true",
     "CSHARP_IMPORT unregistered=true",
     "CSHARP_IMPORT_RESULT failures=0",
 ]
@@ -704,10 +704,13 @@ def compare_editor_import(binary, project, env, dev):
             log, env=env, timeout=40)
         trace = prefixed(output, "CSHARP_IMPORT")
         artifacts = sorted((workspace / ".godot/imported").glob("work.kimp-*.res"))
+        generated = sorted((workspace / ".godot/imported").glob("work.kimp-*.note.txt"))
         result[lang] = {"exit": code, "seconds": seconds, "trace": trace,
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": str(log.relative_to(ROOT)),
                         "artifacts": [{"name": path.name, "size": path.stat().st_size, "sha256": sha256(path)}
-                                      for path in artifacts]}
+                                      for path in artifacts],
+                        "generated": [{"name": path.name, "size": path.stat().st_size, "sha256": sha256(path)}
+                                      for path in generated]}
         if lang == "kotlin":
             result[lang]["cleanup"] = kotlin_instance_cleanup(output)
             result[lang]["import_callback_count"] = next(
@@ -716,7 +719,10 @@ def compare_editor_import(binary, project, env, dev):
                         and result["kotlin"]["import_callback_count"] == 3
                         and all(result[lang]["exit"] == 0 and not result[lang]["diagnostics"]
                                 and result[lang]["trace"] == IMPORT_EDITOR_TRACE and len(result[lang]["artifacts"]) == 1
+                                and len(result[lang]["generated"]) == 1
                                 for lang in ("csharp", "kotlin")))
+    if result["passed"]:
+        result["passed"] = result["kotlin"]["generated"][0]["sha256"] == result["csharp"]["generated"][0]["sha256"]
     return result
 
 

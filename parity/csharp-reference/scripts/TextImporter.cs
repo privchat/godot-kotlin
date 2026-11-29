@@ -34,7 +34,17 @@ public partial class TextImporter : EditorImportPlugin
         string text = FileAccess.GetFileAsString(sourceFile).Trim();
         if (options["upper"].AsBool())
             text = text.ToUpperInvariant();
-        using var resource = new Resource { ResourceName = text + options["suffix"].AsString() };
-        return ResourceSaver.Save(resource, savePath + ".res");
+        text += options["suffix"].AsString();
+        using var resource = new Resource { ResourceName = text };
+        var saved = ResourceSaver.Save(resource, savePath + ".res");
+        if (saved != Error.Ok || sourceFile != "res://work.kimp")
+            return saved;
+        var sidecarPath = savePath + ".note.txt";
+        using var sidecar = FileAccess.Open(sidecarPath, FileAccess.ModeFlags.Write);
+        if (sidecar == null || !sidecar.StoreString(text))
+            return Error.CantCreate;
+        sidecar.Close();
+        generatedFiles.Add(sidecarPath);
+        return Error.Ok;
     }
 }

@@ -1324,6 +1324,13 @@ class WrongGltfPreserializeResult : GLTFDocumentExtension() {
     fun _export_preserialize(state: GLTFState): Long = 0L
 }
 """, "GLTFDocumentExtension._export_preserialize requires (state: GLTFState): GodotError", [], 1),
+    ("editor-import-output-wrong-method", """
+import godot.scripting.EditorImportOutput
+import godot.scripting.Node
+class WrongImportOutput : Node() {
+    fun remember(files: EditorImportOutput) {}
+}
+""", "EditorImportOutput requires EditorImportPlugin._import with both output arrays and a GodotError return", [], 1),
     ("gltf-import-post-parse-wrong-result", """
 import godot.api.GLTFDocumentExtension
 import godot.api.GLTFState

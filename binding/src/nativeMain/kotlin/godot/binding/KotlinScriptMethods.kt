@@ -1053,7 +1053,7 @@ internal class ScriptCallFrame(
 
     /** Port names from the engine's typed Array[String] virtual arguments. */
     fun visualShaderNamesArg(index: Int): List<String>? =
-        readVisualShaderNames(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+        readTypedStringArray(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
 
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
@@ -1066,6 +1066,37 @@ internal class ScriptCallFrame(
     fun rejectMultiplayerRpcPayload() {
         KotlinScriptType.count("container_fail")
         returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
+    }
+
+    fun editorImportOutputArg(index: Int): godot.scripting.EditorImportOutput? {
+        val slot = containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
+        val values = readTypedStringArray(slot) ?: return null
+        return godot.scripting.EditorImportOutput(values)
+    }
+
+    fun returnEditorImportOutputs(
+        platforms: godot.scripting.EditorImportOutput,
+        files: godot.scripting.EditorImportOutput,
+        invoke: () -> godot.api.GodotError,
+    ) {
+        val platformValues: List<String>?
+        val fileValues: List<String>?
+        val result = try {
+            invoke()
+        } finally {
+            platformValues = platforms.finish()
+            fileValues = files.finish()
+        }
+        if (result == godot.api.GodotError.OK &&
+            (platformValues == null || fileValues == null || !writeEditorImportOutputs(
+                args?.get(3L), args?.get(4L), platforms.initial, platformValues, fileValues,
+            ))
+        ) {
+            KotlinScriptType.count("container_fail")
+            returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
+        } else {
+            returnLong(result.value)
+        }
     }
 
     fun gltfNodeJsonArg(index: Int): godot.scripting.GltfNodeJson? {

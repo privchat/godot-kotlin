@@ -160,3 +160,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `ResourceLoader.loadThreadedProgress(path)` 返回同一次引擎轮询所得状态和进度。Kotlin 在 Godot 输出数组释放前复制进度。已完成的载入对照官方 beta3 C# 的 1.0，已收取和从未请求的路径均返回无效状态与 0.0。[无头验证场景](../test-project/scene/threaded_probe.gd)
 
 `Animation.trackGetOwnedKeyValue` 和 `valueTrackInterpolateOwned` 经原版引擎读取键值或采样值轨道。顶层资源和回调由调用方脚本持有，打包数据与受支持的类型字典保留快照。无效轨道、键下标或非有限采样时间返回空值。官方 beta3 .NET 对照覆盖离散资源键、移除原键后读取、提前释放及所有者销毁。[无头验证脚本](../parity/animation-track-values/probe.gd)
+
+`EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot；错误返回或无效条目则不发布。官方 beta3 对照通过真实编辑器扫描和重导入核对生成文本及 `.import` 中的依赖文件清单。[无头验证脚本](../parity/csharp-import/probe.gd)

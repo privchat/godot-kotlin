@@ -32,7 +32,7 @@ func _run() -> void:
 			break
 	if not _check_artifact("hello"):
 		return
-	print("CSHARP_IMPORT initial=hello valid_artifact=true")
+	print("CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true")
 	var config := ConfigFile.new()
 	if config.load(MANIFEST) != OK:
 		_finish(false, "missing import sidecar")
@@ -45,7 +45,7 @@ func _run() -> void:
 	filesystem.reimport_files(PackedStringArray([FILE]))
 	if not _check_artifact("HELLO!"):
 		return
-	print("CSHARP_IMPORT changed_options=HELLO! valid_artifact=true")
+	print("CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true")
 	var source := FileAccess.open(FILE, FileAccess.WRITE)
 	if source == null:
 		_finish(false, "could not edit source")
@@ -55,7 +55,7 @@ func _run() -> void:
 	filesystem.reimport_files(PackedStringArray([FILE]))
 	if not _check_artifact("WORLD!"):
 		return
-	print("CSHARP_IMPORT changed_source=WORLD! valid_artifact=true")
+	print("CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true")
 	_unregister()
 	print("CSHARP_IMPORT unregistered=", not registered)
 	_finish(true, "")
@@ -68,6 +68,11 @@ func _check_artifact(expected: String) -> bool:
 	var artifact: String = config.get_value("remap", "path", "")
 	if not artifact.begins_with("res://.godot/imported/") or not FileAccess.file_exists(artifact):
 		_finish(false, "imported artifact missing")
+		return false
+	var generated := artifact.trim_suffix(".res") + ".note.txt"
+	if config.get_value("deps", "files", []) != [generated] or \
+			not FileAccess.file_exists(generated) or FileAccess.get_file_as_string(generated) != expected:
+		_finish(false, "generated file did not survive the importer output Array")
 		return false
 	var resource := ResourceLoader.load(FILE, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
 	var product := ResourceLoader.load(artifact, "Resource", ResourceLoader.CACHE_MODE_IGNORE)

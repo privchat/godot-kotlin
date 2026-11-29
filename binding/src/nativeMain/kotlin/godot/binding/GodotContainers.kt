@@ -2216,8 +2216,8 @@ internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?, bounded: Bo
     }
 }
 
-/** VisualShaderNodeCustom::generate_code supplies Array[String], including empty arrays. */
-internal fun readVisualShaderNames(self: GDExtensionConstVariantPtr?): List<String>? {
+/** Reads the engine Array[String] type tag before copying its elements. */
+internal fun readTypedStringArray(self: GDExtensionConstVariantPtr?): List<String>? {
     if (self == null || typedArrayElementBuiltin(self) != GDEXTENSION_VARIANT_TYPE_STRING.toLong()) {
         KotlinScriptType.count("container_fail")
         return null
