@@ -2316,6 +2316,69 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_when_labels_trace(): String = continuationTrace
 
+    fun kotlin_structured_prefix(mode: Long): String {
+        continuationTrace = ""
+        var observed = 260L
+        class Value(val number: Long) {
+            operator fun unaryPlus(): Value {
+                continuationTrace += "p"
+                return Value(number + 10L)
+            }
+            operator fun unaryMinus(): Value {
+                continuationTrace += "m"
+                return Value(-number)
+            }
+            operator fun not(): Boolean {
+                continuationTrace += "n"
+                return number == 0L
+            }
+        }
+        fun step(mark: String, number: Long): Value {
+            continuationTrace += mark
+            observed += 1L
+            return Value(number)
+        }
+        fun optional(mark: String): Value? {
+            step(mark, 0L)
+            return null
+        }
+        if (mode == 1L) {
+            val result = -
+                (/* conditional unary minus opener */
+                    if (mode == 1L) step("a", 3L) else step("x", 0L) // conditional unary minus inner
+                )
+            return result.number.toString()
+        }
+        if (mode == 2L) {
+            val result = +
+                (/* Elvis unary plus opener */
+                    optional("b") ?: step("c", 4L) // Elvis unary plus inner
+                )
+            return result.number.toString()
+        }
+        if (mode == 3L || mode == 4L) {
+            val result = mode == 3L && !
+                (/* try unary not opener */
+                    try { // try unary not inner
+                        step("d", 0L)
+                    } finally {
+                        step("e", 1L)
+                    }
+                )
+            return result.toString()
+        }
+        if (mode == 5L) {
+            val result =
+                (/* explicit unary minus opener */
+                    if (mode == 5L) step("f", 6L) else step("x", 0L) // explicit unary minus inner
+                ).unaryMinus()
+            return result.number.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_prefix_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

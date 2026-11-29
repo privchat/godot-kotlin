@@ -849,6 +849,25 @@ def structured_when_labels(source):
     return fixture, expected
 
 
+def structured_prefix(source):
+    function = "kotlin_structured_prefix"
+    body = method_lines(source, function)
+    markers = ("/* conditional unary minus opener */", "/* Elvis unary plus opener */",
+               "/* try unary not opener */", "// conditional unary minus inner",
+               "// Elvis unary plus inner", "// try unary not inner",
+               "/* explicit unary minus opener */", "// explicit unary minus inner")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_prefix_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["260", "", "-3", "am", "14", "bcp", "true", "den", "false", "", "-6", "fm"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": "", "observed": 260}) for line in anchors[:3]]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2547,6 +2566,7 @@ CASES = {
     "catch-scope": catch_scope,
     "structured-writes": structured_writes,
     "structured-when-labels": structured_when_labels,
+    "structured-prefix": structured_prefix,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

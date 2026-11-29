@@ -1090,7 +1090,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // FIR represents prefix notation as a receiver call without an origin.
             // Prove the exact prefix token so explicit .not()/.unaryMinus() calls
             // and neighboring binary operators cannot acquire this breakpoint.
-            var proof = splitOperandToken(operand);
+            var proof = splitOperandToken(operatorOperandStart(operand));
             var operatorPosition = new SourcePosition(operator.line(), entry.getColumnNumber(operator.offset()));
             if (proof == null || proof.origin() != expected || !proof.operator().equals(operatorPosition))
                 return operand;
