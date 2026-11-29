@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立 K2 按稳定智能转换定位重载，CodeEdit 中三项类型检查、判空及稳定属性命中正确位置，未收窄参数和可变属性仍拒绝。[智能转换导航](../logs/development/beta3-p0-smart-cast-navigation/result.json)
+- 自定义内联函数直接调用或转发计算型实参时，调试器可读取已证明的局部值。六项无头回归核对 58 次停点，12 次覆盖新增场景，含可能触发副作用时的保守处理。[内联计算回调](../logs/development/beta3-p0-computed-inline-callback-locals/result.json)
+- 复合字典支持 Array<RID> 与 Dictionary<RID, RID> 键。Kotlin 和官方 C# 的 FileAccess 验证类型、原始 ID、比较与字节往返。[RID 复合键](../logs/development/beta3-p0-compound-rid-keys/result.json)
+- 关联工作树 Pull 可刷新已有 Kotlin 标签，条件是传入源码与当前部署的该脚本摘要一致。七项无头测试通过，保留原标签、脚本实例行为和线性撤销历史，摘要不符、已有 redo 和确认后编辑均拒绝。[Kotlin 标签刷新](../logs/development/beta3-p0-linked-open-kotlin/result.json)
+
 - 独立 K2 可按调用者参数、限定属性链和可空安全属性实参定位重载。真实 CodeEdit 新增三项准确定位，两项不匹配正确拒绝，既有安全调用与 Elvis 回归通过。[属性与参数导航](../logs/development/beta3-p0-read-argument-navigation/result.json)
 - Iterable、LongArray、Sequence 和 Map 的极值选择器在真实远程调试器显示参数与回调局部值。五项无头回归核对 104 次停点，新增 17 次并覆盖空集合与单元素分支。[极值回调验收](../logs/development/beta3-p0-extrema-selector-locals/result.json)
 - 默认 FileAccess 可用 getOwnedVar 读回复合键中互相独立的 EncodedObjectAsID，保留原文件字节。释放其中一个凭证会拒绝重写，且不影响另一个凭证。[对象 ID 读回](../logs/development/beta3-p0-borrowed-compound-owned-read/result.json)
