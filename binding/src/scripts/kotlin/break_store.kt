@@ -6156,7 +6156,20 @@ class BreakStore : GodotScript() {
                     continuationBoundedDivisorScalar(at + calls + delta) // text index fallback
             ).toInt().toChar()
         }
-        return "$listValue:$arrayValue:$blankValue:$mapValue:$read:$stored:${map["key"]}:$listIndex:$arrayIndex:$textIndex:$calls:$continuationTrace"
+        return "$listValue:$arrayValue:$blankValue:$mapValue:$read:$stored:${map["key"]}:$listIndex:$arrayIndex:$textIndex:$calls:$continuationTrace" // after inline fallbacks
+    }
+
+    fun kotlin_inline_fallback_shadow(mode: Long): String {
+        continuationTrace = ""
+        val delta = 99L + mode
+        val value = "".ifBlank {
+            var delta = 1L
+            (
+                run { continuationTrace += "s"; delta += 2L; 4L } +
+                    continuationBoundedDivisorScalar(delta) // shadowed fallback local
+            ).toString()
+        }
+        return "$value:$delta:$continuationTrace" // restored fallback local
     }
 
     fun kotlin_split_comparisons(mode: Long): String {

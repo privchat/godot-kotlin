@@ -4261,6 +4261,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 reads = combined;
             }
+            var owner = scope.getScopeOwnerSymbol().getOwner();
+            boolean scopedCallback = scopedResultBodies.contains(owner);
             for (var variable : reads.values()) {
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     variable.getName().asString()));
@@ -4270,7 +4272,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // Proven late-assigned scalars and direct callback components can add a
                 // name that the token-based statement snapshot did not recognize.
                 IrExpression introduced;
-                if (maskedBindings.contains(variable.getName())) {
+                // A group or selector can follow an initialized callback local
+                // without a lexical statement snapshot at that boundary.
+                boolean authoredCallbackLocal = scopedCallback && variable instanceof IrVariable local &&
+                    local.getParent() == owner;
+                if (maskedBindings.contains(variable.getName()) || authoredCallbackLocal) {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "lexical-binding");
                 } else if (components.containsKey(variable.getName())) {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component");

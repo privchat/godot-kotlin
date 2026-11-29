@@ -1,0 +1,160 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "3652c1a0b103d9617247d86bbf07a42b938cc4d671bc5f1ed67acd5639b7b122",
+  "build_exit": 0,
+  "before": "../beta3-p0-inline-fallback-locals/inline-fallback-locals.log",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "inline-fallback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6107,
+        6114,
+        6121,
+        6128,
+        6134,
+        6139,
+        6145,
+        6150,
+        6156,
+        6159,
+        6134,
+        6139,
+        6159,
+        6159,
+        6169,
+        6172
+      ],
+      "log": "inline-fallback-locals.log"
+    },
+    "result-selected-callbacks": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6470,
+        6478,
+        6482,
+        6507,
+        6474,
+        6487,
+        6492,
+        6497,
+        6507,
+        6470,
+        6478,
+        6482,
+        6507,
+        6474,
+        6487,
+        6492,
+        6497,
+        6507
+      ],
+      "log": "result-selected-callbacks.log"
+    },
+    "iterable-map-indexed": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6613,
+        6613,
+        6615,
+        6615
+      ],
+      "log": "iterable-map-indexed.log"
+    },
+    "collection-selection-predicates": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6719,
+        6719,
+        6722,
+        6722,
+        6725,
+        6725,
+        6725,
+        6728,
+        6728,
+        6731,
+        6731,
+        6734,
+        6734,
+        6734,
+        6737,
+        6737,
+        6742,
+        6742
+      ],
+      "log": "collection-selection-predicates.log"
+    },
+    "collection-grouping-results": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7378,
+        7378,
+        7378,
+        7382,
+        7382,
+        7382,
+        7385,
+        7385,
+        7385,
+        7389,
+        7389,
+        7389,
+        7392,
+        7394,
+        7392,
+        7394,
+        7394,
+        7400,
+        7398,
+        7400,
+        7400,
+        7403,
+        7407,
+        7407,
+        7410,
+        7378,
+        7382,
+        7385,
+        7389,
+        7392,
+        7394,
+        7400,
+        7407,
+        7410,
+        7410
+      ],
+      "log": "collection-grouping-results.log"
+    },
+    "wrap-and-product-divisors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    }
+  },
+  "verified": [
+    "Both previously missing local values are refreshed in the scoped CharSequence fallback.",
+    "Only proven initialized scalar variables owned by the currently verified callback may introduce a local.",
+    "Shadowed outer local restored and callback-only locals do not leak to the caller."
+  ],
+  "scope": "Focused headless native debugger probes."
+}

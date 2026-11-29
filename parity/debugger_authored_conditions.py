@@ -1575,30 +1575,39 @@ def wrap_and_product_divisors(source):
 def inline_fallback_locals(source):
     function = "kotlin_inline_fallback_locals"
     body = method_lines(source, function)
+    shadow = "kotlin_inline_fallback_shadow"
+    shadow_body = method_lines(source, shadow)
+    shadow_anchors = [next(i for i, text in shadow_body if text.rstrip().endswith(f"// {marker}"))
+                      for marker in ("shadowed fallback local", "restored fallback local")]
     markers = ("list empty fallback", "array empty fallback", "blank text fallback", "map empty fallback",
                "map read fallback", "map update fallback", "list index fallback", "array index fallback",
-               "text index fallback")
+               "text index fallback", "after inline fallbacks")
     anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
     fixture = {
-        "anchors": anchors,
-        "calls": [[function, mode] for mode in range(3)],
+        "anchors": anchors + shadow_anchors,
+        "calls": [[function, mode] for mode in range(3)] + [[shadow, 1]],
         "integer_arguments": True,
         "results": [
             "5:7:9:11:13:15:15:16:18:L:9:labmrpijt",
             "11:12:X:null:9:11:11:11:12:X:2:rp",
             "11:12:X:13:13:13:13:11:12:X:0:",
+            "7:100:s",
         ],
     }
     expected = []
     for tags in ("labmrpijt", "rp", ""):
         for calls, tag in enumerate(tags, 1):
             index = "labmrpijt".index(tag)
-            # Text conversions wrap the arithmetic in a receiver chain whose
-            # current stop carries the enclosing state and index, but omits delta.
             expected.append(([STORE, anchors[index], function], {
-                "continuationTrace": tags[:calls], "calls": calls, "delta": None if tag in "bt" else 3,
+                "continuationTrace": tags[:calls], "calls": calls, "delta": 3,
                 "at": -1 if index >= 6 else None,
             }))
+        expected.append(([STORE, anchors[-1], function], {
+            "continuationTrace": tags, "calls": len(tags), "delta": None, "at": None,
+        }))
+    expected.extend(([STORE, line, shadow], {
+        "continuationTrace": "s", "calls": None, "delta": delta, "at": None,
+    }) for line, delta in zip(shadow_anchors, (3, 100)))
     return fixture, expected
 
 
