@@ -10499,6 +10499,27 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+FILE_DICTIONARY_TYPES_TRACE = [
+    "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+    "FILE_DICTIONARY_TYPES_RESULT failures=0",
+]
+
+
+def file_dictionary_types_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("FILE_DICTIONARY_TYPES_")]
+    return (trace == FILE_DICTIONARY_TYPES_TRACE and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_file_dictionary_types():
+    name = "file-dictionary-types"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/file-dictionary-types/probe.gd")], name, timeout=60)
+    if not file_dictionary_types_passed(output):
+        raise RuntimeError(f"FileAccess typed dictionary round trip failed; see logs/development/{name}.log")
+    print("FileAccess dictionaries: builtin scalar type tags survive nested and empty payloads")
+
+
 FILE_DICTIONARY_KEYS_TRACE = [
     "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true identical=true cleanup=true",
     "FILE_DICTIONARY_KEYS_RESULT failures=0",
@@ -13472,6 +13493,7 @@ def main():
         verify_visual_shader_hooks()
         verify_packed_file_variants()
         verify_file_dictionary_keys()
+        verify_file_dictionary_types()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

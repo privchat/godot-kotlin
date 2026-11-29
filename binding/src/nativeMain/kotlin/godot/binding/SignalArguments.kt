@@ -253,7 +253,7 @@ internal fun containerValue(value: Any?, nesting: Int = 0, signedDictionaryKeys:
         if (nesting >= MAX_CONTAINER_NESTING) return null
         if (signedDictionaryKeys) {
             val integerKeys = HashSet<Long>()
-            CValue.FileDictionary(value.entries.map { (key, item) ->
+            val entries = value.entries.map { (key, item) ->
                 val encoded = when (key) {
                     is String -> CValue.Text(key)
                     is Long -> CValue.Number(key)
@@ -264,7 +264,9 @@ internal fun containerValue(value: Any?, nesting: Int = 0, signedDictionaryKeys:
                 }
                 if (encoded is CValue.Number && !integerKeys.add(encoded.value)) return null
                 encoded to (containerValue(item, nesting + 1, signedDictionaryKeys = true) ?: return null)
-            })
+            }
+            val typed = value as? godot.scripting.FileDictionarySnapshot
+            CValue.FileDictionary(entries, typed?.keyType?.value ?: 0L, typed?.valueType?.value ?: 0L)
         } else {
             CValue.Entries(value.entries.map { (key, item) ->
                 ((key as? String) ?: return null) to (containerValue(item, nesting + 1) ?: return null)
@@ -504,8 +506,13 @@ internal fun readSignalArgument(
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
             memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
-            (if (allowDictionaryArrayKeys) readArrayKeyDictionary(value) else readDictionary(value, allowDictionaryValueKeys))
-                ?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
+            if (ContainerNesting.signedDictionaryKeys) {
+                readFileDictionary(value)?.let { SArg.Entries(it.entries, it.keyBuiltin, it.valueBuiltin) }
+                    ?: SArg.Unsupported("DICTIONARY")
+            } else {
+                (if (allowDictionaryArrayKeys) readArrayKeyDictionary(value) else readDictionary(value, allowDictionaryValueKeys))
+                    ?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
+            }
         GDEXTENSION_VARIANT_TYPE_CALLABLE -> {
             // A ticket, not a copy: valid until the dispatcher ends this snapshot's borrows. A handler that keeps it
             // past the call gets `cb_stale` from [CallableBridge], never a read of the emitter's stack.

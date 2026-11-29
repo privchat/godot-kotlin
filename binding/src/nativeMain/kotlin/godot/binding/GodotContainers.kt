@@ -157,7 +157,11 @@ internal sealed class CValue {
 
     class LineColors(val colors: Map<Int, godot.scripting.Color>) : CValue()
 
-    class FileDictionary(val entries: List<Pair<CValue, CValue>>) : CValue()
+    class FileDictionary(
+        val entries: List<Pair<CValue, CValue>>,
+        val keyBuiltin: Long = 0,
+        val valueBuiltin: Long = 0,
+    ) : CValue()
 
     /**
      * Dictionary entries: the key is a String because that is what the engine's own literals are.
@@ -295,7 +299,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         }
         slot
     }
-    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin = 0, valueBuiltin = 0)
+    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin, valueBuiltin)
     is CValue.Entries -> {
         val slot = if (valueBuiltin == 0L && !typedStringKeys) {
             constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
@@ -1076,8 +1080,8 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (val type = var
         memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it, packedType = type) }
     }
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> nested {
-        readDictionary(slot.pointer)?.let { pairs ->
-            if (ContainerNesting.signedDictionaryKeys) return@let CValue.FileDictionary(pairs)
+        if (ContainerNesting.signedDictionaryKeys) readFileDictionary(slot.pointer)
+        else readDictionary(slot.pointer)?.let { pairs ->
             val entries = pairs.map { (key, value) -> ((key as? CValue.Text)?.value ?: return@let null) to value }
             CValue.Entries(entries)
         }
@@ -2942,6 +2946,34 @@ private fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method:
     }
     return result
 }
+
+/** File Variant snapshots preserve typed builtin scalar tags without carrying Object classes or scripts. */
+internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.FileDictionary? {
+    if (value == null) return null
+    val entries = readDictionary(value) ?: return null
+    fun readBuiltin(name: String): Long? = memScoped {
+        val slot = callNoArgs(this, value, name) ?: return@memScoped null
+        try { variantReadInt(slot.pointer) } finally { slot.destroy() }
+    }
+    val keyBuiltin = readBuiltin("get_typed_key_builtin") ?: return null
+    val valueBuiltin = readBuiltin("get_typed_value_builtin") ?: return null
+    if (keyBuiltin !in fileKeyBuiltins || valueBuiltin !in fileValueBuiltins) {
+        // Other declared element types stay on the pre-existing untyped value view.
+        return CValue.FileDictionary(entries)
+    }
+    return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin)
+}
+
+private val fileKeyBuiltins = setOf(
+    GDEXTENSION_VARIANT_TYPE_NIL.toLong(),
+    GDEXTENSION_VARIANT_TYPE_INT.toLong(),
+    GDEXTENSION_VARIANT_TYPE_STRING.toLong(),
+)
+
+private val fileValueBuiltins = fileKeyBuiltins + setOf(
+    GDEXTENSION_VARIANT_TYPE_BOOL.toLong(),
+    GDEXTENSION_VARIANT_TYPE_FLOAT.toLong(),
+)
 
 /**
  * Every entry of a DICTIONARY Variant: its keys through the `keys()` builtin method, each value through

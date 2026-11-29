@@ -138,7 +138,7 @@ internal fun fileVariantSArg(value: Any?): SArg = when (value) {
     is godot.scripting.PackedArray -> variantSArg(value)
     is List<*>, is Map<*, *> -> when (val container = containerValue(value, signedDictionaryKeys = true)) {
         is CValue.Items -> SArg.Items(container.items)
-        is CValue.FileDictionary -> SArg.Entries(container.entries)
+        is CValue.FileDictionary -> SArg.Entries(container.entries, container.keyBuiltin, container.valueBuiltin)
         else -> error("FileAccess.storeVar accepts bounded lists and dictionaries with String or signed integer keys and Variant values")
     }
     else -> variantSArg(value)
@@ -158,10 +158,21 @@ internal fun variantValue(answer: SArg, preservePacked: Boolean = false, site: (
     is SArg.SignalValue -> answer.value
     is SArg.Object -> borrowedObject(answer.instanceId, site)
     is SArg.Items -> indexedVariantValue(answer.values, answer.packedType, preservePacked, site)
-    is SArg.Entries -> answer.values.associate { (key, value) ->
+    is SArg.Entries -> dictionaryVariantValue(answer.values, answer.keyBuiltin, answer.valueBuiltin, preservePacked, site)
+    else -> error("${site()} answered a ${answer.kind()} Variant, which has no Kotlin value here")
+}
+
+private fun dictionaryVariantValue(
+    entries: List<Pair<CValue, CValue>>, keyBuiltin: Long, valueBuiltin: Long,
+    preservePacked: Boolean, site: () -> String,
+): Map<Any?, Any?> {
+    val values = entries.associate { (key, value) ->
         cvalueToKotlin(key, preservePacked, site) to cvalueToKotlin(value, preservePacked, site)
     }
-    else -> error("${site()} answered a ${answer.kind()} Variant, which has no Kotlin value here")
+    if (keyBuiltin == 0L && valueBuiltin == 0L) return values
+    return godot.scripting.FileDictionarySnapshot(
+        godot.api.VariantType(keyBuiltin), godot.api.VariantType(valueBuiltin), values,
+    )
 }
 
 private fun indexedVariantValue(
@@ -201,9 +212,8 @@ internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, site
     // Matrix 1.6 — nested containers, one level of the same mapping each.
     is CValue.Items -> indexedVariantValue(value.items, value.packedType, preservePacked, site)
     is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, preservePacked, site) }
-    is CValue.FileDictionary -> value.entries.associate { (key, inner) ->
-        cvalueToKotlin(key, preservePacked, site) to cvalueToKotlin(inner, preservePacked, site)
-    }
+    is CValue.FileDictionary ->
+        dictionaryVariantValue(value.entries, value.keyBuiltin, value.valueBuiltin, preservePacked, site)
     else -> error("${site()} answered an element with no Kotlin value here")
 }
 
