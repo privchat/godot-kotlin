@@ -10423,6 +10423,14 @@ typealias Alias<
     Item,
 > = List<Item>
 val plain: Choice? = null
+class Constrained<
+    P,
+> where
+    P : CharSequence
+fun <
+    Q,
+> constrained(value: Q): Q where
+    Q : Comparable<Q> = value
 """
 		var cases := [
 			["class", "Choice", 5, 3],
@@ -10430,6 +10438,8 @@ val plain: Choice? = null
 			["call_type_argument", "Choice", 9, 7],
 			["alias_parameter", "Item", 14, 13],
 			["class_control", "Choice", 15, 1],
+			["class_where", "P", 19, 17],
+			["function_where", "Q", 23, 21],
 		]
 		for fixture in cases:
 			var exact := await _analysis_probe_lookup(editor, source, fixture[1], fixture[2], fixture[3])
@@ -10442,6 +10452,11 @@ val plain: Choice? = null
 		var refused := await _p5295_lookup_refused(editor, base, "Choice", 5, editor.get_line(5).find("Choice") + 1)
 		print("KOTLIN_TYPE_PARAMETER_LOOKUP invalid_refused=", refused)
 		_check(refused, "invalid applied type parameter supplied a destination")
+		var unknown := source.replace("Q : Comparable<Q>", "Unknown : Comparable<Q>")
+		editor.text = unknown
+		var unknown_refused := await _p5295_lookup_refused(editor, base, "Unknown", 23, editor.get_line(23).find("Unknown") + 1)
+		print("KOTLIN_TYPE_PARAMETER_LOOKUP unknown_where_refused=", unknown_refused)
+		_check(unknown_refused, "unbound where constraint returned a source location")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,

@@ -73,6 +73,7 @@ import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
 import org.jetbrains.kotlin.fir.declarations.FirDeclarationOrigin;
 import org.jetbrains.kotlin.fir.declarations.FirAnonymousFunction;
 import org.jetbrains.kotlin.fir.declarations.FirFile;
+import org.jetbrains.kotlin.fir.declarations.FirTypeParameter;
 import org.jetbrains.kotlin.fir.declarations.FirResolvedImport;
 import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
@@ -255,6 +256,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
         @Override public DeclarationCheckers getDeclarationCheckers() {
             return new DeclarationCheckers() {
+                @Override public Set<FirDeclarationChecker<FirTypeParameter>> getTypeParameterCheckers() {
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirDeclarationChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirTypeParameter parameter) {
+                            reportConstraintParameter(context, parameter);
+                        }
+                    });
+                }
+
                 @Override public Set<FirDeclarationChecker<FirFile>> getFileCheckers() {
                     if (LOOKUP == null || !QUALIFIED_NAVIGATION || !COMPLETE_SOURCE_SCOPE) return Set.of();
                     return Set.of(new FirDeclarationChecker<>(MppCheckerKind.Common) {
@@ -770,6 +780,32 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         reportSourceClassifier(context, symbol, part.getName());
+    }
+
+    private static void reportConstraintParameter(CheckerContext context, FirTypeParameter parameter) {
+        if (!isLookupBuffer(context)) return;
+        var name = parameter.getSymbol().getName();
+        for (var bound : parameter.getBounds()) {
+            if (!(bound instanceof FirResolvedTypeRef ref) || ref instanceof FirErrorTypeRef
+                    || ref.getConeType() instanceof ConeErrorType) continue;
+            var source = ref.getSource();
+            if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                    || source.getElementType() != KtNodeTypes.TYPE_REFERENCE) continue;
+            var tree = source.getTreeStructure();
+            var node = source.getLighterASTNode();
+            var constraint = tree.getParent(node);
+            if (constraint == null || constraint.getTokenType() != KtNodeTypes.TYPE_CONSTRAINT) continue;
+            int offset = source.getStartOffset() - tree.getStartOffset(node);
+            // FIR attaches a where bound to its exact parameter. Its sibling reference is the authored left-hand token.
+            var matched = withSyntaxChildren(tree, constraint, children -> children.stream().anyMatch(child ->
+                    child.getTokenType() == KtNodeTypes.REFERENCE_EXPRESSION
+                            && name.asString().contentEquals(tree.toString(child))
+                            && matchesLookup(context, offset + tree.getStartOffset(child), offset + tree.getEndOffset(child))));
+            if (Boolean.TRUE.equals(matched)) {
+                reportSourceTypeParameter(context, parameter.getSymbol(), name);
+                return;
+            }
+        }
     }
 
     private static void reportSourceTypeParameter(CheckerContext context, FirTypeParameterSymbol parameter,
