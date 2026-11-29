@@ -93,7 +93,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
                 need(live_created_directories(project, journal, manifest) == live, "created directory moved during rollback")
                 if absent(journal, DIRECTORY_RETAINED):
                     receipt = {"operation": pending_operation_id(manifest)}
-                    if "created_parents" in manifest:
+                    if "created_parent" not in manifest:
                         receipt["directories"] = list(live)
                     install_receipt(files, journal, DIRECTORY_RETAINED, receipt)
                 need(retained_directory(journal, manifest, live=live), "missing retained directory receipt")

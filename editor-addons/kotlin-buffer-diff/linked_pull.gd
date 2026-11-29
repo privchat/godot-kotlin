@@ -106,24 +106,36 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 	if digest.length() != 64 or not digest.is_valid_hex_number(false):
 		return {"reason": "The linked Pull tool returned an invalid confirmation ID."}
 	var directory_notice := ""
-	if result.has("created_parent") or result.has("created_parents"):
-		var directories: Variant = result.get("created_parents", [result.get("created_parent")])
+	var directory_field := ""
+	for field: String in ["created_parent", "created_parents", "created_trees"]:
+		if result.has(field):
+			if not directory_field.is_empty():
+				return {"reason": "The linked Pull tool returned conflicting new directory records."}
+			directory_field = field
+	if not directory_field.is_empty():
+		var nested := directory_field == "created_trees"
+		var directories: Variant = result[directory_field]
+		if directory_field == "created_parent":
+			directories = [directories]
 		if file_set != FileSet.LARGER or not directories is Array or directories.is_empty() \
-				or directories.size() > paths.size() or (result.has("created_parent") and result.has("created_parents")):
+				or directories.size() > paths.size():
 			return {"reason": "The linked Pull tool returned an invalid new directory."}
 		var found := {}
 		for parent: Variant in directories:
-			if not parent is String or parent.is_empty() or parent.contains("/") or found.has(parent):
+			if not parent is String or (not nested and parent.contains("/")) \
+					or not _supported_path(parent + "/file.txt", max_parents) or found.has(parent):
 				return {"reason": "The linked Pull tool returned an invalid new directory."}
 			found[parent] = false
 		for change: Dictionary in changes:
 			var path: String = change.path
-			var root := path.get_slice("/", 0)
-			if not found.has(root):
-				continue
-			if path.get_base_dir() != root or change.operation != "add":
-				return {"reason": "The linked Pull tool reported an invalid change inside a new directory."}
-			found[root] = true
+			var matched := false
+			for root: String in directories:
+				if not path.begins_with(root + "/"):
+					continue
+				if matched or (not nested and path.get_base_dir() != root) or change.operation != "add":
+					return {"reason": "The linked Pull tool reported an invalid change inside a new directory."}
+				found[root] = true
+				matched = true
 		for parent: String in directories:
 			if not found[parent]:
 				return {"reason": "The linked Pull tool returned a directory outside the verified file set."}

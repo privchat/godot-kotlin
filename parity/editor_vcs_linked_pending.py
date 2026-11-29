@@ -18,11 +18,11 @@ from parity.linked_pull_modes import AUTHOR
 from parity.linked_pull_recovery import BRANCH, LEAF, TRACKER, fixture, run_git, snapshot
 from parity.linked_pull_retire import advance, apply_crash, invoke
 
-CASES = ("resume", "rollback", "rollback-new-directory", "rollback-multi-directory", "rollback-partial-directories", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
+CASES = ("resume", "rollback", "rollback-new-directory", "rollback-multi-directory", "rollback-partial-directories", "rollback-nested-directory", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
          "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant",
          "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock", "archive-reflogs",
          "tracker-advanced", "tracker-stale", "tracker-diverged", "tracker-unpublished")
-DIRECTORY_ROLLBACKS = {"rollback-new-directory", "rollback-multi-directory", "rollback-partial-directories"}
+DIRECTORY_ROLLBACKS = {"rollback-new-directory", "rollback-multi-directory", "rollback-partial-directories", "rollback-nested-directory"}
 MUTATING = DIRECTORY_ROLLBACKS | {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled", "tracker-advanced", "archive-reflogs"}
 INSPECTION_REFUSALS = {
     "archive-no-receipt": "no durable publication receipt",
@@ -177,20 +177,25 @@ def check(case, engine, extension_dir):
                  "resume": "worktree"}.get(case, "ref" if published else "index")
         if advanced_tracker and published:
             phase = "before-publication-record"
+        added = []
         if case in DIRECTORY_ROLLBACKS:
-            (primary / "levels").mkdir()
-            for name in ("first.txt", "second.txt"):
-                (primary / "levels" / name).write_text(name)
+            nested = case == "rollback-nested-directory"
+            levels = "levels/inner" if nested else "levels"
+            added = [f"{levels}/first.txt", f"{levels}/second.txt"]
             paths = ["levels"]
             if case != "rollback-new-directory":
-                (primary / "quests").mkdir()
-                (primary / "quests/third.txt").write_text("quest")
+                quests = "quests/floor" if nested else "quests"
+                added.append(f"{quests}/third.txt")
                 paths.append("quests")
+            for relative in added:
+                file = primary / relative
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(file.name)
             run_git(primary, "add", *paths)
             run_git(primary, *AUTHOR, "commit", "-qm", "Add project directory")
             new = run_git(primary, "rev-parse", "HEAD")
             run_git(primary, "update-ref", TRACKER, new)
-            kill("created-directory-1" if case == "rollback-partial-directories" else "file-1",
+            kill("created-directory-1" if case in ("rollback-partial-directories", "rollback-nested-directory") else "file-1",
                  linked, primary, admin, old, new)
         else:
             apply_crash(root, admin, phase)
@@ -231,9 +236,7 @@ def check(case, engine, extension_dir):
                 if advanced_tracker:
                     assert report["operation"]["expected_tracker"] == tracker, report
         if not inspect_refusal:
-            expected_files = ["levels/first.txt", "levels/second.txt"] if case in DIRECTORY_ROLLBACKS else [leaf]
-            if case in ("rollback-multi-directory", "rollback-partial-directories"):
-                expected_files.append("quests/third.txt")
+            expected_files = added or [leaf]
             assert report["operation"]["files"] == expected_files
         published_checkout = snapshot([live_path, index_path])
         operation = report.get("operation", {}).get("id", "")
@@ -271,7 +274,7 @@ def check(case, engine, extension_dir):
         (linked / "project.godot").write_text(PROJECT)
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "cases.json").write_text(json.dumps({
-            "case": case, "operation": operation, "leaf": "levels/first.txt" if case in DIRECTORY_ROLLBACKS else leaf, "old": old, "new": new, "want": want.get(case, ""),
+            "case": case, "operation": operation, "leaf": added[0] if added else leaf, "old": old, "new": new, "want": want.get(case, ""),
             "archive_only": archive_only, "inspect_refusal": inspect_refusal, "expected_tracker": tracker,
             "tracker_ref": TRACKER,
         }))
@@ -298,12 +301,13 @@ def check(case, engine, extension_dir):
                 refs = refs.replace(f"{old} {BRANCH}", f"{new} {BRANCH}")
                 assert (slot / "swap-file").read_bytes() == original
             elif case in DIRECTORY_ROLLBACKS:
-                assert (linked / "levels").is_dir() and not list((linked / "levels").iterdir())
+                retained = linked / ("levels/inner" if case == "rollback-nested-directory" else "levels")
+                assert retained.is_dir() and not list(retained.iterdir())
                 receipt = json.loads((slot / "directory-retained.json").read_text())
                 if case == "rollback-multi-directory":
                     assert (linked / "quests").is_dir() and not list((linked / "quests").iterdir())
                     assert receipt["directories"] == ["levels", "quests"]
-                elif case == "rollback-partial-directories":
+                elif case in ("rollback-partial-directories", "rollback-nested-directory"):
                     assert not (linked / "quests").exists() and receipt["directories"] == ["levels"]
             elif published:
                 # git diff can refresh the index; check the editor's effects first.

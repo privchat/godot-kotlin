@@ -218,11 +218,11 @@ def worktree_target(root, name, parents=None, *, allow_absent=False, alternate=N
         yield directory, leaf
 
 
-def capture_parents(root, names, *, missing=(), alternates=None):
+def capture_parents(root, names, *, missing=(), alternates=None, new_roots=()):
     result = {}
-    for prefix in required_parents(names):
+    for prefix in required_parents((*names, *new_roots)):
         # The path check descends only as far as the parent being captured.
-        with worktree_target(root, prefix) as (parent, leaf):
+        with worktree_target(root, prefix, result) as (parent, leaf):
             descriptor = os.open(leaf, DIR_FLAGS, dir_fd=parent)
             try:
                 result[prefix] = identity(os.fstat(descriptor))
@@ -239,43 +239,67 @@ DIRECTORY_RETAINED = "directory-retained.json"
 
 
 def checkout_parent_present(root, manifest, name):
-    matches = folded_matches(os.listdir(root), name)
-    if not matches:
+    with worktree_target(root, name, manifest["parents"], allow_absent=True) as (parent, leaf):
         try:
-            os.stat(name, dir_fd=root, follow_symlinks=False)
+            info = os.stat(leaf, dir_fd=parent, follow_symlinks=False)
         except FileNotFoundError:
             return False
-        raise Refused("an absent checkout directory has an alternate spelling")
-    need(matches == [name], "checkout directory has an alternate spelling")
-    info = os.stat(name, dir_fd=root, follow_symlinks=False)
-    need(identity(info) == manifest["parents"][name], "checkout directory was replaced")
-    return True
+        need(identity(info) == manifest["parents"][name], "checkout directory was replaced or aliased")
+        return True
 
 
 def created_directories(manifest):
     if "created_parent" in manifest:
         return (manifest["created_parent"],)
-    return tuple(manifest.get("created_parents", ()))
+    return tuple(manifest.get("created_parents", manifest.get("created_trees", ())))
+
+
+def created_tree_root(manifest, path):
+    return next((root for root in created_directories(manifest) if path.startswith(root + "/")), None)
+
+
+def created_tree_children(manifest, root):
+    return sorted(name for name in manifest["parents"] if name.startswith(root + "/"))
 
 
 def prepared_directory(manifest, index):
     return PREPARED_DIRECTORY if "created_parent" in manifest else f"{PREPARED_DIRECTORY}-{index}"
 
 
-def check_created_entries(project, manifest, live, names):
-    expected = {directory: set() for directory in live}
+def directory_tree_children(manifest, root):
+    children = {path: [] for path in (root, *created_tree_children(manifest, root))}
+    for path in children:
+        if path != root:
+            children[path.rpartition("/")[0]].append(path)
+    return children
+
+
+def check_directory_tree(source, source_name, manifest, root, names=()):
+    children = directory_tree_children(manifest, root)
+    expected = {path: {child.rpartition("/")[2] for child in items} for path, items in children.items()}
     for name in names:
         parent, _, leaf = name.rpartition("/")
         if parent in expected:
             expected[parent].add(leaf)
-    for directory, entries in expected.items():
-        descriptor = os.open(directory, DIR_FLAGS, dir_fd=project)
+
+    def check(directory, leaf, path):
+        descriptor = os.open(leaf, DIR_FLAGS, dir_fd=directory)
         try:
-            need(identity(os.fstat(descriptor)) == manifest["parents"][directory] and
-                 set(os.listdir(descriptor)) == entries,
+            need(identity(os.fstat(descriptor)) == manifest["parents"][path] and
+                 set(os.listdir(descriptor)) == expected[path],
                  "created directory contains untracked files or changed identity")
+            for child in children[path]:
+                check(descriptor, child.rpartition("/")[2], child)
         finally:
             os.close(descriptor)
+
+    check(source, source_name, root)
+
+
+def check_created_entries(project, manifest, live, names):
+    for root in live:
+        with worktree_target(project, root, manifest["parents"]) as (parent, leaf):
+            check_directory_tree(parent, leaf, manifest, root, names)
 
 
 def directory_custody(project, journal, manifest, index, name):
@@ -287,6 +311,8 @@ def directory_custody(project, journal, manifest, index, name):
         parked = False
     else:
         need(identity(info) == expected, "prepared checkout directory was replaced")
+        if "created_trees" in manifest:
+            check_directory_tree(journal, prepared_directory(manifest, index), manifest, name)
         parked = True
     need(active != parked, "checkout directory is missing or occupies two slots")
     return active
@@ -323,8 +349,8 @@ def retained_directory(journal, manifest, *, live=None):
 
 def active_file(root, manifest, name):
     schema = manifest["schema"]
-    directory = name.rpartition("/")[0]
-    if directory in created_directories(manifest) and not checkout_parent_present(root, manifest, directory):
+    directory = created_tree_root(manifest, name)
+    if directory is not None and not checkout_parent_present(root, manifest, directory):
         return None, None
     may_be_absent = schema in ABSENT_SLOT_SCHEMAS
     limit = pull_file_limit(schema)
@@ -460,13 +486,16 @@ def load_manifest(journal, root, admin, owner):
     if schema == LARGER_SCHEMA:
         if "created_parent" in manifest:
             fields.add("created_parent")
-        elif "created_parents" in manifest:
-            directories = manifest["created_parents"]
-            need(isinstance(directories, list) and 2 <= len(directories) <= max(FILE_COUNTS[schema]) and
-                 all(isinstance(name, str) for name in directories) and directories == sorted(set(directories)) and
-                 len({folded_spelling(name) for name in directories}) == len(directories),
-                 "invalid created checkout directories")
-            fields.add("created_parents")
+        else:
+            field = next((name for name in ("created_parents", "created_trees") if name in manifest), None)
+            if field:
+                directories = manifest[field]
+                minimum = 2 if field == "created_parents" else 1
+                need(isinstance(directories, list) and minimum <= len(directories) <= max(FILE_COUNTS[schema]) and
+                     all(isinstance(name, str) for name in directories) and directories == sorted(set(directories)) and
+                     len({folded_spelling(name) for name in directories}) == len(directories),
+                     "invalid created checkout directories")
+                fields.add(field)
     need(set(manifest) == common | fields, "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
          manifest["owner"] == identity(owner), "journal or owner inode differs")
@@ -497,13 +526,16 @@ def load_manifest(journal, root, admin, owner):
         ), "invalid recorded checkout parents")
     pairs = [pair for _, _, pair in files] + [manifest["index"]]
     need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
-    for directory in created_directories(manifest):
-        need(isinstance(directory, str) and "/" not in directory and directory in manifest["parents"],
+    created = created_directories(manifest)
+    nested = "created_trees" in manifest
+    for directory in created:
+        need(isinstance(directory, str) and (nested or "/" not in directory) and directory in manifest["parents"],
              "invalid created checkout directory")
+        need(not any(directory.startswith(other + "/") for other in created), "overlapping created checkout directories")
         children = [(path, pair) for path, _, pair in files if path.startswith(directory + "/")]
-        need(children and all(path.rpartition("/")[0] == directory and pair[0] is None and pair[1] is not None
-                              for path, pair in children),
-             "created directory must contain only direct added regular files")
+        need(children and all((nested or path.rpartition("/")[0] == directory) and
+                              pair[0] is None and pair[1] is not None for path, pair in children),
+             "created directory must contain only added regular files")
     if rename:
         need(pairs[0][0] is not None and pairs[0][1] is None and
              pairs[1][0] is None and pairs[1][1] is not None, "rename must park the original before adding the new spelling")

@@ -1,0 +1,9 @@
+LINKED_PULL_PARENT_ABSENCE case=confirmed underscore=false directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=confirmed underscore=true directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=resume underscore=false directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=resume underscore=true directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=rollback underscore=false directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=rollback underscore=true directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=archive underscore=false directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE case=archive underscore=true directories_preserved=true archive_valid=true
+LINKED_PULL_PARENT_ABSENCE_RESULT cases=8 failures=0

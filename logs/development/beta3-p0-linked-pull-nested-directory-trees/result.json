@@ -1,0 +1,63 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": "Larger linked Pull creates missing directory trees from the checkout root or below an identity-bound existing parent",
+  "baseline": {
+    "commit": "ac751eaa",
+    "exit": 1,
+    "refusal": "checkout target spelling differs",
+    "log": "before.log"
+  },
+  "cli_final_tree": {
+    "exit": 0,
+    "cases": 8,
+    "log": "final-tree.log"
+  },
+  "editor_confirmation": {
+    "exit": 0,
+    "cases": 4,
+    "log": "editor-confirmation.log"
+  },
+  "editor_rollback": {
+    "exit": 0,
+    "cases": 2,
+    "log": "editor-rollback.log"
+  },
+  "verified": [
+    "mixed missing trees and tracked file replacement",
+    "exclusive tree publication before files",
+    "read-only pending inspection",
+    "resume and rollback of partial tree publication",
+    "existing parent identity, late occupant, and staged descendant tampering refusal",
+    "restore index and refs while retaining published empty directory trees"
+  ],
+  "remaining": [
+    "physical removal of published checkout directories",
+    "directory renames"
+  ],
+  "source_sha256": {
+    "linked_pull_apply.py": "849239a2b13f3174a6954ef67a60f2dea804b87440fe19f982ce985a7e863abc",
+    "linked_pull_recovery.py": "196a3ae37bfbf62285b2b5cfc26a2fe4d5402aeb408e48b149442ec0520175eb",
+    "linked_pull_rollback.py": "28fd9cb65a3b930dbb85e0ae7f8ad5b055dde22c7b10b60f8dc81c083d7e3fb0",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "e18cd4b33167983cef294c3ce97f83c08a86885db4ae3ca172dd70220326574d",
+    "parity/linked_pull_created_directory.py": "aa33de2bb1625e9e16c14cda14be9a5553b28a55cbe6fd02cc02bae9b80f4bdc",
+    "parity/editor_vcs_linked_file.py": "6f0e4615f2ab1905fc1faee9ef6df527775bff73fd47dbf385e966a38207a76f",
+    "parity/editor_vcs_linked_pending.py": "653d641118e6f0dc8ef072906ef3c0e1fb2b2d90d0ed616b380674557dbb6f14"
+  },
+  "controls": {
+    "legacy_nested_files": {
+      "exit": 0,
+      "cases": 12,
+      "log": "legacy-nested-paths.log"
+    },
+    "parent_absence": {
+      "exit": 0,
+      "cases": 8,
+      "log": "parent-absence.log"
+    }
+  },
+  "cli_directory_suite": {
+    "exit": 0,
+    "cases": 41,
+    "log": "recovery.log"
+  }
+}

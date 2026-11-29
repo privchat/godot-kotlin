@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from parity.linked_pull_created_directory import check_nested_tree; check_nested_tree("confirmed")
+                                                                        ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-vcs-nested-before-et8h5jo0/parity/linked_pull_created_directory.py", line 233, in check_nested_tree
+    assert code == 0 and plan["created_trees"] == list(created), plan
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'state': 'refused', 'reason': 'checkout target spelling differs'}
+
+BASELINE_EXIT=1

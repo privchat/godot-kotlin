@@ -195,6 +195,107 @@ def check(case, *, mixed=False, multiple=False):
             assert code == 0 and Path(report["copy"]).read_text() == "new:0", report
 
 
+def check_nested_tree(case):
+    with tempfile.TemporaryDirectory(prefix="godot-pull-tree-") as work:
+        root = Path(work).resolve()
+        primary, linked = root / "primary", root / "linked"
+        run_git(root, "init", "-qb", "main", str(primary))
+        (primary / "retained").mkdir()
+        (primary / "retained/summary.txt").write_text("previous")
+        (primary / "outside.txt").write_text("untouched")
+        run_git(primary, "add", "--all")
+        run_git(primary, *AUTHOR, "commit", "-qm", "Original")
+        old = run_git(primary, "rev-parse", "HEAD")
+        run_git(primary, "worktree", "add", "-qb", BRANCH.removeprefix("refs/heads/"), str(linked), old)
+        expected = {
+            "galleries/deep/portrait.txt": "portrait",
+            "galleries/deep/tiles/manifest.txt": "tiles",
+            "galleries/index.txt": "gallery",
+            "retained/zone/arena/start.txt": "arena",
+        }
+        for name, value in expected.items():
+            path = primary / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(value)
+        (primary / "retained/summary.txt").write_text("new")
+        run_git(primary, "add", "--all")
+        run_git(primary, *AUTHOR, "commit", "-qm", "Add directory trees")
+        new = run_git(primary, "rev-parse", "HEAD")
+        run_git(primary, "update-ref", TRACKER, new)
+        admin = Path(run_git(linked, "rev-parse", "--absolute-git-dir"))
+        protected = snapshot((admin / "HEAD", linked / "outside.txt", primary / ".git/index"))
+        original_index = snapshot((admin / "index",))
+        commits = ("--expect-old", old, "--expect-incoming", new)
+        args = ("--tracker", TRACKER, *commits)
+        options = ("--larger-file-set", "--allow-additions")
+        created = ("galleries", "retained/zone")
+        code, plan = invoke("linked_pull_apply.py", linked, *args, *options, "--preview")
+        assert code == 0 and plan["created_trees"] == list(created), plan
+        assert all(not (linked / path).exists() for path in created)
+        if case == "confirmed":
+            code, report = invoke("linked_pull_apply.py", linked, *args, *options, "--expect-plan", plan["plan_sha256"])
+        else:
+            phase, action = case.split("/")
+            kill(phase, linked, primary, admin, old, new)
+            code, status = invoke("linked_pull_recovery.py", linked, "--slot", "pending")
+            assert code == 0 and status["state"] == "pending", status
+            if phase == "created-directory-1":
+                assert (linked / "galleries/deep/tiles").is_dir() and not (linked / "retained/zone").exists()
+            if action == "collision":
+                foreign = linked / "retained/zone"
+                foreign.mkdir()
+                keep = foreign / "keep.txt"
+                keep.write_text("user-owned")
+                protected_collision = snapshot((keep, admin / "index"))
+                code, report = invoke("linked_pull_apply.py", linked, *args, "--resume")
+                assert code != 0 and snapshot(protected_collision) == protected_collision and not (linked / "galleries/index.txt").exists(), report
+                assert run_git(linked, "rev-parse", BRANCH) == old
+                foreign.rename(linked / "foreign-zone")
+            if action == "moved-parent":
+                original = linked / "retained"
+                moved = linked / "relocated"
+                original.rename(moved)
+                original.mkdir()
+                sentinel = original / "mine.txt"
+                sentinel.write_text("my new directory")
+                protected_collision = snapshot((sentinel, moved / "summary.txt", admin / "index"))
+                code, report = invoke("linked_pull_apply.py", linked, *args, "--resume")
+                assert code != 0 and snapshot(protected_collision) == protected_collision, report
+                assert not (original / "zone").exists() and not (moved / "zone").exists()
+                assert run_git(linked, "rev-parse", BRANCH) == old
+                original.rename(linked / "preserved")
+                moved.rename(original)
+            if action == "staging-tamper":
+                parked = admin / "kotlin-pull-pending/prepared-directory-1/arena"
+                foreign = parked / "foreign.txt"
+                foreign.write_text("foreign")
+                code, report = invoke("linked_pull_apply.py", linked, *args, "--resume")
+                assert code != 0 and foreign.read_text() == "foreign" and not (linked / "retained/zone").exists(), report
+                assert snapshot(original_index) == original_index and run_git(linked, "rev-parse", BRANCH) == old
+                foreign.unlink()
+            command = "linked_pull_apply.py" if action == "resume" else "linked_pull_rollback.py"
+            code, report = invoke(command, linked, *(*args, "--resume") if action == "resume" else commits)
+        assert code == 0 and snapshot(protected) == protected, report
+        if case == "confirmed" or case.endswith("/resume"):
+            assert run_git(linked, "rev-parse", BRANCH) == new and run_git(linked, "diff", "--name-only") == ""
+            assert all((linked / path).read_text() == value for path, value in expected.items())
+            assert (linked / "retained/summary.txt").read_text() == "new"
+        else:
+            assert snapshot(original_index) == original_index and run_git(linked, "rev-parse", BRANCH) == old
+            assert (linked / "retained/summary.txt").read_text() == "previous"
+            expected_retained = () if phase == "journal" else created[:1] if phase == "created-directory-1" else created
+            assert report.get("retained_directories", []) == list(expected_retained), report
+            for path in created:
+                directory = linked / path
+                if path in expected_retained:
+                    assert directory.is_dir() and all(child.is_dir() for child in directory.rglob("*"))
+                else:
+                    assert not directory.exists()
+            assert all(not (linked / path).exists() for path in expected)
+            code, status = invoke("linked_pull_recovery.py", linked, "--slot", "rolled-back")
+            assert code == 0 and status["state"] == "rolled-back" and status.get("retained_directories", []) == list(expected_retained), status
+
+
 def check_deleted_files(alternate):
     with tempfile.TemporaryDirectory(prefix="godot-linked-retain-parent-") as work:
         root = Path(work).resolve()
@@ -291,6 +392,13 @@ if __name__ == "__main__":
             check(case, mixed=True, multiple=True)
             print(f"LINKED_PULL_MULTI_DIRECTORY case={case} passed", flush=True)
         print(f"LINKED_PULL_MULTI_DIRECTORY_RESULT cases={len(multiple_cases)} failures=0")
+        tree_cases = ("confirmed", "journal/rollback", "created-directory-1/resume",
+                      "created-directory-1/rollback", "created-directory-1/collision",
+                      "created-directory-1/staging-tamper", "created-directory-1/moved-parent", "index/rollback")
+        for case in tree_cases:
+            check_nested_tree(case)
+            print(f"LINKED_PULL_CREATED_TREE case={case} passed", flush=True)
+        print(f"LINKED_PULL_CREATED_TREE_RESULT cases={len(tree_cases)} failures=0")
         for alternate in (None, 'moved "Café"', "LeVeLs"):
             check_deleted_files(alternate)
         print("LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0")

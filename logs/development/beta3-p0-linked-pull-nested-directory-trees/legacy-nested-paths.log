@@ -1,0 +1,13 @@
+LINKED_PULL_NESTED case=publish exit=0 preserved=true
+LINKED_PULL_NESTED case=single exit=0 preserved=true
+LINKED_PULL_NESTED case=resume exit=0 preserved=true
+LINKED_PULL_NESTED case=rollback exit=0 preserved=true
+LINKED_PULL_NESTED case=finalize exit=0 preserved=true
+LINKED_PULL_NESTED case=pruned-archive exit=0 preserved=true
+LINKED_PULL_NESTED case=tampered-tree exit=1 preserved=true
+LINKED_PULL_NESTED case=requires-opt-in exit=1 preserved=true
+LINKED_PULL_NESTED case=parent-link exit=1 preserved=true
+LINKED_PULL_NESTED case=nested-repository exit=1 preserved=true
+LINKED_PULL_NESTED case=parent-replaced-on-resume exit=1 preserved=true
+LINKED_PULL_NESTED case=depth-limit exit=1 preserved=true
+LINKED_PULL_NESTED_RESULT cases=12 failures=0

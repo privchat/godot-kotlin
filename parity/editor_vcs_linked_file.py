@@ -153,6 +153,10 @@ func _run() -> void:
 			selection_ok = selection_ok and "Create directory: levels" in dialog.dialog_text
 			if mode == "larger-multi-new-dir":
 				selection_ok = selection_ok and "Create directory: quests" in dialog.dialog_text
+		elif mode == "larger-missing-parent":
+			selection_ok = selection_ok and "Create directory: empty" in dialog.dialog_text
+		elif mode == "larger-mixed-nested-dir":
+			selection_ok = selection_ok and "Create directory: outer" in dialog.dialog_text and "Create directory: stable/sub" in dialog.dialog_text
 		for change: String in facts.changes:
 			selection_ok = selection_ok and change in paths.text
 		if mode == "cancel":
@@ -230,11 +234,11 @@ CASES = ("tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty
          "deep-remove-parent", "expanded-max", "expanded-legacy-limit", "expanded-over-count", "expanded-over-depth",
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
-         "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent",
+         "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 APPLIED = {"tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
-           "larger-underscore-parent", "larger-last-file", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
+           "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
 REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -267,7 +271,6 @@ EXPECTED = {
     "larger-open": "Close the affected file",
     "larger-case-rename-open": "Close the affected file",
     "larger-dir-collision": "overwrite a local file",
-    "larger-missing-parent": "checkout target spelling differs",
     "expanded-late-open": "after verification",
     "expanded-late-disk": "has local contents",
     "expanded-no-grant": "grants are required",
@@ -301,6 +304,9 @@ def changes_for(case):
         return {"_empty/_nested/_asset.txt": (None, "first tracked leaf\n")}
     if case in ("larger-empty-parent", "larger-missing-parent"):
         return {"empty/nested/asset.txt": (None, "first tracked leaf\n")}
+    if case == "larger-mixed-nested-dir":
+        return {"outer/deep/notes.txt": (None, "fresh root"), "stable/sub/arena/new.txt": (None, "fresh child"),
+                "stable/original.txt": ("old note", "updated note")}
     if case == "larger-last-file":
         return {"empty/nested/asset.txt": ("last tracked leaf\n", None)}
     if case.startswith(("expanded-", "larger-")):
@@ -511,7 +517,7 @@ def check(case, engine, extension_dir):
         if case == "new-parent":
             assert not (linked / "maps").exists()
         if case == "larger-missing-parent":
-            assert not (linked / "empty").exists()
+            assert (linked / "empty/nested/asset.txt").is_file()
         if case in ("larger-empty-parent", "larger-underscore-parent", "larger-last-file"):
             assert (live.parent.stat().st_dev, live.parent.stat().st_ino) == directory_before
         if case in ("larger-empty-parent", "larger-underscore-parent"):

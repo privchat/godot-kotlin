@@ -20,7 +20,8 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIRECTORY_RETAINED, check_created_entries, checkout_parent_present, created_directories, directory_custody, folded_matches,
+    DIRECTORY_RETAINED, check_created_entries, check_directory_tree, checkout_parent_present, created_directories,
+    created_tree_root, directory_custody, directory_tree_children, folded_matches,
     live_created_directories, prepared_directory, required_parents,
     ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, DEEP_SCHEMA, DEEP_SCHEMAS, DELETION_SCHEMA,
     DIGEST, DIR_FLAGS, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, EXPANDED_SCHEMA, EXPANDED_SCHEMAS,
@@ -452,6 +453,23 @@ def encode_manifest(manifest):
     return record
 
 
+def stage_directory_tree(files, journal, prepared, manifest, root):
+    children = directory_tree_children(manifest, root)
+
+    def stage(directory, leaf, path):
+        os.mkdir(leaf, mode=0o755, dir_fd=directory)
+        descriptor = os.open(leaf, DIR_FLAGS, dir_fd=directory)
+        try:
+            manifest["parents"][path] = identity(os.fstat(descriptor))
+            for child in children[path]:
+                stage(descriptor, child.rpartition("/")[2], child)
+            files.sync(descriptor)
+        finally:
+            os.close(descriptor)
+
+    stage(journal, prepared, root)
+
+
 def create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint, *, confirmed=None):
     staging_name = STAGING + secrets.token_hex(16)
     os.mkdir(staging_name, mode=0o700, dir_fd=entries)
@@ -461,10 +479,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     checkpoint("initializing-empty")
     for index, name in enumerate(created_directories(manifest)):
         need(not checkout_parent_present(project, manifest, name), "incoming directory is occupied")
-        prepared = prepared_directory(manifest, index)
-        os.mkdir(prepared, mode=0o755, dir_fd=journal)
-        info = os.stat(prepared, dir_fd=journal, follow_symlinks=False)
-        manifest["parents"][name] = identity(info)
+        stage_directory_tree(files, journal, prepared_directory(manifest, index), manifest, name)
     old_index = owned_file(entries, "index")[1]
     if confirmed is not None:
         planned_index, planned_paths = confirmed
@@ -554,7 +569,7 @@ def verify_slot_metadata(files, project, entries, journal, manifest, prefix, ind
                       if not checkout_parent_present(project, manifest, directory)}
     for position, (name, saved, pair) in enumerate(journal_files(manifest)):
         active, parked = pair[::-1] if position < prefix else pair
-        if name.rpartition("/")[0] in absent_parents:
+        if created_tree_root(manifest, name) in absent_parents:
             need(active is None and parked is not None, "absent directory should contain no active files")
             files.ordinary(journal, saved, parked, flush=flush)
             continue
@@ -661,17 +676,16 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
             for index in range(len(published), len(created)):
                 need(prefix == 0 and index_state == "old", "directory creation must precede file publication")
                 checkpoint("before-create-directory")
+                check_index_lock(entries, journal, manifest)
+                need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
                 name = created[index]
                 prepared = prepared_directory(manifest, index)
-                descriptor = os.open(prepared, DIR_FLAGS, dir_fd=journal)
-                try:
-                    need(identity(os.fstat(descriptor)) == manifest["parents"][name] and not os.listdir(descriptor),
-                         "prepared directory contents changed")
+                check_directory_tree(journal, prepared, manifest, name)
+                with worktree_target(project, name, manifest["parents"], allow_absent=True) as (parent, leaf):
+                    need(absent(parent, leaf), "incoming directory is occupied")
                     swapped = True
-                    files.rename(journal, prepared, project, name, RENAME_EXCL)
-                    need(directory_custody(project, journal, manifest, index, name), "directory publication failed")
-                finally:
-                    os.close(descriptor)
+                    files.rename(journal, prepared, parent, leaf, RENAME_EXCL)
+                need(directory_custody(project, journal, manifest, index, name), "directory publication failed")
                 checkpoint("created-directory")
                 if len(created) > 1:
                     checkpoint(f"created-directory-{index + 1}")
@@ -782,6 +796,17 @@ def preview_id(root, project, entries, manifest, index, paths, options):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def missing_directory_roots(project, paths):
+    roots = []
+    for directory in required_parents(paths):
+        if any(directory.startswith(root + "/") for root in roots):
+            continue
+        with worktree_target(project, directory, allow_absent=True) as (parent, leaf):
+            if absent(parent, leaf):
+                roots.append(directory)
+    return roots
+
+
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, deep=False,
           expanded=False, larger=False, auto_file_set=False, allow_deep_replacements=False, allow_deep_file_changes=False,
           allow_mode_change=False, allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False,
@@ -866,23 +891,22 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                 manifest["schema"] = schema = NESTED_SCHEMA
         alternates = folded_rename(tuple(incoming)) if schema == LARGER_SCHEMA else {}
         if schema in PARENT_SCHEMAS:
-            missing_roots = []
-            if schema == LARGER_SCHEMA:
-                checkout_names = os.listdir(project)
-                missing_roots = [
-                    parent for parent in required_parents(incoming)
-                    if "/" not in parent and not folded_matches(checkout_names, parent)
-                ]
-            roots = set(missing_roots)
-            inside = {name for name in incoming if name.partition("/")[0] in roots}
-            if inside and inside <= additions and all(name.rpartition("/")[0] in roots for name in inside):
-                need(all(absent(project, parent) for parent in missing_roots) and
-                     not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", *missing_roots),
+            missing_roots = missing_directory_roots(project, incoming) if schema == LARGER_SCHEMA else []
+            inside = {name for name in incoming if any(name.startswith(parent + "/") for parent in missing_roots)}
+            if inside:
+                need(inside <= additions and not git(root, admin, "--literal-pathspecs", "ls-tree", "-z",
+                                                    old, "--", *missing_roots),
                      "an original or aliased checkout directory is missing")
                 existing = [name for name in incoming if name not in inside]
-                manifest["parents"] = capture_parents(project, existing, missing=additions, alternates=alternates)
-                manifest["parents"].update(dict.fromkeys(missing_roots))
-                if len(missing_roots) == 1:
+                manifest["parents"] = capture_parents(project, existing, missing=additions,
+                                                     alternates=alternates, new_roots=missing_roots)
+                for directory in required_parents(inside):
+                    manifest["parents"].setdefault(directory, None)
+                nested = any("/" in parent for parent in missing_roots) or any(
+                    name.rpartition("/")[0] not in missing_roots for name in inside)
+                if nested:
+                    manifest["created_trees"] = missing_roots
+                elif len(missing_roots) == 1:
                     manifest["created_parent"] = missing_roots[0]
                 else:
                     manifest["created_parents"] = missing_roots
@@ -897,11 +921,10 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
         encode_manifest(manifest)
         readiness = []
         planned_paths = {}
-        created = created_directories(manifest)
         for name, row in incoming.items():
             added = name in additions
-            parent = name.rpartition("/")[0]
-            if parent in created:
+            parent = created_tree_root(manifest, name)
+            if parent is not None:
                 need(not checkout_parent_present(project, manifest, parent), "incoming directory is occupied")
                 planned_paths[name] = None
                 if preview:
@@ -947,7 +970,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan,
                         "editor_text_sha256": editor_text_hashes(incoming),
-                        **{field: manifest[field] for field in ("created_parent", "created_parents") if field in manifest}}
+                        **{field: manifest[field] for field in ("created_parent", "created_parents", "created_trees") if field in manifest}}
             need(plan == expect_plan, "the confirmed Pull preview no longer matches the checkout or options")
         owner = lock_owner(stack, files, entries)
         owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
