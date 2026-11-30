@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可按属性声明的函数类型校验经过括号、条件或 Elvis 表达式包装的委托工厂。对不兼容的回调类型拒绝跳转。[导航验收](../logs/development/beta3-p0-wrapped-delegate-navigation/result.json)
+- 同步执行的 Kotlin Sequence 遍历在作者断点显示元素、下标和当前可变状态。惰性操作仍在终端消费时执行，空序列与提前返回行为不变。[调试验收](../logs/development/beta3-p0-sequence-actions/result.json)
+- 编辑器可按已知的完整恢复记录 ID 导出较早操作保全的子模块文件。导出只核验该记录持有的文件，包含内容、收据及文件身份校验。[Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-exact-receipt/result.json)
+- 生成的 Animation 绑定保留 Kotlin Long 参数，并根据锁定 API 校验 89 个有符号及 2 个无符号 32 位方法入参。正例在官方 C# 和 Kotlin 中执行相同轨道编辑，越界 Kotlin 调用拒绝并保留轨道。[官方 C# 对照](../logs/development/beta3-p0-animation-method-integer-widths/result.json)
 - CodeEdit 使用属性声明的函数类型核对自定义 getter 返回的引用，覆盖表达式体和块返回。getter 与属性类型冲突时拒绝误跳。[导航验收](../logs/development/beta3-p0-getter-reference-navigation/result.json)
 - Kotlin 文本同步遍历和观察回调支持作者断点。返回 Unit 的已核验回调可显示 Unicode 字符和下标，遍历次序、提前返回和作用域保持正确。 [调试验收](../logs/development/beta3-p0-text-actions/result.json)
 - 子模块可在更新了最新恢复记录后导出可信前序记录中保全的文件。确认绑定文件所属记录、已核验的原始与目标对象及快照，保持只读。[Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-history/result.json)
