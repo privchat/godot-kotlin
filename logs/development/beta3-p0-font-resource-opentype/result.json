@@ -1,0 +1,176 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round36-font-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.8,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round36-font-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round36-font-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.7,
+      "log": "import.log"
+    }
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "cache_info": [
+        "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+      ],
+      "contours": [
+        "FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true"
+      ],
+      "catalog": [
+        "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+      ],
+      "support_overrides": [
+        "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
+      ],
+      "variation_axes": [
+        "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "variation_coordinates": [
+        "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+      ],
+      "resource_opentype": [
+        "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.6,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "cache_info": [
+        "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+      ],
+      "contours": [
+        "FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true"
+      ],
+      "catalog": [
+        "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+      ],
+      "support_overrides": [
+        "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
+      ],
+      "variation_axes": [
+        "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "variation_coordinates": [
+        "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+      ],
+      "resource_opentype": [
+        "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-kotlin.log"
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "kotlin_specialized": {
+    "exit": 0,
+    "logs": [
+      "font-metrics-text-server.log",
+      "grouped-integer-rows.log",
+      "grouped-translation-rows.log"
+    ]
+  },
+  "assembly_sha256": "3dbcfb43afad0f70a2fd27c723ef12dba605f2ddc684a7d4433295c8c1620c98",
+  "kotlin_native_debug_sha256": "97528071dd13895786ec8a92d0fda874f717e43ce88e747d121e21a0459139a0",
+  "native_deploy": {
+    "command": "JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "exit": 0,
+    "summary": "native-build-summary.log",
+    "full_output_sha256": "df9437e32fbec6a711257e0a381e5bf2e6e9356c8a7a5216464a0971506368b8"
+  },
+  "coverage": {
+    "kind": "coverage baseline plus real API probe",
+    "exit": 0,
+    "manifests": {
+      "input": "a476b7415eb8a27394e05d22c7e21d127a4ea4e4e325a79e564435e399bdecf7",
+      "generated": "97dfc8e778d8e87b8906645503bbdbe5dbecb6fa1d9816a05808183cd838cd16",
+      "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+    },
+    "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=97dfc8e778d8e87b",
+    "log": "round36-font-coordinate-api-probe.log"
+  },
+  "source_sha256": {
+    "binding/godot-api.gradle.kts": "e658051c1de832d05e082c4363960914ea97d21ce53ee48f98a7fb711ca9055c",
+    "binding/src/nativeMain/kotlin/godot/binding/EngineCall.kt": "d51681f034bde35800f310da692f8db5d036b4fc5641837d24822bfbd475ab65",
+    "binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt": "f017045dd0b73f4f2c8f147f7c470c074d55b54c2fa026ed3cfad341372ac122",
+    "binding/src/scripts/kotlin/kotlin_font_metrics_text_server.kt": "aeaa56a24403494be12a6127e49db0acd0807046b1a45160e5996ecb9ac172ae",
+    "parity/csharp-reference/scripts/FontMetricsTextServerReference.cs": "fd9574803041ed6eabb686db35f0985b0f9439c766e602d5b167ac073ca9495f",
+    "parity/font-metrics-text-server/probe.gd": "da42763c925881a6182e2501b227d1efef2e5eae608e67045081675e7aafe8a0"
+  }
+}

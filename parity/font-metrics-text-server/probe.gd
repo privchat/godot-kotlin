@@ -68,6 +68,7 @@ func _run() -> void:
 
 	var overrides := _check_support_overrides(server, issued, foreign)
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
+	var resource_calls := _check_font_resources(server, primary, issued, foreign)
 	var variations := _check_variation_axes(server, issued, foreign)
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var catalog := _check_glyph_catalog(server, issued, foreign)
@@ -126,9 +127,38 @@ func _run() -> void:
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
 		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok and not catalog.has(false) and catalog_reset
 	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened \
-		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls
+		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls and resource_calls
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _check_font_resources(server: TextServerExtension, primary: TextServer, font: RID, foreign: RID) -> bool:
+	var variation := FontVariation.new()
+	var file := FontFile.new()
+	var methods: bool = server.call("kotlin_font_resource_calls", variation, file, primary, font)
+	var coordinates := {0x77676874: 625.5, "slant": -6}
+	var features := {0x6c696761: 0, "kerning": 1}
+	var exact := (variation.variation_opentype == coordinates and variation.opentype_features == features
+		and file.get_variation_coordinates(0) == coordinates and primary.font_get_opentype_feature_overrides(font) == features)
+	var snapshot := variation.variation_opentype
+	snapshot.clear()
+	var detached := variation.variation_opentype == coordinates
+	var isolated := file.get_variation_coordinates(1).is_empty() and primary.font_get_opentype_feature_overrides(foreign).is_empty()
+	var refused := true
+	if server.has_method("kotlin_refuse_font_resource_keys"):
+		refused = server.call("kotlin_refuse_font_resource_keys", variation)
+		print("FONT_RESOURCE_OPENTYPE_KOTLIN refused=", refused)
+	var formats: Array[bool] = []
+	for extension in ["tres", "res"]:
+		var path := "user://font-opentype-%d.%s" % [OS.get_process_id(), extension]
+		var saved := ResourceSaver.save(variation, path) == OK
+		var restored := ResourceLoader.load(path, "FontVariation", ResourceLoader.CACHE_MODE_IGNORE) as FontVariation if saved else null
+		var read_ok: bool = (restored != null and restored.variation_opentype == coordinates
+			and restored.opentype_features == features and server.call("kotlin_font_resource_matches", restored))
+		formats.append(saved and DirAccess.remove_absolute(path) == OK and read_ok)
+	print("FONT_RESOURCE_OPENTYPE_SHARED methods=", methods, " exact=", exact, " detached=", detached,
+		" isolated=", isolated, " text=", formats[0], " binary=", formats[1])
+	return methods and exact and detached and isolated and refused and not formats.has(false)
 
 
 func _check_variation_coordinates(server: TextServerExtension, primary: TextServer, font: RID, foreign: RID) -> bool:

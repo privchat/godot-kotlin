@@ -2018,6 +2018,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                         "support_overrides": prefixed(output, "FONT_SUPPORT_OVERRIDES_SHARED "),
                         "variation_axes": prefixed(output, "FONT_VARIATION_AXES_SHARED "),
                         "variation_coordinates": prefixed(output, "FONT_VARIATION_COORDINATES_SHARED "),
+                        "resource_opentype": prefixed(output, "FONT_RESOURCE_OPENTYPE_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.FONT_METRICS_TEXT_SERVER_PROBE_RESULT]
                            and item["cache_info"] == [dev.FONT_CACHE_INFO_SHARED_RESULT]
@@ -2026,6 +2027,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                            and item["support_overrides"] == [dev.FONT_SUPPORT_OVERRIDES_SHARED_RESULT]
                            and item["variation_axes"] == [dev.FONT_VARIATION_AXES_SHARED_RESULT]
                            and item["variation_coordinates"] == [dev.FONT_VARIATION_COORDINATES_SHARED_RESULT]
+                           and item["resource_opentype"] == [dev.FONT_RESOURCE_OPENTYPE_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

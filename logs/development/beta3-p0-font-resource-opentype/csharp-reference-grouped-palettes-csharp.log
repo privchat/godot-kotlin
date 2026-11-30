@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round36-font-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round36-font-reference/project --script /private/tmp/godot-round36-font-reference/project/grouped_palettes_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true
+GROUPED_PALETTES_RESULT failures=0
+
+[exit 0]

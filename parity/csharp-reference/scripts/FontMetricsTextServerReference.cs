@@ -109,6 +109,47 @@ public partial class FontMetricsTextServerReference : TextServerExtension
             && axes[0x736c6e74].AsVector3I() == new Vector3I(-12, 0, 0);
     }
 
+    public bool kotlin_font_resource_calls(FontVariation variation, FontFile file, TextServer primary, Rid font)
+    {
+        using var coordinates = new Godot.Collections.Dictionary { { 0x77676874, 625.5 }, { "slant", -6 } };
+        using var features = new Godot.Collections.Dictionary { { 0x6c696761, 0 }, { "kerning", 1 } };
+        variation.SetVariationOpentype(coordinates);
+        variation.SetOpentypeFeatures(features);
+        if (!kotlin_font_resource_matches(variation))
+            return false;
+        using var empty = new Godot.Collections.Dictionary();
+        variation.VariationOpentype = empty;
+        variation.OpentypeFeatures = empty;
+        using var emptyCoordinates = variation.GetVariationOpentype();
+        using var emptyFeatures = variation.GetOpentypeFeatures();
+        if (emptyCoordinates.Count != 0 || emptyFeatures.Count != 0)
+            return false;
+        variation.VariationOpentype = coordinates;
+        variation.OpentypeFeatures = features;
+        file.SetVariationCoordinates(0, coordinates);
+        primary.FontSetOpentypeFeatureOverrides(font, features);
+        using var cached = file.GetVariationCoordinates(0);
+        using var overrides = primary.FontGetOpentypeFeatureOverrides(font);
+        return kotlin_font_resource_matches(variation) && MatchesCoordinates(cached) && MatchesFeatures(overrides);
+    }
+
+    public bool kotlin_font_resource_matches(FontVariation variation)
+    {
+        using var coordinates = variation.VariationOpentype;
+        using var features = variation.OpentypeFeatures;
+        return MatchesCoordinates(coordinates) && MatchesFeatures(features);
+    }
+
+    private static bool MatchesCoordinates(Godot.Collections.Dictionary values) =>
+        values.Count == 2 && values.TryGetValue(0x77676874, out var weight)
+        && weight.VariantType == Variant.Type.Float && weight.AsDouble() == 625.5
+        && values.TryGetValue("slant", out var slant) && slant.VariantType == Variant.Type.Int && slant.AsInt64() == -6;
+
+    private static bool MatchesFeatures(Godot.Collections.Dictionary values) =>
+        values.Count == 2 && values.TryGetValue(0x6c696761, out var ligature)
+        && ligature.VariantType == Variant.Type.Int && ligature.AsInt64() == 0
+        && values.TryGetValue("kerning", out var kerning) && kerning.VariantType == Variant.Type.Int && kerning.AsInt64() == 1;
+
     public override Godot.Collections.Dictionary _FontSupportedVariationList(Rid font) =>
         _Has(font) ? new() { { 0x77676874, new Vector3I(100, 900, 400) }, { 0x736c6e74, new Vector3I(-12, 0, 0) } } : new();
 

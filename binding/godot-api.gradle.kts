@@ -1319,6 +1319,14 @@ fun setterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
             (property.type in typedDictionaryShapes && accessor.arguments.last().type == "Dictionary") ||
             (property.type == graphConnectionsHint && accessor.arguments.last().type == "typedarray::Dictionary"))
 
+/** Font resources and TextServer share OpenType dictionaries with both integer tags and text names. */
+fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when (declaring) {
+    "TextServer" -> method == "font_set_variation_coordinates" || method == "font_set_opentype_feature_overrides"
+    "FontFile" -> method == "set_variation_coordinates"
+    "FontVariation" -> method == "set_variation_opentype" || method == "set_opentype_features"
+    else -> false
+}
+
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
     clearableObject: Boolean = false,
@@ -1344,18 +1352,17 @@ fun generatedMethod(
             ((declaring == "ArrayMesh" && method.name == "add_surface_from_arrays") ||
                 (declaring == "ImporterMesh" && method.name == "add_surface") ||
                 (declaring == "RenderingServer" && method.name == "mesh_add_surface_from_arrays"))
-        val fontVariationCoordinates = declaring == "TextServer" && method.name == "font_set_variation_coordinates" &&
-            index == 1 && argument.type == "Dictionary"
+        val openTypeDictionary = argument.type == "Dictionary" && writesOpenTypeDictionary(declaring, method.name)
         val kotlinType = when {
             nullableObject -> "${wrapperName(argument.type)}?"
-            meshLods || fontVariationCoordinates -> "Map<out Any, Any?>"
+            meshLods || openTypeDictionary -> "Map<out Any, Any?>"
             nullableCallable -> "godot.scripting.Callable?"
             else -> kotlinParameterType(argument.type, argument.default)
         }
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
         writers.add(when {
             meshLods -> "godot.binding.meshLodsSArg($name)"
-            fontVariationCoordinates -> "godot.binding.fontVariationCoordinatesSArg($name)"
+            openTypeDictionary -> "godot.binding.fontOpenTypeSArg($name)"
             index == 0 && argument.type == "Variant" &&
                 ((declaring == "FileAccess" && method.name == "store_var") ||
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->
@@ -1946,6 +1953,8 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.
         val writer = when (property.engineType) {
+            "Dictionary" -> if (writesOpenTypeDictionary(accessor.first, accessor.second.name))
+                "godot.binding.fontOpenTypeSArg(value)" else sArgFor("Dictionary", "value", true)
             graphConnectionsHint -> "godot.binding.graphConnectionsSArg(value)"
             in typedDictionaryShapes -> typedDictionaryWriter(property.engineType, "value")
             else -> sArgFor(property.engineType, "value", !isValueType(property.engineType))

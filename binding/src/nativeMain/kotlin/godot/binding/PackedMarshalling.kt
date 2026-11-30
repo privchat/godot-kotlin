@@ -101,15 +101,15 @@ internal fun meshLodsSArg(values: Map<out Any, Any?>): SArg =
         }
     })
 
-/** A font variation may be addressed by an integer OpenType tag or its display name. */
-internal fun fontVariationCoordinatesSArg(values: Map<out Any, Any?>): SArg {
+/** OpenType axes and features may be addressed by an integer tag or a text name. */
+internal fun fontOpenTypeSArg(values: Map<out Any?, Any?>): SArg {
     val entries = values.entries.map { (key, value) ->
         val axis = when (key) {
             is String -> CValue.Text(key)
             is Byte, is Short, is Int, is Long -> CValue.Number((key as Number).toLong())
-            else -> error("Font variation keys require an integer tag or String name")
+            else -> error("OpenType keys require an integer tag or String name")
         }
-        axis to requireNotNull(containerValue(value)) { "Unsupported font variation Dictionary value" }
+        axis to requireNotNull(containerValue(value)) { "Unsupported OpenType Dictionary value" }
     }
     return SArg.Entries(entries, rejectDuplicateKeys = true)
 }

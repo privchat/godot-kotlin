@@ -1,5 +1,7 @@
 package test.project
 
+import godot.api.FontFile
+import godot.api.FontVariation
 import godot.api.TextServer
 import godot.api.TextServerExtension
 import godot.scripting.Color
@@ -120,6 +122,37 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
             primary.fontSetVariationCoordinates(font, mapOf<Any, Any?>(tag to 500.0, tag.toLong() to 600.0))
         }.isFailure
         return rejectedKind && rejectedDuplicate && primary.fontGetVariationCoordinates(font) == before
+    }
+
+    fun kotlin_font_resource_calls(variation: FontVariation, file: FontFile, primary: TextServer, font: RID): Boolean {
+        val weight = 0x77676874L
+        val coordinates = mapOf<Any, Any?>(weight to 625.5, "slant" to -6L)
+        val features = mapOf<Any, Any?>(0x6c696761L to 0L, "kerning" to 1L)
+        variation.setVariationOpentype(coordinates)
+        variation.setOpentypeFeatures(features)
+        if (!kotlin_font_resource_matches(variation)) return false
+        variation.variationOpentype = emptyMap()
+        variation.opentypeFeatures = emptyMap()
+        if (variation.getVariationOpentype().isNotEmpty() || variation.getOpentypeFeatures().isNotEmpty()) return false
+        variation.variationOpentype = coordinates.mapKeys { it.key }
+        variation.opentypeFeatures = features.mapKeys { it.key }
+        file.setVariationCoordinates(0L, coordinates)
+        primary.fontSetOpentypeFeatureOverrides(font, features)
+        return kotlin_font_resource_matches(variation) && file.getVariationCoordinates(0L) == coordinates &&
+            primary.fontGetOpentypeFeatureOverrides(font) == features
+    }
+
+    fun kotlin_font_resource_matches(variation: FontVariation): Boolean =
+        variation.variationOpentype == mapOf(0x77676874L to 625.5, "slant" to -6L) &&
+            variation.opentypeFeatures == mapOf(0x6c696761L to 0L, "kerning" to 1L)
+
+    fun kotlin_refuse_font_resource_keys(variation: FontVariation): Boolean {
+        val tag = 0x77676874
+        val duplicate = runCatching {
+            variation.variationOpentype = mapOf<Any?, Any?>(tag to 500.0, tag.toLong() to 600.0)
+        }.isFailure
+        val wrongKind = runCatching { variation.opentypeFeatures = mapOf(null to 0L) }.isFailure
+        return duplicate && wrongKind && kotlin_font_resource_matches(variation)
     }
 
     fun kotlin_variation_test_mode(mode: Long) {
