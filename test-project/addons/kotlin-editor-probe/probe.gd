@@ -201,6 +201,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_same_buffer_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissmartcastargument":
 		call_deferred("_kotlin_analysis_smart_cast_argument")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislocalreadargument":
+		call_deferred("_kotlin_analysis_local_read_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreadargument":
 		call_deferred("_kotlin_analysis_read_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissafeargument":
@@ -11471,6 +11473,58 @@ fun inspect(palette: Outer.Palette, input: Any?, number: Int?) = BODY
 			"smart-cast argument lookup changed the original project source")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_local_read_argument() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "local argument requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import sdk.editor.members.Outer
+fun inspect(palette: Outer.Palette, other: Outer.Palette?, enabled: Boolean): String { BODY }
+"""
+		var cases := [
+			["val cached = palette.captionFor(2); return palette.format(cached)", 5],
+			["val cached = palette.descriptor.text; return palette.format(cached)", 5],
+			["val cached = if (enabled) 7 else 2; return palette.format(cached)", 4],
+			['val cached = other?.title; return if (cached != null) palette.format(cached) else ""', 5],
+		]
+		var landed: Array[bool] = []
+		for fixture in cases:
+			var query := source.replace("BODY", fixture[0])
+			landed.append(await _analysis_source_preview(editor, base, query, fixture[1]) and editor.text == query)
+		_check(landed.count(true) == 4, "stable local arguments selected the wrong overload")
+		var refused := true
+		for invalid in [
+			"val cached = enabled; return palette.format(cached)",
+			"val cached = other?.title; return palette.format(cached)",
+		]:
+			editor.text = source.replace("BODY", invalid)
+			refused = await _p5295_lookup_refused(editor, base, "format", 2, editor.get_line(2).find("format") + 1) and refused
+		var unchanged := FileAccess.get_file_as_string(path) == disk
+		_check(refused and unchanged, "an incompatible stable local argument navigated or changed the source file")
+		print("KOTLIN_ANALYSIS_LOCAL_READ_ARGUMENT call=", landed[0], " property=", landed[1],
+			" computed=", landed[2], " smart_cast=", landed[3], " refused=", refused, " disk=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close the local argument tab")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_LOCAL_READ_ARGUMENT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

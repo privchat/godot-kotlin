@@ -1,0 +1,38 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysislocalreadargument",
+  "verified": [
+    "An immutable local initialized by a call selects the exact String overload",
+    "An immutable local initialized by a property chain selects the exact String overload",
+    "An immutable local initialized by a conditional selects the exact Int overload",
+    "A null-tested immutable local initialized by a safe property read selects the exact String overload",
+    "An incompatible Boolean and an unrefined nullable local both refuse navigation and preserve the buffer and disk"
+  ],
+  "before_explanation": "Native FIR fallback navigated correctly. Standalone K2 declined all nonliteral immutable locals before the fix.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 65.9,
+    "standalone_selections": 0,
+    "standalone_declines": 6,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.3,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisreadargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 55.9,
+    "standalone_selections": 3,
+    "standalone_declines": 2,
+    "log": "existing-read-control.log"
+  },
+  "scope": "Complete source scope, same-buffer initialized immutable locals, initializer size at most 256 UTF-16 units, concrete declared and initializer types, and a stable compiler-verified read."
+}

@@ -1138,6 +1138,18 @@ public final class NativeSourceLookup {
                         && session.semanticallyEquals(expressionType, variable.getReturnType(), strict)
                         && session.semanticallyEquals(expressionType, initializerType, strict);
             }
+            if (literal != null && !isLiteral(literal)) {
+                if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                        || literal.getTextLength() > 256
+                        || hasExpressionErrors(session, property.getContainingKtFile(), property)) return false;
+                var initialized = session.getExpressionType(literal);
+                var declared = variable.getReturnType();
+                // Resolve both ends of the read. Kotlin may retain the annotation even
+                // when the initializer is erroneous or the read needs a smart cast.
+                return concreteType(initialized) && concreteType(declared)
+                        && session.isSubtypeOf(initialized, declared, KaSubtypingErrorTypePolicy.STRICT)
+                        && matchesReadArgumentType(session, parameter, reference, declared);
+            }
             if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
         } else if (arrayArgument) {
             return expression instanceof KtCallExpression factory && matchesArrayFactory(session, parameter, factory);
