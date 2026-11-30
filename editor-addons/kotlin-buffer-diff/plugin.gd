@@ -16,6 +16,7 @@ const SUBMODULE_PREFLIGHT_MENU_LABEL := "Preflight Local Git Submodule Updates"
 const SUBMODULE_PLAN_MENU_LABEL := "Inspect Local Git Submodule Update Plan"
 const SUBMODULE_PROGRESS_MENU_LABEL := "Check Local Git Submodule Plan Progress"
 const SUBMODULE_STEP_MENU_LABEL := "Apply Next Local Git Submodule Plan Step"
+const SUBMODULE_RESUME_MENU_LABEL := "Resume Saved Local Git Submodule Plan"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -71,6 +72,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL, _open_submodule_preflight.bind(true))
 	add_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL, _check_submodule_plan_progress)
 	add_tool_menu_item(SUBMODULE_STEP_MENU_LABEL, _confirm_submodule_step)
+	add_tool_menu_item(SUBMODULE_RESUME_MENU_LABEL, _confirm_submodule_step.bind(true))
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -92,6 +94,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_STEP_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RESUME_MENU_LABEL)
 	_submodule_step.clear()
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
@@ -690,19 +693,27 @@ func _check_submodule_plan_progress() -> void:
 			_show_result("The selected submodule state could not be matched to the inspected plan.")
 
 
-func _confirm_submodule_step() -> void:
+func _confirm_submodule_step(resuming: bool = false) -> void:
 	_submodule_step.clear()
-	if not _submodule_plan_inspected:
+	if resuming and _submodule_plan.is_empty():
+		_show_result("Inspect a local Git submodule update plan first.")
+		return
+	if not resuming and not _submodule_plan_inspected:
 		_show_result("Inspect the local Git submodule update plan in this editor session first.")
 		return
 	var observed := _read_submodule_plan(_submodule_plan_paths)
-	if SubmodulePlan.compare(_submodule_plan, observed)["status"] != "ordered":
+	var progress := SubmodulePlan.compare(_submodule_plan, observed)
+	if progress["status"] != "ordered":
 		_show_result("Inspect the submodule plan again before applying another step.")
+		return
+	if resuming and progress["advanced"] == 0 and progress["pending_at_inspection"] > 0:
+		_show_result("Inspect the plan in this session to start its first pending step.")
 		return
 	for entry: Dictionary in observed["entries"]:
 		if entry["checked_out"]:
 			continue
-		_submodule_step = {"plan": observed, "paths": _submodule_plan_paths.duplicate(), "entry": entry}
+		_submodule_step = {"plan": observed, "paths": _submodule_plan_paths.duplicate(),
+			"baseline": _submodule_plan.duplicate(true), "entry": entry, "resuming": resuming}
 		break
 	if _submodule_step.is_empty():
 		_show_result("Every selected submodule already matches its target.")
@@ -711,14 +722,17 @@ func _confirm_submodule_step() -> void:
 	if not is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog = ConfirmationDialog.new()
 		_submodule_step_dialog.name = &"KotlinGitSubmodulePlanStep"
-		_submodule_step_dialog.title = SUBMODULE_STEP_MENU_LABEL
 		_submodule_step_dialog.ok_button_text = "Apply One Step"
 		_submodule_step_dialog.confirmed.connect(_apply_submodule_step)
 		_submodule_step_dialog.canceled.connect(func(): _submodule_step.clear())
 		EditorInterface.get_base_control().add_child(_submodule_step_dialog)
 	var entry: Dictionary = _submodule_step["entry"]
-	_submodule_step_dialog.dialog_text = "Update only this local submodule.\n%s\n%s → %s" % [
-		entry["path"], entry["current"], entry["target"],
+	_submodule_step_dialog.title = SUBMODULE_RESUME_MENU_LABEL if resuming else SUBMODULE_STEP_MENU_LABEL
+	var instructions := "Update only this local submodule."
+	if resuming:
+		instructions = "Verified %d completed plan steps. Update only the next local submodule." % progress["advanced"]
+	_submodule_step_dialog.dialog_text = "%s\n%s\n%s → %s" % [
+		instructions, entry["path"], entry["current"], entry["target"],
 	]
 	_submodule_step_dialog.popup_centered()
 
@@ -728,8 +742,8 @@ func _apply_submodule_step() -> void:
 	_submodule_step = {}
 	if step.is_empty():
 		return
-	if not _submodule_plan_inspected or step["paths"] != _submodule_plan_paths \
-			or _read_submodule_plan(_submodule_plan_paths) != step["plan"]:
+	if (not step["resuming"] and not _submodule_plan_inspected) or step["paths"] != _submodule_plan_paths \
+			or step["baseline"] != _submodule_plan or _read_submodule_plan(_submodule_plan_paths) != step["plan"]:
 		_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
 		return
 	var entry: Dictionary = step["entry"]

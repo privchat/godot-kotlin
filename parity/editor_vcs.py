@@ -2240,6 +2240,7 @@ const ADDON := "kotlin-buffer-diff"
 const INSPECT := "Inspect Local Git Submodule Update Plan"
 const PROGRESS := "Check Local Git Submodule Plan Progress"
 const APPLY := "Apply Next Local Git Submodule Plan Step"
+const RESUME := "Resume Saved Local Git Submodule Plan"
 
 func _enter_tree() -> void:
     _run.call_deferred()
@@ -2282,8 +2283,8 @@ func _replace(path: String, data: PackedByteArray) -> bool:
     file.close()
     return ok
 
-func _confirm_one(path: String, current: String, target: String) -> ConfirmationDialog:
-    if not _menu(APPLY, true):
+func _confirm_one(path: String, current: String, target: String, action: String = APPLY) -> ConfirmationDialog:
+    if not _menu(action, true):
         return null
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
     if dialog != null and dialog.visible and dialog.get_ok_button().text == "Apply One Step" \
@@ -2343,6 +2344,55 @@ func _apply_plan(plan: Dictionary, paths: PackedStringArray) -> void:
     get_tree().quit(int(not cleanup or not ok))
 
 
+func _resume_plan(plan: Dictionary, paths: PackedStringArray) -> void:
+    var ok := true
+    var result := ""
+    if plan.resume_phase == "store":
+        ok = _inspect(paths)
+        if plan.advance_before_exit:
+            var dialog := _confirm_one(paths[0], plan.current, plan.target)
+            if dialog == null:
+                get_tree().quit(3)
+                return
+            dialog.get_ok_button().pressed.emit()
+            ok = _panel() == "Updated the planned submodule: " + paths[0] and ok
+        result = _progress()
+    elif plan.case in ["resume-prefix", "resume-cancel", "resume-late-change"]:
+        ok = _menu(APPLY, true) and "in this editor session first" in _panel()
+        var resume := _confirm_one(paths[1], plan.current, plan.target, RESUME)
+        if resume == null:
+            get_tree().quit(4)
+            return
+        ok = "Verified 1 completed plan steps." in resume.dialog_text and ok
+        if plan.case == "resume-cancel":
+            resume.get_cancel_button().pressed.emit()
+            await get_tree().process_frame
+            ok = not resume.visible and _menu(APPLY, true) and "in this editor session first" in _panel() and ok
+        elif plan.case == "resume-late-change":
+            var file := "res://" + paths[1] + "/asset.txt"
+            var original := FileAccess.get_file_as_bytes(file)
+            ok = _replace(file, "unrelated edit after resume confirmation".to_utf8_buffer()) and ok
+            resume.get_ok_button().pressed.emit()
+            ok = "changed after confirmation opened" in _panel() and ok
+            ok = _replace(file, original) and ok
+        else:
+            resume.get_ok_button().pressed.emit()
+            ok = _panel() == "Updated the planned submodule: " + paths[1] and ok
+        result = _progress()
+    else:
+        ok = _menu(RESUME, true)
+        result = _panel()
+        ok = EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) == null and ok
+    ok = result == plan.expected_progress and ok
+    EditorInterface.set_plugin_enabled(ADDON, false)
+    await get_tree().process_frame
+    var cleanup := not _menu(RESUME) and not _menu(APPLY) \
+        and EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) == null
+    print("VCS_SUBMODULE_RESUME case=", plan.case, " phase=", plan.resume_phase, " progress=", result,
+        " cleanup=", cleanup, " ok=", ok)
+    get_tree().quit(int(not cleanup or not ok))
+
+
 func _persistence(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := false
     var displayed := ""
@@ -2382,6 +2432,9 @@ func _run() -> void:
     EditorInterface.set_plugin_enabled(ADDON, true)
     var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
     var paths := PackedStringArray(plan.paths)
+    if plan.has("resume_phase"):
+        await _resume_plan(plan, paths)
+        return
     if plan.has("persistence_phase"):
         await _persistence(plan, paths)
         return
@@ -2476,9 +2529,65 @@ def verify_saved_submodule_plan(engine, root, payload, child, target, git_snapsh
             "metadata_flushed_on_exit": True, "all_repositories_preserved": True}
 
 
+def verify_resumed_submodule_plan(engine, root, payload, repositories, admins, git_snapshot, author):
+    case = payload["case"]
+    child, sibling = repositories[2:4]
+    target = payload["target"]
+    options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
+    probe_input = root / "submodule-checkout.json"
+
+    def verify_diff(before, owned_changes):
+        after = git_snapshot()
+        assert before[1:] == after[1:], case
+        changed = {path for path in before[0] if before[0][path] != after[0][path]}
+        assert changed <= owned_changes, (case, changed - owned_changes)
+
+    def checkout_changes(path, admin):
+        return {path / "asset.txt", admin / "HEAD", admin / "index", admin / "logs/HEAD"}
+
+    advance = case not in ("resume-no-progress", "resume-out-of-order", "resume-already-aligned")
+    waiting = 0 if case == "resume-already-aligned" else 2
+    pending = f"{int(advance)} of {waiting} pending submodules reached their target in plan order."
+    payload.update(resume_phase="store", advance_before_exit=advance, expected_progress=pending)
+    probe_input.write_text(json.dumps(payload))
+    before = git_snapshot()
+    stored = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+    assert f"case={case} phase=store progress={pending} cleanup=true ok=true" in stored["output"]
+    assert "ERROR:" not in stored["output"]
+    verify_diff(before, checkout_changes(child, admins[2]) if advance else set())
+    assert b"local_submodule_plan" in (root / ".godot/editor/project_metadata.cfg").read_bytes()
+    assert git(child, "rev-parse", "HEAD").strip() == (target if advance else payload["current"])
+    assert git(sibling, "rev-parse", "HEAD").strip() == payload["current"]
+
+    if case == "resume-out-of-order":
+        git(sibling, "switch", "-q", "--detach", target)
+    elif case == "resume-root-stale":
+        git(root, *author, "commit", "--allow-empty", "-qm", "A different root after restart")
+    elif case == "resume-missing-grant":
+        options.clear()
+    expected = {
+        "resume-prefix": "2 of 2 pending submodules reached their target in plan order.",
+        "resume-cancel": "1 of 2 pending submodules reached their target in plan order.",
+        "resume-late-change": "1 of 2 pending submodules reached their target in plan order.",
+        "resume-no-progress": "Inspect the plan in this session to start its first pending step.",
+        "resume-already-aligned": "Every selected submodule already matches its target.",
+    }.get(case, "Inspect the submodule plan again before applying another step.")
+    payload.update(resume_phase="reload", expected_progress=expected)
+    probe_input.write_text(json.dumps(payload))
+    before = git_snapshot()
+    resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+    assert f"case={case} phase=reload progress={expected} cleanup=true ok=true" in resumed["output"]
+    assert "ERROR:" not in resumed["output"]
+    verify_diff(before, checkout_changes(sibling, admins[3]) if case == "resume-prefix" else set())
+    assert git(sibling, "rev-parse", "HEAD").strip() == (target if case in ("resume-prefix", "resume-out-of-order")
+                                                       else payload["current"])
+    return {"store_exit": stored["exit"], "resume_exit": resumed["exit"], "displayed": expected,
+            "named_refs_objects_and_unselected_state_preserved": True}
+
+
 def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
                                    preflight_menu=False, authorized_preflight=False, local_plan=False,
-                                   plan_progress=False, plan_persistence=False, plan_apply=False):
+                                   plan_progress=False, plan_persistence=False, plan_apply=False, plan_resume=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2521,7 +2630,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         "progress-prefix": [0], "progress-complete": [0, 1], "progress-out-of-order": [1],
         "progress-foreign-config": [0], "progress-already-aligned": [1], "progress-no-plan": [],
     }
-    if plan_apply:
+    if plan_resume:
+        all_cases = ("resume-prefix", "resume-cancel", "resume-late-change", "resume-out-of-order",
+                     "resume-root-stale", "resume-no-progress", "resume-missing-grant", "resume-already-aligned")
+    elif plan_apply:
         progress_steps = {"apply-prefix": [0], "apply-complete": [0, 1], "apply-cancel": [],
                           "apply-dirty-late": [], "apply-root-late": [], "apply-bad-witness": []}
         all_cases = tuple(progress_steps)
@@ -2588,8 +2700,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(outer, "config", "submodule.leaf.url", configured_remote.as_uri())
         elif case == "remote-child-rewrite":
             git(child, "config", f"url.{seed.as_uri()}.insteadOf", remote.as_uri())
-        local_checkout = target if case in ("managed-aligned", "managed-partial", "progress-already-aligned") else initial
-        sibling_checkout = target if case == "managed-aligned" else initial
+        local_checkout = target if case in ("managed-aligned", "managed-partial", "progress-already-aligned",
+                                             "resume-already-aligned") else initial
+        sibling_checkout = target if case in ("managed-aligned", "resume-already-aligned") else initial
         git(child, "switch", "-qc", "keep-leaf-branch", local_checkout)
         objects = lambda: git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
         before_objects = objects()
@@ -2624,7 +2737,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 tree = git(root, "rev-parse", "HEAD^{tree}").strip()
                 alternate = git(root, *author, "commit-tree", tree, "-p", root_commit, "-m", "Different root commit").strip()
                 payload.update(alternate_root=alternate)
-        if plan_apply:
+        if plan_resume:
+            payload.update(current=local_checkout, target=target)
+        elif plan_apply:
             steps = progress_steps[case]
             progress = f"{len(steps)} of 2 pending submodules reached their target in plan order."
             payload.update(confirm_steps=steps or [0], current=initial, target=target, progress=progress)
@@ -2654,13 +2769,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                            pending_at_start=1 if case == "progress-already-aligned" else 2)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
-        if preflight_menu or local_plan or plan_progress or plan_persistence or plan_apply:
+        if preflight_menu or local_plan or plan_progress or plan_persistence or plan_apply or plan_resume:
             addon = "kotlin-buffer-diff"
             shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
             probe = SUBMODULE_PREFLIGHT_MENU_PROBE
             if local_plan:
                 probe = SUBMODULE_LOCAL_PLAN_PROBE
-            elif plan_progress or plan_persistence or plan_apply:
+            elif plan_progress or plan_persistence or plan_apply or plan_resume:
                 probe = SUBMODULE_PLAN_PROGRESS_PROBE
         (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
@@ -2686,14 +2801,18 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)") for repo in repositories
         ]
         inventory_before = object_inventory() if preflight else None
-        if plan_persistence:
+        if plan_persistence or plan_resume:
             def git_snapshot():
                 return (snapshot((*protected, *leaf_paths)),
                         [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories],
                         object_inventory())
 
-            results[case] = verify_saved_submodule_plan(engine, root, payload, child, target, git_snapshot)
-            print(f"VCS_SUBMODULE_PERSISTENCE case={case} preserved=true", flush=True)
+            if plan_resume:
+                results[case] = verify_resumed_submodule_plan(engine, root, payload, repositories, admins, git_snapshot, author)
+                print(f"VCS_SUBMODULE_RESTART case={case} preserved=true", flush=True)
+            else:
+                results[case] = verify_saved_submodule_plan(engine, root, payload, child, target, git_snapshot)
+                print(f"VCS_SUBMODULE_PERSISTENCE case={case} preserved=true", flush=True)
             continue
         grant = remote if case in ("managed-fetch", "managed-fetch-alias") else None
         if authorized_preflight and case.startswith("remote-"):
@@ -3819,6 +3938,7 @@ def main() -> int:
     parser.add_argument("--submodule-plan-progress-only", action="store_true")
     parser.add_argument("--submodule-plan-persistence-only", action="store_true")
     parser.add_argument("--submodule-plan-apply-only", action="store_true")
+    parser.add_argument("--submodule-plan-resume-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3830,13 +3950,15 @@ def main() -> int:
         authorized = args.submodule_authorized_preflight_only or args.submodule_authorized_preflight_menu_only
         menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
         if (args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only or
-                args.submodule_plan_progress_only or args.submodule_plan_persistence_only or args.submodule_plan_apply_only):
+                args.submodule_plan_progress_only or args.submodule_plan_persistence_only or
+                args.submodule_plan_apply_only or args.submodule_plan_resume_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
                                                      local_plan=args.submodule_local_plan_only,
                                                      plan_progress=args.submodule_plan_progress_only,
                                                      plan_persistence=args.submodule_plan_persistence_only,
-                                                     plan_apply=args.submodule_plan_apply_only)
+                                                     plan_apply=args.submodule_plan_apply_only,
+                                                     plan_resume=args.submodule_plan_resume_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

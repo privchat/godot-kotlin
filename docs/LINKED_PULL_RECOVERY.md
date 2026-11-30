@@ -87,7 +87,13 @@ The comparison reports observed state. A successful inspection replaces the prev
 
 Inspect a local plan in the current editor session and choose **Project > Tools > Apply Next Local Git Submodule Plan Step**. The confirmation names the first pending path and both commits. The addon rechecks the entire group on confirmation. The native writer then verifies the old and target commits, the root commit, the parent index, and the selected checkout's identity and Git metadata before performing the existing non-forcing detached checkout.
 
-The action applies one locally available leaf at a time. It preserves named branches and lets you review progress before confirming another step. A restored plan remains available for progress inspection. A fresh inspection is required before applying a step. Whole-group transaction ownership and automatic recovery remain pending. [Confirmed step evidence](../logs/development/beta3-p0-submodule-plan-apply/result.json)
+The action applies one locally available leaf at a time. It preserves named branches and lets you review progress before confirming another step. A restored plan remains available for progress inspection. The regular apply action starts from a plan inspected in this session. Whole-group transaction ownership and automatic recovery remain pending. [Confirmed step evidence](../logs/development/beta3-p0-submodule-plan-apply/result.json)
+
+### Resume a saved local plan
+
+After a normal editor restart, choose **Project > Tools > Resume Saved Local Git Submodule Plan**. The editor checks the current grants, parent and checkout state, and saved order. If at least one initially pending leaf has reached its target in order, the confirmation displays the next path and both commits. Confirm it to perform that one local checkout. The same full-plan and native checks run again before writing.
+
+A saved plan with no observed progress requires a fresh inspection to start. Groups with out-of-order progress or changed protected state require review before continuing. The saved record describes observed state and carries no transaction ownership. [Restart and resume evidence](../logs/development/beta3-p0-submodule-plan-resume/result.json)
 
 ## Apply a one-file fast-forward
 

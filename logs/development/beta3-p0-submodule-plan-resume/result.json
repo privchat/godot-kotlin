@@ -1,0 +1,121 @@
+{
+  "baseline": "2283ed5d",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "bfa0e7ca6d96ce52a0610c5f1983f6c42cdd72e190d5185cf31e34dbb6587b79",
+    "parity/editor_vcs.py": "37664b7620f1abb6bd0240087c3d032946f8fe92c32e29b69b4f84e5d4bb2033",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "6310a5d7bc9e66046f28dac13259c43445c0f38d374239c1c2d89b1f4da99aca"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-resume-only",
+      "exit_code": 0,
+      "cases": {
+        "resume-prefix": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "2 of 2 pending submodules reached their target in plan order.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-cancel": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "1 of 2 pending submodules reached their target in plan order.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-late-change": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "1 of 2 pending submodules reached their target in plan order.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-out-of-order": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "Inspect the submodule plan again before applying another step.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-root-stale": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "Inspect the submodule plan again before applying another step.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-no-progress": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "Inspect the plan in this session to start its first pending step.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-missing-grant": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "Inspect the submodule plan again before applying another step.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        },
+        "resume-already-aligned": {
+          "store_exit": 0,
+          "resume_exit": 0,
+          "displayed": "Every selected submodule already matches its target.",
+          "named_refs_objects_and_unselected_state_preserved": true
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-apply-only",
+      "exit_code": 0,
+      "cases": {
+        "apply-prefix": {
+          "exit": 0,
+          "comparison": "1 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-complete": {
+          "exit": 0,
+          "comparison": "2 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0,
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-cancel": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-dirty-late": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-root-late": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-bad-witness": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        }
+      },
+      "log": "apply-regression.log"
+    }
+  ],
+  "observations": [
+    "The first editor process applied and stopped after one actual confirmed submodule update.",
+    "The reopened editor freshly verified ordered progress, required explicit confirmation, and advanced only the second leaf.",
+    "Cancel, changes after confirmation opened, out-of-order progress, a changed root, missing current grants, and a fresh not-started plan did not advance a leaf.",
+    "A fully aligned saved plan reported completion without opening a confirmation."
+  ],
+  "scope": "Manual, one-step continuation of an observed clean ordered prefix after a normal editor restart. No transaction ownership is inferred from the saved record. Crash journaling, atomic group apply and rollback remain pending."
+}
