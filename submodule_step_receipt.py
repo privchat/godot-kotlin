@@ -487,10 +487,11 @@ def publish_mixed_file_export(stack, root, output, manifest, files, staged):
 def recover_partial(root, name, expected=None, *, operation, output=None):
     rewind = operation == "rewind"
     finish_index = operation == "finish-index"
+    restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
     exporting = operation == "export-mixed"
-    restage = finish_index or mixed_index or operation == "restore-index"
-    published_head = rewind or finish_index
+    restage = finish_index or restore_index or mixed_index
+    published_head = rewind
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
     if not exporting:
         need(all(os.environ.get(key) == str(root) for key in
@@ -522,12 +523,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         relative = checkout.relative_to(parent).as_posix()
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
-        destination = original if rewind or operation == "restore-index" else target
-        if finish_index or mixed_index or exporting:
+        destination = original if rewind or restore_index else target
+        if restage or exporting:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
             previous = head.rstrip(b"\n").decode()
-            if not finish_index:
+            if mixed_index or exporting:
                 destination = previous
             published_head = previous == target
         previous_head = (previous + "\n").encode()
@@ -560,9 +561,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
         if not mixed_index and not exporting:
-            if finish_index or published_head:
+            if finish_index:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
-            else:
+            elif not rewind:
                 need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
         if exporting:
             old_tree = plain_tree(checkout, admin, original)
@@ -600,8 +601,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         verify_tree_spellings(files, staged)
         if mixed_index:
             verify_mixed_index(checkout, admin, files, staged)
+        elif restore_index:
+            actual = verify_mixed_index(checkout, admin, files, staged, require_mixed=False)
+            need(actual == stage_zero(staged), "Git index does not contain the complete target tree")
         else:
             verify_index(checkout, admin, staged)
+        if rewind and index != leaf["metadata"]["index"]:
+            restored = replacement_index(stack, checkout, admin, original, files)
+            _, rebuilt = owned_file(owned_directory(stack, restored.parent), restored.name, limit=16_777_216)
+            need(index == rebuilt[-1], "the index is neither the recorded nor the rebuilt original")
         probe_index = None
         if restage:
             need(staged != files, "the recorded index trees have no distinct staging state")
@@ -619,11 +627,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         _, names = records(directory)
         need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
              "the latest recovery record changed")
-        if finish_index or mixed_index:
+        if restage:
             index = hashlib.sha256(f"{index}\n{previous}\n".encode()).hexdigest()
         if expected is None:
             result = {"state": "ready", "index": index}
-            if finish_index or mixed_index:
+            if restage:
                 result["head"] = previous
             return result
         need(index == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")

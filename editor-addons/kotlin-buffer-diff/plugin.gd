@@ -1002,15 +1002,17 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			return
 		reverse = head == receipt["entry"]["current"]
 		prompt = "Repair stage-zero entries for detached HEAD %s.\n%s" % [head, prompt]
-	elif mode == "finish-index":
+	elif mode == "finish-index" or mode == "restore-index":
 		var head: String = inspected.get("head", "")
 		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:
 			_submodule_step.clear()
 			_show_result(action["refusal"])
 			return
 		prompt += "\nDetached HEAD stays at " + head + "."
-		if head == receipt["entry"]["current"]:
+		if mode == "finish-index" and head == receipt["entry"]["current"]:
 			prompt += "\nRun Finish Interrupted Detached Submodule Checkout to advance HEAD afterward."
+		elif mode == "restore-index" and head == receipt["entry"]["target"]:
+			prompt += "\nRun Restore Detached Submodule HEAD for Original Files to restore HEAD afterward."
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"

@@ -2464,6 +2464,12 @@ func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
             return false
     elif finish_index and dialog.get_ok_button().text != "Finish Target Index":
         return false
+    if restage:
+        var detached: String = plan.target if plan.get("rewind_after_index", false) else plan.current
+        if "Detached HEAD stays at " + detached + "." not in dialog.dialog_text:
+            return false
+        if plan.get("rewind_after_index", false) and REWIND_PARTIAL not in dialog.dialog_text:
+            return false
     if finish_index and not repair_index:
         var detached: String = plan.current if plan.get("index_before_head", false) else plan.target
         if "Detached HEAD stays at " + detached + "." not in dialog.dialog_text:
@@ -3223,8 +3229,9 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         reflog.write_bytes(b"".join(entries))
     repair_index = restage in ("repair-original", "repair-target")
     index_before_head = restage == "finish-before-head"
+    rewind_after_index = restage == "restore-before-rewind"
     finish_index = restage in ("finish", "finish-paths", "repair-target") or index_before_head
-    changed_paths = repair_index or restage in ("finish-paths", "restore-paths") or index_before_head
+    changed_paths = repair_index or index_before_head or rewind_after_index or restage in ("finish-paths", "restore-paths")
     if partial or rewind or restage:
         if rewind or finish_index:
             if finish_index:
@@ -3274,7 +3281,10 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
             assert git(child, "rev-parse", "HEAD").strip() == payload["current"], case
         elif restage:
             git(child, "read-tree", target)
-            assert git(child, "rev-parse", "HEAD").strip() == payload["current"], case
+            if rewind_after_index:
+                git(child, "update-ref", "--no-deref", "-m", "fixture interrupted rollback", "HEAD", target, payload["current"])
+            observed = target if rewind_after_index else payload["current"]
+            assert git(child, "rev-parse", "HEAD").strip() == observed, case
             assert (child / "asset.txt").read_bytes() == (b"after\x00" if finish_index else b"before\x00"), case
             if case == "receipt-before-partial-changed-index":
                 git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
@@ -3340,7 +3350,7 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     }.get(case, "")
     payload.update(receipt_phase="inspect", expected_receipt=expected, retry=retry, rollback=rollback, partial=bool(partial or rewind or restage), rewind=rewind,
                    restage=bool(restage and not finish_index and not repair_index), finish_index=finish_index, repair_index=repair_index,
-                   expected_retry=expected_retry, index_before_head=index_before_head,
+                   expected_retry=expected_retry, index_before_head=index_before_head, rewind_after_index=rewind_after_index,
                    record_path=str(saved[0]), record_name=saved[0].name)
     input_file.write_text(json.dumps(payload))
     before_inspection = git_snapshot()
@@ -3351,14 +3361,15 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     after_inspection = git_snapshot()
     advanced_on_retry = retry and case == "receipt-before"
     restored_on_rollback = rollback and case in ("receipt-after", "receipt-rollback-detached")
-    finished_partial = (partial or rewind or restage) and case == "receipt-before-partial-complete"
+    ignored_rebuilt_index = case == "receipt-before-partial-rebuilt-index-changed"
+    finished_partial = (partial or rewind or restage) and (case == "receipt-before-partial-complete" or ignored_rebuilt_index)
     if finished_partial:
         assert after_inspection[1:] == before_inspection[1:], case
         permitted = {admins[2] / "index"} if restage else {admins[2] / "HEAD", admins[2] / "logs/HEAD"}
         assert {path for path in before_inspection[0] if before_inspection[0][path] != after_inspection[0][path]} <= permitted
-        final_head = payload["current"] if rewind or index_before_head or (restage and not finish_index) else target
+        final_head = payload["current"] if rewind or index_before_head or (restage and not finish_index and not rewind_after_index) else target
         assert (admins[2] / "HEAD").read_bytes() == (final_head + "\n").encode(), case
-        if not index_before_head:
+        if not index_before_head and not rewind_after_index:
             assert git(child, "status", "--porcelain", "--untracked-files=all") == "", case
         assert not (admins[2] / "index.lock").exists() and not (admins[2] / "HEAD.lock").exists(), case
         if finish_index:
@@ -3390,28 +3401,53 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     if case == "receipt-before-partial-untracked":
         assert (child / "extra.txt").read_bytes() == b"user asset", case
     completion = {}
-    if index_before_head and finished_partial:
-        # The first editor process has exited. Use a fresh editor to complete HEAD from the persisted index.
-        original_files = [child / "asset.txt", child / "fresh/new.txt"]
-        file_identities = [(f.lstat().st_ino, f.lstat().st_mtime_ns) for f in original_files]
-        payload.update(finish_index=False, index_before_head=False)
+    if (index_before_head or rewind_after_index) and finished_partial:
+        # Use a new editor process to move only detached HEAD after the first process exits.
+        second_file = "retired/old.txt" if rewind_after_index else "fresh/new.txt"
+        working_files = [child / "asset.txt", child / second_file]
+        file_identities = [(f.lstat().st_ino, f.lstat().st_mtime_ns) for f in working_files]
+        payload.update(finish_index=False, index_before_head=False, restage=False,
+                       rewind_after_index=False, rewind=rewind_after_index)
+        head = admins[2] / "HEAD"
+        index_path = admins[2] / "index"
+        if rewind_after_index:
+            assert after_inspection[0][index_path] != before[0][index_path], case
+        if ignored_rebuilt_index:
+            # Preserve the same stage-zero entries while changing raw index format.
+            git(child, "update-index", "--index-version", "4")
+            assert git(child, "ls-files", "--stage") == original_stage, case
+            assert index_path.read_bytes() != after_inspection[0][index_path], case
+            after_inspection = git_snapshot()
+            payload.update(case="receipt-before-partial-changed-index",
+                           refusal_reason="the index is neither the recorded nor the rebuilt original")
         input_file.write_text(json.dumps(payload))
         assert git_snapshot() == after_inspection, case
         complete = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
-        assert f"case={case} phase=inspect cleanup=true ok=true" in complete["output"] and "ERROR:" not in complete["output"], case
+        assert f"case={payload['case']} phase=inspect cleanup=true ok=true" in complete["output"] and "ERROR:" not in complete["output"], case
         after_head = git_snapshot()
         assert after_head[1:] == after_inspection[1:], case
-        head = admins[2] / "HEAD"
         reflog = admins[2] / "logs/HEAD"
         changed = {path for path in after_head[0] if after_head[0][path] != after_inspection[0][path]}
-        assert head in changed and changed <= {head, reflog}, (case, changed)
-        if reflog in changed:
-            assert after_head[0][reflog].splitlines()[-1].startswith(f"{payload['current']} {target} ".encode()), case
-        assert [(f.lstat().st_ino, f.lstat().st_mtime_ns) for f in original_files] == file_identities, case
-        assert git(child, "rev-parse", "HEAD").strip() == target and git(child, "branch", "--show-current") == "", case
-        assert git(child, "status", "--porcelain", "--untracked-files=all") == "", case
-        completion = {"completion_exit": complete["exit"], "original_detached_head_preserved_until_restart": True,
-                      "index_and_files_preserved_by_head_completion": True, "staged_target_paths": [f.name for f in original_files]}
+        previous = target if rewind_after_index else payload["current"]
+        destination = payload["current"] if rewind_after_index else target
+        if ignored_rebuilt_index:
+            assert not changed, case
+            destination = previous
+        else:
+            assert head in changed and changed <= {head, reflog}, (case, changed)
+            if reflog in changed:
+                assert after_head[0][reflog].splitlines()[-1].startswith(f"{previous} {destination} ".encode()), case
+            assert git(child, "status", "--porcelain", "--untracked-files=all") == "", case
+        assert [(f.lstat().st_ino, f.lstat().st_mtime_ns) for f in working_files] == file_identities, case
+        assert git(child, "rev-parse", "HEAD").strip() == destination and git(child, "branch", "--show-current") == "", case
+        completion = {"completion_exit": complete["exit"], "index_and_files_preserved_by_head_completion": True}
+        if rewind_after_index:
+            completion.update(target_detached_head_preserved_until_restart=True,
+                              unverified_rebuilt_index_refused=ignored_rebuilt_index,
+                              restored_original_paths=["asset.txt", second_file])
+        else:
+            completion.update(original_detached_head_preserved_until_restart=True,
+                              staged_target_paths=["asset.txt", second_file])
     assert saved[0].read_bytes() == witness_before and list(records.iterdir()) == saved, case
     return {"interrupted_exit": killed.returncode, "inspect_exit": shown["exit"], "displayed": expected,
             "receipt_name": saved[0].name, "protected_git_state_preserved": True, "advanced_on_retry": advanced_on_retry,
@@ -3434,7 +3470,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     staged_export_fixture = step_restage == "export-mixed-staged"
     if mixed_export_fixture:
         (leaf / "variant.txt").write_bytes(b"original second side\x00")
-    path_set_fixture = mixed_fixture or differing_export_paths or staged_export_fixture or step_restage in ("finish-paths", "restore-paths", "finish-before-head")
+    path_set_fixture = mixed_fixture or differing_export_paths or staged_export_fixture or step_restage in ("finish-paths", "restore-paths", "finish-before-head", "restore-before-rewind")
     if path_set_fixture:
         (leaf / "retired").mkdir()
         (leaf / "retired/old.txt").write_bytes(b"original tracked path\x00")
@@ -3518,6 +3554,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                          "receipt-before-partial-changed-index")
             if step_restage == "finish-before-head":
                 all_cases += ("receipt-before-partial-detached-switch",)
+            elif step_restage == "restore-before-rewind":
+                all_cases += ("receipt-before-partial-rebuilt-index-changed",)
         elif step_rewind or step_restage == "finish":
             all_cases += ("receipt-before-partial-stale-reflog", "receipt-before-partial-changed-index",
                           "receipt-before-partial-live-branch")
@@ -5051,6 +5089,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-finish-index-paths-only", action="store_true")
     parser.add_argument("--submodule-step-finish-index-before-head-only", action="store_true")
     parser.add_argument("--submodule-step-restore-index-paths-only", action="store_true")
+    parser.add_argument("--submodule-step-restore-index-before-rewind-only", action="store_true")
     parser.add_argument("--submodule-step-repair-target-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
@@ -5084,7 +5123,7 @@ def main() -> int:
                 args.submodule_step_receipt_only or args.submodule_step_retry_only or args.submodule_step_rollback_only or
                 args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or args.submodule_step_finish_index_only or
                 args.submodule_step_finish_index_paths_only or args.submodule_step_restore_index_paths_only or
-                args.submodule_step_finish_index_before_head_only or
+                args.submodule_step_finish_index_before_head_only or args.submodule_step_restore_index_before_rewind_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
                 args.submodule_staged_files_export_only or
@@ -5108,6 +5147,7 @@ def main() -> int:
                                                                    "repair-original" if args.submodule_step_repair_original_index_only else
                                                                    "finish-before-head" if args.submodule_step_finish_index_before_head_only else
                                                                    "finish-paths" if args.submodule_step_finish_index_paths_only else
+                                                                   "restore-before-rewind" if args.submodule_step_restore_index_before_rewind_only else
                                                                    "restore-paths" if args.submodule_step_restore_index_paths_only else
                                                                    "finish" if args.submodule_step_finish_index_only else args.submodule_step_restore_index_only),
                                                      step_group=args.submodule_group_receipt_only,
