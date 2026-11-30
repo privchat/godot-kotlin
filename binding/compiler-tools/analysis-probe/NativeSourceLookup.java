@@ -68,6 +68,7 @@ import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtConstructor;
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
+import org.jetbrains.kotlin.psi.KtFunctionLiteral;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtFunctionType;
 import org.jetbrains.kotlin.psi.KtIfExpression;
@@ -489,6 +490,8 @@ public final class NativeSourceLookup {
             expression = block;
             parent = block.getParent();
         }
+        if (parent instanceof KtFunctionLiteral literal && literal.getBodyExpression() == expression
+                && literal.getParent() instanceof KtLambdaExpression lambda) return lambda;
         if (parent instanceof KtWhenEntry entry && entry.getExpression() == expression
                 && entry.getParent() instanceof KtWhenExpression choice) return choice;
         if (parent instanceof KtTryExpression attempt && attempt.getTryBlock() == expression) return attempt;
@@ -503,15 +506,23 @@ public final class NativeSourceLookup {
                                                     KtCallableReferenceExpression expression, String requestedName) {
         KtExpression contextual = expression;
         int encloses = 0;
+        int lambdaResults = 0;
         KtExpression outer;
         while ((outer = enclosingCallableReferenceValue(contextual)) != null) {
             if (++encloses > 8) return "";
+            if (outer instanceof KtLambdaExpression) lambdaResults++;
             contextual = outer;
         }
         var context = callableReferenceContext(session, contextual, expression);
         if (context == null) return "";
+        var expectedType = context.expected();
+        for (int result = 0; result < lambdaResults; result++) {
+            if (!(expectedType instanceof KaFunctionType lambda) || !concreteType(lambda)
+                    || lambda.getHasContextReceivers() || lambda.getArity() > ARGUMENT_CEILING) return "";
+            expectedType = lambda.getReturnType();
+        }
         var actualType = session.getExpressionType(expression);
-        if (!(context.expected() instanceof KaFunctionType expected)
+        if (!(expectedType instanceof KaFunctionType expected)
                 || expected.getHasReceiver() || expected.getHasContextReceivers()
                 || expected.getArity() > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
                 || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)) return "";

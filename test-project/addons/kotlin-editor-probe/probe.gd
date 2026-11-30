@@ -213,6 +213,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "branch_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisblockreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "block_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislambdareference":
+		call_deferred("_kotlin_analysis_typed_lookup", "lambda_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11272,7 +11274,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11294,6 +11296,7 @@ interface Right { val token: String }
 abstract class Ambiguous : Left, Right
 class Holder(var handler: (Derived, String) -> String)
 fun accept(handler: (Derived, String) -> String) = handler
+fun consume(factory: () -> (Derived, String) -> String) = factory
 """
 			normal = "package audit.inherit\n" + declarations
 			revised = "package audit.inherit\n// moved the declarations without saving\n\n" + declarations
@@ -11358,6 +11361,23 @@ QUERY
 					["val chosen: (Derived, Int) -> String = if (true) { val ignored = 1; Derived::fold } else { { _, v -> v.toString() } }", "fold"],
 					["val chosen: (Derived, Int) -> String = try { { _, v -> v.toString() } } catch (failure: Exception) { Derived::fold }", "fold"],
 				]
+			elif shape == "lambda_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.consume
+fun other(owner: Derived, value: String) = value
+QUERY
+"""
+				cases = [
+					["val factory: () -> (Derived, String) -> String = { Derived::fold }", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun factory(): () -> (Derived, String) -> String = { val ignored = 1; Derived::fold }", "fold", revised, "    fun fold(item: T): T = item"],
+					["fun inspect() { var factory: () -> (Derived, String) -> String = { ::other }; factory = { Derived::fold } }", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun inspect() = consume(factory = { if (true) Derived::fold else ::other })", "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["val factory: (Int) -> (Derived, String) -> String = { a, b -> Derived::fold }", "fold"],
+					["fun factory(): (Int) -> (Derived, String) -> String = { value: String -> Derived::fold }", "fold"],
+				]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11406,6 +11426,10 @@ QUERY
 		elif shape == "block_reference":
 			print(marker, " if_block=", results[0], " when_block=", results[1], " try_block=", results[2],
 				" catch_argument=", results[3], " if_refused=", refusals[0], " catch_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "lambda_reference":
+			print(marker, " initializer=", results[0], " declared_return=", results[1], " assignment=", results[2],
+				" higher_order_argument=", results[3], " arity_refused=", refusals[0],
+				" lambda_parameter_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)

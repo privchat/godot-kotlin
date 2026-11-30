@@ -1259,6 +1259,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (parent.getTokenType() == KtNodeTypes.TRY) return parent;
         var owner = tree.getParent(parent);
         if (owner == null) return null;
+        if (parent.getTokenType() == KtNodeTypes.FUNCTION_LITERAL
+                && owner.getTokenType() == KtNodeTypes.LAMBDA_EXPRESSION) return owner;
         if (owner.getTokenType() == KtNodeTypes.IF
                 && (parent.getTokenType() == KtNodeTypes.THEN || parent.getTokenType() == KtNodeTypes.ELSE)) return owner;
         if (owner.getTokenType() == KtNodeTypes.TRY && parent.getTokenType() == KtNodeTypes.CATCH) return owner;
