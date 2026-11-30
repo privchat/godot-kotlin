@@ -522,6 +522,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var reference = access.getCalleeReference();
                             var callable = exactLookup(context, reference);
                             if (callable == null || invalidCallableReferenceArgument(context, access)) return;
+                            reportCallableReferenceDiagnosticSpan(access.getSource());
                             if (callable instanceof FirNamedFunctionSymbol || callable instanceof FirPropertySymbol) {
                                 boolean property = callable instanceof FirPropertySymbol;
                                 reportMember(context, callable, reference.getName(), property ? 4 : 1);
@@ -1212,6 +1213,24 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     && reference.getExpressionRef().getValue() == access) return true;
         }
         return false;
+    }
+
+    private static void reportCallableReferenceDiagnosticSpan(KtSourceElement source) {
+        if (source == null) {
+            System.out.println("GODOT_K2_CALL_SPAN -1 -1");
+            return;
+        }
+        var tree = source.getTreeStructure();
+        var reference = source.getLighterASTNode();
+        var parent = tree.getParent(reference);
+        int start = source.getStartOffset();
+        if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
+                || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN)) {
+            // A contextual mismatch can be located at the assignment or return token,
+            // before the resolved reference, while errors in other statements are unrelated.
+            start += tree.getStartOffset(parent) - tree.getStartOffset(reference);
+        }
+        System.out.println("GODOT_K2_CALL_SPAN " + start + " " + source.getEndOffset());
     }
 
     private static boolean invalidCallableReferenceArgument(CheckerContext context, FirCallableReferenceAccess access) {

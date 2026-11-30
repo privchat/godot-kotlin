@@ -205,6 +205,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "suspend_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisgenericreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "generic_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinheritedreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "inherited_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11264,6 +11266,39 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
+		elif shape == "inherited_reference":
+			source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.Delegated
+import audit.inherit.Ambiguous
+QUERY
+"""
+			declarations = """open class Parent<T>(
+    val label: T,
+) {
+    fun fold(item: T): T = item
+}
+class Derived : Parent<String>("typed")
+interface Contract<T> {
+    fun write(item: T): T
+}
+class Delegated(impl: Contract<String>) : Contract<String> by impl
+interface Left { val token: String }
+interface Right { val token: String }
+abstract class Ambiguous : Left, Right
+"""
+			normal = "package audit.inherit\n" + declarations
+			revised = "package audit.inherit\n// moved the declarations without saving\n\n" + declarations
+			cases = [
+				["val chosen: (Derived, String) -> String = Derived::fold", "fold", normal, "    fun fold(item: T): T = item"],
+				["val chosen: (Derived) -> String = Derived::label", "label", revised, "    val label: T,"],
+				["val chosen: (Delegated, String) -> String = Delegated::write", "write", revised, "    fun write(item: T): T"],
+				["fun inspect(d: Derived): () -> String = d::label", "label", normal, "    val label: T,"],
+			]
+			invalid_cases = [
+				["val chosen: (Derived, Int) -> String = Derived::fold", "fold"],
+				["val chosen: (Ambiguous) -> String = Ambiguous::token", "token"],
+			]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11295,6 +11330,10 @@ class Parcel<T : CharSequence>(val item: T)
 		elif shape == "generic_reference":
 			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " constructor=", results[3],
 				" alias_bound_refused=", refusals[0], " member_bound_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "inherited_reference":
+			print(marker, " inherited_method=", results[0], " unbound_property=", results[1],
+				" delegated_method=", results[2], " bound_property=", results[3],
+				" incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)

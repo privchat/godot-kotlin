@@ -1,0 +1,124 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "ba0146a9",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup from one unsaved buffer to another",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisinheritedreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 65.2,
+    "checks": {
+      "inherited_method": true,
+      "unbound_property": true,
+      "delegated_method": true,
+      "bound_property": true,
+      "incompatible_refused": false,
+      "ambiguous_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 5,
+    "log": "baseline.log"
+  },
+  "reference_only_span": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 60.4,
+    "checks": {
+      "inherited_method": true,
+      "unbound_property": true,
+      "delegated_method": true,
+      "bound_property": true,
+      "incompatible_refused": false,
+      "ambiguous_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 1,
+    "log": "reference-only-span.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.1,
+    "checks": {
+      "inherited_method": true,
+      "unbound_property": true,
+      "delegated_method": true,
+      "bound_property": true,
+      "incompatible_refused": true,
+      "ambiguous_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.4,
+    "checks": {
+      "inherited_method": true,
+      "unbound_property": true,
+      "delegated_method": true,
+      "bound_property": true,
+      "incompatible_refused": true,
+      "ambiguous_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisinheritedreference and require its terminal marker with zero standalone selections.",
+  "generic_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.8,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "constructor": true,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "generic-reference-control.log"
+  },
+  "regular_unbound_member_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.5,
+    "checks": {
+      "initial": true,
+      "revised": true,
+      "property": true,
+      "refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 3,
+    "standalone_declines": 2,
+    "log": "regular-unbound-member-control.log"
+  },
+  "compiler_diagnostic": {
+    "toolchain": "Kotlin/Native 2.4.21",
+    "exit": 1,
+    "reference_only_utf16_span": [
+      89,
+      102
+    ],
+    "contextual_utf16_span": [
+      50,
+      102
+    ],
+    "diagnostic_utf16_offset": 87,
+    "host_result": "no destination",
+    "overlapping_error": "initializer type mismatch: expected '(Derived, Int) -> String', actual 'KFunction2<Derived, String, String>'.",
+    "recovered_candidate_before_host_validation": "GODOT_K2_MEMBER 1 fold overlay-0.kt 3"
+  },
+  "scope": "Inherited methods and primary-constructor properties resolve to their authored base declaration through the compiler's selected receiver type. A delegated member may reach its unique authored interface declaration. Intersection overrides and incompatible contextual types supply no destination. FIR reports the reference and direct contextual span so the existing local diagnostic gate cannot accept a recovered candidate on a compiler error."
+}
