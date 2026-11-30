@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖尾随 lambda 的命名实参导航、finally 赋值后的循环调试、已发布分离 HEAD 的部分回退，以及分组轮廓和切线烘焙。[导航](../logs/development/beta3-p0-callback-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-finally-loop-definite-assignment/result.json) · [Git](../logs/development/beta3-p0-submodule-partial-rewind/result.json) · [几何](../logs/development/beta3-p0-grouped-geometry/result.json)
+
 - 最新专项覆盖 Elvis 实参导航、分支赋值后的循环跳转、目标索引已发布时的子模块恢复，以及分组 HDR 色板的官方 C# 对照。[导航](../logs/development/beta3-p0-elvis-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-branch-loop-definite-assignment/result.json) · [Git](../logs/development/beta3-p0-submodule-partial-finish/result.json) · [色板](../logs/development/beta3-p0-grouped-palettes/result.json)
 
 - 最新专项覆盖显式转换和 try 实参导航、带标签的循环断点，已完成子模块单步回退，以及分组三维路径原生 Inspector 的官方 C# 对照。[导航](../logs/development/beta3-p0-explicit-read-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-labeled-loop-definite-assignment/result.json) · [Inspector](../logs/development/beta3-p0-grouped-paths-inspector/result.json) · [Git](../logs/development/beta3-p0-submodule-step-rollback/result.json)

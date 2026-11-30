@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可定位含单个尾随 lambda 的命名实参，覆盖继承重载、安全调用和具有已知上下文值的导入扩展别名。错型回调或缺少上下文值时拒绝跳转，并保全未保存编辑。[导航验收](../logs/development/beta3-p0-callback-argument-navigation/result.json)
+- 循环跳转经由 finally 时，调试器保留清理代码中确定赋值的局部变量。有条件地跳过赋值时，该变量仍隐藏。13 项无头调试验收核对 79 次停点。[调试验收](../logs/development/beta3-p0-finally-loop-definite-assignment/result.json)
+- 子模块已发布目标分离 HEAD 且原始索引与文件均保持完整时，可在重启后显式回退 HEAD。9 项回退和 6 项向前恢复验收覆盖原始文件、索引及引用保全。[VCS 验收](../logs/development/beta3-p0-submodule-partial-rewind/result.json)
+- Kotlin 方法和导出属性支持分组二维轮廓和四维切线。官方 beta3 无头验证 Curve2D、ImporterMesh 烘焙、错型拒绝、文本与二进制资源重载及释放。[几何验收](../logs/development/beta3-p0-grouped-geometry/result.json)
+
 - Elvis 实参可由独立 K2 定位准确重载。官方 CodeEdit 验证可空值、安全属性、Map 与提前返回，拒绝错型和不可见回退值。[导航验收](../logs/development/beta3-p0-elvis-argument-navigation/result.json)
 - 循环分支先确定赋值再跳出或继续时，调试器在循环后保有局部值。可绕过赋值的分支仍隐藏该值。12 项无头调试核对 73 次停点。[调试验收](../logs/development/beta3-p0-branch-loop-definite-assignment/result.json)
 - 子模块中断时，若索引和全部文件已达到核验目标，可确认完成分离 HEAD 发布。6 项专项和 18 项既有发布回归覆盖保全文件、拒绝混杂状态、晚写入与锁。[VCS 验收](../logs/development/beta3-p0-submodule-partial-finish/result.json)
