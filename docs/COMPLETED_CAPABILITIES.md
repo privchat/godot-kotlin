@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可从工厂调用和构造器返回值定位成员声明，覆盖安全调用、嵌套构造器及属性链。四处准确落点、两项拒绝和既有限定调用回归通过。[导航验收](../logs/development/beta3-p0-call-result-receiver-navigation/result.json)
+- 调试器可在带括号操作数后的跨行 as、as?、is、!is 定位源行，保留单次求值、强制转换失败和短路跳过。124 项无头远程调试用例通过，共核对 1,095 次停点。[调试验收](../logs/development/beta3-p0-grouped-type-operands/result.json)
+- 有序本地子模块组可跨 Godot 重启继续。先保存串联的检查点并验证当前状态，再经确认更新下一子仓。5 项组恢复和 8 项旧记录回归通过，包含中断、用户改动和损坏记录。[VCS 验收](../logs/development/beta3-p0-submodule-group-receipts/result.json)
+- C# 与 Kotlin 的原生 Inspector 均可替换分组二维轮廓和四维切线行，撤销和重做分别应用，另一属性保持原值，检查结束后控件释放。两版无头编辑器输出一致。[Inspector 对照](../logs/development/beta3-p0-grouped-geometry-inspector/result.json)
+
 - CodeEdit 用独立 K2 定位带智能转换或分支块的 if 实参、穷尽枚举 when、带绑定和无主语 when。五处精确落点及三个拒绝用例均保全打开缓冲区和文件。[导航验收](../logs/development/beta3-p0-typed-branch-argument-navigation/result.json)
 - 字面量为 true 的 while 循环允许先 continue，后经确定赋值的 break 退出时显示局部值。提前 break 或可能零次执行的循环继续隐藏未确定赋值的局部值。14 项无头调试验收核对 85 次停点。[调试验收](../logs/development/beta3-p0-constant-while-definite-assignment/result.json)
 - 子模块分离 HEAD 和原文件保持完整，索引已切到同路径集合的目标树时，可在确认后恢复原暂存条目。7 项索引恢复及 15 项既有恢复回归验证工作文件和引用保全。[VCS 验收](../logs/development/beta3-p0-submodule-partial-index/result.json)
