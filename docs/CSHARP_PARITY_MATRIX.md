@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖下标实参导航、do/while 确定赋值断点、真实终止后的子模块记录检查，以及视频 Float32 帧写入的官方 C# 对照。[导航](../logs/development/beta3-p0-index-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-do-while-definite-assignment/result.json) · [Git](../logs/development/beta3-p0-submodule-step-receipt/result.json) · [视频](../logs/development/beta3-p0-video-playback-audio/result.json)
+
 - 最新无头证据覆盖不可变局部实参导航、117 项远程调试全量回归、子模块正常重启后的显式续做，以及 XRServer 双眼相机数组的官方 C# 对照。[导航](../logs/development/beta3-p0-local-read-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-ordered-guarded-callbacks/result.json) · [Git](../logs/development/beta3-p0-submodule-plan-resume/result.json) · [XR](../logs/development/beta3-p0-xr-camera-views-reference/result.json)
 
 - 最新专项验证限定命名实参导航、动态 when 主题断点、单步确认本地子模块更新，以及 XR 接口注册与注销的官方 C# 对照。[导航](../logs/development/beta3-p0-qualified-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-dynamic-when-named-subject/result.json) · [Git](../logs/development/beta3-p0-submodule-plan-apply/result.json) · [XR](../logs/development/beta3-p0-xr-interface-reference/result.json)

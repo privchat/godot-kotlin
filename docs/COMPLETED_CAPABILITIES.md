@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 下标读取实参可由独立 K2 定位准确重载。官方 CodeEdit 验证列表、原生数组、Map 和自定义双下标，并拒绝错型及未缩窄的可空结果。[导航验收](../logs/development/beta3-p0-index-argument-navigation/result.json)
+- 调试器可读取经过 `do/while` 确定赋值的局部变量。八组官方无头用例核对 57 次停点，覆盖首次写入前、赋值后继续及可能提前退出的作用域。[调试验收](../logs/development/beta3-p0-do-while-definite-assignment/result.json)
+- 本地子模块单步更新可在写入前保存完整性校验记录。真实进程终止后可只读检查更新前、已到达目标或外部修改。五项中断场景及六项更新回归通过。[VCS 验收](../logs/development/beta3-p0-submodule-step-receipt/result.json)
+- 视频播放支持向原生重采样器提交 Float32 打包帧。官方 C# 与 Kotlin 核对采样率回调、空帧、未挂载拒绝、指定偏移后的三帧及释放，原有视频播放回归通过。[视频音频对照](../logs/development/beta3-p0-video-playback-audio/result.json)
+
 - 独立 K2 可根据不可变局部变量的实际类型定位重载，包括调用、属性链、条件初始化及已证实的智能转换。真实 CodeEdit 验证四条准确跳转和两条拒绝，保全相关缓冲区。[导航验收](../logs/development/beta3-p0-local-read-argument-navigation/result.json)
 - 内联回调实参使用多分支条件计算时，调试器按各分支已证明的除数条件读取实时局部值。可能为零的分支保留安全快照。117 项无头远程调试回归通过，共核对 1,050 次停点。[调试验收](../logs/development/beta3-p0-ordered-guarded-callbacks/result.json)
 - 编辑器正常重启后，可核对已有的本地子模块进度并确认下一步。8 项重启续做和 6 项应用回归覆盖取消、迟到改写、乱序、权限及仓库状态保全。[VCS 验收](../logs/development/beta3-p0-submodule-plan-resume/result.json)
