@@ -8152,6 +8152,28 @@ class BreakStore : GodotScript() {
         return "$chosen:$control:$calls:$continuationTrace" // after alias guard arguments
     }
 
+    fun kotlin_inline_subject_guard_divisor(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val divisor = if (mode == 0L) 0L else 4L
+        val alternate = if (mode == 1L) 0L else 3L
+        val chosen = continuationModuleSubjectGuardDivisor(24L, divisor, alternate) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "p"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // subject guard live argument
+            ).sum()
+        }
+        val control = continuationModuleSubjectLabelControl(24L, if (mode == 0L) 1L else divisor) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // subject guard fallback argument
+            ).sum()
+        }
+        return "$chosen:$control:$calls:$continuationTrace" // after subject guard arguments
+    }
+
     fun kotlin_do_while_definite_assignment(input: Long): String {
         continuationTrace = ""
         var count = 1L

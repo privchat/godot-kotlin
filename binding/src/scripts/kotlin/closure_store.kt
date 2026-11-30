@@ -1317,3 +1317,20 @@ internal inline fun continuationModuleOrGuardAlias(value: Long, divisor: Long, a
         val maybeZero = divisor
         block(value / maybeZero)
     } else block(9L)
+
+internal inline fun continuationModuleSubjectGuardDivisor(value: Long, divisor: Long, alternate: Long,
+                                                          block: (Long) -> Long): Long =
+    when (val saved = divisor) {
+        0L, 1L -> block(9L)
+        else -> when (alternate) {
+            0L -> block(value / saved)
+            else -> continuationModuleRelayGuardArgument(value / alternate, block)
+        }
+    }
+
+internal inline fun continuationModuleSubjectLabelControl(value: Long, divisor: Long,
+                                                          block: (Long) -> Long): Long =
+    when (val maybeZero = divisor) {
+        1L -> block(9L)
+        else -> block(value / maybeZero)
+    }

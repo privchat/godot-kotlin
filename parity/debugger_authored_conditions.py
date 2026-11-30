@@ -1997,6 +1997,24 @@ def alias_guard_divisors(source):
     return fixture, expected
 
 
+def subject_guard_divisors(source):
+    function = "kotlin_inline_subject_guard_divisor"
+    body = method_lines(source, function)
+    markers = ("subject guard live argument", "subject guard fallback argument", "after subject guard arguments")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, mode] for mode in range(3)], "integer_arguments": True,
+        "results": ["26:27:2:pc", "20:21:2:pc", "24:21:2:pc"],
+    }
+    expected = []
+    for proven, control in ((9, 9), (6, 6), (8, 6)):
+        rows = ((0, "p", 1, 7, proven), (1, "pc", 1, 2, control), (2, "pc", 2, None, None))
+        expected.extend(([STORE, anchors[i], function], {
+            "continuationTrace": path, "calls": calls, "delta": delta, "selected": selected,
+        }) for i, path, calls, delta, selected in rows)
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -3301,6 +3319,7 @@ CASES = {
     "branch-guard-divisors": branch_guard_divisors,
     "relay-guard-divisors": relay_guard_divisors,
     "alias-guard-divisors": alias_guard_divisors,
+    "subject-guard-divisors": subject_guard_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

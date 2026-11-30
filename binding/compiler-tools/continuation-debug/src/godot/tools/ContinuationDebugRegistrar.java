@@ -2459,11 +2459,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                                IrVariable subject, Set<IrValueSymbol> forwarded,
                                                Set<IrSimpleFunctionSymbol> activeHelpers, Set<IrValueSymbol> nonzero) {
             var branches = conditional.getBranches();
-            var parameters = forwardingInputs(call, forwarded);
+            var inputs = new HashSet<>(forwarded);
+            var signedSubject = subject != null && signedIntegerOwner(subject.getType()) != null;
+            if (signedSubject) inputs.add(subject.getSymbol());
+            var parameters = forwardingInputs(call, inputs);
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Prove each guard before recording its reachable true/false facts.
             // Facts apply to arguments evaluated here, not another helper's body.
             var fallthrough = new HashSet<>(nonzero);
+            if (signedSubject && isNonzeroRangeDivisor(subject.getInitializer(), signedIntegerOwner(subject.getType()), nonzero))
+                fallthrough.add(subject.getSymbol());
             for (var branch : branches) {
                 var taken = new HashSet<>(fallthrough);
                 if (!(branch instanceof IrElseBranch)) {
@@ -2472,18 +2477,39 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         if (!isBooleanGuard(guard, parameters, call, symbol -> false, fallthrough)) return false;
                         collectNonzeroOn(guard, true, taken);
                         collectNonzeroOn(guard, false, fallthrough);
-                    } else if (!isSubjectCase(guard, subject, call)) {
-                        return false;
+                    } else {
+                        if (!isSubjectCase(guard, subject, call)) return false;
+                        if (signedSubject) {
+                            collectSubjectNonzeroOn(guard, subject, true, taken);
+                            collectSubjectNonzeroOn(guard, subject, false, fallthrough);
+                        }
                     }
                 }
                 var result = branch.getResult();
                 if (result instanceof IrCall invoke) {
-                    if (!invokesCallbackOnce(invoke, call, block, forwarded, activeHelpers, taken)) return false;
-                } else if (!invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers, taken)) {
+                    if (!invokesCallbackOnce(invoke, call, block, inputs, activeHelpers, taken)) return false;
+                } else if (!invokesBlockOnEveryPath(result, call, block, inputs, activeHelpers, taken)) {
                     return false;
                 }
             }
             return true;
+        }
+
+        private void collectSubjectNonzeroOn(IrExpression guard, IrVariable subject, boolean taken,
+                                             Set<IrValueSymbol> facts) {
+            if (guard instanceof IrWhen labels && labels.getOrigin() == IrStatementOrigin.Companion.getWHEN_COMMA()) {
+                // The caller proved the exact comma-label lowering. Only the
+                // false edge establishes that neither label matched.
+                if (!taken) {
+                    collectSubjectNonzeroOn(labels.getBranches().get(0).getCondition(), subject, false, facts);
+                    collectSubjectNonzeroOn(labels.getBranches().get(1).getResult(), subject, false, facts);
+                }
+                return;
+            }
+            collectNonzeroOn(guard, taken, facts);
+            if (facts.contains(subject.getSymbol()) && subject.getInitializer() instanceof IrGetValue read &&
+                read.getType().equals(subject.getType()))
+                facts.add(read.getSymbol());
         }
 
         private boolean isSubjectCase(IrExpression guard, IrVariable subject, InlineCall call) {
