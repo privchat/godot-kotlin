@@ -181,7 +181,7 @@ Single-file recovery can first restore a missing ordinary file when one other ex
 
 ### Restore one wholly missing target directory
 
-Choose **Project > Tools > Recover Missing Submodule Target Directory** when all absent target files belong to one wholly missing subtree and everything outside that subtree already matches the target. The action supports an original or target detached HEAD with either complete, verified index. It shows the directory and file count before confirmation. Up to 16 ordinary files can be restored together, within the same 1 MiB per-file and 8 MiB complete-worktree limits.
+Choose **Project > Tools > Recover Missing Submodule Target Directory** when all absent target files belong to one wholly missing subtree. The working files outside it must match the target, with the one-file mixed case below. The action supports an original or target detached HEAD with either complete, verified index. It shows the directory and file count before confirmation. Up to 16 ordinary files can be restored together, within the same 1 MiB per-file and 8 MiB complete-worktree limits.
 
 The helper builds the exact subtree behind a private directory in the submodule Git administration area. It verifies the bytes, expected names and directory identities before one exclusive rename. An occupied name, alias, unexpected file or other missing directory causes refusal. Existing working files, Git refs and index stay in place. Afterward, use the index and detached checkout completion actions if needed.
 
@@ -189,9 +189,13 @@ A parent that another process moves after the last identity check can displace t
 
 ### Restore one wholly missing original directory
 
-Choose **Project > Tools > Recover Missing Submodule Original Directory** when one entire subtree is absent and the rest of the working tree exactly matches the recorded original tree. The tool verifies the original Git blobs and the existing parent directories, prepares the entire subtree in a private directory and publishes it with one exclusive rename. The same file count, byte limits, no-clobber rules and parent movement boundaries apply as for target directories.
+Choose **Project > Tools > Recover Missing Submodule Original Directory** when one entire subtree is absent. The working files outside it must match the recorded original tree, with the one-file mixed case below. The tool verifies the original Git blobs and the existing parent directories, prepares the entire subtree in a private directory and publishes it with one exclusive rename. The same file count, byte limits, no-clobber rules and parent movement boundaries apply as for target directories.
 
 The detached HEAD and verified index can remain at either recorded side. If both remain at the target, restore the original index and then the original detached HEAD through the existing recovery actions. These can run in separate editor sessions without changing the recovered subtree. A partial subtree, multiple missing roots, an occupied destination, changed file contents or unsupported staging prevent recovery. [Beta3 original-directory recovery evidence](../logs/development/beta3-p0-submodule-missing-original-directory/result.json)
+
+### Restore a subtree before exchanging an existing file
+
+A wholly missing subtree can be recovered when one other ordinary tracked file at a common path still contains its verified opposite-side bytes. All other paths and files must match the chosen direction. Confirmation previews the missing directory and file count. Recovery publishes the subtree in one exclusive rename, then identifies the mixed-file action to run separately. The second action can run after restarting the editor and keeps its displaced file in custody. Edited or untracked files and additional opposite-side files prevent the subtree recovery. The ordinary directory recovery size, ownership and ancestry boundaries apply. [Beta3 subtree-and-mixed-file recovery evidence](../logs/development/beta3-p0-submodule-missing-directory-and-mixed-file/result.json)
 
 ### Complete one existing file in a verified mixed checkout
 

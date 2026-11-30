@@ -934,7 +934,7 @@ func _apply_submodule_step() -> void:
 				if result.get("remaining", 0) == 1:
 					detail += "\n1 verified file remains. Run this action again to review it."
 				if result.get("pending_exchange", false):
-					var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode == "recover-original-file" else SUBMODULE_COMPLETE_FILE_MENU_LABEL
+					var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode in ["recover-original-file", "recover-original-directory"] else SUBMODULE_COMPLETE_FILE_MENU_LABEL
 					detail += "\nOne verified file still needs exchanging. Run " + next + "."
 				_show_result(action["success"] + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
 				return
@@ -1115,8 +1115,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 				prompt += "\nThis exchange leaves one verified file for a later confirmation."
 		else:
 			prompt += "\nMissing file: " + file
-			if inspected.get("pending_exchange", false):
-				prompt += "\nOne verified file will still need exchanging afterward."
+		if inspected.get("pending_exchange", false):
+			prompt += "\nOne verified file will still need exchanging afterward."
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"
