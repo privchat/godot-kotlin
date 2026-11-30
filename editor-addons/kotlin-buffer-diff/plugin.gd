@@ -933,11 +933,15 @@ func _apply_submodule_step() -> void:
 				var detail := "" if retained.is_empty() else "\nRetained %s: %s" % [result.get("retained_side", "original"), retained]
 				if result.get("remaining", 0) == 1:
 					detail += "\n1 verified file remains. Run this action again to review it."
-				if result.get("remaining_missing", false):
-					detail += "\nOne verified missing file remains. Run this action again to review it."
-				if result.get("pending_exchange", false):
+				var missing_count := int(result.get("remaining_missing", 0))
+				if missing_count > 0:
+					detail += "\nOne verified missing file remains." if missing_count == 1 else "\n%d verified missing files remain." % missing_count
+					detail += " Run this action again to review it."
+				var exchange_count := int(result.get("pending_exchange", 0))
+				if exchange_count > 0:
 					var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode in ["recover-original-file", "recover-original-directory"] else SUBMODULE_COMPLETE_FILE_MENU_LABEL
-					detail += "\nOne verified file still needs exchanging. Run " + next + "."
+					detail += "\nOne verified file still needs exchanging." if exchange_count == 1 else "\n%d verified files still need exchanging." % exchange_count
+					detail += " Run " + next + "."
 				_show_result(action["success"] + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
 				return
 			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
@@ -1117,10 +1121,12 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 				prompt += "\nThis exchange leaves one verified file for a later confirmation."
 		else:
 			prompt += "\nMissing file: " + file
-		if inspected.get("remaining_missing", false):
-			prompt += "\nThis creates one file. Another verified missing file remains for a later confirmation."
-		if inspected.get("pending_exchange", false):
-			prompt += "\nOne verified file will still need exchanging afterward."
+		var missing_count := int(inspected.get("remaining_missing", 0))
+		if missing_count > 0:
+			prompt += "\nThis creates one file. Missing files remaining after this confirmation: %d." % missing_count
+		var exchange_count := int(inspected.get("pending_exchange", 0))
+		if exchange_count > 0:
+			prompt += "\nVerified files still needing exchange afterward: %d." % exchange_count
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"

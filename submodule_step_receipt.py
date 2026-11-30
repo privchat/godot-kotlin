@@ -29,6 +29,8 @@ from linked_pull_recovery import (
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
 MAX_ENTRIES = 64
+MAX_MISSING_FILES = 16
+MAX_MIXED_FILE_EXCHANGES = 2
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
@@ -498,7 +500,7 @@ def missing_directory(checkout, missing, paths):
             continue
         if not os.path.lexists(checkout / parent):
             root = parent.as_posix()
-            need(1 <= len(missing) <= 16 and
+            need(1 <= len(missing) <= MAX_MISSING_FILES and
                  {path for path in paths if path.startswith(root.encode() + b"/")} == missing,
                  "target recovery requires one wholly missing directory of at most 16 files")
             return root
@@ -876,7 +878,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
-                need(1 <= len(unchanged) <= 2 and any(side == "target" for side, _, _ in captured.values()),
+                need(1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES and
+                     any(side == "target" for side, _, _ in captured.values()),
                      f"one or two {counterpart} files and at least one {desired_side} file must be present")
                 remaining_files = len(unchanged) - 1
                 recovered_path = unchanged[0]
@@ -886,7 +889,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 recovered_path = missing_directory(checkout, missing, files)
                 candidates = missing
             else:
-                need(1 <= len(missing) <= 2, "file recovery requires one or two missing files")
+                need(1 <= len(missing) <= MAX_MISSING_FILES,
+                     f"file recovery requires between 1 and {MAX_MISSING_FILES} missing files")
                 candidate = min(missing)
                 recovered_path = candidate.decode()
                 candidates = {candidate}
@@ -894,7 +898,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if not completing_file:
                 captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing)
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
-                need(len(pending_exchange) <= 1,
+                need(len(pending_exchange) <= (1 if recover_directory else MAX_MIXED_FILE_EXCHANGES),
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
                     with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):
@@ -911,14 +915,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             for path in sorted(candidates):
                 data[path.decode()] = read_git_blob(checkout, admin, files[path], min(1_048_576, remaining))
                 remaining -= len(data[path.decode()])
-            for path in remaining_missing:
+            for path in sorted(remaining_missing):
                 remaining -= len(read_git_blob(checkout, admin, files[path], min(1_048_576, remaining)))
             reserved = (8 * 1024 * 1024) - remaining
             need(sum(len(content) for path, (_, content, _) in captured.items()
                      if path != recovered_path and content is not None) + reserved
                  <= 8 * 1024 * 1024, "the complete worktree exceeds the recovery byte limit")
             blobs = {path: files[path.encode()].decode() for path in data}
-            snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities]
+            missing_blobs = {path.decode(): files[path].decode() for path in sorted(missing)}
+            snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities, missing_blobs]
             snapshot.append({path: fingerprint for path, (_, _, fingerprint) in captured.items()})
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
@@ -951,8 +956,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if completing_file:
                 result["remaining"] = remaining_files
             else:
-                result["pending_exchange"] = bool(pending_exchange) and not remaining_missing
-                result["remaining_missing"] = bool(remaining_missing)
+                result["pending_exchange"] = len(pending_exchange) if not remaining_missing else 0
+                result["remaining_missing"] = len(remaining_missing)
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 
