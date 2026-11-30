@@ -2685,6 +2685,19 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Create Missing Directory" \
         or plan.record_name not in dialog.dialog_text or expected not in dialog.dialog_text:
         return false
+    if plan.has("follow_up_recovery") and String(plan.follow_up_recovery) not in dialog.dialog_text:
+        return false
+    if plan.has("late_recovery_directory"):
+        var other := ProjectSettings.globalize_path("res://" + paths[0] + "/" + str(plan.late_recovery_directory))
+        var selected := ProjectSettings.globalize_path("res://" + paths[0] + "/" + chosen)
+        if DirAccess.make_dir_absolute(other) != OK:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        var refused := _panel().begins_with(refusal) and not DirAccess.dir_exists_absolute(selected) \
+            and DirAccess.dir_exists_absolute(other) and DirAccess.get_files_at(other).is_empty() \
+            and DirAccess.get_directories_at(other).is_empty()
+        var removed := DirAccess.remove_absolute(other) == OK
+        return refused and removed
     if plan.case.ends_with("-late"):
         var path := "res://" + paths[0] + "/" + chosen
         var absolute := ProjectSettings.globalize_path(path)
@@ -2703,7 +2716,8 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
         return _panel().begins_with(refusal)
     var follow_up := "One verified file still needs exchanging." in _panel()
     return _panel().begins_with("Recovered the missing %s directory in %s/%s" % [side.to_lower(), paths[0], chosen]) \
-        and follow_up == plan.get("recover_then_exchange", false)
+        and follow_up == plan.get("recover_then_exchange", false) \
+        and (not plan.has("follow_up_recovery") or String(plan.follow_up_recovery) in _panel())
 
 
 func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
@@ -3488,6 +3502,9 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
         subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", target], check=True,
                        env=dict(os.environ, GIT_INDEX_FILE=str(private_index)), timeout=10)
         private_index.unlink()
+    if case.endswith(("-two", "-roots-and-loose", "-late-other-root")):
+        return verify_sequential_missing_submodule_directories(
+            engine, root, payload, child, admin, git_snapshot, options, receipt, original=original)
     if mixed:
         opposite = target if original else old
         paths = ("asset.txt", "variant.txt") if case.endswith("-too-mixed") else ("asset.txt",)
@@ -3508,8 +3525,6 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
         (child / subtree / filename).unlink()
     else:
         shutil.rmtree(child / chosen)
-    if case.endswith("-two"):
-        shutil.rmtree(child / another)
     if case.endswith("-alias"):
         (child / chosen.upper()).mkdir()
     if case.endswith("-hidden"):
@@ -3522,7 +3537,7 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
     phase = "recover-original-directory" if original else "recover-target-directory"
     payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="",
                    missing_directory=chosen, expected_file_count=len(expected), restore_original_directory=original,
-                   recovery_refused_at_preview=case.endswith(("-partial", "-two", "-alias", "-hidden", "-edited",
+                   recovery_refused_at_preview=case.endswith(("-partial", "-alias", "-hidden", "-edited",
                                                              "-untracked", "-too-mixed")),
                    recover_then_exchange=mixed and case.endswith(("-original", "-target")))
     input_file.write_text(json.dumps(payload))
@@ -3596,6 +3611,90 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
             assert (child / "user-extra.txt").read_bytes() == b"protected untracked directory recovery data", case
     assert receipt.read_bytes() == witness, case
     return result
+
+
+def verify_sequential_missing_submodule_directories(engine, root, payload, child, admin, git_snapshot, options,
+                                                    receipt, *, original):
+    case = payload["case"]
+    phase = "recover-original-directory" if original else "recover-target-directory"
+    first, second = ("previous", "retired") if original else ("branch", "fresh")
+    missing = {}
+    directories = {}
+    for name in (first, second):
+        directory = child / name
+        files = sorted(path for path in directory.rglob("*") if path.is_file())
+        assert files, (case, name)
+        directories[name] = {path.relative_to(child).as_posix(): path.read_bytes() for path in files}
+        missing.update(directories[name])
+        shutil.rmtree(directory)
+    loose = "extra/file-00.txt" if case.endswith("-roots-and-loose") else None
+    if loose:
+        leaf = child / loose
+        missing[loose] = leaf.read_bytes()
+        leaf.unlink()
+    input_file = root / "submodule-checkout.json"
+    payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="", restore_original_directory=original)
+    witness = receipt.read_bytes()
+    before = git_snapshot()
+    unchanged = {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in before[0]
+                 if path.is_file() and child in path.parents}
+    exits = []
+    restored = {}
+    for index, (name, files) in enumerate(directories.items()):
+        payload.update(missing_directory=name, expected_file_count=len(files))
+        if index == 0:
+            payload["follow_up_recovery"] = "1 verified missing directory remains."
+            if case.endswith("-late-other-root"):
+                payload["late_recovery_directory"] = second
+        elif loose:
+            payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
+        else:
+            payload.pop("follow_up_recovery")
+        input_file.write_text(json.dumps(payload))
+        step = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={phase} cleanup=true ok=true" in step["output"] and "ERROR:" not in step["output"], case
+        exits.append(step["exit"])
+        after = git_snapshot()
+        assert after[1:3] == before[1:3] and receipt.read_bytes() == witness, case
+        assert {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in unchanged} == unchanged, case
+        if "late_recovery_directory" in payload:
+            assert after == before and not (child / first).exists() and not (child / second).exists(), case
+            break
+        changed = {path for path, data in before[0].items() if after[0][path] != data}
+        expected = {child / path for path in files}
+        # The shared snapshot also watches folded spellings on APFS.
+        assert changed == {path for path in before[0] if path.is_file()
+                           and any(os.path.samefile(path, recovered) for recovered in expected)}, case
+        assert expected <= changed, case
+        subtree = child / name
+        assert {path.relative_to(child).as_posix(): path.read_bytes() for path in subtree.rglob("*")
+                if path.is_file()} == files, case
+        changed_directories = {path.relative_to(child).as_posix(): sorted(os.listdir(path))
+                               for path in (subtree, *subtree.rglob("*")) if path.is_dir()}
+        assert after[3] == before[3] | changed_directories, case
+        assert all(not (child / path).exists() for path in missing.keys() - restored.keys() - files.keys()), case
+        restored.update({path: (child / path).stat().st_ino for path in files})
+        assert all((child / path).stat().st_ino == inode for path, inode in restored.items()), case
+        before = after
+    if loose:
+        payload.pop("follow_up_recovery")
+        payload.update(receipt_phase="recover-original-file" if original else "recover-target-file",
+                       restore_original_file=original, missing_file=loose)
+        input_file.write_text(json.dumps(payload))
+        step = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert "cleanup=true ok=true" in step["output"] and "ERROR:" not in step["output"], case
+        exits.append(step["exit"])
+        after = git_snapshot()
+        assert after[1:3] == before[1:3] and receipt.read_bytes() == witness, case
+        parent, _, filename = loose.rpartition("/")
+        assert after[3] == before[3] | {parent: sorted((*before[3][parent], filename))}, case
+        assert {path for path, data in before[0].items() if after[0][path] != data} == {child / loose}, case
+        assert (child / loose).read_bytes() == missing[loose], case
+        assert all((child / path).stat().st_ino == inode for path, inode in restored.items()), case
+    assert not list(admin.glob("kotlin-submodule-tree-*")), case
+    return {"interrupted_exit": -9, "editor_exits": exits, "restored_roots": list(directories) if restored else [],
+            "loose_file": loose, "late_other_root_refused": not restored,
+            "protected_git_state_preserved": True}
 
 
 def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options, *, historical=False):
@@ -4634,13 +4733,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                               ("original", "target", "pure", "edited", "missing", "untracked", "late-preview", "locked", "race"))
         elif recovery_original_directory_fixture:
             all_cases = tuple("receipt-before-missing-original-directory-" + suffix for suffix in
-                              ("original", "target", "partial", "two", "alias", "hidden", "edited", "late", "locked"))
+                              ("original", "target", "partial", "two", "roots-and-loose", "late-other-root", "alias", "hidden", "edited", "late", "locked"))
         elif recovery_original_fixture:
             all_cases = tuple("receipt-before-missing-original-file-" + suffix for suffix in
                               ("original", "target", "too-many", "edited", "parent-absent", "hidden", "alias", "late", "locked"))
         elif recovery_directory_fixture:
             all_cases = tuple("receipt-before-missing-directory-" + suffix for suffix in
-                              ("original", "target", "partial", "two", "alias", "hidden", "edited", "late", "locked"))
+                              ("original", "target", "partial", "two", "roots-and-loose", "late-other-root", "alias", "hidden", "edited", "late", "locked"))
         elif nested_recovery_file_fixture:
             all_cases = tuple("receipt-before-missing-target-nested-" + suffix for suffix in
                               ("original", "target", "parent-absent", "parent-alias", "parent-symlink",

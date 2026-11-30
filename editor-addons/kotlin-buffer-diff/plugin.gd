@@ -934,7 +934,9 @@ func _apply_submodule_step() -> void:
 				if result.get("remaining", 0) == 1:
 					detail += "\n1 verified file remains. Run this action again to review it."
 				var missing_count := int(result.get("remaining_missing", 0))
-				if missing_count > 0:
+				if mode.ends_with("-directory"):
+					detail += _missing_directory_follow_up(result, mode)
+				elif missing_count > 0:
 					detail += "\nOne verified missing file remains." if missing_count == 1 else "\n%d verified missing files remain." % missing_count
 					detail += " Run this action again to review it."
 				var exchange_count := int(result.get("pending_exchange", 0))
@@ -1072,6 +1074,19 @@ func _confirm_recorded_submodule_step() -> void:
 		"Retry the recorded submodule update.\nRecovery record: " + str(receipt["record"]))
 
 
+func _missing_directory_follow_up(result: Dictionary, mode: String) -> String:
+	var directories := int(result.get("remaining_directories", 0))
+	var files := int(result.get("remaining_loose_files", 0))
+	if directories > 0:
+		var detail := "\n1 verified missing directory remains." if directories == 1 else "\n%d verified missing directories remain." % directories
+		return detail + " Run this action again to review the next subtree."
+	if files > 0:
+		var detail := "\n1 verified missing file remains under an existing parent." if files == 1 else "\n%d verified missing files remain under existing parents." % files
+		var next := SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL if mode == "recover-original-directory" else SUBMODULE_RECOVER_FILE_MENU_LABEL
+		return detail + " Run " + next + "."
+	return ""
+
+
 func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 	_submodule_step.clear()
 	var receipt := _verified_submodule_step_receipt()
@@ -1122,7 +1137,9 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		else:
 			prompt += "\nMissing file: " + file
 		var missing_count := int(inspected.get("remaining_missing", 0))
-		if missing_count > 0:
+		if mode.ends_with("-directory"):
+			prompt += _missing_directory_follow_up(inspected, mode)
+		elif missing_count > 0:
 			prompt += "\nThis creates one file. Missing files remaining after this confirmation: %d." % missing_count
 		var exchange_count := int(inspected.get("pending_exchange", 0))
 		if exchange_count > 0:

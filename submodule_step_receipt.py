@@ -493,18 +493,32 @@ def prepare_missing_file(stack, admin_fd, data):
     return name, identity
 
 
-def missing_directory(checkout, missing, paths):
-    need(bool(missing), "there is no wholly missing target directory")
-    for parent in reversed(Path(min(missing).decode()).parents):
-        if parent == Path("."):
-            continue
-        if not os.path.lexists(checkout / parent):
-            root = parent.as_posix()
-            need(1 <= len(missing) <= MAX_MISSING_FILES and
-                 {path for path in paths if path.startswith(root.encode() + b"/")} == missing,
-                 "target recovery requires one wholly missing directory of at most 16 files")
-            return root
-    raise Refused("the missing target files have no absent directory root")
+def missing_directory_plan(checkout, missing, paths):
+    need(1 <= len(missing) <= MAX_MISSING_FILES,
+         f"directory recovery requires between 1 and {MAX_MISSING_FILES} missing files")
+    roots = {}
+    loose = []
+    for raw in sorted(missing):
+        name = raw.decode()
+        # The topmost absent parent is the only root that can be published.
+        root = next((parent.as_posix() for parent in reversed(Path(name).parents)
+                     if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
+        if root is None:
+            loose.append(name)
+        else:
+            roots.setdefault(root, set()).add(raw)
+    need(bool(roots), "the missing target files have no absent directory root")
+    for root, files in roots.items():
+        prefix = root.encode() + b"/"
+        need({path for path in paths if path.startswith(prefix)} == files,
+             "a missing directory does not account for all its tracked files")
+    return roots, tuple(loose)
+
+
+def verify_absent_directory_roots(checkout, roots, parents):
+    for root in roots:
+        with worktree_target(checkout, root, parents, allow_absent=True) as (parent, leaf):
+            need(absent(parent, leaf), "a planned missing directory now exists")
 
 
 def prepare_missing_directory(stack, admin, admin_fd, root, data):
@@ -886,8 +900,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = {recovered_path.encode()}
                 old_file = captured[recovered_path][2]
             elif recover_directory:
-                recovered_path = missing_directory(checkout, missing, files)
-                candidates = missing
+                roots, loose = missing_directory_plan(checkout, missing, files)
+                recovered_path = min(roots)
+                candidates = roots[recovered_path]
             else:
                 need(1 <= len(missing) <= MAX_MISSING_FILES,
                      f"file recovery requires between 1 and {MAX_MISSING_FILES} missing files")
@@ -903,10 +918,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 for path in pending_exchange:
                     with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):
                         MacFiles().ordinary(parent_fd, name_in_parent, captured[path][2], flush=False)
-            checked_names = ((recovered_path,) if completing_file or recover_directory else
-                             tuple(path.decode() for path in sorted(missing)))
+            if completing_file:
+                checked_names = (recovered_path,)
+            elif recover_directory:
+                checked_names = (*sorted(roots), *loose)
+            else:
+                checked_names = tuple(path.decode() for path in sorted(missing))
             initially_missing = () if completing_file else checked_names
             parent_identities = capture_parents(checkout_fd, checked_names, missing=initially_missing)
+            if recover_directory:
+                verify_absent_directory_roots(checkout_fd, roots, parent_identities)
             if completing_file:
                 with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, name_in_parent):
                     MacFiles().ordinary(parent_fd, name_in_parent, old_file, flush=False)
@@ -958,6 +979,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             else:
                 result["pending_exchange"] = len(pending_exchange) if not remaining_missing else 0
                 result["remaining_missing"] = len(remaining_missing)
+                if recover_directory:
+                    result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 
@@ -989,6 +1012,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             verify_prepared(source, prepared)
             need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
                  "a recovery parent changed identity")
+            if recover_directory:
+                verify_absent_directory_roots(checkout_fd, roots, parent_identities)
             with worktree_target(checkout_fd, recovered_path, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and absent(parent_fd, leaf_name),
                      "the missing path is now occupied or the checkout changed")
@@ -996,8 +1021,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, leaf_name):
                 verify_prepared(parent_fd, leaf_name)
                 need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
-            need(capture_parents(checkout_fd, checked_names, missing=tuple(path.decode() for path in remaining_missing))
-                 == parent_identities, "a recovery parent changed after publication")
+            still_absent = tuple(path for path in checked_names if path != recovered_path)
+            need(capture_parents(checkout_fd, checked_names, missing=still_absent) == parent_identities,
+                 "a recovery parent changed after publication")
+            if recover_directory:
+                verify_absent_directory_roots(checkout_fd, (root for root in roots if root != recovered_path),
+                                              parent_identities)
             observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=remaining_missing)
             need(all(observed[path][1] == content for path, content in data.items()) and
                  all(observed[path] == original_state for path, original_state in captured.items()),
