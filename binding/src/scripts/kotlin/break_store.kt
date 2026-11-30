@@ -7058,6 +7058,60 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_collection_required_selection(populate: Boolean): String {
+        continuationTrace = ""
+        val items: List<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val iterable: Iterable<Pair<String, Long>> = items
+        val first = try {
+            iterable.first { (key, value) ->
+                (continuationFilterValue(key, value, "b")) || value < 0L // required first callback
+            }.first
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val iterableLast = try {
+            iterable.last { (key, value) ->
+                (continuationFilterValue(key, value, "b")) // required iterable last callback
+            }.first
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val listLast = try {
+            items.last { (key, value) ->
+                (continuationFilterValue(key, value, "b")) // required list last callback
+            }.first
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val single = try {
+            items.toTypedArray().single { (key, value) ->
+                (continuationFilterValue(key, value, "b")) // required array single callback
+            }.first
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val duplicate = try {
+            iterable.single { (key, value) ->
+                (continuationFilterValue(key, value, "none")) || value < 5L // required duplicate callback
+            }.first
+        } catch (_: IllegalArgumentException) {
+            "multiple"
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val missing = try {
+            iterable.first { (key, value) ->
+                (continuationFilterValue(key, value, "none")) // required missing callback
+            }.first
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val lazy = iterable.asSequence().filter { (key, value) ->
+            (continuationFilterValue(key, value, "a")) // deferred control callback
+        }.firstOrNull()?.first
+        return "$first:$iterableLast:$listLast:$single:$duplicate:$missing:$lazy:$continuationTrace" // after required selection
+    }
+
     private fun continuationNullableTransform(key: String, value: Long, chosen: String): String? {
         continuationTrace += key
         return if (key == chosen) "$key=$value" else null

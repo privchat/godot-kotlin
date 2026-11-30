@@ -14541,6 +14541,9 @@ def main():
                        "--case", "collection-selection-predicates", "--log", str(LOGS / "debugger-collection-selection-engine.log")],
                       "debugger-collection-selection", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "collection-required-selection", "--log", str(LOGS / "debugger-collection-required-selection-engine.log")],
+                      "debugger-collection-required-selection", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

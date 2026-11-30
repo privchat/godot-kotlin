@@ -1507,6 +1507,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile", "kotlin.collections.partition",
                      "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none",
+                     "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single",
                      "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast",
                      "kotlin.collections.singleOrNull", "kotlin.collections.mapNotNull",
@@ -1583,13 +1584,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean knownCollectionSelection(IrSimpleFunction callee, String name) {
             var parameters = callee.getParameters();
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
-            boolean reverseList = name.equals("kotlin.collections.lastOrNull") || name.equals("kotlin.collections.findLast");
+            boolean reverseList = name.equals("kotlin.collections.last") ||
+                name.equals("kotlin.collections.lastOrNull") || name.equals("kotlin.collections.findLast");
             var element = synchronousElement(receiver, reverseList);
             var generics = callee.getTypeParameters();
             if (element == null || generics.size() != receiver.getArguments().size() ||
                 (!generics.isEmpty() && !IrTypesKt.getDefaultType(generics.get(0)).equals(element))) return false;
+            // The required forms scan synchronously, then may throw for a
+            // missing element or a second match. No predicate is retained.
+            boolean required = switch (name) {
+                case "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single" -> true;
+                default -> false;
+            };
+            var result = required ? element : IrTypesKt.makeNullable(element);
             return hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", element,
-                context.getIrBuiltIns().getBooleanType()) && IrTypesKt.makeNullable(element).equals(callee.getReturnType());
+                context.getIrBuiltIns().getBooleanType()) && result.equals(callee.getReturnType());
         }
 
         private boolean knownEagerCollectionResult(IrSimpleFunction callee) {
@@ -1615,7 +1624,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
                 !eligibleInlineBlock(parameters.get(1))) return false;
             switch (qualifiedName) {
-                case "kotlin.collections.firstOrNull", "kotlin.collections.find",
+                case "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single",
+                     "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast", "kotlin.collections.singleOrNull":
                     return knownCollectionSelection(callee, qualifiedName);
                 default:
