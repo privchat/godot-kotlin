@@ -179,10 +179,12 @@ def authored_conditions(source):
     return fixture, expected
 
 
-def split_type_operands(source):
-    function = "kotlin_split_type_operands"
+def split_type_operands(source, *, grouped=False):
+    function = "kotlin_grouped_type_operands" if grouped else "kotlin_split_type_operands"
     body = method_lines(source, function)
-    markers = ("safe cast type", "positive test type", "negative test type", "checked cast type", "optional test type")
+    prefix = "grouped " if grouped else ""
+    markers = tuple(prefix + label for label in
+                    ("safe cast type", "positive test type", "negative test type", "checked cast type", "optional test type"))
     anchors = [next(i for i, text in body if marker in text) for marker in markers]
     fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
                "results": ["null:false:true:caught:false:9:sinhe", "ok:true:false:ok:true:11:sinht"]}
@@ -190,6 +192,10 @@ def split_type_operands(source):
     expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
                 for length in (4, 5) for line, (trace, observed) in zip(anchors[:length], snapshots[:length], strict=True)]
     return fixture, expected
+
+
+def grouped_type_operands(source):
+    return split_type_operands(source, grouped=True)
 
 
 def grouped_membership(source):
@@ -3138,6 +3144,7 @@ CASES = {
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
+    "grouped-type-operands": grouped_type_operands,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,

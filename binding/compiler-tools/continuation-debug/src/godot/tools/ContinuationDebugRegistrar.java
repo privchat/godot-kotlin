@@ -371,7 +371,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrStatementOrigin pendingOrigin = null;
             SourcePosition pendingReceiverEnd = null;
             String pendingSpelling = null;
-            SourcePosition pendingTypeLeftEnd = null;
+            SourcePosition pendingTypeOperator = null;
             SourcePosition pendingTemplateEntry = null;
             IrTypeOperator pendingTypeOperation = null;
             int previousTokenEnd = -1;
@@ -438,14 +438,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     pendingReceiverEnd = new SourcePosition(line, previousTokenEnd - lineStart);
                     pendingSpelling = text.substring(start, lexer.getTokenEnd());
                 }
-                if (pendingTypeLeftEnd != null) {
-                    if (line > pendingTypeLeftEnd.line() && (token == KtTokens.IDENTIFIER || token == KtTokens.LPAR))
-                        typeOperands.put(pendingTypeLeftEnd, new TypeOperandToken(pendingTypeOperation, position));
-                    pendingTypeLeftEnd = null;
+                if (pendingTypeOperator != null) {
+                    if (line > pendingTypeOperator.line() && (token == KtTokens.IDENTIFIER || token == KtTokens.LPAR))
+                        typeOperands.put(pendingTypeOperator, new TypeOperandToken(pendingTypeOperation, position));
+                    pendingTypeOperator = null;
                 }
                 var typeOperation = TYPE_OPERATORS.get(token);
-                if (typeOperation != null && previousTokenEnd >= lineStart) {
-                    pendingTypeLeftEnd = new SourcePosition(line, previousTokenEnd - lineStart);
+                if (typeOperation != null) {
+                    pendingTypeOperator = position;
                     pendingTypeOperation = typeOperation;
                 }
                 indexGroups.accept(token, position, previousTokenEnd - lineStart);
@@ -4459,10 +4459,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             super.visitTypeOperator(conversion);
             if (scope == null || frameFunction == null || frameFunction.isInline()) return conversion;
             var argument = conversion.getArgument();
-            var argumentEnd = site(argument.getEndOffset());
-            if (argumentEnd == null) return conversion;
-            var proof = splitOperators.typeOperands().get(
-                new SourcePosition(argumentEnd.line(), entry.getColumnNumber(argumentEnd.offset())));
+            var operator = explicitTypeOperator(conversion);
+            if (operator == null) return conversion;
+            var proof = splitOperators.typeOperands().get(operator);
             if (proof == null || proof.operation() != conversion.getOperator()) return conversion;
             var location = splitOperandLocation(proof.type());
             if (location == null || location.offset() >= conversion.getEndOffset()) return conversion;
@@ -4479,33 +4478,42 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isSourceTypeOperator(IrTypeOperatorCall expression) {
-            if (expression.getOperator() == IrTypeOperator.SAM_CONVERSION) return true;
-            String operator = switch (expression.getOperator()) {
-                case CAST -> "as";
-                case SAFE_CAST -> "as?";
-                case INSTANCEOF -> "is";
-                case NOT_INSTANCEOF -> "!is";
-                default -> null;
-            };
-            if (operator == null) return false;
+            return expression.getOperator() == IrTypeOperator.SAM_CONVERSION || explicitTypeOperator(expression) != null;
+        }
 
-            // Smart casts and lowering-only type tests can share a source offset. Require the explicit
-            // operator directly after the resolved operand, without crossing the expression's end.
-            int startOffset = expression.getArgument().getEndOffset();
-            int endOffset = expression.getEndOffset();
-            var start = site(startOffset);
-            var end = site(endOffset);
-            if (start == null || end == null || startOffset >= endOffset) return false;
+        private SourcePosition explicitTypeOperator(IrTypeOperatorCall expression) {
+            if (!SplitOperators.TYPE_OPERATORS.containsValue(expression.getOperator())) return null;
+            var start = site(expression.getArgument().getEndOffset());
+            var end = site(expression.getEndOffset());
+            if (start == null || end == null || start.offset() >= end.offset()) return null;
+            int startColumn = entry.getColumnNumber(start.offset());
+            int endColumn = entry.getColumnNumber(end.offset());
+            var tail = new StringBuilder();
             for (int line = start.line(); line <= end.line(); line++) {
+                if (line > start.line()) tail.append('\n');
                 var text = lines.get(line);
-                int first = line == start.line() ? entry.getColumnNumber(startOffset) : 0;
-                int limit = line == end.line() ? entry.getColumnNumber(endOffset) : text.length();
-                var tail = text.substring(first, limit).stripLeading();
-                if (tail.isEmpty()) continue;
-                return tail.startsWith(operator) && tail.length() > operator.length() &&
-                       Character.isWhitespace(tail.charAt(operator.length()));
+                int from = line == start.line() ? startColumn : 0;
+                int to = line == end.line() ? endColumn : text.length();
+                if (from < 0 || from > to || to > text.length()) return null;
+                tail.append(text, from, to);
             }
-            return false;
+            var lexer = new KotlinLexer();
+            lexer.start(tail);
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                // The compiler omits parentheses around the operand. Only
+                // closing groups and trivia can separate its end from an
+                // authored operator. No other expression token may be skipped.
+                if (token == KtTokens.RPAR || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (SplitOperators.TYPE_OPERATORS.get(token) != expression.getOperator()) return null;
+                int line = start.line();
+                int column = startColumn + lexer.getTokenStart();
+                while (column > lines.get(line).length()) {
+                    column -= lines.get(line).length() + 1;
+                    line++;
+                }
+                return new SourcePosition(line, column);
+            }
+            return null;
         }
 
         private boolean hasReferenceOperator(Site start, int endOffset) {

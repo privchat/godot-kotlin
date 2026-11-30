@@ -8314,6 +8314,34 @@ class BreakStore : GodotScript() {
         return "$result:$observed:$continuationTrace"
     }
 
+    fun kotlin_grouped_type_operands(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun value(mark: String): Any {
+            continuationTrace += mark
+            observed += 2L
+            return if (enabled) "ok" else 3L
+        }
+        val safe = ((
+            value("s")
+        )) as?
+            /* grouped safe cast type */ String
+        val tested = ((value("i"))) is
+            /* grouped positive test type */ String
+        val rejected = (value("n") /* closing trivia */) !is
+            /* grouped negative test type */ String
+        val hard = try {
+            (value("h")) as
+                /* grouped checked cast type */ String
+        } catch (_: ClassCastException) {
+            continuationTrace += "e"
+            "caught"
+        }
+        val optional = enabled && (((value("t"))) is
+            /* grouped optional test type */ String)
+        return "$safe:$tested:$rejected:$hard:$optional:$observed:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

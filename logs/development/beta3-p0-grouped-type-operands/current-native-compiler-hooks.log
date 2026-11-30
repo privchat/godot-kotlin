@@ -1,0 +1,13 @@
+call|false
+stop|15|3|s
+stop|17|5|si
+stop|19|7|sin
+stop|22|9|sinh
+done|null:false:true:caught:false:9:sinhe
+call|true
+stop|15|3|s
+stop|17|5|si
+stop|19|7|sin
+stop|22|9|sinh
+stop|28|11|sinht
+done|ok:true:false:ok:true:11:sinht
