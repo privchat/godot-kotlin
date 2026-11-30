@@ -4466,8 +4466,10 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     return outcomes
 
 
-def verify_submodule_network_group(engine, scratch, extension, *, multiple_targets=False, multiple_sources=False):
+def verify_submodule_network_group(engine, scratch, extension, *, multiple_targets=False, multiple_sources=False,
+                                  https_source=False):
     from contextlib import ExitStack
+    from editor_vcs_advanced import linked_https_source
     from editor_vcs_protocols import linked_daemon_source
 
     scratch = scratch.resolve()
@@ -4487,14 +4489,17 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
     target = git(source, "rev-parse", "HEAD").strip()
 
     other = target
-    if multiple_targets or multiple_sources:
+    if multiple_targets or multiple_sources or https_source:
         git(source, "switch", "-qc", "companion", original)
         (source / "asset.txt").write_bytes(b"second network target\0")
         git(source, *author, "commit", "-qam", "Companion network target")
         other = git(source, "rev-parse", "HEAD").strip()
         git(source, "switch", "-q", "main")
         assert other != target
-        if multiple_sources:
+        if https_source:
+            cases = ("ready-https-mixed", "ready-https-both", "https-no-ca", "https-no-helper", "https-different-grant",
+                     "https-redirect", "https-proxy", "https-wrong-branch")
+        elif multiple_sources:
             cases = ("ready-sources-ipv4", "ready-sources-ipv6", "missing-source", "misbound-source",
                      "duplicate-source", "duplicate-source-branch", "conflicting-source-mode", "nonnumeric-source")
         else:
@@ -4542,18 +4547,26 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
             return metadata, refs, objects, files
 
         with ExitStack() as transport:
-            if multiple_sources:
+            if multiple_sources or https_source:
                 second_root = scratch / (case + "-second-remote")
                 second_root.mkdir()
-                second = second_root / "companion.git"
+                second = second_root / ("authorized.git" if https_source else "companion.git")
                 git(scratch, "clone", "--bare", "-q", "--no-hardlinks", str(source), str(second))
                 git(second, "symbolic-ref", "HEAD", "refs/heads/companion")
-                git(second, "update-ref", "-d", "refs/heads/main")
+                if case != "ready-https-both":
+                    git(second, "update-ref", "-d", "refs/heads/main")
                 git(bare, "update-ref", "-d", "refs/heads/companion")
-            first_host = "127.0.0.1" if multiple_sources else host
+            first_host = "127.0.0.1" if multiple_sources or https_source else host
             url, grants, _, _ = transport.enter_context(linked_daemon_source(scratch, bare, case, original, target, first_host))
             second_url = url
-            if multiple_sources:
+            if https_source:
+                second_url, grants, requests, token = transport.enter_context(linked_https_source(second_root))
+                if case == "ready-https-both":
+                    url = second_url
+                elif case == "https-redirect":
+                    second_url = second_url.replace("/authorized.git", "/redirect.git")
+                    grants["GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"] = second_url
+            elif multiple_sources:
                 second_url, _, _, _ = transport.enter_context(
                     linked_daemon_source(second_root, second, case, original, other, host))
                 assert url != second_url
@@ -4562,7 +4575,20 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
             grants.update(GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT=str(project),
                           GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH="main",
                           TMPDIR=str(temporary))
-            if multiple_sources:
+            if https_source:
+                grants.pop("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH")
+                if case == "https-no-ca":
+                    grants.pop("GODOT_KOTLIN_VCS_HTTPS_CA_FILE")
+                elif case == "https-no-helper":
+                    grants.pop("GODOT_KOTLIN_VCS_HTTPS_HELPER")
+                elif case == "https-different-grant":
+                    grants["GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"] = second_url + "-not-granted"
+                elif case == "https-proxy":
+                    grants["GODOT_KOTLIN_VCS_HTTPS_PROXY"] = "http://127.0.0.1:1"
+                branch = "unadvertised" if case == "https-wrong-branch" else "companion"
+                grants["GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES"] = (
+                    f"{url}\tmain\t{target}\n{second_url}\t{branch}\t{other}")
+            elif multiple_sources:
                 if case != "conflicting-source-mode":
                     for key in ("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT",
                                 "GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH"):
@@ -4605,8 +4631,19 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
             marker = f"VCS_SUBMODULE_PREFLIGHT_MENU case={case} ready={flag} cancelled=false result=true cleanup=true"
             assert marker in checked["output"] and "ERROR:" not in checked["output"], case
             assert snapshot() == before and not any(temporary.iterdir()), case
+            if https_source:
+                assert token not in checked["output"], case
+                if ready or case == "https-wrong-branch":
+                    assert ("authenticated", "GET") in requests, case
+                elif case == "https-no-helper":
+                    assert requests and all(state == "authentication_required" for state, _ in requests), case
+                elif case == "https-redirect":
+                    assert requests == [("redirect", "GET")], case
+                else:
+                    assert not requests, case
         result[case] = {"exit": checked["exit"], "ready": ready, "selected": 2, "distinct_missing_targets": len(set(targets)),
                         "distinct_endpoints": len({url, second_url}), "git_unchanged": True,
+                        "https_requests": [list(item) for item in requests] if https_source else None,
                         "isolated_scratch_removed": True}
         print(f"VCS_SUBMODULE_NETWORK_GROUP case={case} ready={flag} preserved=true", flush=True)
     return result
@@ -4626,6 +4663,7 @@ def main() -> int:
     parser.add_argument("--submodule-network-group-only", action="store_true")
     parser.add_argument("--submodule-network-multiple-targets-only", action="store_true")
     parser.add_argument("--submodule-network-multiple-sources-only", action="store_true")
+    parser.add_argument("--submodule-network-https-only", action="store_true")
     parser.add_argument("--submodule-local-plan-only", action="store_true")
     parser.add_argument("--submodule-plan-progress-only", action="store_true")
     parser.add_argument("--submodule-plan-persistence-only", action="store_true")
@@ -4647,10 +4685,12 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
-        if args.submodule_network_group_only or args.submodule_network_multiple_targets_only or args.submodule_network_multiple_sources_only:
+        if (args.submodule_network_group_only or args.submodule_network_multiple_targets_only or
+                args.submodule_network_multiple_sources_only or args.submodule_network_https_only):
             results = verify_submodule_network_group(engine, scratch, args.extension_dir,
                                                     multiple_targets=args.submodule_network_multiple_targets_only,
-                                                    multiple_sources=args.submodule_network_multiple_sources_only)
+                                                    multiple_sources=args.submodule_network_multiple_sources_only,
+                                                    https_source=args.submodule_network_https_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"network_group": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_NETWORK_GROUP_RESULT cases={len(results)} failures=0")

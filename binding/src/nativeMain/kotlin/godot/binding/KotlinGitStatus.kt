@@ -2244,7 +2244,11 @@ private fun isPinnedSubmoduleDaemon(url: String): Boolean {
     return (host == "127.0.0.1" || host == "[::1]") && port in 1..65535
 }
 
-private fun submoduleDaemonSourceBranch(sources: String, url: String, indexed: String): String? {
+private fun isPinnedSubmoduleHttps(url: String): Boolean =
+    getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY") == null &&
+        allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url
+
+private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: String): String? {
     if (sources.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_GIT_REMOTE_URL") != null ||
         getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS") != null ||
         getenv("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT") != null ||
@@ -2255,7 +2259,7 @@ private fun submoduleDaemonSourceBranch(sources: String, url: String, indexed: S
     val advertised = mutableSetOf<Pair<String, String>>()
     for (row in rows) {
         val (endpoint, branch, oid) = row.split('\t').takeIf { it.size == 3 } ?: return null
-        if (!isPinnedSubmoduleDaemon(endpoint) || !remoteName.matches(branch) ||
+        if ((!isPinnedSubmoduleDaemon(endpoint) && !isPinnedSubmoduleHttps(endpoint)) || !remoteName.matches(branch) ||
             !objectIdPattern.matches(oid) || oid.all { it == '0' } ||
             !advertised.add(endpoint to branch) || branches.put(endpoint to oid, branch) != null) return null
     }
@@ -2263,9 +2267,9 @@ private fun submoduleDaemonSourceBranch(sources: String, url: String, indexed: S
 }
 
 /** Each distinct missing target can carry its own exact advertised branch pin. */
-private fun submoduleDaemonBranch(url: String, indexed: String): String? {
+private fun submoduleNetworkBranch(url: String, indexed: String): String? {
     val sources = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES")?.toKString()
-    if (sources != null) return submoduleDaemonSourceBranch(sources, url, indexed)
+    if (sources != null) return submoduleNetworkSourceBranch(sources, url, indexed)
     if (allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) != url) return null
     val table = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS")?.toKString()
     if (table == null) {
@@ -2287,23 +2291,28 @@ private fun submoduleDaemonBranch(url: String, indexed: String): String? {
     return branches[indexed]
 }
 
-private fun preflightPinnedSubmoduleDaemon(
+private fun preflightPinnedSubmoduleNetwork(
     target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String,
 ): Boolean = memScoped {
     fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
         "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
     val url = configuredUrl() ?: return false
-    if (!isPinnedSubmoduleDaemon(url)) return false
+    val protocol = when {
+        isPinnedSubmoduleDaemon(url) -> "git"
+        isPinnedSubmoduleHttps(url) -> "https"
+        else -> return false
+    }
     val pinned = target.indexed
-    val branch = submoduleDaemonBranch(url, pinned) ?: return false
+    val branch = submoduleNetworkBranch(url, pinned) ?: return false
     if (!validBranch(checkout, branch, admin)) return false
+    val security = if (protocol == "https") httpsOptions(url) ?: return false else emptyList()
 
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return false
     val scratch = mkdtemp("$canonicalTemp/kotlin-submodule-probe-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
     var removed = false
-    val transport = GitTransport(url, branch, current, "", "git",
-        listOf("-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true", "-c", "fetch.unpackLimit=1"), pinned)
+    val transport = GitTransport(url, branch, current, "", protocol,
+        security + listOf("-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true", "-c", "fetch.unpackLimit=1"), pinned)
     val format = if (pinned.length == 40) "sha1" else "sha256"
     val ready = try {
         runGit(scratch, "init", "--bare", "--template=", "--object-format=$format", pinRepository = false) != null &&
@@ -2329,7 +2338,7 @@ private fun submoduleTargetAvailable(
         null -> {
             if (!includeAuthorizedBare) return false
             val remote = authorizedSubmoduleSource(target.parent, checkout, admin, target.name, target.parentAdmin)
-                ?: return preflightPinnedSubmoduleDaemon(target, checkout, admin, current)
+                ?: return preflightPinnedSubmoduleNetwork(target, checkout, admin, current)
             listOf("shallow", "commondir", "objects/info/alternates", "objects/info/http-alternates")
                 .all { missingGitPath("$remote/$it") } &&
                 runGit(remote, "config", "--list", "--name-only", gitDirectory = remote)

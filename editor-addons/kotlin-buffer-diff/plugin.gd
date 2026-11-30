@@ -648,7 +648,7 @@ func _open_submodule_preflight(inspect_plan: bool = false) -> void:
 		fields.add_child(_submodule_paths)
 		_submodule_authorized_source = CheckBox.new()
 		_submodule_authorized_source.name = &"IncludeAuthorizedLocalBare"
-		_submodule_authorized_source.text = "Include explicitly authorized local or pinned loopback sources"
+		_submodule_authorized_source.text = "Include explicitly authorized remote sources"
 		fields.add_child(_submodule_authorized_source)
 		_submodule_dialog.confirmed.connect(_preflight_submodule_updates)
 		EditorInterface.get_base_control().add_child(_submodule_dialog)

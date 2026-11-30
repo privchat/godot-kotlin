@@ -1,0 +1,648 @@
+{
+  "baseline": "c1d7281e",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "5af445fb04c125b91e2c9107b54dc7d040b128fc070ca876fad0b05ec68cbeb7",
+    "parity/editor_vcs.py": "0b7e182e60ba3ffc7cbe2250d7388328015329a6f82dcd6471c9c6f36f627a2e",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "821a2c0f9a8a3e7e31f31ed45bda78701cbfed44725f7049878319756b3c5625"
+  },
+  "debug_dylib_sha256": "42c54cd6d21396c848c61a6c3aa8d4378d8de3ba30acd250af2fb7f80179a235",
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-https-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "ready-https-mixed": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ],
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ]
+          ],
+          "isolated_scratch_removed": true
+        },
+        "ready-https-both": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": [
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ],
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ],
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ],
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ]
+          ],
+          "isolated_scratch_removed": true
+        },
+        "https-no-ca": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [],
+          "isolated_scratch_removed": true
+        },
+        "https-no-helper": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [
+            [
+              "authentication_required",
+              "GET"
+            ]
+          ],
+          "isolated_scratch_removed": true
+        },
+        "https-different-grant": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [],
+          "isolated_scratch_removed": true
+        },
+        "https-redirect": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [
+            [
+              "redirect",
+              "GET"
+            ]
+          ],
+          "isolated_scratch_removed": true
+        },
+        "https-proxy": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [],
+          "isolated_scratch_removed": true
+        },
+        "https-wrong-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": [
+            [
+              "authentication_required",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "GET"
+            ],
+            [
+              "authenticated",
+              "POST"
+            ]
+          ],
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-multiple-sources-only",
+      "exit_code": 0,
+      "log": "multi-source-regression.log",
+      "cases": {
+        "ready-sources-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "ready-sources-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "missing-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "misbound-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-source-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "conflicting-source-mode": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "nonnumeric-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-multiple-targets-only",
+      "exit_code": 0,
+      "log": "multi-target-regression.log",
+      "cases": {
+        "ready-multiple-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "ready-multiple-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "missing-second": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch-mapping": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-commit": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "ambiguous-legacy": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "malformed-entry": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-group-only",
+      "exit_code": 0,
+      "log": "legacy-regression.log",
+      "cases": {
+        "ready-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "ready-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "missing-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "wrong-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "wrong-url": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "hidden-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "https_requests": null,
+          "isolated_scratch_removed": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Actual Godot Tools preflight downloads pinned Git objects in private probes over a certificate-authenticated, credential-required HTTPS Git service. It covers two HTTPS branches and an HTTPS/Git-daemon group.",
+    "Absent CA, missing scoped helper, mismatched HTTPS endpoint grant, redirect, configured proxy, and unadvertised branch refuse.",
+    "All existing checkout bytes, Git indexes/config/reflogs/refs and local object inventories stay unchanged. Temporary repositories are removed. The real HTTPS acceptance fixtures use loopback."
+  ],
+  "final_deployment": {
+    "debug_dylib_sha256": "e9e0c65230878e4d02a5265e47bd40133383af0c06d8bb5742d4fd45e4ccb312",
+    "command": "python3 parity/editor_vcs.py --submodule-network-https-only",
+    "exit_code": 0,
+    "log": "final-build-editor.log",
+    "cases": {
+      "ready-https-mixed": {
+        "exit": 0,
+        "ready": true,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        "isolated_scratch_removed": true
+      },
+      "ready-https-both": {
+        "exit": 0,
+        "ready": true,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 1,
+        "git_unchanged": true,
+        "https_requests": [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        "isolated_scratch_removed": true
+      },
+      "https-no-ca": {
+        "exit": 0,
+        "ready": false,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [],
+        "isolated_scratch_removed": true
+      },
+      "https-no-helper": {
+        "exit": 0,
+        "ready": false,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ],
+        "isolated_scratch_removed": true
+      },
+      "https-different-grant": {
+        "exit": 0,
+        "ready": false,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [],
+        "isolated_scratch_removed": true
+      },
+      "https-redirect": {
+        "exit": 0,
+        "ready": false,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [
+          [
+            "redirect",
+            "GET"
+          ]
+        ],
+        "isolated_scratch_removed": true
+      },
+      "https-proxy": {
+        "exit": 0,
+        "ready": false,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [],
+        "isolated_scratch_removed": true
+      },
+      "https-wrong-branch": {
+        "exit": 0,
+        "ready": false,
+        "selected": 2,
+        "distinct_missing_targets": 2,
+        "distinct_endpoints": 2,
+        "git_unchanged": true,
+        "https_requests": [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        "isolated_scratch_removed": true
+      }
+    }
+  }
+}
