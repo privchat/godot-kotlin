@@ -1,0 +1,33 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kbinaryaliaschain",
+  "verified": [
+    "A same-file alias chain to a closed List opens its exact authored constructor in a read-only archive preview",
+    "A nested nullable Map alias and a callback alias containing that chain open their exact authored constructors",
+    "A separately hashed attachment with a same-width replacement terminal type is refused for all three constructors",
+    "Direct closed List and callback alias previews still open and disk/caret and original buffers remain unchanged"
+  ],
+  "before_explanation": "The baseline refused all three valid chained alias constructors but kept both direct closed-alias controls.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exits": [
+      3,
+      0
+    ],
+    "engine_seconds": 139.5,
+    "total_seconds": 141.4,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exits": [
+      0,
+      0
+    ],
+    "engine_seconds": 83.4,
+    "total_seconds": 85.2,
+    "log": "after.log"
+  },
+  "scope": "An acyclic unique same-file chain to closed, non-parameterized aliases within the existing attachment and type budgets. A compiler parameter type receipt must match."
+}

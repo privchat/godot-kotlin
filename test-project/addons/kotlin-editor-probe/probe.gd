@@ -92,6 +92,8 @@ func _enter_tree() -> void:
 		call_deferred("_default_kotlin_source_workflow")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconstructorreference":
 		call_deferred("_constructor_reference_probe")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryaliaschain":
+		call_deferred("_kotlin_binary_alias_chain")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
 		call_deferred("_kotlin_binary_references")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knavigationpriority":
@@ -9236,6 +9238,63 @@ func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, ro
 	editor.text = source
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
+
+func _kotlin_binary_alias_chain() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "closed alias chain requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var mismatch := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "mismatch"
+		var cases := [
+			["ChainedListAnchor", "class ChainedListAnchor(val items: ChainedRoot = emptyList())"],
+			["ChainedMapAnchor", "class ChainedMapAnchor(val map: ChainedMap = emptyMap())"],
+			["ChainedCallbackAnchor", "class ChainedCallbackAnchor(val selector: ChainedSelector = { it.size })"],
+		]
+		if not mismatch:
+			cases.append(["ClosedListAliasAnchor", "class ClosedListAliasAnchor(val objects: ClosedListInput = emptyList())"])
+			cases.append(["ClosedCallbackAliasAnchor", "class ClosedCallbackAliasAnchor(val render: ClosedCallbackInput = { it.size })"])
+		for fixture in cases:
+			var symbol: String = fixture[0]
+			var source := "package test.project\nimport p5233.external.%s\nval inspect = %s()\n" % [symbol, symbol]
+			editor.text = source
+			var column := editor.get_line(2).find(symbol) + 1
+			var passed := false
+			if mismatch:
+				passed = await _p5295_lookup_refused(editor, base, symbol, 2, column)
+			else:
+				editor.set_caret_line(0, false)
+				editor.symbol_lookup.emit(symbol, 2, column)
+				passed = await _until_ms(func():
+					var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+					if popup == null or not popup.visible or popup.title != "library/external/attached/p5233/External.kt":
+						return false
+					var code := popup.get_node_or_null("KotlinSourceCode") as CodeEdit
+					return code != null and not code.editable and code.get_line(code.get_caret_line()).strip_edges() == fixture[1]
+				, 21000)
+				var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				if popup != null:
+					popup.hide()
+			passed = passed and editor.text == source and editor.get_caret_line() == 0
+			print("KOTLIN_BINARY_ALIAS_CHAIN case=", symbol, " mismatch=", mismatch, " passed=", passed)
+			_check(passed, "closed typealias chain picked an unexpected attachment target for " + symbol)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"closed alias chain preview changed the original source")
+	await _frames(3)
+	print("KOTLIN_BINARY_ALIAS_CHAIN_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_binary_references() -> void:
 	await _frames(15)

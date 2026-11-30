@@ -931,7 +931,9 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
             imports[name].add(target)
             imports[f"{package}.{name}"].add(target)
 
-    def closed_alias_name(name):
+    simple_aliases = {name: frozenset(imports[name]) for name in unambiguous}
+
+    def closed_alias_name(name, visiting, remaining):
         siblings = attachment_declarations()
         if not siblings.complete:
             return None
@@ -943,35 +945,51 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
         else:
             if name in siblings.scoped_names:
                 return None
-            path = bare_alias_target(name, package, source, file_scoped_names)
+            # A unique top-level alias can be a dependency of another closed type.
+            # Still reject wildcard or unreadable imports that could change the binding.
+            scoped = file_scoped_names - {name} if name in available_aliases else file_scoped_names
+            path = bare_alias_target(name, package, source, scoped)
             if path is None:
                 return None
             default = (DEFAULT_ANCHOR_TYPES.get(name) if path == f"{package}.{name}"
                        else path if path in DEFAULT_ANCHOR_TYPES.values() else None)
         candidates = siblings.declarations.get(path, ())
         if path in local:
-            # Reuse only already-proven simple aliases. Closed expressions
-            # never depend on one another or on iteration order.
-            local_name = path.rsplit(".", 1)[-1]
             if candidates:
                 return None
             if top_level.get(path) == 1:
                 return path
-            choices = simple_aliases.get(local_name, ())
-            return next(iter(choices)) if len(choices) == 1 else None
+            return expand_local_alias(path.rsplit(".", 1)[-1], visiting, remaining)
         return attachment_target(path) if candidates else default
 
-    simple_aliases = {name: frozenset(imports[name]) for name in unambiguous}
-    for name in sorted(available_aliases & closed_expressions.keys()):
+    def expand_local_alias(name, visiting, remaining):
+        if name not in available_aliases or name in visiting or len(visiting) == 8 or remaining[0] == 0:
+            return None
+        remaining[0] -= 1
+        simple = simple_aliases.get(name, ())
+        if len(simple) == 1:
+            return next(iter(simple))
+        visiting = visiting | {name}
+        expression = closed_expressions.get(name)
+        if expression is not None:
+            parsed = anchor_type(expression, 0, lambda target: closed_alias_name(target, visiting, remaining))
+            return parsed[0] if parsed is not None and parsed[1] == len(expression) else None
+        target = unambiguous.get(name)
+        if target is None:
+            return None
+        resolved = closed_alias_name(target.removesuffix("?"), visiting, remaining)
+        if resolved is not None and target.endswith("?"):
+            resolved = resolved.removesuffix("?") + "?"
+        return resolved
+
+    for name in sorted(available_aliases):
         qualified = f"{package}.{name}"
         if name not in type_names and qualified not in type_names:
             continue
-        expression = closed_expressions[name]
-        parsed = anchor_type(expression, 0, closed_alias_name)
-        if parsed is None or parsed[0] is None or parsed[1] != len(expression):
-            continue
-        imports[name].add(parsed[0])
-        imports[qualified].add(parsed[0])
+        terminal = expand_local_alias(name, set(), [64])
+        if terminal is not None:
+            imports[name].add(terminal)
+            imports[qualified].add(terminal)
 
     if require_alias_proof:
         alias_names = aliases.keys() | {f"{package}.{name}" for name in aliases}

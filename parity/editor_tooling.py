@@ -167,6 +167,15 @@ typealias ClosedListInput = List<p5233.external.SiblingAlpha?>
 class ClosedListAliasAnchor(val objects: ClosedListInput = emptyList())
 typealias ClosedCallbackInput = (List<PlainSiblingInput?>) -> Int
 class ClosedCallbackAliasAnchor(val render: ClosedCallbackInput = { it.size })
+typealias ChainedLeaf = List<p5233.external.AnchorInput>
+typealias ChainedLink = ChainedLeaf
+typealias ChainedRoot = ChainedLink
+typealias ChainedMap = Map<String, ChainedRoot?>
+typealias ChainedSelector = (ChainedRoot) -> Int
+class ChainedListAnchor(val items: ChainedRoot = emptyList())
+class ChainedMapAnchor(val map: ChainedMap = emptyMap())
+class ChainedCallbackAnchor(val selector: ChainedSelector = { it.size })
+
 typealias NullableOwnerInput = p5233.external.NullableSiblingInput
 class NullableAliasAnchor(val input: NullableOwnerInput? = null)
 class NestedTypesAliasAnchor {
@@ -433,6 +442,8 @@ def wrong_bare_sibling_alias_attachment(scratch, manifest):
                 "attached/p5233/External.kt": (
                     (b"typealias ClosedListInput = List<p5233.external.SiblingAlpha?>",
                      b"typealias ClosedListInput = List<p5233.external.SiblingBravo?>"),
+                    (b"typealias ChainedLeaf = List<p5233.external.AnchorInput>",
+                     b"typealias ChainedLeaf = List<p5233.external.AnchorOther>"),
                 ),
                 "attached/p5233/Sibling.kt": (
                     (b"typealias BareSiblingInput = p5233.external.SiblingAlpha",
@@ -802,6 +813,8 @@ def main():
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
         probes.append(("kbinaryreferences", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BINARY_REFERENCE_RESULT"))
+        probes.append(("kbinaryaliaschain", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BINARY_ALIAS_CHAIN_RESULT"))
         probes.append(("kattachedbarecompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ATTACHED_BARE_COMPLETION_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
@@ -889,7 +902,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1467,7 +1480,7 @@ val zoneOutside: String = "different package"
             elif mode in source_modes:
                 env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
-                if mode == "kbinaryreferences":
+                if mode in ("kbinaryreferences", "kbinaryaliaschain"):
                     env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(
                         attached_library(scratch, env, check_invalid_sources=False)
                     )
@@ -1582,6 +1595,14 @@ val String.p5244ExternalLength get() = length
                 prepare_analysis_project(mismatch_project)
                 mismatch_env = dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(mismatch),
                                     GODOT_KOTLIN_ATTACHED_MENU_MISMATCH="1")
+                sessions.append((engine, mismatch_project, mismatch_env, marker))
+            if mode == "kbinaryaliaschain":
+                mismatch_project = scratch / "closed-alias-chain-mismatch"
+                prepare_analysis_project(mismatch_project)
+                manifest = Path(env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"])
+                mismatch = wrong_bare_sibling_alias_attachment(scratch, manifest)
+                mismatch_env = dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(mismatch),
+                                    GODOT_KOTLIN_EDITOR_PROBE_FOCUS="mismatch")
                 sessions.append((engine, mismatch_project, mismatch_env, marker))
             if mode == "kbinaryreferences":
                 mismatch_project = scratch / "bare-alias-mismatch"
