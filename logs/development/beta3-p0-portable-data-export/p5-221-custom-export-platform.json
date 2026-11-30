@@ -1,0 +1,293 @@
+{
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "binding_sha256": "306bafdc66712849583a605844fb856e50244024eed2c84116e70c899acc83f2",
+  "scope": "Data-only PCK and ZIP with a compatible Godot executable. Standalone platform templates, native libraries, and one-click deployment are outside this fixture.",
+  "reproduce": [
+    "python3 dev.py build",
+    "python3 parity/custom_export_platform.py"
+  ],
+  "runtime_features": "In the pinned engine, EditorExportPlatform::get_features uses platform and preset virtuals during export. EditorExportPlatform::export_project_files writes project.binary custom features from preset custom_features and export plugin features. The runtime sees kotlin_pack while kotlin_platform remains export-only.",
+  "exports": {
+    "debug": {
+      "sha256": "f58fb4fccdcb9e8f6ff430f74fed18316723e8ed603fc5b63dd30fe6f8a27dd8",
+      "bytes": 2276,
+      "exit": 0,
+      "runtime_exit": 0,
+      "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370598778857995",
+        "custom_platform:validate:debug=true:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:export:debug=true:result=0",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "release": {
+      "sha256": "bad9ed6903a13dfbcb23c54d0858b33ef0628fafe1cdd98da6df3fcefff23cf4",
+      "bytes": 2276,
+      "exit": 0,
+      "runtime_exit": 0,
+      "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370598778857995",
+        "custom_platform:validate:debug=false:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:export:debug=false:result=0",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "pack": {
+      "sha256": "4e71cca5109d02eb42b4e7a4a87d040d60a331c6070f505ccc5dcd5a64d6f4e4",
+      "bytes": 2276,
+      "exit": 0,
+      "runtime_exit": 0,
+      "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370598778857995",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:data:pack:debug=false:result=0",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "zip": {
+      "sha256": "01567bb29fbc5edd7b9ba2cc25403a8b582a3b4000086c76db11048ec787f7f6",
+      "bytes": 2058,
+      "exit": 0,
+      "runtime_exit": 0,
+      "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370598778857995",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:data:zip:debug=false:result=0",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    }
+  },
+  "invalid": {
+    "exit": 1,
+    "artifact": false,
+    "diagnostic": "Kotlin Pack requires the kotlin_pack preset feature.",
+    "callbacks": [
+      "custom_platform:initialize",
+      "custom_platform:register:-9223370598778857995",
+      "custom_platform:validate:debug=true:valid=false",
+      "custom_platform:cleanup",
+      "custom_platform:unregister"
+    ],
+    "shutdown": {
+      "instance_create": 2,
+      "instance_free": 2,
+      "owned_open": 4,
+      "owned_released": 4,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "owned_dropped_on_free": 0,
+      "owned_gone": 0,
+      "pending_release": 0,
+      "script_refs_held": 0
+    }
+  },
+  "invalid_data": {
+    "pack": {
+      "exit": 1,
+      "artifact": false,
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370598778857995",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:data:pack:debug=false:result=31",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ]
+    },
+    "zip": {
+      "exit": 1,
+      "artifact": false,
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370598778857995",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:data:zip:debug=false:result=31",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ]
+    }
+  },
+  "wrong_suffix": {
+    "exit": 1,
+    "artifact": false,
+    "callbacks": [
+      "custom_platform:initialize",
+      "custom_platform:register:-9223370598778857995",
+      "custom_platform:validate:debug=true:valid=true",
+      "custom_platform:features:platform",
+      "custom_platform:features:preset",
+      "custom_platform:reject_suffix",
+      "custom_platform:cleanup",
+      "custom_platform:unregister"
+    ],
+    "shutdown": {
+      "instance_create": 2,
+      "instance_free": 2,
+      "owned_open": 4,
+      "owned_released": 4,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "owned_dropped_on_free": 0,
+      "owned_gone": 0,
+      "pending_release": 0,
+      "script_refs_held": 0
+    }
+  },
+  "disabled": {
+    "exit": 1,
+    "artifact": false,
+    "diagnostic": "Invalid export preset name: Kotlin Pack.",
+    "callbacks": []
+  },
+  "lifecycle": {
+    "exit": 0,
+    "marker": "KOTLIN_CUSTOM_PLATFORM:cycles=2 platform_instances_released=2 logos_released=2 packed_strings=nonempty,empty",
+    "callbacks": [
+      "custom_platform:initialize",
+      "custom_platform:register:-9223370600926341649",
+      "custom_platform:cleanup",
+      "custom_platform:unregister",
+      "custom_platform:initialize",
+      "custom_platform:register:-9223370595943508449",
+      "custom_platform:cleanup",
+      "custom_platform:unregister"
+    ],
+    "shutdown": {
+      "instance_create": 4,
+      "instance_free": 4,
+      "owned_open": 8,
+      "owned_released": 8,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "owned_dropped_on_free": 0,
+      "owned_gone": 0,
+      "pending_release": 0,
+      "script_refs_held": 0
+    }
+  }
+}

@@ -90,9 +90,32 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
             PipelineLog.note("custom_platform:reject_suffix")
             return GodotError.ERR_INVALID_PARAMETER.value
         }
-        val result = savePack(preset, debug, path)["result"] as? Long ?: GodotError.FAILED.value
+        val result = saveDataArchive(preset, debug, path, zip = false)
         PipelineLog.note("custom_platform:export:debug=$debug:result=$result")
         return result
+    }
+
+    fun _export_pack(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
+        exportDataOnly(preset, debug, path, zip = false)
+
+    fun _export_zip(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
+        exportDataOnly(preset, debug, path, zip = true)
+
+    private fun exportDataOnly(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean): Long {
+        val kind = if (zip) "zip" else "pack"
+        val expectedSuffix = if (zip) ".zip" else ".pck"
+        val result = if (!hasPackFeature(preset) || !path.endsWith(expectedSuffix)) {
+            GodotError.ERR_INVALID_PARAMETER.value
+        } else {
+            saveDataArchive(preset, debug, path, zip)
+        }
+        PipelineLog.note("custom_platform:data:$kind:debug=$debug:result=$result")
+        return result
+    }
+
+    private fun saveDataArchive(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean): Long {
+        val archive = if (zip) saveZip(preset, debug, path) else savePack(preset, debug, path)
+        return archive["result"] as? Long ?: GodotError.FAILED.value
     }
 
     private fun templatePath(): String =

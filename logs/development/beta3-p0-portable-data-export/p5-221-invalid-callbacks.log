@@ -1,0 +1,5 @@
+custom_platform:initialize
+custom_platform:register:-9223370598778857995
+custom_platform:validate:debug=true:valid=false
+custom_platform:cleanup
+custom_platform:unregister

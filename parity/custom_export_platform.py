@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -195,7 +196,7 @@ def verify(engine, logs, temp):
         "engine_sha256": digest(engine),
         "binding_sha256": digest(PROJECT / BINDING),
         "scope": (
-            "Data-only PCK with a compatible Godot executable. Standalone platform templates, native libraries, "
+            "Data-only PCK and ZIP with a compatible Godot executable. Standalone platform templates, native libraries, "
             "and one-click deployment are outside this fixture."
         ),
         "reproduce": ["python3 dev.py build", "python3 parity/custom_export_platform.py"],
@@ -207,26 +208,35 @@ def verify(engine, logs, temp):
         "exports": {},
     }
     require(report["godot"].startswith("4.8.beta3.official.c51ff06e8"), f"unexpected engine {report['godot']}")
-    for kind, flag in (("debug", "--export-debug"), ("release", "--export-release"), ("pack", "--export-pack")):
+    for kind, flag, suffix in (
+        ("debug", "--export-debug", ".pck"), ("release", "--export-release", ".pck"),
+        ("pack", "--export-pack", ".pck"), ("zip", "--export-pack", ".zip"),
+    ):
         project = temp / kind
         make_project(project, "kotlin_pack")
         warm_editor(engine, logs, project, kind)
-        pack = temp / (kind + ".pck")
+        pack = temp / (kind + suffix)
         result, events = run(engine, project, [flag, PLATFORM, str(pack)], logs / f"p5-221-{kind}.log")
         require(result.returncode == 0, f"{kind}: export exit {result.returncode}")
         clean(result.stdout, kind)
         require(pack.is_file() and pack.stat().st_size > 32, f"{kind}: missing artifact")
-        require(pack.read_bytes()[:4] == b"GDPC", f"{kind}: wrong artifact header")
+        with pack.open("rb") as archive:
+            require(archive.read(4) == (b"PK\x03\x04" if kind == "zip" else b"GDPC"), f"{kind}: wrong artifact header")
+        if kind == "zip":
+            with ZipFile(pack) as archive:
+                require(archive.testzip() is None and "project.binary" in archive.namelist(), f"{kind}: invalid package entries")
         require(events.count(PREFIX + "initialize") == events.count(PREFIX + "cleanup") == 1,
                 f"{kind}: wrong initialize/cleanup sequence: {events}")
         require(all(PREFIX + f"features:{name}" in events for name in ("platform", "preset")),
                 f"{kind}: engine feature callbacks absent: {events}")
-        if kind != "pack":
+        if kind in ("debug", "release"):
             debug = str(kind == "debug").lower()
             require(PREFIX + f"validate:debug={debug}:valid=true" in events, f"{kind}: Kotlin config callback absent")
             require(PREFIX + f"export:debug={debug}:result=0" in events, f"{kind}: Kotlin export callback absent")
         else:
-            require(not any(":export:" in event for event in events), f"{kind}: used _export_project instead of fallback")
+            require(not any(":export:" in event for event in events), f"{kind}: called the project exporter")
+            require(events.count(PREFIX + f"data:{kind}:debug=false:result=0") == 1,
+                    f"{kind}: direct archive callback missing: {events}")
         ledger = check_ownership(result.stdout, 2)
         launched, _ = run(engine, runtime, ["--main-pack", str(pack), "--quit-after", "300"],
                           logs / f"p5-221-{kind}-runtime.log")
@@ -252,6 +262,17 @@ def verify(engine, logs, temp):
         "exit": result.returncode, "artifact": False, "diagnostic": config_error, "callbacks": events,
         "shutdown": check_ownership(result.stdout, 2),
     }
+
+    refused_data = temp / "refused-data"
+    refused_data.mkdir()
+    report["invalid_data"] = {}
+    for kind, suffix in (("pack", ".pck"), ("zip", ".zip")):
+        refused = refused_data / (kind + suffix)
+        result, events = run(engine, invalid, ["--export-pack", PLATFORM, str(refused)],
+                             logs / f"p5-221-invalid-data-{kind}.log")
+        require(result.returncode > 0 and not refused.exists(), f"{kind}: missing feature produced data archive")
+        require(PREFIX + f"data:{kind}:debug=false:result=31" in events, f"{kind}: expected Kotlin archive refusal")
+        report["invalid_data"][kind] = {"exit": result.returncode, "artifact": False, "callbacks": events}
 
     wrong_suffix = temp / "wrong-suffix"
     make_project(wrong_suffix, "kotlin_pack")

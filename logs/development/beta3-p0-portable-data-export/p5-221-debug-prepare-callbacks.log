@@ -1,0 +1,4 @@
+custom_platform:initialize
+custom_platform:register:-9223370553581038109
+custom_platform:cleanup
+custom_platform:unregister

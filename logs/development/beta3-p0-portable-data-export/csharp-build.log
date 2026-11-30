@@ -1,0 +1,13 @@
+$ /usr/local/share/dotnet/dotnet build /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-cttp7nls/data-project/CSharpReference.csproj -c Debug
+An issue was encountered verifying workloads. For more information, run "dotnet workload update".
+  Determining projects to restore...
+  Restored /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-cttp7nls/data-project/CSharpReference.csproj (in 152 ms).
+  CSharpReference -> /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-cttp7nls/data-project/.godot/mono/temp/bin/Debug/CSharpReference.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.13
+
+[exit 0]

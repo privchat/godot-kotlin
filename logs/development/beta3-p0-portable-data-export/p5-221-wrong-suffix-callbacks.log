@@ -1,0 +1,8 @@
+custom_platform:initialize
+custom_platform:register:-9223370598778857995
+custom_platform:validate:debug=true:valid=true
+custom_platform:features:platform
+custom_platform:features:preset
+custom_platform:reject_suffix
+custom_platform:cleanup
+custom_platform:unregister

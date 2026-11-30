@@ -21,8 +21,8 @@
  "boundOutsideDump": 0,
  "boundOutsideDumpNames": [],
  "triggerableDistinctNames": 764,
- "triggerableNamedInAProbe": 358,
- "triggerableOverriddenInAProbe": 356,
+ "triggerableNamedInAProbe": 360,
+ "triggerableOverriddenInAProbe": 358,
  "namedButNotOverriddenInAProbe": [
   "_create_gizmo",
   "_set_blend_shape_name"
@@ -2612,8 +2612,8 @@
      "why": "editor/export/editor_export_platform_extension.cpp:295 is not compiled into a product"
     }
    ],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "EditorExportPlatformExtension",
@@ -2675,8 +2675,8 @@
      "why": "editor/export/editor_export_platform_extension.cpp:305 is not compiled into a product"
     }
    ],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "EditorExportPlatformExtension",

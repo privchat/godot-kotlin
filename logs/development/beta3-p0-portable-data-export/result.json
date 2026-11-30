@@ -1,0 +1,30 @@
+{
+  "baseline": "ba0146a9",
+  "scope": "Headless registration and export of data-only PCK and ZIP, no standalone application or patch archive.",
+  "commands": [
+    "python3 parity/custom_export_platform.py --logs logs/development/beta3-p0-portable-data-export",
+    "python3 parity/custom_export_platform_reference.py --archive <locked official mono archive> --logs logs/development/beta3-p0-portable-data-export"
+  ],
+  "kotlin_result": "p5-221-custom-export-platform.json",
+  "csharp_result": "csharp-result.json",
+  "exit_codes": {
+    "kotlin_suite": 0,
+    "csharp_suite": 0,
+    "native_deploy": 0
+  },
+  "matched_formats": [
+    "pck",
+    "zip"
+  ],
+  "native_deploy": {
+    "command": "JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "summary": "native-build-summary.log",
+    "sha256": "38ad9a8b0e010506928691d85d31c59712dbae6befb9349d9e0ec7f7a9d3863b"
+  },
+  "source_sha256": {
+    "binding/src/scripts/kotlin/kotlin_custom_export_platform.kt": "090c8971378f5a8ff5cd67e98253a8528e373b73ce9315a7d1498da776d3e984",
+    "parity/custom_export_platform.py": "cb35556a8ac34573a6beb255ed1fbd76881a8b8b174140e58dcbd135500ba2a6",
+    "parity/custom_export_platform_reference.py": "bd147c0bbe09deb271e0b16935ab991d97dc991c73a562f65c78d0ecd1df9c86",
+    "parity/csharp-reference/scripts/PortableDataExportReference.cs": "68d39dc9523ee86c50fa7d5aba17540d1b394c33890e187ec4135b1c63a059ee"
+  }
+}
