@@ -66,17 +66,23 @@ func _run() -> void:
 	var empty := server.font_get_kerning_list(issued, 16)
 	var cleared := _typed_pairs(empty) and empty.is_empty()
 
+	var overrides := _check_support_overrides(server, issued, foreign)
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var catalog := _check_glyph_catalog(server, issued, foreign)
 	var cache_info := _check_cache_info(server, issued, foreign)
 	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
 	server.free_rid(issued)
+	var overrides_closed := _empty_support_overrides(server, issued)
 	var cache_closed := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var stale := server.font_get_kerning_list(issued, 16)
 	var closed := not server.has(issued) and primary.has(issued) and _typed_pairs(stale) and stale.is_empty()
 	server.call("kotlin_offer_font", issued)
 	var reopened := server.create_font() == issued and server.font_get_name(issued).is_empty() \
 		and server.font_get_ascent(issued, 16) == 0.0 and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
+	var overrides_reopened := _empty_support_overrides(server, issued)
+	print("FONT_SUPPORT_OVERRIDES_SHARED values=", overrides[0], " detached=", overrides[1],
+		" foreign=", overrides[2], " removed=", overrides[3], " closed=", overrides_closed,
+		" reopened=", overrides_reopened)
 	var cache_reopened := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var catalog_reset := _typed_pairs(server.font_get_size_cache_list(issued)) \
 		and server.font_get_size_cache_list(issued).is_empty() \
@@ -113,8 +119,48 @@ func _run() -> void:
 		" cleaned_handles=", cleaned_handles, " unregistered=", unregistered, " released=", released)
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
 		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok and not catalog.has(false) and catalog_reset
+	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _empty_support_overrides(server: TextServerExtension, font: RID) -> bool:
+	return server.font_get_language_support_overrides(font).is_empty() \
+		and server.font_get_script_support_overrides(font).is_empty() \
+		and not server.font_get_language_support_override(font, "zh") \
+		and not server.font_get_script_support_override(font, "Hani")
+
+
+func _check_support_overrides(server: TextServerExtension, font: RID, foreign: RID) -> Array[bool]:
+	server.font_set_language_support_override(font, "zh", true)
+	server.font_set_language_support_override(font, "en", true)
+	server.font_set_language_support_override(font, "en", false)
+	server.font_set_script_support_override(font, "Hani", true)
+	server.font_set_script_support_override(font, "Latn", false)
+	var languages := server.font_get_language_support_overrides(font)
+	var scripts := server.font_get_script_support_overrides(font)
+	var values := languages.size() == 2 and languages.has("zh") and languages.has("en") \
+		and scripts.size() == 2 and scripts.has("Hani") and scripts.has("Latn") \
+		and server.font_get_language_support_override(font, "zh") \
+		and not server.font_get_language_support_override(font, "en") \
+		and server.font_get_script_support_override(font, "Hani") \
+		and not server.font_get_script_support_override(font, "Latn")
+	languages.clear()
+	scripts.clear()
+	var detached := server.font_get_language_support_overrides(font).size() == 2 \
+		and server.font_get_script_support_overrides(font).size() == 2
+	server.font_set_language_support_override(foreign, "zh", true)
+	server.font_set_script_support_override(foreign, "Hani", true)
+	server.font_remove_language_support_override(foreign, "zh")
+	server.font_remove_script_support_override(foreign, "Hani")
+	var foreign_safe := _empty_support_overrides(server, foreign) \
+		and server.font_get_language_support_override(font, "zh") \
+		and server.font_get_script_support_override(font, "Hani")
+	server.font_remove_language_support_override(font, "en")
+	server.font_remove_script_support_override(font, "Latn")
+	var removed := server.font_get_language_support_overrides(font) == PackedStringArray(["zh"]) \
+		and server.font_get_script_support_overrides(font) == PackedStringArray(["Hani"])
+	return [values, detached, foreign_safe, removed]
 
 
 func _check_glyph_catalog(server: TextServerExtension, issued: RID, foreign: RID) -> Array[bool]:

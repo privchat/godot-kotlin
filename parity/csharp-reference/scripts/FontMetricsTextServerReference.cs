@@ -10,6 +10,9 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     private readonly Dictionary<long, Vector2> _advances = new();
     private readonly Dictionary<Vector2I, Vector2> _kerning = new();
 
+    private readonly Dictionary<string, bool> _languageOverrides = new();
+    private readonly Dictionary<string, bool> _scriptOverrides = new();
+
     public string kotlin_state() => "script=KotlinFontMetricsTextServer";
 
     public void kotlin_offer_font(Rid font)
@@ -43,6 +46,8 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         _ascent = 0;
         _advances.Clear();
         _kerning.Clear();
+        _languageOverrides.Clear();
+        _scriptOverrides.Clear();
     }
 
     public override void _FontSetName(Rid font, string name)
@@ -52,6 +57,42 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     }
 
     public override string _FontGetName(Rid font) => _Has(font) ? _fontName : "";
+
+    public override void _FontSetLanguageSupportOverride(Rid font, string language, bool supported)
+    {
+        if (_Has(font) && language.Length > 0)
+            _languageOverrides[language] = supported;
+    }
+
+    public override bool _FontGetLanguageSupportOverride(Rid font, string language) =>
+        _Has(font) && _languageOverrides.TryGetValue(language, out var supported) && supported;
+
+    public override void _FontRemoveLanguageSupportOverride(Rid font, string language)
+    {
+        if (_Has(font))
+            _languageOverrides.Remove(language);
+    }
+
+    public override string[] _FontGetLanguageSupportOverrides(Rid font) =>
+        _Has(font) ? new List<string>(_languageOverrides.Keys).ToArray() : System.Array.Empty<string>();
+
+    public override void _FontSetScriptSupportOverride(Rid font, string script, bool supported)
+    {
+        if (_Has(font) && script.Length > 0)
+            _scriptOverrides[script] = supported;
+    }
+
+    public override bool _FontGetScriptSupportOverride(Rid font, string script) =>
+        _Has(font) && _scriptOverrides.TryGetValue(script, out var supported) && supported;
+
+    public override void _FontRemoveScriptSupportOverride(Rid font, string script)
+    {
+        if (_Has(font))
+            _scriptOverrides.Remove(script);
+    }
+
+    public override string[] _FontGetScriptSupportOverrides(Rid font) =>
+        _Has(font) ? new List<string>(_scriptOverrides.Keys).ToArray() : System.Array.Empty<string>();
 
     public override void _FontSetAscent(Rid font, long size, double value)
     {

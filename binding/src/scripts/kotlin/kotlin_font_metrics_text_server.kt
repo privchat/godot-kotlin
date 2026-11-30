@@ -9,6 +9,7 @@ import godot.scripting.FontGlyphContours.Tag
 import godot.scripting.FontSizeCacheInfo
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedInt32Array
+import godot.scripting.PackedStringArray
 import godot.scripting.RID
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -22,6 +23,9 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     private var glyphTestMode = 0L
     private val advances = mutableMapOf<Long, Vector2>()
     private val kerning = mutableMapOf<Vector2i, Vector2>()
+
+    private val languageOverrides = mutableMapOf<String, Boolean>()
+    private val scriptOverrides = mutableMapOf<String, Boolean>()
 
     fun kotlin_state(): String = "script=KotlinFontMetricsTextServer"
 
@@ -53,6 +57,8 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         ascent = 0.0
         advances.clear()
         kerning.clear()
+        languageOverrides.clear()
+        scriptOverrides.clear()
     }
 
     fun _font_set_name(font: RID, name: String) {
@@ -60,6 +66,34 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     }
 
     fun _font_get_name(font: RID): String = if (_has(font)) fontName else ""
+
+    fun _font_set_language_support_override(font: RID, language: String, supported: Boolean) {
+        if (_has(font) && language.isNotEmpty()) languageOverrides[language] = supported
+    }
+
+    fun _font_get_language_support_override(font: RID, language: String): Boolean =
+        _has(font) && languageOverrides[language] == true
+
+    fun _font_remove_language_support_override(font: RID, language: String) {
+        if (_has(font)) languageOverrides.remove(language)
+    }
+
+    fun _font_get_language_support_overrides(font: RID): PackedStringArray =
+        PackedStringArray(if (_has(font)) languageOverrides.keys.toList() else emptyList())
+
+    fun _font_set_script_support_override(font: RID, script: String, supported: Boolean) {
+        if (_has(font) && script.isNotEmpty()) scriptOverrides[script] = supported
+    }
+
+    fun _font_get_script_support_override(font: RID, script: String): Boolean =
+        _has(font) && scriptOverrides[script] == true
+
+    fun _font_remove_script_support_override(font: RID, script: String) {
+        if (_has(font)) scriptOverrides.remove(script)
+    }
+
+    fun _font_get_script_support_overrides(font: RID): PackedStringArray =
+        PackedStringArray(if (_has(font)) scriptOverrides.keys.toList() else emptyList())
 
     fun _font_set_ascent(font: RID, size: Long, value: Double) {
         if (_has(font) && size == 16L && value.isFinite()) ascent = value

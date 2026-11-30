@@ -1,0 +1,7 @@
+JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home binding/gradlew -p binding --console=plain deployDebugMacos
+> Task :verifyEngineApi
+verifyEngineApi: 59 hand-written method hashes match the pinned 4.8-beta3 dump
+> Task :verifyNativeOnly
+> Task :linkDebugSharedMacosArm64
+> Task :deployDebugMacos
+BUILD SUCCESSFUL in 2m 13s
