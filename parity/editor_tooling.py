@@ -807,6 +807,8 @@ def main():
                        "KOTLIN_CONTEXT_MEMBER_COMPLETION_RESULT"))
         probes.append(("kmembervisibilitycompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_MEMBER_VISIBILITY_COMPLETION_RESULT"))
+        probes.append(("kobjectextensioncompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_OBJECT_EXTENSION_COMPLETION_RESULT"))
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("ktypeparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -881,7 +883,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
-                    "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion")
+                    "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"
@@ -899,7 +901,20 @@ def main():
             project = scratch / "project"
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
-                if mode == "ktypeannotationlookup":
+                if mode == "kobjectextensioncompletion":
+                    (project / "scripts/ObjectExtensions.kt").write_text("""package audit.objectext
+
+object Holder {
+    object Extensions {
+        fun String.render(value: Int): String = this + value
+        val String.menuLevel: Int get() = length
+        private fun String.hidden(): Int = length
+        fun Int.wrong(): Int = this
+    }
+}
+fun String.menuTopLevel(): Int = length
+""")
+                elif mode == "ktypeannotationlookup":
                     (project / "scripts/EditorModels.kt").write_text("""package sdk.editor.models
 
 class RouteProfile(val revision: Int)

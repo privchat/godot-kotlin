@@ -1,0 +1,40 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kobjectextensioncompletion",
+  "verified": [
+    "Explicit imports from a nested singleton offer both an aliased function and the ordinary extension property",
+    "The same menu works for a safe call against a nullable receiver",
+    "An unsaved alias update replaces the old candidate immediately",
+    "A missing import, a private extension and an incompatible receiver do not offer a candidate",
+    "Confirming the imported property edits only the member prefix, undo restores the buffer, and disk is untouched"
+  ],
+  "before_explanation": "The baseline menu offered only the top-level control extension, omitting the visible imported singleton extensions.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 63.1,
+    "log": "before.log"
+  },
+  "fixture_correction": {
+    "reason": "The initial safe case replaced a matching substring within the top-level import as well as within the call expression. The final before and after use the same corrected fixture.",
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 26.3,
+    "log": "test-fixture-overbroad-replacement.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 20.7,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kmembervisibilitycompletion",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 12.7,
+    "log": "existing-member-visibility-control.log"
+  },
+  "scope": "Complete source scope and explicitly imported source singleton extensions with compiler-verified origin, import visibility and receiver compatibility."
+}

@@ -1561,6 +1561,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
             }
         }
+        if (COMPLETE_SOURCE_SCOPE) collectImportedObjectExtensions(context, active, receiver, candidates);
         collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
         var argumentSyntax = sourceArgumentSyntax(call);
         var deferredNames = new LinkedHashSet<String>();
@@ -1590,6 +1591,43 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 reportMember(context, extension.symbol(), extension.name(), extension.symbol() instanceof FirPropertySymbol ? 4 : 1);
             }
         }
+    }
+
+    private static void collectImportedObjectExtensions(CheckerContext context, FirFile file,
+                                                         ConeClassLikeType receiver, List<Extension> candidates) {
+        var session = context.getSession();
+        var provider = FirSymbolProviderKt.getSymbolProvider(session);
+        for (var entry : file.getImports()) {
+            if (!(entry instanceof FirResolvedImport resolved) || resolved.isAllUnder()
+                    || resolved.getImportedName() == null) continue;
+            var owner = resolved.getResolvedParentClassId();
+            if (owner == null || owner.isLocal()
+                    || !(provider.getClassLikeSymbolByClassId(owner) instanceof FirRegularClassSymbol singleton)
+                    || singleton.getClassKind() != ClassKind.OBJECT || !singleton.getOrigin().getFromSource()
+                    || !FirVisibilityCheckerKt.isVisible(FirVisibilityCheckerKt.getVisibilityChecker(session),
+                        singleton, session, file.getSymbol(), List.of(), null, false)) continue;
+            var name = resolved.getAliasName() == null ? resolved.getImportedName() : resolved.getAliasName();
+            var importing = new FirExplicitSimpleImportingScope(List.of(resolved), session, context.getScopeSession());
+            importing.processFunctionsByName(name, symbol ->
+                    addImportedObjectExtension(context, file, receiver, resolved, owner, name, symbol, candidates));
+            importing.processPropertiesByName(name, symbol ->
+                    addImportedObjectExtension(context, file, receiver, resolved, owner, name, symbol, candidates));
+        }
+    }
+
+    private static Unit addImportedObjectExtension(CheckerContext context, FirFile file, ConeClassLikeType receiver,
+                                                    FirResolvedImport entry, ClassId owner, Name name,
+                                                    FirCallableSymbol<?> symbol, List<Extension> candidates) {
+        var imported = FirAbstractImportingScopeKt.getImportedFromObjectOrStaticData(symbol.getFir());
+        if (imported == null || !owner.equals(imported.getObjectClassId())) return Unit.INSTANCE;
+        var original = imported.getOriginal().getSymbol();
+        var id = original.getCallableId();
+        if (id != null && owner.equals(id.getClassId()) && id.asSingleFqName().equals(entry.getImportedFqName())
+                && isExtension(original) && visibleSourceImport(context, file, original)
+                && receiverMatches(context, receiver, original)) {
+            candidates.add(new Extension(original, name, 0));
+        }
+        return Unit.INSTANCE;
     }
 
     private static void collectLibraryExtensions(CheckerContext context, ConeClassLikeType receiver,

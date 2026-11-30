@@ -175,6 +175,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
 		call_deferred("_analysis_arity_bounds")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kobjectextensioncompletion":
+		call_deferred("_kotlin_object_extension_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmembervisibilitycompletion":
 		call_deferred("_kotlin_member_visibility_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontextmembercompletion":
@@ -12319,6 +12321,61 @@ class Panel {
 		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_object_extension_completion() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		return tab != null and tab.get_base_editor() is CodeEdit
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "object extensions require headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var source := """package test.project
+import audit.objectext.Holder.Extensions.render as menuLabel
+import audit.objectext.Holder.Extensions.menuLevel
+import audit.objectext.Holder.Extensions.wrong as menuWrong
+import audit.objectext.menuTopLevel
+fun inspect(text: String) = text.menu
+"""
+		var expected := ["menuLabel", "menuLevel", "menuTopLevel"]
+		var imported := await _await_compiler_options(editor, source, 5, "text.menu", expected, 14000)
+		if imported:
+			editor.set_code_completion_selected_index(1)
+			editor.confirm_code_completion(false)
+			imported = editor.text == source.replace("= text.menu", "= text.menuLevel")
+			if imported:
+				editor.undo()
+				imported = editor.text == source
+		var safe := source.replace("text: String)", "text: String?)").replace("= text.menu", "= text?.menu")
+		var safe_import := await _await_compiler_options(editor, safe, 5, "text?.menu", expected, 14000)
+		var edited := source.replace("as menuLabel", "as menuRevised")
+		var revised := await _await_compiler_options(editor, edited, 5, "text.menu",
+			["menuLevel", "menuRevised", "menuTopLevel"], 14000)
+		var private_import := source.replace("Extensions.wrong as menuWrong", "Extensions.hidden as menuHidden")
+		var private_refused := await _await_compiler_options(editor, private_import, 5, "text.menu", expected, 14000)
+		var absent := "package test.project\nimport audit.objectext.menuTopLevel\nfun inspect(text: String) = text.menu\n"
+		var absent_refused := await _await_compiler_options(editor, absent, 2, "text.menu", ["menuTopLevel"], 14000)
+		_check(imported and safe_import and revised and private_refused and absent_refused and editor.text == absent,
+			"object extension completion lost import identity, visibility or buffer text")
+		print("KOTLIN_OBJECT_EXTENSION_COMPLETION alias_property_insert_undo=", imported, " safe=", safe_import,
+			" dirty_alias=", revised, " hidden_refused=", private_refused, " absent_refused=", absent_refused)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"object extension completion changed its disk source")
+	await _frames(3)
+	print("KOTLIN_OBJECT_EXTENSION_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
