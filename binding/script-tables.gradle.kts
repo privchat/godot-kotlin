@@ -9047,6 +9047,14 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.returnType == "List<Vector3i>" && method.arguments.size == 2 && method.arguments[1].type == "String"
         ) {
             line("    frame.returnStructuredTextRanges(kotlinArg_${method.arguments[1].name}, $call)")
+        } else if (engineDerives(script.baseType, "XRInterfaceExtension") &&
+            method.name == "_get_camera_offsets" && method.returnType == "List<Transform3D>"
+        ) {
+            line("    frame.returnMathList($call, MathKind.TRANSFORM3D)")
+        } else if (engineDerives(script.baseType, "XRInterfaceExtension") &&
+            method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
+        ) {
+            line("    frame.returnMathList($call, MathKind.PROJECTION)")
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {

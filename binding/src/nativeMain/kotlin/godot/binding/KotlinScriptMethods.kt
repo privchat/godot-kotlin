@@ -2055,15 +2055,16 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Entries(value.entries.map { (key, element) -> key to CValue.Prop(SignalValue(element)) }))
 
     /** The matching return: each element written by its own math property writer. */
-    fun returnMathList(value: List<Any>) = returnContainer(CValue.Items(value.map { element ->
-        val (kind, components) = requireNotNull(mathComponents(element)) { "$element is not a math struct" }
-        CValue.Prop(mathPropOf(kind, components))
-    }))
+    fun returnMathList(value: List<Any>, elementKind: MathKind? = null) {
+        val items = value.map { element ->
+            val (kind, components) = requireNotNull(mathComponents(element)) { "$element is not a math struct" }
+            require(elementKind == null || elementKind == kind) { "Expected ${elementKind?.label}, received ${kind.label}" }
+            CValue.Prop(mathPropOf(kind, components))
+        }
+        returnContainer(CValue.Items(items, elementBuiltin = elementKind?.variantType?.toLong() ?: 0L))
+    }
 
-    /** Make the element type part of the Variant before the TextServer virtual consumes it. */
-    fun returnTypedVector2iList(value: List<godot.scripting.Vector2i>) = returnContainer(
-        CValue.Items(value.map { CValue.Prop(Vector2iValue(it)) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_VECTOR2I.toLong()),
-    )
+    fun returnTypedVector2iList(value: List<godot.scripting.Vector2i>) = returnMathList(value, MathKind.VECTOR2I)
 
     fun returnStructuredTextRanges(text: String, ranges: List<godot.scripting.Vector3i>) {
         val valid = structuredTextRangesCover(text, ranges)

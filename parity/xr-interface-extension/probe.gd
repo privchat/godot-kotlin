@@ -25,6 +25,25 @@ func _packed_values(interface: XRInterfaceExtension) -> bool:
 		and copy_color == PackedColorArray([colors[0], Color(0.25, 0.5, 1.0, 0.125)])
 
 
+func _camera_views() -> bool:
+	var offsets := XRServer.get_camera_offsets(&"fixture/stereo")
+	var projections := XRServer.get_camera_projections(&"fixture/stereo", 1.5, 0.125, 8.0)
+	var expected_offsets := [
+		Transform3D(Basis.IDENTITY, Vector3(-0.125, 0.25, 0.5)),
+		Transform3D(Basis.IDENTITY, Vector3(0.125, 0.25, 0.5)),
+	]
+	var expected_projections := [
+		Projection(Vector4(2, 0, 0, 0), Vector4(0, 1.5, 0, 0), Vector4(0, 0, 0.125, 0), Vector4(-0.125, 0, 0, 8.0)),
+		Projection(Vector4(3, 0, 0, 0), Vector4(0, 1.5, 0, 0), Vector4(0, 0, 0.125, 0), Vector4(0.125, 0, 0, 8.0)),
+	]
+	var absent_offsets := XRServer.get_camera_offsets(&"fixture/not-supplied")
+	var absent_projections := XRServer.get_camera_projections(&"fixture/not-supplied", 1.5, 0.125, 8.0)
+	return offsets.get_typed_builtin() == TYPE_TRANSFORM3D and offsets == expected_offsets \
+		and projections.get_typed_builtin() == TYPE_PROJECTION and projections == expected_projections \
+		and absent_offsets.get_typed_builtin() == TYPE_TRANSFORM3D and absent_offsets.is_empty() \
+		and absent_projections.get_typed_builtin() == TYPE_PROJECTION and absent_projections.is_empty()
+
+
 func _collect_wrappers() -> void:
 	var path := "res://scripts/BuildProfileLifetime.cs"
 	if ResourceLoader.exists(path):
@@ -53,12 +72,13 @@ func _probe() -> void:
 	var matrix := projection == Projection(Vector4(2, 0, 0, 0), Vector4(0, 1.5, 0, 0),
 		Vector4(0, 0, 0.125, 0), Vector4(0, 0, 0, 8))
 	var snapshots := _packed_values(interface)
+	var views := _camera_views()
 	XRServer.remove_interface(interface)
 	interface = null
 	await _collect_wrappers()
 	var cleaned := XRServer.get_interface_count() == count and not is_instance_id_valid(id)
-	var passed := registered and area and matrix and snapshots and cleaned
+	var passed := registered and area and matrix and snapshots and views and cleaned
 	print("XR_INTERFACE_EXTENSION_SHARED registration=", registered, " area=", area,
-		" projection=", matrix, " packed_snapshots=", snapshots, " cleanup=", cleaned)
+		" projection=", matrix, " packed_snapshots=", snapshots, " camera_views=", views, " cleanup=", cleaned)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

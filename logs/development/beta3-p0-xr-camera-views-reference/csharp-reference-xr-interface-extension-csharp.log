@@ -1,0 +1,7 @@
+$ /private/tmp/godot-p0-round13-reference-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-p0-round13-reference-work/project --script /private/tmp/godot-p0-round13-reference-work/project/xr_interface_extension_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true
+XR_INTERFACE_EXTENSION_RESULT failures=0
+
+[exit 0]
