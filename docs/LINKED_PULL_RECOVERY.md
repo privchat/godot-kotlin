@@ -189,6 +189,14 @@ Choose **Project > Tools > Recover Missing Submodule Original Directory** when o
 
 The detached HEAD and verified index can remain at either recorded side. If both remain at the target, restore the original index and then the original detached HEAD through the existing recovery actions. These can run in separate editor sessions without changing the recovered subtree. A partial subtree, multiple missing roots, an occupied destination, changed file contents or unsupported staging prevent recovery. [Beta3 original-directory recovery evidence](../logs/development/beta3-p0-submodule-missing-original-directory/result.json)
 
+### Complete one existing file in a verified mixed checkout
+
+Choose **Project > Tools > Complete Interrupted Submodule Target File** when the original and target have the same ordinary tracked paths, exactly one working file still matches the original blob, and at least one other working file matches the target. All other files must already match the target. The detached HEAD and complete index can remain on either recorded side. The confirmation identifies the file to exchange, and unknown contents, absent files and untracked paths cause refusal.
+
+The helper prepares the target file beside a receipt in a private submodule Git administration directory. It compares both files and their identities immediately before an atomic exchange. The exact former working-file inode stays at the reported `retained` path, so subsequent writes through an open descriptor can still be recovered. The index, refs and other working files stay in place. Once every working file matches the target, use the index and detached checkout completion actions if needed.
+
+If a concurrent writer changes the displaced file between comparison and exchange, the helper attempts a checked reverse exchange. If occupancy or identity cannot be established, it reports the retained directory and preserves both exchange slots for inspection. macOS provides no atomic comparison and exchange against an independent writer. A late parent move can displace the exchanged path and is checked by the final ancestry rewalk. [Beta3 mixed file completion evidence](../logs/development/beta3-p0-submodule-mixed-file-completion/result.json)
+
 ### Repair a mixed stage-zero submodule index
 
 Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the checkout still has a recorded detached HEAD and its complete corresponding working tree, but the index contains a mixture of original and target entries. The confirmation shows the exact detached HEAD whose stage-zero entries will be installed. For each path, the tool verifies that the staged mode and object ID, or an absent entry, are present in the original or target tree. A private index verifies every working file and detects extra or missing files.

@@ -31,6 +31,7 @@ const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Inde
 const SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Target Directory"
 const SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Original Directory"
 const SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL := "Recover Missing Submodule Original File"
+const SUBMODULE_COMPLETE_FILE_MENU_LABEL := "Complete Interrupted Submodule Target File"
 const SUBMODULE_RECOVER_FILE_MENU_LABEL := "Recover Missing Submodule Target File"
 const SUBMODULE_EXPORT_MIXED_MENU_LABEL := "Export Mixed Recorded Submodule Files"
 const SUBMODULE_PARTIAL_ACTIONS := {
@@ -57,6 +58,12 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 		"prompt": "Create only the missing original file. Existing files, the index, and HEAD stay in place.",
 		"success": "Recovered the missing original file in ",
 		"refusal": "Git refused to recover the missing original file. ",
+	},
+	"complete-target-file": {
+		"title": SUBMODULE_COMPLETE_FILE_MENU_LABEL, "state": "target-file-completed",
+		"prompt": "Install the verified target bytes and retain the original file. The index and HEAD stay in place.",
+		"success": "Completed the interrupted target file in ",
+		"refusal": "Git refused to complete the interrupted target file. ",
 	},
 	"recover-target-file": {
 		"title": SUBMODULE_RECOVER_FILE_MENU_LABEL, "state": "target-file-recovered",
@@ -162,6 +169,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-directory"))
 	add_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-original-directory"))
 	add_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-original-file"))
+	add_tool_menu_item(SUBMODULE_COMPLETE_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("complete-target-file"))
 	add_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-file"))
 	add_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL, _open_submodule_mixed_export)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
@@ -200,6 +208,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_COMPLETE_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL)
 	_submodule_step.clear()
@@ -888,7 +897,9 @@ func _apply_submodule_step() -> void:
 		if result.get("state") == action["state"]:
 			var file: String = result.get("file", "")
 			if not file.is_empty():
-				_show_result(action["success"] + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt)
+				var retained: String = result.get("retained", "")
+				var detail := "" if retained.is_empty() else "\nRetained original: " + retained
+				_show_result(action["success"] + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
 				return
 			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
 		else:
@@ -1053,7 +1064,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			prompt += "\nRun Finish Interrupted Detached Submodule Checkout to advance HEAD afterward."
 		elif mode == "restore-index" and head == receipt["entry"]["target"]:
 			prompt += "\nRun Restore Detached Submodule HEAD for Original Files to restore HEAD afterward."
-	elif mode in ["recover-target-file", "recover-target-directory", "recover-original-file", "recover-original-directory"]:
+	elif mode in ["recover-target-file", "recover-target-directory", "recover-original-file", "recover-original-directory", "complete-target-file"]:
 		var file: String = inspected.get("file", "")
 		if file.is_empty() or file.is_absolute_path() or file.simplify_path() != file or "\n" in file:
 			_submodule_step.clear()
@@ -1061,6 +1072,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			return
 		if mode in ["recover-target-directory", "recover-original-directory"]:
 			prompt += "\nMissing directory: %s (%d files)" % [file, inspected.get("files", 0)]
+		elif mode == "complete-target-file":
+			prompt += "\nFile to complete: " + file
 		else:
 			prompt += "\nMissing file: " + file
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
@@ -1072,6 +1085,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		_submodule_step_dialog.ok_button_text = "Repair Index"
 	elif mode in ["recover-target-file", "recover-original-file"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing File"
+	elif mode == "complete-target-file":
+		_submodule_step_dialog.ok_button_text = "Complete Target File"
 	elif mode in ["recover-target-directory", "recover-original-directory"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing Directory"
 
