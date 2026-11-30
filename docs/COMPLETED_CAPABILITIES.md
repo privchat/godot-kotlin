@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 成员补全按实际接收者执行 FIR 可见性检查。同类可见的私有项和子类可见的受保护项正确出现，基类类型或无关接收者的菜单仍隐藏不可访问项；补全和撤销保留磁盘与其他输入。[补全验收](../logs/development/beta3-p0-member-visibility-completion/result.json)
+- 调试器支持带括号接收者的中缀调用及索引读写，四处断点均停在接收者求值后、实参求值前。12 项无头调试用例核对 55 次停点，显式点调用及旧错误行保持安静。[调试验收](../logs/development/beta3-p0-grouped-operator-receivers/result.json)
+- 记录过的本地子模块组可跨 Godot 重启按逆序恢复，每次确认一个子仓。跳过尚未执行的检查点，拒绝用户迟到改动或异常 reflog。5 项恢复及 5 项正向回归通过。[VCS 验收](../logs/development/beta3-p0-submodule-group-rollback/result.json)
+- 分组 Float32 动画值与 Float64 时间可作为方法和导出属性使用。C# 与 Kotlin 对照真实 Animation 插值、错位选择拒绝、文本及精度保留二进制资源往返和释放，Kotlin 专项另验超限、错型和非有限数据。[动画验收](../logs/development/beta3-p0-grouped-animation-samples/result.json)
+
 - CodeEdit 可从工厂调用和构造器返回值定位成员声明，覆盖安全调用、嵌套构造器及属性链。四处准确落点、两项拒绝和既有限定调用回归通过。[导航验收](../logs/development/beta3-p0-call-result-receiver-navigation/result.json)
 - 调试器可在带括号操作数后的跨行 as、as?、is、!is 定位源行，保留单次求值、强制转换失败和短路跳过。124 项无头远程调试用例通过，共核对 1,095 次停点。[调试验收](../logs/development/beta3-p0-grouped-type-operands/result.json)
 - 有序本地子模块组可跨 Godot 重启继续。先保存串联的检查点并验证当前状态，再经确认更新下一子仓。5 项组恢复和 8 项旧记录回归通过，包含中断、用户改动和损坏记录。[VCS 验收](../logs/development/beta3-p0-submodule-group-receipts/result.json)
