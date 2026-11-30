@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立 K2 可根据不可变局部变量的实际类型定位重载，包括调用、属性链、条件初始化及已证实的智能转换。真实 CodeEdit 验证四条准确跳转和两条拒绝，保全相关缓冲区。[导航验收](../logs/development/beta3-p0-local-read-argument-navigation/result.json)
+- 内联回调实参使用多分支条件计算时，调试器按各分支已证明的除数条件读取实时局部值。可能为零的分支保留安全快照。117 项无头远程调试回归通过，共核对 1,050 次停点。[调试验收](../logs/development/beta3-p0-ordered-guarded-callbacks/result.json)
+- 编辑器正常重启后，可核对已有的本地子模块进度并确认下一步。8 项重启续做和 6 项应用回归覆盖取消、迟到改写、乱序、权限及仓库状态保全。[VCS 验收](../logs/development/beta3-p0-submodule-plan-resume/result.json)
+- XRServer 通过脚本虚方法取得带类型的双眼 Transform3D 偏移和 Projection 数组。官方 C# 与 Kotlin 核对参数、类型、空数组、注销及释放，既有 TextServer 类型数组回归通过。[XR 对照](../logs/development/beta3-p0-xr-camera-views-reference/result.json)
+
 - 限定调用的命名实参可由独立 K2 定位到准确的未保存参数声明。真实 CodeEdit 验证两个继承重载、安全调用、扩展别名，以及错型与私有声明的拒绝。[导航验收](../logs/development/beta3-p0-qualified-argument-navigation/result.json)
 - 动态 `when` 标签停点可读取初始化后的具名主题变量。26 次专项停点中 14 次恢复了正确局部值，其余变量与执行结果一致。七组无头远程调试共验证 68 次停点。[调试验收](../logs/development/beta3-p0-dynamic-when-named-subject/result.json)
 - 本地子模块计划可在当前会话确认后逐项应用，写入须重新通过计划、权限、仓库和目标对象校验。11 项无头用例覆盖按序执行、取消、延迟变更拒绝、重启及既有更新控制。[VCS 验收](../logs/development/beta3-p0-submodule-plan-apply/result.json)
