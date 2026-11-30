@@ -2143,6 +2143,27 @@ def finally_loop_definite_assignment(source):
     return fixture, expected
 
 
+def constant_while_definite_assignment(source):
+    function = "kotlin_constant_while_definite_assignment"
+    body = method_lines(source, function)
+    before, after = (next(i for i, line in body if line.rstrip().endswith(f"// {phase} constant while assignment"))
+                     for phase in ("before", "after"))
+    fixture = {
+        "anchors": [before, after],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": ["33:3:cwbpq", "34:3:cwbpq", "35:3:cwbx"],
+    }
+    expected = []
+    for mode, trace in enumerate(("cwbpq", "cwbpq", "cwbx")):
+        expected.extend((([STORE, before, function], {
+            "continuationTrace": "cw", "observed": 3, "established": None, "pending": None, "conditional": None,
+        }), ([STORE, after, function], {
+            "continuationTrace": trace, "observed": 3, "established": mode + 30, "pending": None, "conditional": None,
+        })))
+    return fixture, expected
+
+
 def indexed_update_locals(source):
     setter = "kotlin_indexed_live_setter"
     in_place = "kotlin_indexed_live_in_place"
@@ -3197,6 +3218,7 @@ CASES = {
     "labeled-loop-definite-assignment": labeled_loop_definite_assignment,
     "branch-loop-definite-assignment": branch_loop_definite_assignment,
     "finally-loop-definite-assignment": finally_loop_definite_assignment,
+    "constant-while-definite-assignment": constant_while_definite_assignment,
     "indexed-update-locals": indexed_update_locals,
 }
 

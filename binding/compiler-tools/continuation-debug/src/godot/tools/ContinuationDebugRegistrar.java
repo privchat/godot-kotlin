@@ -73,6 +73,7 @@ import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
 import org.jetbrains.kotlin.ir.expressions.IrVarargElement;
 import org.jetbrains.kotlin.ir.expressions.IrWhen;
+import org.jetbrains.kotlin.ir.expressions.IrWhileLoop;
 import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol;
@@ -828,11 +829,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (statement instanceof IrTypeOperatorCall coercion &&
                 coercion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
                 return assignmentFlow(coercion.getArgument(), variable);
-            if (statement instanceof IrDoWhileLoop loop) return doWhileAssignmentFlow(loop, variable);
+            if (statement instanceof IrLoop loop) return loopAssignmentFlow(loop, variable);
             if (statement instanceof IrBlock block && !(block instanceof IrReturnableBlock)) {
                 var statements = block.getStatements();
                 if (block.getOrigin() == null && statements.size() == 1 &&
-                    statements.get(0) instanceof IrDoWhileLoop loop) return doWhileAssignmentFlow(loop, variable);
+                    statements.get(0) instanceof IrLoop loop) return loopAssignmentFlow(loop, variable);
 
                 // A subject-based when evaluates a temporary before selecting one of its arms.
                 if (block.getOrigin() == IrStatementOrigin.Companion.getWHEN() && statements.size() == 2 &&
@@ -872,27 +873,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return AssignmentFlow.UNPROVEN;
         }
 
-        private AssignmentFlow doWhileAssignmentFlow(IrDoWhileLoop loop, IrVariable variable) {
-            if (loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
-                !(loop.getBody() instanceof IrComposite body)) return AssignmentFlow.UNPROVEN;
+        private AssignmentFlow loopAssignmentFlow(IrLoop loop, IrVariable variable) {
+            List<IrStatement> statements;
+            IrLoop restartOnly = null;
+            if (loop instanceof IrDoWhileLoop && loop.getOrigin() == IrStatementOrigin.Companion.getDO_WHILE_LOOP() &&
+                loop.getBody() instanceof IrComposite body) {
+                statements = body.getStatements();
+            } else if (loop instanceof IrWhileLoop && loop.getOrigin() == IrStatementOrigin.Companion.getWHILE_LOOP() &&
+                       loop.getCondition() instanceof IrConst condition && Boolean.TRUE.equals(condition.getValue()) &&
+                       loop.getBody() instanceof IrBlock body && sourceBlock(body)) {
+                statements = body.getStatements();
+                restartOnly = loop;
+            } else {
+                return AssignmentFlow.UNPROVEN;
+            }
 
-            // The first body execution is guaranteed. A transfer within an
-            // authored branch can be safe when the write precedes that transfer.
-            for (var statement : body.getStatements()) {
-                if (mayTransferBeforeWrite(statement, variable)) return AssignmentFlow.UNPROVEN;
+            // Both loops execute their body at least once. A same-loop continue
+            // in while (true) only restarts: it cannot reach the post-loop hook.
+            for (var statement : statements) {
+                if (mayTransferBeforeWrite(statement, variable, restartOnly)) return AssignmentFlow.UNPROVEN;
                 var flow = assignmentFlow(statement, variable);
                 if (flow != AssignmentFlow.UNPROVEN) return flow;
             }
             return AssignmentFlow.UNPROVEN;
         }
 
-        private boolean mayTransferBeforeWrite(IrStatement statement, IrVariable variable) {
+        private boolean mayTransferBeforeWrite(IrStatement statement, IrVariable variable, IrLoop restartOnly) {
             if (statement instanceof IrTypeOperatorCall coercion &&
                 coercion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
-                return mayTransferBeforeWrite(coercion.getArgument(), variable);
+                return mayTransferBeforeWrite(coercion.getArgument(), variable, restartOnly);
             if (statement instanceof IrBlock block && sourceBlock(block)) {
                 for (var child : block.getStatements()) {
-                    if (mayTransferBeforeWrite(child, variable)) return true;
+                    if (mayTransferBeforeWrite(child, variable, restartOnly)) return true;
                     if (assignmentFlow(child, variable) != AssignmentFlow.UNPROVEN) return false;
                 }
                 return false;
@@ -902,19 +914,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // Guards run before the selected body. Do not assume that a
                 // write in the body protects a transfer in a guard.
                 return choice.getBranches().stream().anyMatch(branch ->
-                    hasOutwardLoopTransfer(branch.getCondition()) || mayTransferBeforeWrite(branch.getResult(), variable));
+                    hasOutwardLoopTransfer(branch.getCondition(), restartOnly) ||
+                    mayTransferBeforeWrite(branch.getResult(), variable, restartOnly));
             }
             if (statement instanceof IrTry attempted) {
                 var cleanup = attempted.getFinallyExpression();
                 // Both try and catch transfers execute cleanup. A proven
                 // cleanup write also covers a delayed break or continue.
                 if (cleanup != null && assignmentFlow(cleanup, variable) == AssignmentFlow.ASSIGNED &&
-                    !mayTransferBeforeWrite(cleanup, variable)) return false;
+                    !mayTransferBeforeWrite(cleanup, variable, restartOnly)) return false;
             }
-            return hasOutwardLoopTransfer(statement);
+            return hasOutwardLoopTransfer(statement, restartOnly);
         }
 
-        private static boolean hasOutwardLoopTransfer(IrStatement statement) {
+        private static boolean hasOutwardLoopTransfer(IrStatement statement, IrLoop restartOnly) {
             class LoopTransferSearch extends IrVisitor<Unit, Void> {
                 final Set<IrLoop> nestedLoops = new HashSet<>();
                 boolean found;
@@ -924,7 +937,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (node instanceof IrBreakContinue jump) {
                         // A transfer handled wholly inside a nested loop cannot
                         // skip a later write in this loop's body.
-                        found = !nestedLoops.contains(jump.getLoop());
+                        found = !(jump instanceof IrContinue && jump.getLoop() == restartOnly) &&
+                            !nestedLoops.contains(jump.getLoop());
                     } else if (node instanceof IrLoop nested) {
                         nestedLoops.add(nested);
                         node.acceptChildren(this, null);

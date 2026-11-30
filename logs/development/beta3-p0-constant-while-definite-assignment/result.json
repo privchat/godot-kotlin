@@ -1,0 +1,221 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "31dd7fd2b929cb30eb8f59f08e9978b1e5dcedf1b8944d133f1009c4b1c238b3",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "branch-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8208,
+        8231,
+        8214,
+        8231,
+        8214,
+        8231
+      ],
+      "log": "branch-loop-definite-assignment.log"
+    },
+    "catch-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2195,
+        2200,
+        2174,
+        2195,
+        2200,
+        2179,
+        2185,
+        2190,
+        2195,
+        2200
+      ],
+      "log": "catch-scope.log"
+    },
+    "conditional-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        781,
+        788,
+        797,
+        803,
+        815
+      ],
+      "log": "conditional-assignments.log"
+    },
+    "conditional-loops": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        927,
+        927,
+        931,
+        931,
+        938,
+        938,
+        943,
+        943,
+        953,
+        953,
+        968,
+        968,
+        973,
+        980
+      ],
+      "log": "conditional-loops.log"
+    },
+    "constant-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8291,
+        8312,
+        8291,
+        8312,
+        8291,
+        8312
+      ],
+      "log": "constant-while-definite-assignment.log"
+    },
+    "do-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8097,
+        8115,
+        8097,
+        8115,
+        8097,
+        8115
+      ],
+      "log": "do-while-definite-assignment.log"
+    },
+    "finally-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6679,
+        6684,
+        6679,
+        6684
+      ],
+      "log": "finally-definite-assignment.log"
+    },
+    "finally-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8257,
+        8274,
+        8257,
+        8274,
+        8257,
+        8274
+      ],
+      "log": "finally-loop-definite-assignment.log"
+    },
+    "grouped-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        673,
+        680,
+        691
+      ],
+      "log": "grouped-transfers.log"
+    },
+    "grouped-try-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        718,
+        731,
+        743,
+        753
+      ],
+      "log": "grouped-try-transfers.log"
+    },
+    "labeled-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8173,
+        8194,
+        8173,
+        8194,
+        8173,
+        8194
+      ],
+      "log": "labeled-loop-definite-assignment.log"
+    },
+    "late-initialized-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7775,
+        7775,
+        7777,
+        7804,
+        7804,
+        7806
+      ],
+      "log": "late-initialized-tail.log"
+    },
+    "nonreturning-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8132,
+        8150,
+        8132,
+        8150,
+        8132,
+        8150
+      ],
+      "log": "nonreturning-definite-assignment.log"
+    },
+    "nullable-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5872,
+        5864,
+        5868
+      ],
+      "log": "nullable-inline-scope.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "d9d3a4e36628324bf66ce49692e1d50d68272eb9",
+    "method": "Compile identical extracted canonical Kotlin with prior and current compiler registrars. Record emitted debug hook reads before assignment and after the outer loop.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "established was omitted at all three post-loop expression hooks.",
+    "current": "established is absent at all three pre-assignment hooks and has values 30, 31, and 32 after assignment. The potentially uninitialized pending remains absent."
+  },
+  "verified": [
+    "An exact same-loop continue before assignment restarts a literal-true while loop without reaching the post-loop breakpoint.",
+    "A subsequent break reached only after assignment makes that local readable at the post-loop breakpoint.",
+    "A break that can bypass assignment and a nonconstant while that can skip all iterations keep their locals hidden. The debugger preserves the observed path and results."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The new proof admits an authored while loop only when its condition is the literal true and its break paths cannot bypass the write."
+}
