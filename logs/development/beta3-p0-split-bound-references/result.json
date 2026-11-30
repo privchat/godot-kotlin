@@ -1,0 +1,160 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "67e226d7348426f6bff2a9e688fc088efd0104181bb6646d3e012fd972bd97f7",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 10,
+  "recorded_remote_stops": 54,
+  "cases": {
+    "conditional-arguments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        840,
+        846,
+        855,
+        861
+      ],
+      "log": "conditional-arguments.log"
+    },
+    "conditional-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        781,
+        788,
+        797,
+        803,
+        815
+      ],
+      "log": "conditional-assignments.log"
+    },
+    "grouped-operator-receivers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8377,
+        8379,
+        8383,
+        8386
+      ],
+      "log": "grouped-operator-receivers.log"
+    },
+    "grouped-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8328,
+        8330,
+        8332,
+        8335,
+        8328,
+        8330,
+        8332,
+        8335,
+        8341
+      ],
+      "log": "grouped-type-operands.log"
+    },
+    "safe-values": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1508,
+        1515,
+        1522,
+        1528,
+        1534
+      ],
+      "log": "safe-values.log"
+    },
+    "selector-chain-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6595,
+        6596,
+        6604,
+        6605
+      ],
+      "log": "selector-chain-locals.log"
+    },
+    "split-bound-references": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8410,
+        8412
+      ],
+      "log": "split-bound-references.log"
+    },
+    "split-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2801,
+        2803,
+        2805,
+        2808,
+        2801,
+        2803,
+        2805,
+        2808,
+        2814
+      ],
+      "log": "split-type-operands.log"
+    },
+    "standard-inline": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5575,
+        5582,
+        5589,
+        5596,
+        5605,
+        5605
+      ],
+      "log": "standard-inline.log"
+    },
+    "when-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5939,
+        5946,
+        5960,
+        5966,
+        5980,
+        5986
+      ],
+      "log": "when-inline-scope.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "2dcfb4dcfe81972f0a2287d517d2a5823824f9f2",
+    "method": "Compile identical extracted canonical Kotlin under prior and current compiler registrars. Read the generated continuation hook positions and runtime effects.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "No continuation hook was emitted at either split reference name.",
+    "current": "Both exact reference-name hooks run after the receiver has evaluated and before the method or property is invoked. Results and effects match the prior build."
+  },
+  "verified": [
+    "Bound function and property names split after :: are exact debugger anchors.",
+    "Each receiver evaluates once. Method and property getter effects occur only on later invocation.",
+    "The disabled path never reaches either anchor."
+  ],
+  "scope": "Headless Kotlin/Native debugger. Applies to a single resolved bound receiver and an explicit matching split reference name."
+}

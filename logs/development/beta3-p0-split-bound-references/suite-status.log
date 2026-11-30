@@ -1,0 +1,11 @@
+PROOF_EXIT split-bound-references 0
+PROOF_EXIT conditional-arguments 0
+PROOF_EXIT conditional-assignments 0
+PROOF_EXIT grouped-type-operands 0
+PROOF_EXIT selector-chain-locals 0
+PROOF_EXIT safe-values 0
+PROOF_EXIT grouped-operator-receivers 0
+PROOF_EXIT split-type-operands 0
+PROOF_EXIT standard-inline 0
+PROOF_EXIT when-inline-scope 0
+SUMMARY 10 cases 0 failures

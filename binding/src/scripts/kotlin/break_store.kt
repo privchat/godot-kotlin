@@ -8393,6 +8393,26 @@ class BreakStore : GodotScript() {
         return "$member:$extension:$read:${cell.stored}:$explicit:$observed:$continuationTrace"
     }
 
+    fun kotlin_split_bound_references(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 1L
+        class Target {
+            fun act(): Long { continuationTrace += "f"; observed += 4L; return observed }
+            val amount: Long get() { continuationTrace += "g"; observed += 8L; return observed }
+        }
+        fun receiver(mark: String): Target {
+            continuationTrace += mark
+            observed += 2L
+            return Target()
+        }
+        val method = ((receiver("a")))::
+            /* split bound method name */ act
+        val property = (receiver("b"))::
+            /* split bound property name */ amount
+        return "${method()}:${property()}:${observed}:${continuationTrace}"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

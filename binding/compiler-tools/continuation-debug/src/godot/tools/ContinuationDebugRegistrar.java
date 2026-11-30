@@ -41,6 +41,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBlockBody;
 import org.jetbrains.kotlin.ir.expressions.IrBranch;
 import org.jetbrains.kotlin.ir.expressions.IrBreakContinue;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
+import org.jetbrains.kotlin.ir.expressions.IrCallableReference;
 import org.jetbrains.kotlin.ir.expressions.IrCatch;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
 import org.jetbrains.kotlin.ir.expressions.IrConstKind;
@@ -4473,6 +4474,61 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location;
         }
 
+        @Override public IrExpression visitCallableReference(IrCallableReference<?> reference) {
+            super.visitCallableReference(reference);
+            if (reference instanceof IrFunctionReference || reference instanceof IrPropertyReference)
+                instrumentBoundReference(reference, reference.getArguments());
+            return reference;
+        }
+
+        @Override public IrExpression visitRichCallableReference(IrRichCallableReference<?> reference) {
+            super.visitRichCallableReference(reference);
+            instrumentBoundReference(reference, reference.getBoundValues());
+            return reference;
+        }
+
+        private void instrumentBoundReference(IrExpression reference, List<IrExpression> arguments) {
+            if (scope == null || frameFunction == null || frameFunction.isInline()) return;
+            int receiverIndex = -1;
+            for (int i = 0; i < arguments.size(); i++) {
+                if (arguments.get(i) == null) continue;
+                if (receiverIndex >= 0) return;
+                receiverIndex = i;
+            }
+            if (receiverIndex < 0) return;
+            var receiver = arguments.get(receiverIndex);
+            var start = site(receiver.getEndOffset());
+            var span = sourceSpan(start, site(reference.getEndOffset()));
+            if (span == null) return;
+            var lexer = new KotlinLexer();
+            lexer.start(span);
+            SourcePosition operator = null;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (operator == null) {
+                    if (token == KtTokens.RPAR) continue;
+                    if (token != KtTokens.COLONCOLON) return;
+                    operator = sourcePosition(start, lexer.getTokenStart());
+                    continue;
+                }
+                if (token != KtTokens.IDENTIFIER) return;
+                var name = sourcePosition(start, lexer.getTokenStart());
+                if (name.line() <= operator.line()) return;
+                var location = splitOperandLocation(name);
+                if (location == null || location.offset() >= reference.getEndOffset()) return;
+
+                // Keep the original callable-reference node for Native lowering.
+                // Evaluate the bound receiver once, then stop before capturing it.
+                var bound = scope.createTemporaryVariable(receiver, "debugBoundReceiver", false,
+                    IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), receiver.getType(),
+                    receiver.getStartOffset(), receiver.getEndOffset(), false);
+                var read = BuildersKt.IrGetValueImpl(location.offset(), location.offset(), bound.getSymbol(), null);
+                arguments.set(receiverIndex, BuildersKt.IrBlockImpl(receiver.getStartOffset(), receiver.getEndOffset(),
+                    receiver.getType(), null, List.of(bound, continuationCall(location), read)));
+                return;
+            }
+        }
+
         @Override public IrExpression visitTypeOperator(IrTypeOperatorCall conversion) {
             super.visitTypeOperator(conversion);
             if (scope == null || frameFunction == null || frameFunction.isInline()) return conversion;
@@ -4505,7 +4561,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var end = site(expression.getEndOffset());
             var tail = sourceSpan(start, end);
             if (tail == null) return null;
-            int startColumn = entry.getColumnNumber(start.offset());
             var lexer = new KotlinLexer();
             lexer.start(tail);
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
@@ -4514,15 +4569,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // authored operator. No other expression token may be skipped.
                 if (token == KtTokens.RPAR || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
                 if (SplitOperators.TYPE_OPERATORS.get(token) != expression.getOperator()) return null;
-                int line = start.line();
-                int column = startColumn + lexer.getTokenStart();
-                while (column > lines.get(line).length()) {
-                    column -= lines.get(line).length() + 1;
-                    line++;
-                }
-                return new SourcePosition(line, column);
+                return sourcePosition(start, lexer.getTokenStart());
             }
             return null;
+        }
+
+        private SourcePosition sourcePosition(Site start, int relativeOffset) {
+            int line = start.line();
+            int column = entry.getColumnNumber(start.offset()) + relativeOffset;
+            while (column > lines.get(line).length()) {
+                column -= lines.get(line).length() + 1;
+                line++;
+            }
+            return new SourcePosition(line, column);
         }
 
         private boolean matchesGroupedReceiverEnd(Site resolved, SourcePosition lexical) {
