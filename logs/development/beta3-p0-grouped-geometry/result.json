@@ -1,0 +1,30 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native_debug_sha256": "59b918532a7eba7e3db97f0506bab667e5fa7dc9d09a028445982cd8af228435",
+  "command": "python3 -c 'import dev; dev.verify_grouped_geometry(); dev.verify_grouped_3d_paths(); dev.verify_grouped_palettes()'",
+  "exit": 0,
+  "runs": {
+    "grouped-geometry": {
+      "log": "grouped-geometry.log",
+      "trace": [
+        "GROUPED_GEOMETRY_SHARED defaults=true methods=true detached=true baked=true refused=true text=true binary=true released=true",
+        "GROUPED_GEOMETRY_RESULT failures=0"
+      ]
+    },
+    "grouped-3d-paths": {
+      "log": "grouped-3d-paths.log",
+      "trace": [
+        "GROUPED_3D_PATHS_SHARED defaults=true metadata=true methods=true detached=true baked=true refused=true missing=true cleared=true text=true binary=true released=true",
+        "GROUPED_3D_PATHS_RESULT failures=0"
+      ]
+    },
+    "grouped-palettes": {
+      "log": "grouped-palettes.log",
+      "trace": [
+        "GROUPED_PALETTES_KOTLIN invalid_state_preserved=true",
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ]
+    }
+  }
+}

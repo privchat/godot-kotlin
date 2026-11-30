@@ -356,6 +356,10 @@ val engineTypes = mapOf(
         "packedVector2MapArg", "returnPackedVector2Map", true),
     "Map<String, PackedVector3Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector3MapValue",
         "packedVector3MapArg", "returnPackedVector3Map", true),
+    "Map<String, List<PackedVector2Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector2GroupsValue",
+        "packedVector2GroupsArg", "returnPackedVector2Groups", true),
+    "Map<String, List<PackedVector4Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector4GroupsValue",
+        "packedVector4GroupsArg", "returnPackedVector4Groups", true),
     "Map<String, List<PackedColorArray>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedColorGroupsValue",
         "packedColorGroupsArg", "returnPackedColorGroups", true),
     "Map<String, List<PackedVector3Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector3GroupsValue",
@@ -2021,7 +2025,8 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_TYPE_STRING", "4:;36:",
         "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY.toLong()", "",
     )
-    type == "Map<String, List<PackedVector3Array>>" || type == "Map<String, List<PackedColorArray>>" -> ExportShape(
+    type in setOf("Map<String, List<PackedVector2Array>>", "Map<String, List<PackedVector3Array>>",
+        "Map<String, List<PackedVector4Array>>", "Map<String, List<PackedColorArray>>") -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "String;Array",
         "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "",
     )

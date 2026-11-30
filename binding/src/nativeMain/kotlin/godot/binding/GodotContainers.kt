@@ -493,7 +493,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
-                    is PackedVector3GroupsValue, is PackedColorGroupsValue,
+                    is PackedVector2GroupsValue, is PackedVector3GroupsValue, is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
@@ -1425,6 +1425,14 @@ private fun <Packed, Value> buildPackedMathGroups(
 internal fun buildPackedVector3Groups(mem: MemScope, values: Map<String, List<PackedVector3Array>>): VariantSlot? =
     buildPackedMathGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
         PackedVector3Array::values, Vector3::isFinitePackedPoint, ::Vector3Value)
+
+internal fun buildPackedVector2Groups(mem: MemScope, values: Map<String, List<PackedVector2Array>>): VariantSlot? =
+    buildPackedMathGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
+        PackedVector2Array::values, Vector2::isFinitePackedPoint, ::Vector2Value)
+
+internal fun buildPackedVector4Groups(mem: MemScope, values: Map<String, List<PackedVector4Array>>): VariantSlot? =
+    buildPackedMathGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
+        PackedVector4Array::values, Vector4::isFinitePackedPoint, ::Vector4Value)
 
 internal fun buildPackedColorGroups(mem: MemScope, values: Map<String, List<PackedColorArray>>): VariantSlot? =
     buildPackedMathGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
@@ -2451,6 +2459,14 @@ private fun <Packed, Value> readPackedMathGroups(
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
         { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }, ::PackedVector3Array)
+
+internal fun readPackedVector2Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector2Array>>? =
+    readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,
+        { Vector2(it[0], it[1]).takeIf(Vector2::isFinitePackedPoint) }, ::PackedVector2Array)
+
+internal fun readPackedVector4Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector4Array>>? =
+    readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, MathKind.VECTOR4,
+        { Vector4(it[0], it[1], it[2], it[3]).takeIf(Vector4::isFinitePackedPoint) }, ::PackedVector4Array)
 
 internal fun readPackedColorGroups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedColorArray>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR,
