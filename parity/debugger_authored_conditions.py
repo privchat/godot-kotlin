@@ -3584,6 +3584,32 @@ def inline_parameter_shadow(source):
     return fixture, expected
 
 
+def standalone_inline_formals(source):
+    function = "kotlin_standalone_inline_formals"
+    body = method_lines(source, function)
+    markers = ("standalone nested formals", "standalone parent formal",
+               "standalone caller local", "after standalone inline formals")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    inner, parent, caller, after = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {inner: ["item", "selected"]},
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["28:i0=12;o0=13;r0=3;", "44:i0=28;o0=13;r0=3;", "skip"],
+    }
+    expected = []
+    for selected in (None, 15):
+        subtotal = 13 + (selected if selected is not None else -1)
+        for line, item, visible, trace in (
+            (inner, 13, selected, ""), (parent, 13, None, f"i0={subtotal};"),
+            (caller, 3, None, f"i0={subtotal};o0=13;"),
+            (after, 3, None, f"i0={subtotal};o0=13;r0=3;"),
+        ):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "item": item, "selected": visible,
+            }))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4077,6 +4103,7 @@ CASES = {
     "callback-operands": callback_operands,
     "nested-callback-bindings": nested_callback_bindings,
     "inline-parameter-shadow": inline_parameter_shadow,
+    "standalone-inline-formals": standalone_inline_formals,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4237,6 +4264,10 @@ def verify(root, engine, log, case):
         outer_line = fixture["anchors"][-1]
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Branch callback locals escaped their callback, see {log}")
+    if case == "standalone-inline-formals":
+        inner = fixture["anchors"][0]
+        if any(("selected" in variables) != (frame[1] == inner) for frame, variables in stops):
+            raise RuntimeError(f"Standalone nested callback binding escaped its scope, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

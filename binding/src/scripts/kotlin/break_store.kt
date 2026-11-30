@@ -7962,6 +7962,25 @@ class BreakStore : GodotScript() {
         return "$values:$continuationTrace" // after inline formal scope
     }
 
+    fun kotlin_standalone_inline_formals(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "skip"
+        val item = 3L
+        // Keeping listOf on the callback header line leaves its next argument to the IR continuation.
+        val outer = (item + 10L).let { item ->
+            val inner = (if (mode == 2L) null else item + 2L).let { selected -> listOf(0L,
+                continuationBranchItem("i", 0, item + (selected ?: -1L)), // standalone nested formals
+            ).sum() }
+            listOf(inner,
+                continuationBranchItem("o", 0, item), // standalone parent formal
+            ).sum()
+        }
+        val restored = listOf(outer,
+            continuationBranchItem("r", 0, item), // standalone caller local
+        ).sum()
+        return "$restored:$continuationTrace" // after standalone inline formals
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

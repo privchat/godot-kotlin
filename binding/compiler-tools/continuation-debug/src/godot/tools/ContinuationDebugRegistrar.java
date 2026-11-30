@@ -573,21 +573,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // The statement snapshot uses the lambda binding for a shadowed name.
                 // Refreshing from the caller's symbol would overwrite that argument.
                 for (var parameter : function.getParameters()) captures.remove(parameter.getName());
-                if (!enclosingComponents.isEmpty()) {
-                    // A proven immediate nested callback can read its enclosing
-                    // selector's bindings. A declared parameter replaces an
-                    // inherited one immediately, including an actual null.
-                    var inherited = new LinkedHashMap<>(enclosingComponents);
-                    for (var parameter : function.getParameters()) {
-                        var name = parameter.getName();
-                        inherited.remove(name);
-                        if (parameter.getKind() == IrParameterKind.Regular && !name.isSpecial() &&
-                            isDebuggerScalar(parameter.getType())) {
-                            inherited.put(name, parameter);
-                        }
+                // Immediate callbacks can read their own scalar parameters
+                // before any statement establishes the lexical snapshot.
+                var bindings = new LinkedHashMap<>(enclosingComponents);
+                for (var parameter : function.getParameters()) {
+                    var name = parameter.getName();
+                    bindings.remove(name);
+                    if (parameter.getKind() == IrParameterKind.Regular && !name.isSpecial() &&
+                        isDebuggerScalar(parameter.getType())) {
+                        bindings.put(name, parameter);
                     }
-                    collectionComponents = inherited;
                 }
+                collectionComponents = bindings;
                 if (!catchBindings.isEmpty()) {
                     var inherited = new LinkedHashMap<>(catchBindings);
                     for (var parameter : function.getParameters()) inherited.remove(parameter.getName());

@@ -1,0 +1,30 @@
+call|2
+snapshot|7966|
+snapshot|7967|
+snapshot|7968|
+snapshot|7970|[item]
+snapshot|7971|[item]
+line|15|
+snapshot|7974|[item, inner]
+line|18|i0=12;
+snapshot|7978|[item, outer]
+line|22|i0=12;o0=13;
+snapshot|7981|[item, outer, restored]
+done|28:i0=12;o0=13;r0=3;
+call|1
+snapshot|7966|
+snapshot|7967|
+snapshot|7968|
+snapshot|7970|[item]
+snapshot|7971|[item]
+line|15|
+snapshot|7974|[item, inner]
+line|18|i0=28;
+snapshot|7978|[item, outer]
+line|22|i0=28;o0=13;
+snapshot|7981|[item, outer, restored]
+done|44:i0=28;o0=13;r0=3;
+call|0
+snapshot|7966|
+snapshot|7967|
+done|skip
