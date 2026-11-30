@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 支持单类上界的 Kotlin 泛型接收者补全。继承成员、可空安全调用及泛型参数改动后的候选更新通过，拒绝不安全的可空访问，补全和撤销保留磁盘。[补全验收](../logs/development/beta3-p0-generic-upper-bound-completion/result.json)
+- 跨行动态 `::class` 可在类关键字处暂停，接收者只求值一次，保留实际运行时类型。11 项无头调试用例和 56 次停点核对通过。[调试验收](../logs/development/beta3-p0-split-class-references/result.json)
+- 关联工作树 Pull 可保留无关且无编辑历史的普通文本标签。时间戳变化但字节相同的阅读标签保留光标及内容。已有撤销重做或迟到改动仍拒绝，4 项专项与 6 项回归通过。[Git 验收](../logs/development/beta3-p0-linked-reader-tabs/result.json)
+- 分组翻译行按语言和索引选择。官方 Kotlin 与 C# 对照验证真实语言切换、消息上下文、卸载及资源重载，Kotlin 另验 Unicode 容量、错型拒绝、撤回默认值及清空。[翻译验收](../logs/development/beta3-p0-grouped-translation-rows/result.json)
+
 - CodeEdit 支持跳转至对象扩展别名对应的函数、属性及命名形参。四处准确落点和两项拒绝覆盖安全调用、私有导入及错误实参，未保存缓冲区及磁盘文件保持。[导航验收](../logs/development/beta3-p0-object-extension-alias-navigation/result.json)
 - 已绑定的方法与属性引用在双冒号后换行时可按名称行暂停。接收者单次求值，方法和属性读取延迟到调用。10 项无头调试用例核对 54 次停点。[调试验收](../logs/development/beta3-p0-split-bound-references/result.json)
 - 关联工作树 Pull 可刷新内置编辑器中干净的 C# 源码标签，保留原 CodeEdit、缓存脚本和已有撤销历史。存在重做或迟到改写、切换外部编辑器时拒绝。官方 .NET 版专项与标准版回归各 4 项通过。[C# 标签验收](../logs/development/beta3-p0-linked-open-csharp/result.json)

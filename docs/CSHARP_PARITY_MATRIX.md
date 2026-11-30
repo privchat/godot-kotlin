@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖泛型接收者补全、跨行动态类引用断点、关联 Pull 时保留普通文本标签和分组翻译行。[补全](../logs/development/beta3-p0-generic-upper-bound-completion/result.json) · [调试](../logs/development/beta3-p0-split-class-references/result.json) · [Git](../logs/development/beta3-p0-linked-reader-tabs/result.json) · [翻译](../logs/development/beta3-p0-grouped-translation-rows/result.json)
+
 - 最新专项覆盖对象扩展别名导航、跨行绑定引用断点、C# 内置源码标签刷新、分组网格索引及精确路线 ID。[导航](../logs/development/beta3-p0-object-extension-alias-navigation/result.json) · [调试](../logs/development/beta3-p0-split-bound-references/result.json) · [Git](../logs/development/beta3-p0-linked-open-csharp/result.json) · [容器](../logs/development/beta3-p0-grouped-integer-rows/result.json)
 
 - 最新专项覆盖显式导入对象扩展补全、带括号的索引复合赋值断点、锁定回环 Git 远端的子模块组预检和分组动画采样的原生 Inspector。[补全](../logs/development/beta3-p0-object-extension-completion/result.json) · [调试](../logs/development/beta3-p0-parenthesized-indexed-updates/result.json) · [Git](../logs/development/beta3-p0-submodule-network-preflight/result.json) · [Inspector](../logs/development/beta3-p0-grouped-animation-inspector/result.json)
