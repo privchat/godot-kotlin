@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按 K2 实参绑定定位尾随 lambda 返回的可调用引用。覆盖限定调用、默认参数、命名参数和隐式返回标签；调用的其他实参有类型错误时拒绝误跳。 [导航验收](../logs/development/beta3-p0-trailing-reference-navigation/result.json)
+- Kotlin 文本的同步 `map`、带下标和可空转换、写入目标集合的转换支持作者断点。验证 Unicode 字符、输入下标和实际追加行为。[调试验收](../logs/development/beta3-p0-text-transforms/result.json)
+- 子模块反向恢复可补回一棵整体缺失的原始目录。以原提交核对原有文件和索引，独占发布目录后可分步恢复已发布的目标索引和 HEAD。[Git 验收](../logs/development/beta3-p0-submodule-missing-original-directory/result.json)
+- `TextServerExtension` 支持列出内嵌文本对象键，保留 String、StringName、NodePath 和精确 Int64。生成的读取可将原类型用于再次查询，同一探针也实测内置 TextServer 的真实对象区间。[官方 C# 对照](../logs/development/beta3-p0-shaped-text-object-keys/result.json)
 - CodeEdit 按 K2 解析的返回目标校验显式 `return` 中的函数引用。覆盖声明函数和带标签 lambda，并核对外层标签和不兼容类型的拒绝。[导航验收](../logs/development/beta3-p0-return-reference-navigation/result.json)
 - Kotlin 文本的同步字符谓词支持作者断点和实时字符及下标。覆盖选择、计数、过滤、分区及反向搜索。[调试验收](../logs/development/beta3-p0-text-predicates/result.json)
 - 子模块反向恢复可补回一个缺失的普通原始文件。使用已核验的原提交对象，并能从已发布目标索引和 HEAD 继续恢复到原端。[Git 验收](../logs/development/beta3-p0-submodule-missing-original-file/result.json)
