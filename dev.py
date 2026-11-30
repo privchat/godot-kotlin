@@ -14724,6 +14724,9 @@ def main():
                        "--case", "callback-branch-locals", "--log", str(LOGS / "debugger-callback-branch-locals-engine.log")],
                       "debugger-callback-branch-locals", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "callback-operands", "--log", str(LOGS / "debugger-callback-operands-engine.log")],
+                      "debugger-callback-operands", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

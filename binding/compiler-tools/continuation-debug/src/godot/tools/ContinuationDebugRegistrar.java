@@ -5118,7 +5118,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression continuationCall(Site site) {
-            return continuationCall(site, Map.of());
+            return continuationCall(site, currentCallbackComponents());
         }
 
         private IrExpression continuationCall(Site site, Map<Name, IrValueDeclaration> components) {

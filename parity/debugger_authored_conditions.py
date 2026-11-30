@@ -3497,6 +3497,40 @@ def callback_branch_locals(source):
     return fixture, expected
 
 
+def callback_operands(source):
+    function = "kotlin_callback_operand_locals"
+    body = method_lines(source, function)
+    markers = ("callback safe selector after receiver", "callback split comparison after left",
+               "callback split type after operand", "after callback operands")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    safe, comparison, type_operand, outer = anchors
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["[3:true:3, 5:false:5]:slraslra", "[3:true:3, null:false:null]:slraslra", "[]:"],
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+
+        def stop(line, position=None, item=None):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "position": position, "item": item,
+            }))
+
+        if mode:
+            for position, item in enumerate((3, 5)):
+                trace += "s"
+                if mode == 2 or position == 0:
+                    stop(safe, position, item)
+                trace += "l"
+                stop(comparison, position, item)
+                trace += "ra"
+                stop(type_operand, position, item)
+        stop(outer)
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3987,6 +4021,7 @@ CASES = {
     "collection-unit-actions": collection_unit_actions,
     "callback-transfers": callback_transfers,
     "callback-branch-locals": callback_branch_locals,
+    "callback-operands": callback_operands,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4143,7 +4178,7 @@ def verify(root, engine, log, case):
         ended = set(fixture["anchors"][-2:])
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] in ended):
             raise RuntimeError(f"Transfer operand locals escaped their callback, see {log}")
-    if case == "callback-branch-locals":
+    if case in {"callback-branch-locals", "callback-operands"}:
         outer_line = fixture["anchors"][-1]
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Branch callback locals escaped their callback, see {log}")

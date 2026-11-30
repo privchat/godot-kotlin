@@ -7890,6 +7890,37 @@ class BreakStore : GodotScript() {
         return "$mapped:$total:$continuationTrace" // after callback branch
     }
 
+    private fun continuationCallbackSource(tag: String, text: String?): String? {
+        continuationTrace += tag
+        return text
+    }
+
+    private fun continuationCallbackComparison(tag: String, value: Long): Long {
+        continuationTrace += tag
+        return value
+    }
+
+    private fun continuationCallbackAny(value: String?): Any? {
+        continuationTrace += "a"
+        return value
+    }
+
+    fun kotlin_callback_operand_locals(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 5L)
+        val mapped = items.mapIndexed { position, item ->
+            val source = if (mode == 2L || position == 0) " $item " else null
+            val selected = continuationCallbackSource("s", source)
+                ?.trim() // callback safe selector after receiver
+            val compared = continuationCallbackComparison("l", item) <
+                continuationCallbackComparison("r", 4L) // callback split comparison after left
+            val cast = continuationCallbackAny(selected) as?
+                String // callback split type after operand
+            "$selected:$compared:$cast"
+        }
+        return "$mapped:$continuationTrace" // after callback operands
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
