@@ -8342,6 +8342,57 @@ class BreakStore : GodotScript() {
         return "$safe:$tested:$rejected:$hard:$optional:$observed:$continuationTrace"
     }
 
+    fun kotlin_grouped_operator_receivers(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 7L
+        class Cell {
+            var stored = 20L
+
+            operator fun get(index: Int): Long {
+                continuationTrace += "g"
+                return stored + index
+            }
+
+            operator fun set(index: Int, value: Long) {
+                continuationTrace += "s"
+                stored = value - index
+            }
+        }
+
+        val cell = Cell()
+        fun board(mark: String): Cell {
+            continuationTrace += mark
+            return cell
+        }
+
+        fun index(mark: String, value: Int): Int {
+            continuationTrace += mark
+            return value
+        }
+
+        val member = ((
+            continuationInfixValue("a", 10L)
+        )) combine
+            /* grouped receiver member */ (run { observed += 2L; continuationRangeEnd("b", observed) })
+        val extension = ((continuationInfixValue("A", 30L) /* receiver trivia */)) `with offset`
+            /* grouped receiver extension */ (
+                run { observed += 4L; continuationRangeEnd("B", observed) }
+            )
+        val read = ((board("o")))[
+            /* grouped receiver get */ (run { observed += 8L; index("i", 2) }),
+        ]
+        ((board("p") /* bracket receiver trivia */))[
+            /* grouped receiver set */ (
+                run { observed += 16L; index("j", 1) }
+            ),
+        ] = 53L
+        val explicit = ((board("u"))).get(
+            /* explicit grouped receiver dot call */ (index("v", 3))
+        )
+        return "$member:$extension:$read:${cell.stored}:$explicit:$observed:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

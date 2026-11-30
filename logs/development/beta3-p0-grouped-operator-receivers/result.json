@@ -1,0 +1,177 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "2dfe18fafc36680e0de5006e4e429617741c57f35d937cf565adbbccc72f2223",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 12,
+  "recorded_remote_stops": 55,
+  "cases": {
+    "assignment-setters": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5664,
+        5667,
+        5664,
+        5667,
+        5669
+      ],
+      "log": "assignment-setters.log"
+    },
+    "custom-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5621,
+        5623
+      ],
+      "log": "custom-infix.log"
+    },
+    "grouped-index-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        495,
+        498,
+        500
+      ],
+      "log": "grouped-index-assignments.log"
+    },
+    "grouped-index-compound": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        538,
+        543,
+        546,
+        549,
+        552,
+        555
+      ],
+      "log": "grouped-index-compound.log"
+    },
+    "grouped-index-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        456,
+        459,
+        462,
+        465
+      ],
+      "log": "grouped-index-operands.log"
+    },
+    "grouped-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5632,
+        5634
+      ],
+      "log": "grouped-infix.log"
+    },
+    "grouped-operator-receivers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8377,
+        8379,
+        8383,
+        8386
+      ],
+      "log": "grouped-operator-receivers.log"
+    },
+    "grouped-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8328,
+        8330,
+        8332,
+        8335,
+        8328,
+        8330,
+        8332,
+        8335,
+        8341
+      ],
+      "log": "grouped-type-operands.log"
+    },
+    "indexed-update-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6700,
+        6702,
+        6712,
+        6714
+      ],
+      "log": "indexed-update-locals.log"
+    },
+    "structured-index-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1881,
+        1884,
+        1891,
+        1897,
+        1904,
+        1907,
+        1915
+      ],
+      "log": "structured-index-operands.log"
+    },
+    "structured-index-updates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1983,
+        1989,
+        1998,
+        2006,
+        2015
+      ],
+      "log": "structured-index-updates.log"
+    },
+    "structured-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2407,
+        2414,
+        2421,
+        2433
+      ],
+      "log": "structured-infix.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "cbd8d2280c170c2fb4c4f71750f072213b3b6059",
+    "method": "Compile identical extracted canonical Kotlin under prior and current compiler registrars. Read the generated continuation hook positions and runtime effects.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "Two desired group anchors were absent and two hooks fired instead on inner argument lines.",
+    "current": "All four expected group anchors fire after the receiver and before their argument, with no inner or explicit dot-call stop. Results and effects match the prior build."
+  },
+  "verified": [
+    "Parenthesized member and extension infix receivers preserve authored right-hand group openers.",
+    "Parenthesized bracket get and set receivers evaluate once and attach their stops before the matching index.",
+    "The explicit dot call and previously incorrect inner argument lines remain clear of synthetic stops."
+  ],
+  "scope": "Headless Kotlin/Native remote debugger. A parenthesized receiver may end earlier in IR than source. Only its closing groups and trivia can bridge the lexical boundary."
+}

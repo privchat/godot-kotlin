@@ -1147,6 +1147,24 @@ def grouped_infix(source):
     return fixture, expected
 
 
+def grouped_operator_receivers(source):
+    function = "kotlin_grouped_operator_receivers"
+    body = method_lines(source, function)
+    markers = ("grouped receiver member", "grouped receiver extension", "grouped receiver get",
+               "grouped receiver set", "explicit grouped receiver dot call")
+    anchors = [next(i for i, line in body if f"/* {marker} */" in line) for marker in markers]
+    interior = [next(i for i, line in body if f"run {{ observed += {delta}L;" in line) for delta in (4, 16)]
+    fixture = {
+        "anchors": [*anchors, *interior],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "19:17:22:52:55:37:abmABnoigpjsuvg"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors[:4], ("a", "abmA", "abmABno", "abmABnoigp"),
+                                                 (7, 9, 13, 21), strict=True)]
+    return fixture, expected
+
+
 def assignment_setters(source):
     function = "kotlin_setter_continuations"
     explicit = "kotlin_explicit_indexed_set_call"
@@ -3196,6 +3214,7 @@ CASES = {
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "grouped-infix": grouped_infix,
+    "grouped-operator-receivers": grouped_operator_receivers,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
     "composite-control": composite_control_conditions,

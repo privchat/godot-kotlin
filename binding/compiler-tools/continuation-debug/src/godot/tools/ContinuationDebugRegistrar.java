@@ -1145,8 +1145,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (receiverEnd == null || indexStart == null) return null;
             var proof = splitOperators.indexOperands().get(
                 new SourcePosition(indexStart.line(), entry.getColumnNumber(indexStart.offset())));
-            if (proof == null || !proof.receiverEnd().equals(
-                new SourcePosition(receiverEnd.line(), entry.getColumnNumber(receiverEnd.offset())))) return null;
+            if (proof == null || !matchesGroupedReceiverEnd(receiverEnd, proof.receiverEnd())) return null;
             return splitOperandLocation(proof.group());
         }
 
@@ -1308,7 +1307,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var token = splitOperators.infixOperands().get(
                 new SourcePosition(right.line(), entry.getColumnNumber(right.offset())));
             var receiverEnd = new SourcePosition(leftEnd.line(), entry.getColumnNumber(leftEnd.offset()));
-            if (token == null || !token.receiverEnd().equals(receiverEnd) ||
+            if (token == null || !matchesGroupedReceiverEnd(leftEnd, token.receiverEnd()) ||
                 value.getEndOffset() > call.getEndOffset()) return value;
             var spelling = token.spelling();
             if (spelling.length() > 1 && spelling.startsWith("`") && spelling.endsWith("`"))
@@ -1318,8 +1317,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Do not extend hooks inside inline helpers that supply the proof
             // for a caller's live callback scope.
             if ((frameFunction == null || frameFunction.isInline()) &&
-                (token.grouped() || !lines.get(leftEnd.line()).substring(receiverEnd.column(),
-                    token.operator().column()).isBlank())) return value;
+                (token.grouped() || !receiverEnd.equals(token.receiverEnd()) ||
+                    !lines.get(leftEnd.line()).substring(receiverEnd.column(), token.operator().column()).isBlank()))
+                return value;
 
             // The lexical receiver ends at the resolved receiver's boundary.
             // Keep its evaluation ahead of the hook at the first authored RHS token.
@@ -4485,18 +4485,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!SplitOperators.TYPE_OPERATORS.containsValue(expression.getOperator())) return null;
             var start = site(expression.getArgument().getEndOffset());
             var end = site(expression.getEndOffset());
-            if (start == null || end == null || start.offset() >= end.offset()) return null;
+            var tail = sourceSpan(start, end);
+            if (tail == null) return null;
             int startColumn = entry.getColumnNumber(start.offset());
-            int endColumn = entry.getColumnNumber(end.offset());
-            var tail = new StringBuilder();
-            for (int line = start.line(); line <= end.line(); line++) {
-                if (line > start.line()) tail.append('\n');
-                var text = lines.get(line);
-                int from = line == start.line() ? startColumn : 0;
-                int to = line == end.line() ? endColumn : text.length();
-                if (from < 0 || from > to || to > text.length()) return null;
-                tail.append(text, from, to);
-            }
             var lexer = new KotlinLexer();
             lexer.start(tail);
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
@@ -4514,6 +4505,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return new SourcePosition(line, column);
             }
             return null;
+        }
+
+        private boolean matchesGroupedReceiverEnd(Site resolved, SourcePosition lexical) {
+            if (new SourcePosition(resolved.line(), entry.getColumnNumber(resolved.offset())).equals(lexical))
+                return true;
+            var lineStarts = entry.getLineStartOffsets();
+            if (lexical.line() >= lineStarts.length) return false;
+            var end = site(lineStarts[lexical.line()] + lexical.column());
+            if (end == null || end.line() != lexical.line()) return false;
+            var tail = sourceSpan(resolved, end);
+            if (tail == null) return false;
+            var lexer = new KotlinLexer();
+            lexer.start(tail);
+            boolean closesGroup = false;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (token == KtTokens.RPAR) closesGroup = true;
+                else if (!KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) return false;
+            }
+            return closesGroup;
+        }
+
+        private CharSequence sourceSpan(Site start, Site end) {
+            if (start == null || end == null || start.offset() >= end.offset()) return null;
+            int startColumn = entry.getColumnNumber(start.offset());
+            int endColumn = entry.getColumnNumber(end.offset());
+            var tail = new StringBuilder();
+            for (int line = start.line(); line <= end.line(); line++) {
+                if (line > start.line()) tail.append('\n');
+                var text = lines.get(line);
+                int from = line == start.line() ? startColumn : 0;
+                int to = line == end.line() ? endColumn : text.length();
+                if (from < 0 || from > to || to > text.length()) return null;
+                tail.append(text, from, to);
+            }
+            return tail;
         }
 
         private boolean hasReferenceOperator(Site start, int endOffset) {
