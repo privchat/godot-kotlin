@@ -1257,6 +1257,12 @@ class WrongGlyphContours : TextServerExtension() {
     fun _font_get_glyph_contours(font: RID, size: Long, index: Long): Map<String, Long> = emptyMap()
 }
 """, "FontGlyphContours requires TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long): FontGlyphContours", [], 1),
+    ("textserver-variation-axes-outside-virtual", """
+import godot.scripting.FontVariationAxes
+class WrongVariationAxes : GodotScript() {
+    fun axes(): FontVariationAxes = FontVariationAxes(emptyList())
+}
+""", "FontVariationAxes requires TextServerExtension._font_supported_variation_list(font: RID): FontVariationAxes", [], 1),
     ("textserver-font-size-cache-info-wrong-result", """
 import godot.api.TextServerExtension
 import godot.scripting.RID
@@ -10092,6 +10098,10 @@ FONT_SUPPORT_OVERRIDES_SHARED_RESULT = (
 )
 
 
+FONT_VARIATION_AXES_SHARED_RESULT = "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+FONT_VARIATION_AXES_KOTLIN_RESULT = "FONT_VARIATION_AXES_KOTLIN refused=true maximum=true restored=true"
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -10099,6 +10109,7 @@ def verify_font_metrics_text_server():
     if ("FONT_METRICS_TEXT_SERVER_RESULT failures=0" not in output or FONT_METRICS_TEXT_SERVER_PROBE_RESULT not in output
             or FONT_CACHE_INFO_SHARED_RESULT not in output or FONT_CACHE_INFO_KOTLIN_RESULT not in output
             or FONT_GLYPH_CATALOG_SHARED_RESULT not in output or FONT_SUPPORT_OVERRIDES_SHARED_RESULT not in output
+            or FONT_VARIATION_AXES_SHARED_RESULT not in output or FONT_VARIATION_AXES_KOTLIN_RESULT not in output
             or FONT_GLYPH_CONTOURS_SHARED_RESULT not in output or FONT_GLYPH_CONTOURS_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")

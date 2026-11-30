@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "FontVariationAxes requires TextServerExtension._font_supported_variation_list(font: RID): FontVariationAxes",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-textserver-variation-axes-outside-virtual.log",
+    "generator-textserver-variation-axes-recovered.log"
+  ]
+}

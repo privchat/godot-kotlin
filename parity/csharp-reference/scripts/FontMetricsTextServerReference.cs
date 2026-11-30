@@ -94,6 +94,9 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     public override string[] _FontGetScriptSupportOverrides(Rid font) =>
         _Has(font) ? new List<string>(_scriptOverrides.Keys).ToArray() : System.Array.Empty<string>();
 
+    public override Godot.Collections.Dictionary _FontSupportedVariationList(Rid font) =>
+        _Has(font) ? new() { { 0x77676874, new Vector3I(100, 900, 400) }, { 0x736c6e74, new Vector3I(-12, 0, 0) } } : new();
+
     public override void _FontSetAscent(Rid font, long size, double value)
     {
         if (_Has(font) && size == 16 && double.IsFinite(value))

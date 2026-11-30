@@ -7,6 +7,7 @@ import godot.scripting.AudioStreamParameters
 import godot.scripting.CameraFeedFormats
 import godot.scripting.FontGlyphContours
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.FontVariationAxes
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
@@ -27,6 +28,7 @@ import godot.scripting.RefCounted
 import godot.scripting.StringName
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
+import godot.scripting.Vector3i
 import kotlinx.cinterop.*
 
 /**
@@ -2675,6 +2677,17 @@ internal class ScriptCallFrame(
     }
 
     fun returnFontGlyphContours(value: FontGlyphContours) = returnContainer(fontGlyphContourValues(value))
+
+    fun returnFontVariationAxes(value: FontVariationAxes) {
+        val axes = value.axes
+        val valid = axes.size <= 256 && axes.all { it.default in it.minimum..it.maximum } &&
+            axes.mapTo(HashSet()) { it.tag }.size == axes.size
+        if (!valid) KotlinScriptType.count("container_fail")
+        val entries = if (valid) axes.map { axis ->
+            CValue.Number(axis.tag.toLong()) to CValue.Prop(Vector3iValue(Vector3i(axis.minimum, axis.maximum, axis.default)))
+        } else emptyList()
+        returnContainer { buildDictionaryEntries(this, entries, 0L, 0L) }
+    }
 
     fun returnFontSizeCacheInfo(value: FontSizeCacheInfo) {
         val entries = value.entries

@@ -7,6 +7,8 @@ import godot.scripting.FontGlyphContours.Contour
 import godot.scripting.FontGlyphContours.Point
 import godot.scripting.FontGlyphContours.Tag
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.FontVariationAxes
+import godot.scripting.FontVariationAxes.Axis
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedInt32Array
 import godot.scripting.PackedStringArray
@@ -21,6 +23,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     private var ascent = 0.0
     private var cacheTestMode = 0L
     private var glyphTestMode = 0L
+    private var variationTestMode = 0L
     private val advances = mutableMapOf<Long, Vector2>()
     private val kerning = mutableMapOf<Vector2i, Vector2>()
 
@@ -54,6 +57,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         fontName = ""
         cacheTestMode = 0L
         glyphTestMode = 0L
+        variationTestMode = 0L
         ascent = 0.0
         advances.clear()
         kerning.clear()
@@ -94,6 +98,25 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun _font_get_script_support_overrides(font: RID): PackedStringArray =
         PackedStringArray(if (_has(font)) scriptOverrides.keys.toList() else emptyList())
+
+    fun kotlin_variation_test_mode(mode: Long) {
+        variationTestMode = mode
+    }
+
+    fun _font_supported_variation_list(font: RID): FontVariationAxes {
+        if (!_has(font)) return FontVariationAxes(emptyList())
+        val weight = Axis(0x77676874, 100, 900, 400)
+        val slant = Axis(0x736c6e74, -12, 0, 0)
+        val axes = when (variationTestMode) {
+            1L -> listOf(weight, slant.copy(minimum = 1))
+            2L -> listOf(weight, slant.copy(default = -13))
+            3L -> listOf(weight, weight.copy(default = 500))
+            4L -> List(257) { weight.copy(tag = weight.tag + it) }
+            5L -> List(256) { weight.copy(tag = weight.tag + it) }
+            else -> listOf(weight, slant)
+        }
+        return FontVariationAxes(axes)
+    }
 
     fun _font_set_ascent(font: RID, size: Long, value: Double) {
         if (_has(font) && size == 16L && value.isFinite()) ascent = value

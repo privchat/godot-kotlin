@@ -67,12 +67,14 @@ func _run() -> void:
 	var cleared := _typed_pairs(empty) and empty.is_empty()
 
 	var overrides := _check_support_overrides(server, issued, foreign)
+	var variations := _check_variation_axes(server, issued, foreign)
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var catalog := _check_glyph_catalog(server, issued, foreign)
 	var cache_info := _check_cache_info(server, issued, foreign)
 	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
 	server.free_rid(issued)
 	var overrides_closed := _empty_support_overrides(server, issued)
+	var variations_closed := server.font_supported_variation_list(issued).is_empty()
 	var cache_closed := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var stale := server.font_get_kerning_list(issued, 16)
 	var closed := not server.has(issued) and primary.has(issued) and _typed_pairs(stale) and stale.is_empty()
@@ -80,6 +82,9 @@ func _run() -> void:
 	var reopened := server.create_font() == issued and server.font_get_name(issued).is_empty() \
 		and server.font_get_ascent(issued, 16) == 0.0 and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
 	var overrides_reopened := _empty_support_overrides(server, issued)
+	var variations_reopened := _exact_variation_axes(server.font_supported_variation_list(issued))
+	print("FONT_VARIATION_AXES_SHARED exact=", variations[0], " detached=", variations[1],
+		" foreign=", variations[2], " closed=", variations_closed, " reopened=", variations_reopened)
 	print("FONT_SUPPORT_OVERRIDES_SHARED values=", overrides[0], " detached=", overrides[1],
 		" foreign=", overrides[2], " removed=", overrides[3], " closed=", overrides_closed,
 		" reopened=", overrides_reopened)
@@ -119,9 +124,39 @@ func _run() -> void:
 		" cleaned_handles=", cleaned_handles, " unregistered=", unregistered, " released=", released)
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
 		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok and not catalog.has(false) and catalog_reset
-	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened
+	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened \
+		and not variations.has(false) and variations_closed and variations_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _exact_variation_axes(axes: Dictionary) -> bool:
+	return axes.size() == 2 and not axes.is_typed() \
+		and axes.get(0x77676874) is Vector3i and axes[0x77676874] == Vector3i(100, 900, 400) \
+		and axes.get(0x736c6e74) is Vector3i and axes[0x736c6e74] == Vector3i(-12, 0, 0)
+
+
+func _check_variation_axes(server: TextServerExtension, font: RID, foreign: RID) -> Array[bool]:
+	var axes := server.font_supported_variation_list(font)
+	var exact := _exact_variation_axes(axes)
+	axes.clear()
+	var detached := _exact_variation_axes(server.font_supported_variation_list(font))
+	var foreign_safe := server.font_supported_variation_list(foreign).is_empty()
+	if not server.has_method("kotlin_variation_test_mode"):
+		return [exact, detached, foreign_safe]
+	var refused := true
+	for mode in [1, 2, 3, 4]:
+		server.call("kotlin_variation_test_mode", mode)
+		refused = server.font_supported_variation_list(font).is_empty() and refused
+	server.call("kotlin_variation_test_mode", 5)
+	var maximum := server.font_supported_variation_list(font)
+	var max_ok: bool = maximum.size() == 256 and maximum.get(0x77676874 + 255) == Vector3i(100, 900, 400)
+	server.call("kotlin_variation_test_mode", 0)
+	var restored := _exact_variation_axes(server.font_supported_variation_list(font))
+	# Leave invalid state set so reopening tests whether freeing this RID resets it.
+	server.call("kotlin_variation_test_mode", 1)
+	print("FONT_VARIATION_AXES_KOTLIN refused=", refused, " maximum=", max_ok, " restored=", restored)
+	return [exact, detached, foreign_safe, refused, max_ok, restored]
 
 
 func _empty_support_overrides(server: TextServerExtension, font: RID) -> bool:
