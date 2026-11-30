@@ -1,0 +1,113 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round28-text-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round28-text-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round28-text-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.6,
+      "log": "import.log"
+    }
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_TRANSLATION_ROWS_SHARED defaults=true metadata=true exact=true detached=true localized=true contextual=true refused_selection=true removed=true binary=true text=true released=true",
+        "GROUPED_TRANSLATION_ROWS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-translation-rows-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_TRANSLATION_ROWS_SHARED defaults=true metadata=true exact=true detached=true localized=true contextual=true refused_selection=true removed=true binary=true text=true released=true",
+        "GROUPED_TRANSLATION_ROWS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-translation-rows-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "kotlin_specialized": {
+    "exit": 0,
+    "logs": [
+      "grouped-translation-rows.log",
+      "grouped-integer-rows.log",
+      "grouped-3d-paths.log"
+    ]
+  },
+  "assembly_sha256": "ce7997e4e62a5fae64975fe2a16e16a15eb3f5acfaba6f4fe25e1a3b9c66cc7d",
+  "kotlin_native_debug_sha256": "c6c6c6907a1d0ec9c8cb155a3b102b20d4b6826bdb740777b173b68ddb267126"
+}

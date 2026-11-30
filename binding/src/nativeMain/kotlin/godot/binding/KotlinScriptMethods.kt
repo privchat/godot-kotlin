@@ -1600,6 +1600,9 @@ internal class ScriptCallFrame(
     fun packedInt64GroupsArg(index: Int): Map<String, List<PackedInt64Array>>? =
         readPackedInt64Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun packedStringGroupsArg(index: Int): Map<String, List<PackedStringArray>>? =
+        readPackedStringGroups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun packedVector3GroupsArg(index: Int): Map<String, List<PackedVector3Array>>? =
         readPackedVector3Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2543,6 +2546,9 @@ internal class ScriptCallFrame(
 
     fun returnPackedInt64Groups(value: Map<String, List<PackedInt64Array>>) =
         returnContainer { buildPackedInt64Groups(this, value) }
+
+    fun returnPackedStringGroups(value: Map<String, List<PackedStringArray>>) =
+        returnContainer { buildPackedStringGroups(this, value) }
 
     fun returnPackedVector3Groups(value: Map<String, List<PackedVector3Array>>) =
         returnContainer { buildPackedVector3Groups(this, value) }

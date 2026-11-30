@@ -132,6 +132,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, List<PackedInt32Array>>` 和 `Map<String, List<PackedInt64Array>>` 支持脚本方法和导出属性，合计最多 256 组、256 行及 4096 个整数。两种形状分别保留完整有符号位宽。官方 C# 与 Kotlin 对照用分组索引创建 ArrayMesh，并以超过 2⁵³ 的节点标识通过 AStar2D 构建单向路线。验收还覆盖无效组拒绝、文本与二进制资源往返及释放。[验收](../logs/development/beta3-p0-grouped-integer-rows/result.json)
 
+`Map<String, List<PackedStringArray>>` 支持按语言选择多组翻译行，可用作脚本方法和导出属性。每次最多 256 组、合计 256 行、4096 个字符串及 65536 个码点，每字符串最多 1024 个码点。错型、NUL 或超限整次拒绝。官方 beta3 对照覆盖真实 TranslationServer 的上下文回退、两种语言切换、卸载与文本和二进制资源往返。[验收](../logs/development/beta3-p0-grouped-translation-rows/result.json)
+
 自定义 `TextServerExtension._font_get_size_cache_info(font: RID)` 可以返回 `FontSizeCacheInfo`。公开的 `font_get_size_cache_info` 输出 `Array[Dictionary]`，字段与官方缓存统计一致。允许同一整数像素尺寸下有多个缓存项。负尺寸、负计数、非法视口过采样或超过 256 项时返回带类型的空数组。实际 TextServer 调用覆盖查询、删除、清空以及 RID 重新挂接。
 
 `TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long)` 可返回 `FontGlyphContours`。引擎收到打包的坐标及曲线标记、每条闭合轮廓的端点索引和填充方向。每个字形最多 256 条轮廓、4096 个点。坐标须能以有限 Float32 表示。拒绝空轮廓、无效三次控制点序列或超出预算时返回带类型的空轮廓。官方 .NET 对照通过公开 TextServer 入口验证直线、二次和三次控制点、多轮廓边界以及空字形。官方原版的内置字体另行通过公开 TextMesh 网格入口生成顶点。

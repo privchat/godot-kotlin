@@ -10346,6 +10346,17 @@ def verify_grouped_integer_rows():
     print("Grouped integer rows: typed rows, AStar2D, ArrayMesh, refusal and resource reload passed")
 
 
+def verify_grouped_translation_rows():
+    name = "grouped-translation-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-translation-rows/probe.gd")], name, timeout=60)
+    if ("GROUPED_TRANSLATION_ROWS_KOTLIN limits=true refused=true output_refused=true reverted=true cleared=true" not in output
+            or "GROUPED_TRANSLATION_ROWS_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Grouped translation rows failed; see logs/development/{name}.log")
+    print("Grouped translation rows: typed locale rows, context, refusal and resource reload passed")
+
+
 def verify_grouped_palettes():
     name = "grouped-palettes"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13719,6 +13730,7 @@ def main():
         verify_grouped_geometry()
         verify_grouped_animation_samples()
         verify_grouped_integer_rows()
+        verify_grouped_translation_rows()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
         verify_named_astar_routes()

@@ -495,7 +495,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is PackedFloat64MapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is PackedFloat32GroupsValue, is PackedFloat64GroupsValue,
-                    is PackedInt32GroupsValue, is PackedInt64GroupsValue,
+                    is PackedInt32GroupsValue, is PackedInt64GroupsValue, is PackedStringGroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
@@ -1455,6 +1455,12 @@ internal fun buildPackedInt32Groups(mem: MemScope, values: Map<String, List<Pack
 internal fun buildPackedInt64Groups(mem: MemScope, values: Map<String, List<PackedInt64Array>>): VariantSlot? =
     buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
         PackedInt64Array::values, { true }, { CValue.Number(it) })
+
+internal fun buildPackedStringGroups(mem: MemScope, values: Map<String, List<PackedStringArray>>): VariantSlot? {
+    val budget = PackedStringMapBudget()
+    return buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY,
+        PackedStringArray::values, budget::accept, { CValue.Text(it) })
+}
 
 internal fun buildPackedVector4Map(mem: MemScope, values: Map<String, PackedVector4Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
@@ -2497,6 +2503,13 @@ internal fun readPackedInt32Groups(self: GDExtensionConstVariantPtr?): Map<Strin
 
 internal fun readPackedInt64Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedInt64Array>>? =
     readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, ::variantReadInt, ::PackedInt64Array)
+
+internal fun readPackedStringGroups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedStringArray>>? {
+    val budget = PackedStringMapBudget()
+    return readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY,
+        { cell -> cell?.let { readBoundedString(it, MAX_PACKED_STRING_MAP_CELL_POINTS) }?.takeIf(budget::accept) },
+        ::PackedStringArray)
+}
 
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
