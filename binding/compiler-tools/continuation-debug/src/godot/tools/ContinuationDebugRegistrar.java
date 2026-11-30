@@ -877,17 +877,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !(loop.getBody() instanceof IrComposite body)) return AssignmentFlow.UNPROVEN;
 
             class LoopTransferSearch extends IrVisitor<Unit, Void> {
+                final Set<IrLoop> nestedLoops = new HashSet<>();
                 boolean found;
 
                 @Override public Unit visitElement(IrElement node, Void unused) {
-                    if (node instanceof IrBreakContinue) found = true;
-                    else if (!found) node.acceptChildren(this, null);
+                    if (found) return Unit.INSTANCE;
+                    if (node instanceof IrBreakContinue jump) {
+                        // A transfer handled wholly inside a nested loop cannot
+                        // skip a later write in this loop's body.
+                        found = !nestedLoops.contains(jump.getLoop());
+                    } else if (node instanceof IrLoop nested) {
+                        nestedLoops.add(nested);
+                        node.acceptChildren(this, null);
+                        nestedLoops.remove(nested);
+                    } else {
+                        node.acceptChildren(this, null);
+                    }
                     return Unit.INSTANCE;
                 }
             }
 
             // The first body execution is guaranteed. Before trusting a write,
-            // reject any prefix that may exit the loop or skip to its condition.
+            // reject any prefix that may exit this loop or skip to its condition.
             var search = new LoopTransferSearch();
             for (var statement : body.getStatements()) {
                 statement.accept(search, null);

@@ -2076,6 +2076,27 @@ def nonreturning_definite_assignment(source):
     return fixture, expected
 
 
+def labeled_loop_definite_assignment(source):
+    function = "kotlin_labeled_loop_definite_assignment"
+    body = method_lines(source, function)
+    before, after = (next(i for i, line in body if line.rstrip().endswith(f"// {phase} labeled loop assignment"))
+                     for phase in ("before", "after"))
+    fixture = {
+        "anchors": [before, after],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": ["14:3:iiswnp", "15:3:iibwnp", "16:3:iiswcx"],
+    }
+    expected = []
+    for first, trace, measured in (("iis", "iiswnp", 11), ("iib", "iibwnp", 12), ("iis", "iiswcx", 13)):
+        expected.extend((([STORE, before, function], {
+            "continuationTrace": first, "observed": 3, "measured": None, "optional": None,
+        }), ([STORE, after, function], {
+            "continuationTrace": trace, "observed": 3, "measured": measured, "optional": None,
+        })))
+    return fixture, expected
+
+
 def indexed_update_locals(source):
     setter = "kotlin_indexed_live_setter"
     in_place = "kotlin_indexed_live_in_place"
@@ -3127,6 +3148,7 @@ CASES = {
     "finally-definite-assignment": finally_definite_assignment,
     "do-while-definite-assignment": do_while_definite_assignment,
     "nonreturning-definite-assignment": nonreturning_definite_assignment,
+    "labeled-loop-definite-assignment": labeled_loop_definite_assignment,
     "indexed-update-locals": indexed_update_locals,
 }
 

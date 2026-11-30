@@ -8152,6 +8152,50 @@ class BreakStore : GodotScript() {
         return "$result:$before:$count:$continuationTrace"
     }
 
+    fun kotlin_labeled_loop_definite_assignment(input: Long): String {
+        continuationTrace = ""
+        var observed = 1L
+        var measured: Long
+        outer@ do {
+            var turn = 0L
+            inner@ do {
+                turn += 1L
+                observed += 1L
+                continuationTrace += "i"
+                if (turn == 1L) continue@inner
+                if (input == 1L) {
+                    continuationTrace += "b"
+                    break@inner
+                }
+                continuationTrace += "s"
+            } while (turn < 2L)
+            measured =
+                continuationFinallyValue(input + 11L) // before labeled loop assignment
+            continuationTrace += "w"
+            if (input == 2L) {
+                continuationTrace += "c"
+                continue@outer
+            }
+        } while (false)
+
+        var optional: Long
+        guarded@ do {
+            nested@ do {
+                if (input == 2L) {
+                    continuationTrace += "x"
+                    break@guarded
+                }
+                continuationTrace += "n"
+            } while (false)
+            optional = 25L
+            continuationTrace += "p"
+        } while (false)
+        val result = listOf(
+            continuationFinallyValue(measured + observed), // after labeled loop assignment
+        ).sum()
+        return "$result:$observed:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
