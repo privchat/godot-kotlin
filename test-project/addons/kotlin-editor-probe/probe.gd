@@ -219,6 +219,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "return_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysistrailingreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "trailing_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiselvisreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "elvis_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11278,7 +11280,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11300,6 +11302,7 @@ interface Right { val token: String }
 abstract class Ambiguous : Left, Right
 class Holder(var handler: (Derived, String) -> String)
 fun accept(handler: (Derived, String) -> String) = handler
+fun acceptNumbers(handler: (Derived, Int) -> String) = handler
 fun consume(factory: () -> (Derived, String) -> String) = factory
 fun selectFactory(tag: String, priority: Int = 0, factory: () -> (Derived, String) -> String) = factory
 class Scheduler {
@@ -11420,6 +11423,23 @@ QUERY
 					["fun inspect() = selectFactory(1) { Derived::fold }", "fold"],
 					['fun inspect(owner: Scheduler) = owner.install("yes") { return@install Derived::fold }', "fold"],
 				]
+			elif shape == "elvis_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.accept
+import audit.inherit.acceptNumbers
+QUERY
+"""
+				cases = [
+					["fun inspect(provided: ((Derived, String) -> String)?): (Derived, String) -> String = provided ?: Derived::fold", "fold", normal, "    fun fold(item: T): T = item"],
+					["val callback: (Derived, String) -> String = null ?: (Derived::fold)", "fold", revised, "    fun fold(item: T): T = item"],
+					["fun inspect(provided: ((Derived, String) -> String)?) = accept(handler = provided ?: Derived::fold)", "fold", normal, "    fun fold(item: T): T = item"],
+					['fun inspect(flag: Boolean, provided: ((Derived, String) -> String)?): (Derived, String) -> String = if (flag) (provided ?: Derived::fold) else { _, value -> value }', "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["val callback: (Derived, Int) -> String = null ?: Derived::fold", "fold"],
+					["fun inspect(provided: ((Derived, Int) -> String)?) = acceptNumbers(handler = provided ?: Derived::fold)", "fold"],
+				]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11480,6 +11500,10 @@ QUERY
 			print(marker, " imported=", results[0], " qualified=", results[1], " named_and_default=", results[2],
 				" label=", results[3], " imported_error_refused=", refusals[0], " qualified_error_refused=", refusals[1],
 				" disk=", unchanged)
+		elif shape == "elvis_reference":
+			print(marker, " nullable_default=", results[0], " parenthesized=", results[1],
+				" argument=", results[2], " nested=", results[3], " initializer_refused=", refusals[0],
+				" argument_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)

@@ -1309,6 +1309,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (parent == null) return null;
         if (parent.getTokenType() == KtNodeTypes.PARENTHESIZED
                 || parent.getTokenType() == KtNodeTypes.LABELED_EXPRESSION) return parent;
+        if (parent.getTokenType() == KtNodeTypes.BINARY_EXPRESSION
+                && withSyntaxChildren(tree, parent, children -> children.stream().anyMatch(child ->
+                        child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE
+                                && tree.toString(child).toString().equals("?:")))) return parent;
         if (parent.getTokenType() == KtNodeTypes.BLOCK) {
             if (!isBlockResult(tree, parent, expression)) return null;
             expression = parent;

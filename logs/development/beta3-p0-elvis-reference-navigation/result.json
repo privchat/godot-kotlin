@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "b40045a8",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiselvisreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 65.3,
+    "checks": {
+      "nullable_default": true,
+      "parenthesized": true,
+      "argument": true,
+      "nested": true,
+      "initializer_refused": false,
+      "argument_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.3,
+    "checks": {
+      "nullable_default": true,
+      "parenthesized": true,
+      "argument": true,
+      "nested": true,
+      "initializer_refused": true,
+      "argument_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.8,
+    "checks": {
+      "nullable_default": true,
+      "parenthesized": true,
+      "argument": true,
+      "nested": true,
+      "initializer_refused": true,
+      "argument_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysiselvisreference and require its terminal marker with zero standalone selections.",
+  "trailing_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.8,
+    "checks": {
+      "imported": true,
+      "qualified": true,
+      "named_and_default": true,
+      "label": true,
+      "imported_error_refused": true,
+      "qualified_error_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "trailing-reference-control.log"
+  },
+  "branch_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.1,
+    "checks": {
+      "if_then": true,
+      "if_else": true,
+      "when_branch": true,
+      "named_argument": true,
+      "if_refused": true,
+      "when_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "branch-reference-control.log"
+  },
+  "scope": "Analysis API follows the exact operand of Elvis to a compiler-proven callback type while preserving the existing concrete signature, receiver and contextual diagnostic checks. The FIR diagnostic span includes the Elvis expression and any containing proven call or typed initializer. Actual CodeEdit cases cover nullable defaults, parenthesized and conditional forms, named arguments, and refusal when the default callback is incompatible with its initializer or argument."
+}

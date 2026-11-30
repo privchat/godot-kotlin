@@ -504,6 +504,8 @@ public final class NativeSourceLookup {
         var parent = expression.getParent();
         if (parent instanceof KtParenthesizedExpression group && group.getExpression() == expression) return group;
         if (parent instanceof KtLabeledExpression labeled && labeled.getBaseExpression() == expression) return labeled;
+        if (parent instanceof KtBinaryExpression choice && choice.getOperationToken() == KtTokens.ELVIS
+                && (choice.getLeft() == expression || choice.getRight() == expression)) return choice;
         if (parent instanceof KtReturnExpression returned && returned.getReturnedExpression() == expression
                 && returned.getTargetLabel() != null) {
             var target = session.getTargetSymbol(returned);
