@@ -1284,6 +1284,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         LighterASTNode call;
         if (isBinaryOperatorRhs(tree, wrapper, tree.getStartOffset(expression), name -> IDENTIFIER.matcher(name).matches())) {
             call = wrapper;
+        } else if (wrapper.getTokenType() == KtNodeTypes.INDICES) {
+            call = indexedArgumentDiagnosticScope(tree, wrapper);
+            if (call == null) return null;
         } else {
             call = tree.getParent(wrapper);
             if (wrapper.getTokenType() == KtNodeTypes.VALUE_ARGUMENT) {
@@ -1312,6 +1315,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             value = outer;
         }
         return call;
+    }
+
+    private static LighterASTNode indexedArgumentDiagnosticScope(FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                                                 LighterASTNode indices) {
+        var access = tree.getParent(indices);
+        if (access == null || access.getTokenType() != KtNodeTypes.ARRAY_ACCESS_EXPRESSION) return null;
+        var assignment = tree.getParent(access);
+        if (assignment != null && assignment.getTokenType() == KtNodeTypes.BINARY_EXPRESSION
+                && withSyntaxChildren(tree, assignment, children -> children.stream().anyMatch(child ->
+                        child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE
+                                && tree.getStartOffset(child) >= tree.getEndOffset(access)
+                                && "=".contentEquals(tree.toString(child))))) return assignment;
+        return access;
     }
 
     private static KtSourceElement callableReturnDiagnosticSource(CheckerContext context, int start, int end) {

@@ -492,6 +492,10 @@ public final class NativeSourceLookup {
                 return new CallableReferenceContext(type, assignment.getTextRange());
             }
         }
+        if (parent != null && parent.getParent() instanceof KtArrayAccessExpression indexed
+                && indexed.getIndicesNode() == parent && indexed.getIndexExpressions().contains(expression)) {
+            return indexedCallableArgumentContext(session, indexed, expression, reference, expected);
+        }
         if (parent instanceof KtBinaryExpression infix && infix.getRight() == expression
                 && infix.getOperationToken() == KtTokens.IDENTIFIER
                 && session.resolveCall(infix) instanceof KaFunctionCall<?> call) {
@@ -505,6 +509,24 @@ public final class NativeSourceLookup {
             return callableArgumentContext(session, session.resolveCall(call), expression, reference, expected, qualified);
         }
         return null;
+    }
+
+    private static CallableReferenceContext indexedCallableArgumentContext(KaSession session, KtArrayAccessExpression indexed,
+                                                                           KtExpression expression, KtCallableReferenceExpression reference,
+                                                                           KaType expected) {
+        if (indexed.getIndexExpressions().size() > ARGUMENT_CEILING) return null;
+        KtExpression call = indexed;
+        if (indexed.getParent() instanceof KtBinaryExpression assignment && assignment.getLeft() == indexed
+                && assignment.getOperationToken() == KtTokens.EQ) call = assignment;
+        if (!(session.resolveToCall(call) instanceof KaSuccessCallInfo success)
+                || !(success.getCall() instanceof KaFunctionCall<?> resolved)
+                || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol operator)
+                || !operator.isOperator() || !operator.getName().asString().equals(call == indexed ? "get" : "set")) return null;
+        var applied = resolved.getPartiallyAppliedSymbol();
+        var receiver = applied.getExtensionReceiver() == null ? applied.getDispatchReceiver() : applied.getExtensionReceiver();
+        if (!(receiver instanceof KaExplicitReceiverValue explicit) || explicit.getExpression() != indexed.getArrayExpression()
+                || explicit.isSafeNavigation() || !concreteType(explicit.getType())) return null;
+        return callableArgumentContext(session, resolved, expression, reference, expected, call);
     }
 
     private static CallableReferenceContext callableArgumentContext(KaSession session, KaFunctionCall<?> resolved,

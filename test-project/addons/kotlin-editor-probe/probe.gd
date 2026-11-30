@@ -231,6 +231,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "wrapped_delegate_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinfixreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "infix_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisindexreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "index_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11290,7 +11292,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11324,6 +11326,14 @@ class CallbackScheduler {
     fun ordinary(factory: () -> (Derived, String) -> String) = factory
 }
 infix fun CallbackScheduler.queue(factory: () -> (Derived, String) -> String) = factory
+class CallbackIndex {
+    operator fun get(callback: (Derived, String) -> String) = callback
+    operator fun get(tag: String, callback: (Derived, String) -> String) = callback
+    operator fun set(tag: String, callback: (Derived, String) -> String, value: Int) {}
+}
+class FactoryIndex {
+    operator fun get(tag: String, factory: () -> (Derived, String) -> String) = factory
+}
 """
 			normal = "package audit.inherit\n" + declarations
 			revised = "package audit.inherit\n// moved the declarations without saving\n\n" + declarations
@@ -11524,6 +11534,23 @@ QUERY
 					["fun schedule() = 12 queue { Derived::fold }", "fold"],
 					["fun schedule(owner: CallbackScheduler) = owner ordinary { Derived::fold }", "fold"],
 				]
+			elif shape == "index_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.CallbackIndex
+import audit.inherit.FactoryIndex
+QUERY
+"""
+				cases = [
+					["fun install(owner: CallbackIndex) = owner[Derived::fold]", "fold", normal, "    fun fold(item: T): T = item"],
+					['fun install(owner: CallbackIndex) = owner["tag", (Derived::fold)]', "fold", revised, "    fun fold(item: T): T = item"],
+					['fun install(owner: FactoryIndex) = owner["tag", { Derived::fold }]', "fold", normal, "    fun fold(item: T): T = item"],
+					['fun install(owner: CallbackIndex) { owner["tag", Derived::fold] = 1 }', "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["fun install(owner: FactoryIndex) = owner[false, { Derived::fold }]", "fold"],
+					['fun install(owner: FactoryIndex?) = owner["tag", { Derived::fold }]', "fold"],
+				]
 		elif shape == "default_reference":
 			source = """package test.project
 import audit.defaults.Payload as Make
@@ -11632,6 +11659,10 @@ class Single(val value: String)
 		elif shape == "infix_reference":
 			print(marker, " member=", results[0], " extension=", results[1], " implicit_label=", results[2],
 				" explicit_label=", results[3], " receiver_refused=", refusals[0], " non_infix_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "index_reference":
+			print(marker, " direct_index=", results[0], " overload=", results[1], " factory_index=", results[2],
+				" setter_index=", results[3], " sibling_refused=", refusals[0], " nullable_receiver_refused=", refusals[1],
 				" disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
