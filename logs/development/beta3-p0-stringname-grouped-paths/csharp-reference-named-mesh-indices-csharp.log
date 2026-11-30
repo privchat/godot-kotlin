@@ -1,0 +1,8 @@
+$ /private/tmp/godot-round52-name-groups-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round52-name-groups-reference/project --script /private/tmp/godot-round52-name-groups-reference/project/named_mesh_indices_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MESH_WIDTHS_SHARED surface=true importer=true vertex=true indexed=true
+NAMED_MESH_INDICES_SHARED defaults=true metadata=true exact=true detached=true consumed=true topology=true selection_refused=true signed=true binary=true text=true released=true
+NAMED_MESH_INDICES_RESULT failures=0
+
+[exit 0]

@@ -32,6 +32,7 @@ import godot.scripting.PackedStringArray
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
 import godot.scripting.PackedVector4Array
+import godot.scripting.StringName
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
 import godot.scripting.Vector3
@@ -493,7 +494,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
-                    is PackedVector2GroupsValue, is PackedVector3GroupsValue, is PackedVector4GroupsValue, is PackedColorGroupsValue,
+                    is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
+                    is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is PackedFloat32GroupsValue, is PackedFloat64GroupsValue,
                     is PackedInt32GroupsValue, is PackedInt64GroupsValue, is PackedStringGroupsValue, is PackedByteGroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
@@ -1237,8 +1239,10 @@ private const val MAX_PACKED_CONTAINER_BYTES = MAX_VALUE_ROW_SIZE * MAX_VALUE_RO
 private const val MAX_PACKED_MAP_KEY_POINTS = 256
 private const val MAX_PACKED_MATH_MAP_VALUES = 4096
 
-private fun validPackedMapKeys(keys: Set<String>): Boolean =
-    keys.none { '\u0000' in it || it.count { char -> !char.isLowSurrogate() } > MAX_PACKED_MAP_KEY_POINTS }
+private fun validPackedMapKey(key: String): Boolean =
+    '\u0000' !in key && key.count { !it.isLowSurrogate() } <= MAX_PACKED_MAP_KEY_POINTS
+
+private fun validPackedMapKeys(keys: Set<String>): Boolean = keys.all(::validPackedMapKey)
 
 private fun packedByteValue(value: PackedByteArray): CValue.Packed =
     CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, value.values.map { CValue.Number(it.toLong()) })
@@ -1417,12 +1421,37 @@ private fun <Packed, Value> buildPackedGroups(
         KotlinScriptType.count("container_fail")
         return null
     }
-    val entries = values.map { (name, segments) ->
-        name to CValue.Items(segments.map { segment ->
-            CValue.Packed(type, elements(segment).map(encode))
-        }, elementBuiltin = type.toLong())
+    return CValue.Entries(values.map { (name, segments) ->
+        name to packGroup(type, segments, elements, encode)
+    }, valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
+
+private fun <Packed, Value> packGroup(
+    type: GDExtensionVariantType, segments: List<Packed>, elements: (Packed) -> List<Value>, encode: (Value) -> CValue,
+): CValue.Items = CValue.Items(segments.map { CValue.Packed(type, elements(it).map(encode)) }, elementBuiltin = type.toLong())
+
+internal fun buildNamedPackedVector3Groups(
+    mem: MemScope, values: Map<StringName, List<PackedVector3Array>>,
+): VariantSlot? {
+    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(it.text) } ||
+        values.values.sumOf { it.size.toLong() } > MAX_VALUE_ROW_SIZE
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
     }
-    return CValue.Entries(entries, valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+    val rows = values.values.asSequence().flatten()
+    if (rows.sumOf { it.values.size.toLong() } > MAX_PACKED_MATH_MAP_VALUES ||
+        rows.any { row -> row.values.any { !it.isFinitePackedPoint() } }
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val entries = values.map { (name, segments) ->
+        CValue.Name(name.text) to packGroup(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, segments,
+            PackedVector3Array::values) { CValue.Prop(Vector3Value(it)) }
+    }
+    return CValue.FileDictionary(entries, GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
+        GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
 }
 
 internal fun buildPackedVector3Groups(mem: MemScope, values: Map<String, List<PackedVector3Array>>): VariantSlot? =
@@ -2469,12 +2498,19 @@ private fun <Packed, Value> readPackedGroups(
     decode: (GDExtensionConstVariantPtr?) -> Value?,
     pack: (List<Value>) -> Packed,
     valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
-): Map<String, List<Packed>>? {
+): Map<String, List<Packed>>? =
+    readPackedGroupsWithKeys(self, type, decode, pack, valueLimit, GDEXTENSION_VARIANT_TYPE_STRING,
+        { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, ::readStringGroupKey)
+
+private fun <K : Any, Packed, Value> readPackedGroupsWithKeys(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType,
+    decode: (GDExtensionConstVariantPtr?) -> Value?, pack: (List<Value>) -> Packed, valueLimit: Int,
+    keyType: GDExtensionVariantType, readKeyText: (GDExtensionConstVariantPtr) -> String?, decodeKey: (CValue) -> K?,
+): Map<K, List<Packed>>? {
     if (!boundedRowMap(self)) return null
     var rowsRemaining = MAX_VALUE_ROW_SIZE
     var valuesRemaining = valueLimit
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
-        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { group ->
+    return readDictionaryValues(self, keyType, decodeKey, readKeyText) { group ->
         if (variantTypeOf(group) != GDEXTENSION_VARIANT_TYPE_ARRAY) return@readDictionaryValues null
         walkIndexedWith(group) { row ->
             if (rowsRemaining-- <= 0 || variantTypeOf(row) != type) return@walkIndexedWith null
@@ -2521,6 +2557,15 @@ internal fun readPackedByteGroups(self: GDExtensionConstVariantPtr?): Map<String
     readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
         { cell -> variantReadInt(cell)?.takeIf { it in 0L..255L }?.toUByte() },
         ::PackedByteArray, valueLimit = MAX_PACKED_CONTAINER_BYTES)
+
+internal fun readNamedPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedVector3Array>>? =
+    readPackedGroupsWithKeys(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+        { readMath(it, MathKind.VECTOR3)?.let { point ->
+            Vector3(point[0], point[1], point[2]).takeIf(Vector3::isFinitePackedPoint)
+        } },
+        ::PackedVector3Array, MAX_PACKED_MATH_MAP_VALUES, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+        { variantText(it, MAX_PACKED_MAP_KEY_POINTS.toLong() * 4).takeIf { text -> text != null && validPackedMapKey(text) } },
+        { (it as? CValue.Name)?.value?.let(::StringName) })
 
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
@@ -3079,6 +3124,7 @@ private fun <K : Any, T> readDictionaryValues(
             if (variantTypeOf(key) != exactKeyType) null
             else when (exactKeyType) {
                 GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(key)?.let { CValue.Text(it) }
+                GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readKeyText(key)?.let { CValue.Name(it) }
                 GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(key)?.let { CValue.Number(it) }
                 else -> null
             }

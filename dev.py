@@ -10499,6 +10499,28 @@ def verify_grouped_palettes():
     print("Grouped palettes: HDR colors, Gradient, refusal, resource reload and cleanup passed")
 
 
+NAMED_GROUPED_3D_SHARED_RESULT = (
+    "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true "
+    "cleared=true text=true binary=true released=true"
+)
+NAMED_GROUPED_3D_KOTLIN_RESULT = (
+    "NAMED_GROUPED_3D_KOTLIN limit=true refused=true return_refused=true revert=true emptied=true"
+)
+
+
+def verify_named_grouped_3d_paths():
+    name = "named-grouped-3d-paths"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-paths-3d/named-probe.gd")], name, timeout=60)
+    required = (NAMED_GROUPED_3D_SHARED_RESULT, NAMED_GROUPED_3D_KOTLIN_RESULT, "NAMED_GROUPED_3D_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 6
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"StringName-keyed grouped paths failed; see logs/development/{name}.log")
+    print("StringName-keyed grouped paths: type, Curve3D, refusal, persistence and cleanup passed")
+
+
 def verify_grouped_3d_paths():
     name = "grouped-3d-paths"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),

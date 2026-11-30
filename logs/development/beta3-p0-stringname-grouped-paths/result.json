@@ -1,0 +1,129 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round52-name-groups-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round52-name-groups-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round52-name-groups-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "f13c5b9672d9ba158d736db91ecab36c2f19651eb74b0546586adf860b88d1bf",
+    "log": "native-build-summary.log"
+  },
+  "named_paths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true",
+        "NAMED_GROUPED_3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-grouped-paths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true",
+        "NAMED_GROUPED_3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-grouped-paths-kotlin.log"
+    },
+    "passed": true
+  },
+  "mesh_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "NAMED_MESH_INDICES_SHARED defaults=true metadata=true exact=true detached=true consumed=true topology=true selection_refused=true signed=true binary=true text=true released=true"
+      ],
+      "widths": [
+        "MESH_WIDTHS_SHARED surface=true importer=true vertex=true indexed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-mesh-indices-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "NAMED_MESH_INDICES_SHARED defaults=true metadata=true exact=true detached=true consumed=true topology=true selection_refused=true signed=true binary=true text=true released=true"
+      ],
+      "widths": [
+        "MESH_WIDTHS_SHARED surface=true importer=true vertex=true indexed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-mesh-indices-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "logs": [
+      "named-grouped-3d-paths.log",
+      "grouped-3d-paths.log"
+    ]
+  },
+  "assembly_sha256": "1bfe5279f96ca6229b95f743f7434cb6d5b9864ccd6971dfc34308a229063db5",
+  "kotlin_native_debug_sha256": "f25c7871fb626ff30bbf0b3fdc2d7f94e12fd23fe7955e5afdde580ab48b8888",
+  "baseline": {
+    "commit": "8dcd16544584df8cd5ff39f5f1141f5396d56a27",
+    "exit": 1,
+    "log": "baseline.log",
+    "kotlin_native_debug_sha256": "b6a468a6cfdc005b4c5d64466a57a52ca2831f01b1fa766097b48ca7cf353c07"
+  }
+}

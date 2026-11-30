@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round52-name-groups-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round52-name-groups-reference/project --script /private/tmp/godot-round52-name-groups-reference/project/named_grouped_paths_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true
+NAMED_GROUPED_3D_RESULT failures=0
+
+[exit 0]
