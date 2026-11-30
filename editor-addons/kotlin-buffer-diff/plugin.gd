@@ -1038,9 +1038,12 @@ func _open_submodule_mixed_export() -> void:
 		EditorInterface.get_base_control().add_child(_submodule_export_dialog)
 	_submodule_export_snapshot = PackedStringArray([receipt["record"], snapshot])
 	_submodule_export_directory.clear()
+	var present: int = report.get("present", 0)
 	var preview := "Export %d verified working files from %s. The checkout and index stay in place."
-	_submodule_export_dialog.dialog_text = (preview % [files.size(), receipt["entry"]["path"]]) + \
-		"\nRecovery record: " + str(receipt["record"])
+	var notice := preview % [present, receipt["entry"]["path"]]
+	if files.size() > present:
+		notice += "\nVerified absent paths in the manifest (%d)." % (files.size() - present)
+	_submodule_export_dialog.dialog_text = notice + "\nRecovery record: " + str(receipt["record"])
 	_submodule_export_dialog.popup_centered()
 
 

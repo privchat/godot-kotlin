@@ -167,9 +167,9 @@ Only the Git index changes. Working files, HEAD, its reflog, named branches and 
 
 ### Export verified mixed submodule working files
 
-Choose **Project > Tools > Export Mixed Recorded Submodule Files** when both commits track the same ordinary paths and the checkout contains a mix of exact original and target file contents. The tool checks the latest receipt, detached HEAD, each working file and the staged entries. Enter an existing private directory outside Git and confirm the inspected snapshot.
+Choose **Project > Tools > Export Mixed Recorded Submodule Files** when the checkout contains a mix of exact original and target file contents or ordinary tracked additions and deletions. The tool checks the latest receipt, detached HEAD, each working file and the staged entries. Enter an existing private directory outside Git and confirm the inspected snapshot.
 
-The ZIP contains the verified files under `files/` and a manifest with the receipt, commit IDs, index digest and each file's SHA-256 and original, target or shared classification. The export leaves Git's working files, index, references and recovery receipts untouched. It verifies the mixture again at confirmation and preserves any existing output file. Unknown bytes, untracked files and destinations inside Git are refused. [Beta3 mixed working-file export evidence](../logs/development/beta3-p0-submodule-mixed-files-export/result.json)
+The ZIP contains the verified files under `files/` and a manifest with the receipt, commit IDs, index digest and each file's SHA-256 and original, target or shared classification. Paths absent on the verified side appear in the manifest with `present: false` and are omitted from the ZIP's file entries. The export leaves Git's working files, index, references and recovery receipts untouched. It verifies the mixture again at confirmation and preserves any existing output file. Unknown bytes, untracked files, overlapping file and directory paths, ambiguous path spellings and destinations inside Git are refused. [Beta3 differing-path export evidence](../logs/development/beta3-p0-submodule-mixed-export-paths/result.json) · [Beta3 mixed working-file export evidence](../logs/development/beta3-p0-submodule-mixed-files-export/result.json)
 
 ## Apply a one-file fast-forward
 

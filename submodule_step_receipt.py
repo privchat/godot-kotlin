@@ -285,7 +285,9 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
 
 
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None):
-    need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
+    paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
+    if index is not None or paths == expected.keys() and (alternate is None or paths == alternate.keys()):
+        need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
     remaining = 8 * 1024 * 1024
     parents = {checkout: owned_directory(stack, checkout)}
     names = {}
@@ -296,8 +298,14 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
             names[directory] = os.listdir(parents[directory])
         return exact_spelling(names[directory], name)
 
-    for raw_path, oid in expected.items():
+    for raw_path in sorted(paths):
+        oid = expected.get(raw_path)
+        other = alternate.get(raw_path) if alternate is not None else oid
         relative = Path(raw_path.decode())
+        if not os.path.lexists(checkout / relative):
+            need(oid is None or other is None, "working file is absent from both recorded versions")
+            captured[raw_path.decode()] = ("original" if oid is None else "target", None, None)
+            continue
         parent = checkout
         for component in relative.parts[:-1]:
             child = parent / component
@@ -308,11 +316,10 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
         need(has_name(parent, relative.name), "file spelling differs from the expected tree")
         data, file = owned_file(parents[parent], relative.name, limit=min(1_048_576, remaining))
         need(file[3] & 0o111 == 0, "tracked file mode differs")
-        digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
+        digest = hashlib.new("sha1" if len(oid or other) == 40 else "sha256")
         digest.update(f"blob {len(data)}\0".encode())
         digest.update(data)
         actual = digest.hexdigest().encode()
-        other = alternate[raw_path] if alternate is not None else oid
         need(actual in (oid, other), "submodule file bytes differ from the recorded trees")
         if alternate is not None:
             side = "shared" if oid == other else "original" if actual == oid else "target"
@@ -321,12 +328,40 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
     return captured
 
 
-def replacement_index(stack, checkout, admin, commit, expected):
+def new_probe_index(stack):
     temporary = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="godot-submodule-index-"))).resolve()
-    index = temporary / "index"
+    return temporary / "index"
+
+
+def replacement_index(stack, checkout, admin, commit, expected):
+    index = new_probe_index(stack)
     git(checkout, admin, "-c", "core.splitIndex=false", "-c", "index.sparse=false", "read-tree", commit, index=index)
     verify_index(checkout, admin, expected, index=index)
     return index
+
+
+def mixed_worktree_snapshot(stack, checkout, admin, before, after):
+    paths = before.keys() | after.keys()
+    for path in paths:
+        components = path.split(b"/")
+        need(not any(b"/".join(components[:i]) in paths for i in range(1, len(components))),
+             "mixed export does not support overlapping file and directory paths")
+    captured = verify_worktree(stack, checkout, admin, before, alternate=after)
+    if before.keys() == after.keys():
+        return captured, None
+    index = new_probe_index(stack)
+    options = ("-c", "core.splitIndex=false", "-c", "index.sparse=false")
+    git(checkout, admin, *options, "read-tree", "--empty", index=index)
+    observed = {raw: (after if side == "target" else before)[raw]
+                for path, (side, data, _) in captured.items() if data is not None
+                for raw in (path.encode(),)}
+    rows = b"".join(b"100644 " + oid + b"\t" + path + b"\0" for path, oid in observed.items())
+    if rows:
+        git(checkout, admin, *options, "update-index", "-z", "--index-info", index=index, input_data=rows)
+    verify_index(checkout, admin, observed, index=index)
+    need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after) == captured,
+         "the observed mixed files changed while building an isolated index")
+    return captured, index
 
 
 def hold_index_lock(stack, admin_fd):
@@ -404,7 +439,9 @@ def mixed_file_manifest(name, entry, previous, index, files):
     return {
         "schema": "godot-kotlin-mixed-submodule-files-v1", "receipt": name, "submodule": entry["path"],
         "original": entry["current"], "target": entry["target"], "head": previous, "index_sha256": index,
-        "files": {path: {"side": side, "sha256": fingerprint[-1]} for path, (side, _, fingerprint) in files.items()},
+        "files": {path: ({"side": side, "sha256": fingerprint[-1]} if fingerprint is not None
+                         else {"side": side, "sha256": None, "present": False})
+                  for path, (side, _, fingerprint) in files.items()},
     }
 
 
@@ -413,7 +450,8 @@ def publish_mixed_file_export(stack, root, output, manifest, files):
     with ZipFile(payload, "w", compression=ZIP_STORED, allowZip64=False) as zip_file:
         zip_file.writestr("manifest.json", json.dumps(manifest, sort_keys=True, indent=2) + "\n")
         for path, (_, data, _) in files.items():
-            zip_file.writestr(f"files/{path}", data)
+            if data is not None:
+                zip_file.writestr(f"files/{path}", data)
     bytes_to_copy = payload.getvalue()
     bundle = archive_copy(stack, root, root, output, bytes_to_copy, name="godot-kotlin-mixed-submodule-files.zip")
     return {"state": "exported", "bundle": bundle, "sha256": hashlib.sha256(bytes_to_copy).hexdigest()}
@@ -501,15 +539,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             old_tree = plain_tree(checkout, admin, original)
             target_tree = plain_tree(checkout, admin, target)
             verify_tree_spellings(old_tree, target_tree)
-            need(old_tree.keys() == target_tree.keys(), "mixed export requires the same ordinary file paths")
             verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False)
-            captured = verify_worktree(stack, checkout, admin, old_tree, alternate=target_tree)
+            captured, observed_index = mixed_worktree_snapshot(stack, checkout, admin, old_tree, target_tree)
             need({side for side, _, _ in captured.values()} >= {"original", "target"},
                  "working files do not contain distinct original and target content")
             manifest = mixed_file_manifest(name, entry, previous, index, captured)
             token = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
             if expected is not None:
-                need(token == expected and verify_worktree(stack, checkout, admin, old_tree, alternate=target_tree) == captured,
+                need(token == expected and verify_worktree(stack, checkout, admin, old_tree, index=observed_index, alternate=target_tree) == captured,
                      "mixed working files changed after confirmation opened")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
@@ -521,7 +558,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
                  "the latest recovery record changed")
             if expected is None:
-                return {"state": "ready", "snapshot": token, "files": manifest["files"]}
+                return {"state": "ready", "snapshot": token, "files": manifest["files"], "present": sum(data is not None for _, data, _ in captured.values())}
             return publish_mixed_file_export(stack, root, Path(output), manifest, captured)
         files = plain_tree(checkout, admin, destination)
         staged_side = original if finish_index or (mixed_index and published_head) else target
