@@ -1259,7 +1259,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                                   r"(?:\s*\??\.\s*[^\W\d]\w*){1,3}(?=\s*[(,)])", call_suffix)
     indexed_argument = re.match(r"\s*\(\s*(?:[^\W\d]\w*\s*=\s*)?[^\W\d]\w*"
                                 r"(?:\s*\??\.\s*[^\W\d]\w*){0,3}(?=\s*\[)", call_suffix[:256])
-    typed_argument = re.match(r"\s*\(\s*(?:[^\W\d]\w*\s*=\s*)?(?:try\s*\{|[^\W\d]\w*"
+    typed_argument = re.match(r"\s*\(\s*(?:[^\W\d]\w*\s*=\s*)?(?:(?:try|when)\s*\{|[^\W\d]\w*"
                               r"(?:\s*\??\.\s*[^\W\d]\w*){0,3}\s*(?:as\b|!!|\?:))", call_suffix[:256])
     possible_call = (call is not None or parenthesized_argument is not None or qualified_argument is not None
                      or indexed_argument is not None or typed_argument is not None or after.lstrip().startswith("{"))

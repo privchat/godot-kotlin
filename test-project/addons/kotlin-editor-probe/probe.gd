@@ -203,6 +203,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_same_buffer_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissmartcastargument":
 		call_deferred("_kotlin_analysis_smart_cast_argument")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisbranchargument":
+		call_deferred("_kotlin_analysis_branch_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiselvisargument":
 		call_deferred("_kotlin_analysis_elvis_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitreadargument":
@@ -11581,6 +11583,62 @@ fun inspect(palette: Outer.Palette, input: Any?, number: Int?) = BODY
 			"smart-cast argument lookup changed the original project source")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_branch_argument() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "branch arguments require headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import sdk.editor.members.Outer
+enum class Mode { FIXED, ALTERNATE }
+fun inspect(palette: Outer.Palette, mode: Mode, input: Any?, enabled: Boolean, keys: Map<String, Int>) = BODY
+"""
+		var cases := [
+			["palette.format(if (enabled && input is String) input else palette.title)", 5],
+			['palette.format(when (mode) { Mode.FIXED -> keys["row"] ?: 0; Mode.ALTERNATE -> palette.title.length })', 4],
+			["palette.format(value = when (val item = input) { is String -> item; else -> palette.captionFor(2) })", 5],
+			["palette.format(if (enabled) { val local = palette.captionFor(2); local } else palette.descriptor.text)", 5],
+			['palette.format(when { input is String -> input; else -> palette.title })', 5],
+		]
+		var landed: Array[bool] = []
+		for fixture in cases:
+			var query := source.replace("BODY", fixture[0])
+			landed.append(await _analysis_source_preview(editor, base, query, fixture[1], "format", "AnalysisMembers.kt", 3))
+		_check(landed.count(true) == 5, "a typed branch argument missed its exact overload")
+		var refused := true
+		for invalid in [
+			"palette.format(when (mode) { Mode.FIXED -> 7 })",
+			"palette.format(if (enabled) palette.descriptor.hiddenText else palette.title)",
+			"palette.format(if (enabled) palette.title else 7)",
+		]:
+			editor.text = source.replace("BODY", invalid)
+			refused = await _p5295_lookup_refused(editor, base, "format", 3, editor.get_line(3).find("format") + 1) and refused
+		var unchanged := FileAccess.get_file_as_string(path) == disk
+		_check(refused and unchanged, "an invalid branch argument navigated or changed the disk source")
+		print("KOTLIN_ANALYSIS_BRANCH_ARGUMENT smart_cast=", landed[0], " exhaustive_enum=", landed[1],
+			" subject_binding=", landed[2], " block=", landed[3], " subjectless=", landed[4],
+			" refused=", refused, " disk=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close the branch argument tab")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_BRANCH_ARGUMENT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

@@ -1,0 +1,60 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisbranchargument",
+  "verified": [
+    "A boolean compound condition and a smart cast select the String overload",
+    "An exhaustive enum when with an indexed branch selects the Int overload",
+    "A named argument with a when subject binding selects the String overload",
+    "A block branch and a subjectless when each select the correct authored declaration",
+    "A nonexhaustive when, an inaccessible branch and an incompatible branch result refuse navigation",
+    "The live buffer and the original disk file stay intact"
+  ],
+  "before_explanation": "Native FIR fallback supplied valid destinations. The standalone backend had no selections before the fix.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 84.4,
+    "standalone_selections": 0,
+    "standalone_declines": 7,
+    "log": "before.log"
+  },
+  "worker_only": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 82.1,
+    "standalone_selections": 4,
+    "standalone_declines": 3,
+    "log": "worker-only-router-skip.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 83.3,
+    "standalone_selections": 5,
+    "standalone_declines": 3,
+    "log": "after.log"
+  },
+  "controls": [
+    {
+      "mode": "kanalysisconditionalcall",
+      "build": "worker change; original router",
+      "harness_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 82.5,
+      "standalone_selections": 5,
+      "standalone_declines": 3,
+      "log": "existing-conditional-control.log"
+    },
+    {
+      "mode": "kanalysiselvisargument",
+      "build": "final worker and router",
+      "harness_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 58.6,
+      "standalone_selections": 4,
+      "standalone_declines": 2,
+      "log": "existing-elvis-control.log"
+    }
+  ],
+  "scope": "Complete source scope, bounded diagnostic-free branches and a concrete exact K2 result. At most eight when entries and eight conditions per entry, within 256 UTF-16 units."
+}
