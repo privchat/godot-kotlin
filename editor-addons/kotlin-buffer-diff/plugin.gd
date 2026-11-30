@@ -66,6 +66,9 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL, _open_submodule_preflight)
 	add_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL, _open_submodule_preflight.bind(true))
 	add_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL, _check_submodule_plan_progress)
+	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
+	for entry: Dictionary in _submodule_plan.get("entries", []):
+		_submodule_plan_paths.append(entry["path"])
 
 
 func _exit_tree() -> void:
@@ -655,6 +658,7 @@ func _inspect_submodule_plan(paths: PackedStringArray) -> void:
 		rows.append(str(entry["path"]) + "\n" + steps)
 	_submodule_plan_paths = paths
 	_submodule_plan = plan
+	SubmodulePlan.store(EditorInterface.get_editor_settings(), plan)
 	_show_result("\n".join(rows))
 
 

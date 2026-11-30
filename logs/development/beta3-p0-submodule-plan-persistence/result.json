@@ -1,0 +1,138 @@
+{
+  "baseline": "90ec22e7",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "5686c9c8efb963daada5e9db3c1b87b517e21f798bfd38659d8c502add337177",
+    "editor-addons/kotlin-buffer-diff/submodule_plan.gd": "4c5756e6bcf0dfd89d14070d20c4fb6ad1d5aca2553a65e23a5941e763b910e2",
+    "parity/editor_vcs.py": "fbfef6496c7e4dbf8fae07610896311cc7a9c5498b075ccea7ae011d9d8738dc"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-persistence-only",
+      "exit_code": 0,
+      "cases": {
+        "persistence-prefix": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "1 of 2 pending submodules reached their target in plan order.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-schema": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect a local Git submodule update plan first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-foreign": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect a local Git submodule update plan first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-alias": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect a local Git submodule update plan first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-oversize": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect a local Git submodule update plan first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-duplicate-key": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect a local Git submodule update plan first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-no-grant": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "The selected submodule state could not be matched to the inspected plan.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-progress-only",
+      "exit_code": 0,
+      "cases": {
+        "progress-prefix": {
+          "exit": 0,
+          "comparison": "1 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-complete": {
+          "exit": 0,
+          "comparison": "2 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0,
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-out-of-order": {
+          "exit": 0,
+          "comparison": "Selected submodules reached their targets out of plan order.",
+          "fixture_updates": [
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-foreign-config": {
+          "exit": 0,
+          "comparison": "The selected submodule state could not be matched to the inspected plan.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-already-aligned": {
+          "exit": 0,
+          "comparison": "1 of 1 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-no-plan": {
+          "exit": 0,
+          "comparison": "",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        }
+      },
+      "log": "progress-regression.log"
+    },
+    {
+      "command": "parity.editor_vcs.verify_nested_submodule_update: persistence-aliased-cache",
+      "exit_code": 0,
+      "cases": {
+        "persistence-aliased-cache": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect a local Git submodule update plan first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "cache-alias.log"
+    }
+  ],
+  "storage": "Godot-owned project metadata under the ordinary .godot/editor layout. Canonical JSON string under one fixed key, current project root only, up to 16 selected leaves, 128 repositories and 256 KiB.",
+  "preservation": "Git files, indexes, named refs and object inventories were hashed before and after each writer/reader editor process. The only intervening checkout change was explicitly performed by the prefix fixture.",
+  "scope": "Advisory persisted diagnostic after a normal editor shutdown. Reopening performs fresh permission and state checks. Transaction journaling, atomic application, crash consistency and replay remain open."
+}

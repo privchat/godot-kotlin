@@ -81,7 +81,7 @@ The native `inspect_local_submodule_update_plan(PackedStringArray)` method retur
 
 After inspecting a local submodule update plan, choose **Project > Tools > Check Local Git Submodule Plan Progress** to compare the current checkouts with that plan. The report counts pending leaves that have reached the verified detached target from the start of the selected order. It identifies targets reached out of order and refuses to match the plan when parent state, repository identity or protected metadata changed. A leaf already aligned when the plan was inspected remains outside the pending count.
 
-The comparison reports observed state. The plan stays in the editor session until another successful inspection replaces it. Transaction ownership, automatic replay and rollback require a separate journal. [Progress evidence](../logs/development/beta3-p0-submodule-plan-progress/result.json)
+The comparison reports observed state. A successful inspection replaces the previous plan. Godot saves the plan in the project's ordinary `.godot/editor` metadata on normal shutdown. The editor can restore it on restart and rechecks the current Git state and grants before reporting progress. A saved plan is limited to 16 selected leaves, 128 repositories and 256 KiB. Records for a different project, invalid records and metadata path aliases are refused. Transaction ownership, automatic replay and rollback require a separate journal. [Progress evidence](../logs/development/beta3-p0-submodule-plan-progress/result.json) · [Restart evidence](../logs/development/beta3-p0-submodule-plan-persistence/result.json)
 
 ## Apply a one-file fast-forward
 

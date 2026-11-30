@@ -2281,11 +2281,48 @@ func _replace(path: String, data: PackedByteArray) -> bool:
     file.close()
     return ok
 
+func _persistence(plan: Dictionary, paths: PackedStringArray) -> void:
+    var ok := false
+    var displayed := ""
+    if plan.persistence_phase == "store":
+        ok = _inspect(paths)
+        var settings := EditorInterface.get_editor_settings()
+        var raw: String = settings.get_project_metadata("godot_kotlin_vcs", "local_submodule_plan", "")
+        var stored: Variant = JSON.parse_string(raw) if not raw.is_empty() else null
+        ok = ok and stored is Dictionary and stored.get("schema") == "godot-kotlin-submodule-plan-v1"
+        if ok:
+            match plan.case:
+                "persistence-schema":
+                    stored["schema"] = "future-version"
+                "persistence-foreign":
+                    stored["plan"]["root"]["checkout"] = "/different/project"
+                "persistence-alias":
+                    stored["plan"]["entries"][0]["path"] = "modules/../outside"
+                "persistence-oversize":
+                    stored["extra"] = "x".repeat(270000)
+            var encoded := JSON.stringify(stored)
+            if plan.case == "persistence-duplicate-key":
+                encoded = encoded.trim_suffix("}") + ',"schema":"godot-kotlin-submodule-plan-v1"}'
+            settings.set_project_metadata("godot_kotlin_vcs", "local_submodule_plan", encoded)
+    else:
+        displayed = _progress()
+        ok = displayed == plan.expected_progress
+    EditorInterface.set_plugin_enabled(ADDON, false)
+    await get_tree().process_frame
+    var clean := not _menu(PROGRESS) and not _menu(INSPECT)
+    print("VCS_SUBMODULE_PLAN_PERSIST case=", plan.case, " phase=", plan.persistence_phase,
+        " displayed=", displayed, " cleanup=", clean, " ok=", ok)
+    get_tree().quit(int(not ok or not clean))
+
+
 func _run() -> void:
     await get_tree().process_frame
     EditorInterface.set_plugin_enabled(ADDON, true)
     var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
     var paths := PackedStringArray(plan.paths)
+    if plan.has("persistence_phase"):
+        await _persistence(plan, paths)
+        return
     var no_plan := _progress() == "Inspect a local Git submodule update plan first."
     var ok := no_plan
     var actual := ""
@@ -2331,9 +2368,50 @@ func _run() -> void:
 '''
 
 
+def verify_saved_submodule_plan(engine, root, payload, child, target, git_snapshot):
+    case = payload["case"]
+    options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
+    probe_input = root / "submodule-checkout.json"
+    before = git_snapshot()
+    payload["persistence_phase"] = "store"
+    probe_input.write_text(json.dumps(payload))
+    stored = run(engine, root, "--editor", write=True, launch_options=options, timeout=60)
+    assert f"case={case} phase=store displayed= cleanup=true ok=true" in stored["output"]
+    assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in stored["output"] and "ERROR:" not in stored["output"]
+    assert git_snapshot() == before, case
+    metadata = root / ".godot/editor/project_metadata.cfg"
+    assert b"local_submodule_plan" in metadata.read_bytes(), case
+
+    if case == "persistence-prefix":
+        git(child, "switch", "-q", "--detach", target)
+        assert git(child, "rev-parse", "HEAD").strip() == target
+        expected = "1 of 2 pending submodules reached their target in plan order."
+    elif case == "persistence-no-grant":
+        options.clear()
+        expected = "The selected submodule state could not be matched to the inspected plan."
+    elif case == "persistence-aliased-cache":
+        cache = metadata.parent
+        fixture_cache = root.parent / "persistence-real-editor-cache"
+        cache.rename(fixture_cache)
+        cache.symlink_to(fixture_cache, target_is_directory=True)
+        expected = "Inspect a local Git submodule update plan first."
+    else:
+        expected = "Inspect a local Git submodule update plan first."
+    before = git_snapshot()
+    payload.update(persistence_phase="reload", expected_progress=expected)
+    probe_input.write_text(json.dumps(payload))
+    reloaded = run(engine, root, "--editor", write=True, launch_options=options, timeout=60)
+    assert f"case={case} phase=reload displayed={expected} cleanup=true ok=true" in reloaded["output"]
+    calls = 2 if case in ("persistence-prefix", "persistence-no-grant") else 1
+    assert f"KotlinGitStatus factory: allocated={calls} freed={calls} live=0" in reloaded["output"]
+    assert "ERROR:" not in reloaded["output"] and git_snapshot() == before, case
+    return {"store_exit": stored["exit"], "reload_exit": reloaded["exit"], "displayed": expected,
+            "metadata_flushed_on_exit": True, "all_repositories_preserved": True}
+
+
 def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
                                    preflight_menu=False, authorized_preflight=False, local_plan=False,
-                                   plan_progress=False):
+                                   plan_progress=False, plan_persistence=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2376,7 +2454,11 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         "progress-prefix": [0], "progress-complete": [0, 1], "progress-out-of-order": [1],
         "progress-foreign-config": [0], "progress-already-aligned": [1], "progress-no-plan": [],
     }
-    if plan_progress:
+    if plan_persistence:
+        all_cases = ("persistence-prefix", "persistence-schema", "persistence-foreign",
+                     "persistence-alias", "persistence-oversize", "persistence-duplicate-key",
+                     "persistence-no-grant", "persistence-aliased-cache")
+    elif plan_progress:
         all_cases = tuple(progress_steps)
     elif local_plan:
         all_cases = ("managed", "managed-aligned", "managed-partial", "embedded-owner",
@@ -2490,13 +2572,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                            pending_at_start=1 if case == "progress-already-aligned" else 2)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
-        if preflight_menu or local_plan or plan_progress:
+        if preflight_menu or local_plan or plan_progress or plan_persistence:
             addon = "kotlin-buffer-diff"
             shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
             probe = SUBMODULE_PREFLIGHT_MENU_PROBE
             if local_plan:
                 probe = SUBMODULE_LOCAL_PLAN_PROBE
-            elif plan_progress:
+            elif plan_progress or plan_persistence:
                 probe = SUBMODULE_PLAN_PROGRESS_PROBE
         (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
@@ -2522,6 +2604,15 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)") for repo in repositories
         ]
         inventory_before = object_inventory() if preflight else None
+        if plan_persistence:
+            def git_snapshot():
+                return (snapshot((*protected, *leaf_paths)),
+                        [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories],
+                        object_inventory())
+
+            results[case] = verify_saved_submodule_plan(engine, root, payload, child, target, git_snapshot)
+            print(f"VCS_SUBMODULE_PERSISTENCE case={case} preserved=true", flush=True)
+            continue
         grant = remote if case in ("managed-fetch", "managed-fetch-alias") else None
         if authorized_preflight and case.startswith("remote-"):
             grant = seed if case == "remote-wrong-grant" else configured_remote
@@ -3638,6 +3729,7 @@ def main() -> int:
     parser.add_argument("--submodule-authorized-preflight-menu-only", action="store_true")
     parser.add_argument("--submodule-local-plan-only", action="store_true")
     parser.add_argument("--submodule-plan-progress-only", action="store_true")
+    parser.add_argument("--submodule-plan-persistence-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3648,11 +3740,13 @@ def main() -> int:
         engine = app / "Contents/MacOS/Godot"
         authorized = args.submodule_authorized_preflight_only or args.submodule_authorized_preflight_menu_only
         menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
-        if args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only or args.submodule_plan_progress_only:
+        if (args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only or
+                args.submodule_plan_progress_only or args.submodule_plan_persistence_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
                                                      local_plan=args.submodule_local_plan_only,
-                                                     plan_progress=args.submodule_plan_progress_only)
+                                                     plan_progress=args.submodule_plan_progress_only,
+                                                     plan_persistence=args.submodule_plan_persistence_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")
