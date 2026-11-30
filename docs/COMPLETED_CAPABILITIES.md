@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- Kotlin Analysis API 在 CodeEdit 中可定位索引赋值右侧的函数引用。验证标量及多索引的 setter 参数映射、无效调用拒绝和未保存缓冲区保全。[CodeEdit 验收](../logs/development/beta3-p0-indexed-set-reference-navigation/result.json)
+- 嵌套立即执行回调中的解构参数在首条语句之前可由远程调试器读取。保留实际 null，跳过下划线槽，并在返回时恢复外层绑定。[调试验收](../logs/development/beta3-p0-standalone-destructured-formals/result.json)
+- 子模块可在同一恢复记录下逐棵恢复多个完全缺失的目录，也可恢复混入其中的散文件。每次确认只发布一棵子树或一个文件。[Git 恢复验收](../logs/development/beta3-p0-submodule-missing-directory-set/result.json)
+- 生成版物理 API 按原生整数位宽校验形状编号、碰撞层和掩码等。官方 C# 与 Kotlin 实跑射线工作流并验证拒绝后状态。[官方 C# 对照](../logs/development/beta3-p0-physics-integer-widths/result.json)
 - CodeEdit 按 Kotlin 调用语义定位带尾随 lambda 的函数引用，覆盖立即调用、显式 invoke 和安全调用。[CodeEdit 验收](../logs/development/beta3-p0-trailing-lambda-invoke-navigation/result.json)
 - 远程调试可在独立的嵌套立即 let 中读取首条语句执行前的标量参数，包括实际 null，并在返回后恢复上一层参数。[调试验收](../logs/development/beta3-p0-standalone-inline-formals/result.json)
 - 子模块可在已核验父目录逐次恢复最多 16 个缺失文件，并另行交换最多两个已核验的异侧文件。[Git 恢复验收](../logs/development/beta3-p0-submodule-bounded-missing/result.json)
