@@ -126,7 +126,7 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, List<PackedColorArray>>` 支持按名称保存多套色板。外层为 `Dictionary[String, Array]`，内层保留 `Array[PackedColorArray]`。与分组三维路径共享 256 组、256 行、4096 个元素及有限 Float32 校验。官方 C# 与 Kotlin 比对真实 Gradient 采样、HDR 和 alpha、文本及二进制重载。Kotlin 拒绝错型、空对象和超限修改。[验收](../logs/development/beta3-p0-grouped-palettes/result.json)
 
-`Map<String, List<PackedVector2Array>>` 与 `Map<String, List<PackedVector4Array>>` 分别保存命名二维轮廓和四维切线行。外层字典与内层打包数组保留类型，与色板共享 256 组、256 行、4096 个元素及有限 Float32 校验。官方 beta3 无头实跑覆盖 Curve2D 和 ImporterMesh 烘焙、错型拒绝、文本与二进制资源重载及释放。[验收](../logs/development/beta3-p0-grouped-geometry/result.json) 官方 C# 与 Kotlin 的共享探针在烘焙、文本和二进制资源以及释放方面输出一致。C# 夹具在读回时重建嵌套类型。[C# 对照](../logs/development/beta3-p0-grouped-geometry-csharp/result.json)
+`Map<String, List<PackedVector2Array>>` 与 `Map<String, List<PackedVector4Array>>` 分别保存命名二维轮廓和四维切线行。外层字典与内层打包数组保留类型，与色板共享 256 组、256 行、4096 个元素及有限 Float32 校验。官方 beta3 无头实跑覆盖 Curve2D 和 ImporterMesh 烘焙、错型拒绝、文本与二进制资源重载及释放。[验收](../logs/development/beta3-p0-grouped-geometry/result.json) 官方 C# 与 Kotlin 的共享探针在烘焙、文本和二进制资源以及释放方面输出一致。C# 夹具在读回时重建嵌套类型。[C# 对照](../logs/development/beta3-p0-grouped-geometry-csharp/result.json) 两版原生 Inspector 对组行替换、独立属性保全、撤销重做和控件释放的结果也一致。[Inspector 验收](../logs/development/beta3-p0-grouped-geometry-inspector/result.json)
 
 自定义 `TextServerExtension._font_get_size_cache_info(font: RID)` 可以返回 `FontSizeCacheInfo`。公开的 `font_get_size_cache_info` 输出 `Array[Dictionary]`，字段与官方缓存统计一致。允许同一整数像素尺寸下有多个缓存项。负尺寸、负计数、非法视口过采样或超过 256 项时返回带类型的空数组。实际 TextServer 调用覆盖查询、删除、清空以及 RID 重新挂接。
 
