@@ -986,6 +986,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
                     (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
+                     knownSequenceTerminalPredicate(simple) ||
                      knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
@@ -1522,6 +1523,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
                      "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
                      "kotlin.collections.filterIndexedTo" -> knownEagerCollectionResult(callee);
+                case "kotlin.sequences.first", "kotlin.sequences.firstOrNull", "kotlin.sequences.find",
+                     "kotlin.sequences.last", "kotlin.sequences.lastOrNull", "kotlin.sequences.findLast",
+                     "kotlin.sequences.single", "kotlin.sequences.singleOrNull", "kotlin.sequences.indexOfFirst",
+                     "kotlin.sequences.indexOfLast", "kotlin.sequences.any", "kotlin.sequences.all",
+                     "kotlin.sequences.none", "kotlin.sequences.count" -> knownSequenceTerminalPredicate(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -1603,6 +1609,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             return hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", element,
                 context.getIrBuiltIns().getBooleanType()) && result.equals(callee.getReturnType());
+        }
+
+        private boolean knownSequenceTerminalPredicate(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || name.isRoot() || !new FqName("kotlin.sequences").equals(name.parent())) return false;
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 || generics.size() != 1 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1))) return false;
+            var element = IrTypesKt.getDefaultType(generics.get(0));
+            var types = context.getIrBuiltIns();
+            // A terminal predicate is consumed before this call returns.
+            // The lazy filter/map operators keep their existing exclusions.
+            var result = switch (callee.getName().asString()) {
+                case "first", "last", "single" -> element;
+                case "firstOrNull", "find", "lastOrNull", "findLast", "singleOrNull" -> IrTypesKt.makeNullable(element);
+                case "indexOfFirst", "indexOfLast", "count" -> types.getIntType();
+                case "any", "all", "none" -> types.getBooleanType();
+                default -> null;
+            };
+            return result != null && result.equals(callee.getReturnType()) &&
+                hasTypeArguments(parameters.get(0).getType(), "kotlin.sequences.Sequence", element) &&
+                hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", element, types.getBooleanType());
         }
 
         private boolean knownEagerCollectionResult(IrSimpleFunction callee) {

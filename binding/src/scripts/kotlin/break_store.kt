@@ -7138,6 +7138,45 @@ class BreakStore : GodotScript() {
         return "$first:$last:$missing:$counted:$countedMap:$countedArray:$ignored:$continuationTrace" // after lookup counts
     }
 
+    fun kotlin_sequence_terminal_predicates(populate: Boolean): String {
+        continuationTrace = ""
+        val items = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val sequence = items.asSequence()
+        val first = sequence.firstOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // sequence first callback
+        }
+        val last = try {
+            sequence.last { (key, value) ->
+                (continuationFilterValue(key, value, "b")) // sequence last callback
+            }.first
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val single = sequence.singleOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "missing")) || value < 5L // sequence single callback
+        }
+        val position = sequence.indexOfFirst { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // sequence index callback
+        }
+        val any = sequence.any { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // sequence any callback
+        }
+        val all = sequence.all { (key, value) ->
+            (continuationFilterValue(key, value, "a")) // sequence all callback
+        }
+        val none = sequence.none { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // sequence none callback
+        }
+        val count = sequence.count { (key, value) ->
+            (continuationFilterValue(key, value, "b")) || value > 4L // sequence count callback
+        }
+        val deferred = sequence.filter { (key, value) ->
+            (continuationFilterValue(key, value, "a")) // deferred sequence callback
+        }
+        val lazy = deferred.firstOrNull()
+        return "${first?.first}:$last:${single?.first}:$position:$any:$all:$none:$count:${lazy?.first}:$continuationTrace" // after sequence terminals
+    }
+
     private fun continuationNullableTransform(key: String, value: Long, chosen: String): String? {
         continuationTrace += key
         return if (key == chosen) "$key=$value" else null

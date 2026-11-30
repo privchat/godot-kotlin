@@ -2595,7 +2595,7 @@ def collection_quantified_predicates(source):
             "false:true:false:true:true:false:true:true:",
         ],
     }
-    snapshots = []
+    snapshots = [(lazy, "", "a", 3), (lazy, "", "b", 4)]
     for index, line in enumerate(predicates):
         trace = "ab" * index
         snapshots.extend(((line, trace, "a", 3), (line, trace + "a", "b", 4)))
@@ -2625,6 +2625,7 @@ def collection_selection_predicates(source):
         for key in keys:
             snapshots.append((predicates[name], trace, key, {"a": 3, "b": 4, "c": 5}[key]))
             trace += key
+    snapshots.append((lazy, trace, "a", 3))
     snapshots.extend(((outer, trace, None, None), (outer, "", None, None)))
     fixture = {
         "anchors": [*predicates.values(), lazy, outer],
@@ -2695,6 +2696,34 @@ def collection_lookup_counts(source):
         "anchors": [*(line for line, _ in predicates), outer],
         "calls": [[function, True], [function, False]],
         "results": [f"1:1:-1:2:2:2:3:{trace}", "-1:-1:-1:0:0:0:0:"],
+    }
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "key": key, "value": value,
+    }) for line, seen, key, value in snapshots]
+    return fixture, expected
+
+
+def sequence_terminal_predicates(source):
+    function = "kotlin_sequence_terminal_predicates"
+    body = method_lines(source, function)
+    scans = (("first", "ab"), ("last", "abc"), ("single", "ab"), ("index", "ab"),
+             ("any", "ab"), ("all", "ab"), ("none", "ab"), ("count", "abc"))
+    predicates = [(next(i for i, line in body if line.endswith(f"// sequence {name} callback")), keys)
+                  for name, keys in scans]
+    deferred = next(i for i, line in body if line.endswith("// deferred sequence callback"))
+    outer = next(i for i, line in body if line.endswith("// after sequence terminals"))
+    trace = ""
+    snapshots = []
+    values = {"a": 3, "b": 4, "c": 5}
+    for line, keys in predicates:
+        for key in keys:
+            snapshots.append((line, trace, key, values[key]))
+            trace += key
+    snapshots.extend(((outer, trace + "a", None, None), (outer, "", None, None)))
+    fixture = {
+        "anchors": [*(line for line, _ in predicates), deferred, outer],
+        "calls": [[function, True], [function, False]],
+        "results": [f"b:b:null:1:true:false:false:2:a:{trace}a", "null:missing:null:-1:false:true:true:0:null:"],
     }
     expected = [([STORE, line, function], {
         "continuationTrace": seen, "key": key, "value": value,
@@ -3416,6 +3445,7 @@ CASES = {
     "collection-selection-predicates": collection_selection_predicates,
     "collection-required-selection": collection_required_selection,
     "collection-lookup-counts": collection_lookup_counts,
+    "sequence-terminal-predicates": sequence_terminal_predicates,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3527,7 +3557,7 @@ def verify(root, engine, log, case):
             raise RuntimeError(f"Missing named locals {sorted(missing)} at {frame}, see {log}")
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
-    if case in {"collection-required-selection", "collection-lookup-counts"}:
+    if case in {"collection-required-selection", "collection-lookup-counts", "sequence-terminal-predicates"}:
         outer_line = fixture["anchors"][-1]
         if any({"key", "value"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Selection predicate locals escaped their callback, see {log}")
