@@ -5,6 +5,7 @@ import godot.api.FontVariation
 import godot.api.TextServer
 import godot.api.TextServerExtension
 import godot.scripting.Color
+import godot.scripting.FontFeatureOverrides
 import godot.scripting.FontGlyphContours
 import godot.scripting.FontGlyphContours.Contour
 import godot.scripting.FontGlyphContours.Point
@@ -28,6 +29,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     private var cacheTestMode = 0L
     private var glyphTestMode = 0L
     private var variationTestMode = 0L
+    private var featureOverrides = FontFeatureOverrides()
     private val advances = mutableMapOf<Long, Vector2>()
     private val kerning = mutableMapOf<Vector2i, Vector2>()
 
@@ -62,6 +64,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         cacheTestMode = 0L
         glyphTestMode = 0L
         variationTestMode = 0L
+        featureOverrides = FontFeatureOverrides()
         ascent = 0.0
         advances.clear()
         kerning.clear()
@@ -173,6 +176,13 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         }
         return FontVariationAxes(axes)
     }
+
+    fun _font_set_opentype_feature_overrides(font: RID, overrides: FontFeatureOverrides) {
+        if (_has(font)) featureOverrides = overrides
+    }
+
+    fun _font_get_opentype_feature_overrides(font: RID): FontFeatureOverrides =
+        if (_has(font)) featureOverrides else FontFeatureOverrides()
 
     fun _font_set_ascent(font: RID, size: Long, value: Double) {
         if (_has(font) && size == 16L && value.isFinite()) ascent = value

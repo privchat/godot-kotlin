@@ -498,6 +498,7 @@ val engineTypes = mapOf(
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
     "FontGlyphContours" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontGlyphContours", false),
     "FontVariationAxes" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontVariationAxes", false),
+    "FontFeatureOverrides" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fontFeatureOverridesArg", "returnFontFeatureOverrides", false),
     "FontSizeCacheInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnFontSizeCacheInfo", false),
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
@@ -885,7 +886,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "FontVariationAxes" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "FontVariationAxes" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
@@ -7667,6 +7668,21 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken,
                         "FontVariationAxes requires TextServerExtension._font_supported_variation_list(font: RID): FontVariationAxes")
                     return null
+                }
+                val featureArgument = method.arguments.any { it.type == "FontFeatureOverrides" }
+                if (featureArgument || method.returnType == "FontFeatureOverrides") {
+                    val parameters = method.arguments.map { it.type }
+                    val getter = method.name == "_font_get_opentype_feature_overrides" &&
+                        parameters == listOf("RID") && method.returnType == "FontFeatureOverrides"
+                    val setter = method.name == "_font_set_opentype_feature_overrides" &&
+                        parameters == listOf("RID", "FontFeatureOverrides") && method.returnType == null
+                    if (!engineDerives(chain.baseType, "TextServerExtension") || (!getter && !setter) ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken,
+                            "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks")
+                        return null
+                    }
                 }
                 val sizeCacheInfoVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
                     method.name == "_font_get_size_cache_info"

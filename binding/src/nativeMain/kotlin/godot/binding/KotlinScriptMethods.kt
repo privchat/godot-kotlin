@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.AudioStreamParameters
 import godot.scripting.CameraFeedFormats
+import godot.scripting.FontFeatureOverrides
 import godot.scripting.FontGlyphContours
 import godot.scripting.FontSizeCacheInfo
 import godot.scripting.FontVariationAxes
@@ -1694,10 +1695,25 @@ internal class ScriptCallFrame(
     /** A declared `Map<String, Long>` parameter. */
     fun longMapArg(index: Int): Map<String, Long>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.longMap(pairs) }
 
-    /** The method-only INT-keyed engine enum dictionary, read before invoking user code. */
+    /** Read method-only dictionaries that can use integer keys before invoking user code. */
     private fun intKeyPairs(index: Int): List<Pair<CValue, CValue>>? {
         val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
         return readDictionary(value, allowValueKeys = true)
+    }
+
+    fun fontFeatureOverridesArg(index: Int): FontFeatureOverrides? {
+        val pairs = intKeyPairs(index) ?: return null
+        val tags = mutableMapOf<Long, Long>()
+        val names = mutableMapOf<String, Long>()
+        for ((key, item) in pairs) {
+            val number = (item as? CValue.Number)?.value ?: return null
+            when (key) {
+                is CValue.Number -> if (tags.put(key.value, number) != null) return null
+                is CValue.Text -> if (names.put(key.value, number) != null) return null
+                else -> return null
+            }
+        }
+        return FontFeatureOverrides(tags, names)
     }
 
     fun intKeyLongMapArg(index: Int): Map<Long, Long>? = intKeyPairs(index)?.let(ContainerRules::intKeyLongMap)
@@ -2677,6 +2693,12 @@ internal class ScriptCallFrame(
     }
 
     fun returnFontGlyphContours(value: FontGlyphContours) = returnContainer(fontGlyphContourValues(value))
+
+    fun returnFontFeatureOverrides(value: FontFeatureOverrides) = returnContainer {
+        val entries = value.tags.map { (tag, setting) -> CValue.Number(tag) to CValue.Number(setting) } +
+            value.names.map { (name, setting) -> CValue.Text(name) to CValue.Number(setting) }
+        buildDictionaryEntries(this, entries, 0L, 0L)
+    }
 
     fun returnFontVariationAxes(value: FontVariationAxes) {
         val axes = value.axes

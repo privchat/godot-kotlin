@@ -12,6 +12,7 @@ public partial class FontMetricsTextServerReference : TextServerExtension
 
     private readonly Dictionary<string, bool> _languageOverrides = new();
     private readonly Dictionary<string, bool> _scriptOverrides = new();
+    private Godot.Collections.Dictionary _featureOverrides = new();
 
     public string kotlin_state() => "script=KotlinFontMetricsTextServer";
 
@@ -48,6 +49,7 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         _kerning.Clear();
         _languageOverrides.Clear();
         _scriptOverrides.Clear();
+        _featureOverrides.Clear();
     }
 
     public override void _FontSetName(Rid font, string name)
@@ -152,6 +154,21 @@ public partial class FontMetricsTextServerReference : TextServerExtension
 
     public override Godot.Collections.Dictionary _FontSupportedVariationList(Rid font) =>
         _Has(font) ? new() { { 0x77676874, new Vector3I(100, 900, 400) }, { 0x736c6e74, new Vector3I(-12, 0, 0) } } : new();
+
+    public override void _FontSetOpentypeFeatureOverrides(Rid font, Godot.Collections.Dictionary overrides)
+    {
+        if (!_Has(font))
+            return;
+        foreach (var entry in overrides)
+            if ((entry.Key.VariantType != Variant.Type.Int && entry.Key.VariantType != Variant.Type.String)
+                || entry.Value.VariantType != Variant.Type.Int)
+                return;
+        _featureOverrides.Dispose();
+        _featureOverrides = overrides.Duplicate();
+    }
+
+    public override Godot.Collections.Dictionary _FontGetOpentypeFeatureOverrides(Rid font) =>
+        _Has(font) ? _featureOverrides.Duplicate() : new();
 
     public override void _FontSetAscent(Rid font, long size, double value)
     {

@@ -69,6 +69,7 @@ func _run() -> void:
 	var overrides := _check_support_overrides(server, issued, foreign)
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
 	var resource_calls := _check_font_resources(server, primary, issued, foreign)
+	var feature_callbacks := _check_feature_callbacks(server, issued, foreign)
 	var variations := _check_variation_axes(server, issued, foreign)
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var catalog := _check_glyph_catalog(server, issued, foreign)
@@ -76,6 +77,7 @@ func _run() -> void:
 	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
 	server.free_rid(issued)
 	var overrides_closed := _empty_support_overrides(server, issued)
+	var features_closed := server.font_get_opentype_feature_overrides(issued).is_empty()
 	var variations_closed := server.font_supported_variation_list(issued).is_empty()
 	var cache_closed := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var stale := server.font_get_kerning_list(issued, 16)
@@ -84,6 +86,10 @@ func _run() -> void:
 	var reopened := server.create_font() == issued and server.font_get_name(issued).is_empty() \
 		and server.font_get_ascent(issued, 16) == 0.0 and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
 	var overrides_reopened := _empty_support_overrides(server, issued)
+	var features_reopened := server.font_get_opentype_feature_overrides(issued).is_empty()
+	print("FONT_FEATURE_CALLBACKS_SHARED exact=", feature_callbacks[0], " detached=", feature_callbacks[1],
+		" refused=", feature_callbacks[2], " foreign=", feature_callbacks[3], " cleared=", feature_callbacks[4],
+		" closed=", features_closed, " reopened=", features_reopened)
 	var variations_reopened := _exact_variation_axes(server.font_supported_variation_list(issued))
 	print("FONT_VARIATION_AXES_SHARED exact=", variations[0], " detached=", variations[1],
 		" foreign=", variations[2], " closed=", variations_closed, " reopened=", variations_reopened)
@@ -127,9 +133,33 @@ func _run() -> void:
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
 		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok and not catalog.has(false) and catalog_reset
 	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened \
-		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls and resource_calls
+		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls and resource_calls \
+		and not feature_callbacks.has(false) and features_closed and features_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _check_feature_callbacks(server: TextServerExtension, font: RID, foreign: RID) -> Array[bool]:
+	var requested := {0x6c696761: 0, "kerning": 1, "styled": 4294967295}
+	var expected := requested.duplicate()
+	server.font_set_opentype_feature_overrides(font, requested)
+	var answer := server.font_get_opentype_feature_overrides(font)
+	var exact: bool = answer == expected and not answer.is_typed() and answer[0x6c696761] is int \
+		and answer["styled"] is int
+	requested.clear()
+	answer.clear()
+	var detached := server.font_get_opentype_feature_overrides(font) == expected
+	server.font_set_opentype_feature_overrides(font, {0x6c696761: 9, "kerning": 2.5})
+	var refused_value := server.font_get_opentype_feature_overrides(font) == expected
+	server.font_set_opentype_feature_overrides(font, {0x6c696761: 8, true: 1})
+	var refused := refused_value and server.font_get_opentype_feature_overrides(font) == expected
+	server.font_set_opentype_feature_overrides(foreign, {"kerning": 0})
+	var isolated := server.font_get_opentype_feature_overrides(foreign).is_empty() \
+		and server.font_get_opentype_feature_overrides(font) == expected
+	server.font_set_opentype_feature_overrides(font, {})
+	var cleared := server.font_get_opentype_feature_overrides(font).is_empty()
+	server.font_set_opentype_feature_overrides(font, expected)
+	return [exact, detached, refused, isolated, cleared]
 
 
 func _check_font_resources(server: TextServerExtension, primary: TextServer, font: RID, foreign: RID) -> bool:

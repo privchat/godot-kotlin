@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-textserver-feature-overrides-outside-virtual.log",
+    "generator-textserver-feature-overrides-recovered.log"
+  ]
+}

@@ -21,14 +21,14 @@
  "boundOutsideDump": 0,
  "boundOutsideDumpNames": [],
  "triggerableDistinctNames": 764,
- "triggerableNamedInAProbe": 356,
- "triggerableOverriddenInAProbe": 354,
+ "triggerableNamedInAProbe": 358,
+ "triggerableOverriddenInAProbe": 356,
  "namedButNotOverriddenInAProbe": [
   "_create_gizmo",
   "_set_blend_shape_name"
  ],
  "productReachableDistinctNames": 495,
- "productReachableOverriddenInAProbe": 219,
+ "productReachableOverriddenInAProbe": 221,
  "names": {
   "engine-calls-it": [
    "_accessibility_get_contextual_info",
@@ -13492,8 +13492,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",
@@ -14636,8 +14636,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",

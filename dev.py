@@ -1257,6 +1257,12 @@ class WrongGlyphContours : TextServerExtension() {
     fun _font_get_glyph_contours(font: RID, size: Long, index: Long): Map<String, Long> = emptyMap()
 }
 """, "FontGlyphContours requires TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long): FontGlyphContours", [], 1),
+    ("textserver-feature-overrides-outside-virtual", """
+import godot.scripting.FontFeatureOverrides
+class WrongFontFeatureOverrides : GodotScript() {
+    fun keep(features: FontFeatureOverrides) {}
+}
+""", "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks", [], 1),
     ("textserver-variation-axes-outside-virtual", """
 import godot.scripting.FontVariationAxes
 class WrongVariationAxes : GodotScript() {
@@ -10108,6 +10114,9 @@ FONT_RESOURCE_OPENTYPE_SHARED_RESULT = (
     "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
 )
 FONT_RESOURCE_OPENTYPE_KOTLIN_RESULT = "FONT_RESOURCE_OPENTYPE_KOTLIN refused=true"
+FONT_FEATURE_CALLBACKS_SHARED_RESULT = (
+    "FONT_FEATURE_CALLBACKS_SHARED exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+)
 
 
 def verify_font_metrics_text_server():
@@ -10120,6 +10129,7 @@ def verify_font_metrics_text_server():
             or FONT_VARIATION_AXES_SHARED_RESULT not in output or FONT_VARIATION_AXES_KOTLIN_RESULT not in output
             or FONT_VARIATION_COORDINATES_SHARED_RESULT not in output or FONT_VARIATION_COORDINATES_KOTLIN_RESULT not in output
             or FONT_RESOURCE_OPENTYPE_SHARED_RESULT not in output or FONT_RESOURCE_OPENTYPE_KOTLIN_RESULT not in output
+            or FONT_FEATURE_CALLBACKS_SHARED_RESULT not in output
             or FONT_GLYPH_CONTOURS_SHARED_RESULT not in output or FONT_GLYPH_CONTOURS_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")
