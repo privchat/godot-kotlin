@@ -537,6 +537,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private List<IrFunction> scopedResultBodies = List.of();
         private IrBlock scopedCallbackBlock;
         private Map<Name, IrValueDeclaration> collectionComponents = Map.of();
+        private Set<Name> hiddenInlineBindings = Set.of();
         private Map<Name, IrVariable> liveScalars = Map.of();
         private Map<Name, IrVariable> catchBindings = Map.of();
         private Set<IrValueSymbol> authoredWhenSubjects = Set.of();
@@ -565,8 +566,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var enclosingFrame = frameFunction;
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
+            var enclosingHiddenBindings = hiddenInlineBindings;
             var enclosingCatchBindings = catchBindings;
             collectionComponents = Map.of();
+            hiddenInlineBindings = Set.of();
             scope = new Scope(function.getSymbol());
             if (inlineFrameBodies.contains(function)) {
                 var captures = new LinkedHashMap<>(enclosingScalars);
@@ -576,14 +579,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // Immediate callbacks can read their own scalar parameters
                 // before any statement establishes the lexical snapshot.
                 var bindings = new LinkedHashMap<>(enclosingComponents);
+                var hidden = new LinkedHashSet<>(enclosingHiddenBindings);
                 for (var parameter : function.getParameters()) {
                     var name = parameter.getName();
                     bindings.remove(name);
-                    if (parameter.getKind() == IrParameterKind.Regular && !name.isSpecial() &&
-                        isDebuggerScalar(parameter.getType())) {
+                    if (parameter.getKind() != IrParameterKind.Regular || name.isSpecial()) continue;
+                    if (isDebuggerScalar(parameter.getType())) {
                         bindings.put(name, parameter);
+                        hidden.remove(name);
+                    } else {
+                        // The shared caller frame may still hold a scalar under this name.
+                        hidden.add(name);
                     }
                 }
+                hiddenInlineBindings = hidden;
                 collectionComponents = bindings;
                 if (!catchBindings.isEmpty()) {
                     var inherited = new LinkedHashMap<>(catchBindings);
@@ -611,6 +620,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } finally {
                 scopedCallbackBlock = enclosingResult;
                 collectionComponents = enclosingComponents;
+                hiddenInlineBindings = enclosingHiddenBindings;
                 liveScalars = enclosingScalars;
                 catchBindings = enclosingCatchBindings;
                 frameFunction = enclosingFrame;
@@ -701,6 +711,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map<Name, IrValueDeclaration> components = collectionScope
                 ? new LinkedHashMap<>(enclosingComponents) : Map.of();
             collectionComponents = components;
+            var enclosingHiddenBindings = hiddenInlineBindings;
             var enclosingCatchBindings = catchBindings;
             var enclosingWhenSubjects = authoredWhenSubjects;
             if (!catchBindings.isEmpty()) catchBindings = new LinkedHashMap<>(catchBindings);
@@ -750,9 +761,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         }
                         if (collectionScope) {
                             var shadowed = components.remove(variable.getName());
-                            boolean boundComponent = parameterBody != null &&
-                                (collectionBody != null || isDebuggerScalar(variable.getType())) &&
+                            boolean destructured = parameterBody != null &&
                                 isDestructuredLambdaComponent(variable, parameterBody);
+                            boolean boundComponent = destructured &&
+                                (collectionBody != null || isDebuggerScalar(variable.getType()));
+                            if (destructured && !boundComponent) {
+                                var hidden = new LinkedHashSet<>(hiddenInlineBindings);
+                                hidden.add(variable.getName());
+                                hiddenInlineBindings = hidden;
+                            }
                             if (boundComponent || shadowed != null && refreshableScalar(variable, true) &&
                                 variable.getInitializer() != null) {
                                 components.put(variable.getName(), variable);
@@ -784,6 +801,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 authoredWhenSubjects = enclosingWhenSubjects;
                 catchBindings = enclosingCatchBindings;
                 collectionComponents = enclosingComponents;
+                hiddenInlineBindings = enclosingHiddenBindings;
             }
         }
 
@@ -5141,6 +5159,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression continuationCall(Site site, Map<Name, IrValueDeclaration> components, Set<Name> maskedBindings) {
+            if (!hiddenInlineBindings.isEmpty()) {
+                var scoped = new LinkedHashSet<>(maskedBindings);
+                scoped.addAll(hiddenInlineBindings);
+                maskedBindings = scoped;
+            }
             var innerBindings = maskedBindings;
             if (!catchBindings.isEmpty()) {
                 var scoped = new LinkedHashSet<>(maskedBindings);

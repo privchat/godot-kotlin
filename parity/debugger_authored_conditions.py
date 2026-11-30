@@ -3635,6 +3635,30 @@ def standalone_destructured_formals(source):
     return fixture, expected
 
 
+def unsupported_inline_shadows(source):
+    function = "kotlin_unsupported_inline_shadows"
+    body = method_lines(source, function)
+    markers = ("unsupported regular formal shadow", "unsupported destructured formal shadow",
+               "supported caller binding restored", "after unsupported inline shadows")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    regular, destructured, restored, after = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {destructured: ["addend"], restored: ["item"], after: ["item"]},
+        "calls": [[function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["48:p0=19;d0=26;r0=3;", "skip"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": trace, "item": item, "addend": addend})
+        for line, trace, item, addend in (
+            (regular, "", None, None),
+            (destructured, "p0=19;", None, 7),
+            (restored, "p0=19;d0=26;", 3, None),
+            (after, "p0=19;d0=26;r0=3;", 3, None),
+        )
+    ]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4130,6 +4154,7 @@ CASES = {
     "inline-parameter-shadow": inline_parameter_shadow,
     "standalone-inline-formals": standalone_inline_formals,
     "standalone-destructured-formals": standalone_destructured_formals,
+    "unsupported-inline-shadows": unsupported_inline_shadows,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4298,6 +4323,11 @@ def verify(root, engine, log, case):
         inner = fixture["anchors"][0]
         if any("_" in variables or ("third" in variables) != (frame[1] == inner) for frame, variables in stops):
             raise RuntimeError(f"Wrong lifetime for destructured formals, see {log}")
+    if case == "unsupported-inline-shadows":
+        regular, destructured = fixture["anchors"][:2]
+        if any(("item" in variables) == (frame[1] in {regular, destructured}) or
+               ("addend" in variables) != (frame[1] == destructured) for frame, variables in stops):
+            raise RuntimeError(f"Unsupported callback binding exposed a stale local or survived its scope, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

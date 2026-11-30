@@ -8000,6 +8000,23 @@ class BreakStore : GodotScript() {
         return "$restored:$continuationTrace" // after destructured inline formals
     }
 
+    fun kotlin_unsupported_inline_shadows(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "skip"
+        val item = 3L
+        val payload = listOf(19L)
+        val regular = payload.let { item -> listOf(0L,
+            continuationBranchItem("p", 0, item.single()), // unsupported regular formal shadow
+        ).sum() }
+        val destructured = Pair(payload, 7L).let { (item, addend) -> listOf(0L,
+            continuationBranchItem("d", 0, item.single() + addend), // unsupported destructured formal shadow
+        ).sum() }
+        val restored = listOf(regular + destructured,
+            continuationBranchItem("r", 0, item), // supported caller binding restored
+        ).sum()
+        return "$restored:$continuationTrace" // after unsupported inline shadows
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

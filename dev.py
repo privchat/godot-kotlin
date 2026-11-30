@@ -14824,6 +14824,9 @@ def main():
                        "--case", "standalone-destructured-formals", "--log", str(LOGS / "debugger-standalone-destructured-formals-engine.log")],
                       "debugger-standalone-destructured-formals", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "unsupported-inline-shadows", "--log", str(LOGS / "debugger-unsupported-inline-shadows-engine.log")],
+                      "debugger-unsupported-inline-shadows", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
