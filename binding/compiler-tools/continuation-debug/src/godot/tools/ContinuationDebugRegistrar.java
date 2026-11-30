@@ -904,6 +904,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return choice.getBranches().stream().anyMatch(branch ->
                     hasOutwardLoopTransfer(branch.getCondition()) || mayTransferBeforeWrite(branch.getResult(), variable));
             }
+            if (statement instanceof IrTry attempted) {
+                var cleanup = attempted.getFinallyExpression();
+                // Both try and catch transfers execute cleanup. A proven
+                // cleanup write also covers a delayed break or continue.
+                if (cleanup != null && assignmentFlow(cleanup, variable) == AssignmentFlow.ASSIGNED &&
+                    !mayTransferBeforeWrite(cleanup, variable)) return false;
+            }
             return hasOutwardLoopTransfer(statement);
         }
 

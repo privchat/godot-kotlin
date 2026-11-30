@@ -8233,6 +8233,49 @@ class BreakStore : GodotScript() {
         return "$result:$observed:$continuationTrace"
     }
 
+    fun kotlin_finally_loop_definite_assignment(input: Long): String {
+        continuationTrace = ""
+        var observed = 1L
+        var settled: Long
+        completed@ do {
+            try {
+                observed += 2L
+                continuationTrace += "t"
+                if (input == 2L) error("handled")
+                if (input == 0L) {
+                    continuationTrace += "b"
+                    break@completed
+                }
+                continuationTrace += "c"
+                continue@completed
+            } catch (_: IllegalStateException) {
+                continuationTrace += "e"
+                break@completed
+            } finally {
+                continuationTrace += "f"
+                settled =
+                    continuationFinallyValue(input + 20L) // before finally loop assignment
+            }
+        } while (false)
+        var pending: Long
+        guarded@ do {
+            try {
+                if (input == 2L) {
+                    continuationTrace += "x"
+                    break@guarded
+                }
+                continuationTrace += "a"
+            } finally {
+                if (input != 2L) pending = 31L
+                continuationTrace += "n"
+            }
+        } while (false)
+        val result = listOf(
+            continuationFinallyValue(settled + observed), // after finally loop assignment
+        ).sum()
+        return "$result:$observed:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

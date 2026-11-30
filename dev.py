@@ -14545,6 +14545,10 @@ def main():
                        "--log", str(LOGS / "debugger-branch-loop-definite-assignment-engine.log")],
                       "debugger-branch-loop-definite-assignment", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "finally-loop-definite-assignment",
+                       "--log", str(LOGS / "debugger-finally-loop-definite-assignment-engine.log")],
+                      "debugger-finally-loop-definite-assignment", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "indexed-update-locals", "--log", str(LOGS / "debugger-indexed-update-locals-engine.log")],
                       "debugger-indexed-update-locals", timeout=150).strip())
         verify_owner_debug()
