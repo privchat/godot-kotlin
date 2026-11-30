@@ -664,6 +664,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                                IrFunction collectionBody, IrBlock boundWhen) {
             var enclosingComponents = collectionComponents;
             boolean collectionScope = collectionBody != null || !enclosingComponents.isEmpty();
+            // A verifier-owned inline callback can introduce its initialized
+            // values at a grouped expression before the next statement hook.
+            boolean captureCallbackValues = scope != null &&
+                scopedResultBodies.contains(scope.getScopeOwnerSymbol().getOwner());
             Map<Name, IrValueDeclaration> components = collectionScope
                 ? new LinkedHashMap<>(enclosingComponents) : Map.of();
             collectionComponents = components;
@@ -717,7 +721,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         initialized.remove(variable.getName());
                         boolean shadowsCatch = catchBindings.containsKey(variable.getName());
                         if (shadowsCatch) catchBindings.put(variable.getName(), null);
-                        if (refreshableScalar(variable, captureInitializedVals || shadowsCatch)) {
+                        if (refreshableScalar(variable, captureInitializedVals || shadowsCatch || captureCallbackValues)) {
                             if (variable.getInitializer() == null) uninitialized.add(variable);
                             else initialized.put(variable.getName(), variable);
                         }

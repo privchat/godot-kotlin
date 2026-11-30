@@ -1,0 +1,125 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "6f1350bc7aa64521c022ebb447ada7566d95d20b47a8d2710982ce65d9ea4f62",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "immutable-callback-step": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6420,
+        6423,
+        6420,
+        6423
+      ],
+      "log": "immutable-callback-step.log"
+    },
+    "inline-typed-scalar-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6391,
+        6405,
+        6408,
+        6391,
+        6405,
+        6408
+      ],
+      "log": "inline-typed-scalar-locals.log"
+    },
+    "inline-fallback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6107,
+        6114,
+        6121,
+        6128,
+        6134,
+        6139,
+        6145,
+        6150,
+        6156,
+        6159,
+        6134,
+        6139,
+        6159,
+        6159,
+        6169,
+        6172
+      ],
+      "log": "inline-fallback-locals.log"
+    },
+    "iterable-map-indexed": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6864,
+        6864,
+        6866,
+        6866
+      ],
+      "log": "iterable-map-indexed.log"
+    },
+    "inline-scope-snapshot": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6557,
+        6560,
+        6575,
+        6578
+      ],
+      "log": "inline-scope-snapshot.log"
+    },
+    "collection-grouping-results": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7629,
+        7629,
+        7629,
+        7633,
+        7633,
+        7633,
+        7636,
+        7636,
+        7636,
+        7640,
+        7640,
+        7640,
+        7643,
+        7645,
+        7643,
+        7645,
+        7645,
+        7651,
+        7649,
+        7651,
+        7651,
+        7654,
+        7658,
+        7658,
+        7661,
+        7629,
+        7633,
+        7636,
+        7640,
+        7643,
+        7645,
+        7651,
+        7658,
+        7661,
+        7661
+      ],
+      "log": "collection-grouping-results.log"
+    }
+  },
+  "verified": [
+    "Grouped inline callback continuation carries proven initialized val declarations before another statement snapshot.",
+    "A real remote step from the inner stop reaches the caller return line and restores the outer shadowed value.",
+    "Callback-only locals are absent in the caller snapshot and side effects run once."
+  ],
+  "scope": "Focused headless native debugger probes."
+}

@@ -14339,6 +14339,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "inline-typed-scalar-locals", "--log", str(LOGS / "debugger-inline-typed-scalar-locals-engine.log")],
                       "debugger-inline-typed-scalar-locals", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "immutable-callback-step", "--log", str(LOGS / "debugger-immutable-callback-step-engine.log")],
+                      "debugger-immutable-callback-step", timeout=150).strip())
         for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",
                                 "split-comparison-inline-guard", "split-prefix-operands"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

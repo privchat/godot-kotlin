@@ -1753,6 +1753,31 @@ def inline_typed_scalar_locals(source):
     return fixture, expected
 
 
+def immutable_callback_step(source):
+    function = "kotlin_immutable_callback_step"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if line.rstrip().endswith("// immutable grouped operand"))
+    outer = next(i for i, line in body if line.rstrip().endswith("// step out of immutable callback"))
+    fixture = {
+        "anchors": [inner], "step_after": [inner],
+        "calls": [[function, mode] for mode in (0, 2)], "integer_arguments": True,
+        "results": ["32:31:v", "40:33:v"],
+        "present_locals": {inner: ["argument", "token", "prefix", "offset"], outer: ["prefix"]},
+    }
+    expected = []
+    for mode in (0, 2):
+        token = mode + 7
+        expected.extend((
+            ([STORE, inner, function], {
+                "continuationTrace": "v", "argument": mode, "token": token, "prefix": token * 2, "offset": token + 3,
+            }),
+            ([STORE, outer, function], {
+                "continuationTrace": "v", "argument": None, "token": None, "prefix": 31, "offset": None,
+            }),
+        ))
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2914,6 +2939,7 @@ CASES = {
     "inline-try-callback-locals": inline_try_callback_locals,
     "inline-nullable-callback-locals": inline_nullable_callback_locals,
     "inline-typed-scalar-locals": inline_typed_scalar_locals,
+    "immutable-callback-step": immutable_callback_step,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

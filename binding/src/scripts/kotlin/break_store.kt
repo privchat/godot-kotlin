@@ -6408,6 +6408,21 @@ class BreakStore : GodotScript() {
         return "$direct:$scoped:$text:$weight:$glyph:$narrow:$near:$continuationTrace" // after typed scalar locals
     }
 
+    fun kotlin_immutable_callback_step(mode: Long): String {
+        continuationTrace = ""
+        val prefix = 31L
+        val wrapped = listOf(mode).map { argument ->
+            val token = argument + 7L
+            val prefix = token * 2L
+            val offset = token + 3L
+            (
+                run { continuationTrace += "v"; 1L } +
+                    continuationBoundedDivisorScalar(token + prefix + offset) // immutable grouped operand
+            ).toString()
+        }.single()
+        return "$wrapped:${prefix + mode}:$continuationTrace" // step out of immutable callback
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L
