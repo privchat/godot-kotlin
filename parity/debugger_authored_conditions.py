@@ -3333,6 +3333,38 @@ def text_extrema(source):
     return fixture, expected
 
 
+def text_actions(source):
+    function = "kotlin_text_actions"
+    body = method_lines(source, function)
+    lines = {tag: next(i for i, line in body if f'continuationTextScore("{tag}",' in line) for tag in "FIOPL"}
+    outer = next(i for i, line in body if line.endswith("// after text actions"))
+    fixture = {
+        "anchors": [*(lines[tag] for tag in "FIOP"), outer],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "true:true:a:FaF中FbIaI中IbOaO中ObPaP中PbLa",
+            "halt:FaF中FbIaI中IbOaO中ObPa",
+            "true:true:null:",
+        ],
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+        if mode:
+            for tag in "FIOP":
+                for position, letter in enumerate("a中b" if mode == 2 or tag != "P" else "a"):
+                    expected.append(([STORE, lines[tag], function], {
+                        "continuationTrace": trace, "letter": letter,
+                        "position": position if tag in "IP" else None,
+                    }))
+                    trace += f"{tag}{letter}"
+        if mode != 1:
+            expected.append(([STORE, outer, function], {
+                "continuationTrace": trace + ("La" if mode else ""), "letter": None, "position": None,
+            }))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3818,6 +3850,7 @@ CASES = {
     "text-accumulation": text_accumulation,
     "text-associations": text_associations,
     "text-extrema": text_extrema,
+    "text-actions": text_actions,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3948,7 +3981,7 @@ def verify(root, engine, log, case):
         if any({"position", "key", "value"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence transform locals escaped their callback, see {log}")
-    if case in {"text-predicates", "text-transforms", "text-extrema"}:
+    if case in {"text-predicates", "text-transforms", "text-extrema", "text-actions"}:
         outer_line = fixture["anchors"][-1]
         if any({"position", "letter"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Text predicate variables escaped their callback, see {log}")

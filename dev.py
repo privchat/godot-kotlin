@@ -14664,6 +14664,9 @@ def main():
                        "--case", "text-extrema", "--log", str(LOGS / "debugger-text-extrema-engine.log")],
                       "debugger-text-extrema", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "text-actions", "--log", str(LOGS / "debugger-text-actions-engine.log")],
+                      "debugger-text-actions", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

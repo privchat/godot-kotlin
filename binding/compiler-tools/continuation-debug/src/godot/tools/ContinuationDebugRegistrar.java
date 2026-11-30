@@ -1622,6 +1622,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrUtilsKt.getFileOrNull(callee) != null) return false;
             var parameters = callee.getParameters();
             if (parameters.isEmpty() || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver) return false;
+            var operation = name.shortName().asString();
+            switch (operation) {
+                case "forEach", "forEachIndexed", "onEach", "onEachIndexed":
+                    return knownTextAction(callee, operation);
+                default:
+                    break;
+            }
             var receiver = parameters.get(0).getType();
             var types = context.getIrBuiltIns();
             var receiverName = IrTypesKt.getClassFqName(receiver);
@@ -1630,7 +1637,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                   simple.getNullability() != SimpleTypeNullability.MARKED_NULLABLE &&
                   new FqName("kotlin.CharSequence").equals(receiverName))) return false;
 
-            var operation = name.shortName().asString();
             if (!callee.getTypeParameters().isEmpty())
                 return knownTextTransform(callee, operation);
             if (parameters.size() != 2 || !eligibleInlineBlock(parameters.get(1))) return false;
@@ -1655,6 +1661,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "partition" -> hasTypeArguments(result, "kotlin.Pair", receiver, receiver);
                 default -> false;
             };
+        }
+
+        private boolean knownTextAction(IrSimpleFunction callee, String operation) {
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != 2 || !eligibleInlineBlock(parameters.get(1))) return false;
+            var types = context.getIrBuiltIns();
+            var unit = types.getUnitType();
+            var letter = types.getCharType();
+            var block = parameters.get(1).getType();
+            boolean indexed = operation.endsWith("Indexed");
+            if (indexed ? !hasTypeArguments(block, "kotlin.Function2", types.getIntType(), letter, unit)
+                        : !hasTypeArguments(block, "kotlin.Function1", letter, unit)) return false;
+
+            var receiver = parameters.get(0).getType();
+            if (operation.startsWith("forEach"))
+                return generics.isEmpty() && hasTypeArguments(receiver, "kotlin.CharSequence") &&
+                    unit.equals(callee.getReturnType());
+
+            // Unlike Sequence.onEach, the text overload executes its action
+            // immediately and returns the exact original CharSequence subtype.
+            if (generics.size() != 1) return false;
+            var source = generics.get(0);
+            var sourceType = IrTypesKt.getDefaultType(source);
+            return receiver.equals(sourceType) && callee.getReturnType().equals(sourceType) &&
+                source.getSuperTypes().stream().anyMatch(bound -> hasTypeArguments(bound, "kotlin.CharSequence"));
         }
 
         private boolean knownTextTransform(IrSimpleFunction callee, String operation) {
@@ -5033,7 +5065,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrument(IrExpression value, Site site) {
-            return instrument(value, site, Map.of());
+            // A verified Unit callback has no returned expression from which
+            // to attach its parameters. Use the currently visible bindings on
+            // an authored continuation within that callback's body.
+            var owner = scope == null ? null : scope.getScopeOwnerSymbol().getOwner();
+            var components = owner instanceof IrFunction callback && scopedResultBodies.contains(callback) &&
+                callback.getReturnType().equals(context.getIrBuiltIns().getUnitType())
+                ? collectionComponents : Map.<Name, IrValueDeclaration>of();
+            return instrument(value, site, components);
         }
 
         private IrExpression instrument(IrExpression value, Site site, Map<Name, IrValueDeclaration> components) {
