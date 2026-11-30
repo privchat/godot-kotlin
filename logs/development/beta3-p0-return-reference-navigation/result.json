@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "ff57a58c",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisreturnreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 64.4,
+    "checks": {
+      "declared_return": true,
+      "explicit_label": true,
+      "argument_label": true,
+      "outer_label": true,
+      "arity_refused": false,
+      "lambda_parameter_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.6,
+    "checks": {
+      "declared_return": true,
+      "explicit_label": true,
+      "argument_label": true,
+      "outer_label": true,
+      "arity_refused": true,
+      "lambda_parameter_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.4,
+    "checks": {
+      "declared_return": true,
+      "explicit_label": true,
+      "argument_label": true,
+      "outer_label": true,
+      "arity_refused": true,
+      "lambda_parameter_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisreturnreference and require its terminal marker with zero standalone selections.",
+  "lambda_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.5,
+    "checks": {
+      "initializer": true,
+      "declared_return": true,
+      "assignment": true,
+      "higher_order_argument": true,
+      "arity_refused": true,
+      "lambda_parameter_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "lambda-reference-control.log"
+  },
+  "block_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.5,
+    "checks": {
+      "if_block": true,
+      "when_block": true,
+      "try_block": true,
+      "catch_argument": true,
+      "if_refused": true,
+      "catch_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "block-reference-control.log"
+  },
+  "scope": "An early return in a named function uses its compiler-resolved declared target. Labeled lambda returns follow the exact Analysis API target, including a return to an outer lambda from an inline call. Native FIR uses the same resolved anonymous target's source extent to guard recovery after diagnostics in its header. The probe covers actual exact dirty-overlay navigation and two previously incorrect destinations on invalid lambda parameter lists."
+}

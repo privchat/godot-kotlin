@@ -522,7 +522,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var reference = access.getCalleeReference();
                             var callable = exactLookup(context, reference);
                             if (callable == null || invalidCallableReferenceArgument(context, access)) return;
-                            reportCallableReferenceDiagnosticSpan(access.getSource());
+                            reportCallableReferenceDiagnosticSpan(context, access.getSource());
                             if (callable instanceof FirNamedFunctionSymbol || callable instanceof FirPropertySymbol) {
                                 boolean property = callable instanceof FirPropertySymbol;
                                 reportMember(context, callable, reference.getName(), property ? 4 : 1);
@@ -1215,7 +1215,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return false;
     }
 
-    private static void reportCallableReferenceDiagnosticSpan(KtSourceElement source) {
+    private static void reportCallableReferenceDiagnosticSpan(CheckerContext context, KtSourceElement source) {
         if (source == null) {
             System.out.println("GODOT_K2_CALL_SPAN -1 -1");
             return;
@@ -1241,15 +1241,37 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             // A contextual mismatch can be located at the assignment or return token,
             // before the resolved reference, while errors in other statements are unrelated.
             start = source.getStartOffset() + tree.getStartOffset(parent) - tree.getStartOffset(reference);
+            if (parent.getTokenType() == KtNodeTypes.RETURN) {
+                var target = labeledLambdaReturnSource(context, start, end);
+                if (target != null) {
+                    start = target.getStartOffset();
+                    end = target.getEndOffset();
+                }
+            }
         }
         System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
+    }
+
+    private static KtSourceElement labeledLambdaReturnSource(CheckerContext context, int start, int end) {
+        for (var element : context.getContainingElements()) {
+            if (!(element instanceof FirReturnExpression returned)) continue;
+            var source = returned.getSource();
+            if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                    || source.getStartOffset() != start || source.getEndOffset() < end) continue;
+            var target = returned.getTarget();
+            if (target.getLabelName() != null && target.getLabeledElement() instanceof FirAnonymousFunction lambda
+                    && lambda.getSource() != null && lambda.getSource().getStartOffset() <= start
+                    && lambda.getSource().getEndOffset() >= end) return lambda.getSource();
+        }
+        return null;
     }
 
     private static LighterASTNode enclosingCallableReferenceValue(FlyweightCapableTreeStructure<LighterASTNode> tree,
                                                                      LighterASTNode expression) {
         var parent = tree.getParent(expression);
         if (parent == null) return null;
-        if (parent.getTokenType() == KtNodeTypes.PARENTHESIZED) return parent;
+        if (parent.getTokenType() == KtNodeTypes.PARENTHESIZED
+                || parent.getTokenType() == KtNodeTypes.LABELED_EXPRESSION) return parent;
         if (parent.getTokenType() == KtNodeTypes.BLOCK) {
             if (!isBlockResult(tree, parent, expression)) return null;
             expression = parent;

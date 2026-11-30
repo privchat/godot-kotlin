@@ -215,6 +215,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "block_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislambdareference":
 		call_deferred("_kotlin_analysis_typed_lookup", "lambda_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreturnreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "return_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11274,7 +11276,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11378,6 +11380,23 @@ QUERY
 					["val factory: (Int) -> (Derived, String) -> String = { a, b -> Derived::fold }", "fold"],
 					["fun factory(): (Int) -> (Derived, String) -> String = { value: String -> Derived::fold }", "fold"],
 				]
+			elif shape == "return_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.consume
+fun other(owner: Derived, value: String) = value
+QUERY
+"""
+				cases = [
+					["fun callback(flag: Boolean): (Derived, String) -> String { if (flag) return Derived::fold; return ::other }", "fold", normal, "    fun fold(item: T): T = item"],
+					["val factory: () -> (Derived, String) -> String = result@ { if (true) return@result Derived::fold; ::other }", "fold", revised, "    fun fold(item: T): T = item"],
+					["fun inspect() = consume(factory = result@ { return@result Derived::fold })", "fold", normal, "    fun fold(item: T): T = item"],
+					["val factory: () -> (Derived, String) -> String = outer@ { run { return@outer Derived::fold }; ::other }", "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["val factory: (Int) -> (Derived, String) -> String = result@ { a, b -> return@result Derived::fold }", "fold"],
+					["fun factory(): (Int) -> (Derived, String) -> String = result@ { value: String -> return@result Derived::fold }", "fold"],
+				]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11429,6 +11448,10 @@ QUERY
 		elif shape == "lambda_reference":
 			print(marker, " initializer=", results[0], " declared_return=", results[1], " assignment=", results[2],
 				" higher_order_argument=", results[3], " arity_refused=", refusals[0],
+				" lambda_parameter_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "return_reference":
+			print(marker, " declared_return=", results[0], " explicit_label=", results[1],
+				" argument_label=", results[2], " outer_label=", results[3], " arity_refused=", refusals[0],
 				" lambda_parameter_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
