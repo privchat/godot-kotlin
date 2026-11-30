@@ -2437,7 +2437,8 @@ func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
         return false
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
     if plan.case in ["receipt-before-partial-mixed", "receipt-before-partial-attached", "receipt-before-partial-untracked",
-        "receipt-before-partial-stale-reflog", "receipt-before-partial-changed-index", "receipt-before-partial-live-branch"]:
+        "receipt-before-partial-stale-reflog", "receipt-before-partial-changed-index", "receipt-before-partial-live-branch",
+        "receipt-before-partial-missing-file", "receipt-before-partial-retained-file", "receipt-before-partial-case-spelling"]:
         return dialog == null and _panel().begins_with(refusal)
     var from: String = plan.target if rewind or restage else plan.current
     var to: String = plan.current if rewind or restage else plan.target
@@ -3007,7 +3008,8 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         assert b"checkout: moving from " in entries[-1], case
         entries[-1] = entries[-1].replace(b"checkout: moving from ", b"unrecognized checkout from ")
         reflog.write_bytes(b"".join(entries))
-    finish_index = restage == "finish"
+    finish_index = restage in ("finish", "finish-paths")
+    changed_paths = restage in ("finish-paths", "restore-paths")
     if partial or rewind or restage:
         if rewind or finish_index:
             if finish_index:
@@ -3047,6 +3049,19 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
             git(child, "read-tree", "--reset", "-u", target)
             assert git(child, "rev-parse", "HEAD").strip() == payload["current"], case
             assert (child / "asset.txt").read_bytes() == b"after\x00", case
+        if changed_paths:
+            present = child / ("fresh/new.txt" if finish_index else "retired/old.txt")
+            absent = child / ("retired/old.txt" if finish_index else "fresh/new.txt")
+            assert present.is_file() and not absent.exists(), case
+            if case == "receipt-before-partial-missing-file":
+                present.unlink()
+            elif case == "receipt-before-partial-retained-file":
+                absent.parent.mkdir(exist_ok=True)
+                absent.write_bytes(b"user retained file")
+            elif case == "receipt-before-partial-case-spelling":
+                temporary_name = present.with_name("fixture-spelling.tmp")
+                present.rename(temporary_name)
+                temporary_name.rename(present.with_name(present.name.upper()))
         if case == "receipt-before-partial-mixed":
             (child / "asset.txt").write_bytes(b"user replaced tracked bytes\x00")
         elif case == "receipt-before-partial-untracked":
@@ -3091,8 +3106,13 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         assert git(child, "status", "--porcelain", "--untracked-files=all") == "", case
         assert not (admins[2] / "index.lock").exists() and not (admins[2] / "HEAD.lock").exists(), case
         if finish_index:
-            oid = git(child, "rev-parse", f"{target}:asset.txt").strip()
-            assert git(child, "ls-files", "--stage") == f"100644 {oid} 0\tasset.txt\n", case
+            expected = []
+            for line in git(child, "ls-tree", "-r", target).splitlines():
+                fields, path = line.split("\t", 1)
+                mode, kind, oid = fields.split()
+                assert kind == "blob" and mode == "100644", case
+                expected.append(f"{mode} {oid} 0\t{path}\n")
+            assert git(child, "ls-files", "--stage") == "".join(expected), case
         elif restage:
             assert git(child, "ls-files", "--stage") == original_stage, case
     elif advanced_on_retry or restored_on_rollback:
@@ -3129,13 +3149,21 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     leaf.mkdir()
     git(leaf, "init", "-qb", "main")
     (leaf / "asset.txt").write_bytes(b"before\x00")
-    git(leaf, "add", "--", "asset.txt")
+    path_set_fixture = step_restage in ("finish-paths", "restore-paths")
+    if path_set_fixture:
+        (leaf / "retired").mkdir()
+        (leaf / "retired/old.txt").write_bytes(b"original tracked path\x00")
+    git(leaf, "add", "--all")
     git(leaf, *author, "commit", "-qm", "Initial leaf")
     initial = git(leaf, "rev-parse", "HEAD").strip()
     seed = scratch / "nested-leaf-seed.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
-    git(leaf, "add", "--", "asset.txt")
+    if path_set_fixture:
+        (leaf / "retired/old.txt").unlink()
+        (leaf / "fresh").mkdir()
+        (leaf / "fresh/new.txt").write_bytes(b"target tracked path\x00")
+    git(leaf, "add", "--all")
     git(leaf, *author, "commit", "-qm", "Target leaf")
     target = git(leaf, "rev-parse", "HEAD").strip()
     aliased = submodule_alias_commit(leaf, initial, ("Capital/one.txt", "capital/two.txt"), author)
@@ -3174,7 +3202,12 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     elif step_partial or step_rewind or step_restage:
         all_cases = ("receipt-before-partial-complete", "receipt-before-partial-mixed", "receipt-before-partial-attached",
                      "receipt-before-partial-untracked", "receipt-before-partial-late", "receipt-before-partial-locked")
-        if step_rewind or step_restage == "finish":
+        if path_set_fixture:
+            all_cases = ("receipt-before-partial-complete", "receipt-before-partial-missing-file",
+                         "receipt-before-partial-retained-file", "receipt-before-partial-case-spelling",
+                         "receipt-before-partial-late", "receipt-before-partial-locked",
+                         "receipt-before-partial-changed-index")
+        elif step_rewind or step_restage == "finish":
             all_cases += ("receipt-before-partial-stale-reflog", "receipt-before-partial-changed-index",
                           "receipt-before-partial-live-branch")
         elif step_restage:
@@ -3354,6 +3387,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         snapshot = lambda paths: {p: p.read_bytes() if p.is_file() else None for p in paths}
         before = snapshot(protected)
         leaf_paths = [admins[2] / "HEAD", admins[2] / "index", child / "asset.txt"]
+        if path_set_fixture:
+            leaf_paths += [child / path for path in ("retired/old.txt", "retired/OLD.TXT", "fresh/new.txt", "fresh/NEW.TXT")]
         leaf_before = snapshot(leaf_paths)
         if authorized_preflight:
             repositories = (*repositories, configured_remote)
@@ -3364,9 +3399,11 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         inventory_before = object_inventory() if preflight else None
         if plan_persistence or plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback:
             def git_snapshot():
+                names = {part: sorted(os.listdir(child / part)) for part in ("retired", "fresh")
+                         if (child / part).is_dir()} if path_set_fixture else {}
                 return (snapshot((*protected, *leaf_paths)),
                         [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories],
-                        object_inventory())
+                        object_inventory(), names)
 
             if step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback:
                 results[case] = verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins,
@@ -4698,6 +4735,8 @@ def main() -> int:
     parser.add_argument("--submodule-step-rewind-only", action="store_true")
     parser.add_argument("--submodule-step-restore-index-only", action="store_true")
     parser.add_argument("--submodule-step-finish-index-only", action="store_true")
+    parser.add_argument("--submodule-step-finish-index-paths-only", action="store_true")
+    parser.add_argument("--submodule-step-restore-index-paths-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
@@ -4725,6 +4764,7 @@ def main() -> int:
                 args.submodule_plan_apply_only or args.submodule_plan_resume_only or
                 args.submodule_step_receipt_only or args.submodule_step_retry_only or args.submodule_step_rollback_only or
                 args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or args.submodule_step_finish_index_only or
+                args.submodule_step_finish_index_paths_only or args.submodule_step_restore_index_paths_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
@@ -4738,7 +4778,9 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage="finish" if args.submodule_step_finish_index_only else args.submodule_step_restore_index_only,
+                                                     step_restage=("finish-paths" if args.submodule_step_finish_index_paths_only else
+                                                                   "restore-paths" if args.submodule_step_restore_index_paths_only else
+                                                                   "finish" if args.submodule_step_finish_index_only else args.submodule_step_restore_index_only),
                                                      step_group=args.submodule_group_receipt_only,
                                                      step_group_rollback=args.submodule_group_rollback_only)
             if args.evidence:

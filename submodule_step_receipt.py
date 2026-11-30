@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
-from linked_pull_recovery import DIGEST, OID, Refused, canonical, git, leaf_name, need, owned_directory, owned_file
+from linked_pull_recovery import DIGEST, OID, Refused, canonical, exact_spelling, folded_spelling, git, leaf_name, need, owned_directory, owned_file
 
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
@@ -233,6 +233,18 @@ def plain_tree(checkout, admin, commit):
     return entries
 
 
+def verify_tree_spellings(*trees):
+    spellings = {}
+    for tree in trees:
+        for path in tree:
+            names = path.decode("utf-8").split("/")
+            for depth in range(1, len(names) + 1):
+                prefix = "/".join(names[:depth])
+                folded = folded_spelling(prefix)
+                need(spellings.setdefault(folded, prefix) == prefix,
+                     "checkout has an ambiguous case or Unicode path spelling")
+
+
 def verify_index(checkout, admin, expected, *, index=None):
     stage = git(checkout, admin, "ls-files", "--stage", "-z", limit=64 * 1024, index=index)
     actual = {}
@@ -247,15 +259,27 @@ def verify_index(checkout, admin, expected, *, index=None):
          "Git index contains hidden or skipped entries")
 
 
-def verify_worktree(stack, checkout, admin, expected):
-    need(not git(checkout, admin, "ls-files", "--others", "-z"), "submodule contains untracked files")
+def verify_worktree(stack, checkout, admin, expected, *, index=None):
+    need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
     remaining = 8 * 1024 * 1024
-    parents = {}
+    parents = {checkout: owned_directory(stack, checkout)}
+    names = {}
+
+    def has_name(directory, name):
+        if directory not in names:
+            names[directory] = os.listdir(parents[directory])
+        return exact_spelling(names[directory], name)
+
     for raw_path, oid in expected.items():
         relative = Path(raw_path.decode())
-        parent = checkout / relative.parent
-        if parent not in parents:
-            parents[parent] = owned_directory(stack, parent)
+        parent = checkout
+        for component in relative.parts[:-1]:
+            child = parent / component
+            if child not in parents:
+                need(has_name(parent, component), "directory spelling differs from the expected tree")
+                parents[child] = owned_directory(stack, child)
+            parent = child
+        need(has_name(parent, relative.name), "file spelling differs from the expected tree")
         data, file = owned_file(parents[parent], relative.name, limit=min(1_048_576, remaining))
         need(file[3] & 0o111 == 0, "tracked file mode differs")
         digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
@@ -265,12 +289,12 @@ def verify_worktree(stack, checkout, admin, expected):
         remaining -= len(data)
 
 
-def replacement_index(stack, checkout, admin, original, expected):
+def replacement_index(stack, checkout, admin, commit, expected):
     temporary = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="godot-submodule-index-"))).resolve()
     index = temporary / "index"
-    git(checkout, admin, "-c", "core.splitIndex=false", "-c", "index.sparse=false", "read-tree", original, index=index)
+    git(checkout, admin, "-c", "core.splitIndex=false", "-c", "index.sparse=false", "read-tree", commit, index=index)
     verify_index(checkout, admin, expected, index=index)
-    return owned_file(owned_directory(stack, temporary), "index", limit=16_777_216)[0]
+    return index
 
 
 def hold_index_lock(stack, admin_fd):
@@ -415,18 +439,20 @@ def recover_partial(root, name, expected=None, *, operation):
             need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
         files = plain_tree(checkout, admin, destination)
         staged = plain_tree(checkout, admin, original if finish_index else target) if restage else files
-        if restage:
-            need(staged.keys() == files.keys() and staged != files,
-                 "index-only recovery requires the same file paths with different recorded contents")
+        verify_tree_spellings(files, staged)
         verify_index(checkout, admin, staged)
-        verify_worktree(stack, checkout, admin, files)
+        probe_index = None
+        if restage:
+            need(staged != files, "the recorded index trees have no distinct staging state")
+            probe_index = replacement_index(stack, checkout, admin, destination, files)
+        verify_worktree(stack, checkout, admin, files, index=probe_index)
         if restage and expected is not None:
-            prepared_index = replacement_index(stack, checkout, admin, destination, files)
+            prepared_index, _ = owned_file(owned_directory(stack, probe_index.parent), probe_index.name, limit=16_777_216)
             with os.fdopen(os.dup(index_lock), "wb") as output:
                 need(output.write(prepared_index) == len(prepared_index), "incomplete recovery index write")
                 output.flush()
                 MacFiles.sync(output.fileno())
-            verify_worktree(stack, checkout, admin, files)
+            verify_worktree(stack, checkout, admin, files, index=probe_index)
         need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "index changed during inspection")
         verify_directory_binding(root, root_fd, directory)
         _, names = records(directory)
