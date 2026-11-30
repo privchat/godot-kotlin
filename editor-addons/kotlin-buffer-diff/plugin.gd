@@ -1028,7 +1028,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			prompt += "\nRun Restore Detached Submodule HEAD for Original Files to restore HEAD afterward."
 	elif mode == "recover-target-file":
 		var file: String = inspected.get("file", "")
-		if file.is_empty() or "/" in file or "\n" in file:
+		if file.is_empty() or file.is_absolute_path() or file.simplify_path() != file or "\n" in file:
 			_submodule_step.clear()
 			_show_result(action["refusal"])
 			return

@@ -19,7 +19,7 @@ import tempfile
 from zipfile import ZIP_STORED, ZipFile
 
 from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
-from linked_pull_recovery import DIGEST, OID, Refused, archive_copy, canonical, exact_spelling, folded_spelling, git, leaf_name, need, optional_file, owned_directory, owned_file
+from linked_pull_recovery import DIGEST, OID, Refused, archive_copy, canonical, capture_parents, exact_spelling, folded_spelling, git, leaf_name, need, optional_file, owned_directory, owned_file, worktree_target
 
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
@@ -304,7 +304,8 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
         other = alternate.get(raw_path) if alternate is not None else oid
         relative = Path(raw_path.decode())
         if raw_path == missing:
-            need(optional_file(parents[checkout], relative.name)[0] is None, "the missing file now exists")
+            with worktree_target(parents[checkout], relative.as_posix(), allow_absent=True) as (directory, leaf):
+                need(optional_file(directory, leaf)[0] is None, "the missing file now exists")
             continue
         if not os.path.lexists(checkout / relative):
             need(oid is None or other is None, "working file is absent from both recorded versions")
@@ -634,14 +635,19 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             staged = verify_mixed_index(checkout, admin, original_tree, files, require_mixed=False)
             need(staged in (stage_zero(original_tree), stage_zero(files)), "stage either complete recorded tree before recovering a missing file")
             missing_paths = [path for path in files if not os.path.lexists(checkout / path.decode())]
-            need(len(missing_paths) == 1 and b"/" not in missing_paths[0],
-                 "target recovery requires exactly one missing root file")
+            need(len(missing_paths) == 1, "target recovery requires exactly one missing file")
             missing = missing_paths[0]
             name_to_recover = missing.decode()
+            checkout_fd = owned_directory(stack, checkout)
+            checkout_info = os.fstat(checkout_fd)
+            need(f"{checkout_info.st_dev}:{checkout_info.st_ino}" == leaf["checkout_identity"],
+                 "the recorded checkout changed during file recovery")
+            parent_identities = capture_parents(checkout_fd, (name_to_recover,), missing=(name_to_recover,))
             data = read_git_blob(checkout, admin, files[missing], 1_048_576)
             probe = replacement_index(stack, checkout, admin, target, files)
             verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=len(data))
-            token = hashlib.sha256(f"{name}\n{previous}\n{index}\n{name_to_recover}\n{files[missing].decode()}".encode()).hexdigest()
+            snapshot = [name, previous, index, name_to_recover, files[missing].decode(), parent_identities]
+            token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "missing file, staging or detached HEAD changed after confirmation opened")
                 prepared, inode = prepare_missing_file(stack, admin_fd, data)
@@ -657,16 +663,17 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                  "the latest recovery record changed")
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, "file": name_to_recover}
-            checkout_fd = owned_directory(stack, checkout)
-            need(owns_lock() and os.path.samestat(os.fstat(checkout_fd), checkout.lstat()) and
-                 f"{os.fstat(checkout_fd).st_dev}:{os.fstat(checkout_fd).st_ino}" == leaf["checkout_identity"]
-                 and os.path.samestat(inode, os.stat(prepared, dir_fd=admin_fd, follow_symlinks=False)),
-                 "recovery file or checkout identity changed")
-            need(optional_file(checkout_fd, name_to_recover)[0] is None, "the missing file now exists")
-            MacFiles().rename(admin_fd, prepared, checkout_fd, name_to_recover, RENAME_EXCL)
-            restored, restored_identity = owned_file(checkout_fd, name_to_recover, limit=len(data))
-            need(restored == data and restored_identity[:2] == [inode.st_dev, inode.st_ino] and
-                 os.path.samestat(os.fstat(checkout_fd), checkout.lstat()), "verify the recovered file at its published path")
+            with worktree_target(checkout_fd, name_to_recover, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
+                prepared_data, prepared_identity = owned_file(admin_fd, prepared, limit=len(data))
+                need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and
+                     prepared_data == data and prepared_identity[:2] == [inode.st_dev, inode.st_ino],
+                     "prepared file or checkout identity changed")
+                need(optional_file(parent_fd, leaf_name)[0] is None, "the missing file now exists")
+                MacFiles().rename(admin_fd, prepared, parent_fd, leaf_name, RENAME_EXCL)
+            with worktree_target(checkout_fd, name_to_recover, parent_identities) as (parent_fd, leaf_name):
+                restored, restored_identity = owned_file(parent_fd, leaf_name, limit=len(data))
+                need(restored == data and restored_identity[:2] == [inode.st_dev, inode.st_ino] and
+                     os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered file at its published path")
             transaction.release()
             return {"state": "target-file-recovered", "file": name_to_recover}
         staged_side = original if finish_index or (mixed_index and published_head) else target
