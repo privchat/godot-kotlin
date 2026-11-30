@@ -1,0 +1,254 @@
+{
+  "baseline": "aa1ed866",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "17aca5d8143a95bcfa9e51ab1917d2a010f6c5c68c9a8804d2a8699e07f29153",
+    "parity/editor_vcs.py": "539da704920bc4427c3dc7b58515d9d398d7dbeb08a2adead5264097e0e5e609"
+  },
+  "debug_dylib_sha256": "1f69e8816b3a14c73f188cd7e71929b413f244265be5241499dd1e1c4b731353",
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-multiple-sources-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "ready-sources-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ready-sources-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "missing-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "misbound-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-source-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "conflicting-source-mode": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "nonnumeric-source": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-multiple-targets-only",
+      "exit_code": 0,
+      "log": "multi-target-regression.log",
+      "cases": {
+        "ready-multiple-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ready-multiple-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "missing-second": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch-mapping": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-commit": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ambiguous-legacy": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "malformed-entry": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-group-only",
+      "exit_code": 0,
+      "log": "legacy-regression.log",
+      "cases": {
+        "ready-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ready-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "missing-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-url": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "hidden-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "distinct_endpoints": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Actual Godot Tools preflight checks two selected submodules, distinct missing target commits, and two separate served repositories. IPv4/IPv4 and IPv4/IPv6 combinations both pass.",
+    "The first daemon advertises only its main branch and the second advertises only its companion branch. Missing or misbound grants, duplicate endpoint/target or endpoint/branch rows, mixed grant modes, and nonnumeric hosts refuse.",
+    "All existing checkout bytes, Git indexes/config/reflogs/refs and local object inventories stay unchanged. Temporary repositories are removed. Non-loopback protocols and group writes are outside this evidence."
+  ]
+}

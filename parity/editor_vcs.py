@@ -4466,7 +4466,8 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     return outcomes
 
 
-def verify_submodule_network_group(engine, scratch, extension, *, multiple_targets=False):
+def verify_submodule_network_group(engine, scratch, extension, *, multiple_targets=False, multiple_sources=False):
+    from contextlib import ExitStack
     from editor_vcs_protocols import linked_daemon_source
 
     scratch = scratch.resolve()
@@ -4486,15 +4487,19 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
     target = git(source, "rev-parse", "HEAD").strip()
 
     other = target
-    if multiple_targets:
+    if multiple_targets or multiple_sources:
         git(source, "switch", "-qc", "companion", original)
         (source / "asset.txt").write_bytes(b"second network target\0")
         git(source, *author, "commit", "-qam", "Companion network target")
         other = git(source, "rev-parse", "HEAD").strip()
         git(source, "switch", "-q", "main")
         assert other != target
-        cases = ("ready-multiple-ipv4", "ready-multiple-ipv6", "missing-second", "wrong-branch-mapping",
-                 "duplicate-branch", "duplicate-commit", "ambiguous-legacy", "malformed-entry")
+        if multiple_sources:
+            cases = ("ready-sources-ipv4", "ready-sources-ipv6", "missing-source", "misbound-source",
+                     "duplicate-source", "duplicate-source-branch", "conflicting-source-mode", "nonnumeric-source")
+        else:
+            cases = ("ready-multiple-ipv4", "ready-multiple-ipv6", "missing-second", "wrong-branch-mapping",
+                     "duplicate-branch", "duplicate-commit", "ambiguous-legacy", "malformed-entry")
     else:
         cases = ("ready-ipv4", "ready-ipv6", "missing-pin", "wrong-pin", "wrong-branch", "wrong-url", "hidden-branch", "dirty-sibling")
     targets = (target, other)
@@ -4536,14 +4541,43 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
             files = tuple((project / path / "asset.txt").read_bytes() for path in paths)
             return metadata, refs, objects, files
 
-        with linked_daemon_source(scratch, bare, case, original, target, host) as (url, grants, _network_log, _):
-            for path in paths:
-                endpoint = url if case != "wrong-url" else url + "-not-granted"
-                git(project, "config", f"submodule.{path}.url", endpoint)
+        with ExitStack() as transport:
+            if multiple_sources:
+                second_root = scratch / (case + "-second-remote")
+                second_root.mkdir()
+                second = second_root / "companion.git"
+                git(scratch, "clone", "--bare", "-q", "--no-hardlinks", str(source), str(second))
+                git(second, "symbolic-ref", "HEAD", "refs/heads/companion")
+                git(second, "update-ref", "-d", "refs/heads/main")
+                git(bare, "update-ref", "-d", "refs/heads/companion")
+            first_host = "127.0.0.1" if multiple_sources else host
+            url, grants, _, _ = transport.enter_context(linked_daemon_source(scratch, bare, case, original, target, first_host))
+            second_url = url
+            if multiple_sources:
+                second_url, _, _, _ = transport.enter_context(
+                    linked_daemon_source(second_root, second, case, original, other, host))
+                assert url != second_url
+            for path, endpoint in zip(paths, (url, second_url), strict=True):
+                git(project, "config", f"submodule.{path}.url", endpoint if case != "wrong-url" else endpoint + "-not-granted")
             grants.update(GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT=str(project),
                           GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH="main",
                           TMPDIR=str(temporary))
-            if multiple_targets:
+            if multiple_sources:
+                if case != "conflicting-source-mode":
+                    for key in ("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT",
+                                "GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH"):
+                        grants.pop(key)
+                first_pin = f"{url}\tmain\t{target}"
+                second_pin = f"{second_url}\tcompanion\t{other}"
+                variants = {
+                    "missing-source": first_pin,
+                    "misbound-source": f"{second_url}\tmain\t{target}\n{url}\tcompanion\t{other}",
+                    "duplicate-source": f"{first_pin}\n{second_pin}\n{url}\tduplicate\t{target}",
+                    "duplicate-source-branch": f"{first_pin}\n{second_pin}\n{url}\tmain\t{other}",
+                    "nonnumeric-source": f"{first_pin}\n{second_pin}\n{url.replace('127.0.0.1', 'localhost')}\tmain\t{target}",
+                }
+                grants["GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES"] = variants.get(case, f"{first_pin}\n{second_pin}")
+            elif multiple_targets:
                 branch_key = "GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH"
                 commit_key = "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT"
                 if case != "ambiguous-legacy":
@@ -4571,7 +4605,8 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
             marker = f"VCS_SUBMODULE_PREFLIGHT_MENU case={case} ready={flag} cancelled=false result=true cleanup=true"
             assert marker in checked["output"] and "ERROR:" not in checked["output"], case
             assert snapshot() == before and not any(temporary.iterdir()), case
-        result[case] = {"exit": checked["exit"], "ready": ready, "selected": 2, "distinct_missing_targets": len(set(targets)), "git_unchanged": True,
+        result[case] = {"exit": checked["exit"], "ready": ready, "selected": 2, "distinct_missing_targets": len(set(targets)),
+                        "distinct_endpoints": len({url, second_url}), "git_unchanged": True,
                         "isolated_scratch_removed": True}
         print(f"VCS_SUBMODULE_NETWORK_GROUP case={case} ready={flag} preserved=true", flush=True)
     return result
@@ -4590,6 +4625,7 @@ def main() -> int:
     parser.add_argument("--submodule-authorized-preflight-menu-only", action="store_true")
     parser.add_argument("--submodule-network-group-only", action="store_true")
     parser.add_argument("--submodule-network-multiple-targets-only", action="store_true")
+    parser.add_argument("--submodule-network-multiple-sources-only", action="store_true")
     parser.add_argument("--submodule-local-plan-only", action="store_true")
     parser.add_argument("--submodule-plan-progress-only", action="store_true")
     parser.add_argument("--submodule-plan-persistence-only", action="store_true")
@@ -4611,9 +4647,10 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
-        if args.submodule_network_group_only or args.submodule_network_multiple_targets_only:
+        if args.submodule_network_group_only or args.submodule_network_multiple_targets_only or args.submodule_network_multiple_sources_only:
             results = verify_submodule_network_group(engine, scratch, args.extension_dir,
-                                                    multiple_targets=args.submodule_network_multiple_targets_only)
+                                                    multiple_targets=args.submodule_network_multiple_targets_only,
+                                                    multiple_sources=args.submodule_network_multiple_sources_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"network_group": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_NETWORK_GROUP_RESULT cases={len(results)} failures=0")

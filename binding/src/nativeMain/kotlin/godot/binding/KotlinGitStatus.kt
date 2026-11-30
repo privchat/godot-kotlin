@@ -2236,8 +2236,37 @@ private fun removeSubmoduleProbeDirectory(path: String): Boolean = memScoped {
     rmdir(path) == 0 && clean
 }
 
+private fun isPinnedSubmoduleDaemon(url: String): Boolean {
+    if (validateNetworkRemote(url, daemonUrl) == null) return false
+    val authority = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/')) ?: return false
+    val host = authority.groups["host"]?.value
+    val port = authority.groups["port"]?.value?.toIntOrNull() ?: return false
+    return (host == "127.0.0.1" || host == "[::1]") && port in 1..65535
+}
+
+private fun submoduleDaemonSourceBranch(sources: String, url: String, indexed: String): String? {
+    if (sources.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_GIT_REMOTE_URL") != null ||
+        getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS") != null ||
+        getenv("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT") != null ||
+        getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH") != null) return null
+    val rows = sources.removeSuffix("\n").split('\n')
+    if (rows.size !in 1..SUBMODULE_PREFLIGHT_LIMIT) return null
+    val branches = mutableMapOf<Pair<String, String>, String>()
+    val advertised = mutableSetOf<Pair<String, String>>()
+    for (row in rows) {
+        val (endpoint, branch, oid) = row.split('\t').takeIf { it.size == 3 } ?: return null
+        if (!isPinnedSubmoduleDaemon(endpoint) || !remoteName.matches(branch) ||
+            !objectIdPattern.matches(oid) || oid.all { it == '0' } ||
+            !advertised.add(endpoint to branch) || branches.put(endpoint to oid, branch) != null) return null
+    }
+    return branches[url to indexed]
+}
+
 /** Each distinct missing target can carry its own exact advertised branch pin. */
 private fun submoduleDaemonBranch(url: String, indexed: String): String? {
+    val sources = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES")?.toKString()
+    if (sources != null) return submoduleDaemonSourceBranch(sources, url, indexed)
+    if (allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) != url) return null
     val table = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS")?.toKString()
     if (table == null) {
         if (linkedGitDaemonCommit(url, indexed.length) != indexed) return null
@@ -2261,17 +2290,13 @@ private fun submoduleDaemonBranch(url: String, indexed: String): String? {
 private fun preflightPinnedSubmoduleDaemon(
     target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String,
 ): Boolean = memScoped {
-    val url = allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) ?: return false
-    val authority = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/')) ?: return false
-    val host = authority.groups["host"]?.value
-    val port = authority.groups["port"]?.value?.toIntOrNull() ?: return false
-    if ((host != "127.0.0.1" && host != "[::1]") || port !in 1..65535) return false
+    fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
+        "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
+    val url = configuredUrl() ?: return false
+    if (!isPinnedSubmoduleDaemon(url)) return false
     val pinned = target.indexed
     val branch = submoduleDaemonBranch(url, pinned) ?: return false
     if (!validBranch(checkout, branch, admin)) return false
-    fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
-        "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
-    if (configuredUrl() != url) return false
 
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return false
@@ -3162,8 +3187,10 @@ private val sshUrl = Regex("ssh://$gitUser@$gitScopedNetworkHost$gitPortAndPath"
 private val daemonUrl = Regex("git://$gitScopedNetworkHost$gitPortAndPath")
 private val helperPath = Regex("/[A-Za-z0-9._/-]+")
 
-private fun allowedNetworkRemote(variable: String, shape: Regex): String? {
-    val url = getenv(variable)?.toKString() ?: return null
+private fun allowedNetworkRemote(variable: String, shape: Regex): String? =
+    getenv(variable)?.toKString()?.let { validateNetworkRemote(it, shape) }
+
+private fun validateNetworkRemote(url: String, shape: Regex): String? {
     if (!shape.matches(url)) return null
     val addressAndPath = url.substringAfter("://")
     val authority = addressAndPath.substringBefore('/').substringAfter('@')
