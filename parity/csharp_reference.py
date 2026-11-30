@@ -1357,8 +1357,10 @@ def compare_named_mesh_indices(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(script),
                                      "--", "--shared"], log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "NAMED_MESH_INDICES_SHARED "),
+                        "widths": prefixed(output, "MESH_WIDTHS_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.NAMED_MESH_INDICES_SHARED_RESULT]
+                           and item["widths"] == [dev.MESH_WIDTHS_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

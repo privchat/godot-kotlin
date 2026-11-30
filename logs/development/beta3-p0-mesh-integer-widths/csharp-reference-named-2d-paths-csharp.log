@@ -1,0 +1,8 @@
+$ /private/tmp/godot-round51-mesh-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round51-mesh-reference/project --script /private/tmp/godot-round51-mesh-reference/project/named_paths_2d_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+NAMED_2D_PATHS_SHARED defaults=true metadata=true exact=true detached=true consumed=true baked=true selection_refused=true cleared=true binary=true text=true released=true
+GEOMETRY_WIDTHS_SHARED scalar=true path2d=true path3d=true line=true polygon=true
+NAMED_2D_PATHS_RESULT failures=0
+
+[exit 0]

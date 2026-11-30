@@ -1,0 +1,161 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round51-mesh-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.8,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round51-mesh-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round51-mesh-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 3.2,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "5cada5e3481e2722fc1d7527e5b01a8f348550dae2463b5f3e8f9fcc6e1c1757",
+    "log": "native-build-summary.log"
+  },
+  "mesh": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "NAMED_MESH_INDICES_SHARED defaults=true metadata=true exact=true detached=true consumed=true topology=true selection_refused=true signed=true binary=true text=true released=true"
+      ],
+      "widths": [
+        "MESH_WIDTHS_SHARED surface=true importer=true vertex=true indexed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-mesh-indices-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "NAMED_MESH_INDICES_SHARED defaults=true metadata=true exact=true detached=true consumed=true topology=true selection_refused=true signed=true binary=true text=true released=true"
+      ],
+      "widths": [
+        "MESH_WIDTHS_SHARED surface=true importer=true vertex=true indexed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-mesh-indices-kotlin.log"
+    },
+    "passed": true
+  },
+  "geometry": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "NAMED_2D_PATHS_SHARED defaults=true metadata=true exact=true detached=true consumed=true baked=true selection_refused=true cleared=true binary=true text=true released=true"
+      ],
+      "geometry": [
+        "GEOMETRY_WIDTHS_SHARED scalar=true path2d=true path3d=true line=true polygon=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-2d-paths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "NAMED_2D_PATHS_SHARED defaults=true metadata=true exact=true detached=true consumed=true baked=true selection_refused=true cleared=true binary=true text=true released=true"
+      ],
+      "geometry": [
+        "GEOMETRY_WIDTHS_SHARED scalar=true path2d=true path3d=true line=true polygon=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-2d-paths-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "logs": [
+      "named-mesh-indices.log",
+      "editor-named-mesh-indices.log",
+      "mesh-blend-shapes.log"
+    ]
+  },
+  "assembly_sha256": "ca0f97c4724b70f4c961e6af876737067205bbd31f66892b902eb76891054036",
+  "kotlin_native_debug_sha256": "b6a468a6cfdc005b4c5d64466a57a52ca2831f01b1fa766097b48ca7cf353c07",
+  "unchecked_engine_baseline": {
+    "exit": 0,
+    "marker": "MESH_INT32_RAW surface=true vertex=true importer=true removed=true",
+    "log": "raw-native-probe.log"
+  },
+  "api_coverage": {
+    "exit": 0,
+    "input_sha256": "7a7b5882e7fa424935392d9d2ed0606ecbd8a3cf0d04aa7ae9ff14ad49c1c041",
+    "guards": {
+      "arraymesh": {
+        "int32": 15,
+        "uint32": 0
+      },
+      "importermesh": {
+        "int32": 15,
+        "uint32": 0
+      },
+      "mesh": {
+        "int32": 4,
+        "uint32": 0
+      },
+      "meshdatatool": {
+        "int32": 33,
+        "uint32": 0
+      },
+      "surfacetool": {
+        "int32": 8,
+        "uint32": 1
+      }
+    }
+  }
+}

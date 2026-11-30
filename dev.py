@@ -4320,8 +4320,9 @@ def coverage_input_manifest(report):
                 continue
             arguments = ", ".join(
                 argument["type"]
-                + (f"[{argument['meta']}]" if entry["name"] in ("Animation", "Curve", "Curve2D", "Curve3D", "Image", "Line2D",
-                                        "Polygon2D", "XRInterface")
+                + (f"[{argument['meta']}]" if entry["name"] in ("Animation", "ArrayMesh", "Curve", "Curve2D", "Curve3D", "Image",
+                                         "ImporterMesh", "Line2D", "Mesh", "MeshDataTool", "Polygon2D",
+                                         "SurfaceTool", "XRInterface")
                    and argument["type"] == "int" and argument.get("meta") is not None else "")
                 + " " + argument.get("name", "?")
                 + (f" = {argument['default_value']}" if argument.get("default_value") is not None else "")
@@ -10544,11 +10545,17 @@ NAMED_MESH_INDICES_SHARED_RESULT = (
 )
 
 
+MESH_WIDTHS_SHARED_RESULT = (
+    "MESH_WIDTHS_SHARED surface=true importer=true vertex=true indexed=true"
+)
+
+
 def verify_named_mesh_indices():
     name = "named-mesh-indices"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/named-mesh-indices/probe.gd")], name, timeout=60)
-    required = (NAMED_MESH_INDICES_SHARED_RESULT,
+    required = (NAMED_MESH_INDICES_SHARED_RESULT, MESH_WIDTHS_SHARED_RESULT,
+                "MESH_WIDTHS_KOTLIN refused_without_mutation=true",
                 "NAMED_MESH_INDICES_KOTLIN limits=true refused=true oversized_return_refused=true reverted=true cleared=true",
                 "NAMED_MESH_INDICES_RESULT failures=0")
     diagnostics = engine_diagnostic_lines(output)

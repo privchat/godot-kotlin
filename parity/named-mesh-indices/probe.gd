@@ -18,6 +18,20 @@ func _round_trip(resource: Resource, expected: Dictionary, extension: String) ->
 	var stored: Variant = copy.get("namedIndices")
 	return _typed(stored) and stored == expected
 
+func _mesh_widths(resource: Resource, mesh: ArrayMesh, shared: bool) -> bool:
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
+	var data := MeshDataTool.new()
+	var tool := SurfaceTool.new()
+	var state: int = resource.call("edit_mesh", mesh, importer, data, tool)
+	var refused := true
+	if not shared:
+		refused = resource.call("refuses_mesh_widths", mesh, importer, data, tool) == true
+		print("MESH_WIDTHS_KOTLIN refused_without_mutation=", refused)
+	print("MESH_WIDTHS_SHARED surface=", (state & 1) != 0, " importer=", (state & 2) != 0,
+		" vertex=", (state & 4) != 0, " indexed=", (state & 8) != 0)
+	return state == 15 and refused
+
 func _probe() -> void:
 	var script := load("res://scripts/kotlin_named_mesh_indices.kt") as Script
 	var resource := script.new() as Resource if script and script.can_instantiate() else null
@@ -69,6 +83,8 @@ func _probe() -> void:
 	var signed: bool = resource.get("namedIndices")["signed"] == PackedInt32Array([-2147483648, 0, 2147483647])
 	var binary := _round_trip(resource, expected, "res")
 	var text := _round_trip(resource, expected, "tres")
+	var shared := "--shared" in OS.get_cmdline_user_args()
+	var widths := consumed and _mesh_widths(resource, target, shared)
 	var weak: WeakRef = weakref(target)
 	target = null
 	if ResourceLoader.exists("res://scripts/BuildProfileLifetime.cs"):
@@ -84,8 +100,8 @@ func _probe() -> void:
 		" detached=", detached, " consumed=", consumed, " topology=", topology, " selection_refused=", selection_refused,
 		" signed=", signed, " binary=", binary, " text=", text, " released=", released)
 	var passed: bool = defaults and metadata and exact and detached and consumed and topology and selection_refused \
-		and signed and binary and text and released
-	if not "--shared" in OS.get_cmdline_user_args():
+		and signed and binary and text and released and widths
+	if not shared:
 		passed = _limits(resource, expected) and passed
 	print("NAMED_MESH_INDICES_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
