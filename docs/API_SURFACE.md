@@ -124,6 +124,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, PackedVector3Array>` 支持命名三维路径的方法和导出属性。Inspector 使用原版的 `Dictionary[String, PackedVector3Array]` 提示。输入和输出须为单精度可表示的有限坐标，最多 256 个路径、总计 4096 个点。路径快照可按名称载入真实 `Curve3D`，缺少名称时不改动已有曲线。
 
+`Map<StringName, List<PackedByteArray>>`、`Map<StringName, List<PackedInt32Array>>` 和 `Map<StringName, List<PackedInt64Array>>` 支持方法和导出属性。外层保留 `Dictionary[StringName, Array]`，每组保留本身的打包数组类型。每次最多 256 组、256 行，字节合计 64 KiB，整数合计 4096 项。保留有符号 Int32／Int64 全位宽，错型及超限整次拒绝。[官方 C# 对照](../logs/development/beta3-p0-stringname-integral-groups/result.json)
+
 `Map<StringName, List<PackedVector3Array>>` 可用于方法和导出属性。外层为 `Dictionary[StringName, Array]`，内层为 `Array[PackedVector3Array]`。区分大小写和真实名称类型，最多 256 组、256 行、4096 点，每个名称最多 256 个 Unicode 码点。错型、嵌入 NUL、非有限坐标或超限不修改原属性，非法方法返回转换为 NIL。[官方 C# 对照](../logs/development/beta3-p0-stringname-grouped-paths/result.json)
 
 `Map<String, List<PackedVector3Array>>` 可保存命名的三维路径分段。外层按 `Dictionary[String, Array]` 导出，每组分段以 `Array[PackedVector3Array]` 读回。最多 256 组、合计 256 个分段与 4096 个有限 Float32 坐标点。官方 beta3 验证 Curve3D 烘焙、空分段、错型和超限拒绝，以及文本和二进制资源往返。[验收](../logs/development/beta3-p0-grouped-3d-paths/result.json) 官方 C#／Kotlin 无头 Inspector 共用探针替换分段，并验证撤销、重做及关闭控件后的清理。[Inspector 对照](../logs/development/beta3-p0-grouped-paths-inspector/result.json)

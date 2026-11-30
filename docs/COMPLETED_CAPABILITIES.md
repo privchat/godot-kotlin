@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按真实算术运算符的接收者和参数类型解析右侧回调的引用。接收者不兼容或缺少 `operator` 修饰符时拒绝跳转。[导航验收](../logs/development/beta3-p0-operator-reference-navigation/result.json)
+- 调试器在已核验的回调中，于安全调用及类型转换的续行停点显示回调元素和索引，保留条件跳过及操作数求值顺序。[调试验收](../logs/development/beta3-p0-callback-operands/result.json)
+- 子模块可先恢复记录中的一棵缺失目录，再通过独立确认交换另一份已核验的文件。保留已恢复目录和交换文件的 inode、索引与引用。[Git 验收](../logs/development/beta3-p0-submodule-missing-directory-and-mixed-file/result.json)
+- StringName 分组支持 PackedByteArray、PackedInt32Array 和 PackedInt64Array。官方 C# 对照覆盖 GLTFState 缓冲区、ArrayMesh 三角形、AStar2D 精确 64 位路径及资源往返。[官方 C# 对照](../logs/development/beta3-p0-stringname-integral-groups/result.json)
 - CodeEdit 按整个读改写操作校验下标复合赋值及自增、自减中的回调引用。实际运算或目标写入有类型错误时拒绝跳转。[导航验收](../logs/development/beta3-p0-compound-index-navigation/result.json)
 - 调试器在已核验回调的初始化表达式、分支及嵌套参数续行断点显示真实局部值。分支内同名变量遮蔽，退出后恢复外部变量。[调试验收](../logs/development/beta3-p0-callback-branch-locals/result.json)
 - 子模块中断后可先恢复一个缺失文件，再在独立的确认中交换另一个已核验文件。正反向均保留原 inode、索引和引用。[Git 验收](../logs/development/beta3-p0-submodule-missing-and-mixed-file/result.json)
