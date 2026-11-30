@@ -671,15 +671,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!catchBindings.isEmpty()) catchBindings = new LinkedHashMap<>(catchBindings);
             try {
                 if (collectionBody != null) {
-                    var types = context.getIrBuiltIns();
                     for (var parameter : collectionBody.getParameters()) {
-                        // An initialized nullable scalar is safe to read as the original
-                        // boxed value. The snapshot keeps null without evaluating anything.
-                        var type = IrTypesKt.makeNotNull(parameter.getType());
+                        // The exact boxed scalar can be read, including an actual null.
                         if (parameter.getKind() == IrParameterKind.Regular && !parameter.getName().isSpecial() &&
-                            (type.equals(types.getIntType()) || type.equals(types.getLongType()) ||
-                             type.equals(types.getDoubleType()) || type.equals(types.getBooleanType()) ||
-                             type.equals(types.getStringType()))) {
+                            isDebuggerScalar(parameter.getType())) {
                             components.put(parameter.getName(), parameter);
                         }
                     }
@@ -855,10 +850,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if ((!captureInitializedVals && !variable.isVar() && variable.getInitializer() != null) ||
                 variable.getName().isSpecial() ||
                 variable.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED()) return false;
+            return isDebuggerScalar(variable.getType());
+        }
+
+        private boolean isDebuggerScalar(IrType original) {
             var types = context.getIrBuiltIns();
-            var type = variable.getType();
+            var type = IrTypesKt.makeNotNull(original);
             return type.equals(types.getLongType()) || type.equals(types.getIntType()) ||
-                type.equals(types.getDoubleType()) || type.equals(types.getBooleanType());
+                type.equals(types.getDoubleType()) || type.equals(types.getBooleanType()) ||
+                type.equals(types.getFloatType()) || type.equals(types.getStringType()) ||
+                type.equals(types.getCharType()) || type.equals(types.getByteType()) ||
+                type.equals(types.getShortType());
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
@@ -4415,6 +4417,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "lexical-binding");
                 } else if (components.containsKey(variable.getName())) {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component");
+                } else if (!variable.getType().equals(IrTypesKt.makeNotNull(variable.getType()))) {
+                    introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "nullable-scalar");
                 } else {
                     introduced = BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(), IrConstKind.Boolean.INSTANCE,
                         variable instanceof IrVariable local && local.getInitializer() == null);

@@ -1732,6 +1732,27 @@ def inline_nullable_callback_locals(source):
     return fixture, expected
 
 
+def inline_typed_scalar_locals(source):
+    function = "kotlin_inline_typed_scalar_locals"
+    body = method_lines(source, function)
+    markers = ("directly refreshed scalar locals", "inline refreshed scalar locals", "after typed scalar locals")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, mode] for mode in range(2)], "integer_arguments": True,
+        "results": ["13:7null:null:Ω:null:2.5:雪:-4:-300:dm", "13:73.5:β:Ω:雪:2.5:雪:-4:-300:dm"],
+        "present_locals": {anchors[0]: ["text"], anchors[1]: ["text", "sample", "inner", "suffix"]},
+    }
+    expected = []
+    for text, sample, suffix in ((None, None, None), ("雪", 3.5, "β")):
+        common = {"text": text, "weight": 2.5, "glyph": "雪", "narrow": -4, "near": -300}
+        for index, trace in enumerate(("d", "dm", "dm")):
+            values = {"sample": sample, "inner": sample, "suffix": suffix, "symbol": "Ω"} if index == 1 else {
+                "sample": None, "inner": None, "suffix": None, "symbol": None,
+            }
+            expected.append(([STORE, anchors[index], function], {"continuationTrace": trace, **common, **values}))
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2892,6 +2913,7 @@ CASES = {
     "inline-derived-binding-locals": inline_derived_binding_locals,
     "inline-try-callback-locals": inline_try_callback_locals,
     "inline-nullable-callback-locals": inline_nullable_callback_locals,
+    "inline-typed-scalar-locals": inline_typed_scalar_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,
@@ -3002,6 +3024,11 @@ def verify(root, engine, log, case):
         raise RuntimeError(f"Wrong callback sequence, display server or ownership state: {done}, see {log}")
     stops = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_STOP ")[2]) for line in output.splitlines()
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
+    required_locals = fixture.get("present_locals", {})
+    for frame, variables in stops:
+        missing = set(required_locals.get(frame[1], ())) - variables.keys()
+        if missing:
+            raise RuntimeError(f"Missing named locals {sorted(missing)} at {frame}, see {log}")
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
     if case == "destination-collection-results":

@@ -31,7 +31,7 @@ internal fun restoreDebugContinuationScope(scope: DebugContinuationScope?) {
 }
 
 private fun mapComponentScalar(value: Any?): Boolean = when (value) {
-    null, is String, is Boolean, is Long, is Int, is Short, is Byte, is Double, is Float,
+    null, is String, is Char, is Boolean, is Long, is Int, is Short, is Byte, is Double, is Float,
     is godot.scripting.StringName -> true
     else -> false
 }
@@ -59,8 +59,8 @@ internal fun debugContinuationWithLocals(
         return
     }
 
-    // Proven late assignments, direct callback components, and lexical bindings
-    // can introduce names absent from the token-based statement snapshot.
+    // Proven late assignments, nullable scalars, callback components and lexical
+    // bindings can introduce names absent from the token-based snapshot.
     val previous = frame.bodyLocals
     val indexedReads = (values.indices step 3).associate { index -> (values[index] as String) to index }
     val masked = indexedReads.filterValues { values[it + 2] == "masked-local" }.keys
@@ -77,7 +77,8 @@ internal fun debugContinuationWithLocals(
     val knownNames = previous.mapTo(HashSet()) { it.first }
     val discovered = indexedReads.mapNotNull { (name, index) ->
         val marker = values[index + 2]
-        if ((marker == true || marker == "map-component" || name in lexicalBindings) && name !in knownNames)
+        if ((marker == true || marker == "map-component" || marker == "nullable-scalar" ||
+                name in lexicalBindings) && name !in knownNames)
             name to readLocal(index) else null
     }
     frame.bodyLocals = previous.mapNotNull { (name, value) ->
@@ -85,7 +86,8 @@ internal fun debugContinuationWithLocals(
         val index = indexedReads[name]
         val refreshed = when {
             index == null -> value
-            values[index + 2] == "map-component" || name in lexicalBindings -> readLocal(index)
+            values[index + 2] == "map-component" || values[index + 2] == "nullable-scalar" ||
+                name in lexicalBindings -> readLocal(index)
             else -> values[index + 1] ?: value
         }
         name to refreshed

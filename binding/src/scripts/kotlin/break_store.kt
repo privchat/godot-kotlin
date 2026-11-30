@@ -6371,6 +6371,43 @@ class BreakStore : GodotScript() {
         return "$direct:$relay:$control:$calls:$continuationTrace" // after nullable inline callbacks
     }
 
+    fun kotlin_inline_typed_scalar_locals(mode: Long): String {
+        continuationTrace = ""
+        var text: String? = "before"
+        var weight = 1.25f
+        var glyph = 'A'
+        var narrow: Byte = 1
+        var near: Short = 2
+        val direct = listOf(
+            run {
+                continuationTrace += "d"
+                text = if (mode == 0L) null else "雪"
+                weight = 2.5f
+                glyph = '雪'
+                narrow = -4
+                near = -300
+                5L
+            },
+            continuationBoundedDivisorScalar(8L), // directly refreshed scalar locals
+        ).sum()
+        val scoped = listOf<Float?>(if (mode == 0L) null else 3.5f).map { sample ->
+            var inner: Float? = 1.0f
+            var suffix: String? = "old"
+            var symbol = 'Q'
+            (
+                run {
+                    continuationTrace += "m"
+                    inner = sample
+                    suffix = if (mode == 0L) null else "β"
+                    symbol = 'Ω'
+                    6L
+                } +
+                    continuationBoundedDivisorScalar(1L) // inline refreshed scalar locals
+            ).toString() + "$inner:$suffix:$symbol"
+        }.single()
+        return "$direct:$scoped:$text:$weight:$glyph:$narrow:$near:$continuationTrace" // after typed scalar locals
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

@@ -1,0 +1,121 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "1f712f9b6fb931ac6d9e64ea996de588800f1ae6b07c9e049f4996d8b10f7259",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "catch-scope": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2195,
+        2200,
+        2174,
+        2195,
+        2200,
+        2179,
+        2185,
+        2190,
+        2195,
+        2200
+      ],
+      "log": "catch-scope.log"
+    },
+    "collection-nullable-transforms": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6991,
+        6991,
+        6991,
+        6994,
+        6994,
+        6994,
+        6998,
+        6998,
+        6998,
+        7001,
+        7001,
+        7004,
+        7004,
+        7004,
+        7008,
+        7008,
+        7008,
+        7015,
+        7015,
+        7023,
+        7023
+      ],
+      "log": "collection-nullable-transforms.log"
+    },
+    "inline-fallback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6107,
+        6114,
+        6121,
+        6128,
+        6134,
+        6139,
+        6145,
+        6150,
+        6156,
+        6159,
+        6134,
+        6139,
+        6159,
+        6159,
+        6169,
+        6172
+      ],
+      "log": "inline-fallback-locals.log"
+    },
+    "inline-nullable-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6354,
+        6361,
+        6368,
+        6371,
+        6354,
+        6361,
+        6368,
+        6371
+      ],
+      "log": "inline-nullable-callback-locals.log"
+    },
+    "inline-typed-scalar-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6391,
+        6405,
+        6408,
+        6391,
+        6405,
+        6408
+      ],
+      "log": "inline-typed-scalar-locals.log"
+    },
+    "selector-chain-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6516,
+        6517,
+        6525,
+        6526
+      ],
+      "log": "selector-chain-locals.log"
+    }
+  },
+  "verified": [
+    "Authored plain continuations refresh live Float, String?, Unicode Char, Byte, and Short locals.",
+    "Scoped map callback shows parameter and locally assigned nullable Float/String values without converting NIL to an old snapshot.",
+    "Named NIL is distinguished from an omitted local, and callback-only names are absent after returning."
+  ],
+  "scope": "Focused headless native debugger probes."
+}
