@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 校验类型化 lambda 返回的可调用引用，覆盖属性初始值、声明返回值、重新赋值及高阶函数实参。回调类型或 lambda 参数不兼容时拒绝错误跳转。[导航验收](../logs/development/beta3-p0-lambda-reference-navigation/result.json)
+- `Sequence.associateTo`、`associateByTo`、`associateWithTo` 和 `groupByTo` 的同步选择器支持作者位置停点与局部值。使用已有目标字典和分组验证求值顺序及提前返回。[调试验收](../logs/development/beta3-p0-sequence-map-destinations/result.json)
+- 子模块中断后可恢复一棵整体缺失的普通目录树，在私有位置准备并核对内容及目录身份，再以一次独占重命名发布。已存在的路径、索引和引用保全。[Git 验收](../logs/development/beta3-p0-submodule-missing-directory/result.json)
+- 自定义 TextServer 的可变字体坐标读写保留名称／整数键以及整数／浮点 Variant 的区别。官方 C# 对照验证拒绝、外来 RID 和释放重开。[官方 C# 对照](../logs/development/beta3-p0-font-variation-callbacks/result.json)
 - CodeEdit 将预期函数类型传入条件块和 `try`／`catch` 的结果表达式。合法引用跳到准确声明，结果类型不兼容时拒绝跳转，FIR 回退同样通过。[导航验收](../logs/development/beta3-p0-block-reference-navigation/result.json)
 - `Sequence` 同步写入目标集合及查找首个非空结果的回调支持作者源码断点。核对实时变量、下标、目标集合身份和求值顺序。[调试验收](../logs/development/beta3-p0-sequence-destination-transforms/result.json)
 - 子模块中断后可恢复一个缺失的普通嵌套文件，确认时记录各级父目录身份，发布时独占创建该文件。现有父目录和文件保全，父目录缺失或更名后重建时拒绝。[Git 验收](../logs/development/beta3-p0-submodule-missing-nested-file/result.json)

@@ -152,6 +152,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `TextServerExtension._font_supported_variation_list(font: RID)` 可返回 `FontVariationAxes`。公开的 `font_supported_variation_list` 收到未类型化字典，整数键为 OpenType 标签，`Vector3i` 依次为最小值、最大值和默认值。重复标签、默认值越界、倒置区间和超过 256 项时整批返回空字典。该类型用于这一处虚方法。[官方 C# 对照](../logs/development/beta3-p0-font-variation-axes/result.json)
 
+`TextServerExtension` 的 `_font_set_variation_coordinates` 和 `_font_get_variation_coordinates` 可使用 `FontVariationCoordinates`。输入仅接受字符串或整数键和整数或浮点值，保留精确 Int64 和浮点 Variant 类型。参数与返回值为分离字典，非法键或值在调用 Kotlin setter 前整次拒绝。公开 TextServer 入口和官方 C# 对照均覆盖替换、清空、外来 RID 与重新挂接。[官方 C# 对照](../logs/development/beta3-p0-font-variation-callbacks/result.json)
+
 `TextServer.fontSetVariationCoordinates(font, coordinates)` 接受字符串轴名和整数 OpenType 标签，可在同一字典中传递。坐标按原 Variant 类型传递；Kotlin 拒绝非整数且非字符串的键，以及不同 Kotlin 整数类型转换为相同 Godot 标签的字典。生成的坐标读取和可变轴列表也保留整数键。[官方 C# 对照](../logs/development/beta3-p0-font-variation-coordinates/result.json)
 
 同一 OpenType 键规则适用于 `FontVariation.variationOpentype`、`FontVariation.opentypeFeatures` 及其显式方法、`FontFile.setVariationCoordinates`／`getVariationCoordinates`、TextServer 的字体功能覆盖项。已核对整数标签、字符串名称、混合字典及 `FontVariation` 文本和二进制资源的保存重载。[官方 C# 对照](../logs/development/beta3-p0-font-resource-opentype/result.json)
