@@ -33,6 +33,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaReceiverParameterSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.markers.KaTypeParameterOwnerSymbol;
@@ -466,20 +467,17 @@ public final class NativeSourceLookup {
             if (dispatch instanceof KaExplicitReceiverValue explicit) {
                 if (explicit.getExpression() != receiver || explicit.isSafeNavigation()
                         || !concreteType(explicit.getType()) || !exactReceiverPath(session, receiver)) return "";
-            } else if (dispatch != null || !(receiver instanceof KtNameReferenceExpression reference)
-                    || !matchesUnboundMemberReference(session, reference, actualType, expected, symbol)) {
+            } else if (dispatch != null || !matchesUnboundMemberReference(session, receiver, actualType, expected, symbol)) {
                 return "";
             }
         }
         return sourceLookupRow(file, target, name, requestedName, kind);
     }
 
-    private static boolean matchesUnboundMemberReference(KaSession session, KtNameReferenceExpression reference,
+    private static boolean matchesUnboundMemberReference(KaSession session, KtExpression qualifier,
                                                           KaType actualType, KaFunctionType expected,
                                                           KaCallableSymbol symbol) {
-        if (!(session.resolveSymbol(reference) instanceof KaNamedClassSymbol classifier)
-                || !classifier.getClassId().equals(symbol.getCallableId().getClassId())
-                || !(actualType instanceof KaClassType reflected) || expected.getParameterTypes().isEmpty()) return false;
+        if (!(actualType instanceof KaClassType reflected) || expected.getParameterTypes().isEmpty()) return false;
         var reflectiveName = reflected.getClassId().asSingleFqName().asString();
         int arity;
         if (symbol instanceof KaNamedFunctionSymbol function) {
@@ -494,9 +492,31 @@ public final class NativeSourceLookup {
         // not as an extension receiver. The typed use must expose the same first input.
         return reflected.getTypeArguments().size() == arity + 1 && expected.getArity() == arity
                 && reflected.getTypeArguments().get(0) instanceof KaTypeArgumentWithVariance first
-                && first.getType() instanceof KaClassType receiver && concreteType(receiver)
-                && receiver.getClassId().equals(classifier.getClassId())
+                && session.getFullyExpandedType(first.getType()) instanceof KaClassType receiver && concreteType(receiver)
+                && receiver.getClassId().equals(symbol.getCallableId().getClassId())
+                && matchesUnboundClassifier(session, qualifier, receiver)
                 && session.semanticallyEquals(receiver, expected.getParameterTypes().get(0), KaSubtypingErrorTypePolicy.STRICT);
+    }
+
+    private static boolean matchesUnboundClassifier(KaSession session, KtExpression qualifier, KaClassType receiver) {
+        if (qualifier.getTextLength() > 256) return false;
+        KtExpression terminal = qualifier instanceof KtDotQualifiedExpression qualified
+                ? qualified.getSelectorExpression() : qualifier;
+        if (!(terminal instanceof KtNameReferenceExpression reference)) return false;
+        // Accept classifier paths only. A computed, property or safe-navigation qualifier
+        // must follow the separately proved bound-value path, even if the final name matches.
+        var path = qualifier;
+        int segments = 0;
+        while (path instanceof KtDotQualifiedExpression qualified) {
+            if (++segments > 8 || !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression)) return false;
+            path = qualified.getReceiverExpression();
+        }
+        if (!(path instanceof KtNameReferenceExpression)) return false;
+        var classifier = session.resolveSymbol(reference);
+        if (classifier instanceof KaNamedClassSymbol declared) return receiver.getClassId().equals(declared.getClassId());
+        if (!(classifier instanceof KaTypeAliasSymbol alias) || !alias.getTypeParameters().isEmpty()) return false;
+        var expanded = session.getFullyExpandedType(alias.getExpandedType());
+        return concreteType(expanded) && session.semanticallyEquals(receiver, expanded, KaSubtypingErrorTypePolicy.STRICT);
     }
 
     private static boolean referenceImportMatches(KtFile file, String visibleName,

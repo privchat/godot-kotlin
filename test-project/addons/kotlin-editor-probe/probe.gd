@@ -182,9 +182,11 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisunboundmemberref":
-		call_deferred("_kotlin_analysis_member_reference", false)
+		call_deferred("_kotlin_analysis_member_reference", "unbound")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisboundmemberref":
-		call_deferred("_kotlin_analysis_member_reference", true)
+		call_deferred("_kotlin_analysis_member_reference", "bound")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedmemberref":
+		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisimplicitextensionproperty":
@@ -10868,8 +10870,8 @@ func _kotlin_annotation_name_lookup() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_analysis_member_reference(bound: bool) -> void:
-	var marker := "KOTLIN_ANALYSIS_BOUND_MEMBER_REF" if bound else "KOTLIN_ANALYSIS_UNBOUND_MEMBER_REF"
+func _kotlin_analysis_member_reference(receiver_shape: String) -> void:
+	var marker := "KOTLIN_ANALYSIS_" + receiver_shape.to_upper() + "_MEMBER_REF"
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -10915,7 +10917,7 @@ class Holder(val fixture: Fixture, val optional: Fixture?)
 			["(Fixture) -> String = Fixture::label", "label", revised, 6]]
 		var invalid_cases := [["(Fixture, Int) -> Int = Fixture::hidden", "hidden"],
 			["(String, String) -> Int = Fixture::pick", "pick"]]
-		if bound:
+		if receiver_shape == "bound":
 			source = source.replace("analysis.unbound_member.Fixture", "analysis.unbound_member.Holder") \
 				.replace("inspect()", "inspect(holder: Holder)")
 			cases = [["(Int) -> Int = holder.fixture::pick", "pick", normal, 2],
@@ -10923,6 +10925,32 @@ class Holder(val fixture: Fixture, val optional: Fixture?)
 				["() -> String = holder.fixture::label", "label", revised, 6]]
 			invalid_cases = [["(Int) -> Int = holder.fixture::hidden", "hidden"],
 				["(String) -> Int = holder.optional::pick", "pick"]]
+		var lookup_row := 3
+		if receiver_shape == "qualified":
+			source = """package test.project
+import analysis.unbound_member.Gallery
+typealias Processor = Gallery.Mixer
+fun inspect() {
+    val action: BODY
+}
+"""
+			declarations = """class Gallery {
+    class Mixer {
+        fun pick(value: Int): Int = value
+        fun pick(value: String): Int = value.length
+        val label: String = "fixture"
+        private fun hidden(value: Int): Int = value
+    }
+}
+"""
+			normal = "package analysis.unbound_member\n" + declarations
+			revised = "package analysis.unbound_member\n// declarations moved\n\n" + declarations
+			lookup_row = 4
+			cases = [["(Gallery.Mixer, Int) -> Int = Gallery.Mixer::pick", "pick", normal, 3],
+				["(Processor, String) -> Int = Processor::pick", "pick", revised, 6],
+				["(Gallery.Mixer) -> String = analysis.unbound_member.Gallery.Mixer::label", "label", revised, 7]]
+			invalid_cases = [["(Gallery.Mixer, Int) -> Int = Gallery.Mixer::hidden", "hidden"],
+				["(String, String) -> Int = Processor::pick", "pick"]]
 		var landed: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -10931,7 +10959,7 @@ class Holder(val fixture: Fixture, val optional: Fixture?)
 			await _frames(10)
 			var query := source.replace("BODY", fixture[0])
 			editor.text = query
-			editor.symbol_lookup.emit(fixture[1], 3, editor.get_line(3).rfind(fixture[1]) + 1)
+			editor.symbol_lookup.emit(fixture[1], lookup_row, editor.get_line(lookup_row).rfind(fixture[1]) + 1)
 			var exact := await _until_ms(func():
 				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == fixture[3]
 			, 18000)
@@ -10943,7 +10971,7 @@ class Holder(val fixture: Fixture, val optional: Fixture?)
 		var refused := true
 		for invalid in invalid_cases:
 			editor.text = source.replace("BODY", invalid[0])
-			refused = await _p5295_lookup_refused(editor, base, invalid[1], 3, editor.get_line(3).rfind(invalid[1]) + 1) and refused
+			refused = await _p5295_lookup_refused(editor, base, invalid[1], lookup_row, editor.get_line(lookup_row).rfind(invalid[1]) + 1) and refused
 		var disk_preserved := FileAccess.get_file_as_string(overlay_path) == overlay_disk and FileAccess.get_file_as_string(active_path) == active_disk
 		_check(refused and disk_preserved, "invalid member reference opened a target or changed a disk file")
 		print(marker, " initial=", landed[0], " revised=", landed[1],
