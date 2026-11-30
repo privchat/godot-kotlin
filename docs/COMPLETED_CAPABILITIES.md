@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 调试器在无头轮询中读取 Float、Unicode Char、Byte、Short、String 和实际空值，区分 null 与缺失变量，回调结束后清理局部作用域。六项回归核对了 65 次停点。[标量局部值验收](../logs/development/beta3-p0-typed-scalar-locals/result.json)
+- 官方普通版与 .NET 版实跑确认 MovieWriter 在场景脚本初始化前选择写入器，未注册扩展名被拒绝且没有产物。场景脚本无法负责这一步注册，实际帧输出仍待验。[启动顺序](../logs/development/beta3-p0-movie-writer-startup/result.json)
+- 类名形式的未绑定方法和属性引用可在 CodeEdit 定位另一未保存标签页中的声明。三个正例与两个拒绝通过，完整 callable reference 回归也通过。[未绑定引用导航](../logs/development/beta3-p0-unbound-member-overlay-navigation/result.json)
+- 子模块整组预检可选用明确授权的本机裸仓核对缺失目标，检查分支端点、快进和对象闭包。25 项无头验证通过，扫描期间子仓和裸仓未被修改。[授权裸仓预检](../logs/development/beta3-p0-submodule-authorized-preflight/result.json)
+
 - 扩展函数词法接收者上的普通成员可跨未保存标签导航。CodeEdit 两个重载和一个属性准确跳转，私有成员、错误接收者与不完整索引均拒绝。[词法接收者导航](../logs/development/beta3-p0-lexical-member-overlay-navigation/result.json)
 - 自定义内联回调接受可证明安全的 Elvis 和数值拓宽实参，断点可读当前值。有副作用的来源继续采用安全快照。六项无头回归核对 50 次停点，新增 8 次。[可空实参调试](../logs/development/beta3-p0-nullable-inline-arguments/result.json)
 - Project 工具菜单可发起本地子模块组只读预检，Git Diff 面板呈现结果。九项真实菜单用例及三项 Pull 回归通过，子仓状态完整保留。[编辑器预检](../logs/development/beta3-p0-submodule-preflight-menu/result.json)
