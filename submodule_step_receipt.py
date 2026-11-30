@@ -211,7 +211,7 @@ def hold_index_lock(stack, admin_fd):
     return still_owned
 
 
-def finish_partial(root, name, expected=None):
+def recover_partial(root, name, expected=None, *, rewind=False):
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
     need(all(os.environ.get(key) == str(root) for key in
              ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
@@ -240,41 +240,56 @@ def finish_partial(root, name, expected=None):
         parent_admin = Path(entry["parent"]["administration"])
         relative = checkout.relative_to(parent).as_posix()
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
+        previous, destination = (target, original) if rewind else (original, target)
+        previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
-        git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{target}^{{tree}}")
+        git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
         if expected is not None:
             owns_lock = hold_index_lock(stack, admin_fd)
-            transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin finish recorded step {name}",
-                f"option no-deref\nupdate HEAD {target} {original}\n")
+            operation = "rewind" if rewind else "finish"
+            transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
+                f"option no-deref\nupdate HEAD {destination} {previous}\n")
+        if rewind:
+            logs = owned_directory(stack, admin / "logs")
+            history, _ = owned_file(logs, "HEAD", limit=1_048_576)
+            prefix = f"{original} {target} ".encode()
+            need(history.endswith(b"\n") and history[:-1].rsplit(b"\n", 1)[-1].startswith(prefix),
+                 "last HEAD transition differs from the recorded checkout")
         for record, repo, repo_admin, descriptor in repositories:
             need(os.path.samestat(os.fstat(descriptor), repo_admin.lstat()), "repository administration changed")
             for key in ("config", "HEAD", "index"):
-                if record == leaf and key == "index":
+                if record == leaf and key in ("HEAD", "index"):
                     continue
                 _, fingerprint = owned_file(descriptor, key, limit=16_777_216 if key == "index" else 1_048_576)
                 need(fingerprint[-1] == record["metadata"][key], "recorded repository metadata changed")
-            need(git(repo, repo_admin, "rev-parse", "--verify", "HEAD^{commit}").strip().decode() == record["commit"],
+            expected_commit = previous if record == leaf else record["commit"]
+            need(git(repo, repo_admin, "rev-parse", "--verify", "HEAD^{commit}").strip().decode() == expected_commit,
                  "recorded repository commit changed")
+        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD moved")
         need(git(parent, parent_admin, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", relative) == link,
              "parent index no longer records the target Gitlink")
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
-        changed = fingerprint[-1]
-        need(changed != leaf["metadata"]["index"], "the shared index has not reached the target")
-        verify_target_index(stack, checkout, admin, target)
-        need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "target index changed during inspection")
+        index = fingerprint[-1]
+        if rewind:
+            need(index == leaf["metadata"]["index"], "the original index bytes have changed")
+        else:
+            need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
+        verify_target_index(stack, checkout, admin, destination)
+        need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "index changed during inspection")
         verify_directory_binding(root, root_fd, directory)
         _, names = records(directory)
         need(names and max(names)[1] == name and receive(directory, name, root) == plan,
              "the latest recovery record changed")
         if expected is None:
-            return {"state": "ready", "index": changed}
-        need(changed == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")
-        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (original + "\n").encode(),
-             "the detached HEAD changed during inspection")
+            return {"state": "ready", "index": index}
+        need(index == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")
+        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD changed during inspection")
+        if rewind:
+            need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
         transaction.publish()
-        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (target + "\n").encode(),
+        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode(),
              "verify the detached checkout after Git publication")
-        return {"state": "finished"}
+        return {"state": "rewound" if rewind else "finished"}
 
 
 def main():
@@ -285,12 +300,18 @@ def main():
     options.add_argument("--latest", action="store_true")
     options.add_argument("--inspect-partial")
     options.add_argument("--finish-partial", nargs=2)
+    options.add_argument("--inspect-rewind")
+    options.add_argument("--rewind-partial", nargs=2)
     args = parser.parse_args()
     try:
         if args.inspect_partial:
-            result = finish_partial(args.project, args.inspect_partial)
+            result = recover_partial(args.project, args.inspect_partial)
         elif args.finish_partial:
-            result = finish_partial(args.project, *args.finish_partial)
+            result = recover_partial(args.project, *args.finish_partial)
+        elif args.inspect_rewind:
+            result = recover_partial(args.project, args.inspect_rewind, rewind=True)
+        elif args.rewind_partial:
+            result = recover_partial(args.project, *args.rewind_partial, rewind=True)
         elif args.latest:
             result = latest(args.project)
         else:

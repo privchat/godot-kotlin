@@ -474,13 +474,13 @@ static func submodule_step_receipt(plan: Dictionary = {}) -> Dictionary:
 	return _run_tool(tools, "submodule-receipt", query)
 
 
-static func partial_submodule_step(record: String, index: String = "") -> Dictionary:
+static func partial_submodule_step(record: String, index: String = "", rewind: bool = false) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
-	var query := PackedStringArray(["--inspect-partial", record])
+	var query := PackedStringArray(["--inspect-rewind" if rewind else "--inspect-partial", record])
 	if not index.is_empty():
-		query = PackedStringArray(["--finish-partial", record, index])
+		query = PackedStringArray(["--rewind-partial" if rewind else "--finish-partial", record, index])
 	return _run_tool(tools, "submodule-receipt", query)
 
 

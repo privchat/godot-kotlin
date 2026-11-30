@@ -1,0 +1,186 @@
+{
+  "baseline": "ca2c1216",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8",
+  "platform": "Darwin arm64",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "f72b7f016b2f77f49c70ca14e37d6f65697c216baf95d35bb2ac38bf16c26699",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "6fa6909f12f77ca91382c6ce70aa627a9eb3e76b98248edcf35841052b2393af",
+    "linked_pull_apply.py": "c36778eaeb0fcc84d64190d5ff39427c73937cbf9652a9db6d960971cbd85f52",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "submodule_step_receipt.py": "60ebf3ff6c7a4344f5baae13786979639a5d0ee518008e7c6f1688eb6a0b1621",
+    "parity/editor_vcs.py": "c1364b2dd503b5628f9f83e053aac6b5a9398f5cec776a7200862ed6379c9dd3"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-rewind-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "d6ad9e820701286d2f0bbcee739bcfb00918b2e4282dc1152716f3153bb7b75e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-mixed": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "767f4d5affec42cd63edeed04ff27c1146342962bd8b59cb8c03768a877daf5e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-attached": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "87fbd4ed9adadf432cb2dce14b495493acd803a833be85a6512db547625f44f2",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-untracked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "638ecf7a19e66193d76431e7ec99d8ed11e044675d0ecdbd1a62709217a6fe3c",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "771c72063bb2e5922a9dd07777803543442429ca38631299668eff6d6a0ee0e1",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "f7c7b39647f7b77ad15f73039cbbd43e59fa2b7b894c99045c450f73c264b72e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-stale-reflog": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "bbbf5b33662eef6886d11769a5816a843c641a64f52e49aa3846a1569d3c5c4f",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-changed-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "7d6d23d20b4dd8dfa93b25976e2c71daa274205d257ca4e3f77854c1e14381b0",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-live-branch": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "d9796db2c0a81104b6dd987789807b0cda3f3d635d4a4595ac17c91bfc706eb4",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-partial-only",
+      "exit_code": 0,
+      "log": "forward-regression.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "05dd6ca2668b32c77d93c4c41ef3434d81f0f90a87ae7979a636dd3f98f0ed6a",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-mixed": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "de3d03437741f9263f4a357ecbb6c5943bb34de14f2ff95b25d619ffdb77a0b6",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-attached": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "2d505089d70ab65ec539e9262efa2d1c1792ee38b55684ab0241f088dd91e447",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-untracked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "656d9275e343c9947ce8d8bb9639b10008a12c3fdb1c40b2d3b32d3519e08ba5",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "985ccac13950c33fb7370570f88e7706733ef1b3f98e9fdd8fd7531467506c70",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "709fdd4ee9489d69b0b7dd903beac1a4b9c3536cc65e62385ab8507601d38756",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    }
+  ],
+  "fixture": "The first Godot process publishes a durable receipt and exits via SIGKILL. A real Git ref transaction then models a target HEAD put in place while the original index and worktree bytes remain. A fresh Godot process confirms the targeted recovery via its Tools menu.",
+  "scope": [
+    "Restores only the original detached HEAD using a prepared Git transaction. The existing index and all file bytes stay unchanged.",
+    "Refuses mixed or untracked file bytes, a late edit, a foreign index lock, changed raw index bytes, stale HEAD history, an originally attached checkout, and a currently attached checkout.",
+    "Does not make claims for a crash in a specific implementation of git switch or for arbitrary partial trees and multi-repository recovery."
+  ]
+}

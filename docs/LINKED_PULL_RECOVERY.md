@@ -119,6 +119,12 @@ If a saved submodule step has left the entire target index and worktree in place
 
 This recovery requires a fully materialized target with up to 128 regular files, 1 MiB per file and 8 MiB total. The tool refuses a mixed or edited worktree, untracked files, an attached HEAD, changed receipts or repository metadata, mismatched indexes, and existing index locks. An incomplete target needs a different recovery path. [Beta3 partial recovery evidence](../logs/development/beta3-p0-submodule-partial-finish/result.json)
 
+### Restore detached HEAD when the original index and files remain
+
+If the recorded target became the detached HEAD while the index and all tracked file contents stayed at their original versions, choose **Project > Tools > Restore Detached Submodule HEAD for Original Files**. Confirm the target-to-original commit pair. The tool requires the exact original index bytes, fingerprints every tracked file against the original Git tree, verifies the latest HEAD reflog transition and checks the other repositories in the receipt. With the index locked, a prepared Git ref transaction restores the original detached HEAD. Named branches, the existing index and every working file stay in place.
+
+The same path and size constraints apply as for finishing a detached checkout. The command refuses edited files, a changed index, stale HEAD history, attached checkouts and an existing index lock. After restoring HEAD, inspect the original recovery record to confirm the exact pre-checkout state. [Beta3 HEAD restoration evidence](../logs/development/beta3-p0-submodule-partial-rewind/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
