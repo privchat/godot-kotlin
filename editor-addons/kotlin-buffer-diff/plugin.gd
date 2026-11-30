@@ -20,6 +20,7 @@ const SUBMODULE_RESUME_MENU_LABEL := "Resume Saved Local Git Submodule Plan"
 const SUBMODULE_RECORD_MENU_LABEL := "Apply Next Submodule Step with Recovery Record"
 const SUBMODULE_RECEIPT_MENU_LABEL := "Inspect Latest Submodule Step Recovery Record"
 const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
+const SUBMODULE_CONTINUE_MENU_LABEL := "Continue Recorded Local Submodule Group"
 const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
 const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Checkout"
 const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Original Files"
@@ -103,6 +104,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RECORD_MENU_LABEL, _confirm_submodule_step.bind(false, true))
 	add_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL, _inspect_submodule_step_receipt)
 	add_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL, _confirm_recorded_submodule_step)
+	add_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL, _confirm_recorded_submodule_continuation)
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
 	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind("rewind"))
@@ -132,6 +134,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RECORD_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL)
@@ -817,13 +820,15 @@ func _apply_submodule_step() -> void:
 		_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
 		return
 	if step.get("recording", false):
-		var recorded := LinkedPull.submodule_step_receipt(step["plan"])
+		var recorded := LinkedPull.submodule_step_receipt(step["plan"], receipt)
 		receipt = recorded.get("record", "")
 		if receipt.length() != 64 or not receipt.is_valid_hex_number(false):
 			_show_result("Git could not save the submodule recovery record. " + str(recorded.get("reason", "")))
 			return
-		if _read_submodule_plan(paths) != step["plan"]:
-			_show_result("The submodule plan changed after its recovery record was saved.")
+		var checkpoint := _verified_submodule_step_receipt()
+		if checkpoint.get("record", "") != receipt or checkpoint.get("plan") != step["plan"] \
+				or _read_submodule_plan(paths) != step["plan"]:
+			_show_result("The submodule plan or latest record changed after its recovery record was saved.")
 			return
 
 	var entry: Dictionary = step["entry"]
@@ -867,7 +872,13 @@ func _verified_submodule_step_receipt() -> Dictionary:
 			selected = entry
 	if selected.is_empty():
 		return {"reason": "The submodule recovery record has no pending step."}
-	return {"record": identifier, "plan": baseline, "paths": paths, "entry": selected}
+	var chain: Variant = receipt.get("chain")
+	if not chain is Array or chain.is_empty() or chain.size() > 16 or chain.back() != identifier:
+		return {"reason": "Git could not read a verified submodule recovery record."}
+	for member: Variant in chain:
+		if not member is String or member.length() != 64 or not member.is_valid_hex_number(false):
+			return {"reason": "Git could not read a verified submodule recovery record."}
+	return {"record": identifier, "plan": baseline, "paths": paths, "entry": selected, "chain": PackedStringArray(chain)}
 
 
 func _inspect_submodule_step_receipt() -> void:
@@ -882,7 +893,32 @@ func _inspect_submodule_step_receipt() -> void:
 			message = "The checkout still matches the state before the recorded submodule step."
 		elif progress["advanced"] == 1:
 			message = "The checkout matches the target of the recorded submodule step."
+	var history: PackedStringArray = receipt["chain"]
+	if history.size() > 1:
+		message += "\nRecorded group checkpoints (%d):\n%s" % [history.size(), "\n".join(history)]
 	_show_result(message + "\n" + str(receipt["entry"]["path"]) + "\nRecovery record: " + str(receipt["record"]))
+
+
+func _confirm_recorded_submodule_continuation() -> void:
+	_submodule_step.clear()
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var current := _read_submodule_plan(receipt["paths"])
+	var progress := SubmodulePlan.compare(receipt["plan"], current)
+	if progress["status"] != "ordered" or progress["advanced"] != 1:
+		_show_result("The current state does not match a completed recorded submodule step.")
+		return
+	for entry: Dictionary in current["entries"]:
+		if entry["checked_out"]:
+			continue
+		_submodule_step = {"plan": current, "paths": receipt["paths"], "entry": entry,
+			"recorded_plan": receipt["plan"], "recovery": receipt["record"], "recording": true}
+		_open_submodule_step_dialog(SUBMODULE_CONTINUE_MENU_LABEL,
+			"Save a new recovery checkpoint and update only the next local submodule.\nPrevious record: " + str(receipt["record"]))
+		return
+	_show_result("Every recorded submodule already matches its target.")
 
 
 func _confirm_recorded_submodule_step() -> void:

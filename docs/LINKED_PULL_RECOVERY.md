@@ -107,6 +107,12 @@ If inspection still matches the exact pre-checkout state, choose **Project > Too
 
 The retry uses the existing non-forcing checkout and leaves the receipt available for another read-only inspection. [Retry evidence](../logs/development/beta3-p0-submodule-step-retry/result.json)
 
+### Continue a recorded submodule group after restarting the editor
+
+Start with **Apply Next Submodule Step with Recovery Record** after inspecting a local plan that selects multiple submodules. On reopening the project, choose **Continue Recorded Local Submodule Group**. The tool verifies that the last recorded step completed in order and that the selected plan, parent repositories and pending checkouts still match. Confirm the next leaf. Before Git changes that checkout, the tool saves a new recovery record that includes the previous record's digest.
+
+**Inspect Latest Submodule Step Recovery Record** shows the verified checkpoint history. If the editor exits after saving the next checkpoint but before updating its checkout, use **Retry Recorded Local Submodule Step** for that pending leaf. A changed checkout, changed confirmation plan or broken receipt history refuses the operation. Each step requires its own confirmation. Checkpoints cover up to 16 ordered steps, with no cross-repository atomicity. [Beta3 group continuation evidence](../logs/development/beta3-p0-submodule-group-receipts/result.json)
+
 ### Restore the original checkout for one recorded step
 
 For the latest completed record, choose **Project > Tools > Restore Original Recorded Submodule Checkout**. The editor verifies that exactly the recorded leaf has reached its clean target and that the saved parent and sibling state still match. Confirm the displayed reverse commit pair. The native check requires the exact last checkout transition and the original recorded HEAD digest. If the original checkout was on a named branch, that direct branch must still point at its original commit. Git then returns to that branch or to the original detached commit using a non-forcing switch.

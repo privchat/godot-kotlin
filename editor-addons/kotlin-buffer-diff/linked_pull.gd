@@ -461,13 +461,17 @@ static func _can_change(paths: PackedStringArray) -> bool:
 	return true
 
 
-static func submodule_step_receipt(plan: Dictionary = {}) -> Dictionary:
+static func submodule_step_receipt(plan: Dictionary = {}, previous: String = "") -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
 	var query := PackedStringArray(["--latest"])
 	if not plan.is_empty():
-		var bytes := JSON.stringify({"schema": "godot-kotlin-submodule-step-v1", "plan": plan}).to_utf8_buffer()
+		var envelope := {"schema": "godot-kotlin-submodule-step-v1", "plan": plan}
+		if not previous.is_empty():
+			envelope["schema"] = "godot-kotlin-submodule-step-v2"
+			envelope["previous"] = previous
+		var bytes := JSON.stringify(envelope).to_utf8_buffer()
 		if bytes.size() > 32768:
 			return {"reason": "The submodule plan exceeds the 32 KiB recovery record limit."}
 		query = PackedStringArray(["--stage", Marshalls.raw_to_base64(bytes)])

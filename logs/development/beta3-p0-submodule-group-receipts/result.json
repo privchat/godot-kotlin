@@ -1,0 +1,164 @@
+{
+  "baseline": "b6acaa39",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8",
+  "platform": "Darwin arm64",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "9a34f8350a41d80ed22302605b32ccfb75ec33ca6fa12d82f53c963e9dd13c9f",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ba31334bf58f1700b1529b4a784f005e02a3dc2edb56c040d45a2fdaafcc6f8d",
+    "linked_pull_apply.py": "c36778eaeb0fcc84d64190d5ff39427c73937cbf9652a9db6d960971cbd85f52",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "submodule_step_receipt.py": "3e70332f2030280f6dd99922c8636b8058b895b12fcce5d4882805f1ebfd3b15",
+    "parity/editor_vcs.py": "6f75a376ce5120c04c6058967500afb9213fee4d8c93965da9ee90939495887f"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-group-receipt-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-after-group-complete": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "9432fd32986ed669b931e4bab39c642f9493844ed1cf18ec32d866c1578d6688",
+            "7402f21610112ed349b423780ff892acf3af5aa8d34c2655a24b80aad3f7ee12"
+          ],
+          "resumed_pending_checkpoint": false,
+          "tampered_ancestor_refused": false,
+          "preserved": true
+        },
+        "receipt-after-group-retry": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "f9492e1a86aef61ef8e3dbbcc0c6a9be775aabebcedcc682d02b0cfa8cfec380",
+            "328fea93fb1c2bf1e4cbeaa3d2c34dff804eec86d0efb25cea99efa921f06738"
+          ],
+          "resumed_pending_checkpoint": true,
+          "tampered_ancestor_refused": false,
+          "preserved": true
+        },
+        "receipt-after-group-dirty": {
+          "first_exit": -9,
+          "confirm_exit": 0,
+          "new_record": false,
+          "preserved": true
+        },
+        "receipt-after-group-late": {
+          "first_exit": -9,
+          "confirm_exit": 0,
+          "new_record": false,
+          "preserved": true
+        },
+        "receipt-after-group-ancestor": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "f71e0a615de3139f93c4e48ca6bb3356d6159e30488fa79ee72ded49c679f542",
+            "3e955d87840719a64493877cc1f780639c277a51c4f2edd86a124bb8728ae448"
+          ],
+          "resumed_pending_checkpoint": false,
+          "tampered_ancestor_refused": true,
+          "preserved": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-retry-only",
+      "exit_code": 0,
+      "log": "legacy-retry-regression.log",
+      "cases": {
+        "receipt-before": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "fbc7c23fdb6b4bf771574f336e7e741b913e03a352abe7e54970a60d94d5f27e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": true,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-cancel": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "60817a9c6790b04a3a199fc01f0e17190c1ebfdd92744141161f6bf565d9f24d",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "848b11533527c17a8cc4386434adc7fd036b74cc709b30d28a895e59226829d4",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-receipt-rewrite": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "e33ad580985ba8abfb0ca2f37c53516657072f094cde53d976db0bdff82e4d46",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-after": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "577020650b29ede9948fe431df7d57e2553335df046478c6f10c7481974b11dd",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-foreign": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "0192fc4f658788326d2316ceb5646067de138235bfad55a0d4566309a9f7287a",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-tampered": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "Git could not read a verified submodule recovery record.",
+          "receipt_name": "502bdbc28f5eff5a35d9a20bb74e5ef04c4dbaddfa3d6689c2eefc315fed1be2",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-no-grant": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "3117915f1962ebc5d85475fe39b50e3cf1c921416f3b817620afc31d4f0b9cde",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    }
+  ],
+  "scope": [
+    "The first editor executes the recorded first Git checkout and exits via SIGKILL. A second editor confirms the next local leaf and writes the checkpoint before applying; a third editor inspects the chain.",
+    "The pending-step fixture saves the second checkpoint with the same trusted production receipt tool and interrupts before applying it. The third editor applies only the second step using the actual existing retry menu.",
+    "Refuses user edits before opening or after confirming the continuation, as well as a corrupted earlier receipt. The two-leaf fixtures assert exact protected file hashes, references and object inventories.",
+    "Each checkpoint describes one separately confirmed Git write. This does not confer cross-repository atomicity."
+  ]
+}

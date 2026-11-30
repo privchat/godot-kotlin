@@ -5,6 +5,7 @@ import argparse
 import base64
 import binascii
 from contextlib import ExitStack
+import fcntl
 import hashlib
 import json
 import os
@@ -22,6 +23,8 @@ RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
 MAX_ENTRIES = 64
 SCHEMA = "godot-kotlin-submodule-step-v1"
+CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
+MAX_CHAIN_STEPS = 16
 
 
 def unique_keys(pairs):
@@ -33,7 +36,11 @@ def unique_keys(pairs):
 def decode(data, root):
     need(1 <= len(data) <= MAX_RECEIPT, "submodule receipt exceeds the size limit")
     record = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
-    need(isinstance(record, dict) and set(record) == {"schema", "plan"} and record["schema"] == SCHEMA,
+    need(isinstance(record, dict), "invalid submodule receipt envelope")
+    fields = set(record)
+    need((fields == {"schema", "plan"} and record["schema"] == SCHEMA) or
+         (fields == {"schema", "plan", "previous"} and record["schema"] == CHAIN_SCHEMA and
+          isinstance(record["previous"], str) and DIGEST.fullmatch(record["previous"])),
          "invalid submodule receipt schema")
     plan = record["plan"]
     need(isinstance(plan, dict) and set(plan) == {"ok", "root", "entries", "repositories"} and plan["ok"] is True and
@@ -43,7 +50,7 @@ def decode(data, root):
     need(isinstance(plan["root"], dict) and plan["root"].get("checkout") == str(root) and
          plan["root"].get("administration") == str(root / ".git"),
          "submodule receipt belongs to a different project")
-    return plan
+    return record
 
 
 def receipt_directory(stack, root, publish=False):
@@ -91,19 +98,60 @@ def receive(directory, name, root):
     return decode(data, root)
 
 
+def verify_continuation(previous, current):
+    old_rows, new_rows = previous["entries"], current["entries"]
+    need(previous["root"] == current["root"] and len(old_rows) == len(new_rows) and
+         any(row["checked_out"] is False for row in new_rows), "the continuation changed the selected group")
+    next_index = next((index for index, row in enumerate(old_rows) if row["checked_out"] is False), None)
+    need(next_index is not None, "there is no pending step in the previous receipt")
+    old, advanced = old_rows[next_index], new_rows[next_index]
+    before, after = old["checkout"], advanced["checkout"]
+    target = old["target"]
+    need(OID.fullmatch(target) and old["current"] != target and advanced == {
+        **old, "checked_out": True, "current": target, "checkout": after,
+    } and after == {
+        **before, "commit": target,
+        "metadata": {**before["metadata"], "HEAD": hashlib.sha256((target + "\n").encode()).hexdigest(),
+                     "index": after["metadata"]["index"]},
+    }, "the continuation does not verify the recorded completed step")
+    need(new_rows == old_rows[:next_index] + [advanced] + old_rows[next_index + 1:] and
+         previous["repositories"].count(before) == 1 and
+         current["repositories"] == [after if repo == before else repo for repo in previous["repositories"]],
+         "an unrelated checkout changed before continuing the group")
+
+
+def read_chain(directory, name, root):
+    records = []
+    while name:
+        need(len(records) < MAX_CHAIN_STEPS and all(prior != name for prior, _ in records),
+             "invalid submodule receipt history")
+        record = receive(directory, name, root)
+        if records:
+            verify_continuation(record["plan"], records[-1][1]["plan"])
+        records.append((name, record))
+        name = record.get("previous")
+    return records
+
+
 def publish(root, data):
-    decode(data, root)
+    candidate = decode(data, root)
     name = hashlib.sha256(data).hexdigest()
     with ExitStack() as stack:
         admin, directory = receipt_directory(stack, root, publish=True)
+        fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
         count, existing = records(directory)
         if any(prior == name for _, prior in existing):
-            receive(directory, name, root)
+            read_chain(directory, name, root)
             MacFiles.sync(directory)
             MacFiles.sync(admin)
             verify_directory_binding(root, admin, directory)
             return {"record": name}
         need(count < MAX_ENTRIES, "submodule receipt directory is full")
+        if previous := candidate.get("previous"):
+            need(existing and max(existing)[1] == previous, "the previous receipt is no longer the latest")
+            chain = read_chain(directory, previous, root)
+            need(len(chain) < MAX_CHAIN_STEPS, "submodule receipt history reached its bound")
+            verify_continuation(chain[0][1]["plan"], candidate["plan"])
         files = MacFiles()
         temporary = ".pending-" + secrets.token_hex(16)
         descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
@@ -125,9 +173,10 @@ def latest(root):
         _, names = records(directory)
         need(names, "no published submodule receipt exists")
         _, name = max(names)
-        plan = receive(directory, name, root)
+        chain = read_chain(directory, name, root)
         verify_directory_binding(root, admin, directory)
-        return {"record": name, "plan": plan}
+        return {"record": name, "plan": chain[0][1]["plan"],
+                "chain": [identifier for identifier, _ in reversed(chain)]}
 
 
 def recovery_repository(stack, root, record):
@@ -238,7 +287,8 @@ def recover_partial(root, name, expected=None, *, operation):
         root_fd, directory = receipt_directory(stack, root)
         _, names = records(directory)
         need(names and max(names)[1] == name, "the latest recovery record changed")
-        plan = receive(directory, name, root)
+        chain = read_chain(directory, name, root)
+        plan = chain[0][1]["plan"]
         pending = [entry for entry in plan["entries"] if not entry["checked_out"]]
         need(pending and len(plan["repositories"]) <= 16, "unsupported partial recovery plan size")
         entry = pending[0]
@@ -310,7 +360,7 @@ def recover_partial(root, name, expected=None, *, operation):
         need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "index changed during inspection")
         verify_directory_binding(root, root_fd, directory)
         _, names = records(directory)
-        need(names and max(names)[1] == name and receive(directory, name, root) == plan,
+        need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
              "the latest recovery record changed")
         if expected is None:
             return {"state": "ready", "index": index}
