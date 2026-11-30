@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按 Kotlin 参数声明的函数类型校验默认值中的构造器引用。覆盖别名、主构造器、次构造器和泛型，参数类型或构造结果不兼容时拒绝误跳。[导航验收](../logs/development/beta3-p0-default-reference-navigation/result.json)
+- Kotlin 文本的同步映射和分组选择器支持作者源码断点。覆盖上下文字符、已有目标条目、重复键、选择器顺序和提前返回效果。[调试验收](../logs/development/beta3-p0-text-associations/result.json)
+- 中断的子模块可反向交换最后一个仍匹配目标的普通文件。核验原提交字节并保全旧 inode，复验最终核验后的并发编辑保护及分阶段索引和 HEAD 恢复。[Git 验收](../logs/development/beta3-p0-submodule-mixed-file-rewind/result.json)
+- XR 接口通过公开 API 提供注册名、能力、视图、相机供给和跟踪状态，并支持边界模式及锚点开关。三个返回值在 XR 原生整数位宽外使用引擎默认值，避免截断成其他状态。[官方 C# 对照](../logs/development/beta3-p0-xr-interface-state/result.json)
 - CodeEdit 可用 Kotlin Elvis 表达式的预期类型定位默认回调中的函数引用。初始值、返回值和参数类型不相容时拒绝误跳。[导航验收](../logs/development/beta3-p0-elvis-reference-navigation/result.json)
 - Kotlin 文本的同步 `fold`、`reduce` 和 `scan` 系列支持作者断点。复验 Unicode 字符、真实下标、累积值和正反顺序。[调试验收](../logs/development/beta3-p0-text-accumulation/result.json)
 - 中断的子模块可在所有路径和两端记录吻合、其余发生变化的文件均达到目标时续跑，前提是恰有一个普通文件仍匹配原提交。交换后保全原文件，其他文件、索引与引用保持原样。[Git 验收](../logs/development/beta3-p0-submodule-mixed-file-completion/result.json)
