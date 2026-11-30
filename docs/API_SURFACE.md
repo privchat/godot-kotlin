@@ -169,7 +169,7 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 DictionaryVariantKey。键按照对象 ID 比较，默认 FileAccess 写入由引擎保存对象 ID。借用的对象由调用方管理，销毁后拒绝写入并保持游标。可信复合键读回仍待支持。[借用对象写入验收](../logs/development/beta3-p0-borrowed-compound-safe-write/result.json) StreamPeer 和 PacketPeer 的默认写入也保留对象 ID，释放后拒绝发送且完整保留已写的消息。[流和包验收](../logs/development/beta3-p0-borrowed-peer-keys/result.json) 默认文件读回可用 getOwnedVar 保留复合键中的 EncodedObjectAsID。各包装对象独立持有，释放其中一个会拒绝重写完整快照，写入游标保持不动。[对象 ID 读回验收](../logs/development/beta3-p0-borrowed-compound-owned-read/result.json)
 
-官方普通版与 .NET 版实测，默认序列化在无类型内层字典中传递 EncodedObjectAsID，可信模式则新建 Node3D。清空所有字典后，新节点继续存活，需要显式释放。Kotlin 扩展此路径时须验证成功后的释放责任，以及内层字典解码拒绝时的清理。[引擎生命周期复现](../logs/development/beta3-p0-borrowed-compound-boundary/result.json)
+官方普通版与 .NET 版实测，默认序列化在无类型内层字典中传递 EncodedObjectAsID，可信模式则新建 Node3D。清空所有字典后，新节点继续存活，需要显式释放。随后用真实 FileAccess 断言了解码失败的归属。普通版和 .NET 版在内层节点已创建、后续值读取失败时返回 NIL，调用方拿不到对象句柄，节点仍存活。探针通过独立进程的孤立节点清单找回并释放测试节点。通用 Kotlin 路径需要引擎在拒绝时回滚创建，或提供可核验的安全解码入口。[失败清理证据](../logs/development/beta3-p0-trusted-compound-failure/result.json)[引擎生命周期复现](../logs/development/beta3-p0-borrowed-compound-boundary/result.json)
 
 `FileAccess` 字典往返保留 `StringName` 和 `NodePath` 键和值的 Variant 类型及其内置类型标签。Kotlin 快照按键的实际类型查找，写入前由 Godot 检查暂存字典的键数。同文本的 `String`／`StringName`，以及规范化后相同的 `NodePath` 会在写入前整次拒绝；同文本的 `String` 和 `NodePath` 可并存。beta3 .NET 对照复验类型标签、Unicode 内容、引擎等价规则和文件逐字节一致。[无头验证脚本](../parity/file-name-path-keys/probe.gd)
 

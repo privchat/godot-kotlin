@@ -1,0 +1,38 @@
+{
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "probe": "parity/borrowed-compound-trusted-failure/probe.gd",
+  "probe_sha256": "370ced357de1f1b5f86e8187c9141c79f11656c3e0e57437acca6bc3a4f5f48c",
+  "arguments": [
+    "--headless",
+    "--path",
+    "<scratch>",
+    "--log-file",
+    "<scratch>/engine.log",
+    "--script",
+    "<probe>",
+    "--",
+    "<scratch>/absent-file.fixture"
+  ],
+  "expected_decoder_diagnostics": [
+    "_decode_string",
+    "decode_variant",
+    "get_var"
+  ],
+  "cases": {
+    "stock": {
+      "exit": 0,
+      "engine_banner": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "marker": "TRUSTED_COMPOUND_DECODE valid=true refused=true unreachable_objects=1 fixture_cleanup=true",
+      "log": "stock.log"
+    },
+    "dotnet": {
+      "exit": 0,
+      "engine_banner": "Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "marker": "TRUSTED_COMPOUND_DECODE valid=true refused=true unreachable_objects=1 fixture_cleanup=true",
+      "log": "dotnet.log"
+    }
+  },
+  "scope": "Engine FileAccess.get_var(true) failure. The engine returns Nil and exposes no object handle. The isolated fixture uses debug orphan enumeration and manually frees its unique Node3D. General binding cleanup cannot rely on orphan enumeration."
+}
