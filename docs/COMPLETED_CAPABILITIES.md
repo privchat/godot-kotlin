@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按真实中缀调用解析右侧 lambda 中的函数引用，覆盖扩展、成员和标签返回。接收者错型或声明缺少 `infix` 时拒绝跳转。[导航验收](../logs/development/beta3-p0-infix-reference-navigation/result.json)
+- Kotlin 基本类型数组和 Map 遍历回调支持作者续行断点，可读取当前元素、索引及 Map 解构的局部值。[调试验收](../logs/development/beta3-p0-collection-unit-actions/result.json)
+- 子模块混合恢复剩两份已核验的普通文件时，编辑器可逐份确认并交换。每次只改确认的文件，下一份需重新检查并确认。[Git 验收](../logs/development/beta3-p0-submodule-two-file-mixed-recovery/result.json)
+- Curve、Curve2D、Curve3D、Line2D 和 Polygon2D 的原生 Int32 方法和属性写入有位宽检查。官方 C# 和 Kotlin 对照五类几何编辑，越界拒绝并保留对象状态。[官方 C# 对照](../logs/development/beta3-p0-geometry-integer-widths/result.json)
 - CodeEdit 可按属性声明的函数类型校验经过括号、条件或 Elvis 表达式包装的委托工厂。对不兼容的回调类型拒绝跳转。[导航验收](../logs/development/beta3-p0-wrapped-delegate-navigation/result.json)
 - 同步执行的 Kotlin Sequence 遍历在作者断点显示元素、下标和当前可变状态。惰性操作仍在终端消费时执行，空序列与提前返回行为不变。[调试验收](../logs/development/beta3-p0-sequence-actions/result.json)
 - 编辑器可按已知的完整恢复记录 ID 导出较早操作保全的子模块文件。导出只核验该记录持有的文件，包含内容、收据及文件身份校验。[Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-exact-receipt/result.json)

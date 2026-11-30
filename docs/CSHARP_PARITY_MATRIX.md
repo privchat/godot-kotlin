@@ -124,6 +124,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖中缀调用导航、数组及 Map 断点、子模块双文件逐次恢复及几何 API 入参位宽。[导航验收](../logs/development/beta3-p0-infix-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-collection-unit-actions/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-two-file-mixed-recovery/result.json) · [官方 C# 对照](../logs/development/beta3-p0-geometry-integer-widths/result.json)
 - 最新专项覆盖包装委托导航、Sequence 遍历断点、按历史记录 ID 导出子模块文件及 Animation 入参位宽。[导航验收](../logs/development/beta3-p0-wrapped-delegate-navigation/result.json) · [调试验收](../logs/development/beta3-p0-sequence-actions/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-exact-receipt/result.json) · [官方 C# 对照](../logs/development/beta3-p0-animation-method-integer-widths/result.json)
 - 最新专项覆盖自定义 getter 引用导航、Unit 回调和字符遍历断点、子模块历史保全文件导出及 Image 输入位宽。[导航验收](../logs/development/beta3-p0-getter-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-text-actions/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-history/result.json) · [官方 C# 对照](../logs/development/beta3-p0-image-int32-inputs/result.json)
 - 最新专项覆盖 lazy 委托属性引用、字符极值选择器断点、子模块交换保全文件导出和 XR 视图输入宽度。[导航验收](../logs/development/beta3-p0-lazy-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-text-extrema/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-files/result.json) · [官方 C# 对照](../logs/development/beta3-p0-xr-view-inputs/result.json)
