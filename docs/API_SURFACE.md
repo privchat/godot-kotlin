@@ -146,6 +146,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `TextServerExtension` 支持通过公开 TextServer 入口设置、查询、列举和删除字体的语言与文字系统覆盖项。可显式记录 false，列举返回独立的 `PackedStringArray`。外来 RID 不修改状态，释放后重新挂接恢复默认状态。[官方 C# 对照](../logs/development/beta3-p0-font-support-overrides/result.json)
 
+`XRInterfaceExtension._get_system_info()` 可返回 `XrSystemInfo`，字典以 `StringName` 为键并保留字符串、Int64、浮点和布尔值。生成的 `XRInterface.getSystemInfo()` 保留引擎系统信息字典的 StringName 键。实测使用无设备接口验证注册、初始化、独立字典、停止、重开及回收。[官方 C# 对照](../logs/development/beta3-p0-xr-system-info/result.json)
+
 `TextServerExtension._font_supported_feature_list(font: RID)` 可返回 `FontSupportedFeatures`。键是无符号 32 位 OpenType 标签，字段为 `type`、`hidden` 和可选 `label`。生成的 `TextServer.fontSupportedFeatureList(font)` 与 `Font.getSupportedFeatureList()` 保留 Godot 整数键和嵌套字段。验收覆盖官方默认字体、自定义 Unicode 标签、最大无符号标签、快照分离、外来 RID 和重新挂接。[官方 C# 对照](../logs/development/beta3-p0-font-supported-features/result.json)
 
 `TextServerExtension._font_get_ot_name_strings(font: RID)` 返回 `FontOpenTypeNames`。它将引擎的语言标记映射到字段名和文本组成的内层字典。公开的 `TextServer.fontGetOtNameStrings(font)` 保留嵌套结构和 Unicode。外来或已释放的 RID 在探针中返回空字典，重新挂接后恢复查询。生成器只允许在此虚方法使用该返回类型。[官方 C# 对照](../logs/development/beta3-p0-font-open-type-names/result.json)

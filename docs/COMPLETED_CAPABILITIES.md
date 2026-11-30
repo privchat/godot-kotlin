@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按 K2 解析的返回目标校验显式 `return` 中的函数引用。覆盖声明函数和带标签 lambda，并核对外层标签和不兼容类型的拒绝。[导航验收](../logs/development/beta3-p0-return-reference-navigation/result.json)
+- Kotlin 文本的同步字符谓词支持作者断点和实时字符及下标。覆盖选择、计数、过滤、分区及反向搜索。[调试验收](../logs/development/beta3-p0-text-predicates/result.json)
+- 子模块反向恢复可补回一个缺失的普通原始文件。使用已核验的原提交对象，并能从已发布目标索引和 HEAD 继续恢复到原端。[Git 验收](../logs/development/beta3-p0-submodule-missing-original-file/result.json)
+- `XRInterfaceExtension.get_system_info()` 可读取 Kotlin 提供的元数据。保留 StringName 键、Unicode 值以及整数、浮点和布尔类型；注册、初始化、重新初始化和退出通过官方 C# 对照。[官方 C# 对照](../logs/development/beta3-p0-xr-system-info/result.json)
 - CodeEdit 校验类型化 lambda 返回的可调用引用，覆盖属性初始值、声明返回值、重新赋值及高阶函数实参。回调类型或 lambda 参数不兼容时拒绝错误跳转。[导航验收](../logs/development/beta3-p0-lambda-reference-navigation/result.json)
 - `Sequence.associateTo`、`associateByTo`、`associateWithTo` 和 `groupByTo` 的同步选择器支持作者位置停点与局部值。使用已有目标字典和分组验证求值顺序及提前返回。[调试验收](../logs/development/beta3-p0-sequence-map-destinations/result.json)
 - 子模块中断后可恢复一棵整体缺失的普通目录树，在私有位置准备并核对内容及目录身份，再以一次独占重命名发布。已存在的路径、索引和引用保全。[Git 验收](../logs/development/beta3-p0-submodule-missing-directory/result.json)
