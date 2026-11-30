@@ -177,9 +177,13 @@ public final class NativeSourceLookup {
             if (resolved.getSignature().getSymbol() instanceof KaConstructorSymbol constructor) {
                 return constructorLocation(session, file, files, call, qualified, resolved, constructor, leaf.getText());
             }
-            if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend()
+            if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol.getTypeParameters())
                     || !matchesArguments(session, resolved, arguments)) return "";
+            // K2 can select a suspend symbol at an illegal call site. A complete
+            // source scope and diagnostic-free call are required before navigation.
+            if (symbol.isSuspend() && (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                    || hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified))) return "";
             var applied = resolved.getPartiallyAppliedSymbol();
             var dispatch = applied.getDispatchReceiver();
             boolean member = dispatch != null && symbol.getReceiverParameter() == null;
@@ -363,7 +367,7 @@ public final class NativeSourceLookup {
         if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)) return "";
         var applied = resolved.getPartiallyAppliedSymbol();
         var symbol = resolved.getSignature().getSymbol();
-        if (!(symbol instanceof KaConstructorSymbol || symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend())
+        if (!(symbol instanceof KaConstructorSymbol || symbol instanceof KaNamedFunctionSymbol)
                 || !(symbol instanceof KaTypeParameterOwnerSymbol generic)
                 || !withinSignature(symbol) || !matchesContextArguments(session, file, applied)
                 || !concreteTypeArguments(resolved, generic.getTypeParameters())

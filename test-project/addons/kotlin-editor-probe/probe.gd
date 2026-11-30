@@ -199,6 +199,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissuspendlookup":
+		call_deferred("_kotlin_analysis_suspend_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11163,6 +11165,95 @@ fun Fixture.inspect() = BODY
 			"lexical member fixture tabs could not close")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_LEXICAL_MEMBER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_suspend_lookup() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
+		"suspend lookup requires two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var source := """package test.project
+import audit.async.Labels
+import audit.async.retrieve as fetch
+fun ordinary(block: () -> Int): Int = block()
+QUERY
+"""
+		var declarations := """suspend fun retrieve(amount: Int): Int = amount
+suspend fun retrieve(text: String): String = text
+class Labels {
+    suspend fun refresh(
+        amount: Int,
+    ): Int = amount
+    suspend fun refresh(text: String): String = text
+}
+"""
+		var normal := "package audit.async\n" + declarations
+		var revised := "package audit.async\n// moved the overloads without saving\n\n" + declarations
+		var cases := [
+			["suspend fun inspect() = fetch(7)", "fetch", normal, "suspend fun retrieve(amount: Int): Int = amount"],
+			['suspend fun inspect(labels: Labels) = labels.refresh("text")', "refresh", revised, "    suspend fun refresh(text: String): String = text"],
+			["suspend fun inspect(labels: Labels?) = labels?.refresh(7)", "refresh", revised, "    suspend fun refresh("],
+			["suspend fun inspect(labels: Labels) = labels.refresh(amount = 7)", "amount", revised, "        amount: Int,"],
+		]
+		var results: Array[bool] = []
+		for fixture in cases:
+			overlay.text = fixture[2]
+			var row: int = overlay.text.split("\n").find(fixture[3])
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
+			var query := source.replace("QUERY", fixture[0])
+			editor.text = query
+			editor.symbol_lookup.emit(fixture[1], 4, editor.get_line(4).find(fixture[1]) + 1)
+			var exact := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == row
+			, 18000)
+			results.append(row >= 0 and exact and editor.text == query and overlay.text == fixture[2])
+			await _frames(3)
+		_check(results.count(true) == 4, "suspend lookup missed the exact authored declaration")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var base := EditorInterface.get_base_control()
+		var refusals: Array[bool] = []
+		for fixture in [
+			["fun inspect() = fetch(7)", "fetch"],
+			["suspend fun inspect(labels: Labels) = ordinary { labels.refresh(amount = 7) }", "amount"],
+		]:
+			editor.text = source.replace("QUERY", fixture[0])
+			refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], 4, editor.get_line(4).find(fixture[1]) + 1))
+		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
+		_check(refusals.count(true) == 2 and unchanged, "an illegal suspend use jumped or changed either disk file")
+		print("KOTLIN_ANALYSIS_SUSPEND_LOOKUP alias=", results[0], " member=", results[1], " safe=", results[2],
+			" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"suspend lookup fixture tabs did not close")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_SUSPEND_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

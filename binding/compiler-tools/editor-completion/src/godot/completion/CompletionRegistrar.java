@@ -163,6 +163,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final Pattern IDENTIFIER = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*");
     private static final Pattern BUFFER = Pattern.compile("(?:buffer|overlay-[0-7]|indexed-[0-9]{1,3})\\.kt");
 
+    private static final String SUSPEND_CALL_CANDIDATE = "GODOT_K2_SUSPEND_CALL_CANDIDATE";
+
     private static final String LOOKUP = System.getenv("GODOT_KOTLIN_COMPLETION_LOOKUP");
     // Completion candidates also use LOOKUP to verify a name, but never consume classifier destinations.
     private static final boolean COMPLETE_SOURCE_SCOPE =
@@ -1003,6 +1005,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 if (parameter == null) return;
                 cleanCompileCandidate = "GODOT_K2_DATA_COPY_ARGUMENT_CANDIDATE";
             }
+            if (original.getResolvedStatus().isSuspend()) {
+                if (!COMPLETE_SOURCE_SCOPE) return;
+                // FIR can map a label even when the enclosing coroutine context forbids the call.
+                cleanCompileCandidate = SUSPEND_CALL_CANDIDATE;
+            }
         }
         if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
                 || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
@@ -1160,6 +1167,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var reference = call.getCalleeReference();
         var symbol = exactLookup(context, reference);
         if (!(symbol instanceof FirNamedFunctionSymbol) && !(symbol instanceof FirConstructorSymbol)) return;
+        if (symbol.getResolvedStatus().isSuspend()) {
+            if (!COMPLETE_SOURCE_SCOPE) return;
+            System.out.println(SUSPEND_CALL_CANDIDATE);
+        }
         var source = call.getSource();
         var receiver = call.getExplicitReceiver();
         var receiverSource = receiver == null ? null : receiver.getSource();

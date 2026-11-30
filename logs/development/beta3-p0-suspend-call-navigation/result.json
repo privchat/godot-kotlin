@@ -1,0 +1,90 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "f92b528c",
+  "entry_point": "Godot headless editor, active Kotlin CodeEdit symbol_lookup, unsaved current and target buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysissuspendlookup",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 64.7,
+    "checks": {
+      "alias": true,
+      "member": true,
+      "safe": true,
+      "parameter": true,
+      "refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "analysis_only_fix": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 58.9,
+    "checks": {
+      "alias": true,
+      "member": true,
+      "safe": true,
+      "parameter": true,
+      "refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "analysis-only-fix.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.0,
+    "checks": {
+      "alias": true,
+      "member": true,
+      "safe": true,
+      "parameter": true,
+      "callee_refused": true,
+      "label_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.0,
+    "checks": {
+      "alias": true,
+      "member": true,
+      "safe": true,
+      "parameter": true,
+      "callee_refused": true,
+      "label_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysissuspendlookup and require its terminal marker with zero standalone selections.",
+  "qualified_argument_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.8,
+    "checks": {
+      "inherited_int": true,
+      "inherited_string": true,
+      "safe": true,
+      "extension_alias": true,
+      "refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "qualified-argument-control.log"
+  },
+  "scope": "Compiler-confirmed direct source calls and named labels with complete source scope. Ordinary and safe member calls and an import alias resolve exact declarations in unsaved tabs. Standalone rejects compiler diagnostics for the selected call. FIR requires a clean compilation for suspend destinations. Suspend callable references and closure type inference are outside this probe."
+}
