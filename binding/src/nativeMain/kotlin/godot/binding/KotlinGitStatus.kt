@@ -2959,6 +2959,9 @@ private val httpsTlsProxy = Regex("https://(?<host>$gitScopedNetworkHost):(?<por
 
 private val httpsScopedSocksProxy = Regex("socks5h?://(?<host>\\[${scopedIpv6.pattern}\\]):(?<port>[0-9]{1,5})")
 
+// Darwin routes this exact IPv4-mapped IPv6 address to the IPv4 loopback.
+private val httpsMappedLoopbackSocksProxy = Regex("socks5h?://\\[::ffff:127\\.0\\.0\\.1\\]:(?<port>[0-9]{1,5})")
+
 private val httpsAnonymousIpv4SocksProxy =
     Regex("socks5h?://(?<host>[0-9]{1,3}(?:\\.[0-9]{1,3}){3}):(?<port>[0-9]{1,5})")
 
@@ -3020,6 +3023,7 @@ private fun httpsOptions(url: String): List<String>? {
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
     val scopedSocks = proxy?.let(httpsScopedSocksProxy::matchEntire)
     val loopbackProxy = proxy?.let(httpsLoopbackProxy::matchEntire)
+    val mappedLoopbackSocks = proxy?.let(httpsMappedLoopbackSocksProxy::matchEntire)
     val anonymousIpv4Socks = proxy?.let(httpsAnonymousIpv4SocksProxy::matchEntire)
         ?.takeIf { it.groups["host"]?.value?.let(::canonicalNonLoopbackIpv4) == true }
     val anonymousIpv6Socks = proxy?.let(httpsAnonymousIpv6SocksProxy::matchEntire)
@@ -3028,7 +3032,8 @@ private fun httpsOptions(url: String): List<String>? {
     if (socketPath != null) {
         if (!trustedSocksSocket(socketPath)) return null
     } else if (proxy != null) {
-        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: anonymousIpv4Socks ?: anonymousIpv6Socks ?: return null
+        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: mappedLoopbackSocks ?:
+            anonymousIpv4Socks ?: anonymousIpv6Socks ?: return null
         val port = networkProxy.groups["port"]?.value?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
         val checkedHost = (tlsProxy ?: scopedSocks)?.groups?.get("host")?.value
@@ -3041,7 +3046,8 @@ private fun httpsOptions(url: String): List<String>? {
     val loopbackDigest = loopbackProxy != null && loopbackProxy.groups["socks"] == null && proxyMethod == "digest"
     // SOCKS username/password travels in cleartext. A TCP address may use credentials only on the approved loopbacks.
     val scopedLoopbackSocks = scopedSocks?.groups?.get("host")?.value?.endsWith("%25lo0]") == true
-    val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null || scopedLoopbackSocks
+    val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null || scopedLoopbackSocks ||
+        mappedLoopbackSocks != null
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
         if ((tlsProxy == null && !socksProxy && !loopbackDigest) || proxy == null || proxyUser == null || proxyHelper == null ||
             !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null

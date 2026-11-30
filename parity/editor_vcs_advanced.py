@@ -880,7 +880,8 @@ def digest_proxy_auth(user, password, nonce):
     return verify, challenge
 
 
-def check_https(engine, scratch, extension, *, host="127.0.0.1", credential_scope_only=False):
+def check_https(engine, scratch, extension, *, host="127.0.0.1", credential_scope_only=False,
+                mapped_socks_only=False):
     scratch.mkdir(exist_ok=True)
     (scratch / "home").mkdir(exist_ok=True)
     project = scratch / "https-client"
@@ -925,6 +926,100 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1", credential_scop
             cases[case] = witness(result, f"VCS_TRANSPORT action={label} invoked=true", expected)
             assert (project / ".git/index").read_bytes() == index
             assert (project / "shared.txt").read_text() == "baseline"
+
+        if mapped_socks_only:
+            git(project, "push", "-q", str(bare), f"{branch}:{branch}")
+            git(project, "update-ref", tracking, original)
+            peer = scratch / "mapped-socks-peer"
+            git(scratch, "clone", "-q", "-b", "parity-main", str(bare), str(peer))
+            proxy_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
+            proxy_user = "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER"
+            proxy_helper_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER"
+            proxy_auth_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD"
+            proxy_helper = scratch / "mapped-proxy-helper"
+            calls = scratch / "mapped-proxy-calls"
+            origin_calls = scratch / "mapped-origin-calls"
+            for at_proxy in (True, False):
+                remote_port = urlsplit(origin).port
+                target = "godot-origin.invalid" if at_proxy else "127.0.0.1"
+                url = f"https://{target}:{remote_port}/authorized.git"
+                git(project, "config", "remote.transfer.url", url)
+                origin_calls.unlink(missing_ok=True)
+                helper.write_text(
+                    '#!/bin/sh\n[ "$1" = get ] || exit 0\nrequest=$(cat)\n'
+                    f'printf "%s\\n" "$request" >> "{origin_calls}"\n'
+                    'printf "%s\\n" "$request" | /usr/bin/grep -Fx "protocol=https" >/dev/null || exit 0\n'
+                    f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "host={target}:{remote_port}" >/dev/null || exit 0\n'
+                    'printf "%s\\n" "$request" | /usr/bin/grep -Fx "path=authorized.git" >/dev/null || exit 0\n'
+                    f'printf "username=parity\\npassword={token}\\n"\n'
+                )
+                helper.chmod(0o700)
+                with socks_proxy(origin, resolve_at_proxy=at_proxy, bind_host="127.0.0.1", same_host_only=True,
+                                 credentials=(b"proxy-test", proxy_token.encode())) as (listener, tunnels, connections):
+                    scheme = urlsplit(listener).scheme
+                    port = urlsplit(listener).port
+                    authority = f"[::ffff:127.0.0.1]:{port}"
+                    proxy = f"{scheme}://{authority}"
+                    options = {**valid, url_option: url, proxy_key: proxy}
+                    granted = {**options, proxy_user: "proxy-test", proxy_helper_option: str(proxy_helper)}
+
+                    def write_helper(password):
+                        proxy_helper.write_text(
+                            '#!/bin/sh\n[ "$1" = get ] || exit 0\nrequest=$(cat)\n'
+                            f'printf "%s\\n" "$request" >> "{calls}"\n'
+                            f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "protocol={scheme}" >/dev/null || exit 0\n'
+                            f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "host={authority}" >/dev/null || exit 0\n'
+                            'printf "%s\\n" "$request" | /usr/bin/grep -Fx "username=proxy-test" >/dev/null || exit 0\n'
+                            f'printf "username=proxy-test\\npassword={password}\\n"\n'
+                        )
+                        proxy_helper.chmod(0o700)
+
+                    previous_refs = git(project, "show-ref", "--head")
+                    backend_before = len(requests)
+                    calls.unlink(missing_ok=True)
+                    write_helper("incorrect")
+                    if at_proxy:
+                        refused = {
+                            "mapped-other-loopback": {proxy_key: proxy.replace("127.0.0.1", "127.0.0.2")},
+                            "alternate-hextet": {proxy_key: proxy.replace("127.0.0.1", "7f00:1")},
+                            "embedded-user": {proxy_key: proxy.replace("://", "://proxy-test@")},
+                            "http": {proxy_key: f"http://{authority}"},
+                            "wrong-http-method": {proxy_auth_option: "basic"},
+                            "invalid-port": {proxy_key: f"{scheme}://[::ffff:127.0.0.1]:65536"},
+                        }
+                        for name, overrides in refused.items():
+                            action(f"{scheme}-{name}-refused", "Fetch", "refused fetch:", {**granted, **overrides})
+                        action(f"{scheme}-missing-helper-refused", "Fetch", "refused fetch:",
+                               {**options, proxy_user: "proxy-test"})
+                        assert not connections and not calls.exists() and len(requests) == backend_before
+                        action(f"{scheme}-missing-credentials-refused", "Fetch", "refused fetch:", options)
+                        assert connections and not tunnels and not calls.exists()
+                    action(f"{scheme}-wrong-credentials-refused", "Fetch", "refused fetch:", granted)
+                    assert calls.exists() and connections and not tunnels and len(requests) == backend_before
+                    assert git(project, "show-ref", "--head") == previous_refs
+                    write_helper(proxy_token)
+                    head_before = git(project, "rev-parse", branch).strip()
+                    latest = commit(peer, "--allow-empty", "-m", f"Through mapped {scheme}")
+                    git(peer, "push", "-q", "origin", "parity-main")
+                    label = "Fetch" if at_proxy else "Pull"
+                    marker = "fetched authorized HTTPS branch" if at_proxy else "pulled authorized same-tree fast-forward"
+                    action(f"mapped-{scheme}-{label.lower()}", label, marker, granted)
+                    assert set(tunnels) == {(target, remote_port)}
+                    assert any(kind == "authenticated" for kind, _ in requests[backend_before:])
+                    assert git(project, "rev-parse", tracking).strip() == latest
+                    assert git(project, "rev-parse", branch).strip() == (head_before if at_proxy else latest)
+                    for key, expected in (("protocol", scheme), ("host", authority), ("username", "proxy-test")):
+                        observed = {line for line in calls.read_text().splitlines() if line.startswith(key + "=")}
+                        assert observed == {f"{key}={expected}"}, observed
+                    tunnel_count, backend_count = len(tunnels), len(requests)
+                    action(f"{scheme}-untrusted-origin-refused", "Fetch", "refused fetch:",
+                           {key: value for key, value in granted.items() if key != ca_option})
+                    assert len(tunnels) > tunnel_count and len(requests) == backend_count
+                    assert git(project, "rev-parse", tracking).strip() == latest
+                    for key, expected in (("protocol", "https"), ("host", f"{target}:{remote_port}"), ("path", "authorized.git")):
+                        observed = {line for line in origin_calls.read_text().splitlines() if line.startswith(key + "=")}
+                        assert observed == {f"{key}={expected}"}, observed
+            return cases
 
         action("unauthorized-url", "Push", "refused push:", {**valid, url_option: url + "-wrong"})
         assert not requests
@@ -2603,6 +2698,7 @@ def main():
     focusing.add_argument("--linked-transport-only", action="store_true")
     focusing.add_argument("--linked-tracked-only", action="store_true")
     focusing.add_argument("--linked-https-receive-only", action="store_true")
+    focusing.add_argument("--mapped-loopback-socks-only", action="store_true")
     focusing.add_argument("--nonloopback-socks-host", type=nonloopback_socks_host,
                           help="run the anonymous SOCKS check on this Mac's exact IPv4 or IPv6 address")
     args = parser.parse_args()
@@ -2631,6 +2727,14 @@ def main():
                         "linked_https_receive": results}
             args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             print(f"VCS_LINKED_HTTPS_RECEIVE cases={len(results)} failures=0")
+            return
+        if args.mapped_loopback_socks_only:
+            results = check_https(engine, scratch, extension, mapped_socks_only=True)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            evidence = {"engine": EXPECTED_VERSION, "proxy_host_scope": "IPv4-mapped IPv6 loopback only",
+                        "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(), "cases": results}
+            args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_MAPPED_LOOPBACK_SOCKS cases={len(results)} failures=0")
             return
         if args.nonloopback_socks_host:
             results = check_nonloopback_socks(engine, scratch, extension, args.nonloopback_socks_host)
