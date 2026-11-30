@@ -1,0 +1,47 @@
+{
+  "baseline": "2dcfb4dc",
+  "official_dotnet_archive_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+  "official_dotnet_codesign_verification_exit": 0,
+  "official_dotnet_team": "6K46PWY5DM",
+  "official_dotnet_cdhash": "1da42344a678d304b1c247a0cf8c2161af59c6cc",
+  "dotnet_sdk": "10.0.403",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "dcf29aa6d92065b15f300ccfbd57cf5c40f65b416ec86d4cff7ab36d6d1102dc",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "parity/editor_vcs.py": "272cecedc6345a5922cf15fdf7f464a042a4cb3292dc1fc68c545c341d5ce616",
+    "parity/editor_vcs_linked_file.py": "015be6a231ee532ca5a710a245b86494d15824b8a8992e88ff2f124b33ce45b7"
+  },
+  "verification": [
+    {
+      "engine": "4.8.beta3.mono.official.c51ff06e8",
+      "entry": "python3 parity/editor_vcs_linked_file.py",
+      "headless": true,
+      "exit_code": 0,
+      "cases": [
+        "tab-cs-undo",
+        "tab-cs-redo",
+        "tab-cs-late-edit",
+        "tab-cs-late-external"
+      ],
+      "log": "editor.log"
+    },
+    {
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "entry": "python3 parity/editor_vcs_linked_file.py",
+      "headless": true,
+      "exit_code": 0,
+      "cases": [
+        "tab-gd-undo",
+        "tab-kt-undo",
+        "tab-other-dirty",
+        "tab-global-redo-boundary"
+      ],
+      "log": "regression.log"
+    }
+  ],
+  "scope": [
+    "The actual Git editor menu updates a clean built-in C# tab and its same cached script resource. The prior saved source and older undo entry are reachable, and redo returns to the incoming saved version.",
+    "Pending redo and edits or external C# editor option changes after verification refuse and preserve Git state.",
+    "The operation refreshes source only. Assembly rebuild or reload, external editor tabs, and unrelated stale redo histories remain separate workflows."
+  ]
+}

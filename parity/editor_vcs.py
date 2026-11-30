@@ -866,7 +866,7 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
 
 
 def run(engine: Path, project: Path, *args: str, write: bool = False, remote_root: Path | None = None,
-        launch_options: dict | None = None, timeout: int = 45) -> dict:
+        launch_options: dict | None = None, timeout: int = 45, expected_version: str = EXPECTED_VERSION) -> dict:
     env = dict(os.environ, HOME=str(project.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
     env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_VCS_")}
     env.update(launch_options or {})
@@ -883,7 +883,7 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
         print((error.output or b"").decode(errors="replace"), end="", flush=True)
         raise RuntimeError(f"Headless Godot timed out in {project.name}") from error
     print(result.stdout, end="")
-    if result.returncode or EXPECTED_VERSION not in result.stdout or "ObjectDB instances leaked" in result.stdout:
+    if result.returncode or expected_version not in result.stdout or "ObjectDB instances leaked" in result.stdout:
         raise RuntimeError(f"Unexpected Godot run result ({result.returncode})")
     return {"exit": result.returncode, "output": result.stdout}
 

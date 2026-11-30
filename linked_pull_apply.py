@@ -782,7 +782,7 @@ def editor_text_report(incoming):
     for path, row in incoming.items():
         data = row.incoming_bytes
         extension = Path(path).suffix.lower()
-        if row.original_blob is None or data is None or extension not in (".txt", ".md", ".gd", ".kt", ".json"):
+        if row.original_blob is None or data is None or extension not in (".txt", ".md", ".gd", ".kt", ".cs", ".json"):
             continue
         if b"\r" in data or b"\x00" in data or data.startswith(b"\xef\xbb\xbf"):
             continue

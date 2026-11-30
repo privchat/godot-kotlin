@@ -391,6 +391,13 @@ static func _kotlin_compiled_matches(script: Script, path: String, digest: Strin
 		and digest.length() == 64 and script.call(&"kotlin_compiled_source_digest", path) == digest
 
 
+static func _csharp_uses_builtin_editor() -> bool:
+	var settings := EditorInterface.get_editor_settings()
+	# GodotSharpEditor.ExternalEditorId.None in the pinned .NET editor.
+	return settings.get_setting("dotnet/editor/external_editor") == 0 \
+		and settings.get_setting("text_editor/external/use_external_editor") == false
+
+
 static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) -> Dictionary:
 	var editor := EditorInterface.get_script_editor()
 	if editor.get_open_scripts().size() == editor.get_open_script_editors().size() and _can_change(paths):
@@ -422,15 +429,16 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 			var known_script := tab.get_class() == "ScriptTextEditor" and script != null \
 				and script.has_source_code() and script.source_code == code.text
 			var gdscript := known_script and extension == "gd" and script is GDScript
+			var csharp := known_script and extension == "cs" and script.get_class() == "CSharpScript" and _csharp_uses_builtin_editor()
 			var kotlin := known_script and extension == "kt" and _kotlin_compiled_matches(script, target, replacements.get(path, ""))
-			if not (plain_text or json or gdscript or kotlin) or document.resource_path != target or not path in replacements \
+			if not (plain_text or json or gdscript or csharp or kotlin) or document.resource_path != target or not path in replacements \
 					or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
 					or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
 					or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
 					or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
 				return {}
 			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
-				"script": gdscript or kotlin, "kotlin": kotlin, "json": json}
+				"script": gdscript or csharp or kotlin, "kotlin": kotlin, "json": json}
 			affected = true
 		if not affected and not document.is_built_in():
 			unrelated_external = true

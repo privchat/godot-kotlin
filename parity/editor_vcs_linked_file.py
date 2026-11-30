@@ -78,6 +78,7 @@ func _run() -> void:
 	var attached_script: Script
 	var attached_original := ""
 	var kotlin_script := mode.begins_with("tab-kt-")
+	var csharp_script := mode.begins_with("tab-cs-")
 	var scene_script := mode.begins_with("tab-gd-scene")
 	var attached_path: String = facts.get("attached_path", "attached.gd")
 	var marked_suffix := ("//" if attached_path.ends_with(".kt") else "#") + " unrelated in-memory witness\n"
@@ -98,6 +99,15 @@ func _run() -> void:
 			live_script = script.call("new") as Node if script != null else null
 			if live_script == null or live_script.call("revision") != 1:
 				get_tree().quit(12)
+				return
+		elif csharp_script:
+			var settings := EditorInterface.get_editor_settings()
+			settings.set_setting("dotnet/editor/external_editor", 0)
+			settings.set_setting("text_editor/external/use_external_editor", false)
+			script = load("res://" + leaf) as Script
+			target = _open_buffer(leaf)
+			if script == null or script.get_class() != "CSharpScript" or not ClassDB.class_exists(&"CSharpScript"):
+				get_tree().quit(22)
 				return
 		elif mode.begins_with("tab-json-"):
 			json_asset = load("res://" + leaf) as JSON
@@ -156,9 +166,9 @@ func _run() -> void:
 				if filter.get_parent().get_class() == "DocumentList":
 					filter.text = "no-matching-document-zzzz"
 					filter.text_changed.emit(filter.text)
-		if mode in ["tab-gd-undo", "tab-kt-undo"]:
+		if mode in ["tab-gd-undo", "tab-kt-undo", "tab-cs-undo"]:
 			var previous := target.text
-			target.text = ("// prior saved history\n" if kotlin_script else "# prior saved history\n") + previous
+			target.text = ("// prior saved history\n" if kotlin_script or csharp_script else "# prior saved history\n") + previous
 			target.text = previous
 			target.tag_saved_version()
 			if not target.has_undo() or target.has_redo() or script.source_code != previous:
@@ -178,7 +188,7 @@ func _run() -> void:
 			if not target.has_undo() or target.has_redo():
 				get_tree().quit(11)
 				return
-		if mode in ["tab-redo", "tab-gd-redo", "tab-kt-redo", "tab-json-redo"]:
+		if mode in ["tab-redo", "tab-gd-redo", "tab-kt-redo", "tab-json-redo", "tab-cs-redo"]:
 			target.insert_text_at_caret("draft")
 			target.undo()
 		if mode == "tab-unrelated":
@@ -281,8 +291,10 @@ func _run() -> void:
 				file.close()
 			if mode == "tab-json-late-data":
 				json_asset.data["version"] = 99
-			if mode in ["tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit"]:
-				var edit := "// late edit\n" if kotlin_script else "# late edit\n" if mode == "tab-gd-late-edit" else "late edit "
+			if mode == "tab-cs-late-external":
+				EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 1)
+			if mode in ["tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "tab-cs-late-edit"]:
+				var edit := "// late edit\n" if kotlin_script or csharp_script else "# late edit\n" if mode == "tab-gd-late-edit" else "late edit "
 				target.insert_text_at_caret(edit)
 			dialog.get_ok_button().pressed.emit()
 			outcome = selection_ok and expected in panel.text
@@ -368,6 +380,31 @@ func _run() -> void:
 		else:
 			outcome = outcome and target.text.contains("return 1") and live_script.call("revision") == 1
 		EditorInterface.get_editor_settings().set_setting("text_editor/external/use_external_editor", false)
+	if csharp_script:
+		var incoming := FileAccess.get_file_as_string("res://" + leaf)
+		outcome = outcome and script == ResourceLoader.get_cached_ref("res://" + leaf) and script.source_code == incoming \
+			and not "Verify the reloaded script" in panel.text and not "Verify the open text tab" in panel.text
+		if mode == "tab-cs-undo":
+			outcome = outcome and incoming.sha256_text() == facts.incoming_sha and target.text == incoming \
+				and target.get_version() == target.get_saved_version() and target.has_undo() and not target.has_redo()
+			target.undo()
+			outcome = outcome and target.text.contains("=> 1;") and target.has_undo() and target.has_redo()
+			target.undo()
+			outcome = outcome and target.text.begins_with("// prior saved history") and target.has_redo()
+			target.redo()
+			outcome = outcome and target.text.contains("=> 1;") and target.has_redo()
+			target.redo()
+			outcome = outcome and target.text == incoming and target.get_version() == target.get_saved_version()
+		elif mode == "tab-cs-redo":
+			outcome = outcome and target.has_redo() and target.text == incoming and incoming.contains("=> 1;")
+		elif mode == "tab-cs-late-edit":
+			outcome = outcome and target.text.contains("// late edit") and target.has_undo()
+			target.undo()
+			outcome = outcome and target.text == incoming and target.has_redo()
+		else:
+			outcome = outcome and target.text == incoming and incoming.contains("=> 1;")
+			EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 0)
+		outcome = outcome and EditorInterface.get_script_editor().close_file("res://" + leaf) == OK
 	if mode == "tab-kt-undo":
 		var expected_source := FileAccess.get_file_as_string("res://" + leaf)
 		outcome = outcome and expected_source.sha256_text() == facts.incoming_sha and target.text == expected_source \
@@ -416,6 +453,8 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
+CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external")
+
 CASES = ("json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
@@ -425,16 +464,19 @@ CASES = ("json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "t
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set(CASES) - APPLIED - {"tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-cs-redo": "Close the affected file",
+    "tab-cs-late-edit": "after verification",
+    "tab-cs-late-external": "after verification",
     "tab-json-late-data": "after verification",
     "tab-json-invalid": "Close the affected file",
     "tab-json-redo": "Close the affected file",
@@ -491,6 +533,9 @@ def changes_for(case):
         if case == "tab-kt-mismatch":
             return {f"scripts/{filename}": (compiled, compiled.replace("script=KotlinResourcePickerProbe", "script=uncompiled-incoming"))}
         return {f"scripts/{filename}": (original, compiled)}
+    if case.startswith("tab-cs-"):
+        original = "using Godot;\npublic partial class Target : Node { public int Revision() => 1; }\n"
+        return {"Target.cs": (original, original.replace("=> 1;", "=> 2;"))}
     if case.startswith("tab-gd-"):
         original = "extends Node\nfunc revision() -> int:\n\treturn 1\n"
         return {"target.gd": (original, original.replace("return 1", "return 2"))}
@@ -688,6 +733,10 @@ def check(case, engine, extension_dir):
             alias.symlink_to(tool_home, target_is_directory=True)
             tool = alias / tool.name
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve())}
+        if case.startswith("tab-cs-"):
+            dotnet = Path(shutil.which("dotnet") or "/usr/local/share/dotnet/dotnet").resolve()
+            launch.update(DOTNET_ROOT=str(dotnet.parent), DOTNET_CLI_HOME=str(root / "dotnet-home"),
+                          DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
         if case.startswith("tab-kt-") or case == "tab-gd-scene-kotlin":
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
         elif case == "tab-gd-scene-kotlin-external":
@@ -722,7 +771,8 @@ def check(case, engine, extension_dir):
         linked_index = (admin / "index").read_bytes()
         unrelated = (linked / "unrelated.gd").read_bytes()
         timeout = 240 if case in ("expanded-max", "larger-max") else 45
-        result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout)["output"]
+        version = {"expected_version": "4.8.beta3.mono.official.c51ff06e8"} if case.startswith("tab-cs-") else {}
+        result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout, **version)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
         factory = "factory: allocated=0 freed=0 live=0" if case == "tab-global-redo-boundary" else "factory: allocated=1 freed=1 live=0"
         assert "ERROR:" not in result and factory in result
@@ -779,7 +829,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, default=ROOT / "tools/Godot.app/Contents/MacOS/Godot")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
-    parser.add_argument("--case", choices=CASES, action="append")
+    parser.add_argument("--case", choices=(*CASES, *CSHARP_TAB_CASES), action="append")
     args = parser.parse_args()
     cases = args.case or CASES
     for case in cases:
