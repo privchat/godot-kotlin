@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 从未保存的标签页解析嵌套类、具体类型别名和完整包限定名的未绑定成员引用。三个正例覆盖两个重载及一个属性，并拒绝私有成员和错误接收者。[CodeEdit 验收](../logs/development/beta3-p0-qualified-member-reference-navigation/result.json)
+- 调试器显示自定义内联函数按条件选中回调的局部值。两个回调都执行时保留安全快照及副作用顺序，返回调用方时清理作用域。六组无头回归核对 85 次停点。[调试验收](../logs/development/beta3-p0-authored-callback-selection/result.json)
+- 编辑器可对照当前会话中保留的本地子模块计划检查进度，报告按序完成、乱序及外部修改。六项进度验收和七项既有回归验证只读检查不修改子仓。[VCS 验收](../logs/development/beta3-p0-submodule-plan-progress/result.json)
+- C# 与 Kotlin 共用官方 beta3 探针，验证 FileAccess、StreamPeer 和 PacketPeer 默认模式保存复合键中的对象 ID，以及文件读回、字节复写和显式释放。四次引擎运行均退出 0，共享输出一致。[C# 对照](../logs/development/beta3-p0-borrowed-compound-csharp/result.json)
+
 - CodeEdit 可跨未保存的标签页导航到经类型解析的属性链绑定成员引用，匹配 Int、String 重载和属性目标，拒绝不可见成员和可空接收者。[真实入口验收](../logs/development/beta3-p0-chained-bound-member-navigation/result.json)
 - 调试器从回调单步返回调用方时恢复外层同名变量，并清理回调作用域。六组官方 beta3 无头回归核对 69 次停点。[真实单步验收](../logs/development/beta3-p0-immutable-callback-step/result.json)
 - 编辑器可只读查看本地子模块更新计划，按输入顺序展示各子模块的当前及目标提交，区分已对齐和待更新。七项计划验收和四项既有菜单回归覆盖父仓变化、拒绝和仓库状态保全。[VCS 验收](../logs/development/beta3-p0-submodule-local-plan/result.json)

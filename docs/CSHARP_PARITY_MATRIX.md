@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新 CodeEdit、远程调试、子模块进度与 C# 序列化对照分别核对了限定未绑定成员引用、条件回调局部值、会话内计划进度和默认模式复合对象键。[导航](../logs/development/beta3-p0-qualified-member-reference-navigation/result.json) · [断点](../logs/development/beta3-p0-authored-callback-selection/result.json) · [Git](../logs/development/beta3-p0-submodule-plan-progress/result.json) · [C# 对照](../logs/development/beta3-p0-borrowed-compound-csharp/result.json)
+
 - 内置 CodeEdit 在未保存标签间验证重载、隐式接收者及未绑定引用，并检查错误输入、坐标与缓冲区保全。[导航实跑](../logs/development/beta3-p0-unbound-member-overlay-navigation/result.json) · [接收者实跑](../logs/development/beta3-p0-lexical-member-overlay-navigation/result.json)
 - 远程调试验证已证明的内联控制流和真实标量局部值，含实际 null、缺失变量区分和调用后清理。[局部值实跑](../logs/development/beta3-p0-typed-scalar-locals/result.json)
 - FileAccess 复合键验证 16 种数学及 10 种 PackedArray、RID、信号与空 Callable 等形态，Kotlin 与 .NET 共用探针核对字节一致性。官方引擎的 Callable 目标序列化与重新构造的非 RefCounted 生命周期有单独证据。[逐类型对照](../logs/development/beta3-p0-compound-inner-typed-families/result.json) · [Callable 对照](../logs/development/beta3-p0-compound-signal-keys/result.json) · [对象寿命](../logs/development/beta3-p0-borrowed-compound-boundary/result.json)
