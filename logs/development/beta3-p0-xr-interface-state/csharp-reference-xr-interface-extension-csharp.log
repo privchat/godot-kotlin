@@ -1,0 +1,9 @@
+$ /private/tmp/godot-round46-xr-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round46-xr-reference/project --script /private/tmp/godot-round46-xr-reference/project/xr_interface_extension_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true
+XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true
+XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true
+XR_INTERFACE_EXTENSION_RESULT failures=0
+
+[exit 0]

@@ -21,14 +21,14 @@
  "boundOutsideDump": 0,
  "boundOutsideDumpNames": [],
  "triggerableDistinctNames": 764,
- "triggerableNamedInAProbe": 370,
- "triggerableOverriddenInAProbe": 368,
+ "triggerableNamedInAProbe": 380,
+ "triggerableOverriddenInAProbe": 378,
  "namedButNotOverriddenInAProbe": [
   "_create_gizmo",
   "_set_blend_shape_name"
  ],
  "productReachableDistinctNames": 495,
- "productReachableOverriddenInAProbe": 229,
+ "productReachableOverriddenInAProbe": 239,
  "names": {
   "engine-calls-it": [
    "_accessibility_get_contextual_info",
@@ -11129,8 +11129,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "RenderSceneDataExtension",
@@ -18381,8 +18381,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18397,8 +18397,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18465,8 +18465,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18550,8 +18550,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18584,8 +18584,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18650,8 +18650,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18701,8 +18701,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18855,8 +18855,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18871,8 +18871,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18887,8 +18887,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",

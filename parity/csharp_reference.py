@@ -1479,6 +1479,7 @@ def compare_xr_interface_extension(binary, project, env, dev):
     expected = [
         "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
         "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
         "XR_INTERFACE_EXTENSION_RESULT failures=0",
     ]
     result = {}
@@ -1489,8 +1490,13 @@ def compare_xr_interface_extension(binary, project, env, dev):
                                     log, env=env, timeout=60)
         trace = prefixed(output, "XR_INTERFACE_EXTENSION_")
         diagnostics = dev.export_log_errors(output)
+        numeric = prefixed(output, "XR_NUMERIC_KOTLIN ")
+        bounds_ok = not numeric if lang == "csharp" else numeric == [
+            "XR_NUMERIC_KOTLIN high_refused=true low_refused=true exact_max=true"
+        ]
         result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics,
-                        "log": log.name, "passed": code == 0 and trace == expected and not diagnostics}
+                        "numeric_bounds": numeric, "log": log.name,
+                        "passed": code == 0 and trace == expected and bounds_ok and not diagnostics}
     result["passed"] = all(trial["passed"] for trial in result.values())
     return result
 

@@ -1,5 +1,6 @@
 package test.project
 
+import godot.api.XRInterface
 import godot.api.XRInterfaceExtension
 import godot.scripting.Color
 import godot.scripting.Projection
@@ -10,6 +11,7 @@ import godot.scripting.PackedFloat64Array
 import godot.scripting.PackedInt64Array
 import godot.scripting.PackedVector3Array
 import godot.scripting.PackedVector4Array
+import godot.scripting.Vector2
 import godot.scripting.Vector3
 import godot.scripting.XrSystemInfo
 import godot.scripting.XrSystemInfo.Field
@@ -25,16 +27,70 @@ class KotlinXrArea : XRInterfaceExtension() {
             0.0, 0.0, near, 0.0, 0.0, 0.0, 0.0, far))
 
     private var initialized = false
+    private var anchorDetection = false
+    private var playMode = XRInterface.PlayAreaMode.UNKNOWN
+    private var numericMode = 0L
+
+    fun kotlin_xr_numeric_mode(mode: Long) {
+        numericMode = mode
+    }
+
+    fun _get_name(): StringName = StringName("Kotlin XR test interface")
+
+    fun _get_capabilities(): Long = when (numericMode) {
+        1L -> 4294967296L
+        2L -> -1L
+        3L -> 4294967295L
+        else -> 26L
+    }
+
+    fun _get_view_count(): Long = when (numericMode) {
+        1L -> 4294967298L
+        2L -> -1L
+        else -> if (initialized) 2L else 1L
+    }
+
+    fun _get_camera_feed_id(): Long = when (numericMode) {
+        1L -> 4294967303L
+        2L -> -2147483649L
+        3L -> 2147483647L
+        else -> if (initialized) 7L else 0L
+    }
+
+    fun _get_render_target_size(): Vector2 = if (initialized) Vector2(640.0, 480.0) else Vector2(0.0, 0.0)
+    fun _get_tracking_status(): XRInterface.TrackingStatus =
+        if (initialized) XRInterface.TrackingStatus.NORMAL_TRACKING else XRInterface.TrackingStatus.NOT_TRACKING
+
+    fun _supports_play_area_mode(mode: XRInterface.PlayAreaMode): Boolean =
+        mode == XRInterface.PlayAreaMode.SITTING || mode == XRInterface.PlayAreaMode.ROOMSCALE
+
+    fun _get_play_area_mode(): XRInterface.PlayAreaMode = playMode
+
+    fun _set_play_area_mode(mode: XRInterface.PlayAreaMode): Boolean {
+        if (!initialized || !_supports_play_area_mode(mode)) return false
+        playMode = mode
+        return true
+    }
+
+    fun _get_anchor_detection_is_enabled(): Boolean = anchorDetection
+
+    fun _set_anchor_detection_is_enabled(enabled: Boolean) {
+        if (initialized) anchorDetection = enabled
+    }
 
     fun _is_initialized(): Boolean = initialized
 
     fun _initialize(): Boolean {
         initialized = true
+        playMode = XRInterface.PlayAreaMode.SITTING
         return true
     }
 
     fun _uninitialize() {
         initialized = false
+        anchorDetection = false
+        playMode = XRInterface.PlayAreaMode.UNKNOWN
+        numericMode = 0L
     }
 
     fun _get_system_info(): XrSystemInfo {

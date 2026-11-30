@@ -9187,6 +9187,21 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
+        } else if (engineDerives(script.baseType, "XRInterfaceExtension") && method.arguments.isEmpty() &&
+            method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // The native XR receiver narrows these Variant integers to uint32_t or int.
+            // Keep its no-override defaults instead of silently wrapping Kotlin values.
+            val signed = method.name == "_get_camera_feed_id"
+            val maximum = if (signed) "Int.MAX_VALUE" else "UInt.MAX_VALUE"
+            val fallback = if (method.name == "_get_view_count") "1L" else "0L"
+            if (method.returnType == "ULong") {
+                line("    frame.returnLong($call.takeIf { it <= $maximum.toULong() }?.toLong() ?: $fallback)")
+            } else {
+                val minimum = if (signed) "Int.MIN_VALUE.toLong()" else "0L"
+                line("    frame.returnLong($call.toLong().takeIf { it in $minimum..$maximum.toLong() } ?: $fallback)")
+            }
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {

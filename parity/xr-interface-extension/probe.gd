@@ -69,6 +69,18 @@ func _probe() -> void:
 	var registered := XRServer.get_interface_count() == count + 1 and XRServer.get_interface(count) == interface
 	var empty := not interface.is_initialized() and interface.get_system_info().is_empty()
 	var initialized := interface.initialize() and interface.is_initialized()
+	var identity := interface.get_name() == &"Kotlin XR test interface" and XRServer.find_interface("Kotlin XR test interface") == interface
+	var limits := interface.get_capabilities() == 26 and interface.get_view_count() == 2 \
+		and interface.get_camera_feed_id() == 7 and interface.get_render_target_size() == Vector2(640, 480)
+	var tracking := interface.get_tracking_status() == XRInterface.XR_NORMAL_TRACKING
+	var play_mode := interface.get_play_area_mode() == XRInterface.XR_PLAY_AREA_SITTING \
+		and interface.supports_play_area_mode(XRInterface.XR_PLAY_AREA_ROOMSCALE) \
+		and interface.set_play_area_mode(XRInterface.XR_PLAY_AREA_ROOMSCALE) \
+		and not interface.set_play_area_mode(XRInterface.XR_PLAY_AREA_STAGE) \
+		and interface.get_play_area_mode() == XRInterface.XR_PLAY_AREA_ROOMSCALE
+	interface.set_anchor_detection_is_enabled(true)
+	var anchors := interface.get_anchor_detection_is_enabled()
+	var numeric := _check_numeric_bounds(interface)
 	var expected := {&"XRRuntimeName": "Fixture XR 🧪", &"XRRuntimeVersion": "4.8", &"OpenXRVendorID": 4294967295,
 		&"PredictedFramesPerSecond": 89.5, &"Stereo": true}
 	var info := interface.get_system_info()
@@ -84,7 +96,12 @@ func _probe() -> void:
 	var views := _camera_views()
 	interface.uninitialize()
 	var stopped := not interface.is_initialized() and interface.get_system_info().is_empty()
-	var reopened := interface.initialize() and interface.get_system_info() == expected
+	var reset := not interface.get_anchor_detection_is_enabled() and interface.get_view_count() == 1 \
+		and interface.get_camera_feed_id() == 0 and interface.get_render_target_size() == Vector2.ZERO \
+		and interface.get_tracking_status() == XRInterface.XR_NOT_TRACKING \
+		and interface.get_play_area_mode() == XRInterface.XR_PLAY_AREA_UNKNOWN
+	var reopened := interface.initialize() and interface.get_system_info() == expected \
+		and interface.get_play_area_mode() == XRInterface.XR_PLAY_AREA_SITTING
 	interface.uninitialize()
 	XRServer.remove_interface(interface)
 	interface = null
@@ -96,5 +113,22 @@ func _probe() -> void:
 	passed = passed and empty and initialized and exact and generated and detached and stopped and reopened
 	print("XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=", empty, " initialized=", initialized, " exact=", exact,
 		" generated=", generated, " detached=", detached, " stopped=", stopped, " reopened=", reopened)
+	passed = passed and identity and limits and tracking and play_mode and anchors and reset and numeric
+	print("XR_INTERFACE_EXTENSION_STATE identity=", identity, " limits=", limits, " tracking=", tracking,
+		" play_mode=", play_mode, " anchors=", anchors, " reset=", reset)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _check_numeric_bounds(interface: XRInterfaceExtension) -> bool:
+	if not interface.has_method("kotlin_xr_numeric_mode"):
+		return true
+	interface.call("kotlin_xr_numeric_mode", 1)
+	var high := interface.get_capabilities() == 0 and interface.get_view_count() == 1 and interface.get_camera_feed_id() == 0
+	interface.call("kotlin_xr_numeric_mode", 2)
+	var low := interface.get_capabilities() == 0 and interface.get_view_count() == 1 and interface.get_camera_feed_id() == 0
+	interface.call("kotlin_xr_numeric_mode", 3)
+	var max_ok := interface.get_capabilities() == 4294967295 and interface.get_camera_feed_id() == 2147483647
+	interface.call("kotlin_xr_numeric_mode", 0)
+	print("XR_NUMERIC_KOTLIN high_refused=", high, " low_refused=", low, " exact_max=", max_ok)
+	return high and low and max_ok

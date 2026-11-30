@@ -9,16 +9,47 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
         new double[] { view, 0, 0, 0, 0, aspect, 0, 0, 0, 0, zNear, 0, 0, 0, 0, zFar };
 
     private bool _initialized;
+    private bool _anchorDetection;
+    private PlayAreaMode _playMode;
+    private static readonly StringName InterfaceName = new("Kotlin XR test interface");
+
+    public override StringName _GetName() => InterfaceName;
+    public override uint _GetCapabilities() => 26;
+    public override uint _GetViewCount() => _initialized ? 2u : 1u;
+    public override int _GetCameraFeedId() => _initialized ? 7 : 0;
+    public override Vector2 _GetRenderTargetSize() => _initialized ? new(640, 480) : Vector2.Zero;
+    public override TrackingStatus _GetTrackingStatus() => (TrackingStatus)(_initialized ? 0 : 4);
+    public override bool _SupportsPlayAreaMode(PlayAreaMode mode) => (long)mode is 2 or 3;
+    public override PlayAreaMode _GetPlayAreaMode() => _playMode;
+    public override bool _SetPlayAreaMode(PlayAreaMode mode)
+    {
+        if (!_initialized || !_SupportsPlayAreaMode(mode))
+            return false;
+        _playMode = mode;
+        return true;
+    }
+    public override bool _GetAnchorDetectionIsEnabled() => _anchorDetection;
+    public override void _SetAnchorDetectionIsEnabled(bool enabled)
+    {
+        if (_initialized)
+            _anchorDetection = enabled;
+    }
 
     public override bool _IsInitialized() => _initialized;
 
     public override bool _Initialize()
     {
         _initialized = true;
+        _playMode = (PlayAreaMode)2;
         return true;
     }
 
-    public override void _Uninitialize() => _initialized = false;
+    public override void _Uninitialize()
+    {
+        _initialized = false;
+        _anchorDetection = false;
+        _playMode = default;
+    }
 
     public override Godot.Collections.Dictionary _GetSystemInfo() => _initialized ? new() {
         { new StringName("XRRuntimeName"), "Fixture XR 🧪" },
