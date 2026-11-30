@@ -1,0 +1,135 @@
+{
+  "baseline": "cf82b2fa",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8",
+  "platform": "Darwin arm64",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "52e78a1bb90f1a117cec99eda9cf93449a8b8b22e31fdea8224a9d06386b170a",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "066fd458dcc6a6ba6ee26bef91556de24b42b3599d15938a8d75a90b3008ba4d",
+    "parity/editor_vcs.py": "44bc6d719e80671e2fcf7fa0380223fa11792a214ec4d6caeceb59efd6e2fa88"
+  },
+  "debug_dylib_sha256": "015532b1191b510a85f729a4823ab3adeedc5a66c923449b68bc3bb4222b987a",
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-group-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "ready-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ready-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "missing-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-url": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "hidden-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-authorized-preflight-only",
+      "exit_code": 0,
+      "log": "local-regression.log",
+      "cases": {
+        "managed": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-refuse-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch-alias": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-wrong-grant": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-hidden": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-unadvertised": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-alternates": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-child-rewrite": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Actual Godot Tools preflight checks two selected submodules without the specified target commit, on a pinned IPv4 or IPv6 loopback Git daemon.",
+    "Missing/incorrect commit pin, nonmatching URL, wrong or hidden branch and edited sibling refuse.",
+    "Compares checkout bytes, Git indexes/config/reflogs/refs and full local object inventories. Private temporary probe repositories are removed.",
+    "The network grant covers one numeric loopback endpoint, exact remote branch and full commit shared by the affected leaves. This is preflight without importing the remote objects into any checkout."
+  ]
+}

@@ -2211,6 +2211,66 @@ private fun localSubmoduleAdvanceReady(checkout: String, admin: String, current:
 
 private const val SUBMODULE_PREFLIGHT_LIMIT = 16
 
+/** Delete only the private Git scratch directory. Never follow a generated symlink. */
+private fun removeSubmoduleProbeDirectory(path: String): Boolean = memScoped {
+    val descriptor = open(path, O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_NONBLOCK)
+    if (descriptor < 0) return false
+    val directory = fdopendir(descriptor) ?: run {
+        close(descriptor)
+        return false
+    }
+    var clean = true
+    try {
+        val info = alloc<stat>()
+        while (true) {
+            val name = readdir(directory)?.pointed?.d_name?.toKString() ?: break
+            if (name == "." || name == "..") continue
+            val child = "$path/$name"
+            clean = if (lstat(child, info.ptr) != 0) false
+                else if (info.st_mode.toInt() and S_IFMT == S_IFDIR) removeSubmoduleProbeDirectory(child) && clean
+                else unlink(child) == 0 && clean
+        }
+    } finally {
+        closedir(directory)
+    }
+    rmdir(path) == 0 && clean
+}
+
+private fun preflightPinnedSubmoduleDaemon(
+    target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String,
+): Boolean = memScoped {
+    val url = allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) ?: return false
+    val host = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/'))
+        ?.groups?.get("host")?.value
+    if (host != "127.0.0.1" && host != "[::1]") return false
+    val pinned = linkedGitDaemonCommit(url, target.indexed.length) ?: return false
+    if (pinned != target.indexed) return false
+    val branch = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH")?.toKString() ?: return false
+    if (!validBranch(checkout, branch, admin)) return false
+    fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
+        "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
+    if (configuredUrl() != url) return false
+
+    val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
+    val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return false
+    val scratch = mkdtemp("$canonicalTemp/kotlin-submodule-probe-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+    var removed = false
+    val transport = GitTransport(url, branch, current, "", "git",
+        listOf("-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true", "-c", "fetch.unpackLimit=1"), pinned)
+    val format = if (pinned.length == 40) "sha1" else "sha256"
+    val ready = try {
+        runGit(scratch, "init", "--bare", "--template=", "--object-format=$format", pinRepository = false) != null &&
+            exactRemoteBranch(scratch, transport, scratch) == pinned &&
+            importRemoteCommit(scratch, transport, pinned, scratch) &&
+            localSubmoduleAdvanceReady(scratch, scratch, current, pinned) &&
+            runGit(scratch, "rev-list", "--objects", "--quiet", "--missing=error",
+                "$pinned^{tree}", gitDirectory = scratch) != null && configuredUrl() == url
+    } finally {
+        removed = removeSubmoduleProbeDirectory(scratch)
+    }
+    ready && removed
+}
+
 private fun submoduleTargetAvailable(
     target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String, includeAuthorizedBare: Boolean,
 ): Boolean {
@@ -2222,7 +2282,7 @@ private fun submoduleTargetAvailable(
         null -> {
             if (!includeAuthorizedBare) return false
             val remote = authorizedSubmoduleSource(target.parent, checkout, admin, target.name, target.parentAdmin)
-                ?: return false
+                ?: return preflightPinnedSubmoduleDaemon(target, checkout, admin, current)
             listOf("shallow", "commondir", "objects/info/alternates", "objects/info/http-alternates")
                 .all { missingGitPath("$remote/$it") } &&
                 runGit(remote, "config", "--list", "--name-only", gitDirectory = remote)

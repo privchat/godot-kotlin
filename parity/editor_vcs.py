@@ -4466,6 +4466,90 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     return outcomes
 
 
+def verify_submodule_network_group(engine, scratch, extension):
+    from editor_vcs_protocols import linked_daemon_source
+
+    scratch = scratch.resolve()
+    seed = scratch / "network-seed"
+    seed.mkdir()
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    git(seed, "init", "-qb", "main")
+    (seed / "asset.txt").write_bytes(b"before\0")
+    git(seed, "add", "--", "asset.txt")
+    git(seed, *author, "commit", "-qm", "Initial checkout")
+    original = git(seed, "rev-parse", "HEAD").strip()
+
+    source = scratch / "network-source"
+    git(scratch, "clone", "-q", "--no-hardlinks", str(seed), str(source))
+    (source / "asset.txt").write_bytes(b"after\0")
+    git(source, *author, "commit", "-qam", "Network target")
+    target = git(source, "rev-parse", "HEAD").strip()
+
+    cases = ("ready-ipv4", "ready-ipv6", "missing-pin", "wrong-pin", "wrong-branch", "wrong-url", "hidden-branch", "dirty-sibling")
+    result = {}
+    for case in cases:
+        project = scratch / case
+        prepare(project, extension, False)
+        git(project, "init", "-qb", "main")
+        paths = ("first", "second")
+        for path in paths:
+            git(project, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(seed), path)
+            git(project, "update-index", "--cacheinfo", "160000", target, path)
+        git(project, *author, "commit", "-qm", "Index both selected targets")
+        bare = scratch / f"{case}.git"
+        git(scratch, "clone", "--bare", "-q", "--no-hardlinks", str(source), str(bare))
+        if case == "hidden-branch":
+            git(bare, "config", "uploadpack.hideRefs", "refs/heads/main")
+        if case == "dirty-sibling":
+            (project / paths[1] / "asset.txt").write_bytes(b"preserve user edit\0")
+        addon = "kotlin-buffer-diff"
+        shutil.copytree(ROOT / "editor-addons" / addon, project / "addons" / addon)
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_MENU_PROBE)
+        ready = case.startswith("ready-")
+        (project / "submodule-checkout.json").write_text(json.dumps({
+            "case": case, "paths": paths, "expected": ready, "authorized": True,
+        }))
+        repositories = [project, *(project / path for path in paths)]
+        admins = [Path(git(repo, "rev-parse", "--absolute-git-dir").strip()) for repo in repositories]
+        temporary = scratch / f"{case}-private-probes"
+        temporary.mkdir()
+        host = "::1" if case == "ready-ipv6" else "127.0.0.1"
+
+        def snapshot():
+            metadata = tuple((admin / name).read_bytes() if (admin / name).exists() else None
+                             for admin in admins for name in ("HEAD", "index", "config", "FETCH_HEAD", "logs/HEAD"))
+            refs = tuple(git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories)
+            objects = tuple(git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
+                            for repo in repositories)
+            files = tuple((project / path / "asset.txt").read_bytes() for path in paths)
+            return metadata, refs, objects, files
+
+        with linked_daemon_source(scratch, bare, case, original, target, host) as (url, grants, _network_log, _):
+            for path in paths:
+                endpoint = url if case != "wrong-url" else url + "-not-granted"
+                git(project, "config", f"submodule.{path}.url", endpoint)
+            grants.update(GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT=str(project),
+                          GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH="main",
+                          TMPDIR=str(temporary))
+            if case == "missing-pin":
+                grants.pop("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT")
+            elif case == "wrong-pin":
+                grants["GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT"] = original
+            elif case == "wrong-branch":
+                grants["GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH"] = "unadvertised"
+            before = snapshot()
+            assert all(target not in objects for objects in before[2][1:]), case
+            checked = run(engine, project, "--editor", write=True, launch_options=grants, timeout=65)
+            flag = str(ready).lower()
+            marker = f"VCS_SUBMODULE_PREFLIGHT_MENU case={case} ready={flag} cancelled=false result=true cleanup=true"
+            assert marker in checked["output"] and "ERROR:" not in checked["output"], case
+            assert snapshot() == before and not any(temporary.iterdir()), case
+        result[case] = {"exit": checked["exit"], "ready": ready, "selected": 2, "git_unchanged": True,
+                        "isolated_scratch_removed": True}
+        print(f"VCS_SUBMODULE_NETWORK_GROUP case={case} ready={flag} preserved=true", flush=True)
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
@@ -4477,6 +4561,7 @@ def main() -> int:
     parser.add_argument("--submodule-group-preflight-menu-only", action="store_true")
     parser.add_argument("--submodule-authorized-preflight-only", action="store_true")
     parser.add_argument("--submodule-authorized-preflight-menu-only", action="store_true")
+    parser.add_argument("--submodule-network-group-only", action="store_true")
     parser.add_argument("--submodule-local-plan-only", action="store_true")
     parser.add_argument("--submodule-plan-progress-only", action="store_true")
     parser.add_argument("--submodule-plan-persistence-only", action="store_true")
@@ -4498,6 +4583,12 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.submodule_network_group_only:
+            results = verify_submodule_network_group(engine, scratch, args.extension_dir)
+            if args.evidence:
+                args.evidence.write_text(json.dumps({"network_group": results}, indent=2) + "\n")
+            print(f"VCS_SUBMODULE_NETWORK_GROUP_RESULT cases={len(results)} failures=0")
+            return 0
         authorized = args.submodule_authorized_preflight_only or args.submodule_authorized_preflight_menu_only
         menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
         if (args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only or
