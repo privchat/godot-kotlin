@@ -1060,9 +1060,8 @@ public final class NativeSourceLookup {
         if (!(expression instanceof KtBinaryExpression binary)) return false;
         var operator = binary.getOperationToken();
         if (operator == KtTokens.ELVIS) {
-            var left = binary.getLeft();
-            return left instanceof KtSafeQualifiedExpression && nestedArgumentCall(left) != null
-                    && isComputedOperand(binary.getRight(), remaining - 1);
+            // K2 proves the resulting type, including nullable reads and a Nothing fallback.
+            return binary.getLeft() != null && binary.getRight() != null;
         }
         if (operator != KtTokens.PLUS && operator != KtTokens.MINUS && operator != KtTokens.MUL
                 && operator != KtTokens.DIV && operator != KtTokens.PERC) return false;

@@ -1,0 +1,38 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysiselvisargument",
+  "verified": [
+    "Elvis on a nullable function parameter selects a String overload",
+    "Elvis between a safe property read and a qualified property selects the named String overload",
+    "Elvis on a Map read selects the Int overload",
+    "Elvis with an early return selects the String overload on the nonnull path",
+    "An incompatible result or an inaccessible fallback refuses navigation and preserves the buffer and disk"
+  ],
+  "before_explanation": "Native FIR fallback navigated correctly. The standalone backend selected none of the four Elvis shapes.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 58.7,
+    "standalone_selections": 0,
+    "standalone_declines": 1,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.0,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysissafeargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 55.6,
+    "standalone_selections": 3,
+    "standalone_declines": 2,
+    "log": "existing-safecall-control.log"
+  },
+  "scope": "Complete source scope, a diagnostic-free Elvis expression with both operands inside the existing 256-unit computed-expression budget, and concrete exact result type selected by K2."
+}
