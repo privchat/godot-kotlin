@@ -14463,6 +14463,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "branch-guard-divisors", "--log", str(LOGS / "debugger-branch-guard-divisors-engine.log")],
                       "debugger-branch-guard-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "relay-guard-divisors", "--log", str(LOGS / "debugger-relay-guard-divisors-engine.log")],
+                      "debugger-relay-guard-divisors", timeout=150).strip())
         for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",
                                 "split-comparison-inline-guard", "split-prefix-operands"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

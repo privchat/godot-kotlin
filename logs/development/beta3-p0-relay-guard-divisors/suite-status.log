@@ -1,0 +1,14 @@
+PROOF_EXIT relay-guard-divisors 0
+PROOF_EXIT branch-guard-divisors 0
+PROOF_EXIT offset-xor-divisors 0
+PROOF_EXIT lowest-bit-divisors 0
+PROOF_EXIT wrap-and-product-divisors 0
+PROOF_EXIT forced-bit-divisors 0
+PROOF_EXIT parity-divisors 0
+PROOF_EXIT odd-divisors 0
+PROOF_EXIT bounded-arithmetic-divisors 0
+PROOF_EXIT cross-width-divisors 0
+PROOF_EXIT ordered-guard-argument-locals 0
+PROOF_EXIT signed-bound-divisors 0
+PROOF_EXIT inline-computed-callback-locals 0
+SUMMARY 13 cases 0 failures

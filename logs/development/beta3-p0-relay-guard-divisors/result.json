@@ -1,0 +1,292 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "e772512a3a972a167bc850b380ec2c93a494fe93c5085c47492ac1e582788af8",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 13,
+  "recorded_remote_stops": 163,
+  "cases": {
+    "bounded-arithmetic-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062
+      ],
+      "log": "bounded-arithmetic-divisors.log"
+    },
+    "branch-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8098,
+        8105,
+        8108,
+        8098,
+        8105,
+        8108,
+        8098,
+        8105,
+        8108
+      ],
+      "log": "branch-guard-divisors.log"
+    },
+    "cross-width-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033
+      ],
+      "log": "cross-width-divisors.log"
+    },
+    "forced-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499
+      ],
+      "log": "forced-bit-divisors.log"
+    },
+    "inline-computed-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "lowest-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8487,
+        8494,
+        8501,
+        8504,
+        8487,
+        8494,
+        8501,
+        8504,
+        8487,
+        8494,
+        8501,
+        8504
+      ],
+      "log": "lowest-bit-divisors.log"
+    },
+    "odd-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394
+      ],
+      "log": "odd-divisors.log"
+    },
+    "offset-xor-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8516,
+        8523,
+        8530,
+        8533,
+        8516,
+        8523,
+        8530,
+        8533,
+        8516,
+        8523,
+        8530,
+        8533
+      ],
+      "log": "offset-xor-divisors.log"
+    },
+    "ordered-guard-argument-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8076,
+        8083,
+        8086,
+        8076,
+        8083,
+        8086,
+        8076,
+        8083,
+        8086
+      ],
+      "log": "ordered-guard-argument-locals.log"
+    },
+    "parity-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448
+      ],
+      "log": "parity-divisors.log"
+    },
+    "relay-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8120,
+        8127,
+        8130,
+        8120,
+        8127,
+        8130,
+        8120,
+        8127,
+        8130
+      ],
+      "log": "relay-guard-divisors.log"
+    },
+    "signed-bound-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529
+      ],
+      "log": "signed-bound-divisors.log"
+    },
+    "wrap-and-product-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "08b85c2dd3e0a672debc69981592e4a6d42fca38",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "The guarded relay fired plain hooks without live locals.",
+    "current": "The guarded relay emits live locals hooks on all three routes, and the OR control retains plain hooks. Results and effects are identical."
+  },
+  "verified": [
+    "Proven guard facts apply to arguments evaluated before entering a verified exactly-once relay.",
+    "The zero route returns the authored default; both other routes divide by their proven nonzero value.",
+    "An OR branch can be taken with a zero divisor and keeps the earlier snapshot. Callback names leave scope after return."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The delegate body is proved independently without assuming the caller guard values."
+}

@@ -8108,6 +8108,28 @@ class BreakStore : GodotScript() {
         return "$chosen:$control:$calls:$continuationTrace" // after branch guard arguments
     }
 
+    fun kotlin_inline_relay_guard_divisor(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val divisor = if (mode == 0L) 0L else 4L
+        val alternate = if (mode == 1L) 0L else 3L
+        val chosen = continuationModuleRelayBranchDivisor(24L, divisor, alternate) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "p"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // relay guard live argument
+            ).sum()
+        }
+        val control = continuationModuleRelayOrDivisorControl(24L, divisor, mode == 2L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // relay guard fallback argument
+            ).sum()
+        }
+        return "$chosen:$control:$calls:$continuationTrace" // after relay guard arguments
+    }
+
     fun kotlin_do_while_definite_assignment(input: Long): String {
         continuationTrace = ""
         var count = 1L

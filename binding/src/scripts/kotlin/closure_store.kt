@@ -1291,3 +1291,15 @@ internal inline fun continuationModuleBranchDivisor(value: Long, divisor: Long, 
 internal inline fun continuationModuleOrDivisorControl(value: Long, divisor: Long, allow: Boolean,
                                                        block: (Long) -> Long): Long =
     if (divisor != 0L || allow) block(value / divisor) else block(9L)
+
+internal inline fun continuationModuleRelayGuardArgument(value: Long, block: (Long) -> Long): Long = block(value)
+
+internal inline fun continuationModuleRelayBranchDivisor(value: Long, divisor: Long, alternate: Long,
+                                                         block: (Long) -> Long): Long =
+    if (divisor == 0L) block(9L)
+    else if (alternate == 0L) continuationModuleRelayGuardArgument(value / divisor, block)
+    else continuationModuleRelayGuardArgument(value / alternate, block)
+
+internal inline fun continuationModuleRelayOrDivisorControl(value: Long, divisor: Long, allow: Boolean,
+                                                            block: (Long) -> Long): Long =
+    if (divisor != 0L || allow) continuationModuleRelayGuardArgument(value / divisor, block) else block(9L)

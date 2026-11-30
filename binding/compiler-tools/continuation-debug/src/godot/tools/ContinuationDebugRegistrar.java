@@ -2383,8 +2383,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         isPureCallbackRemainder(caught.getResult(), call, block, forwarded));
             }
             if (!(result instanceof IrWhen conditional))
-                return result instanceof IrCall invoke && (isDirectBlockInvoke(invoke, call, block, forwarded) ||
-                    invokesDelegatedBlockOnce(invoke, call, block, forwarded, activeHelpers));
+                return result instanceof IrCall invoke &&
+                    invokesCallbackOnce(invoke, call, block, forwarded, activeHelpers, Set.of());
             var origin = conditional.getOrigin();
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
@@ -2451,7 +2451,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = forwardingInputs(call, forwarded);
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Prove each guard before recording its reachable true/false facts.
-            // Facts apply to this caller's direct arguments, not another helper's body.
+            // Facts apply to arguments evaluated here, not another helper's body.
             var fallthrough = new HashSet<IrValueSymbol>();
             for (var branch : branches) {
                 var taken = new HashSet<>(fallthrough);
@@ -2466,9 +2466,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     }
                 }
                 var result = branch.getResult();
-                if (result instanceof IrCall invoke && isDirectBlockInvoke(invoke, call, block, forwarded, taken))
-                    continue;
-                if (!invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers)) return false;
+                if (result instanceof IrCall invoke) {
+                    if (!invokesCallbackOnce(invoke, call, block, forwarded, activeHelpers, taken)) return false;
+                } else if (!invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers)) {
+                    return false;
+                }
             }
             return true;
         }
@@ -3255,9 +3257,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 type.equals(IrTypesKt.makeNullable(types.getCharType()));
         }
 
+        private boolean invokesCallbackOnce(IrCall invoke, InlineCall owner, IrValueParameter block,
+                                            Set<IrValueSymbol> forwarded, Set<IrSimpleFunctionSymbol> activeHelpers,
+                                            Set<IrValueSymbol> nonzero) {
+            return isDirectBlockInvoke(invoke, owner, block, forwarded, nonzero) ||
+                invokesDelegatedBlockOnce(invoke, owner, block, forwarded, activeHelpers, nonzero);
+        }
+
         private boolean invokesDelegatedBlockOnce(IrCall invoke, InlineCall owner, IrValueParameter block,
                                                    Set<IrValueSymbol> forwarded,
-                                                   Set<IrSimpleFunctionSymbol> activeHelpers) {
+                                                   Set<IrSimpleFunctionSymbol> activeHelpers, Set<IrValueSymbol> nonzero) {
             var target = invoke.getSymbol().getOwner();
             var args = invoke.getArguments();
             var parameters = target.getParameters();
@@ -3272,14 +3281,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var parameter = parameters.get(index);
                     if (delegate != null || !eligibleScriptInlineBlock(parameter)) return false;
                     delegate = parameter;
-                } else if (!isPureForwardedValue(argument, owner, block, forwarded)) return false;
+                } else if (!isPureForwardedValue(argument, owner, block, forwarded, nonzero)) return false;
             }
             return delegate != null && invokesScriptBlockOnce(new InlineCall(invoke, owner), delegate, activeHelpers);
-        }
-
-        private boolean isDirectBlockInvoke(IrCall invoke, InlineCall caller, IrValueParameter block,
-                                            Set<IrValueSymbol> forwarded) {
-            return isDirectBlockInvoke(invoke, caller, block, forwarded, Set.of());
         }
 
         private boolean isDirectBlockInvoke(IrCall invoke, InlineCall caller, IrValueParameter block,
