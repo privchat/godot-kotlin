@@ -7863,6 +7863,33 @@ class BreakStore : GodotScript() {
         }
     }
 
+    private fun continuationBranchItem(tag: String, position: Int, item: Long): Long {
+        continuationTrace += "$tag$position=$item;"
+        return item + position
+    }
+
+    fun kotlin_callback_branch_locals(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 5L)
+        var total = 0L
+        val mapped = items.mapIndexed { position, item ->
+            val before = listOf(1L,
+                continuationBranchItem("a", position, item), // callback initializer operand
+            ).sum()
+            if (mode == 1L) {
+                val item = item + 10L
+                val alternate = listOf(2L,
+                    continuationBranchItem("b", position, item), // callback shadowed branch operand
+                ).sum()
+                total += alternate
+            } else {
+                total += before
+            }
+            (continuationBranchItem("c", position, item)) // callback final result
+        }
+        return "$mapped:$total:$continuationTrace" // after callback branch
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

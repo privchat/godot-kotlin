@@ -3455,6 +3455,48 @@ def callback_transfers(source):
     return fixture, expected
 
 
+def callback_branch_locals(source):
+    function = "kotlin_callback_branch_locals"
+    body = method_lines(source, function)
+    markers = ("callback initializer operand", "callback shadowed branch operand",
+               "callback final result", "after callback branch")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    initial, shadowed, final, outer = anchors
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "[3, 6]:11:a0=3;c0=3;a1=5;c1=5;",
+            "[3, 6]:33:a0=3;b0=13;c0=3;a1=5;b1=15;c1=5;",
+            "[]:0:",
+        ],
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+        total = 0
+
+        def stop(line, position=None, item=None):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "position": position, "item": item, "total": total,
+            }))
+
+        if mode:
+            for position, item in enumerate((3, 5)):
+                stop(initial, position, item)
+                trace += f"a{position}={item};"
+                if mode == 1:
+                    stop(shadowed, position, item + 10)
+                    trace += f"b{position}={item + 10};"
+                    total += 2 + item + 10 + position
+                else:
+                    total += 1 + item + position
+                stop(final, position, item)
+                trace += f"c{position}={item};"
+        stop(outer)
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3944,6 +3986,7 @@ CASES = {
     "sequence-actions": sequence_actions,
     "collection-unit-actions": collection_unit_actions,
     "callback-transfers": callback_transfers,
+    "callback-branch-locals": callback_branch_locals,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4100,6 +4143,10 @@ def verify(root, engine, log, case):
         ended = set(fixture["anchors"][-2:])
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] in ended):
             raise RuntimeError(f"Transfer operand locals escaped their callback, see {log}")
+    if case == "callback-branch-locals":
+        outer_line = fixture["anchors"][-1]
+        if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Branch callback locals escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

@@ -4520,9 +4520,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
             // The operand is evaluated while this callback is still in scope,
             // including a nonlocal return or an exception that exits it.
-            var lexicalOwner = scope.getScopeOwnerSymbol().getOwner();
-            var visibleComponents = scopedResultBodies.contains(lexicalOwner)
-                ? collectionComponents : Map.<Name, IrValueDeclaration>of();
+            var visibleComponents = currentCallbackComponents();
             // A directly constructed value is still an explicit operand. FIR can start a qualified
             // constructor's source at its callee after the qualifier rather than at the whole call.
             boolean constructor = value instanceof IrConstructorCall call && call.getOrigin() == null;
@@ -5104,14 +5102,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrument(IrExpression value, Site site) {
-            // A verified Unit callback has no returned expression from which
-            // to attach its parameters. Use the currently visible bindings on
-            // an authored continuation within that callback's body.
+            return instrument(value, site, currentCallbackComponents());
+        }
+
+        private Map<Name, IrValueDeclaration> currentCallbackComponents() {
+            // A continuation can occur before the returned expression in a
+            // verified callback. Use the declarations still visible here.
             var owner = scope == null ? null : scope.getScopeOwnerSymbol().getOwner();
-            var components = owner instanceof IrFunction callback && scopedResultBodies.contains(callback) &&
-                callback.getReturnType().equals(context.getIrBuiltIns().getUnitType())
-                ? collectionComponents : Map.<Name, IrValueDeclaration>of();
-            return instrument(value, site, components);
+            return owner != null && scopedResultBodies.contains(owner) ? collectionComponents : Map.of();
         }
 
         private IrExpression instrument(IrExpression value, Site site, Map<Name, IrValueDeclaration> components) {

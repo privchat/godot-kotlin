@@ -13897,6 +13897,7 @@ def main():
         verify_animation_track_values()
         verify_named_2d_paths()
         verify_grouped_3d_paths()
+        verify_named_grouped_3d_paths()
         verify_grouped_palettes()
         verify_grouped_geometry()
         verify_grouped_animation_samples()
@@ -14719,6 +14720,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "callback-transfers", "--log", str(LOGS / "debugger-callback-transfers-engine.log")],
                       "debugger-callback-transfers", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "callback-branch-locals", "--log", str(LOGS / "debugger-callback-branch-locals-engine.log")],
+                      "debugger-callback-branch-locals", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
