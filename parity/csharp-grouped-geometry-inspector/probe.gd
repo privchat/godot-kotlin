@@ -1,6 +1,8 @@
 @tool
 extends EditorPlugin
 
+const SOURCE := "@SCRIPT@"
+
 
 func _enter_tree() -> void:
 	_probe.call_deferred()
@@ -23,7 +25,7 @@ func _matches(resource: Resource, name: StringName, expected: Array) -> bool:
 	if not value is Dictionary or value.get_typed_key_builtin() != TYPE_STRING \
 			or value.get_typed_value_builtin() != TYPE_ARRAY or value.size() != 1:
 		return false
-	var rows: Variant = value.get("geometry")
+	var rows: Variant = value.get("group")
 	return rows is Array and rows.get_typed_builtin() == expected.get_typed_builtin() and rows == expected
 
 
@@ -65,34 +67,29 @@ func _change_rows(resource: Resource, name: StringName, initial: Array, replacem
 
 
 func _probe() -> void:
-	var script := load("@SCRIPT@") as Script
+	var script := load(SOURCE) as Script
 	if script == null:
 		print("CSHARP_GROUPED_GEOMETRY_INSPECTOR_RESULT failures=1")
 		get_tree().quit(1)
 		return
 	var resource := Resource.new()
 	resource.set_script(script)
-	var outlines: Array[PackedVector2Array] = [PackedVector2Array([Vector2(2, 1)])]
-	var new_outlines: Array[PackedVector2Array] = [
-		PackedVector2Array([Vector2(-2, 1), Vector2(0, 6)]), PackedVector2Array(),
-	]
-	var tangents: Array[PackedVector4Array] = [PackedVector4Array([Vector4(1, 0, 0, 1)])]
-	var new_tangents: Array[PackedVector4Array] = [
-		PackedVector4Array([Vector4(0, 1, 0, -1)]), PackedVector4Array(),
-	]
-	var outline_property := &"groupedOutlines"
-	var tangent_property := &"groupedTangents"
-	var outline_property_value: Dictionary[String, Array] = {"geometry": outlines}
-	var tangent_property_value: Dictionary[String, Array] = {"geometry": tangents}
-	resource.set(outline_property, outline_property_value)
-	resource.set(tangent_property, tangent_property_value)
+	var animation := script.get_script_property_list().any(
+		func(property: Dictionary) -> bool: return property.name == &"sampleValues")
+	var properties := _samples() if animation else _geometry()
+	var names: Array = properties.keys()
+	for name in names:
+		var initial: Dictionary[String, Array] = {"group": properties[name][0]}
+		resource.set(name, initial)
 	EditorInterface.inspect_object(resource)
-	var outlined := await _change_rows(resource, outline_property, outlines, new_outlines)
-	var untouched := _matches(resource, tangent_property, tangents)
-	var adjusted := await _change_rows(resource, tangent_property, tangents, new_tangents)
-	untouched = untouched and _matches(resource, outline_property, new_outlines)
+	var first: StringName = names[0]
+	var second: StringName = names[1]
+	var first_changed := await _change_rows(resource, first, properties[first][0], properties[first][1])
+	var untouched := _matches(resource, second, properties[second][0])
+	var second_changed := await _change_rows(resource, second, properties[second][0], properties[second][1])
+	untouched = untouched and _matches(resource, first, properties[first][1])
 	var previous := PackedInt64Array()
-	for name in [outline_property, tangent_property]:
+	for name in names:
 		var widget := _widget(name)
 		if widget != null:
 			previous.append(widget.get_instance_id())
@@ -101,7 +98,27 @@ func _probe() -> void:
 	var cleaned := previous.size() == 2
 	for instance_id in previous:
 		cleaned = cleaned and not is_instance_id_valid(instance_id)
-	var passed := outlined and adjusted and untouched and cleaned
+	var passed := first_changed and second_changed and untouched and cleaned
 	print("CSHARP_GROUPED_GEOMETRY_INSPECTOR_CLEANUP independent=", untouched, " cleaned=", cleaned)
 	print("CSHARP_GROUPED_GEOMETRY_INSPECTOR_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)
+
+
+func _geometry() -> Dictionary:
+	var outlines: Array[PackedVector2Array] = [PackedVector2Array([Vector2(2, 1)])]
+	var new_outlines: Array[PackedVector2Array] = [
+		PackedVector2Array([Vector2(-2, 1), Vector2(0, 6)]), PackedVector2Array(),
+	]
+	var tangents: Array[PackedVector4Array] = [PackedVector4Array([Vector4(1, 0, 0, 1)])]
+	var new_tangents: Array[PackedVector4Array] = [
+		PackedVector4Array([Vector4(0, 1, 0, -1)]), PackedVector4Array(),
+	]
+	return {&"groupedOutlines": [outlines, new_outlines], &"groupedTangents": [tangents, new_tangents]}
+
+
+func _samples() -> Dictionary:
+	var values: Array[PackedFloat32Array] = [PackedFloat32Array([1.25, 4.5])]
+	var new_values: Array[PackedFloat32Array] = [PackedFloat32Array([-2.5, 7.25]), PackedFloat32Array()]
+	var times: Array[PackedFloat64Array] = [PackedFloat64Array([0.25, 1.0000000000000002])]
+	var new_times: Array[PackedFloat64Array] = [PackedFloat64Array([0.5, 1.0000000000000004]), PackedFloat64Array()]
+	return {&"sampleValues": [values, new_values], &"sampleTimes": [times, new_times]}
