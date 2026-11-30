@@ -1506,7 +1506,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile", "kotlin.collections.partition",
-                     "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none",
+                     "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none", "kotlin.collections.count",
+                     "kotlin.collections.indexOfFirst", "kotlin.collections.indexOfLast",
                      "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single",
                      "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast",
@@ -1584,19 +1585,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean knownCollectionSelection(IrSimpleFunction callee, String name) {
             var parameters = callee.getParameters();
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
-            boolean reverseList = name.equals("kotlin.collections.last") ||
-                name.equals("kotlin.collections.lastOrNull") || name.equals("kotlin.collections.findLast");
+            boolean reverseList = switch (name) {
+                case "kotlin.collections.last", "kotlin.collections.lastOrNull",
+                     "kotlin.collections.findLast", "kotlin.collections.indexOfLast" -> true;
+                default -> false;
+            };
             var element = synchronousElement(receiver, reverseList);
             var generics = callee.getTypeParameters();
             if (element == null || generics.size() != receiver.getArguments().size() ||
                 (!generics.isEmpty() && !IrTypesKt.getDefaultType(generics.get(0)).equals(element))) return false;
-            // The required forms scan synchronously, then may throw for a
-            // missing element or a second match. No predicate is retained.
-            boolean required = switch (name) {
-                case "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single" -> true;
-                default -> false;
+            // Each overload scans synchronously and preserves its own missing
+            // element contract: an integer sentinel, a throw, or null.
+            var result = switch (name) {
+                case "kotlin.collections.indexOfFirst", "kotlin.collections.indexOfLast" -> context.getIrBuiltIns().getIntType();
+                case "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single" -> element;
+                default -> IrTypesKt.makeNullable(element);
             };
-            var result = required ? element : IrTypesKt.makeNullable(element);
             return hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", element,
                 context.getIrBuiltIns().getBooleanType()) && result.equals(callee.getReturnType());
         }
@@ -1624,7 +1628,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
                 !eligibleInlineBlock(parameters.get(1))) return false;
             switch (qualifiedName) {
-                case "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single",
+                case "kotlin.collections.indexOfFirst", "kotlin.collections.indexOfLast",
+                     "kotlin.collections.first", "kotlin.collections.last", "kotlin.collections.single",
                      "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast", "kotlin.collections.singleOrNull":
                     return knownCollectionSelection(callee, qualifiedName);
@@ -1636,12 +1641,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.mapIndexedNotNull" -> true;
                 default -> false;
             };
-            boolean quantified = switch (qualifiedName) {
-                case "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none" -> true;
-                default -> false;
+            var scalarResult = switch (qualifiedName) {
+                case "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none" ->
+                    context.getIrBuiltIns().getBooleanType();
+                case "kotlin.collections.count" -> context.getIrBuiltIns().getIntType();
+                default -> null;
             };
+            boolean scalarPredicate = scalarResult != null;
             boolean partitioned = qualifiedName.equals("kotlin.collections.partition");
-            boolean predicate = quantified || partitioned || switch (qualifiedName) {
+            boolean predicate = scalarPredicate || partitioned || switch (qualifiedName) {
                 case "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> true;
                 default -> false;
@@ -1665,7 +1673,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !(block.getArguments().get(elementIndex + 1) instanceof IrTypeProjection output)) return false;
             var booleanType = context.getIrBuiltIns().getBooleanType();
             if ((predicate && !output.getType().equals(booleanType)) ||
-                (quantified && !result.equals(booleanType))) return false;
+                (scalarPredicate && !result.equals(scalarResult))) return false;
 
             var generics = callee.getTypeParameters();
             var transformedType = output.getType();
@@ -1697,18 +1705,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         result.getArguments().get(0) instanceof IrTypeProjection accepted &&
                         hasTypeArguments(accepted.getType(), "kotlin.collections.List", element) &&
                         hasTypeArguments(result, "kotlin.Pair", accepted.getType(), accepted.getType());
-                return quantified || matchesMappedResult;
+                return scalarPredicate || matchesMappedResult;
             }
 
             // Only the audited Map overloads synchronously pass each original entry.
-            boolean mapPredicate = quantified || qualifiedName.equals("kotlin.collections.filter") ||
+            boolean mapPredicate = scalarPredicate || qualifiedName.equals("kotlin.collections.filter") ||
                 qualifiedName.equals("kotlin.collections.filterNot");
             if (indexed || (!mapping && !mapPredicate) || !new FqName("kotlin.collections.Map").equals(receiverClass) ||
                 receiver.getArguments().size() != 2 || !(input.getType() instanceof IrSimpleType entryType) ||
                 entryType.getArguments().size() != 2 ||
                 !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
             if (mapPredicate) {
-                if (generics.size() != 2 || (!quantified &&
+                if (generics.size() != 2 || (!scalarPredicate &&
                     (!new FqName("kotlin.collections.Map").equals(resultClass) || result.getArguments().size() != 2))) return false;
             } else if (generics.size() != 3 || !matchesMappedResult ||
                 !(transformedType instanceof IrSimpleType mappedType) ||
@@ -1719,7 +1727,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !(argument.getType() instanceof IrSimpleType argumentType) ||
                     argumentType.getClassifier() != generics.get(index).getSymbol() ||
                     !argument.getType().equals(entryArgument.getType())) return false;
-                if (mapPredicate && !quantified && (!(result.getArguments().get(index) instanceof IrTypeProjection resultArgument) ||
+                if (mapPredicate && !scalarPredicate && (!(result.getArguments().get(index) instanceof IrTypeProjection resultArgument) ||
                     !argument.getType().equals(resultArgument.getType()))) return false;
             }
             return true;

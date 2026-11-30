@@ -7112,6 +7112,32 @@ class BreakStore : GodotScript() {
         return "$first:$iterableLast:$listLast:$single:$duplicate:$missing:$lazy:$continuationTrace" // after required selection
     }
 
+    fun kotlin_collection_lookup_counts(populate: Boolean): String {
+        continuationTrace = ""
+        val items: List<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val iterable: Iterable<Pair<String, Long>> = items
+        val first = iterable.indexOfFirst { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // index first callback
+        }
+        val last = items.indexOfLast { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // index last callback
+        }
+        val missing = items.toTypedArray().indexOfFirst { (key, value) ->
+            (continuationFilterValue(key, value, "missing")) // index missing array callback
+        }
+        val counted = iterable.count { (key, value) ->
+            (continuationFilterValue(key, value, "b")) || value > 4L // count iterable callback
+        }
+        val countedMap = items.toMap().count { (key, value) ->
+            (continuationFilterValue(key, value, "a")) || value > 4L // count map callback
+        }
+        val countedArray = (if (populate) longArrayOf(3L, 4L, 5L) else longArrayOf()).count { value ->
+            (continuationFilterValue("x", value, "x")) && value >= 4L // count primitive array callback
+        }
+        val ignored = iterable.count()
+        return "$first:$last:$missing:$counted:$countedMap:$countedArray:$ignored:$continuationTrace" // after lookup counts
+    }
+
     private fun continuationNullableTransform(key: String, value: Long, chosen: String): String? {
         continuationTrace += key
         return if (key == chosen) "$key=$value" else null

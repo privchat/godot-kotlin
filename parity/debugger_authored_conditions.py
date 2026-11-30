@@ -2673,6 +2673,35 @@ def collection_required_selection(source):
     return fixture, expected
 
 
+def collection_lookup_counts(source):
+    function = "kotlin_collection_lookup_counts"
+    body = method_lines(source, function)
+    scans = (
+        ("index first callback", "ab"), ("index last callback", "cb"),
+        ("index missing array callback", "abc"), ("count iterable callback", "abc"),
+        ("count map callback", "abc"), ("count primitive array callback", "abc"),
+    )
+    predicates = [(next(i for i, line in body if line.endswith(f"// {marker}")), keys) for marker, keys in scans]
+    outer = next(i for i, line in body if line.endswith("// after lookup counts"))
+    trace = ""
+    snapshots = []
+    values = {"a": 3, "b": 4, "c": 5}
+    for lane, (line, keys) in enumerate(predicates):
+        for key in keys:
+            snapshots.append((line, trace, None if lane == 5 else key, values[key]))
+            trace += "x" if lane == 5 else key
+    snapshots.extend(((outer, trace, None, None), (outer, "", None, None)))
+    fixture = {
+        "anchors": [*(line for line, _ in predicates), outer],
+        "calls": [[function, True], [function, False]],
+        "results": [f"1:1:-1:2:2:2:3:{trace}", "-1:-1:-1:0:0:0:0:"],
+    }
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "key": key, "value": value,
+    }) for line, seen, key, value in snapshots]
+    return fixture, expected
+
+
 def collection_nullable_transforms(source):
     function = "kotlin_collection_nullable_transforms"
     body = method_lines(source, function)
@@ -3386,6 +3415,7 @@ CASES = {
     "collection-quantified-predicates": collection_quantified_predicates,
     "collection-selection-predicates": collection_selection_predicates,
     "collection-required-selection": collection_required_selection,
+    "collection-lookup-counts": collection_lookup_counts,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3497,7 +3527,7 @@ def verify(root, engine, log, case):
             raise RuntimeError(f"Missing named locals {sorted(missing)} at {frame}, see {log}")
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
-    if case == "collection-required-selection":
+    if case in {"collection-required-selection", "collection-lookup-counts"}:
         outer_line = fixture["anchors"][-1]
         if any({"key", "value"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Selection predicate locals escaped their callback, see {log}")
