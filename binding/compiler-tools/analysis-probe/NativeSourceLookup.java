@@ -162,7 +162,7 @@ public final class NativeSourceLookup {
             if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)
                     || hasComputed && hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified)) return "";
             if (resolved instanceof KaImplicitInvokeCall invoke) {
-                return qualified == null ? functionValueLocation(session, file, files, invoke, call, reference) : "";
+                return functionValueLocation(session, file, files, invoke, call, qualified, reference);
             }
             if (resolved.getSignature().getSymbol() instanceof KaConstructorSymbol constructor) {
                 return constructorLocation(session, file, files, call, qualified, resolved, constructor, leaf.getText());
@@ -251,7 +251,7 @@ public final class NativeSourceLookup {
     }
 
     private static String functionValueLocation(KaSession session, KtFile file, List<KtFile> files,
-                                                KaImplicitInvokeCall invoke, KtCallExpression call,
+                                                KaImplicitInvokeCall invoke, KtCallExpression call, KtQualifiedExpression qualified,
                                                 KtNameReferenceExpression reference) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
@@ -266,21 +266,26 @@ public final class NativeSourceLookup {
         if (invoked == null || invoked.getClassId() == null || !invoked.getPackageName().asString().equals("kotlin")
                 || !invoked.getClassId().getRelativeClassName().asString().equals("Function" + type.getArity())
                 || !invoked.getCallableName().asString().equals("invoke")
-                || !matchesArguments(session, invoke, call.getValueArguments())
-                || hasExpressionErrors(session, file, call)) return "";
+                || !matchesArguments(session, invoke, call.getValueArguments())) return "";
 
         if (!(session.resolveToCall(reference) instanceof KaSuccessCallInfo success)
                 || !(success.getCall() instanceof KaSimpleVariableAccessCall read)
                 || !(read.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return "";
         var binding = read.getPartiallyAppliedSymbol();
         var variable = binding.getSignature().getSymbol();
-        if (binding.getDispatchReceiver() != null || binding.getExtensionReceiver() != null
-                || !variable.equals(session.resolveSymbol(reference))
-                || !session.semanticallyEquals(type, binding.getSignature().getReturnType(), KaSubtypingErrorTypePolicy.STRICT)
+        if (binding.getExtensionReceiver() != null || !variable.equals(session.resolveSymbol(reference))
+                || !session.semanticallyEquals(type, binding.getSignature().getReturnType(), KaSubtypingErrorTypePolicy.STRICT)) return "";
+        var spelling = reference.getReferencedName();
+        // K2 represents a member function value as an intrinsic invoke plus a separate property read.
+        // Check the property's receiver and authored declaration before returning its location.
+        if (binding.getDispatchReceiver() != null && variable instanceof KaKotlinPropertySymbol member) {
+            return memberPropertyLocation(session, file, files, qualified == null ? call : (KtExpression) qualified,
+                    binding, member, spelling);
+        }
+        if (qualified != null || binding.getDispatchReceiver() != null || hasExpressionErrors(session, file, call)
                 || !(variable.getPsi() instanceof KtNamedDeclaration declaration)
                 || !(declaration.getContainingFile() instanceof KtFile target)
                 || !files.contains(target) || target.getVirtualFile() == null) return "";
-        var spelling = reference.getReferencedName();
         var name = declaration.getNameIdentifier();
         if (name == null) return "";
         if (variable instanceof KaValueParameterSymbol && declaration instanceof KtParameter parameter) {

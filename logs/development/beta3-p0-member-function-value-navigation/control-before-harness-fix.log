@@ -1,0 +1,69 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta3.official
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin resource saver started (editor)
+[godot-kotlin] registered KotlinGitStatus : EditorVCSInterface
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (8 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+KOTLIN_FUNCTION_VALUE_LOOKUP local=true parameter=true indexed_alias=true custom_fir=true wrong_argument_refused=true unchanged=true
+KOTLIN_ANALYSIS_CODEEDIT selected
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2448 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT selected
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2406 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT selected indexed
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2445 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2332 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2379 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2460 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2301 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2269 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2391 allowance_ms=6000
+KOTLIN_ANALYSIS_CODEEDIT declined
+KOTLIN_ANALYSIS_TIMING reason=worker-replied elapsed_ms=2349 allowance_ms=6000
+
+[timeout 90s]
+[session KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT failures=0: 90.0s]
+
+[engine 90.0s, total 90.1s]

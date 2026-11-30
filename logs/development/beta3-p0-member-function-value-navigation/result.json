@@ -1,0 +1,42 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysismemberinvoke",
+  "verified": [
+    "An ordinary member callback opens the exact property declaration in a dirty Kotlin tab",
+    "A member callback reached through a property chain opens the constructor property with the matching function signature",
+    "A safe call on a nullable receiver opens the moved declaration in the still-unsaved tab",
+    "A wrong argument type and an inaccessible private callback both leave the selection and files unchanged"
+  ],
+  "before_explanation": "The Native FIR fallback opened the declarations. Standalone K2 declined all three valid member calls.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 5,
+    "engine_seconds": 60.2,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 3,
+    "standalone_declines": 2,
+    "engine_seconds": 55.6,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisfunctionvaluelookup",
+    "initial_timeout_seconds": 90,
+    "initial_log": "control-before-harness-fix.log",
+    "harness_timeout_seconds": 150,
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 93.5,
+    "verified": [
+      "Local, parameter and indexed function values still navigate to their binding",
+      "FIR still handles custom operator invoke and selects the correct authored named parameter for both overloads",
+      "Invalid ordinary and named invocation arguments are refused"
+    ],
+    "log": "existing-control.log"
+  }
+}

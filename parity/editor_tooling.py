@@ -645,6 +645,8 @@ def prepare_mirror_depth_fixture(project):
 
 
 ANALYSIS_PROBES = {
+    "kanalysismemberinvoke": ("KOTLIN_ANALYSIS_MEMBER_INVOKE_RESULT failures=0",
+                              "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisfunctionvaluelookup": ("KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT failures=0",
                                      "KOTLIN_ANALYSIS_CODEEDIT selected"),
     "kanalysisnamedargumentlookup": ("KOTLIN_PARAMETER_LOOKUP_RESULT failures=0",
@@ -1607,9 +1609,9 @@ val String.p5244ExternalLength get() = length
                                  "KOTLIN_COMPILER_CONTEXT_RESULT"))
 
             timeout = 120
-            if mode in ("kanalysisnamedargumentlookup", "kanalysisfunctionvaluelookup"):
+            if mode == "kanalysisnamedargumentlookup":
                 timeout = 90
-            elif mode == "kfunctionvaluelookup":
+            elif mode in ("kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
                 timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
@@ -1656,7 +1658,7 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == (5 if mode == "kanalysismemberlookup" else 3))
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
-        elif mode in ("kanalysisimplicitextensionproperty", "kanalysislexicalmember", "kanalysisunboundmemberref", "kanalysisboundmemberref", "kanalysisqualifiedmemberref"):
+        elif mode in ("kanalysismemberinvoke", "kanalysisimplicitextensionproperty", "kanalysislexicalmember", "kanalysisunboundmemberref", "kanalysisboundmemberref", "kanalysisqualifiedmemberref"):
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 3 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
@@ -1681,8 +1683,9 @@ val String.p5244ExternalLength get() = length
         elif mode == "kanalysisfunctionvaluelookup":
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             selected = ANALYSIS_PROBES[mode][1]
-            passed = (marker in result.stdout
-                      and decisions == [selected, selected, selected + " indexed"] + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
+            named_invoke = "KOTLIN_IMPLICIT_INVOKE_ARGUMENT_LOOKUP number=true text=true binding=true refused=true"
+            passed = (marker in result.stdout and named_invoke in result.stdout
+                      and decisions == [selected, selected, selected + " indexed"] + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 7)
         elif mode == "kanalysisnamedargumentlookup":
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
