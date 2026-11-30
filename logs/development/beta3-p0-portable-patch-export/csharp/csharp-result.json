@@ -1,0 +1,199 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/data-project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "log": "csharp-build.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--editor",
+        "--path",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/data-project",
+        "--import",
+        "--quit-after",
+        "150"
+      ],
+      "exit": 0,
+      "seconds": 3.0,
+      "log": "csharp-import.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/data-project",
+        "--export-pack",
+        "Kotlin Pack",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/valid-pack.pck"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "log": "csharp-valid-pack.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--main-pack",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/valid-pack.pck",
+        "--quit-after",
+        "300"
+      ],
+      "exit": 0,
+      "seconds": 0.2,
+      "log": "csharp-valid-pack-runtime.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/data-project",
+        "--export-pack",
+        "Kotlin Pack",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/valid-zip.zip"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "log": "csharp-valid-zip.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--main-pack",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/valid-zip.zip",
+        "--quit-after",
+        "300"
+      ],
+      "exit": 0,
+      "seconds": 0.3,
+      "log": "csharp-valid-zip-runtime.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/data-project",
+        "--export-pack",
+        "Kotlin Pack",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/invalid-pack.pck"
+      ],
+      "exit": 1,
+      "seconds": 2.0,
+      "log": "csharp-invalid-pack.log"
+    },
+    {
+      "command": [
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/data-project",
+        "--export-pack",
+        "Kotlin Pack",
+        "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/invalid-zip.zip"
+      ],
+      "exit": 1,
+      "seconds": 2.0,
+      "log": "csharp-invalid-zip.log"
+    }
+  ],
+  "cases": {
+    "valid-pack": {
+      "exit": 0,
+      "artifact": true,
+      "bytes": 2340,
+      "sha256": "5961eb52e27501b20b0fa5572efefeee00d83dc42eee3c0a726da23a6ee57597",
+      "runtime_exit": 0,
+      "marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
+      "callback": "CSHARP_DATA_EXPORT pack 0"
+    },
+    "valid-zip": {
+      "exit": 0,
+      "artifact": true,
+      "bytes": 2103,
+      "sha256": "e81d3de043633ec4089e49e3b7e579a5e603fad0abe948be6f1eb88a27f9ddf3",
+      "runtime_exit": 0,
+      "marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
+      "callback": "CSHARP_DATA_EXPORT zip 0"
+    },
+    "invalid-pack": {
+      "exit": 1,
+      "artifact": false,
+      "callback": "CSHARP_DATA_EXPORT pack 31"
+    },
+    "invalid-zip": {
+      "exit": 1,
+      "artifact": false,
+      "callback": "CSHARP_DATA_EXPORT zip 31"
+    }
+  },
+  "patches": {
+    "base_sha256": "6ba98df06a479c906b54cdcbd633bb668187fc57d73ac569d7e429b6a5ee5fdf",
+    "base_exit": 0,
+    "base_marker": "PORTABLE_PATCH payload=base retained=base-data",
+    "patches": {
+      "pack": {
+        "exit": 0,
+        "runtime_exit": 0,
+        "bytes": 552,
+        "sha256": "76eebb26bfedd05dc200ee7efc4d4ba35ce05b132692aae7fa873ef0e1f0a267",
+        "callback": "CSHARP_DATA_EXPORT pack_patch 0 bases=1",
+        "runtime_marker": "PORTABLE_PATCH payload=changed retained=base-data"
+      },
+      "zip": {
+        "exit": 0,
+        "runtime_exit": 0,
+        "bytes": 503,
+        "sha256": "163f92dbf0f7fbdac2f1bc5baee393bf9b19104b54b5b54d0293f50a8e77b866",
+        "callback": "CSHARP_DATA_EXPORT zip_patch 0 bases=1",
+        "runtime_marker": "PORTABLE_PATCH payload=changed retained=base-data"
+      }
+    },
+    "missing_base": {
+      "exit": 1,
+      "callback_invoked": false,
+      "artifact": false
+    },
+    "invalid_preset": {
+      "exit": 1,
+      "callback": "CSHARP_DATA_EXPORT zip_patch 31 bases=1",
+      "artifact": false
+    }
+  }
+}

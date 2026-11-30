@@ -188,6 +188,109 @@ def warm_editor(engine, logs, project, case, *, extra_env=None):
     clean(result.stdout, case + " preparation")
 
 
+PATCH_DRIVER = """extends SceneTree
+
+func _initialize() -> void:
+    _mount.call_deferred()
+
+func _mount() -> void:
+    var args := OS.get_cmdline_user_args()
+    if not args.is_empty() and not ProjectSettings.load_resource_pack(args[0], true):
+        quit(2)
+        return
+    var scene := load("res://payload.tscn") as PackedScene
+    if scene == null:
+        quit(3)
+        return
+    root.add_child(scene.instantiate())
+"""
+
+
+def verify_patch_exports(engine, project, logs, temp, *, csharp_env=None):
+    def command(label, arguments, *, cwd=project):
+        return run(engine, cwd, arguments, logs / f"patch-{label}.log", extra_env=csharp_env)
+
+    def callbacks(output, events):
+        if csharp_env is None:
+            return [event for event in events if event.startswith(PREFIX + "data:") and "_patch:" in event]
+        return [line for line in output.splitlines() if line.startswith("CSHARP_DATA_EXPORT ") and "_patch " in line]
+
+    def write_payload(version):
+        (project / "payload.gd").write_text(f'''extends Node
+
+func _ready() -> void:
+    var retained := FileAccess.get_file_as_string("res://patch_note.txt")
+    print("PORTABLE_PATCH payload={version} retained=", retained)
+    get_tree().quit(0 if retained == "base-data" else 4)
+''')
+
+    config = project / "export_presets.cfg"
+    preset = config.read_text().replace('include_filter=""', 'include_filter="*.txt"', 1)
+    require('custom_features="kotlin_pack"' in preset, "patch export requires a portable base preset")
+    config.write_text(preset)
+    (project / "patch_note.txt").write_text("base-data")
+    write_payload("base")
+    warm_editor(engine, logs, project, "patch-base", extra_env=csharp_env)
+    base = temp / "portable-base.pck"
+    result, _ = command("base-export", ["--export-pack", PLATFORM, str(base)])
+    clean(result.stdout, "patch base")
+    require(result.returncode == 0 and base.is_file() and base.read_bytes()[:4] == b"GDPC", "missing patch base")
+    base_sha = digest(base)
+
+    driver = temp / "mount_patch.gd"
+    driver.write_text(PATCH_DRIVER)
+    runtime = temp / "patch-runtime"
+    runtime.mkdir()
+    runtime_command = ["--main-pack", str(base), "--script", str(driver), "--quit-after", "300"]
+    baseline, _ = command("base-runtime", runtime_command, cwd=runtime)
+    clean(baseline.stdout, "patch base runtime")
+    base_marker = "PORTABLE_PATCH payload=base retained=base-data"
+    require(baseline.returncode == 0 and base_marker in baseline.stdout, "base runtime did not load original scene")
+    write_payload("changed")
+
+    cases = {}
+    for kind, suffix in (("pack", ".pck"), ("zip", ".zip")):
+        patch = temp / ("delta" + suffix)
+        result, events = command(kind, ["--export-patch", PLATFORM, str(patch), "--patches", str(base)])
+        clean(result.stdout, kind + " patch")
+        trace = callbacks(result.stdout, events)
+        expected = (f"custom_platform:data:{kind}_patch:debug=false:result=0:bases=1" if csharp_env is None
+                    else f"CSHARP_DATA_EXPORT {kind}_patch 0 bases=1")
+        require(result.returncode == 0 and patch.is_file() and trace == [expected], f"{kind}: patch callback failed: {trace}")
+        if kind == "zip":
+            with ZipFile(patch) as archive:
+                require(archive.testzip() is None and "patch_note.txt" not in archive.namelist(),
+                        "ZIP patch copied unchanged base data")
+        else:
+            require(patch.read_bytes()[:4] == b"GDPC", "invalid PCK patch header")
+        loaded, _ = command(kind + "-runtime", runtime_command + ["--", str(patch)], cwd=runtime)
+        clean(loaded.stdout, kind + " patch runtime")
+        marker = "PORTABLE_PATCH payload=changed retained=base-data"
+        require(loaded.returncode == 0 and marker in loaded.stdout and base_marker not in loaded.stdout,
+                f"{kind}: overlay runtime did not load patched scene and retained base asset")
+        cases[kind] = {"exit": result.returncode, "runtime_exit": loaded.returncode, "bytes": patch.stat().st_size,
+                       "sha256": digest(patch), "callback": expected, "runtime_marker": marker}
+
+    missing = temp / "missing-base.pck"
+    rejected = temp / "missing-base-output.pck"
+    result, events = command("missing-base", ["--export-patch", PLATFORM, str(rejected), "--patches", str(missing)])
+    require(result.returncode > 0 and not rejected.exists() and not callbacks(result.stdout, events),
+            "engine entered the patch callback with a missing base")
+    missing_base = {"exit": result.returncode, "callback_invoked": False, "artifact": False}
+
+    config.write_text(preset.replace('custom_features="kotlin_pack"', 'custom_features=""', 1))
+    rejected = temp / "invalid-preset-output.zip"
+    result, events = command("invalid-preset", ["--export-patch", PLATFORM, str(rejected), "--patches", str(base)])
+    expected = ("custom_platform:data:zip_patch:debug=false:result=31:bases=1" if csharp_env is None
+                else "CSHARP_DATA_EXPORT zip_patch 31 bases=1")
+    trace = callbacks(result.stdout, events)
+    require(result.returncode > 0 and not rejected.exists() and trace == [expected],
+            "patch accepted a preset without the required feature")
+    require(digest(base) == base_sha, "patch export changed its base pack")
+    return {"base_sha256": base_sha, "base_exit": baseline.returncode, "base_marker": base_marker, "patches": cases,
+            "missing_base": missing_base, "invalid_preset": {"exit": result.returncode, "callback": expected, "artifact": False}}
+
+
 def verify(engine, logs, temp):
     runtime = temp / "runtime"
     runtime.mkdir()
@@ -309,6 +412,11 @@ def verify(engine, logs, temp):
     report["lifecycle"] = {
         "exit": result.returncode, "marker": marker, "callbacks": events, "shutdown": check_ownership(result.stdout, 4),
     }
+    patch_project = temp / "patch-project"
+    patch_logs = logs / "patches"
+    patch_logs.mkdir(exist_ok=True)
+    make_project(patch_project, "kotlin_pack")
+    report["patches"] = verify_patch_exports(engine, patch_project, patch_logs, temp)
     return report
 
 

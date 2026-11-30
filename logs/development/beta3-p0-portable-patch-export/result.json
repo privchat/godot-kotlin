@@ -1,0 +1,36 @@
+{
+  "baseline": "ab416b4c",
+  "scope": "Headless custom data patch callbacks with an explicitly supplied base PCK. Both patches load with the base and retain unchanged resources.",
+  "commands": [
+    "python3 parity/custom_export_platform.py --logs logs/development/beta3-p0-portable-patch-export/kotlin",
+    "python3 parity/custom_export_platform_reference.py --archive <locked official mono archive> --logs logs/development/beta3-p0-portable-patch-export/csharp"
+  ],
+  "exit_codes": {
+    "kotlin_suite": 0,
+    "csharp_suite": 0,
+    "native_deploy": 0
+  },
+  "checks": {
+    "pack": {
+      "same_runtime_marker": "PORTABLE_PATCH payload=changed retained=base-data",
+      "same_binary": true
+    },
+    "zip": {
+      "same_runtime_marker": "PORTABLE_PATCH payload=changed retained=base-data",
+      "same_binary": true
+    }
+  },
+  "kotlin_result": "kotlin/p5-221-custom-export-platform.json",
+  "csharp_result": "csharp/csharp-result.json",
+  "native_deploy": {
+    "command": "JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "summary": "native-build-summary.log",
+    "sha256": "1d30a11500386880a35845240018b19c3330b17776917a557adcf899bd372cd3"
+  },
+  "source_sha256": {
+    "binding/src/scripts/kotlin/kotlin_custom_export_platform.kt": "dd53dd2f65f40b1e6875e0ff13c96fe384c6da9e44cd65f2decda5f0141ad07c",
+    "parity/custom_export_platform.py": "89f8948cb73f9a0abbee2a9ec9b4130f08b043a3a8c14e5ee73ca5b1c2421c93",
+    "parity/custom_export_platform_reference.py": "b5af4c8c90d45a49c821b1b192412ec5fb0bd19f94d2aa7c305c4d86c1dfa7e9",
+    "parity/csharp-reference/scripts/PortableDataExportReference.cs": "8b19738aa76b3ec23daefd6bb62e8f812282a670235b7cd67f5f0244c4021f7f"
+  }
+}

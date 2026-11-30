@@ -1,0 +1,6 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/editor/Godot_mono.app/Contents/MacOS/Godot --headless --main-pack /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-csharp-portable-export-3dulg4a1/valid-pack.pck --quit-after 300
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false
+
+[exit 0]

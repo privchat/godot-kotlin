@@ -102,7 +102,13 @@ probe/reserved=false
             assert runtime_code == 0 and marker in runtime_output, runtime_output
             cases[label] = {'exit': code, 'artifact': True, 'bytes': path.stat().st_size, 'sha256': ref.sha256(path),
                             'runtime_exit': runtime_code, 'marker': marker, 'callback': expected}
-    (dest/'csharp-result.json').write_text(json.dumps({'provenance':provenance, 'editor':editor, 'steps':records,'cases':cases}, indent=2)+'\n')
+    preset('kotlin_pack')
+    patch_logs = dest / "patches"
+    patch_logs.mkdir(exist_ok=True)
+    patches = portable.verify_patch_exports(binary, project, patch_logs, ref.WORK, csharp_env=env)
+    (dest / "csharp-result.json").write_text(json.dumps({
+        "provenance": provenance, "editor": editor, "steps": records, "cases": cases, "patches": patches,
+    }, indent=2) + "\n")
     print('Official .NET portable PCK and ZIP export comparison passed')
 
 

@@ -34,15 +34,29 @@ public partial class PortableDataExportReference : EditorExportPlatformExtension
     public override Error _ExportZip(EditorExportPreset preset, bool debug, string path, DebugFlags flags) =>
         ExportData(preset, debug, path, zip: true);
 
-    private Error ExportData(EditorExportPreset preset, bool debug, string path, bool zip)
+    public override Error _ExportPackPatch(EditorExportPreset preset, bool debug, string path, string[] patches, DebugFlags flags) =>
+        ExportData(preset, debug, path, zip: false, patches);
+
+    public override Error _ExportZipPatch(EditorExportPreset preset, bool debug, string path, string[] patches, DebugFlags flags) =>
+        ExportData(preset, debug, path, zip: true, patches);
+
+    private Error ExportData(EditorExportPreset preset, bool debug, string path, bool zip, string[] patches = null)
     {
         var result = Error.InvalidParameter;
         if (HasFeature(preset) && path.EndsWith(zip ? ".zip" : ".pck", StringComparison.Ordinal))
         {
-            using var archive = zip ? SaveZip(preset, debug, path) : SavePack(preset, debug, path);
+            using var archive = (zip, patches != null) switch
+            {
+                (true, true) => SaveZipPatch(preset, debug, path),
+                (false, true) => SavePackPatch(preset, debug, path),
+                (true, false) => SaveZip(preset, debug, path),
+                _ => SavePack(preset, debug, path),
+            };
             result = (Error)archive["result"].AsInt32();
         }
-        GD.Print($"CSHARP_DATA_EXPORT {(zip ? "zip" : "pack")} {(int)result}");
+        var operation = (zip ? "zip" : "pack") + (patches == null ? "" : "_patch");
+        var bases = patches == null ? "" : $" bases={patches.Length}";
+        GD.Print($"CSHARP_DATA_EXPORT {operation} {(int)result}{bases}");
         return result;
     }
 

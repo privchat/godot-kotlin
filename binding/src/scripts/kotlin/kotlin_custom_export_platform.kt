@@ -101,20 +101,35 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     fun _export_zip(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
         exportDataOnly(preset, debug, path, zip = true)
 
-    private fun exportDataOnly(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean): Long {
+    fun _export_pack_patch(preset: EditorExportPreset, debug: Boolean, path: String, patches: PackedStringArray, flags: Long): Long =
+        exportDataOnly(preset, debug, path, zip = false, patches = patches)
+
+    fun _export_zip_patch(preset: EditorExportPreset, debug: Boolean, path: String, patches: PackedStringArray, flags: Long): Long =
+        exportDataOnly(preset, debug, path, zip = true, patches = patches)
+
+    private fun exportDataOnly(
+        preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean, patches: PackedStringArray? = null,
+    ): Long {
         val kind = if (zip) "zip" else "pack"
         val expectedSuffix = if (zip) ".zip" else ".pck"
         val result = if (!hasPackFeature(preset) || !path.endsWith(expectedSuffix)) {
             GodotError.ERR_INVALID_PARAMETER.value
         } else {
-            saveDataArchive(preset, debug, path, zip)
+            saveDataArchive(preset, debug, path, zip, patch = patches != null)
         }
-        PipelineLog.note("custom_platform:data:$kind:debug=$debug:result=$result")
+        val operation = if (patches == null) kind else kind + "_patch"
+        val bases = if (patches == null) "" else ":bases=" + patches.values.size
+        PipelineLog.note("custom_platform:data:$operation:debug=$debug:result=$result$bases")
         return result
     }
 
-    private fun saveDataArchive(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean): Long {
-        val archive = if (zip) saveZip(preset, debug, path) else savePack(preset, debug, path)
+    private fun saveDataArchive(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean, patch: Boolean = false): Long {
+        val archive = when {
+            zip && patch -> saveZipPatch(preset, debug, path)
+            patch -> savePackPatch(preset, debug, path)
+            zip -> saveZip(preset, debug, path)
+            else -> savePack(preset, debug, path)
+        }
         return archive["result"] as? Long ?: GodotError.FAILED.value
     }
 
