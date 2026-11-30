@@ -1,0 +1,275 @@
+{
+  "baseline": "f9522d10",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "dc49f522f4b7d71e643456af821b5b226f7c0cb57929964547b2cef0f2fe0ec7",
+  "source_sha256": {
+    "submodule_step_receipt.py": "5ab2c340026d1f6422b38346b059f473cadd0835f81deb90c5d4db5d9c4a44a7",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "b68b71774431ff7749bf889734d0945626ac12b044bb6b90e5f7b3bc94efbf33",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "b0bb8ff4881b99de987d6f57b29496428c941d59542fe66f89ef7079492b2b5f",
+    "parity/editor_vcs.py": "0f07c686c80ce7e75a17062562893190ae677da01c45e0a4046f68050f679696"
+  },
+  "baseline_reproduction": {
+    "command": "--submodule-step-recover-scattered-missing-only",
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "product": "f9522d10",
+    "probe": "same parity/editor_vcs.py",
+    "case": "receipt-before-scattered-missing-forward"
+  },
+  "verification": [
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-scattered-missing-only --extension-dir /tmp/p0-vcs-scattered-extension",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-scattered-missing-forward": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reverse": false,
+          "completed": true,
+          "protected_state_preserved": true,
+          "second_exit": 0,
+          "first_inode_preserved": true,
+          "files": [
+            "branch/another.txt",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false
+        },
+        "receipt-before-scattered-missing-reverse": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reverse": true,
+          "completed": true,
+          "protected_state_preserved": true,
+          "second_exit": 0,
+          "first_inode_preserved": true,
+          "files": [
+            "previous/another.txt",
+            "retired/old.txt"
+          ],
+          "refused_after_first": false
+        },
+        "receipt-before-scattered-missing-parent-absent": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reverse": false,
+          "completed": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-scattered-missing-same-parent": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reverse": false,
+          "completed": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-scattered-missing-too-many": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reverse": false,
+          "completed": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-scattered-missing-untracked": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reverse": false,
+          "completed": false,
+          "protected_state_preserved": true,
+          "second_exit": 0,
+          "first_inode_preserved": true,
+          "files": [
+            "branch/another.txt",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-missing-nested-target-only --extension-dir /tmp/p0-vcs-scattered-extension",
+      "exit_code": 0,
+      "log": "nested-missing-file-regression.log",
+      "cases": {
+        "receipt-before-missing-target-nested-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "restored_path": "fresh/new.txt",
+          "restored_sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843",
+          "index_editor_exit": 0,
+          "head_editor_exit": 0
+        },
+        "receipt-before-missing-target-nested-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "restored_path": "fresh/deep/child.bin",
+          "restored_sha256": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58"
+        },
+        "receipt-before-missing-target-nested-parent-absent": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-parent-alias": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-parent-symlink": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-parent-replaced": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-alias": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-target-nested-locked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-directory-and-mixed-only --extension-dir /tmp/p0-vcs-scattered-extension",
+      "exit_code": 0,
+      "log": "composed-directory-regression.log",
+      "cases": {
+        "receipt-before-missing-directory-and-mixed-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "fresh",
+          "files": {
+            "fresh/deep/child.bin": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58",
+            "fresh/deep/lower/more.bin": "1ae943a24cdcbb959ac22b2fc9af5b0210468c305254b78fa32c6c04a8c206af",
+            "fresh/new.txt": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "retired/deep",
+          "files": {
+            "retired/deep/child.bin": "bbe8af6aa23750121bf4cb67e617312fc6a5a2e190af90c61e976e943f7a835e",
+            "retired/deep/lower/more.bin": "51e8374eae5753058e8596b71385fb5dd1d4dc696fb22c0b0bfa2a78c0287210"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-edited": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-too-mixed": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-missing-and-mixed-only --extension-dir /tmp/p0-vcs-scattered-extension",
+      "exit_code": 0,
+      "log": "composed-file-regression.log",
+      "cases": {
+        "receipt-before-missing-and-mixed-forward": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "completed": true,
+          "reverse": false,
+          "protected_state_preserved": true,
+          "exchange_exit": 0,
+          "recovered_inode_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-and-mixed-reverse": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "completed": true,
+          "reverse": true,
+          "protected_state_preserved": true,
+          "exchange_exit": 0,
+          "recovered_inode_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-and-mixed-edited": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-and-mixed-untracked": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-and-mixed-too-mixed": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "protected_state_preserved": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Real forward and reverse editor workflows restore two missing ordinary files from two existing parent directories through separate confirmations and editor restarts.",
+    "Both Git blobs, existing parent identities and remaining physical worktree are verified. Each action exclusively creates one named file and leaves raw stage-zero index, refs and previously recovered inode intact.",
+    "A missing parent, a same-directory pair, a third missing file and an untracked file created between sessions are refused at the appropriate step without overwriting user data.",
+    "Existing nested missing-file, subtree-plus-mixed and missing-file-plus-mixed workflows remain green."
+  ]
+}

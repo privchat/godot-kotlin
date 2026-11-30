@@ -886,18 +886,25 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 recovered_path = missing_directory(checkout, missing, files)
                 candidates = missing
             else:
-                need(len(missing) == 1, "file recovery requires exactly one missing file")
-                recovered_path = next(iter(missing)).decode()
-                candidates = missing
+                need(1 <= len(missing) <= 2, "file recovery requires one or two missing files")
+                need(len({Path(path.decode()).parent for path in missing}) == len(missing),
+                     "two missing files must be in distinct existing directories")
+                candidate = min(missing)
+                recovered_path = candidate.decode()
+                candidates = {candidate}
+            remaining_missing = missing - candidates
             if not completing_file:
                 captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing)
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
-                need(len(pending_exchange) <= 1, "missing-path recovery allows only one remaining mixed file")
+                need(len(pending_exchange) <= (0 if remaining_missing else 1),
+                     "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
                     with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):
                         MacFiles().ordinary(parent_fd, name_in_parent, captured[path][2], flush=False)
-            parent_identities = capture_parents(checkout_fd, (recovered_path,),
-                                                missing=() if completing_file else (recovered_path,))
+            checked_names = ((recovered_path,) if completing_file or recover_directory else
+                             tuple(path.decode() for path in sorted(missing)))
+            initially_missing = () if completing_file else checked_names
+            parent_identities = capture_parents(checkout_fd, checked_names, missing=initially_missing)
             if completing_file:
                 with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, name_in_parent):
                     MacFiles().ordinary(parent_fd, name_in_parent, old_file, flush=False)
@@ -906,6 +913,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             for path in sorted(candidates):
                 data[path.decode()] = read_git_blob(checkout, admin, files[path], min(1_048_576, remaining))
                 remaining -= len(data[path.decode()])
+            for path in remaining_missing:
+                remaining -= len(read_git_blob(checkout, admin, files[path], min(1_048_576, remaining)))
             reserved = (8 * 1024 * 1024) - remaining
             need(sum(len(content) for path, (_, content, _) in captured.items()
                      if path != recovered_path and content is not None) + reserved
@@ -945,6 +954,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 result["remaining"] = remaining_files
             else:
                 result["pending_exchange"] = bool(pending_exchange)
+                result["remaining_missing"] = bool(remaining_missing)
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 
@@ -974,6 +984,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     need(actual == content and known[:2] == [inode.st_dev, inode.st_ino], "the recovery file changed")
 
             verify_prepared(source, prepared)
+            need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
+                 "a recovery parent changed identity")
             with worktree_target(checkout_fd, recovered_path, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and absent(parent_fd, leaf_name),
                      "the missing path is now occupied or the checkout changed")
@@ -981,7 +993,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, leaf_name):
                 verify_prepared(parent_fd, leaf_name)
                 need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
-            observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
+            need(capture_parents(checkout_fd, checked_names, missing=tuple(path.decode() for path in remaining_missing))
+                 == parent_identities, "a recovery parent changed after publication")
+            observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=remaining_missing)
             need(all(observed[path][1] == content for path, content in data.items()) and
                  all(observed[path] == original_state for path, original_state in captured.items()),
                  "the worktree changed after publishing the recovered path")

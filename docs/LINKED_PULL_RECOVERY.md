@@ -179,6 +179,12 @@ If the index and detached HEAD remain at the target, first restore the original 
 
 Single-file recovery can first restore a missing ordinary file when one other existing file at a common tracked path still has its verified opposite-side bytes. Every other path and byte must match the chosen direction. The confirmation names the missing file and the result names the mixed-file action to run next. It creates only the missing path. After restoration, run the named exchange action, including after restarting the editor, to complete the remaining file with normal custody protection. If the other file has unrecorded edits, untracked files appear, or more than one existing file remains on the opposite side, the missing-file action refuses. [Beta3 missing-and-mixed recovery evidence](../logs/development/beta3-p0-submodule-missing-and-mixed-file/result.json)
 
+### Restore two missing files in distinct directories
+
+The missing-file action also handles two ordinary files absent under distinct existing directories when all other working paths match the selected side. It verifies both parent paths, both recorded blobs and the complete remaining worktree. Each confirmation restores the first displayed path in sorted order with exclusive publication. It reports the other missing file for a separate confirmation, including after restarting the editor.
+
+The index, refs, and files already present stay in place during both actions. A missing parent, same-directory pair, extra absent path, mixed file content or new untracked file prevents publication. Use the directory recovery action for a wholly missing subtree. [Beta3 scattered missing-file evidence](../logs/development/beta3-p0-submodule-scattered-missing-files/result.json)
+
 ### Restore one wholly missing target directory
 
 Choose **Project > Tools > Recover Missing Submodule Target Directory** when all absent target files belong to one wholly missing subtree. The working files outside it must match the target, with the one-file mixed case below. The action supports an original or target detached HEAD with either complete, verified index. It shows the directory and file count before confirmation. Up to 16 ordinary files can be restored together, within the same 1 MiB per-file and 8 MiB complete-worktree limits.
