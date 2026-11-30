@@ -3303,6 +3303,36 @@ def text_associations(source):
     return fixture, expected
 
 
+def text_extrema(source):
+    function = "kotlin_text_extrema"
+    body = method_lines(source, function)
+    lines = {tag: next(i for i, line in body if f'continuationTextScore("{tag}",' in line) for tag in "BMOL"}
+    helper = next(i for i, line in method_lines(source, "continuationTextScore")
+                  if 'continuationTrace += "$tag$letter"' in line)
+    outer = next(i for i, line in body if line.endswith("// after text extrema"))
+    fixture = {
+        "anchors": [*lines.values(), outer], "step_after": [lines["O"]],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "b:8.0:-1:2:BaB中BbBaMaM中MbMaOaO中ObOaLa",
+            "中:8.0:8:8:M中O中L中",
+            "null:empty:null:null:",
+        ],
+    }
+    expected = []
+    for characters in ("a中ba", "中", ""):
+        trace = ""
+        for tag in ("BMO" if len(characters) > 1 else "MO"):
+            for letter in characters:
+                expected.append(([STORE, lines[tag], function], {"continuationTrace": trace, "letter": letter}))
+                if tag == "O":
+                    expected.append(([STORE, helper, function], {"continuationTrace": trace, "letter": None}))
+                trace += f"{tag}{letter}"
+        trace += f"L{characters[0]}" if characters else ""
+        expected.append(([STORE, outer, function], {"continuationTrace": trace, "letter": None}))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3787,6 +3817,7 @@ CASES = {
     "text-transforms": text_transforms,
     "text-accumulation": text_accumulation,
     "text-associations": text_associations,
+    "text-extrema": text_extrema,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3917,7 +3948,7 @@ def verify(root, engine, log, case):
         if any({"position", "key", "value"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence transform locals escaped their callback, see {log}")
-    if case in {"text-predicates", "text-transforms"}:
+    if case in {"text-predicates", "text-transforms", "text-extrema"}:
         outer_line = fixture["anchors"][-1]
         if any({"position", "letter"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Text predicate variables escaped their callback, see {log}")

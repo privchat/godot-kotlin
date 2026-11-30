@@ -2183,6 +2183,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (packageName.equals("kotlin.sequences")) {
                 if (inputParameters != 1 || !element.equals(IrTypesKt.getDefaultType(generics.get(0))) ||
                     !hasTypeArguments(receiver, "kotlin.sequences.Sequence", element)) return false;
+            } else if (packageName.equals("kotlin.text")) {
+                if (inputParameters != 0 || !hasTypeArguments(receiver, "kotlin.CharSequence") ||
+                    receiver.getNullability() == SimpleTypeNullability.MARKED_NULLABLE ||
+                    !element.equals(context.getIrBuiltIns().getCharType())) return false;
             } else if (packageName.equals("kotlin.collections") && inputParameters == 2) {
                 var mapKey = IrTypesKt.getDefaultType(generics.get(0));
                 var mapValue = IrTypesKt.getDefaultType(generics.get(1));

@@ -7722,6 +7722,41 @@ class BreakStore : GodotScript() {
         return "$paired:$indexed:$grouped:$lazy:${grouped === buckets}:$continuationTrace" // after text associations
     }
 
+    private fun continuationTextScore(tag: String, letter: Char): Int {
+        continuationTrace += "$tag$letter"
+        return when (letter) {
+            '中' -> 8
+            'b' -> -1
+            else -> 2
+        }
+    }
+
+    fun kotlin_text_extrema(mode: Long): String {
+        continuationTrace = ""
+        val text: CharSequence = when (mode) {
+            2L -> "a中ba"
+            1L -> "中"
+            else -> ""
+        }
+        val lowest = text.minByOrNull { letter ->
+            (continuationTextScore("B", letter))
+        }
+        val high = try {
+            text.maxOf { letter ->
+                (continuationTextScore("M", letter).toDouble())
+            }.toString()
+        } catch (_: NoSuchElementException) {
+            "empty"
+        }
+        val low = text.minOfOrNull { letter ->
+            (continuationTextScore("O", letter))
+        }
+        val lazy = text.asSequence().map { letter ->
+            (continuationTextScore("L", letter))
+        }.firstOrNull()
+        return "$lowest:$high:$low:$lazy:$continuationTrace" // after text extrema
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
