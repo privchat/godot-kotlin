@@ -50,7 +50,7 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 	},
 	"finish-index": {
 		"title": SUBMODULE_FINISH_INDEX_MENU_LABEL, "state": "index-finished",
-		"prompt": "Finish the staged target checkout. Only the Git index will change.",
+		"prompt": "Stage the verified target files. Only the Git index will change.",
 		"success": "Finished the target submodule index entries: ",
 		"refusal": "Git refused to finish the target submodule index. ",
 	},
@@ -1002,6 +1002,15 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			return
 		reverse = head == receipt["entry"]["current"]
 		prompt = "Repair stage-zero entries for detached HEAD %s.\n%s" % [head, prompt]
+	elif mode == "finish-index":
+		var head: String = inspected.get("head", "")
+		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:
+			_submodule_step.clear()
+			_show_result(action["refusal"])
+			return
+		prompt += "\nDetached HEAD stays at " + head + "."
+		if head == receipt["entry"]["current"]:
+			prompt += "\nRun Finish Interrupted Detached Submodule Checkout to advance HEAD afterward."
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"

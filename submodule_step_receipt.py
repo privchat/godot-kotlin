@@ -523,10 +523,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
         destination = original if rewind or operation == "restore-index" else target
-        if mixed_index or exporting:
+        if finish_index or mixed_index or exporting:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
-            previous = destination = head.rstrip(b"\n").decode()
+            previous = head.rstrip(b"\n").decode()
+            if not finish_index:
+                destination = previous
             published_head = previous == target
         previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
@@ -558,7 +560,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
         if not mixed_index and not exporting:
-            if published_head:
+            if finish_index or published_head:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
             else:
                 need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
@@ -617,11 +619,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         _, names = records(directory)
         need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
              "the latest recovery record changed")
-        if mixed_index:
+        if finish_index or mixed_index:
             index = hashlib.sha256(f"{index}\n{previous}\n".encode()).hexdigest()
         if expected is None:
             result = {"state": "ready", "index": index}
-            if mixed_index:
+            if finish_index or mixed_index:
                 result["head"] = previous
             return result
         need(index == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")

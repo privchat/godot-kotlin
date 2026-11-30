@@ -1,0 +1,412 @@
+{
+  "baseline": "ba0146a9",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "f1af6a1f8b32e468c967250ec3bff666ca735af54340595cc9f107d25f4852a5",
+  "source_sha256": {
+    "submodule_step_receipt.py": "9a99b40785575acbf5cd8e802aed17d7f45b0a64f61e3dab6aa678d8394af868",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "de963cab75484412092f6fc1641a1e1cfbbcf4bb6cd3c33db81a221830a3ee29",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "944d280a4838e2538fe0ee7681304345072be7c68c57fc8e9ba3a854ac2a3ea6",
+    "parity/editor_vcs.py": "73f48da4324bd7561b66e3c539f3ebe3be0fab5337f9ae2c90c86b1b632ad8f7"
+  },
+  "verification": [
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-finish-index-before-head-only --extension-dir /tmp/p0-vcs-index-first-extension",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": [
+            "100644 98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d 0\tasset.txt\n",
+            "100644 850ff6d849c986436087870c75a5be56e89d44f4 0\tfresh/new.txt\n"
+          ],
+          "receipt_name": "027dcf7bdd055a6fd56a3a4013e75204ee7f676d8b01e43552e8cc231f36bfce",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true,
+          "completion_exit": 0,
+          "original_detached_head_preserved_until_restart": true,
+          "index_and_files_preserved_by_head_completion": true,
+          "staged_target_paths": [
+            "asset.txt",
+            "new.txt"
+          ]
+        },
+        "receipt-before-partial-missing-file": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "9dfa67bf4e03b42ef24981ec08aeeee65f95ee4bcb320fd24b10d0ae2d776fd6",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-retained-file": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "349c3e8b4645449bcc4668bf1f266dd4f5a7c6f32c88a48e8b3b7b04bff90c2c",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-case-spelling": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "9308f1e3d1b92aabd9a300bb6a05edbb2eaf5760c59215c1aebaae4881494498",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "08badfb66a53f4dd297d9708f93c3864590ff3bbeeffcfeec20d19b6e2c83239",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "56638fe66e29f9d6d76b8d091cb190318bba4da6fab4a392d1d29cf94bc66ebc",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-changed-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "9d0ab4744508b40b4ac2ba818f874d67d07da94065e8a1c341bbcd0c9e6d77be",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-detached-switch": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "69f998b892c2f95dfcc7e02df08a41b662408c898a47b17295cfb787f37c36ab",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-finish-index-paths-only --extension-dir /tmp/p0-vcs-index-first-extension",
+      "exit_code": 0,
+      "log": "target-head-index-regression.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": [
+            "100644 98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d 0\tasset.txt\n",
+            "100644 850ff6d849c986436087870c75a5be56e89d44f4 0\tfresh/new.txt\n"
+          ],
+          "receipt_name": "664633d069bcd2ae8f412ee9759b2b8a1b2f1f2ba67a1d6e14e73f636aaf68cc",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-missing-file": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "cf7732940e563607e5f17977eaf40c36f6324e35ecd9662664ac37b6968240f7",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-retained-file": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "3050cd271b4b5700941db09d3263fb0f3033d75952008f9d3df15848bd95e1d0",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-case-spelling": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "f03a85836d9fb95854282b985da3ad19213d5826ce5b25b36866265df8aaa570",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "4525c2b1519cadb59e746926a9a83db4c35215e1028072a0daf8504a0156902d",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "3e935465d287c914b0a55b4fff2f88563be77ae71c30a10ecc306d1299bc22cb",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-changed-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "6b7640075b3d1ba6425f7a9ea9ec73ace4dd79a6a040324b3a9cab54df8cd840",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-restore-index-paths-only --extension-dir /tmp/p0-vcs-index-first-extension",
+      "exit_code": 0,
+      "log": "original-index-regression.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "870b963f716fba7e0a6d738287837f3e6ecf19722f1e40452aff898c416d3bb4",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-missing-file": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "33084e208aa7d4e6de4395c2af7282cc7c4a550dff3e4f4a37e1f281b9db6325",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-retained-file": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "3e96e6f5f7700ddae92a57b0486a875f37813818a1b45ee632c4fdd4184f7674",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-case-spelling": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "d9e2e2d59a596bb51df371c6642e9bab046471ebac2ef94e6d5ee5c106df9848",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "548afe437a72c83eb02ecd3e12eaaa7836f639edfae47fb8ce9e2585ccb43c9d",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "ca7ff0d9ec804f52c5c4038f62d09b78e4a5c22dbbca47ea8b1ece9e2a6d0742",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-changed-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "8afbdd68ae17484721f7ff6979ec4880cb0327ac849a065bbbe0023b17ebb409",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-staged-files-export-only --extension-dir /tmp/p0-vcs-index-first-extension",
+      "exit_code": 0,
+      "log": "staged-archive-regression.log",
+      "cases": {
+        "receipt-before-mixed-export-staged-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "original",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "target",
+              "mode": "100644",
+              "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "target",
+              "sha256": "dcfa7da95e32ed98d93558fd617b18513045d6d7827b77aaded30128f16574f5"
+            },
+            "fresh/new.txt": {
+              "side": "target",
+              "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+            },
+            "retired/old.txt": {
+              "side": "target",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "target",
+              "mode": "100644",
+              "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-foreign": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    }
+  ],
+  "scope": [
+    "After a recorded interruption, the working files already match the target including ordinary tracked additions and deletions. The original detached HEAD and original shared index still remain.",
+    "First editor action changes only the index. A new editor process completes HEAD without touching the index or working files. The fixture checks raw Git metadata, branch refs, object inventory, path shape, file bytes and working file inode and modification time.",
+    "A valid detached HEAD change after confirmation, a changed index, an existing lock, and missing, retained, edited or wrongly spelled files are refused.",
+    "Both actions use an independently verified complete target tree. Mixed or unverified physical working files, and multi-repository atomic publication, remain outside this workflow."
+  ]
+}
