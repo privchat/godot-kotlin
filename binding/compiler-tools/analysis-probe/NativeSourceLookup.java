@@ -86,6 +86,7 @@ import org.jetbrains.kotlin.psi.KtPostfixExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor;
 import org.jetbrains.kotlin.psi.KtProperty;
+import org.jetbrains.kotlin.psi.KtPropertyDelegate;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
@@ -493,7 +494,13 @@ public final class NativeSourceLookup {
                     || expected != null && !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
             var qualified = call.getParent() instanceof KtQualifiedExpression owner && owner.getSelectorExpression() == call
                     ? owner : call;
-            return new CallableReferenceContext(mapped.getReturnType(), qualified.getTextRange());
+            var scope = qualified.getTextRange();
+            if (qualified.getParent() instanceof KtPropertyDelegate delegate && delegate.getExpression() == qualified
+                    && delegate.getParent() instanceof KtProperty property && property.getDelegate() == delegate) {
+                // The compiler can diagnose the getValue contract on the property, outside the factory call.
+                scope = property.getTextRange();
+            }
+            return new CallableReferenceContext(mapped.getReturnType(), scope);
         }
         return null;
     }

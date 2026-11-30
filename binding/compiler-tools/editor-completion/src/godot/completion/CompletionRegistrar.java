@@ -1235,10 +1235,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var parent = tree.getParent(expression);
         int start = source.getStartOffset() + tree.getStartOffset(expression) - tree.getStartOffset(reference);
         int end = source.getEndOffset() + tree.getEndOffset(expression) - tree.getEndOffset(reference);
-        var call = callableArgumentCall(tree, expression);
-        if (call != null) {
-            start = source.getStartOffset() + tree.getStartOffset(call) - tree.getStartOffset(reference);
-            end = source.getEndOffset() + tree.getEndOffset(call) - tree.getEndOffset(reference);
+        var argumentScope = callableArgumentDiagnosticScope(tree, expression);
+        if (argumentScope != null) {
+            start = source.getStartOffset() + tree.getStartOffset(argumentScope) - tree.getStartOffset(reference);
+            end = source.getEndOffset() + tree.getEndOffset(argumentScope) - tree.getEndOffset(reference);
         } else if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
                 || parent.getTokenType() == KtNodeTypes.VALUE_PARAMETER
                 || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN
@@ -1251,12 +1251,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 if (target != null) {
                     var targetTree = target.getTreeStructure();
                     var targetNode = target.getLighterASTNode();
-                    var outerCall = callableArgumentCall(targetTree, targetNode);
+                    var targetScope = callableArgumentDiagnosticScope(targetTree, targetNode);
                     start = target.getStartOffset();
                     end = target.getEndOffset();
-                    if (outerCall != null) {
-                        start += targetTree.getStartOffset(outerCall) - targetTree.getStartOffset(targetNode);
-                        end += targetTree.getEndOffset(outerCall) - targetTree.getEndOffset(targetNode);
+                    if (targetScope != null) {
+                        start += targetTree.getStartOffset(targetScope) - targetTree.getStartOffset(targetNode);
+                        end += targetTree.getEndOffset(targetScope) - targetTree.getEndOffset(targetNode);
                     }
                 }
             }
@@ -1264,7 +1264,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
     }
 
-    private static LighterASTNode callableArgumentCall(FlyweightCapableTreeStructure<LighterASTNode> tree,
+    private static LighterASTNode callableArgumentDiagnosticScope(FlyweightCapableTreeStructure<LighterASTNode> tree,
                                                        LighterASTNode expression) {
         var wrapper = tree.getParent(expression);
         for (int depth = 0; wrapper != null && depth < 8; depth++) {
@@ -1286,7 +1286,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var owner = tree.getParent(call);
         if (owner != null && (owner.getTokenType() == KtNodeTypes.DOT_QUALIFIED_EXPRESSION
                 || owner.getTokenType() == KtNodeTypes.SAFE_ACCESS_EXPRESSION)
-                && tree.getEndOffset(owner) == tree.getEndOffset(call)) return owner;
+                && tree.getEndOffset(owner) == tree.getEndOffset(call)) {
+            call = owner;
+            owner = tree.getParent(call);
+        }
+        if (owner != null && owner.getTokenType() == KtNodeTypes.PROPERTY_DELEGATE) {
+            var property = tree.getParent(owner);
+            if (property != null && property.getTokenType() == KtNodeTypes.PROPERTY) return property;
+        }
         return call;
     }
 
