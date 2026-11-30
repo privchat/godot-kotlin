@@ -2035,9 +2035,18 @@ func _run() -> void:
         and not adapter.preflight_local_submodule_updates(PackedStringArray([plan.owner])) \
         and not adapter.preflight_local_submodule_updates(PackedStringArray([paths[0], "../outside"])) \
         and not adapter.preflight_local_submodule_updates(too_many)
+    var expected_local: bool = plan.get("expected_local", plan.expected)
+    var ok := ready == expected_local and dynamic == ready and invalid
+    if plan.get("authorized", false):
+        var authorization_ready := adapter.preflight_authorized_submodule_updates(paths)
+        var authorization_dynamic: bool = adapter.call(&"preflight_authorized_submodule_updates", paths)
+        print("VCS_SUBMODULE_AUTHORIZED_PREFLIGHT local=", ready, " ready=", authorization_ready,
+            " variant=", authorization_dynamic, " invalid_refused=", invalid)
+        ok = ok and authorization_ready == plan.expected and authorization_dynamic == authorization_ready
+    else:
+        print("VCS_SUBMODULE_GROUP_PREFLIGHT ready=", ready, " variant=", dynamic, " invalid_refused=", invalid)
     adapter.free()
-    print("VCS_SUBMODULE_GROUP_PREFLIGHT ready=", ready, " variant=", dynamic, " invalid_refused=", invalid)
-    get_tree().quit(int(ready != plan.expected or dynamic != ready or not invalid))
+    get_tree().quit(int(not ok))
 '''
 
 
@@ -2071,11 +2080,13 @@ func _run() -> void:
         get_tree().quit(1)
         return
     var paths := dialog.find_child("SubmodulePaths", true, false) as TextEdit
-    if paths == null or dialog.get_ok_button().text != "Preflight":
+    var authorized := dialog.find_child("IncludeAuthorizedLocalBare", true, false) as CheckBox
+    if paths == null or authorized == null or authorized.button_pressed or dialog.get_ok_button().text != "Preflight":
         get_tree().quit(2)
         return
     var expected_paths := "\n".join(PackedStringArray(plan.paths))
     paths.text = expected_paths
+    authorized.button_pressed = plan.get("authorized", false)
     var cancelled := case == "dialog-cancel"
     var result := false
     var panel: TextEdit
@@ -2086,13 +2097,17 @@ func _run() -> void:
         var no_result := base.find_child("KotlinGitBufferDiff", true, false) == null
         var reopened := _menu_action(true)
         await get_tree().process_frame
-        result = closed and no_result and reopened and dialog.visible and paths.text.is_empty()
+        result = closed and no_result and reopened and dialog.visible and paths.text.is_empty() and not authorized.button_pressed
         if not result:
             print("VCS_SUBMODULE_MENU_CANCEL closed=", closed, " no_result=", no_result, " reopened=", reopened,
                 " visible=", dialog.visible, " empty=", paths.text.is_empty())
         dialog.get_cancel_button().pressed.emit()
     else:
-        var expected := "%d local submodule checkouts passed preflight." % plan.paths.size() if plan.expected else "Git refused the selected submodule group."
+        var expected := "Git refused the selected submodule group."
+        if plan.expected:
+            expected = "%d local submodule checkouts passed preflight." % plan.paths.size()
+            if authorized.button_pressed:
+                expected = "%d submodule checkouts passed local or authorized-source preflight." % plan.paths.size()
         if case == "dialog-empty":
             paths.clear()
             expected_paths = ""
@@ -2122,7 +2137,8 @@ func _run() -> void:
 '''
 
 
-def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False, preflight_menu=False):
+def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
+                                   preflight_menu=False, authorized_preflight=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2161,7 +2177,12 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias",
                  "misaligned-owner", "staged-owner", "edited-declaration",
                  "dirty-leaf", "no-switch-grant", "no-write-grant")
-    if preflight_menu:
+    if authorized_preflight:
+        all_cases = ("managed", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias", "remote-wrong-grant",
+                     "remote-hidden", "remote-unadvertised", "remote-alternates", "remote-child-rewrite")
+        if preflight_menu:
+            all_cases = ("managed-fetch", "managed-refuse-fetch", "remote-hidden", "dialog-cancel")
+    elif preflight_menu:
         all_cases = ("managed", "embedded-owner", "managed-fetch", "dirty-sibling", "no-switch-grant",
                      "dialog-empty", "dialog-over-count", "dialog-duplicate", "dialog-cancel")
     elif preflight:
@@ -2185,7 +2206,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(root, "clone", "--no-hardlinks", "-q", str(owner), outer_path)
         else:
             git(root, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", outer_path)
-        fetching = case in ("managed-fetch", "managed-refuse-fetch", "managed-fetch-alias")
+        fetching = case in ("managed-fetch", "managed-refuse-fetch", "managed-fetch-alias") or case.startswith("remote-")
         selected_target = aliased if case == "managed-fetch-alias" else target
         if fetching:
             git(outer, "update-index", "--cacheinfo", "160000", initial, leaf_path)
@@ -2196,6 +2217,20 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", sibling_path)
         else:
             git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
+        configured_remote = remote
+        if case in ("remote-hidden", "remote-unadvertised", "remote-alternates"):
+            configured_remote = scratch / f"{case}.git"
+            git(scratch, "clone", "--bare", "--no-hardlinks", "-q", str(remote), str(configured_remote))
+            if case == "remote-hidden":
+                git(configured_remote, "config", "uploadpack.hideRefs", "refs/heads/main")
+            elif case == "remote-unadvertised":
+                git(configured_remote, "update-ref", "refs/heads/main", initial, target)
+                assert git(configured_remote, "cat-file", "-t", target).strip() == "commit"
+            else:
+                (configured_remote / "objects/info/alternates").write_text(str(seed / "objects") + "\n")
+            git(outer, "config", "submodule.leaf.url", configured_remote.as_uri())
+        elif case == "remote-child-rewrite":
+            git(child, "config", f"url.{seed.as_uri()}.insteadOf", remote.as_uri())
         local_checkout = target if case == "managed-aligned" else initial
         git(child, "switch", "-qc", "keep-leaf-branch", local_checkout)
         objects = lambda: git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
@@ -2216,11 +2251,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 f.write("# preserve user text\n")
         elif case == "dirty-leaf":
             (child / "asset.txt").write_bytes(b"preserve local edit\xff")
-        allowed = case in ("managed", "embedded-owner", "managed-aligned") or (not preflight and case == "managed-fetch")
+        saw_local = case in ("managed", "embedded-owner", "managed-aligned")
+        allowed = saw_local or ((not preflight or authorized_preflight) and case == "managed-fetch")
         selected = f"{outer_path}/{leaf_path}"
         payload = {"path": selected, "expected": allowed, "update": True, "detach_attached": True}
         if preflight:
             payload.update(paths=[selected, f"{outer_path}/{sibling_path}"], owner=outer_path, case=case)
+        if authorized_preflight:
+            payload.update(authorized=True, expected_local=saw_local)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
         if preflight_menu:
@@ -2238,23 +2276,32 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if preflight:
             protected += [admin / name for admin in admins for name in ("index.lock", "HEAD.lock", "logs/HEAD")]
             protected += [outer / ".git", sibling / ".git"]
+        if authorized_preflight:
+            protected += [configured_remote / name for name in ("HEAD", "config", "packed-refs", "objects/info/alternates")]
         snapshot = lambda paths: {p: p.read_bytes() if p.is_file() else None for p in paths}
         before = snapshot(protected)
         leaf_paths = [admins[2] / "HEAD", admins[2] / "index", child / "asset.txt"]
         leaf_before = snapshot(leaf_paths)
+        if authorized_preflight:
+            repositories = (*repositories, configured_remote)
         refs = [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories]
         object_inventory = lambda: [
             git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)") for repo in repositories
         ]
         inventory_before = object_inventory() if preflight else None
+        grant = remote if case in ("managed-fetch", "managed-fetch-alias") else None
+        if authorized_preflight and case.startswith("remote-"):
+            grant = seed if case == "remote-wrong-grant" else configured_remote
         result = run(engine, root, "--editor", write=case != "no-write-grant",
-                     remote_root=remote if case in ("managed-fetch", "managed-fetch-alias") else None, launch_options=(
+                     remote_root=grant, launch_options=(
             {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
         ))
         flag = str(allowed).lower()
         output = result["output"]
         marker = (f"VCS_SUBMODULE_GROUP_PREFLIGHT ready={flag} variant={flag} invalid_refused=true" if preflight else
                   f"VCS_SUBMODULE_DETACH_UPDATE refused=true checkout={flag} repeated={flag}")
+        if authorized_preflight:
+            marker = f"VCS_SUBMODULE_AUTHORIZED_PREFLIGHT local={str(saw_local).lower()} ready={flag} variant={flag} invalid_refused=true"
         adapter_count = 2
         if preflight_menu:
             cancelled = str(case == "dialog-cancel").lower()
@@ -3322,6 +3369,8 @@ def main() -> int:
     parser.add_argument("--submodule-attached-update-only", action="store_true")
     parser.add_argument("--submodule-group-preflight-only", action="store_true")
     parser.add_argument("--submodule-group-preflight-menu-only", action="store_true")
+    parser.add_argument("--submodule-authorized-preflight-only", action="store_true")
+    parser.add_argument("--submodule-authorized-preflight-menu-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3330,9 +3379,11 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
-        if args.submodule_group_preflight_only or args.submodule_group_preflight_menu_only:
+        authorized = args.submodule_authorized_preflight_only or args.submodule_authorized_preflight_menu_only
+        menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
+        if args.submodule_group_preflight_only or menu or authorized:
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
-                                                     preflight_menu=args.submodule_group_preflight_menu_only)
+                                                     preflight_menu=menu, authorized_preflight=authorized)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

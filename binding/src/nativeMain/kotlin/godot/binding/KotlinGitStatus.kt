@@ -175,6 +175,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "preflight_authorized_submodule_updates",
+                arguments = listOf("paths" to GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitPreflightAuthorizedSubmoduleUpdatesCall),
+                ptrcall = staticCFunction(::gitPreflightAuthorizedSubmoduleUpdatesPtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "restore_local_submodule",
                 arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -2058,6 +2066,16 @@ private fun gitCheckoutSubmodulePtrCall(
     writeBoolSlot(result, checkoutUnpopulatedSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
+private fun authorizedSubmoduleSource(
+    project: String, checkout: String, admin: String, name: String, parentAdmin: String,
+): String? {
+    val url = runGit(project, "config", "--local", "--get-all", "submodule.$name.url", gitDirectory = parentAdmin)
+        ?.removeSuffix("\n") ?: return null
+    val remote = allowedFileRemote(url, project) ?: return null
+    val childConfig = runGit(checkout, "config", "--list", "--name-only", gitDirectory = admin) ?: return null
+    return remote.takeUnless { childConfig.lineSequence().any { it.startsWith("url.") } }
+}
+
 /**
  * Import exactly the indexed descendant from the parent's authorized local bare remote.
  * Preflight the history and tree in the remote before writing any objects in the checkout.
@@ -2071,15 +2089,9 @@ private fun fetchLocalSubmoduleRevision(
     indexed: String,
     parentAdmin: String = "$project/.git",
 ): Boolean {
-    val url = runGit(project, "config", "--local", "--get-all", "submodule.$name.url", gitDirectory = parentAdmin)?.removeSuffix("\n")
-        ?: return false
-    val remote = allowedFileRemote(url, project) ?: return false
-    val childConfig = runGit(checkout, "config", "--list", "--name-only", gitDirectory = admin) ?: return false
-    if (childConfig.lineSequence().any { it.startsWith("url.") }) return false
+    val remote = authorizedSubmoduleSource(project, checkout, admin, name, parentAdmin) ?: return false
     if (runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() != "commit" ||
-        runGit(remote, "merge-base", "--is-ancestor", current, indexed, gitDirectory = remote) == null ||
-        !worktreeChangesAllowed(remote, current, indexed, remote) ||
-        !uniqueCheckoutPaths(remote, indexed, remote)) return false
+        !localSubmoduleAdvanceReady(remote, remote, current, indexed)) return false
     val fetched = runGitResult(checkout, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules",
         "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", fileRemoteUrl(remote), indexed,
         gitDirectory = admin, protocol = "file", transportOptions = listOf("-c", "fetch.writeCommitGraph=false"))
@@ -2171,9 +2183,36 @@ private fun localSubmoduleAdvanceReady(checkout: String, admin: String, current:
 
 private const val SUBMODULE_PREFLIGHT_LIMIT = 16
 
-/** Read-only proof for an explicit group of already checked-out leaves with local target objects. */
+private fun submoduleTargetAvailable(
+    target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String, includeAuthorizedBare: Boolean,
+): Boolean {
+    val indexed = target.indexed
+    return when (runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()) {
+        "commit" -> (current == indexed || localSubmoduleAdvanceReady(checkout, admin, current, indexed)) &&
+            runGit(checkout, "rev-list", "--objects", "--quiet", "--missing=error",
+                "$indexed^{tree}", gitDirectory = admin) != null
+        null -> {
+            if (!includeAuthorizedBare) return false
+            val remote = authorizedSubmoduleSource(target.parent, checkout, admin, target.name, target.parentAdmin)
+                ?: return false
+            listOf("shallow", "commondir", "objects/info/alternates", "objects/info/http-alternates")
+                .all { missingGitPath("$remote/$it") } &&
+                runGit(remote, "config", "--list", "--name-only", gitDirectory = remote)
+                    ?.lineSequence()?.none { it == "uploadpack.hiderefs" || it == "transfer.hiderefs" } == true &&
+                runGit(remote, "for-each-ref", "--format=%(objectname) %(symref)", "refs/heads", gitDirectory = remote)
+                    ?.lineSequence()?.any { it == "$indexed " } == true &&
+                runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() == "commit" &&
+                localSubmoduleAdvanceReady(remote, remote, current, indexed) &&
+                runGit(remote, "rev-list", "--objects", "--quiet", "--missing=error",
+                    indexed, gitDirectory = remote) != null
+        }
+        else -> false
+    }
+}
+
+/** Read-only proof for an explicit group of already checked-out leaves using read-only object checks. */
 private fun preflightLocalSubmoduleUpdates(
-    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
+    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?, includeAuthorizedBare: Boolean,
 ): Boolean {
     var count = 0
     val paths = walkIndexedWith(value) { item ->
@@ -2192,7 +2231,7 @@ private fun preflightLocalSubmoduleUpdates(
         val admins = mutableSetOf<String>()
         paths.all { path ->
             val target = submoduleUpdateTarget(root, path, traverse = true) ?: return@all false
-            val (parent, parentAdmin, relative, name, indexed) = target
+            val (parent, parentAdmin, relative, name) = target
             val checkout = "$parent/$relative"
             val admin = verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) ?: return@all false
             val current = trustedSubmoduleHead(parent, relative, admin, parentAdmin) ?: return@all false
@@ -2201,21 +2240,40 @@ private fun preflightLocalSubmoduleUpdates(
                 runGit(checkout, "ls-files", "--stage", gitDirectory = admin)
                     ?.lineSequence()?.none { it.startsWith("160000 ") } == true &&
                 cleanSubmoduleWorktree(checkout, admin, allowAttached = true) &&
-                runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim() == "commit" &&
-                (current == indexed || localSubmoduleAdvanceReady(checkout, admin, current, indexed)) &&
-                runGit(checkout, "rev-list", "--objects", "--quiet", "--missing=error",
-                    "$indexed^{tree}", gitDirectory = admin) != null
+                submoduleTargetAvailable(target, checkout, admin, current, includeAuthorizedBare)
         }
     }
 }
 
 private fun gitPreflightSubmoduleUpdatesCall(
-    methodUserdata: COpaquePointer?,
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?, count: GDExtensionInt,
+    result: GDExtensionVariantPtr?, error: CPointer<GDExtensionCallError>?,
+) = preflightSubmoduleUpdatesCall(instance, args, count, result, error, includeAuthorizedBare = false)
+
+private fun gitPreflightAuthorizedSubmoduleUpdatesCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?, count: GDExtensionInt,
+    result: GDExtensionVariantPtr?, error: CPointer<GDExtensionCallError>?,
+) = preflightSubmoduleUpdatesCall(instance, args, count, result, error, includeAuthorizedBare = true)
+
+private fun gitPreflightSubmoduleUpdatesPtrCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?,
+) = preflightSubmoduleUpdatesPtrCall(instance, args, result, includeAuthorizedBare = false)
+
+private fun gitPreflightAuthorizedSubmoduleUpdatesPtrCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?,
+) = preflightSubmoduleUpdatesPtrCall(instance, args, result, includeAuthorizedBare = true)
+
+private fun preflightSubmoduleUpdatesCall(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstVariantPtrVar>?,
     count: GDExtensionInt,
     result: GDExtensionVariantPtr?,
     error: CPointer<GDExtensionCallError>?,
+    includeAuthorizedBare: Boolean,
 ) {
     val value = if (count == 1L) args?.get(0) else null
     if (count != 1L || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) {
@@ -2230,14 +2288,14 @@ private fun gitPreflightSubmoduleUpdatesCall(
         }
         return
     }
-    variantWriteBool(result, preflightLocalSubmoduleUpdates(instance, value))
+    variantWriteBool(result, preflightLocalSubmoduleUpdates(instance, value, includeAuthorizedBare))
 }
 
-private fun gitPreflightSubmoduleUpdatesPtrCall(
-    methodUserdata: COpaquePointer?,
+private fun preflightSubmoduleUpdatesPtrCall(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
     result: GDExtensionTypePtr?,
+    includeAuthorizedBare: Boolean,
 ) {
     val value = args?.get(0) ?: return
     val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) ?: return
@@ -2245,7 +2303,7 @@ private fun gitPreflightSubmoduleUpdatesPtrCall(
         val slot = VariantSlot.uninitialized(this)
         toVariant.invoke(slot.pointer, value)
         try {
-            writeBoolSlot(result, preflightLocalSubmoduleUpdates(instance, slot.pointer))
+            writeBoolSlot(result, preflightLocalSubmoduleUpdates(instance, slot.pointer, includeAuthorizedBare))
         } finally {
             slot.destroy()
         }

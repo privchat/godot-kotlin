@@ -42,6 +42,7 @@ var _pending_dialog: ConfirmationDialog
 var _pending_choice: OptionButton
 var _submodule_dialog: ConfirmationDialog
 var _submodule_paths: TextEdit
+var _submodule_authorized_source: CheckBox
 
 
 func _enter_tree() -> void:
@@ -76,6 +77,7 @@ func _exit_tree() -> void:
 		_submodule_dialog.free()
 		_submodule_dialog = null
 		_submodule_paths = null
+		_submodule_authorized_source = null
 	_inspected_pending.clear()
 	_pending_snapshot.clear()
 	if is_instance_valid(_pending_dialog):
@@ -563,14 +565,21 @@ func _open_submodule_preflight() -> void:
 		_submodule_dialog.title = SUBMODULE_PREFLIGHT_MENU_LABEL
 		_submodule_dialog.dialog_text = "Enter up to 16 project-relative submodule checkout paths, one per line."
 		_submodule_dialog.ok_button_text = "Preflight"
+		var fields := VBoxContainer.new()
+		_submodule_dialog.add_child(fields)
 		_submodule_paths = TextEdit.new()
 		_submodule_paths.name = &"SubmodulePaths"
 		_submodule_paths.custom_minimum_size = Vector2(420, 150)
 		_submodule_paths.placeholder_text = "modules/terrain\nmodules/audio"
-		_submodule_dialog.add_child(_submodule_paths)
+		fields.add_child(_submodule_paths)
+		_submodule_authorized_source = CheckBox.new()
+		_submodule_authorized_source.name = &"IncludeAuthorizedLocalBare"
+		_submodule_authorized_source.text = "Include the authorized local bare repository"
+		fields.add_child(_submodule_authorized_source)
 		_submodule_dialog.confirmed.connect(_preflight_submodule_updates)
 		EditorInterface.get_base_control().add_child(_submodule_dialog)
 	_submodule_paths.clear()
+	_submodule_authorized_source.button_pressed = false
 	_submodule_dialog.popup_centered()
 
 
@@ -587,13 +596,19 @@ func _preflight_submodule_updates() -> void:
 		if path.length() > SUBMODULE_PATH_LIMIT:
 			_show_result("Enter submodule paths of up to 1024 characters each.")
 			return
-	var adapter := _git_adapter(&"preflight_local_submodule_updates")
+	var include_source := _submodule_authorized_source.button_pressed
+	var method := &"preflight_authorized_submodule_updates" if include_source else &"preflight_local_submodule_updates"
+	var adapter := _git_adapter(method)
 	if adapter == null:
 		_show_result("Kotlin Git submodule preflight is unavailable in this editor.")
 		return
-	var ready: bool = adapter.call(&"preflight_local_submodule_updates", paths)
+	var ready: bool = adapter.call(method, paths)
 	adapter.free()
-	var message := "%d local submodule checkouts passed preflight." % paths.size() if ready else "Git refused the selected submodule group."
+	var message := "Git refused the selected submodule group."
+	if ready:
+		message = "%d local submodule checkouts passed preflight." % paths.size()
+		if include_source:
+			message = "%d submodule checkouts passed local or authorized-source preflight." % paths.size()
 	_show_result(message + "\n" + "\n".join(paths))
 
 

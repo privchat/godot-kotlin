@@ -1,0 +1,157 @@
+{
+  "baseline": "d1165b70",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "deployed_library_sha256": "1f712f9b6fb931ac6d9e64ea996de588800f1ae6b07c9e049f4996d8b10f7259",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "c848b45a3fabe37c2f7665202810e8a3bcd447cd22698e12d1d4d9a55734765e",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "8d27dc16980ae4601ca7c96f26ba3075578183a517b4701b688c1a7d8f23af23",
+    "parity/editor_vcs.py": "8dcf5f1f510eb3580a5f35fdcd414becb81d2b44da00162017f89f0c2f2439f4"
+  },
+  "group_preflight": [
+    {
+      "entry": "native",
+      "command": "python3 parity/editor_vcs.py --submodule-authorized-preflight-only",
+      "exit_code": 0,
+      "cases": {
+        "managed": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-refuse-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch-alias": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-wrong-grant": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-hidden": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-unadvertised": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-alternates": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-child-rewrite": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "native.log"
+    },
+    {
+      "entry": "menu",
+      "command": "python3 parity/editor_vcs.py --submodule-authorized-preflight-menu-only",
+      "exit_code": 0,
+      "cases": {
+        "managed-fetch": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-refuse-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-hidden": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dialog-cancel": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "menu.log"
+    },
+    {
+      "entry": "local-menu",
+      "command": "python3 parity/editor_vcs.py --submodule-group-preflight-menu-only",
+      "exit_code": 0,
+      "cases": {
+        "managed": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "embedded-owner": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "no-switch-grant": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dialog-empty": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dialog-over-count": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dialog-duplicate": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dialog-cancel": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "local-menu.log"
+    }
+  ],
+  "existing_single_update": {
+    "driver": "parity.editor_vcs.verify_nested_submodule_update",
+    "exit_code": 0,
+    "cases": [
+      "managed-fetch",
+      "managed-fetch-alias",
+      "managed-refuse-fetch"
+    ],
+    "log": "single-update.log"
+  },
+  "scope": "Explicit authorized local bare source only. Group preflight is read-only and leaves object stores and repositories unchanged. Network endpoints and recoverable whole-group application remain open."
+}
