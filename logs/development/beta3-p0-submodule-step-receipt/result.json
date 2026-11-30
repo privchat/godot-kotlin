@@ -1,0 +1,111 @@
+{
+  "baseline": "db388b9b",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_sha256": {
+    "submodule_step_receipt.py": "35f810315fe6b4b8405daa47da30086b7cc772bdcce4112e087e18681480618e",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "d52e47fc6463e1a69fe7aef88dda3132356666a81a27cc0263d9147ff95d54bd",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "7995c28941b9faca51956b4b1ef770d34685086eb918b970702384b1c95b3e23",
+    "parity/editor_vcs.py": "00f055e55de3d1b835d6c56ba53c7231c403367573f45dbf8a1e2864ee60d9a6"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-receipt-only",
+      "exit_code": 0,
+      "cases": {
+        "receipt-before": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "113a7dde329474587efe2fc0148b6d8f38b701bd96d4e62d493e50885f2913e9",
+          "protected_git_state_preserved": true
+        },
+        "receipt-after": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "80ac7225b65fb5a8b39df4be5c9c6193c79252fa678758f637807b2fa1ac1137",
+          "protected_git_state_preserved": true
+        },
+        "receipt-foreign": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "e38d99980120d7718c27bc1627dfadebac0e6464590f63e422b3ee419783ccca",
+          "protected_git_state_preserved": true
+        },
+        "receipt-tampered": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "Git could not read a verified submodule recovery record.",
+          "receipt_name": "52e26f9e456c512a0c59af72f5e5832c17c56ba523034bb67471c644dc2ef218",
+          "protected_git_state_preserved": true
+        },
+        "receipt-no-tool": {
+          "exit": 0,
+          "witness_refused": true,
+          "protected_git_state_preserved": true
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-apply-only",
+      "exit_code": 0,
+      "cases": {
+        "apply-prefix": {
+          "exit": 0,
+          "comparison": "1 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-complete": {
+          "exit": 0,
+          "comparison": "2 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0,
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-cancel": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-dirty-late": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-root-late": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-bad-witness": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        }
+      },
+      "log": "apply-regression.log"
+    }
+  ],
+  "cli": {
+    "exit_code": 0,
+    "log": "cli.log"
+  },
+  "observations": [
+    "The owned private receipt was content-addressed and present after a real SIGKILL.",
+    "Independent reopened editors distinguished an unchanged pre-checkout state from the exact completed selected leaf.",
+    "External configuration changes and tampered receipt bytes refused matching. The missing-tool path performed no checkout.",
+    "Each inspection preserved repository files, named refs, objects, indexes and receipt bytes."
+  ],
+  "scope": "One local write-ahead diagnostic recorded before the existing Native checkout. The tests terminate the editor before or after checkout. Concurrent mid-checkout recovery, automatic replay, rollback and atomic group application remain pending."
+}

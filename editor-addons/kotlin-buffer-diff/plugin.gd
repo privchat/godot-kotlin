@@ -17,6 +17,8 @@ const SUBMODULE_PLAN_MENU_LABEL := "Inspect Local Git Submodule Update Plan"
 const SUBMODULE_PROGRESS_MENU_LABEL := "Check Local Git Submodule Plan Progress"
 const SUBMODULE_STEP_MENU_LABEL := "Apply Next Local Git Submodule Plan Step"
 const SUBMODULE_RESUME_MENU_LABEL := "Resume Saved Local Git Submodule Plan"
+const SUBMODULE_RECORD_MENU_LABEL := "Apply Next Submodule Step with Recovery Record"
+const SUBMODULE_RECEIPT_MENU_LABEL := "Inspect Latest Submodule Step Recovery Record"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -73,6 +75,8 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL, _check_submodule_plan_progress)
 	add_tool_menu_item(SUBMODULE_STEP_MENU_LABEL, _confirm_submodule_step)
 	add_tool_menu_item(SUBMODULE_RESUME_MENU_LABEL, _confirm_submodule_step.bind(true))
+	add_tool_menu_item(SUBMODULE_RECORD_MENU_LABEL, _confirm_submodule_step.bind(false, true))
+	add_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL, _inspect_submodule_step_receipt)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -95,6 +99,8 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_STEP_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RESUME_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RECORD_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL)
 	_submodule_step.clear()
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
@@ -693,7 +699,7 @@ func _check_submodule_plan_progress() -> void:
 			_show_result("The selected submodule state could not be matched to the inspected plan.")
 
 
-func _confirm_submodule_step(resuming: bool = false) -> void:
+func _confirm_submodule_step(resuming: bool = false, recording: bool = false) -> void:
 	_submodule_step.clear()
 	if resuming and _submodule_plan.is_empty():
 		_show_result("Inspect a local Git submodule update plan first.")
@@ -713,7 +719,7 @@ func _confirm_submodule_step(resuming: bool = false) -> void:
 		if entry["checked_out"]:
 			continue
 		_submodule_step = {"plan": observed, "paths": _submodule_plan_paths.duplicate(),
-			"baseline": _submodule_plan.duplicate(true), "entry": entry, "resuming": resuming}
+			"baseline": _submodule_plan.duplicate(true), "entry": entry, "resuming": resuming, "recording": recording}
 		break
 	if _submodule_step.is_empty():
 		_show_result("Every selected submodule already matches its target.")
@@ -728,6 +734,8 @@ func _confirm_submodule_step(resuming: bool = false) -> void:
 		EditorInterface.get_base_control().add_child(_submodule_step_dialog)
 	var entry: Dictionary = _submodule_step["entry"]
 	_submodule_step_dialog.title = SUBMODULE_RESUME_MENU_LABEL if resuming else SUBMODULE_STEP_MENU_LABEL
+	if recording:
+		_submodule_step_dialog.title = SUBMODULE_RECORD_MENU_LABEL
 	var instructions := "Update only this local submodule."
 	if resuming:
 		instructions = "Verified %d completed plan steps. Update only the next local submodule." % progress["advanced"]
@@ -746,6 +754,17 @@ func _apply_submodule_step() -> void:
 			or step["baseline"] != _submodule_plan or _read_submodule_plan(_submodule_plan_paths) != step["plan"]:
 		_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
 		return
+	var receipt := ""
+	if step["recording"]:
+		var recorded := LinkedPull.submodule_step_receipt(step["plan"])
+		receipt = recorded.get("record", "")
+		if receipt.length() != 64 or not receipt.is_valid_hex_number(false):
+			_show_result("Git could not save the submodule recovery record. " + str(recorded.get("reason", "")))
+			return
+		if _read_submodule_plan(_submodule_plan_paths) != step["plan"]:
+			_show_result("The submodule plan changed after its recovery record was saved.")
+			return
+
 	var entry: Dictionary = step["entry"]
 	var leaf: Dictionary = entry["checkout"]
 	var metadata: Dictionary = leaf["metadata"]
@@ -760,10 +779,36 @@ func _apply_submodule_step() -> void:
 		return
 	var applied: bool = adapter.call(&"apply_planned_local_submodule_step", witness)
 	adapter.free()
-	_show_result(
-		"Updated the planned submodule: " + str(entry["path"]) if applied \
-			else "Git refused the planned submodule update. Inspect the plan again."
-	)
+	var message := "Updated the planned submodule: " + str(entry["path"]) if applied \
+		else "Git refused the planned submodule update. Inspect the plan again."
+	if not receipt.is_empty():
+		message += "\nRecovery record: " + receipt
+	_show_result(message)
+
+
+func _inspect_submodule_step_receipt() -> void:
+	var receipt := LinkedPull.submodule_step_receipt()
+	var baseline: Variant = receipt.get("plan")
+	if not SubmodulePlan._valid_stored_plan(baseline):
+		_show_result("Git could not read a verified submodule recovery record. " + str(receipt.get("reason", "")))
+		return
+	var paths := PackedStringArray()
+	var selected := ""
+	for entry: Dictionary in baseline["entries"]:
+		paths.append(entry["path"])
+		if selected.is_empty() and not entry["checked_out"]:
+			selected = entry["path"]
+	if selected.is_empty():
+		_show_result("The submodule recovery record has no pending step.")
+		return
+	var progress := SubmodulePlan.compare(baseline, _read_submodule_plan(paths))
+	var message := "The current state does not match the recorded submodule step."
+	if progress["status"] == "ordered":
+		if progress["advanced"] == 0:
+			message = "The checkout still matches the state before the recorded submodule step."
+		elif progress["advanced"] == 1:
+			message = "The checkout matches the target of the recorded submodule step."
+	_show_result(message + "\n" + selected + "\nRecovery record: " + str(receipt.get("record", "")))
 
 
 func _git_adapter(method: StringName) -> Object:

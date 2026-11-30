@@ -95,6 +95,12 @@ After a normal editor restart, choose **Project > Tools > Resume Saved Local Git
 
 A saved plan with no observed progress requires a fresh inspection to start. Groups with out-of-order progress or changed protected state require review before continuing. The saved record describes observed state and carries no transaction ownership. [Restart and resume evidence](../logs/development/beta3-p0-submodule-plan-resume/result.json)
 
+### Record a submodule step before checkout
+
+Install `submodule_step_receipt.py` beside the trusted linked Pull tools and configure their existing Python and tool paths. After a fresh local plan inspection, choose **Project > Tools > Apply Next Submodule Step with Recovery Record**. The confirmed action publishes and flushes a content-addressed witness under `.git/kotlin-submodule-step-receipts` before it invokes the existing single-step writer. It rechecks the live plan after publication. If the record cannot be stored, the checkout does not start.
+
+Choose **Inspect Latest Submodule Step Recovery Record** to compare the most recent validly named record with the current Git state. The Git Diff panel distinguishes the exact state before the step, the verified selected target, and a state that no longer matches. Records are limited to 32 KiB in an owned private directory with at most 64 entries. The inspection is read-only and requires live checks to describe current progress. The record identifies an observed state and carries no transaction ownership. [Interrupted-process evidence](../logs/development/beta3-p0-submodule-step-receipt/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

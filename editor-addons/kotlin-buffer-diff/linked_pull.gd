@@ -29,8 +29,8 @@ try:
     recovery = tool.with_name("linked_pull_recovery.py").resolve(strict=True)
     mode = sys.argv[3]
     paths = (tool, recovery)
-    if mode in {"retire", "rollback", "finalize"}:
-        filename = "linked_pull_" + mode + ".py"
+    if mode in {"retire", "rollback", "finalize", "submodule-receipt"}:
+        filename = "submodule_step_receipt.py" if mode == "submodule-receipt" else "linked_pull_" + mode + ".py"
         target = tool.with_name(filename).resolve(strict=True)
         paths += (target,)
         if target.name != filename or target.parent != tool.parent:
@@ -459,6 +459,19 @@ static func _can_change(paths: PackedStringArray) -> bool:
 			if open_path.nocasecmp_to(resource_path) == 0:
 				return false
 	return true
+
+
+static func submodule_step_receipt(plan: Dictionary = {}) -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var query := PackedStringArray(["--latest"])
+	if not plan.is_empty():
+		var bytes := JSON.stringify({"schema": "godot-kotlin-submodule-step-v1", "plan": plan}).to_utf8_buffer()
+		if bytes.size() > 32768:
+			return {"reason": "The submodule plan exceeds the 32 KiB recovery record limit."}
+		query = PackedStringArray(["--stage", Marshalls.raw_to_base64(bytes)])
+	return _run_tool(tools, "submodule-receipt", query)
 
 
 static func _tools() -> PackedStringArray:
