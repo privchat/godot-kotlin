@@ -1,0 +1,31 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :compileContinuationTools
+> Task :continuationPluginJar
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+> Task :verifyEngineApi
+> Task :generateEngineApi
+> Task :generateScriptTables
+> Task :verifyNativeOnly
+verifyNativeOnly: 2511 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+> Task :compileKotlinMacosArm64
+> Task :validateLocalSwiftPMDependencies
+> Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
+> Task :fingerprintSyntheticPackage UP-TO-DATE
+> Task :generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :generateUmbrellaPackageIdentifierBasedResolutionForDefault SKIPPED
+> Task :fetchUmbrellaPackageIdentifierForDefault SKIPPED
+> Task :syncPersistedPackageResolvedToSynthetic SKIPPED
+> Task :fetchSyntheticImportProjectPackages SKIPPED
+> Task :fingerprintXcodebuildMacosx UP-TO-DATE
+> Task :dumpXcodebuildArgsMacosx SKIPPED
+> Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
+> Task :linkDebugSharedMacosArm64
+> Task :deployScriptSources
+> Task :compileCompletionTool
+> Task :editorCompletionPluginJar
+> Task :writeEditorCompletionSourceRoots UP-TO-DATE
+> Task :deployDebugMacos
+BUILD SUCCESSFUL in 2m 17s

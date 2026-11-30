@@ -1,0 +1,159 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round50-geometry-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.5,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round50-geometry-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round50-geometry-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 3.2,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "f2ca2049b93582a26e5065d980296a9c70c81142ed79f333be7795df68692da3",
+    "log": "native-build-summary.log"
+  },
+  "geometry": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "NAMED_2D_PATHS_SHARED defaults=true metadata=true exact=true detached=true consumed=true baked=true selection_refused=true cleared=true binary=true text=true released=true"
+      ],
+      "geometry": [
+        "GEOMETRY_WIDTHS_SHARED scalar=true path2d=true path3d=true line=true polygon=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-2d-paths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "NAMED_2D_PATHS_SHARED defaults=true metadata=true exact=true detached=true consumed=true baked=true selection_refused=true cleared=true binary=true text=true released=true"
+      ],
+      "geometry": [
+        "GEOMETRY_WIDTHS_SHARED scalar=true path2d=true path3d=true line=true polygon=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-2d-paths-kotlin.log"
+    },
+    "passed": true
+  },
+  "animation": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+        "ANIMATION_TRACK_VALUES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animation-track-values-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+        "ANIMATION_TRACK_VALUES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animation-track-values-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "logs": [
+      "named-2d-paths.log",
+      "editor-named-2d-paths.log",
+      "grouped-3d-paths.log"
+    ]
+  },
+  "assembly_sha256": "4f7bcd392e6da3ba4b3197ed7d40f9c8eba69011768a07d981854b9eb5eecff3",
+  "kotlin_native_debug_sha256": "9cc6761c9e78ed11f03bf9953f669c0904a8eac253291fb72792d3313f63d95b",
+  "unchecked_engine_baseline": {
+    "exit": 0,
+    "marker": "GEOMETRY_INT32_RAW scalar_count=true path_2d=true path_3d=true line_edit=true polygon_write=true",
+    "log": "raw-native-probe.log"
+  },
+  "api_coverage": {
+    "exit": 0,
+    "input_sha256": "c75f82e10de22d15d575950421312c62572dcdf46cfc3aef4032a8256be533d3",
+    "guards": {
+      "curve": {
+        "method_arguments": 14,
+        "property_writes": 2
+      },
+      "curve2d": {
+        "method_arguments": 12,
+        "property_writes": 1
+      },
+      "curve3d": {
+        "method_arguments": 14,
+        "property_writes": 1
+      },
+      "line2d": {
+        "method_arguments": 5,
+        "property_writes": 1
+      },
+      "polygon2d": {
+        "method_arguments": 6,
+        "property_writes": 1
+      }
+    }
+  }
+}

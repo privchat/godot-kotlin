@@ -1329,10 +1329,12 @@ fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when 
 }
 
 // Audit the entire plain-integer method surface of these classes together.
-private val checkedIntegerMethodClasses = setOf("Animation", "Image", "XRInterface")
+private val checkedIntegerClasses = setOf(
+    "Animation", "Curve", "Curve2D", "Curve3D", "Image", "Line2D", "Polygon2D", "XRInterface",
+)
 
 fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): String? {
-    if (declaring !in checkedIntegerMethodClasses || argument.type != "int") return null
+    if (declaring !in checkedIntegerClasses || argument.type != "int") return null
     val (label, range) = when (argument.meta) {
         "int32" -> "an Int32" to "Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
         "uint32" -> "a UInt32" to "0L..UInt.MAX_VALUE.toLong()"
@@ -1426,7 +1428,7 @@ fun signatureOf(className: String, method: ApiMethod): String {
     )
     return "method $className.${method.name}(" +
         method.arguments.joinToString(", ") { argument ->
-            val width = argument.meta?.takeIf { className in checkedIntegerMethodClasses && argument.type == "int" }
+            val width = argument.meta?.takeIf { className in checkedIntegerClasses && argument.type == "int" }
             argument.type + (width?.let { "[$it]" } ?: "") + " " + argument.name +
                 (argument.default?.let { " = $it" } ?: "")
         } +
@@ -1975,6 +1977,8 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
             "Dictionary" -> if (writesOpenTypeDictionary(accessor.first, accessor.second.name))
                 "godot.binding.fontOpenTypeSArg(value)" else sArgFor("Dictionary", "value", true)
             graphConnectionsHint -> "godot.binding.graphConnectionsSArg(value)"
+            "int" -> accessor.second.arguments.lastOrNull()?.let { checkedIntegerArgument(accessor.first, it, "value") }
+                ?: sArgFor("int", "value", false)
             in typedDictionaryShapes -> typedDictionaryWriter(property.engineType, "value")
             else -> sArgFor(property.engineType, "value", !isValueType(property.engineType))
         }

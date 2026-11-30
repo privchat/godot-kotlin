@@ -4320,7 +4320,8 @@ def coverage_input_manifest(report):
                 continue
             arguments = ", ".join(
                 argument["type"]
-                + (f"[{argument['meta']}]" if entry["name"] in ("Animation", "Image", "XRInterface")
+                + (f"[{argument['meta']}]" if entry["name"] in ("Animation", "Curve", "Curve2D", "Curve3D", "Image", "Line2D",
+                                        "Polygon2D", "XRInterface")
                    and argument["type"] == "int" and argument.get("meta") is not None else "")
                 + " " + argument.get("name", "?")
                 + (f" = {argument['default_value']}" if argument.get("default_value") is not None else "")
@@ -10507,11 +10508,17 @@ def verify_grouped_3d_paths():
     print("Grouped 3D paths: typed segments, Curve3D, refusal, resource reload and cleanup passed")
 
 
+GEOMETRY_WIDTHS_SHARED_RESULT = (
+    "GEOMETRY_WIDTHS_SHARED scalar=true path2d=true path3d=true line=true polygon=true"
+)
+
+
 def verify_named_2d_paths():
     name = "named-2d-paths"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/named-paths-2d/probe.gd")], name, timeout=60)
-    required = (NAMED_2D_PATHS_SHARED_RESULT,
+    required = (NAMED_2D_PATHS_SHARED_RESULT, GEOMETRY_WIDTHS_SHARED_RESULT,
+                "GEOMETRY_WIDTHS_KOTLIN refused_without_mutation=true",
                 "NAMED_2D_PATHS_KOTLIN limits=true refused=true overflow_refused=true reverted=true cleared=true",
                 "NAMED_2D_PATHS_RESULT failures=0")
     diagnostics = engine_diagnostic_lines(output)

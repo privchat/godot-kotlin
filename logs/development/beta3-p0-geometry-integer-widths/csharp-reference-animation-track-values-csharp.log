@@ -1,0 +1,8 @@
+$ /private/tmp/godot-round50-geometry-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round50-geometry-reference/project --script /private/tmp/godot-round50-geometry-reference/project/animation_track_values_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+ANIMATION_TRACK_WIDTH_SHARED edited=true
+ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true
+ANIMATION_TRACK_VALUES_RESULT failures=0
+
+[exit 0]

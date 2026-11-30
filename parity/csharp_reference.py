@@ -1337,8 +1337,10 @@ def compare_named_2d_paths(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(script),
                                      "--", "--shared"], log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "NAMED_2D_PATHS_SHARED "),
+                        "geometry": prefixed(output, "GEOMETRY_WIDTHS_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.NAMED_2D_PATHS_SHARED_RESULT]
+                           and item["geometry"] == [dev.GEOMETRY_WIDTHS_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

@@ -18,6 +18,24 @@ func _round_trip(resource: Resource, expected: Dictionary, extension: String) ->
 	var stored: Variant = copy.get("namedPaths")
 	return _typed(stored) and stored == expected
 
+func _geometry_widths(resource: Resource, shared: bool) -> bool:
+	var scalar_curve := Curve.new()
+	var path2d := Curve2D.new()
+	var path3d := Curve3D.new()
+	var line := Line2D.new()
+	var polygon := Polygon2D.new()
+	polygon.polygon = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2(0.5, 0.5)])
+	var geometry: int = resource.call("edit_geometry", scalar_curve, path2d, path3d, line, polygon)
+	var refused := true
+	if not shared:
+		refused = resource.call("refuses_geometry", scalar_curve, path2d, path3d, line, polygon) == true
+		print("GEOMETRY_WIDTHS_KOTLIN refused_without_mutation=", refused)
+	line.free()
+	polygon.free()
+	print("GEOMETRY_WIDTHS_SHARED scalar=", (geometry & 1) != 0, " path2d=", (geometry & 2) != 0,
+		" path3d=", (geometry & 4) != 0, " line=", (geometry & 8) != 0, " polygon=", (geometry & 16) != 0)
+	return geometry == 31 and refused
+
 func _probe() -> void:
 	var script := load("res://scripts/kotlin_named_paths_2d.kt") as Script
 	var resource := script.new() as Resource if script and script.can_instantiate() else null
@@ -77,7 +95,9 @@ func _probe() -> void:
 		" cleared=", cleared, " binary=", binary, " text=", text, " released=", released)
 	var passed: bool = defaults and metadata and exact and detached and consumed and baked and selection_refused \
 		and cleared and binary and text and released
-	if not "--shared" in OS.get_cmdline_user_args():
+	var shared := "--shared" in OS.get_cmdline_user_args()
+	passed = _geometry_widths(resource, shared) and passed
+	if not shared:
 		passed = _limits(resource, expected) and passed
 	print("NAMED_2D_PATHS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
