@@ -1,0 +1,32 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kcontextmembercompletion",
+  "verified": [
+    "A typed trailing lambda resolves a generic contextual member with competing Int and String grants",
+    "A typed lambda passed by name resolves the same member",
+    "Confirming the completion changes only the member name and undo restores the unsaved source",
+    "An incompatible single grant and ambiguous equal grants both omit the contextual member",
+    "Existing ordinary, safe and bare contextual member completions remain available where applicable"
+  ],
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 82.6,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 38.6,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kcontextexactcompletion",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 50.6,
+    "log": "existing-extension-control.log"
+  },
+  "scope": "Exact compiler proof is limited to the existing complete-scope context completion budget and is requested for source generic members with one to eight written arguments."
+}

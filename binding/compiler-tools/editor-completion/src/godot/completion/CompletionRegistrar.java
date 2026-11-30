@@ -326,7 +326,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 if (!id.isLocal() && (enumClass == null || companion != null && companion.getClassId().equals(id))) {
                                     reportReceiver(context, id, ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type));
                                     var scope = callScopeAtCall(context, call);
-                                    reportMembers(context, klass, scope);
+                                    reportMembers(context, klass, scope, call);
                                     reportExtensions(context, klass, call, scope);
                                     return;
                                 }
@@ -1448,24 +1448,41 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 .forEach(entry -> reportMember(context, entry, entry.getName(), 5));
     }
 
-    private static void reportMembers(CheckerContext context, ConeClassLikeType type, CallScope callScope) {
+    private static void reportMembers(CheckerContext context, ConeClassLikeType type, CallScope callScope,
+                                      FirFunctionCall call) {
         var scope = ScopeUtilsKt.scope(context, type, context.getReturnTypeCalculator().getCallableCopyTypeCalculator(),
                 FirResolvePhase.STATUS);
         if (scope == null) return;
+        int arguments = call.getArgumentList().getArguments().size();
+        var deferred = new LinkedHashSet<String>();
+        boolean proveCall = COMPLETE_SOURCE_SCOPE && !CONTEXT_PREFIX.isEmpty() && arguments > 0 && arguments <= 8;
         scope.getCallableNames().stream().filter(name -> !name.isSpecial())
                 .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
-                    scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 1));
-                    scope.processPropertiesByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 4));
+                    scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 1,
+                            proveCall, deferred));
+                    scope.processPropertiesByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 4,
+                            false, deferred));
                 });
+        for (var name : deferred) System.out.println("GODOT_K2_CONTEXT_DEFERRED " + name);
     }
 
-    private static Unit reportOrdinaryMember(CheckerContext context, CallScope scope, FirCallableSymbol<?> symbol, int kind) {
+    private static Unit reportOrdinaryMember(CheckerContext context, CallScope scope, FirCallableSymbol<?> symbol,
+                                            int kind, boolean proveCall, Set<String> deferred) {
         if (symbol.getReceiverParameterSymbol() != null
                 || symbol.getResolvedStatus().getVisibility() != Visibilities.Public.INSTANCE) return Unit.INSTANCE;
         // The member scope already substitutes the receiver's type arguments, including inherited members.
         var parameters = symbol.getContextParameterSymbols();
         if (!parameters.isEmpty()) {
             if (scope == null || parameters.size() > 8) return Unit.INSTANCE;
+            var name = symbol.getName().asString();
+            if (proveCall && name.startsWith(CONTEXT_PREFIX) && IDENTIFIER.matcher(name).matches()
+                    && symbol instanceof FirNamedFunctionSymbol && symbol.getOrigin().getFromSource()
+                    && !symbol.getOwnTypeParameterSymbols().isEmpty()) {
+                // The typed arguments may narrow competing context values or make the member inapplicable.
+                // The host recompiles the exact authored call before supplying its menu row.
+                if (deferred.size() < CONTEXT_CANDIDATE_LIMIT) deferred.add(name);
+                return Unit.INSTANCE;
+            }
             var requirements = parameters.stream().map(FirValueParameterSymbol::getResolvedReturnType).toList();
             if (!memberContextArgumentsAvailable(context, scope, symbol, requirements)) return Unit.INSTANCE;
         }
@@ -1476,8 +1493,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportContextProof(CheckerContext context, FirFunctionCall call) {
         var reference = call.getCalleeReference();
         if (exactLookup(context, reference) instanceof FirNamedFunctionSymbol symbol
-                && symbol.getOrigin().getFromSource() && symbol.getReceiverParameterSymbol() != null
-                && call.getExplicitReceiver() != null && !symbol.getContextParameterSymbols().isEmpty()
+                && symbol.getOrigin().getFromSource() && call.getExplicitReceiver() != null
+                && (symbol.getReceiverParameterSymbol() != null || call.getDispatchReceiver() == call.getExplicitReceiver())
+                && !symbol.getContextParameterSymbols().isEmpty()
                 && call.getContextArguments().size() == symbol.getContextParameterSymbols().size()) {
             System.out.println("GODOT_K2_CONTEXT_CONFIRMED " + reference.getName().asString());
         }

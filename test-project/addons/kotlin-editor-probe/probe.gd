@@ -11838,6 +11838,42 @@ fun inspect(gate: Gate) = gate.feature
 			and generic_refused_ambiguity and editor.text == competing, "generic contextual member completion scope mismatch")
 		print("KOTLIN_CONTEXT_GENERIC_MEMBER_COMPLETION exact=", generic_exact, " missing=", generic_refused_missing,
 			" bounds=", generic_refused_bounds, " mismatch=", generic_refused_mismatch, " ambiguous=", generic_refused_ambiguity)
+		var callback_source := """package test.project
+class Grant<T>(val value: T)
+class Receiver {
+    context(grant: Grant<T>)
+    fun <T> callbackSelect(project: (T) -> String): String = project(grant.value)
+    fun callbackPlain(project: (Int) -> String): String = project(7)
+}
+context(number: Grant<Int>, text: Grant<String>)
+fun inspect(receiver: Receiver) = receiver.callback { value: Int -> value.toString() }
+"""
+		var call_row := 8
+		var exact_call := await _await_compiler_options(editor, callback_source, call_row, "receiver.callback",
+			["callbackPlain", "callbackSelect"], 19000)
+		if exact_call:
+			editor.set_code_completion_selected_index(1)
+			editor.confirm_code_completion(false)
+			exact_call = editor.text == callback_source.replace("receiver.callback ", "receiver.callbackSelect ")
+			if exact_call:
+				editor.undo()
+				exact_call = editor.text == callback_source
+		var named_source := callback_source.replace(
+			"receiver.callback { value: Int -> value.toString() }",
+			"receiver.callback(project = { value: Int -> value.toString() })")
+		var named_call := await _await_compiler_options(editor, named_source, call_row, "receiver.callback",
+			["callbackPlain", "callbackSelect"], 19000)
+		var wrong_argument := callback_source.replace("number: Grant<Int>, text: Grant<String>", "text: Grant<String>")
+		var mismatch_call := await _await_compiler_options(editor, wrong_argument, call_row, "receiver.callback",
+			["callbackPlain"], 19000)
+		var ambiguous_argument := callback_source.replace("text: Grant<String>", "other: Grant<Int>")
+		var ambiguous_call := await _await_compiler_options(editor, ambiguous_argument, call_row, "receiver.callback",
+			["callbackPlain"], 19000)
+		_check(exact_call and named_call and mismatch_call and ambiguous_call and editor.text == ambiguous_argument,
+			"contextual member call completion ignored supplied arguments or altered the buffer")
+		print("KOTLIN_CONTEXT_MEMBER_ARGUMENT_COMPLETION trailing_insert_undo=", exact_call, " named=", named_call,
+			" mismatch_refused=", mismatch_call, " ambiguity_refused=", ambiguous_call)
+
 		editor.cancel_code_completion()
 		editor.text = original
 		editor.tag_saved_version()
