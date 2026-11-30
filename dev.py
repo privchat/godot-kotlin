@@ -4947,6 +4947,22 @@ def callable_object_property_problems(report):
 # (GodotContainers.kt:987-988), an object answers the base `GodotObject` (:995-997) and a `Variant` answers `Any?`,
 # so those keep the erased spelling. They are a later batch, not part of this 166.
 TYPED_ARRAY_BASELINE = ROOT / "logs/qoder-parity/p5332-coverage-before.json"
+# These later argument changes also differ from the P5-332 baseline, but do not change array return types.
+# Exempt only the exact post-baseline forms so a future unexpected change still fails the census.
+POST_TYPED_ARRAY_ARGUMENT_SPELLINGS = {
+    ("FontFile", "method", "set_variation_coordinates"):
+        "fun FontFile.setVariationCoordinates(cacheIndex: Long, variationCoordinates: Map<out Any, Any?>)",
+    ("FontVariation", "method", "set_opentype_features"):
+        "fun FontVariation.setOpentypeFeatures(features: Map<out Any, Any?>)",
+    ("FontVariation", "method", "set_variation_opentype"):
+        "fun FontVariation.setVariationOpentype(coords: Map<out Any, Any?>)",
+    ("GLTFState", "method", "append_gltf_node"):
+        "fun GLTFState.appendGltfNode(gltfNode: GLTFNode, godotSceneNode: Node?, parentNodeIndex: Long): Long",
+    ("TextServer", "method", "font_set_opentype_feature_overrides"):
+        "fun TextServer.fontSetOpentypeFeatureOverrides(fontRid: godot.scripting.RID, overrides: Map<out Any, Any?>)",
+    ("TextServer", "method", "font_set_variation_coordinates"):
+        "fun TextServer.fontSetVariationCoordinates(fontRid: godot.scripting.RID, variationCoordinates: Map<out Any, Any?>)",
+}
 TYPED_ARRAY_MEMBER_TOTAL = 166
 TYPED_ARRAY_PROPERTY_TOTAL = 31
 TYPED_ARRAY_READS = {"typedArray": 149, "typedArrayRows": 14, "typedArrayAnyRows": 3}
@@ -5159,6 +5175,12 @@ def typed_array_member_problems(report):
     # declare that spelling — a revert or an unrelated edit stays in the moved set and trips the totals below.
     moved -= {key for key in set(BETA3_RENAMED_MEMBER_SPELLINGS) & moved
               if listed.get(key, {}).get("kotlin") == BETA3_RENAMED_MEMBER_SPELLINGS[key]}
+    for key, expected in POST_TYPED_ARRAY_ARGUMENT_SPELLINGS.items():
+        member = listed.get(key, {})
+        if member.get("status") == "generated" and member.get("kotlin") == expected:
+            moved.discard(key)
+        else:
+            problems.append(f"{key[0]}.{key[2]}: expected later argument declaration {expected!r}")
     named = set(TYPED_ARRAY_MEMBER_SPELLINGS)
     if len(moved) != TYPED_ARRAY_MEMBER_TOTAL:
         problems.append(f"{len(moved)} members changed declaration, expected {TYPED_ARRAY_MEMBER_TOTAL}")
@@ -5687,6 +5709,9 @@ def verify_coverage():
          "expected 'fun GridMap.getUsedCells(): List<godot.scripting.Vector3i>'"),
         ("unnamed-moved", lambda r: _accessor_member(r, "Label", "text").update(kotlin="var Label.text: String?"),
          "changed declaration but P5-332 does not name it"),
+        ("later-argument-reverted", lambda r: _accessor_member(r, "FontFile", "set_variation_coordinates", kind="method").update(
+            kotlin="fun FontFile.setVariationCoordinates(cacheIndex: Long, variationCoordinates: Map<String, Any?>)"),
+         "expected later argument declaration"),
         ("dropped-member", lambda r: _drop_property(r, "CodeEdit", "code_completion_prefixes"),
          "no longer lists the typed-array member"),
         ("refused-again", lambda r: _accessor_member(r, "XRServer", "get_interfaces", kind="method").update(

@@ -92,6 +92,13 @@ func _probe() -> void:
 	var projection := interface.get_projection_for_view(2, 1.5, 0.125, 8.0)
 	var matrix := projection == Projection(Vector4(2, 0, 0, 0), Vector4(0, 1.5, 0, 0),
 		Vector4(0, 0, 0.125, 0), Vector4(0, 0, 0, 8))
+	var camera := Transform3D(Basis.IDENTITY, Vector3(2, 3, 4))
+	var transform := interface.get_transform_for_view(2, camera) == Transform3D(Basis.IDENTITY, Vector3(2.25, 3.5, 5))
+	var view_edges: bool = interface.call("kotlin_view_uint32_inputs")
+	var rejected := true
+	if interface.has_method("kotlin_refuse_xr_view_inputs"):
+		rejected = interface.call("kotlin_refuse_xr_view_inputs")
+		print("XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=", rejected)
 	var snapshots := _packed_values(interface)
 	var views := _camera_views()
 	interface.uninitialize()
@@ -116,6 +123,8 @@ func _probe() -> void:
 	passed = passed and identity and limits and tracking and play_mode and anchors and reset and numeric
 	print("XR_INTERFACE_EXTENSION_STATE identity=", identity, " limits=", limits, " tracking=", tracking,
 		" play_mode=", play_mode, " anchors=", anchors, " reset=", reset)
+	passed = passed and transform and view_edges and rejected
+	print("XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=", transform, " edges=", view_edges)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
 

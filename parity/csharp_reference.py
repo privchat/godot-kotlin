@@ -1480,6 +1480,7 @@ def compare_xr_interface_extension(binary, project, env, dev):
         "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
         "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
         "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
         "XR_INTERFACE_EXTENSION_RESULT failures=0",
     ]
     result = {}
@@ -1494,9 +1495,11 @@ def compare_xr_interface_extension(binary, project, env, dev):
         bounds_ok = not numeric if lang == "csharp" else numeric == [
             "XR_NUMERIC_KOTLIN high_refused=true low_refused=true exact_max=true"
         ]
+        view_inputs = prefixed(output, "XR_VIEW_INPUTS_KOTLIN ")
+        inputs_ok = not view_inputs if lang == "csharp" else view_inputs == ["XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=true"]
         result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics,
-                        "numeric_bounds": numeric, "log": log.name,
-                        "passed": code == 0 and trace == expected and bounds_ok and not diagnostics}
+                        "numeric_bounds": numeric, "view_inputs": view_inputs, "log": log.name,
+                        "passed": code == 0 and trace == expected and bounds_ok and inputs_ok and not diagnostics}
     result["passed"] = all(trial["passed"] for trial in result.values())
     return result
 

@@ -1363,6 +1363,9 @@ fun generatedMethod(
         writers.add(when {
             meshLods -> "godot.binding.meshLodsSArg($name)"
             openTypeDictionary -> "godot.binding.fontOpenTypeSArg($name)"
+            index == 0 && argument.type == "int" && declaring == "XRInterface" &&
+                method.name in setOf("get_transform_for_view", "get_projection_for_view") ->
+                "SArg.Number($name.also { require(it in 0L..UInt.MAX_VALUE.toLong()) { \"XR view index must fit a UInt32\" } })"
             index == 0 && argument.type == "Variant" &&
                 ((declaring == "FileAccess" && method.name == "store_var") ||
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->

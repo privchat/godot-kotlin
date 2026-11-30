@@ -22,9 +22,45 @@ class KotlinXrArea : XRInterfaceExtension() {
     fun _get_play_area(): PackedVector3Array =
         PackedVector3Array(listOf(Vector3(-2.0, 0.0, 1.0), Vector3(3.0, 0.0, -1.0)))
 
-    fun _get_projection_for_view(view: Long, aspect: Double, near: Double, far: Double): PackedFloat64Array =
-        PackedFloat64Array(listOf(view.toDouble(), 0.0, 0.0, 0.0, 0.0, aspect, 0.0, 0.0,
+    private var projectionView = -1L
+    private var transformView = -1L
+    private var viewCalls = 0
+
+    fun _get_projection_for_view(view: Long, aspect: Double, near: Double, far: Double): PackedFloat64Array {
+        projectionView = view
+        viewCalls++
+        return PackedFloat64Array(listOf(view.toDouble(), 0.0, 0.0, 0.0, 0.0, aspect, 0.0, 0.0,
             0.0, 0.0, near, 0.0, 0.0, 0.0, 0.0, far))
+    }
+
+    fun _get_transform_for_view(view: Long, camera: Transform3D): Transform3D {
+        transformView = view
+        viewCalls++
+        return camera.copy(origin = camera.origin + Vector3(0.25, 0.5, 1.0))
+    }
+
+    fun kotlin_view_uint32_inputs(): Boolean {
+        val camera = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0)
+        val low = getProjectionForView(0L, 1.5, 0.125, 8.0)
+        val lowTransform = getTransformForView(0L, camera)
+        val zero = projectionView == 0L && transformView == 0L && low.x.x == 0.0 &&
+            lowTransform == camera.copy(origin = Vector3(2.25, 3.5, 5.0))
+        val max = UInt.MAX_VALUE.toLong()
+        val result = getProjectionForView(max, 1.5, 0.125, 8.0)
+        val transformed = getTransformForView(max, camera)
+        return zero && projectionView == max && transformView == max &&
+            result.y.y == 1.5 && transformed == lowTransform
+    }
+
+    fun kotlin_refuse_xr_view_inputs(): Boolean {
+        val camera = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0)
+        val previous = viewCalls
+        return listOf(-1L, 4294967296L, Long.MIN_VALUE, Long.MAX_VALUE).all { view ->
+            val projection = runCatching { getProjectionForView(view, 1.5, 0.125, 8.0) }.exceptionOrNull()
+            val transform = runCatching { getTransformForView(view, camera) }.exceptionOrNull()
+            projection is IllegalArgumentException && transform is IllegalArgumentException
+        } && viewCalls == previous
+    }
 
     private var initialized = false
     private var anchorDetection = false

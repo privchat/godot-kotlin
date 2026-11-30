@@ -5,8 +5,34 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
     public override Vector3[] _GetPlayArea() =>
         new Vector3[] { new(-2, 0, 1), new(3, 0, -1) };
 
-    public override double[] _GetProjectionForView(uint view, double aspect, double zNear, double zFar) =>
-        new double[] { view, 0, 0, 0, 0, aspect, 0, 0, 0, 0, zNear, 0, 0, 0, 0, zFar };
+    private uint _projectionView;
+    private uint _transformView;
+
+    public override double[] _GetProjectionForView(uint view, double aspect, double zNear, double zFar)
+    {
+        _projectionView = view;
+        return new double[] { view, 0, 0, 0, 0, aspect, 0, 0, 0, 0, zNear, 0, 0, 0, 0, zFar };
+    }
+
+    public override Transform3D _GetTransformForView(uint view, Transform3D camera)
+    {
+        _transformView = view;
+        camera.Origin += new Vector3(0.25f, 0.5f, 1);
+        return camera;
+    }
+
+    public bool kotlin_view_uint32_inputs()
+    {
+        var camera = new Transform3D(Basis.Identity, new Vector3(2, 3, 4));
+        var low = GetProjectionForView(0, 1.5, 0.125, 8);
+        var lowTransform = GetTransformForView(0, camera);
+        var zero = _projectionView == 0 && _transformView == 0 && low.X.X == 0 &&
+            lowTransform == new Transform3D(Basis.Identity, new Vector3(2.25f, 3.5f, 5));
+        var high = GetProjectionForView(uint.MaxValue, 1.5, 0.125, 8);
+        var highTransform = GetTransformForView(uint.MaxValue, camera);
+        return zero && _projectionView == uint.MaxValue && _transformView == uint.MaxValue &&
+            high.Y.Y == 1.5f && highTransform == lowTransform;
+    }
 
     private bool _initialized;
     private bool _anchorDetection;
