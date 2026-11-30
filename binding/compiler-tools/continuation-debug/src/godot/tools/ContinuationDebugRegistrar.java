@@ -1522,7 +1522,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.mapTo", "kotlin.collections.mapIndexedTo",
                      "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
                      "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
-                     "kotlin.collections.filterIndexedTo" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.filterIndexedTo",
+                     "kotlin.sequences.mapTo", "kotlin.sequences.mapIndexedTo",
+                     "kotlin.sequences.mapNotNullTo", "kotlin.sequences.mapIndexedNotNullTo",
+                     "kotlin.sequences.filterTo", "kotlin.sequences.filterNotTo",
+                     "kotlin.sequences.filterIndexedTo",
+                     "kotlin.sequences.firstNotNullOf", "kotlin.sequences.firstNotNullOfOrNull" -> knownEagerCollectionResult(callee);
                 case "kotlin.sequences.first", "kotlin.sequences.firstOrNull", "kotlin.sequences.find",
                      "kotlin.sequences.last", "kotlin.sequences.lastOrNull", "kotlin.sequences.findLast",
                      "kotlin.sequences.single", "kotlin.sequences.singleOrNull", "kotlin.sequences.indexOfFirst",
@@ -1650,8 +1655,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.collections.mapTo", "kotlin.collections.mapIndexedTo",
                      "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
                      "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
-                     "kotlin.collections.filterIndexedTo":
-                    return knownCollectionDestination(callee, name.shortName().asString());
+                     "kotlin.collections.filterIndexedTo",
+                     "kotlin.sequences.mapTo", "kotlin.sequences.mapIndexedTo",
+                     "kotlin.sequences.mapNotNullTo", "kotlin.sequences.mapIndexedNotNullTo",
+                     "kotlin.sequences.filterTo", "kotlin.sequences.filterNotTo",
+                     "kotlin.sequences.filterIndexedTo":
+                    return knownCollectionDestination(callee, name.shortName().asString(),
+                        name.parent().asString().equals("kotlin.sequences"));
                 default:
                     break;
             }
@@ -1684,7 +1694,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> true;
                 default -> false;
             };
-            boolean firstNonNull = qualifiedName.equals("kotlin.collections.firstNotNullOf") ||
+            boolean sequenceFirstNonNull = qualifiedName.equals("kotlin.sequences.firstNotNullOf") ||
+                qualifiedName.equals("kotlin.sequences.firstNotNullOfOrNull");
+            boolean firstNonNull = sequenceFirstNonNull || qualifiedName.equals("kotlin.collections.firstNotNullOf") ||
                 qualifiedName.equals("kotlin.collections.firstNotNullOfOrNull");
             boolean nullableMapping = firstNonNull || qualifiedName.equals("kotlin.collections.mapNotNull") ||
                 qualifiedName.equals("kotlin.collections.mapIndexedNotNull");
@@ -1719,8 +1731,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
                     (nullableMapping ? nonNullResult(resultElement.getType(), transformedType) :
                         resultElement.getType().equals(predicate ? input.getType() : transformedType));
+            if (sequenceFirstNonNull)
+                return generics.size() == 2 &&
+                    hasTypeArguments(receiver, "kotlin.sequences.Sequence", IrTypesKt.getDefaultType(generics.get(0))) &&
+                    IrTypesKt.getDefaultType(generics.get(0)).equals(input.getType()) && matchesMappedResult;
+
             // Iterable and the pinned JVM/Native array extensions consume the
-            // callback synchronously. Sequence and user-defined overloads are excluded.
+            // callback synchronously. Other Sequence and user overloads are excluded.
             var element = synchronousElement(receiver, false);
             if (element != null) {
                 int receiverParameters = receiver.getArguments().size();
@@ -1763,14 +1780,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
-        private boolean knownCollectionDestination(IrSimpleFunction callee, String name) {
+        private boolean knownCollectionDestination(IrSimpleFunction callee, String name, boolean sequence) {
             var parameters = callee.getParameters();
             if (parameters.size() != 3 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
                 !eligibleInlineBlock(parameters.get(2)) ||
                 !(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
-            var element = synchronousElement(receiver, false);
-            if (element == null) return false;
             var generics = callee.getTypeParameters();
+            IrType element;
+            if (sequence) {
+                if (generics.isEmpty()) return false;
+                element = IrTypesKt.getDefaultType(generics.get(0));
+                if (!hasTypeArguments(receiver, "kotlin.sequences.Sequence", element)) return false;
+            } else {
+                element = synchronousElement(receiver, false);
+                if (element == null) return false;
+            }
             int receiverTypes = receiver.getArguments().size();
             boolean mapping = name.startsWith("map");
             int destinationIndex = receiverTypes + (mapping ? 1 : 0);

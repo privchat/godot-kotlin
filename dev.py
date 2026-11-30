@@ -14590,6 +14590,9 @@ def main():
                        "--case", "sequence-materializing-callbacks", "--log", str(LOGS / "debugger-sequence-materializing-callbacks-engine.log")],
                       "debugger-sequence-materializing-callbacks", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "sequence-destination-transforms", "--log", str(LOGS / "debugger-sequence-destination-transforms-engine.log")],
+                      "debugger-sequence-destination-transforms", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

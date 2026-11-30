@@ -7509,6 +7509,44 @@ class BreakStore : GodotScript() {
         return "$paired:$valued:$indexed:$grouped:$lazy:$continuationTrace" // after sequence materialization
     }
 
+    private fun continuationSequenceMapped(key: String, value: Long): String {
+        continuationTrace += key
+        return "$key=$value"
+    }
+
+    fun kotlin_sequence_destination_transforms(populate: Boolean): String {
+        continuationTrace = ""
+        val items = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val sequence = items.asSequence()
+        val destination = mutableListOf("seed")
+        val mapped = sequence.mapIndexedTo(destination) { position, (key, value) ->
+            (continuationSequenceMapped(key, value + position)) // sequence destination map
+        }
+        val optionalDestination = mutableListOf("base")
+        val optional = sequence.mapNotNullTo(optionalDestination) { (key, value) ->
+            (continuationNullableTransform(key, value, "b")) // sequence destination optional
+        }
+        val filteredDestination = mutableListOf("seed" to 0L)
+        val filtered = sequence.filterNotTo(filteredDestination) { (key, value) ->
+            (continuationFilterValue(key, value, "b")) // sequence destination filter
+        }
+        val first = sequence.firstNotNullOfOrNull { (key, value) ->
+            (continuationNullableTransform(key, value, "b")) // sequence first mapped
+        }
+        val strict = try {
+            sequence.firstNotNullOf { (key, value) ->
+                (continuationNullableTransform(key, value, "missing")) // sequence missing mapped
+            }
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val lazy = sequence.mapNotNull { (key, value) ->
+            (continuationNullableTransform(key, value, "a")) // sequence deferred transform
+        }.firstOrNull()
+        val identities = mapped === destination && optional === optionalDestination && filtered === filteredDestination
+        return "$mapped:$optional:$filtered:$first:$strict:$lazy:$identities:$continuationTrace" // after sequence destination
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

@@ -3068,6 +3068,37 @@ def sequence_materializing_callbacks(source):
     return fixture, expected
 
 
+def sequence_destination_transforms(source):
+    function = "kotlin_sequence_destination_transforms"
+    body = method_lines(source, function)
+    lanes = (("sequence destination map", "abc"), ("sequence destination optional", "abc"),
+             ("sequence destination filter", "abc"), ("sequence first mapped", "ab"),
+             ("sequence missing mapped", "abc"))
+    lines = [(next(i for i, line in body if line.endswith(f"// {marker}")), keys) for marker, keys in lanes]
+    deferred = next(i for i, line in body if line.endswith("// sequence deferred transform"))
+    outer = next(i for i, line in body if line.endswith("// after sequence destination"))
+    fixture = {
+        "anchors": [*(line for line, _ in lines), deferred, outer],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "[seed, a=3, b=5, c=7]:[base, b=4]:[(seed, 0), (a, 3), (c, 5)]:b=4:missing:a=3:true:abcabcabcababca",
+            "[seed]:[base]:[(seed, 0)]:null:missing:null:true:",
+        ],
+    }
+    trace = ""
+    snapshots = []
+    values = {"a": 3, "b": 4, "c": 5}
+    for lane, (line, keys) in enumerate(lines):
+        for index, key in enumerate(keys):
+            snapshots.append((line, trace, index if lane == 0 else None, key, values[key]))
+            trace += key
+    snapshots.extend(((outer, trace + "a", None, None, None), (outer, "", None, None, None)))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "position": position, "key": key, "value": value,
+    }) for line, seen, position, key, value in snapshots]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3546,6 +3577,7 @@ CASES = {
     "sequence-terminal-predicates": sequence_terminal_predicates,
     "sequence-terminal-accumulation": sequence_terminal_accumulation,
     "sequence-materializing-callbacks": sequence_materializing_callbacks,
+    "sequence-destination-transforms": sequence_destination_transforms,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3671,6 +3703,11 @@ def verify(root, engine, log, case):
         if any({"item", "keyItem", "valueItem"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence selector locals escaped their callback, see {log}")
+    if case == "sequence-destination-transforms":
+        outer_line = fixture["anchors"][-1]
+        if any({"position", "key", "value"} & variables.keys()
+               for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Sequence transform locals escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
