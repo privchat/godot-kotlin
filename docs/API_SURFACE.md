@@ -156,6 +156,8 @@ StringName 分组覆盖全部十种打包数组。Float32、Float64、Vector2、
 
 `TextServerExtension._shaped_text_get_objects(shaped: RID)` 可返回 `ShapedTextObjectKeys`，生成的 `TextServer.shapedTextGetObjects(shaped)` 保留 StringName、NodePath、字符串与 Int64 的键类型。官方对照验证公开入口、分离数组、外来 RID、释放及内置 TextServer 的内嵌对象查找和区间。[官方 C# 对照](../logs/development/beta3-p0-shaped-text-object-keys/result.json)
 
+生成版 Navigation API 与 AStarGrid2D 的 48 个 Int32 入参、32 个 UInt32 入参和 22 个属性写入按固定元数据校验位宽。2D／3D 真实导航地图验证查询、区域和链接掩码，拒绝超宽整数，复原后继续找到路径和链接。[官方 C# 对照](../logs/development/beta3-p0-navigation-integer-widths/result.json)
+
 生成版物理 API 与 CollisionObject2D、CollisionObject3D 的 119 个 Int32 入参、56 个 UInt32 入参和 21 个属性写入检查固定 API 元数据。原生 64 位 ID 与位域保持原位宽。2D／3D 实跑核对碰撞层、服务器掩码、形状索引、射线构造和失败后状态。[官方 C# 对照](../logs/development/beta3-p0-physics-integer-widths/result.json)
 
 `TileMapLayer`、`TileData`、`TileSet`、`TileSetSource`、Atlas 与场景集合源的 174 个原生 Int32 入参、3 个 UInt32 入参和对应的 7 个属性写入按固定 API 元数据检查。Kotlin 继续接收 Long。实跑核对单元格、排序、碰撞掩码、Atlas 编号和场景占位，越界拒绝保留原状态。[官方 C# 对照](../logs/development/beta3-p0-tile-integer-widths/result.json)
