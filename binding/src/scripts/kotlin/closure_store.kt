@@ -1283,3 +1283,11 @@ internal inline fun continuationModuleOffsetLongXor(value: Long, bits: Long, blo
 internal inline fun continuationModuleDifferentOffsetXor(value: Long, bits: Long, other: Long,
                                                         block: (Long) -> Long): Long =
     block(value / (bits xor (other - 1L)))
+
+internal inline fun continuationModuleBranchDivisor(value: Long, divisor: Long, alternate: Long,
+                                                    block: (Long) -> Long): Long =
+    if (divisor == 0L) block(9L) else if (alternate == 0L) block(value / divisor) else block(value / alternate)
+
+internal inline fun continuationModuleOrDivisorControl(value: Long, divisor: Long, allow: Boolean,
+                                                       block: (Long) -> Long): Long =
+    if (divisor != 0L || allow) block(value / divisor) else block(9L)

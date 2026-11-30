@@ -2304,6 +2304,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean isPureForwardedValue(IrExpression value, InlineCall call, IrValueParameter block,
                                              Set<IrValueSymbol> forwarded) {
+            return isPureForwardedValue(value, call, block, forwarded, Set.of());
+        }
+
+        private boolean isPureForwardedValue(IrExpression value, InlineCall call, IrValueParameter block,
+                                             Set<IrValueSymbol> forwarded, Set<IrValueSymbol> nonzero) {
             var parameters = forwardingInputs(call, forwarded);
             if (value instanceof IrGetValue read)
                 return read.getSymbol() != block.getSymbol() &&
@@ -2312,12 +2317,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (value == null) return false;
             if (value instanceof IrBlock lowered && transparentNullChoice(lowered)) {
                 var subject = (IrVariable) lowered.getStatements().get(0);
-                if (!isPureForwardedValue(subject.getInitializer(), call, block, forwarded)) return false;
+                if (!isPureForwardedValue(subject.getInitializer(), call, block, forwarded, nonzero)) return false;
                 var branches = ((IrWhen) lowered.getStatements().get(1)).getBranches();
                 if (lowered.getOrigin() == IrStatementOrigin.Companion.getELVIS()) {
                     // The null arm can compute a fallback. The nonnull arm is
                     // already proven to read the wrapper's exact temporary.
-                    return isPureForwardedValue(branches.get(0).getResult(), call, block, forwarded);
+                    return isPureForwardedValue(branches.get(0).getResult(), call, block, forwarded, nonzero);
                 }
                 return isPureSafeWidening(branches.get(1).getResult(), subject);
             }
@@ -2326,16 +2331,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Reuse the exact primitive-operation and nonzero-divisor proofs.
             var type = value.getType();
             var types = context.getIrBuiltIns();
-            if (type.equals(types.getBooleanType()) && isBooleanGuard(value, parameters, call, symbol -> false))
+            if (type.equals(types.getBooleanType()) && isBooleanGuard(value, parameters, call, symbol -> false, nonzero))
                 return true;
             var owner = signedIntegerOwner(type);
             if (owner == null) owner = floatingPointOwner(type);
             if (type.equals(types.getCharType())) owner = "kotlin.Char";
-            if (owner != null && isRangeEndpoint(value, type, owner, parameters)) return true;
+            if (owner != null && isRangeEndpoint(value, type, owner, parameters, nonzero)) return true;
 
             return value instanceof IrWhen choice &&
-                isPureChoice(choice, guard -> isBooleanGuard(guard, parameters, call, symbol -> false),
-                    result -> isPureForwardedValue(result, call, block, forwarded));
+                isPureChoice(choice, guard -> isBooleanGuard(guard, parameters, call, symbol -> false, nonzero),
+                    result -> isPureForwardedValue(result, call, block, forwarded, nonzero));
         }
 
         private boolean isPureSafeWidening(IrExpression selected, IrVariable subject) {
@@ -2445,15 +2450,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var branches = conditional.getBranches();
             var parameters = forwardingInputs(call, forwarded);
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
-            // Every path must reach one invoke. Guards may only use operations
-            // whose IR proves they cannot invoke the block or run other code.
+            // Prove each guard before recording its reachable true/false facts.
+            // Facts apply to this caller's direct arguments, not another helper's body.
+            var fallthrough = new HashSet<IrValueSymbol>();
             for (var branch : branches) {
+                var taken = new HashSet<>(fallthrough);
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isBooleanGuard(guard, parameters, call, symbol -> false)
-                                        : !isSubjectCase(guard, subject, call)) return false;
+                    if (subject == null) {
+                        if (!isBooleanGuard(guard, parameters, call, symbol -> false, fallthrough)) return false;
+                        collectNonzeroOn(guard, true, taken);
+                        collectNonzeroOn(guard, false, fallthrough);
+                    } else if (!isSubjectCase(guard, subject, call)) {
+                        return false;
+                    }
                 }
-                if (!invokesBlockOnEveryPath(branch.getResult(), call, block, forwarded, activeHelpers)) return false;
+                var result = branch.getResult();
+                if (result instanceof IrCall invoke && isDirectBlockInvoke(invoke, call, block, forwarded, taken))
+                    continue;
+                if (!invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers)) return false;
             }
             return true;
         }
@@ -3264,6 +3279,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean isDirectBlockInvoke(IrCall invoke, InlineCall caller, IrValueParameter block,
                                             Set<IrValueSymbol> forwarded) {
+            return isDirectBlockInvoke(invoke, caller, block, forwarded, Set.of());
+        }
+
+        private boolean isDirectBlockInvoke(IrCall invoke, InlineCall caller, IrValueParameter block,
+                                            Set<IrValueSymbol> forwarded, Set<IrValueSymbol> nonzero) {
             if (!(invoke.getDispatchReceiver() instanceof IrGetValue receiver) ||
                 receiver.getSymbol() != block.getSymbol()) return false;
             var arguments = invoke.getArguments();
@@ -3271,7 +3291,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (name == null || !name.asString().equals("kotlin.Function" + (arguments.size() - 1) + ".invoke"))
                 return false;
             return arguments.stream().skip(1).allMatch(argument ->
-                isPureForwardedValue(argument, caller, block, forwarded));
+                isPureForwardedValue(argument, caller, block, forwarded, nonzero));
         }
 
         private static boolean isReceiver(IrParameterKind kind) {
