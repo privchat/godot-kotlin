@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可验证实际 Kotlin/Native KLIB 附件中的同文件封闭类型别名链。列表、嵌套 Map 和回调的三个精确只读落点、错末端类型的同宽附件拒绝及既有直接别名回归通过。[导航验收](../logs/development/beta3-p0-attached-closed-alias-chain/result.json)
+- 调试器可在直接调用的 if 和 else-if 分支沿纯保护条件证明除数非零，已核对三个实际到达分支。短路或仍可能为零时保留安全快照。12 项无头用例核对 154 次停点。[调试验收](../logs/development/beta3-p0-branch-guard-divisors/result.json)
+- 子模块组可从显式授权的直连 HTTPS 与回环 Git daemon 混合预检缺失对象，核对 CA、认证、精确 URL 和分支完整提交锁定。实际受控服务覆盖代理、重定向及错误端点拒绝，并保全本地 Git 状态。[Git 验收](../logs/development/beta3-p0-submodule-network-https/result.json)
+
 - CodeEdit 从泛型上界与复合智能转换接收者可定位继承重载、可空安全调用、多上界属性及命名形参。4 处精确跳转、2 项拒绝及既有命名标签回归通过。[导航验收](../logs/development/beta3-p0-bounded-receiver-navigation/result.json)
 - 常量偏移后的同值异或除数可证明非零，调试器恢复实时局部值。Int 和 Long 的零输入与有符号回绕均实测，异源操作数仍用安全快照。11 项无头调试用例核对 145 次停点。[调试验收](../logs/development/beta3-p0-offset-xor-divisors/result.json)
 - 子模块组可同时从多个独立授权的回环 Git 服务预检缺失提交，按每条 URL、分支和完整提交锁定。8 项新测试及 16 项回归保全本地 Git 状态并清理临时库。[Git 验收](../logs/development/beta3-p0-submodule-network-sources/result.json)

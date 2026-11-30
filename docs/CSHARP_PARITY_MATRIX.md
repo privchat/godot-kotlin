@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖 KLIB 附件封闭别名链、条件分支中的除数证明、HTTPS 子模块对象预检。结构化文本公开入口在两版引擎都绕过 TextServerExtension 虚方法，证据记入仍待项。[导航](../logs/development/beta3-p0-attached-closed-alias-chain/result.json) · [调试](../logs/development/beta3-p0-branch-guard-divisors/result.json) · [Git](../logs/development/beta3-p0-submodule-network-https/result.json) · [引擎边界](../logs/development/beta3-p0-text-server-structured-dispatch/result.json)
+
 - 最新专项覆盖上界与智能转换导航、偏移异或除数断点、多回环服务子模块预检及 TextServer 字形目录和缓存尺寸。[导航](../logs/development/beta3-p0-bounded-receiver-navigation/result.json) · [调试](../logs/development/beta3-p0-offset-xor-divisors/result.json) · [Git](../logs/development/beta3-p0-submodule-network-sources/result.json) · [字体](../logs/development/beta3-p0-font-glyph-catalog/result.json)
 
 - 最新专项覆盖多上界及复合智能转换补全、同符号低位除数断点、多目标子模块预检和分组 glTF 字节缓冲区。[补全](../logs/development/beta3-p0-intersection-receiver-completion/result.json) · [调试](../logs/development/beta3-p0-lowest-bit-divisors/result.json) · [Git](../logs/development/beta3-p0-submodule-network-targets/result.json) · [容器](../logs/development/beta3-p0-grouped-binary-chunks/result.json)

@@ -44,5 +44,13 @@
     "servers/text/text_server_extension.h:661",
     "servers/text/text_server_extension.cpp:1803",
     "scene/gui/control.cpp:4465"
-  ]
+  ],
+  "final_kotlin_control": {
+    "debug_library_sha256": "e9e0c65230878e4d02a5265e47bd40133383af0c06d8bb5742d4fd45e4ccb312",
+    "exit": 0,
+    "logs": [
+      "locale-text-server.log",
+      "font-metrics-text-server.log"
+    ]
+  }
 }
