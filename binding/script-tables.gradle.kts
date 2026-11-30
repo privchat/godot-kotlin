@@ -500,6 +500,7 @@ val engineTypes = mapOf(
     "FontSupportedFeatures" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontSupportedFeatures", false),
     "FontOpenTypeNames" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontOpenTypeNames", false),
     "FontVariationAxes" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontVariationAxes", false),
+    "FontVariationCoordinates" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fontVariationCoordinatesArg", "returnFontVariationCoordinates", false),
     "FontFeatureOverrides" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fontFeatureOverridesArg", "returnFontFeatureOverrides", false),
     "FontSizeCacheInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnFontSizeCacheInfo", false),
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
@@ -888,7 +889,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
@@ -7694,6 +7695,24 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken,
                         "FontOpenTypeNames requires TextServerExtension._font_get_ot_name_strings(font: RID): FontOpenTypeNames")
                     return null
+                }
+                val coordinatesVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
+                    method.name in setOf("_font_get_variation_coordinates", "_font_set_variation_coordinates")
+                if (method.returnType == "FontVariationCoordinates" ||
+                    method.arguments.any { it.type == "FontVariationCoordinates" }
+                ) {
+                    val parameters = method.arguments.map { it.type }
+                    val getter = method.name == "_font_get_variation_coordinates" &&
+                        parameters == listOf("RID") && method.returnType == "FontVariationCoordinates"
+                    val setter = method.name == "_font_set_variation_coordinates" &&
+                        parameters == listOf("RID", "FontVariationCoordinates") && method.returnType == null
+                    if (!coordinatesVirtual || (!getter && !setter) ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken,
+                            "FontVariationCoordinates requires TextServerExtension's variation coordinate callbacks")
+                        return null
+                    }
                 }
                 val featureArgument = method.arguments.any { it.type == "FontFeatureOverrides" }
                 if (featureArgument || method.returnType == "FontFeatureOverrides") {

@@ -1,0 +1,18 @@
+$ /private/tmp/godot-round42-font-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round42-font-reference/project --script /private/tmp/godot-round42-font-reference/project/font_metrics_text_server_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true
+FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true
+FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true
+FONT_FEATURE_CALLBACKS_SHARED exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true
+FONT_VARIATION_CALLBACKS_SHARED methods=true exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true
+FONT_SUPPORTED_FEATURES_SHARED exact=true stock=true generated=true detached=true foreign=true closed=true reopened=true
+FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true
+FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true
+FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true
+FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true
+FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true
+FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true
+FONT_METRICS_TEXT_SERVER_RESULT failures=0
+
+[exit 0]

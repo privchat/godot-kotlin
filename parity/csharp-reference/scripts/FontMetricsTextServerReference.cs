@@ -13,6 +13,7 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     private readonly Dictionary<string, bool> _languageOverrides = new();
     private readonly Dictionary<string, bool> _scriptOverrides = new();
     private Godot.Collections.Dictionary _featureOverrides = new();
+    private Godot.Collections.Dictionary _variationCoordinates = new();
 
     public string kotlin_state() => "script=KotlinFontMetricsTextServer";
 
@@ -50,6 +51,7 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         _languageOverrides.Clear();
         _scriptOverrides.Clear();
         _featureOverrides.Clear();
+        _variationCoordinates.Clear();
     }
 
     public override void _FontSetName(Rid font, string name)
@@ -151,6 +153,32 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         values.Count == 2 && values.TryGetValue(0x6c696761, out var ligature)
         && ligature.VariantType == Variant.Type.Int && ligature.AsInt64() == 0
         && values.TryGetValue("kerning", out var kerning) && kerning.VariantType == Variant.Type.Int && kerning.AsInt64() == 1;
+
+    public override void _FontSetVariationCoordinates(Rid font, Godot.Collections.Dictionary coordinates)
+    {
+        if (!_Has(font))
+            return;
+        foreach (var entry in coordinates)
+        {
+            if (entry.Key.VariantType is not (Variant.Type.Int or Variant.Type.String)
+                || entry.Value.VariantType is not (Variant.Type.Int or Variant.Type.Float))
+                return;
+        }
+        _variationCoordinates = coordinates.Duplicate();
+    }
+
+    public override Godot.Collections.Dictionary _FontGetVariationCoordinates(Rid font) =>
+        _Has(font) ? _variationCoordinates.Duplicate() : new();
+
+    public bool kotlin_custom_font_coordinates_match(Rid font)
+    {
+        FontSetVariationCoordinates(font, new() { { 0x77676874L, 650.25 }, { "slant", -7L },
+            { 0x63617365L, 9007199254740993L } });
+        var value = FontGetVariationCoordinates(font);
+        return value.Count == 3 && value[0x77676874L].VariantType == Variant.Type.Float
+            && value[0x77676874L].AsDouble() == 650.25 && value["slant"].AsInt64() == -7L
+            && value[0x63617365L].AsInt64() == 9007199254740993L;
+    }
 
     public override Godot.Collections.Dictionary _FontSupportedFeatureList(Rid font) =>
         _Has(font) ? new() {

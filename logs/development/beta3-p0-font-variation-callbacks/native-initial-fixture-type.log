@@ -1,0 +1,2 @@
+e: file:///private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/binding/build/generated/godotScriptSources/kotlin_font_metrics_text_server.kt:181:205 Argument type mismatch: actual type is 'Map<Any?, Any?>', but 'Map<out Any, Any?>' was expected.
+BUILD FAILED in 31s

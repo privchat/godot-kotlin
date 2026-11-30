@@ -11,6 +11,8 @@ import godot.scripting.FontSizeCacheInfo
 import godot.scripting.FontSupportedFeatures
 import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
+import godot.scripting.FontVariationCoordinates
+import godot.scripting.FontVariationCoordinates.Coordinate
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
@@ -1703,6 +1705,25 @@ internal class ScriptCallFrame(
         return readDictionary(value, allowValueKeys = true)
     }
 
+    fun fontVariationCoordinatesArg(index: Int): FontVariationCoordinates? {
+        val pairs = intKeyPairs(index) ?: return null
+        val tags = mutableMapOf<Long, Coordinate>()
+        val names = mutableMapOf<String, Coordinate>()
+        for ((key, item) in pairs) {
+            val coordinate = when (item) {
+                is CValue.Number -> Coordinate.Integer(item.value)
+                is CValue.Decimal -> Coordinate.Floating(item.value)
+                else -> return null
+            }
+            when (key) {
+                is CValue.Number -> if (tags.put(key.value, coordinate) != null) return null
+                is CValue.Text -> if (names.put(key.value, coordinate) != null) return null
+                else -> return null
+            }
+        }
+        return FontVariationCoordinates(tags, names)
+    }
+
     fun fontFeatureOverridesArg(index: Int): FontFeatureOverrides? {
         val pairs = intKeyPairs(index) ?: return null
         val tags = mutableMapOf<Long, Long>()
@@ -2695,6 +2716,16 @@ internal class ScriptCallFrame(
     }
 
     fun returnFontGlyphContours(value: FontGlyphContours) = returnContainer(fontGlyphContourValues(value))
+
+    fun returnFontVariationCoordinates(value: FontVariationCoordinates) = returnContainer {
+        fun encode(coordinate: Coordinate): CValue = when (coordinate) {
+            is Coordinate.Integer -> CValue.Number(coordinate.value)
+            is Coordinate.Floating -> CValue.Decimal(coordinate.value)
+        }
+        val entries = value.tags.map { (tag, coordinate) -> CValue.Number(tag) to encode(coordinate) } +
+            value.names.map { (name, coordinate) -> CValue.Text(name) to encode(coordinate) }
+        buildDictionaryEntries(this, entries, 0L, 0L)
+    }
 
     fun returnFontFeatureOverrides(value: FontFeatureOverrides) = returnContainer {
         val entries = value.tags.map { (tag, setting) -> CValue.Number(tag) to CValue.Number(setting) } +

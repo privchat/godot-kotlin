@@ -1263,6 +1263,12 @@ class WrongFontFeatureOverrides : GodotScript() {
     fun keep(features: FontFeatureOverrides) {}
 }
 """, "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks", [], 1),
+    ("textserver-variation-coordinates-outside-virtual", """
+import godot.scripting.FontVariationCoordinates
+class WrongFontCoordinates : GodotScript() {
+    fun keep(coordinates: FontVariationCoordinates) {}
+}
+""", "FontVariationCoordinates requires TextServerExtension's variation coordinate callbacks", [], 1),
     ("textserver-supported-features-outside-virtual", """
 import godot.scripting.FontSupportedFeatures
 class WrongSupportedFeatures : GodotScript() {
@@ -10116,6 +10122,9 @@ FONT_SUPPORT_OVERRIDES_SHARED_RESULT = (
 )
 
 
+FONT_VARIATION_CALLBACKS_SHARED_RESULT = (
+    "FONT_VARIATION_CALLBACKS_SHARED methods=true exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+)
 FONT_SUPPORTED_FEATURES_SHARED_RESULT = (
     "FONT_SUPPORTED_FEATURES_SHARED exact=true stock=true generated=true detached=true foreign=true closed=true reopened=true"
 )
@@ -10148,7 +10157,7 @@ def verify_font_metrics_text_server():
             or FONT_VARIATION_COORDINATES_SHARED_RESULT not in output or FONT_VARIATION_COORDINATES_KOTLIN_RESULT not in output
             or FONT_RESOURCE_OPENTYPE_SHARED_RESULT not in output or FONT_RESOURCE_OPENTYPE_KOTLIN_RESULT not in output
             or FONT_FEATURE_CALLBACKS_SHARED_RESULT not in output or FONT_OPEN_TYPE_NAMES_SHARED_RESULT not in output
-            or FONT_SUPPORTED_FEATURES_SHARED_RESULT not in output
+            or FONT_SUPPORTED_FEATURES_SHARED_RESULT not in output or FONT_VARIATION_CALLBACKS_SHARED_RESULT not in output
             or FONT_GLYPH_CONTOURS_SHARED_RESULT not in output or FONT_GLYPH_CONTOURS_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")

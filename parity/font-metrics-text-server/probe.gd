@@ -70,6 +70,7 @@ func _run() -> void:
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
 	var resource_calls := _check_font_resources(server, primary, issued, foreign)
 	var feature_callbacks := _check_feature_callbacks(server, issued, foreign)
+	var custom_coordinates := _check_custom_coordinates(server, issued, foreign)
 	var supported := server.font_supported_feature_list(issued)
 	var supported_exact := _exact_supported_features(supported)
 	if supported_exact:
@@ -101,6 +102,7 @@ func _run() -> void:
 	server.free_rid(issued)
 	var overrides_closed := _empty_support_overrides(server, issued)
 	var features_closed := server.font_get_opentype_feature_overrides(issued).is_empty()
+	var custom_coordinates_closed := server.font_get_variation_coordinates(issued).is_empty()
 	var supported_closed := server.font_supported_feature_list(issued).is_empty()
 	var names_closed := server.font_get_ot_name_strings(issued).is_empty()
 	var variations_closed := server.font_supported_variation_list(issued).is_empty()
@@ -115,6 +117,10 @@ func _run() -> void:
 	print("FONT_FEATURE_CALLBACKS_SHARED exact=", feature_callbacks[0], " detached=", feature_callbacks[1],
 		" refused=", feature_callbacks[2], " foreign=", feature_callbacks[3], " cleared=", feature_callbacks[4],
 		" closed=", features_closed, " reopened=", features_reopened)
+	var custom_coordinates_reopened := server.font_get_variation_coordinates(issued).is_empty()
+	print("FONT_VARIATION_CALLBACKS_SHARED methods=", custom_coordinates[0], " exact=", custom_coordinates[1],
+		" detached=", custom_coordinates[2], " refused=", custom_coordinates[3], " foreign=", custom_coordinates[4],
+		" cleared=", custom_coordinates[5], " closed=", custom_coordinates_closed, " reopened=", custom_coordinates_reopened)
 	var supported_reopened := _exact_supported_features(server.font_supported_feature_list(issued))
 	print("FONT_SUPPORTED_FEATURES_SHARED exact=", supported_exact, " stock=", supported_stock, " generated=", supported_generated,
 		" detached=", supported_detached, " foreign=", supported_foreign, " closed=", supported_closed,
@@ -169,9 +175,33 @@ func _run() -> void:
 		and not feature_callbacks.has(false) and features_closed and features_reopened
 	passed = passed and supported_exact and supported_stock and supported_generated and supported_detached \
 		and supported_foreign and supported_closed and supported_reopened
+	passed = passed and not custom_coordinates.has(false) and custom_coordinates_closed and custom_coordinates_reopened
 	passed = passed and names_exact and names_generated and names_detached and names_foreign and names_closed and names_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _check_custom_coordinates(server: TextServerExtension, font: RID, foreign: RID) -> Array[bool]:
+	var methods: bool = server.call("kotlin_custom_font_coordinates_match", font)
+	var requested := {0x77676874: 612.25, "slant": -11, 0x63617365: 9007199254740993}
+	var expected := requested.duplicate()
+	server.font_set_variation_coordinates(font, requested)
+	var answer := server.font_get_variation_coordinates(font)
+	var exact: bool = answer == expected and not answer.is_typed() and answer[0x77676874] is float and answer["slant"] is int
+	requested.clear()
+	answer.clear()
+	var detached := server.font_get_variation_coordinates(font) == expected
+	server.font_set_variation_coordinates(font, {0x77676874: 1, "slant": false})
+	var value_refused := server.font_get_variation_coordinates(font) == expected
+	server.font_set_variation_coordinates(font, {0x77676874: 2, 4.5: 0})
+	var refused := value_refused and server.font_get_variation_coordinates(font) == expected
+	server.font_set_variation_coordinates(foreign, {"slant": -5})
+	var isolated := server.font_get_variation_coordinates(foreign).is_empty() \
+		and server.font_get_variation_coordinates(font) == expected
+	server.font_set_variation_coordinates(font, {})
+	var cleared := server.font_get_variation_coordinates(font).is_empty()
+	server.font_set_variation_coordinates(font, expected)
+	return [methods, exact, detached, refused, isolated, cleared]
 
 
 func _exact_supported_features(features: Dictionary) -> bool:

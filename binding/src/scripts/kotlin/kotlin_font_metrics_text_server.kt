@@ -17,6 +17,7 @@ import godot.scripting.FontSupportedFeatures
 import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.FontVariationAxes.Axis
+import godot.scripting.FontVariationCoordinates
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedInt32Array
 import godot.scripting.PackedStringArray
@@ -34,6 +35,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     private var glyphTestMode = 0L
     private var variationTestMode = 0L
     private var featureOverrides = FontFeatureOverrides()
+    private var variationCoordinates = FontVariationCoordinates()
     private val advances = mutableMapOf<Long, Vector2>()
     private val kerning = mutableMapOf<Vector2i, Vector2>()
 
@@ -69,6 +71,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         glyphTestMode = 0L
         variationTestMode = 0L
         featureOverrides = FontFeatureOverrides()
+        variationCoordinates = FontVariationCoordinates()
         ascent = 0.0
         advances.clear()
         kerning.clear()
@@ -164,6 +167,19 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun kotlin_variation_test_mode(mode: Long) {
         variationTestMode = mode
+    }
+
+    fun _font_set_variation_coordinates(font: RID, coordinates: FontVariationCoordinates) {
+        if (_has(font)) variationCoordinates = coordinates
+    }
+
+    fun _font_get_variation_coordinates(font: RID): FontVariationCoordinates =
+        if (_has(font)) variationCoordinates else FontVariationCoordinates()
+
+    fun kotlin_custom_font_coordinates_match(font: RID): Boolean {
+        val expected = mapOf<Any, Any?>(0x77676874L to 650.25, "slant" to -7L, 0x63617365L to 9007199254740993L)
+        fontSetVariationCoordinates(font, expected)
+        return fontGetVariationCoordinates(font) == expected
     }
 
     fun _font_supported_feature_list(font: RID): FontSupportedFeatures {

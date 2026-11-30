@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "FontVariationCoordinates requires TextServerExtension's variation coordinate callbacks",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-textserver-variation-coordinates-outside-virtual.log",
+    "generator-textserver-variation-coordinates-recovered.log"
+  ]
+}
