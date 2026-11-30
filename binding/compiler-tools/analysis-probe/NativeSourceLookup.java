@@ -74,6 +74,7 @@ import org.jetbrains.kotlin.psi.KtFunctionType;
 import org.jetbrains.kotlin.psi.KtIfExpression;
 import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtLabeledExpression;
+import org.jetbrains.kotlin.psi.KtLambdaArgument;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedDeclaration;
@@ -473,10 +474,9 @@ public final class NativeSourceLookup {
                 return new CallableReferenceContext(type, assignment.getTextRange());
             }
         }
-        if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression
-                && argument.getParent() instanceof KtValueArgumentList arguments
-                && arguments.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == arguments
-                && call.getValueArguments().size() <= ARGUMENT_CEILING) {
+        if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression) {
+            var call = callableArgumentCall(argument);
+            if (call == null || call.getValueArguments().size() > ARGUMENT_CEILING) return null;
             var resolved = session.resolveCall(call);
             if (resolved == null) return null;
             var mapping = resolved.getValueArgumentMapping();
@@ -488,6 +488,15 @@ public final class NativeSourceLookup {
                     ? owner : call;
             return new CallableReferenceContext(mapped.getReturnType(), qualified.getTextRange());
         }
+        return null;
+    }
+
+    private static KtCallExpression callableArgumentCall(KtValueArgument argument) {
+        var parent = argument.getParent();
+        if (argument instanceof KtLambdaArgument trailing && parent instanceof KtCallExpression call
+                && call.getLambdaArguments().size() == 1 && call.getLambdaArguments().get(0) == trailing) return call;
+        if (parent instanceof KtValueArgumentList arguments && arguments.getParent() instanceof KtCallExpression call
+                && call.getValueArgumentList() == arguments) return call;
         return null;
     }
 

@@ -1235,7 +1235,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var parent = tree.getParent(expression);
         int start = source.getStartOffset() + tree.getStartOffset(expression) - tree.getStartOffset(reference);
         int end = source.getEndOffset() + tree.getEndOffset(expression) - tree.getEndOffset(reference);
-        if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
+        var call = callableArgumentCall(tree, expression);
+        if (call != null) {
+            start = source.getStartOffset() + tree.getStartOffset(call) - tree.getStartOffset(reference);
+            end = source.getEndOffset() + tree.getEndOffset(call) - tree.getEndOffset(reference);
+        } else if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
                 || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN
                 || isAssignmentRhs(tree, parent, tree.getStartOffset(expression)))) {
             // A contextual mismatch can be located at the assignment or return token,
@@ -1244,12 +1248,45 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (parent.getTokenType() == KtNodeTypes.RETURN) {
                 var target = labeledLambdaReturnSource(context, start, end);
                 if (target != null) {
+                    var targetTree = target.getTreeStructure();
+                    var targetNode = target.getLighterASTNode();
+                    var outerCall = callableArgumentCall(targetTree, targetNode);
                     start = target.getStartOffset();
                     end = target.getEndOffset();
+                    if (outerCall != null) {
+                        start += targetTree.getStartOffset(outerCall) - targetTree.getStartOffset(targetNode);
+                        end += targetTree.getEndOffset(outerCall) - targetTree.getEndOffset(targetNode);
+                    }
                 }
             }
         }
         System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
+    }
+
+    private static LighterASTNode callableArgumentCall(FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                                       LighterASTNode expression) {
+        var wrapper = tree.getParent(expression);
+        for (int depth = 0; wrapper != null && depth < 8; depth++) {
+            var type = wrapper.getTokenType();
+            if (type != KtNodeTypes.PARENTHESIZED && type != KtNodeTypes.LABELED_EXPRESSION
+                    && !(type == KtNodeTypes.LAMBDA_EXPRESSION && expression.getTokenType() == KtNodeTypes.FUNCTION_LITERAL)) break;
+            expression = wrapper;
+            wrapper = tree.getParent(expression);
+        }
+        if (wrapper == null) return null;
+        var call = tree.getParent(wrapper);
+        if (wrapper.getTokenType() == KtNodeTypes.VALUE_ARGUMENT) {
+            if (call == null || call.getTokenType() != KtNodeTypes.VALUE_ARGUMENT_LIST) return null;
+            call = tree.getParent(call);
+        } else if (wrapper.getTokenType() != KtNodeTypes.LAMBDA_ARGUMENT) {
+            return null;
+        }
+        if (call == null || call.getTokenType() != KtNodeTypes.CALL_EXPRESSION) return null;
+        var owner = tree.getParent(call);
+        if (owner != null && (owner.getTokenType() == KtNodeTypes.DOT_QUALIFIED_EXPRESSION
+                || owner.getTokenType() == KtNodeTypes.SAFE_ACCESS_EXPRESSION)
+                && tree.getEndOffset(owner) == tree.getEndOffset(call)) return owner;
+        return call;
     }
 
     private static KtSourceElement labeledLambdaReturnSource(CheckerContext context, int start, int end) {

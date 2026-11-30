@@ -217,6 +217,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "lambda_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreturnreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "return_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysistrailingreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "trailing_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11276,7 +11278,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11299,6 +11301,10 @@ abstract class Ambiguous : Left, Right
 class Holder(var handler: (Derived, String) -> String)
 fun accept(handler: (Derived, String) -> String) = handler
 fun consume(factory: () -> (Derived, String) -> String) = factory
+fun selectFactory(tag: String, priority: Int = 0, factory: () -> (Derived, String) -> String) = factory
+class Scheduler {
+    fun install(active: Boolean, factory: () -> (Derived, String) -> String) = factory
+}
 """
 			normal = "package audit.inherit\n" + declarations
 			revised = "package audit.inherit\n// moved the declarations without saving\n\n" + declarations
@@ -11397,6 +11403,23 @@ QUERY
 					["val factory: (Int) -> (Derived, String) -> String = result@ { a, b -> return@result Derived::fold }", "fold"],
 					["fun factory(): (Int) -> (Derived, String) -> String = result@ { value: String -> return@result Derived::fold }", "fold"],
 				]
+			elif shape == "trailing_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.Scheduler
+import audit.inherit.selectFactory
+QUERY
+"""
+				cases = [
+					['fun inspect() = selectFactory("ready") { Derived::fold }', "fold", normal, "    fun fold(item: T): T = item"],
+					["fun inspect(owner: Scheduler) = owner.install(true) { Derived::fold }", "fold", revised, "    fun fold(item: T): T = item"],
+					['fun inspect() = selectFactory(tag = "ready") { (Derived::fold) }', "fold", normal, "    fun fold(item: T): T = item"],
+					['fun inspect() = selectFactory("ready") { return@selectFactory Derived::fold }', "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["fun inspect() = selectFactory(1) { Derived::fold }", "fold"],
+					['fun inspect(owner: Scheduler) = owner.install("yes") { return@install Derived::fold }', "fold"],
+				]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11453,6 +11476,10 @@ QUERY
 			print(marker, " declared_return=", results[0], " explicit_label=", results[1],
 				" argument_label=", results[2], " outer_label=", results[3], " arity_refused=", refusals[0],
 				" lambda_parameter_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "trailing_reference":
+			print(marker, " imported=", results[0], " qualified=", results[1], " named_and_default=", results[2],
+				" label=", results[3], " imported_error_refused=", refusals[0], " qualified_error_refused=", refusals[1],
+				" disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)

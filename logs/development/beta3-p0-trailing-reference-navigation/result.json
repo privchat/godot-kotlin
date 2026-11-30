@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "e7cce983",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysistrailingreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 64.6,
+    "checks": {
+      "imported": true,
+      "qualified": true,
+      "named_and_default": true,
+      "label": true,
+      "imported_error_refused": false,
+      "qualified_error_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 64.1,
+    "checks": {
+      "imported": true,
+      "qualified": true,
+      "named_and_default": true,
+      "label": true,
+      "imported_error_refused": true,
+      "qualified_error_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 62.2,
+    "checks": {
+      "imported": true,
+      "qualified": true,
+      "named_and_default": true,
+      "label": true,
+      "imported_error_refused": true,
+      "qualified_error_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysistrailingreference and require its terminal marker with zero standalone selections.",
+  "return_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 62.4,
+    "checks": {
+      "declared_return": true,
+      "explicit_label": true,
+      "argument_label": true,
+      "outer_label": true,
+      "arity_refused": true,
+      "lambda_parameter_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "return-reference-control.log"
+  },
+  "lambda_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 63.2,
+    "checks": {
+      "initializer": true,
+      "declared_return": true,
+      "assignment": true,
+      "higher_order_argument": true,
+      "arity_refused": true,
+      "lambda_parameter_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "lambda-reference-control.log"
+  },
+  "scope": "K2 resolves a sole trailing lambda against its exact parameter mapping, including imported and qualified calls, named and default arguments, and implicit return labels. FIR validates the diagnostic range of the containing call, including its receiver where applicable, before accepting a recovered callable reference. Actual CodeEdit cases prove refusals on incompatible sibling arguments and preserve unsaved buffers and published disk content."
+}
