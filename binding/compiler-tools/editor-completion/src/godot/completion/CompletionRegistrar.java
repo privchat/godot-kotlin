@@ -1276,7 +1276,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (owner == null || tree.getStartOffset(owner) != tree.getStartOffset(callee)) return null;
         if (owner.getTokenType() == KtNodeTypes.CALL_EXPRESSION) {
             return withSyntaxChildren(tree, owner, children -> children.stream().anyMatch(child ->
-                    child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_LIST
+                    (child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_LIST || child.getTokenType() == KtNodeTypes.LAMBDA_ARGUMENT)
                             && tree.getStartOffset(child) >= tree.getEndOffset(callee))) ? owner : null;
         }
         if (owner.getTokenType() != KtNodeTypes.DOT_QUALIFIED_EXPRESSION

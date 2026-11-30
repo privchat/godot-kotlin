@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinvokelambdareference":
+		call_deferred("_kotlin_analysis_typed_lookup", "invoke_lambda_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -1908,7 +1910,12 @@ func _verify_exact_int64_map_inspector() -> void:
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
 func _verify_name_keyed_groups() -> void:
-	var driver = preload("name_keyed_groups.gd").new()
+	var driver_script := load("res://addons/kotlin-editor-probe/name_keyed_groups.gd") as Script
+	if driver_script == null:
+		_check(false, "StringName integer group Inspector fixture is missing")
+		get_tree().quit(failures)
+		return
+	var driver = driver_script.new()
 	await driver.run(self)
 
 func _verify_nested_int64_map_inspector() -> void:
@@ -11306,7 +11313,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11650,6 +11657,32 @@ QUERY
 					["fun install(owner: Derived) = (owner::fold).invoke(false)", "fold"],
 					["fun install(owner: Derived) = (Derived::fold)?.invoke(owner, 3)", "fold"],
 				]
+			elif shape == "invoke_lambda_reference":
+				source = """package test.project
+import audit.inherit.Transformer
+import audit.inherit.transformInput as transform
+
+QUERY
+"""
+				var transformers := """
+class Transformer {
+    fun apply(value: String, convert: (String) -> String): String = convert(value)
+    suspend fun async(convert: (String) -> String): String = convert("ready")
+}
+fun transformInput(convert: (String) -> String): String = convert("ready")
+"""
+				normal += transformers
+				revised += transformers
+				cases = [
+					['fun apply() = (::transform) { it.uppercase() }', "transform", normal, 'fun transformInput(convert: (String) -> String): String = convert("ready")'],
+					['fun apply(transformer: Transformer) = (Transformer::apply).invoke(transformer, "ready") { it.uppercase() }', "apply", revised, "    fun apply(value: String, convert: (String) -> String): String = convert(value)"],
+					['fun apply(transformer: Transformer) = (transformer::apply)?.invoke("ready") { it.uppercase() }', "apply", normal, "    fun apply(value: String, convert: (String) -> String): String = convert(value)"],
+					['suspend fun apply(transformer: Transformer) = (transformer::async).invoke { it.uppercase() }', "async", revised, '    suspend fun async(convert: (String) -> String): String = convert("ready")'],
+				]
+				invalid_cases = [
+					['fun apply() = (::transform) { 42 }', "transform"],
+					['fun apply(transformer: Transformer) = (Transformer::apply)?.invoke(transformer, "ready") { false }', "apply"],
+				]
 		elif shape == "default_reference":
 			source = """package test.project
 import audit.defaults.Payload as Make
@@ -11774,6 +11807,10 @@ class Single(val value: String)
 		elif shape == "invoked_reference":
 			print(marker, " bound=", results[0], " unbound=", results[1], " alias=", results[2],
 				" suspend_call=", results[3], " bound_refused=", refusals[0], " unbound_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "invoke_lambda_reference":
+			print(marker, " implicit=", results[0], " unbound=", results[1], " safe_bound=", results[2],
+				" suspend_call=", results[3], " implicit_refused=", refusals[0], " safe_unbound_refused=", refusals[1],
 				" disk=", unchanged)
 		elif shape == "explicit_invoke_reference":
 			print(marker, " bound=", results[0], " unbound=", results[1], " safe_alias=", results[2],

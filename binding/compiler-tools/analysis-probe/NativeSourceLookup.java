@@ -532,8 +532,10 @@ public final class NativeSourceLookup {
                                                                     KtExpression callee, KtCallableReferenceExpression reference,
                                                                     KtExpression scope) {
         var referenceType = session.getExpressionType(reference);
-        if (!concreteType(referenceType) || invocation.getValueArguments().size() > ARGUMENT_CEILING
-                || !invocation.getLambdaArguments().isEmpty() || !invocation.getTypeArguments().isEmpty()) return null;
+        // PSI includes trailing lambdas in the value-argument list and the resolved parameter mapping.
+        var arguments = invocation.getValueArguments();
+        if (!concreteType(referenceType) || arguments.size() > ARGUMENT_CEILING
+                || !invocation.getTypeArguments().isEmpty()) return null;
         boolean implicit = scope == invocation;
         var invoke = session.resolveCall(invocation);
         if (invoke == null || (invoke instanceof KaImplicitInvokeCall) != implicit || invoke.getExtensionReceiver() != null
@@ -546,7 +548,7 @@ public final class NativeSourceLookup {
         if (symbol == null || !type.getClassId().equals(symbol.getClassId())
                 || !symbol.getPackageName().asString().equals("kotlin.reflect")
                 || !symbol.getCallableName().asString().equals("invoke")
-                || !matchesArguments(session, invoke, invocation.getValueArguments())) return null;
+                || !matchesArguments(session, invoke, arguments)) return null;
         return new CallableReferenceContext(type, scope.getTextRange());
     }
 

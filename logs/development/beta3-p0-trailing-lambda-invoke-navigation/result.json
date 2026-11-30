@@ -1,0 +1,99 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "e3fa2b059f2eeb37c6566f93513770b2cb90b88f",
+  "entry_point": "Actual Godot CodeEdit symbol_lookup in the headless editor, with isolated pinned Kotlin 2.4.21 compiler and two unsaved buffers.",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisinvokelambdareference",
+  "source_sha256": [
+    {
+      "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+      "before_sha256": "af034dd3748c713cbea33b62a0449ceb842cbbb7a7fa9b6c41fad2de250755f4",
+      "after_sha256": "f59c682b402e24163f63d2eb7c901b420ab543db1a1f5deee0019b0e2cf5e359"
+    },
+    {
+      "file": "binding/compiler-tools/editor-completion/src/godot/completion/CompletionRegistrar.java",
+      "before_sha256": "7b50b0bcb01a5ec55af192904a8a59d0bc94b5cec473e38dee26bafde4094be8",
+      "after_sha256": "7eee64d33cd3eeeb4a93078dd39aa2e6d7992ceff1971f128da66cb6bd0eb0b2"
+    }
+  ],
+  "fir_compiler_jar_sha256": {
+    "baseline": "52e67abf3b094e5c36d709e5723296600c349cb0a5cff06298a165ea2e0c848c",
+    "final": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330",
+    "fir": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330"
+  },
+  "fir_compiler_build": "The JDK 17 compiler rebuilt the plugin with the locked Kotlin 2.4.21 compiler and standard library jars before each lane.",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 66.6,
+    "checks": {
+      "implicit": true,
+      "unbound": true,
+      "safe_bound": true,
+      "suspend_call": true,
+      "implicit_refused": false,
+      "safe_unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.9,
+    "checks": {
+      "implicit": true,
+      "unbound": true,
+      "safe_bound": true,
+      "suspend_call": true,
+      "implicit_refused": true,
+      "safe_unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.0,
+    "checks": {
+      "implicit": true,
+      "unbound": true,
+      "safe_bound": true,
+      "suspend_call": true,
+      "implicit_refused": true,
+      "safe_unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "Disable the Analysis API directory in an isolated harness and require the same terminal engine marker with no standalone selections.",
+  "explicit_invoke_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.7,
+    "checks": {
+      "bound": true,
+      "unbound": true,
+      "safe_alias": true,
+      "suspend_call": true,
+      "bound_refused": true,
+      "safe_unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "log": "explicit-invoke-control.log"
+  },
+  "scope": "Trailing lambda navigation requires K2 to prove the exact dispatch, receiver and argument mapping. The FIR diagnostic span includes the full lambda even without a value argument list. Workflows cover an implicit imported alias, explicit unbound member, safe bound member, and suspend member. Negative cases contain invalid lambda result types, and both source buffers stay unsaved.",
+  "isolated_probe_load": "The StringName Inspector driver loads only when its mode is requested. The isolated CodeEdit project copies the main editor script without this unrelated Inspector driver."
+}
