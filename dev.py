@@ -1263,6 +1263,12 @@ class WrongFontFeatureOverrides : GodotScript() {
     fun keep(features: FontFeatureOverrides) {}
 }
 """, "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks", [], 1),
+    ("xr-system-info-outside-virtual", """
+import godot.scripting.XrSystemInfo
+class WrongXrMetadata : GodotScript() {
+    fun info(): XrSystemInfo = XrSystemInfo()
+}
+""", "XrSystemInfo requires XRInterfaceExtension._get_system_info(): XrSystemInfo", [], 1),
     ("textserver-variation-coordinates-outside-virtual", """
 import godot.scripting.FontVariationCoordinates
 class WrongFontCoordinates : GodotScript() {

@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "XrSystemInfo requires XRInterfaceExtension._get_system_info(): XrSystemInfo",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-xr-system-info-outside-virtual.log",
+    "generator-xr-system-info-recovered.log"
+  ]
+}

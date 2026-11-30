@@ -1,0 +1,140 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round43-xr-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 4.0,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round43-xr-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round43-xr-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-xr-interface-extension-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-xr-interface-extension-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "kotlin_specialized": {
+    "exit": 0,
+    "logs": [
+      "grouped-integer-rows.log",
+      "grouped-translation-rows.log"
+    ]
+  },
+  "assembly_sha256": "3ea2d151db19ffcc4647dcf1efbe447b5c287d6fac546d419d5c9972b6231bf8",
+  "kotlin_native_debug_sha256": "d3856dfe7deb880d34c79c19b1ad347b63ea57841ed3b7642e8f9039f875db65",
+  "native_deploy": {
+    "command": "binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "java_home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+    "exit": 0,
+    "log": "native-build-summary.log",
+    "full_log_sha256": "b9153607dd9c7aaa70acbe888e1c799d977cff7f1d116837483bedd00ae2a9d6"
+  },
+  "signature_refusal": {
+    "failure_exit": 1,
+    "recovery_exit": 0,
+    "diagnostic": "XrSystemInfo requires XRInterfaceExtension._get_system_info(): XrSystemInfo",
+    "artifacts_preserved": true,
+    "logs": [
+      "generator-xr-system-info-outside-virtual.log",
+      "generator-xr-system-info-recovered.log"
+    ]
+  },
+  "extension_virtuals": {
+    "exit": 0,
+    "log": "round43-extension-virtuals.log"
+  },
+  "virtual_census": {
+    "triggerableOverriddenInAProbe": 366,
+    "productReachableOverriddenInAProbe": 227,
+    "productReachableDistinctNames": 495
+  }
+}

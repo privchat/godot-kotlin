@@ -1478,6 +1478,7 @@ def compare_xr_interface_extension(binary, project, env, dev):
     reference.write_text(driver.read_text().replace("kotlin_xr_area.kt", "XrInterfaceExtensionReference.cs"))
     expected = [
         "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
         "XR_INTERFACE_EXTENSION_RESULT failures=0",
     ]
     result = {}

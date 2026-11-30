@@ -13,6 +13,7 @@ import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.FontVariationCoordinates
 import godot.scripting.FontVariationCoordinates.Coordinate
+import godot.scripting.XrSystemInfo
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
@@ -2730,6 +2731,18 @@ internal class ScriptCallFrame(
     fun returnFontFeatureOverrides(value: FontFeatureOverrides) = returnContainer {
         val entries = value.tags.map { (tag, setting) -> CValue.Number(tag) to CValue.Number(setting) } +
             value.names.map { (name, setting) -> CValue.Text(name) to CValue.Number(setting) }
+        buildDictionaryEntries(this, entries, 0L, 0L)
+    }
+
+    fun returnXrSystemInfo(value: XrSystemInfo) = returnContainer {
+        val entries = value.fields.map { (name, field) ->
+            CValue.Name(name.text) to when (field) {
+                is XrSystemInfo.Field.Text -> CValue.Text(field.value)
+                is XrSystemInfo.Field.Integer -> CValue.Number(field.value)
+                is XrSystemInfo.Field.Decimal -> CValue.Decimal(field.value)
+                is XrSystemInfo.Field.Flag -> CValue.Flag(field.value)
+            }
+        }
         buildDictionaryEntries(this, entries, 0L, 0L)
     }
 

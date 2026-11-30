@@ -8,7 +8,37 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
     public override double[] _GetProjectionForView(uint view, double aspect, double zNear, double zFar) =>
         new double[] { view, 0, 0, 0, 0, aspect, 0, 0, 0, 0, zNear, 0, 0, 0, 0, zFar };
 
-    public override bool _IsInitialized() => true;
+    private bool _initialized;
+
+    public override bool _IsInitialized() => _initialized;
+
+    public override bool _Initialize()
+    {
+        _initialized = true;
+        return true;
+    }
+
+    public override void _Uninitialize() => _initialized = false;
+
+    public override Godot.Collections.Dictionary _GetSystemInfo() => _initialized ? new() {
+        { new StringName("XRRuntimeName"), "Fixture XR 🧪" },
+        { new StringName("XRRuntimeVersion"), "4.8" },
+        { new StringName("OpenXRVendorID"), 4294967295L },
+        { new StringName("PredictedFramesPerSecond"), 89.5 },
+        { new StringName("Stereo"), true },
+    } : new();
+
+    public bool kotlin_xr_info_matches()
+    {
+        using var info = GetSystemInfo();
+        using var runtime = new StringName("XRRuntimeName");
+        using var vendor = new StringName("OpenXRVendorID");
+        using var frames = new StringName("PredictedFramesPerSecond");
+        using var stereo = new StringName("Stereo");
+        return info.Count == 5 && info[runtime].AsString() == "Fixture XR 🧪"
+            && info[vendor].AsInt64() == 4294967295L && info[frames].AsDouble() == 89.5
+            && info[stereo].AsBool();
+    }
 
     public override Godot.Collections.Array<Transform3D> _GetCameraOffsets(StringName trackerName) =>
         trackerName == "fixture/stereo" ? new Godot.Collections.Array<Transform3D>

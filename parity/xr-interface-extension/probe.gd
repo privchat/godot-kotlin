@@ -67,12 +67,25 @@ func _probe() -> void:
 	var count := XRServer.get_interface_count()
 	XRServer.add_interface(interface)
 	var registered := XRServer.get_interface_count() == count + 1 and XRServer.get_interface(count) == interface
+	var empty := not interface.is_initialized() and interface.get_system_info().is_empty()
+	var initialized := interface.initialize() and interface.is_initialized()
+	var expected := {&"XRRuntimeName": "Fixture XR 🧪", &"XRRuntimeVersion": "4.8", &"OpenXRVendorID": 4294967295,
+		&"PredictedFramesPerSecond": 89.5, &"Stereo": true}
+	var info := interface.get_system_info()
+	var exact := info == expected and info.keys().all(func(name): return name is StringName)
+	var generated: bool = interface.call("kotlin_xr_info_matches")
+	info.clear()
+	var detached := interface.get_system_info() == expected
 	var area := interface.get_play_area() == PackedVector3Array([Vector3(-2, 0, 1), Vector3(3, 0, -1)])
 	var projection := interface.get_projection_for_view(2, 1.5, 0.125, 8.0)
 	var matrix := projection == Projection(Vector4(2, 0, 0, 0), Vector4(0, 1.5, 0, 0),
 		Vector4(0, 0, 0.125, 0), Vector4(0, 0, 0, 8))
 	var snapshots := _packed_values(interface)
 	var views := _camera_views()
+	interface.uninitialize()
+	var stopped := not interface.is_initialized() and interface.get_system_info().is_empty()
+	var reopened := interface.initialize() and interface.get_system_info() == expected
+	interface.uninitialize()
 	XRServer.remove_interface(interface)
 	interface = null
 	await _collect_wrappers()
@@ -80,5 +93,8 @@ func _probe() -> void:
 	var passed := registered and area and matrix and snapshots and views and cleaned
 	print("XR_INTERFACE_EXTENSION_SHARED registration=", registered, " area=", area,
 		" projection=", matrix, " packed_snapshots=", snapshots, " camera_views=", views, " cleanup=", cleaned)
+	passed = passed and empty and initialized and exact and generated and detached and stopped and reopened
+	print("XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=", empty, " initialized=", initialized, " exact=", exact,
+		" generated=", generated, " detached=", detached, " stopped=", stopped, " reopened=", reopened)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

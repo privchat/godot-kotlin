@@ -431,7 +431,9 @@ internal object EngineCall {
             else -> false
         }
         val serializedVariant = name == "get_var" && (type == "FileAccess" || type == "StreamPeer" || type == "PacketPeer")
-        ContainerNesting.allowing(fileKeys = serializedVariant) {
+        // OpenXR itself writes StringName keys in this dictionary.
+        val xrSystemInfo = type == "XRInterface" && name == "get_system_info"
+        ContainerNesting.allowing(fileKeys = serializedVariant || xrSystemInfo) {
             NodeAccess.callGenerated(
                 id, type, name, hash, declaredArgs, args.toList(),
                 allowDictionaryValueKeys = allowDictionaryValueKeys,
