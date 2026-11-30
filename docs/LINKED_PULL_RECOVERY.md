@@ -125,6 +125,12 @@ If the recorded target became the detached HEAD while the index and all tracked 
 
 The same path and size constraints apply as for finishing a detached checkout. The command refuses edited files, a changed index, stale HEAD history, attached checkouts and an existing index lock. After restoring HEAD, inspect the original recovery record to confirm the exact pre-checkout state. [Beta3 HEAD restoration evidence](../logs/development/beta3-p0-submodule-partial-rewind/result.json)
 
+### Restore the index when detached HEAD and files remain original
+
+If a recorded checkout leaves detached HEAD and the working files at the original commit but installs the complete target index, choose **Project > Tools > Restore Recorded Submodule Index for Original Files**. Confirm the staged target-to-original commit pair. The tool verifies the staged paths, modes and blob IDs against the target tree and independently verifies each working file against the original tree. With Git's index lock and a prepared verification of detached HEAD held, it builds the original stage-zero entries in a private index and installs that index in one rename. HEAD, its reflog, named branches and working files stay unchanged. Git builds new index metadata for the restored entries.
+
+This recovery requires the original and target trees to have the same tracked path set within the regular-file scope above. Edited bytes, hidden index flags, untracked files, an attached checkout and a competing index lock prevent restoration. [Beta3 index restoration evidence](../logs/development/beta3-p0-submodule-partial-index/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

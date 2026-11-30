@@ -23,6 +23,27 @@ const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
 const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
 const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Checkout"
 const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Original Files"
+const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index for Original Files"
+const SUBMODULE_PARTIAL_ACTIONS := {
+	"finish": {
+		"title": SUBMODULE_FINISH_MENU_LABEL, "state": "finished",
+		"prompt": "Finish the recorded detached checkout. Only Git HEAD will advance.",
+		"success": "Finished the interrupted detached checkout: ",
+		"refusal": "Git refused to finish the interrupted checkout. ",
+	},
+	"rewind": {
+		"title": SUBMODULE_REWIND_MENU_LABEL, "state": "rewound",
+		"prompt": "Restore the recorded original checkout. Only Git HEAD will move back.",
+		"success": "Restored the original detached HEAD: ",
+		"refusal": "Git refused to restore the original detached HEAD. ",
+	},
+	"restore-index": {
+		"title": SUBMODULE_RESTORE_INDEX_MENU_LABEL, "state": "index-restored",
+		"prompt": "Restore the recorded original stage-zero entries. Only the Git index will change.",
+		"success": "Restored the original submodule index entries: ",
+		"refusal": "Git refused to restore the original submodule index. ",
+	},
+}
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -84,7 +105,8 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL, _confirm_recorded_submodule_step)
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
-	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind(true))
+	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind("rewind"))
+	add_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-index"))
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -113,6 +135,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL)
 	_submodule_step.clear()
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
@@ -782,13 +805,13 @@ func _apply_submodule_step() -> void:
 			_show_result("The submodule recovery record changed after confirmation opened.")
 			return
 	if step.has("partial_index"):
-		var result := LinkedPull.partial_submodule_step(receipt, step["partial_index"], reverse)
-		var success := "Restored the original detached HEAD: " if reverse else "Finished the interrupted detached checkout: "
-		var refusal := "Git refused to restore the original detached HEAD. " if reverse else "Git refused to finish the interrupted checkout. "
-		if result.get("state") == ("rewound" if reverse else "finished"):
-			_show_result(success + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
+		var mode: String = step["partial_mode"]
+		var action: Dictionary = SUBMODULE_PARTIAL_ACTIONS[mode]
+		var result := LinkedPull.partial_submodule_step(receipt, mode, step["partial_index"])
+		if result.get("state") == action["state"]:
+			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
 		else:
-			_show_result(refusal + str(result.get("reason", "")))
+			_show_result(action["refusal"] + str(result.get("reason", "")))
 		return
 	if _read_submodule_plan(paths) != step["plan"]:
 		_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
@@ -881,25 +904,23 @@ func _confirm_recorded_submodule_step() -> void:
 		"Retry the recorded submodule update.\nRecovery record: " + str(receipt["record"]))
 
 
-func _confirm_partial_submodule_step(rewind: bool = false) -> void:
+func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 	_submodule_step.clear()
 	var receipt := _verified_submodule_step_receipt()
 	if receipt.has("reason"):
 		_show_result(receipt["reason"])
 		return
-	var inspected := LinkedPull.partial_submodule_step(receipt["record"], "", rewind)
+	var action: Dictionary = SUBMODULE_PARTIAL_ACTIONS[mode]
+	var inspected := LinkedPull.partial_submodule_step(receipt["record"], mode)
 	var index: String = inspected.get("index", "")
 	if inspected.get("state") != "ready" or index.length() != 64 or not index.is_valid_hex_number(false):
-		var refusal := "Git refused to restore the original detached HEAD. " if rewind else "Git refused to finish the interrupted checkout. "
-		_show_result(refusal + str(inspected.get("reason", "")))
+		_show_result(action["refusal"] + str(inspected.get("reason", "")))
 		return
 	_submodule_step = {"plan": receipt["plan"], "paths": receipt["paths"], "entry": receipt["entry"],
-		"recovery": receipt["record"], "partial_index": index, "reverse": rewind}
-	var title := SUBMODULE_REWIND_MENU_LABEL if rewind else SUBMODULE_FINISH_MENU_LABEL
-	var prompt := "Restore the recorded original checkout. Only Git HEAD will move back." if rewind \
-		else "Finish the recorded detached checkout. Only Git HEAD will advance."
-	_open_submodule_step_dialog(title, prompt + "\nRecovery record: " + str(receipt["record"]), rewind)
-
+		"recovery": receipt["record"], "partial_index": index, "partial_mode": mode}
+	_open_submodule_step_dialog(action["title"], action["prompt"] + "\nRecovery record: " + str(receipt["record"]), mode != "finish")
+	if mode == "restore-index":
+		_submodule_step_dialog.ok_button_text = "Restore Original Index"
 
 func _confirm_recorded_submodule_rollback() -> void:
 	_submodule_step.clear()

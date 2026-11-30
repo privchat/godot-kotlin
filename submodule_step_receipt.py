@@ -13,6 +13,7 @@ import secrets
 import stat
 import subprocess
 import sys
+import tempfile
 
 from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
 from linked_pull_recovery import DIGEST, OID, Refused, canonical, git, leaf_name, need, owned_directory, owned_file
@@ -151,45 +152,60 @@ def recovery_repository(stack, root, record):
     return checkout, admin, admin_fd
 
 
-def verify_target_index(stack, checkout, admin, target):
-    tree = git(checkout, admin, "ls-tree", "-rz", "--full-tree", target, limit=64 * 1024)
-    stage = git(checkout, admin, "ls-files", "--stage", "-z", limit=64 * 1024)
+def plain_tree(checkout, admin, commit):
+    tree = git(checkout, admin, "ls-tree", "-rz", "--full-tree", commit, limit=64 * 1024)
     rows = tree.rstrip(b"\0").split(b"\0")
     need(1 <= len(rows) <= 128 and tree.endswith(b"\0"), "target tree exceeds partial recovery bounds")
-    expected = {}
+    entries = {}
     for row in rows:
         info, raw_path = row.split(b"\t", 1)
         mode, kind, oid = info.split()
-        path = raw_path.decode("utf-8")
-        parts = path.split("/")
+        parts = raw_path.decode("utf-8").split("/")
         need(len(parts) <= 8 and all(leaf_name(part, allow_leading_underscore=True) for part in parts) and
-             mode == b"100644" and kind == b"blob" and OID.fullmatch(oid.decode()) and len(oid) == len(target),
-             "target includes an unsupported file type or path")
-        expected[raw_path] = mode + b" " + oid + b" 0"
+             mode == b"100644" and kind == b"blob" and OID.fullmatch(oid.decode()) and len(oid) == len(commit),
+             "tree includes an unsupported file type or path")
+        entries[raw_path] = oid
+    return entries
+
+
+def verify_index(checkout, admin, expected, *, index=None):
+    stage = git(checkout, admin, "ls-files", "--stage", "-z", limit=64 * 1024, index=index)
     actual = {}
     for row in stage.rstrip(b"\0").split(b"\0"):
         entry, path = row.split(b"\t", 1)
         need(path not in actual, "Git index contains unresolved entries")
         actual[path] = entry
-    need(actual == expected, "Git index does not contain the complete recorded target tree")
-    flags = git(checkout, admin, "ls-files", "-v", "-z", limit=64 * 1024)
+    need(actual == {path: b"100644 " + oid + b" 0" for path, oid in expected.items()},
+         "Git index does not contain the complete expected tree")
+    flags = git(checkout, admin, "ls-files", "-v", "-z", limit=64 * 1024, index=index)
     need(set(flags.rstrip(b"\0").split(b"\0")) == {b"H " + path for path in expected},
          "Git index contains hidden or skipped entries")
+
+
+def verify_worktree(stack, checkout, admin, expected):
     need(not git(checkout, admin, "ls-files", "--others", "-z"), "submodule contains untracked files")
     remaining = 8 * 1024 * 1024
     parents = {}
-    for raw_path, entry in expected.items():
+    for raw_path, oid in expected.items():
         relative = Path(raw_path.decode())
         parent = checkout / relative.parent
         if parent not in parents:
             parents[parent] = owned_directory(stack, parent)
         data, file = owned_file(parents[parent], relative.name, limit=min(1_048_576, remaining))
-        need(file[3] & 0o111 == 0, "target file mode differs")
-        digest = hashlib.new("sha1" if len(target) == 40 else "sha256")
+        need(file[3] & 0o111 == 0, "tracked file mode differs")
+        digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
         digest.update(f"blob {len(data)}\0".encode())
         digest.update(data)
-        need(digest.hexdigest().encode() == entry.split()[1], "submodule file bytes differ from the recorded target")
+        need(digest.hexdigest().encode() == oid, "submodule file bytes differ from the expected tree")
         remaining -= len(data)
+
+
+def replacement_index(stack, checkout, admin, original, expected):
+    temporary = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="godot-submodule-index-"))).resolve()
+    index = temporary / "index"
+    git(checkout, admin, "-c", "core.splitIndex=false", "-c", "index.sparse=false", "read-tree", original, index=index)
+    verify_index(checkout, admin, expected, index=index)
+    return owned_file(owned_directory(stack, temporary), "index", limit=16_777_216)[0]
 
 
 def hold_index_lock(stack, admin_fd):
@@ -208,10 +224,12 @@ def hold_index_lock(stack, admin_fd):
             os.unlink("index.lock", dir_fd=admin_fd)
 
     stack.callback(release)
-    return still_owned
+    return lock, still_owned
 
 
-def recover_partial(root, name, expected=None, *, rewind=False):
+def recover_partial(root, name, expected=None, *, operation):
+    rewind = operation == "rewind"
+    restage = operation == "restore-index"
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
     need(all(os.environ.get(key) == str(root) for key in
              ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
@@ -240,15 +258,16 @@ def recover_partial(root, name, expected=None, *, rewind=False):
         parent_admin = Path(entry["parent"]["administration"])
         relative = checkout.relative_to(parent).as_posix()
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
-        previous, destination = (target, original) if rewind else (original, target)
+        previous = target if rewind else original
+        destination = original if rewind or restage else target
         previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
         if expected is not None:
-            owns_lock = hold_index_lock(stack, admin_fd)
-            operation = "rewind" if rewind else "finish"
+            index_lock, owns_lock = hold_index_lock(stack, admin_fd)
+            ref_action = f"verify HEAD {previous}" if restage else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
-                f"option no-deref\nupdate HEAD {destination} {previous}\n")
+                f"option no-deref\n{ref_action}\n")
         if rewind:
             logs = owned_directory(stack, admin / "logs")
             history, _ = owned_file(logs, "HEAD", limit=1_048_576)
@@ -274,7 +293,20 @@ def recover_partial(root, name, expected=None, *, rewind=False):
             need(index == leaf["metadata"]["index"], "the original index bytes have changed")
         else:
             need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
-        verify_target_index(stack, checkout, admin, destination)
+        files = plain_tree(checkout, admin, destination)
+        staged = plain_tree(checkout, admin, target) if restage else files
+        if restage:
+            need(staged.keys() == files.keys() and staged != files,
+                 "index-only recovery requires the same file paths with different recorded contents")
+        verify_index(checkout, admin, staged)
+        verify_worktree(stack, checkout, admin, files)
+        if restage and expected is not None:
+            prepared_index = replacement_index(stack, checkout, admin, original, files)
+            with os.fdopen(os.dup(index_lock), "wb") as output:
+                need(output.write(prepared_index) == len(prepared_index), "incomplete recovery index write")
+                output.flush()
+                MacFiles.sync(output.fileno())
+            verify_worktree(stack, checkout, admin, files)
         need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "index changed during inspection")
         verify_directory_binding(root, root_fd, directory)
         _, names = records(directory)
@@ -286,6 +318,11 @@ def recover_partial(root, name, expected=None, *, rewind=False):
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD changed during inspection")
         if rewind:
             need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
+        if restage:
+            os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)
+            MacFiles.sync(admin_fd)
+            transaction.release()
+            return {"state": "index-restored"}
         transaction.publish()
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode(),
              "verify the detached checkout after Git publication")
@@ -302,16 +339,22 @@ def main():
     options.add_argument("--finish-partial", nargs=2)
     options.add_argument("--inspect-rewind")
     options.add_argument("--rewind-partial", nargs=2)
+    options.add_argument("--inspect-restore-index")
+    options.add_argument("--restore-index", nargs=2)
     args = parser.parse_args()
     try:
         if args.inspect_partial:
-            result = recover_partial(args.project, args.inspect_partial)
+            result = recover_partial(args.project, args.inspect_partial, operation="finish")
         elif args.finish_partial:
-            result = recover_partial(args.project, *args.finish_partial)
+            result = recover_partial(args.project, *args.finish_partial, operation="finish")
         elif args.inspect_rewind:
-            result = recover_partial(args.project, args.inspect_rewind, rewind=True)
+            result = recover_partial(args.project, args.inspect_rewind, operation="rewind")
         elif args.rewind_partial:
-            result = recover_partial(args.project, *args.rewind_partial, rewind=True)
+            result = recover_partial(args.project, *args.rewind_partial, operation="rewind")
+        elif args.inspect_restore_index:
+            result = recover_partial(args.project, args.inspect_restore_index, operation="restore-index")
+        elif args.restore_index:
+            result = recover_partial(args.project, *args.restore_index, operation="restore-index")
         elif args.latest:
             result = latest(args.project)
         else:
