@@ -659,6 +659,18 @@ internal class PackedColorGroupsValue(val value: Map<String, List<PackedColorArr
         writePropertyContainer(slot) { buildPackedColorGroups(this, value) }
 }
 
+internal class PackedFloat32GroupsValue(val value: Map<String, List<PackedFloat32Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedFloat32Groups(this, value) }
+}
+
+internal class PackedFloat64GroupsValue(val value: Map<String, List<PackedFloat64Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedFloat64Groups(this, value) }
+}
+
 internal class PackedVector3GroupsValue(val value: Map<String, List<PackedVector3Array>>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1152,6 +1164,10 @@ private fun readDictionaryProperty(
         return readPackedVector4Groups(slot)?.let(::PackedVector4GroupsValue)
     if (property.default is PackedColorGroupsValue)
         return readPackedColorGroups(slot)?.let(::PackedColorGroupsValue)
+    if (property.default is PackedFloat32GroupsValue)
+        return readPackedFloat32Groups(slot)?.let(::PackedFloat32GroupsValue)
+    if (property.default is PackedFloat64GroupsValue)
+        return readPackedFloat64Groups(slot)?.let(::PackedFloat64GroupsValue)
     if (property.default is PackedVector3GroupsValue)
         return readPackedVector3Groups(slot)?.let(::PackedVector3GroupsValue)
     if (property.default is PackedVector4MapValue)

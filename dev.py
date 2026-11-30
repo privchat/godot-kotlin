@@ -10324,6 +10324,17 @@ def verify_grouped_geometry():
     print("Grouped geometry: typed outlines and tangents, Curve2D and ImporterMesh baking, and resource reload passed")
 
 
+def verify_grouped_animation_samples():
+    name = "grouped-animation-samples"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-animation-samples/probe.gd")], name, timeout=60)
+    if ("GROUPED_ANIMATION_SAMPLES_KOTLIN invalid_state_preserved=true" not in output
+            or "GROUPED_ANIMATION_SAMPLES_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Grouped animation samples failed; see logs/development/{name}.log")
+    print("Grouped animation samples: typed rows, interpolation, refusal and precision-preserving resource reload passed")
+
+
 def verify_grouped_palettes():
     name = "grouped-palettes"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13695,6 +13706,7 @@ def main():
         verify_grouped_3d_paths()
         verify_grouped_palettes()
         verify_grouped_geometry()
+        verify_grouped_animation_samples()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
         verify_named_astar_routes()
