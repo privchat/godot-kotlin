@@ -2696,14 +2696,17 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
 
 
 func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
-    if not _menu("Complete Interrupted Submodule Target File", true):
+    var reversing: bool = plan.get("reverse_mixed_file", false)
+    var menu := "Restore Interrupted Submodule Original File" if reversing else "Complete Interrupted Submodule Target File"
+    if not _menu(menu, true):
         return false
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
-    var refusal := "Git refused to complete the interrupted target file."
+    var refusal := "Git refused to restore the interrupted original file." if reversing else "Git refused to complete the interrupted target file."
+    var label := "Restore Original File" if reversing else "Complete Target File"
     if plan.get("recovery_refused_at_preview", false):
         return dialog == null and _panel().begins_with(refusal)
-    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Complete Target File" \
-        or plan.record_name not in dialog.dialog_text or "File to complete: asset.txt" not in dialog.dialog_text:
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != label \
+        or plan.record_name not in dialog.dialog_text or "File to exchange: asset.txt" not in dialog.dialog_text:
         return false
     if plan.case.ends_with("-late-preview"):
         var path := "res://" + paths[0] + "/asset.txt"
@@ -2718,14 +2721,15 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
         return _panel().begins_with(refusal) and "the later file was restored" in _panel()
     if plan.case.ends_with("-locked"):
         return _panel().begins_with(refusal)
-    return _panel().begins_with("Completed the interrupted target file in " + paths[0] + "/asset.txt") \
-        and "Retained original:" in _panel()
+    var success := "Restored the interrupted original file in " if reversing else "Completed the interrupted target file in "
+    var retained := "Retained target:" if reversing else "Retained original:"
+    return _panel().begins_with(success + paths[0] + "/asset.txt") and retained in _panel()
 
 
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := true
     var displayed := ""
-    if plan.receipt_phase == "complete-target-file":
+    if plan.receipt_phase in ["complete-target-file", "complete-original-file"]:
         ok = _complete_mixed_file(plan, paths)
         displayed = _panel()
     elif plan.receipt_phase in ["recover-target-directory", "recover-original-directory"]:
@@ -3470,10 +3474,13 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
     return result
 
 
-def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, git_snapshot, options, receipt):
+def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, git_snapshot, options, receipt, *, reverse=False):
     case, old, target = payload["case"], payload["current"], payload["target"]
     live = child / "asset.txt"
-    if not case.endswith("-pure"):
+    if reverse:
+        changed_files = ("asset.txt", "variant.txt") if case.endswith("-pure") else ("asset.txt",)
+        git(child, "restore", f"--source={target}", "--worktree", "--", *changed_files)
+    elif not case.endswith("-pure"):
         git(child, "restore", f"--source={target}", "--worktree", "--", "variant.txt")
     if case.endswith("-target"):
         git(child, "read-tree", target)
@@ -3487,17 +3494,23 @@ def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, gi
     if case.endswith("-untracked"):
         (child / "extra.txt").write_bytes(b"user extra bytes")
     refusal = case.endswith(("-pure", "-edited", "-missing", "-untracked"))
-    payload.update(receipt_phase="complete-target-file", record_name=receipt.name, expected_receipt="",
-                   recovery_refused_at_preview=refusal)
+    phase = "complete-original-file" if reverse else "complete-target-file"
+    payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="",
+                   recovery_refused_at_preview=refusal, reverse_mixed_file=reverse)
     input_file = root / "submodule-checkout.json"
     input_file.write_text(json.dumps(payload))
     before = git_snapshot()
     witness = receipt.read_bytes()
     old_inode = live.stat().st_ino if live.is_file() else None
+    live_expected, retained_expected = (b"before\x00", b"after\x00") if reverse else (b"after\x00", b"before\x00")
+    retained_side = "target" if reverse else "original"
+    destination_side = "original" if reverse else "target"
+    other_file = child / "variant.txt"
+    other_identity = (other_file.stat().st_ino, other_file.stat().st_mtime_ns)
     retained = case.endswith(("-original", "-target", "-race"))
     with live.open("r+b") if retained else open(os.devnull, "r+b") as open_original:
         checked = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
-        assert f"case={case} phase=complete-target-file cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
+        assert f"case={case} phase={phase} cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
         after = git_snapshot()
         completed = case.endswith(("-original", "-target"))
         changed = {path for path in before[0] if before[0][path] != after[0][path]}
@@ -3510,23 +3523,50 @@ def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, gi
             deployed = archives[0] / "retained"
             record = json.loads((archives[0] / "record.json").read_text())
             assert record["receipt"] == receipt.name and record["path"] == "asset.txt", case
-            assert record["original"][1] == old_inode, case
+            assert record["schema"] == "godot-kotlin-submodule-file-exchange-v2" and record["retained_file"][1] == old_inode, case
+            assert record["retained_side"] == retained_side and record["destination_side"] == destination_side, case
+            commit = old if reverse else target
+            assert record["destination_blob"] == git(child, "rev-parse", f"{commit}:asset.txt").strip(), case
             if completed:
-                assert live.read_bytes() == b"after\x00" and deployed.read_bytes() == b"before\x00", case
+                assert live.read_bytes() == live_expected and deployed.read_bytes() == retained_expected, case
                 assert deployed.stat().st_ino == old_inode and live.stat().st_ino == record["prepared"][1], case
                 open_original.seek(0, os.SEEK_END)
                 open_original.write(b"later save through the original open file")
                 open_original.flush()
-                assert deployed.read_bytes() == b"before\x00later save through the original open file", case
-                assert live.read_bytes() == b"after\x00", case
-                result["original_inode_preserved"] = True
+                late = retained_expected + b"later save through the original open file"
+                assert deployed.read_bytes() == late, case
+                assert live.read_bytes() == live_expected, case
+                result.update(retained_inode_preserved=True, retained_side=retained_side)
+                if reverse and case.endswith("-target"):
+                    payload.update(case="receipt-before-partial-complete", receipt_phase="inspect",
+                                   expected_receipt="The current state does not match the recorded submodule step.",
+                                   partial=True, restage=True, rewind_after_index=True)
+                    input_file.write_text(json.dumps(payload))
+                    indexed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+                    assert "phase=inspect cleanup=true ok=true" in indexed["output"] and "ERROR:" not in indexed["output"], case
+                    staged = git_snapshot()
+                    index = admin / "index"
+                    assert staged[1:] == after[1:] and {path for path in after[0] if after[0][path] != staged[0][path]} == {index}, case
+                    payload.update(restage=False, rewind_after_index=False, rewind=True)
+                    input_file.write_text(json.dumps(payload))
+                    finished = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+                    assert "phase=inspect cleanup=true ok=true" in finished["output"] and "ERROR:" not in finished["output"], case
+                    final = git_snapshot()
+                    allowed = {admin / "HEAD", admin / "logs/HEAD"}
+                    advanced = {path for path in staged[0] if staged[0][path] != final[0][path]}
+                    assert final[1:] == staged[1:] and admin / "HEAD" in advanced and advanced <= allowed, case
+                    assert live.read_bytes() == live_expected and live.stat().st_ino == record["prepared"][1], case
+                    assert deployed.read_bytes() == late and deployed.stat().st_ino == old_inode, case
+                    assert git(child, "rev-parse", "HEAD").strip() == old and not git(child, "status", "--porcelain"), case
+                    result.update(index_editor_exit=indexed["exit"], head_editor_exit=finished["exit"])
             else:
                 assert live.read_bytes() == b"changed after final comparison", case
                 assert live.stat().st_ino == old_inode and deployed.stat().st_ino == record["prepared"][1], case
-                assert deployed.read_bytes() == b"after\x00", case
+                assert deployed.read_bytes() == live_expected, case
                 result["final_race_restored"] = True
         else:
             assert not archives, case
+    assert (other_file.stat().st_ino, other_file.stat().st_mtime_ns) == other_identity, case
     assert receipt.read_bytes() == witness, case
     return result
 
@@ -3594,8 +3634,9 @@ MacFiles.rename = _rename_after_comparison
     assert git(child, "rev-parse", "HEAD").strip() == (target if moved else payload["current"]), case
     assert git(sibling, "rev-parse", "HEAD").strip() == payload["current"], case
 
-    if restage == "complete-target-file":
-        return verify_complete_mixed_submodule_file(engine, root, payload, child, admins[2], git_snapshot, options, saved[0])
+    if restage in ("complete-target-file", "complete-original-file"):
+        return verify_complete_mixed_submodule_file(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
+                                                   reverse=restage == "complete-original-file")
     if restage in ("recover-directory", "recover-original-directory"):
         return verify_missing_submodule_directory(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                    original=restage == "recover-original-directory")
@@ -3870,7 +3911,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     recovery_directory_fixture = step_restage == "recover-directory"
     recovery_original_directory_fixture = step_restage == "recover-original-directory"
     recovery_original_fixture = step_restage == "recover-original-file"
-    complete_file_fixture = step_restage == "complete-target-file"
+    complete_file_fixture = step_restage in ("complete-target-file", "complete-original-file")
     recovery_file_fixture = (step_restage == "recover-file" or nested_recovery_file_fixture or recovery_directory_fixture
                              or recovery_original_fixture or recovery_original_directory_fixture)
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture:
@@ -3948,7 +3989,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         all_cases = ("receipt-before-partial-complete", "receipt-before-partial-mixed", "receipt-before-partial-attached",
                      "receipt-before-partial-untracked", "receipt-before-partial-late", "receipt-before-partial-locked")
         if complete_file_fixture:
-            all_cases = tuple("receipt-before-mixed-file-" + suffix for suffix in
+            prefix = "receipt-before-reverse-mixed-file-" if step_restage == "complete-original-file" else "receipt-before-mixed-file-"
+            all_cases = tuple(prefix + suffix for suffix in
                               ("original", "target", "pure", "edited", "missing", "untracked", "late-preview", "locked", "race"))
         elif recovery_original_directory_fixture:
             all_cases = tuple("receipt-before-missing-original-directory-" + suffix for suffix in
@@ -5550,6 +5592,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-recover-missing-original-file-only", action="store_true")
     parser.add_argument("--submodule-step-recover-missing-original-directory-only", action="store_true")
     parser.add_argument("--submodule-step-complete-target-mixed-file-only", action="store_true")
+    parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-repair-target-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
@@ -5587,6 +5630,7 @@ def main() -> int:
                 args.submodule_step_recover_missing_target_only or args.submodule_step_recover_missing_nested_target_only or
                 args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_file_only or
                 args.submodule_step_recover_missing_original_directory_only or args.submodule_step_complete_target_mixed_file_only or
+                args.submodule_step_complete_original_mixed_file_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
                 args.submodule_staged_files_export_only or
@@ -5603,7 +5647,8 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=("complete-target-file" if args.submodule_step_complete_target_mixed_file_only else
+                                                     step_restage=("complete-original-file" if args.submodule_step_complete_original_mixed_file_only else
+                                                                   "complete-target-file" if args.submodule_step_complete_target_mixed_file_only else
                                                                    "recover-original-directory" if args.submodule_step_recover_missing_original_directory_only else
                                                                    "recover-original-file" if args.submodule_step_recover_missing_original_file_only else
                                                                    "recover-directory" if args.submodule_step_recover_missing_target_directory_only else

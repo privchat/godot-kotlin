@@ -544,25 +544,25 @@ def prepare_file_exchange(stack, admin, admin_fd, data, witness):
     return home, directory, fingerprint
 
 
-def publish_file_exchange(checkout_fd, path, parents, original, archive, directory, replacement):
+def publish_file_exchange(checkout_fd, path, parents, previous, archive, directory, replacement):
     fs = MacFiles()
     # Keep both slots even if the exchange or its final verification cannot be confirmed.
     kept = f"See retained recovery files at {archive}."
     try:
         with worktree_target(checkout_fd, path, parents) as (parent, name):
-            fs.ordinary(parent, name, original, flush=False)
+            fs.ordinary(parent, name, previous, flush=False)
             fs.ordinary(directory, "retained", replacement, flush=False)
-            fs.exchange_path(parent, name, directory, "retained", (original, replacement))
+            fs.exchange_path(parent, name, directory, "retained", (previous, replacement))
             published = owned_file(parent, name, limit=1_048_576)[1]
             displaced = owned_file(directory, "retained", limit=1_048_576)[1]
-            if published == replacement and displaced != original:
+            if published == replacement and displaced != previous:
                 fs.ordinary(directory, "retained", displaced, flush=False)
                 fs.exchange_path(parent, name, directory, "retained", (published, displaced))
                 need(owned_file(parent, name, limit=1_048_576)[1] == displaced and
                      owned_file(directory, "retained", limit=1_048_576)[1] == replacement,
                      "could not verify the reverse exchange")
-                raise Refused("the original file changed during exchange; the later file was restored")
-            need(published == replacement and displaced == original, "one of the exchanged files changed")
+                raise Refused("the live file changed during exchange; the later file was restored")
+            need(published == replacement and displaced == previous, "one of the exchanged files changed")
         with worktree_target(checkout_fd, path, parents) as (parent, name):
             need(owned_file(parent, name, limit=replacement[4])[1] == replacement,
                  "the published target path moved")
@@ -620,9 +620,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
     restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
     exporting = operation == "export-mixed"
-    recover_original = operation in ("recover-original-file", "recover-original-directory")
+    recover_original = operation in ("recover-original-file", "recover-original-directory", "complete-original-file")
     recover_directory = operation in ("recover-target-directory", "recover-original-directory")
-    completing_file = operation == "complete-target-file"
+    completing_file = operation in ("complete-target-file", "complete-original-file")
     restore_worktree = recover_directory or completing_file or operation in ("recover-target-file", "recover-original-file")
     restage = finish_index or restore_index or mixed_index
     published_head = rewind
@@ -745,10 +745,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(files.keys() == other_tree.keys() and not missing,
                      "file completion requires the same complete set of working paths")
                 captured = verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files)
-                originals = [path for path, (side, _, _) in captured.items() if side == "original"]
-                need(len(originals) == 1 and any(side == "target" for side, _, _ in captured.values()),
-                     "exactly one original file and at least one target file must be present")
-                recovered_path = originals[0]
+                unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
+                counterpart = "target" if recover_original else "original"
+                desired_side = "original" if recover_original else "target"
+                need(len(unchanged) == 1 and any(side == "target" for side, _, _ in captured.values()),
+                     f"exactly one {counterpart} file and at least one {desired_side} file must be present")
+                recovered_path = unchanged[0]
                 candidates = {recovered_path.encode()}
                 old_file = captured[recovered_path][2]
             elif recover_directory:
@@ -771,7 +773,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             reserved = (8 * 1024 * 1024) - remaining
             if completing_file:
                 need(sum(len(content) for path, (_, content, _) in captured.items() if path != recovered_path) + reserved
-                     <= 8 * 1024 * 1024, "the complete target worktree exceeds the recovery byte limit")
+                     <= 8 * 1024 * 1024, "the complete worktree exceeds the recovery byte limit")
             else:
                 verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
             blobs = {path: files[path.encode()].decode() for path in data}
@@ -782,8 +784,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
                 if completing_file:
-                    witness = {"schema": "godot-kotlin-submodule-file-exchange-v1", "receipt": name, "path": recovered_path,
-                               "original": old_file, "target_blob": blobs[recovered_path]}
+                    witness = {"schema": "godot-kotlin-submodule-file-exchange-v2", "receipt": name, "path": recovered_path,
+                               "retained_side": counterpart, "retained_file": old_file, "destination_side": desired_side,
+                               "destination_blob": blobs[recovered_path]}
                     archive, source, replacement = prepare_file_exchange(stack, admin, admin_fd, data[recovered_path], witness)
                     need(verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files) == captured,
                          f"the checkout changed during preparation; see {archive}")
@@ -817,7 +820,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 except (OSError, Refused) as error:
                     raise Refused(f"{error}. See retained recovery files at {archive}.") from error
                 transaction.release()
-                return {"state": "target-file-completed", "retained": str(archive / "retained"), **result}
+                return {"state": f"{desired_side}-file-completed", "retained": str(archive / "retained"),
+                        "retained_side": counterpart, **result}
 
             def verify_prepared(directory, leaf_name):
                 if recover_directory:
@@ -918,6 +922,8 @@ def main():
     options.add_argument("--recover-original-directory", nargs=2)
     options.add_argument("--inspect-complete-target-file")
     options.add_argument("--complete-target-file", nargs=2)
+    options.add_argument("--inspect-complete-original-file")
+    options.add_argument("--complete-original-file", nargs=2)
     options.add_argument("--inspect-repair-index")
     options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-mixed-files")
@@ -961,6 +967,10 @@ def main():
             result = recover_partial(args.project, args.inspect_complete_target_file, operation="complete-target-file")
         elif args.complete_target_file:
             result = recover_partial(args.project, *args.complete_target_file, operation="complete-target-file")
+        elif args.inspect_complete_original_file:
+            result = recover_partial(args.project, args.inspect_complete_original_file, operation="complete-original-file")
+        elif args.complete_original_file:
+            result = recover_partial(args.project, *args.complete_original_file, operation="complete-original-file")
         elif args.inspect_repair_index:
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:

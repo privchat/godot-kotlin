@@ -568,6 +568,8 @@ static func partial_submodule_step(record: String, mode: String, index: String =
 			flags = PackedStringArray(["--inspect-missing-original-directory", "--recover-original-directory"])
 		"recover-original-file":
 			flags = PackedStringArray(["--inspect-missing-original-file", "--recover-original-file"])
+		"complete-original-file":
+			flags = PackedStringArray(["--inspect-complete-original-file", "--complete-original-file"])
 		"complete-target-file":
 			flags = PackedStringArray(["--inspect-complete-target-file", "--complete-target-file"])
 		"recover-target-file":
