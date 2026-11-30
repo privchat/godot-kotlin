@@ -1,0 +1,38 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisstringtemplateargument",
+  "verified": [
+    "An interpolated simple local name and a braced property chain select the precise String overload",
+    "A named argument with interpolated index access preserves the exact parameter mapping",
+    "A raw multiline template selects the same declaration without changing the buffer",
+    "An unresolved name and an inaccessible property inside a template refuse navigation",
+    "The author buffer and original disk file stay unchanged"
+  ],
+  "before_explanation": "Native FIR fallback navigated correctly. The standalone worker rejected interpolated arguments before K2 could verify them.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 62.0,
+    "standalone_selections": 0,
+    "standalone_declines": 6,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.2,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysismemberlookup",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 107.3,
+    "standalone_selections": 5,
+    "standalone_declines": 4,
+    "log": "existing-member-control.log"
+  },
+  "scope": "Complete source scope, a diagnostic-free interpolated string at most 256 UTF-16 units, and an exact nonnullable String parameter selected by K2."
+}

@@ -155,6 +155,7 @@ public final class NativeSourceLookup {
                 && nestedArgumentCall(argument.getArgumentExpression()) == null
                 && !isQualifiedPropertyArgument(argument.getArgumentExpression())
                 && !(argument.getArgumentExpression() instanceof KtArrayAccessExpression)
+                && !isInterpolatedString(argument.getArgumentExpression())
                 && !isComputedArgument(argument.getArgumentExpression()))) return "";
         var hasComputed = arguments.stream().anyMatch(argument -> isComputedArgument(argument.getArgumentExpression()));
         if (hasComputed && !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return "";
@@ -1013,6 +1014,11 @@ public final class NativeSourceLookup {
         return expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
     }
 
+    private static boolean isInterpolatedString(KtExpression expression) {
+        return expression instanceof KtStringTemplateExpression template
+                && expression.getTextLength() <= 256 && template.hasInterpolation();
+    }
+
     private static boolean isComputedArgument(KtExpression expression) {
         return (expression instanceof KtBinaryExpression || expression instanceof KtParenthesizedExpression
                 || expression instanceof KtIfExpression || expression instanceof KtWhenExpression)
@@ -1102,6 +1108,11 @@ public final class NativeSourceLookup {
                     || expected.isSuspend() || expected.getHasReceiver() || expected.getHasContextReceivers()) return false;
             return session.getExpressionType(expression) instanceof KaFunctionType actual
                     && session.isSubtypeOf(actual, expected, KaSubtypingErrorTypePolicy.STRICT);
+        }
+        if (!arrayArgument && isInterpolatedString(expression)) {
+            var expected = parameter.getReturnType();
+            return concreteType(expected) && session.isStringType(expected) && !session.isNullable(expected)
+                    && matchesReadArgumentType(session, parameter, expression, expected);
         }
         if (!arrayArgument && isComputedArgument(expression)) {
             var actual = session.getExpressionType(expression);
