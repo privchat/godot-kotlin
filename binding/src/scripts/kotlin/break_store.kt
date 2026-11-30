@@ -8064,6 +8064,28 @@ class BreakStore : GodotScript() {
         return "$chosen:$control:$calls:${reads[0]}:$continuationTrace" // after subject selection
     }
 
+    fun kotlin_inline_ordered_guard_argument(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val divisor = if (mode == 0L) 0L else 4L
+        val alternate = if (mode == 1L) 0L else 3L
+        val chosen = continuationModuleOrderedGuardArgument(24L, divisor, alternate) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "p"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // ordered guard live argument
+            ).sum()
+        }
+        val control = continuationModuleUnprovedOrderedGuardArgument(24L, divisor, if (mode == 2L) -3L else 2L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // ordered guard fallback argument
+            ).sum()
+        }
+        return "$chosen:$control:$calls:$continuationTrace" // after ordered guard arguments
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

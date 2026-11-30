@@ -2465,12 +2465,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrWhen choice) {
                 var branches = choice.getBranches();
                 var origin = choice.getOrigin();
-                if (origin == IrStatementOrigin.Companion.getIF()) {
-                    if (branches.size() != 2) return false;
-                } else if (origin != IrStatementOrigin.Companion.getWHEN() || branches.size() < 2) {
+                if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                     return false;
-                }
-                if (!(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+                if (branches.size() < 2 || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+                // FIR flattens else-if chains into the same ordered branches as a when.
                 // First-match order lets each result use facts from its own guard
                 // and the false edges of preceding guards, without moving evaluation.
                 var fallthrough = new HashSet<>(nonzero);

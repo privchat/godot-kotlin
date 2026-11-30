@@ -1255,3 +1255,11 @@ internal inline fun continuationModuleImpureSubjectSelection(flag: Long, value: 
         1L -> right(value + 1L)
         else -> left(value)
     }
+
+internal inline fun continuationModuleOrderedGuardArgument(value: Long, divisor: Long, alternate: Long,
+                                                           block: (Long) -> Long): Long =
+    block(if (divisor == 0L) 9L else if (alternate == 0L) value / divisor else value / alternate)
+
+internal inline fun continuationModuleUnprovedOrderedGuardArgument(value: Long, divisor: Long, alternate: Long,
+                                                                   block: (Long) -> Long): Long =
+    block(if (divisor == 0L) 9L else if (alternate > 0L) value / divisor else value / alternate)

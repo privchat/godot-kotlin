@@ -719,9 +719,9 @@ def structured_index_updates(source):
     body = method_lines(source, function)
     markers = ("structured compound plus opener", "structured compound minus opener",
                "structured in-place opener", "structured throwing RHS opener",
-               "explicit structured arithmetic inner", "structured compound plus inner",
+               "explicit structured arithmetic opener", "structured compound plus inner",
                "structured compound minus inner", "structured in-place inner",
-               "structured throwing RHS inner", "explicit structured arithmetic opener")
+               "structured throwing RHS inner", "explicit structured arithmetic inner")
     anchors = [next(i for i, line in body if marker in line) for marker in markers]
     trace = "kotlin_structured_index_updates_trace"
     fixture = {
@@ -1839,6 +1839,24 @@ def subject_selected_callback_locals(source):
             (control[0], trace + control[1], 1, 2, control[2]),
             (4, trace + control[1], 2, None, None),
         )
+        expected.extend(([STORE, anchors[i], function], {
+            "continuationTrace": path, "calls": calls, "delta": delta, "selected": selected,
+        }) for i, path, calls, delta, selected in rows)
+    return fixture, expected
+
+
+def ordered_guard_argument_locals(source):
+    function = "kotlin_inline_ordered_guard_argument"
+    body = method_lines(source, function)
+    markers = ("ordered guard live argument", "ordered guard fallback argument", "after ordered guard arguments")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, mode] for mode in range(3)], "integer_arguments": True,
+        "results": ["26:27:2:pc", "20:21:2:pc", "24:-7:2:pc"],
+    }
+    expected = []
+    for proven, control in ((9, 9), (6, 6), (8, -8)):
+        rows = ((0, "p", 1, 7, proven), (1, "pc", 1, 2, control), (2, "pc", 2, None, None))
         expected.extend(([STORE, anchors[i], function], {
             "continuationTrace": path, "calls": calls, "delta": delta, "selected": selected,
         }) for i, path, calls, delta, selected in rows)
@@ -3010,6 +3028,7 @@ CASES = {
     "selected-authored-callback-locals": selected_authored_callback_locals,
     "nested-authored-callback-locals": nested_authored_callback_locals,
     "subject-selected-callback-locals": subject_selected_callback_locals,
+    "ordered-guard-argument-locals": ordered_guard_argument_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,
