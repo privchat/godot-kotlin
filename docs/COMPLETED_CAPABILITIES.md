@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 核对括号包裹函数引用的立即调用，包括已绑定或未绑定接收者和 suspend 调用。实际入参错型时拒绝跳转。[导航验收](../logs/development/beta3-p0-invoked-reference-navigation/result.json)
+- 调试器在已核验的嵌套同步回调中保留外层回调参数，可查看同名变量在子回调中的遮蔽和返回后的恢复。[调试验收](../logs/development/beta3-p0-nested-callback-bindings/result.json)
+- 子模块可按顺序恢复分处两个已核验父目录的缺失文件。首次确认先校验两条路径，之后各自独立确认，保留其他文件、索引和引用。[Git 验收](../logs/development/beta3-p0-submodule-scattered-missing-files/result.json)
+- StringName 分组覆盖全部十种 Godot 打包数组。新增 Float32、Float64、Vector2、Vector4、Color 和 String，官方 C# 对照覆盖动画插值、曲线、网格切线、HDR 渐变、翻译和资源往返。[官方 C# 对照](../logs/development/beta3-p0-stringname-packed-resources/result.json)
 - CodeEdit 按真实算术运算符的接收者和参数类型解析右侧回调的引用。接收者不兼容或缺少 `operator` 修饰符时拒绝跳转。[导航验收](../logs/development/beta3-p0-operator-reference-navigation/result.json)
 - 调试器在已核验的回调中，于安全调用及类型转换的续行停点显示回调元素和索引，保留条件跳过及操作数求值顺序。[调试验收](../logs/development/beta3-p0-callback-operands/result.json)
 - 子模块可先恢复记录中的一棵缺失目录，再通过独立确认交换另一份已核验的文件。保留已恢复目录和交换文件的 inode、索引与引用。[Git 验收](../logs/development/beta3-p0-submodule-missing-directory-and-mixed-file/result.json)

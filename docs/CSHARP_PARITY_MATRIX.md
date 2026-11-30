@@ -124,6 +124,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖立即调用导航、嵌套回调断点、分散文件恢复及 StringName 打包组。[导航验收](../logs/development/beta3-p0-invoked-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-nested-callback-bindings/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-scattered-missing-files/result.json) · [官方 C# 对照](../logs/development/beta3-p0-stringname-packed-resources/result.json)
 - 最新专项覆盖算术运算符导航、安全调用及转换断点、缺失目录与混合文件恢复及 StringName 分组整数。[导航验收](../logs/development/beta3-p0-operator-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-callback-operands/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-missing-directory-and-mixed-file/result.json) · [官方 C# 对照](../logs/development/beta3-p0-stringname-integral-groups/result.json)
 - 最新专项覆盖复合下标导航、回调分支断点、先补缺失再交换的子模块恢复及 StringName 分组路径。[导航验收](../logs/development/beta3-p0-compound-index-navigation/result.json) · [调试验收](../logs/development/beta3-p0-callback-branch-locals/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-missing-and-mixed-file/result.json) · [官方 C# 对照](../logs/development/beta3-p0-stringname-grouped-paths/result.json)
 - 最新专项覆盖索引回调导航、内联回调返回和抛出断点、不同路径集合的子模块恢复及网格 API 位宽。[导航验收](../logs/development/beta3-p0-index-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-callback-transfers/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-mixed-recovery-path-sets/result.json) · [官方 C# 对照](../logs/development/beta3-p0-mesh-integer-widths/result.json)
