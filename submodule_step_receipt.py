@@ -579,10 +579,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
     restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
     exporting = operation == "export-mixed"
-    recover_original = operation == "recover-original-file"
-    recover_file = recover_original or operation == "recover-target-file"
-    recover_directory = operation == "recover-target-directory"
-    restore_worktree = recover_file or recover_directory
+    recover_original = operation in ("recover-original-file", "recover-original-directory")
+    recover_directory = operation in ("recover-target-directory", "recover-original-directory")
+    restore_worktree = recover_directory or operation in ("recover-target-file", "recover-original-file")
     restage = finish_index or restore_index or mixed_index
     published_head = rewind
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
@@ -755,11 +754,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 verify_prepared(parent_fd, leaf_name)
                 need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
             transaction.release()
-            if recover_directory:
-                state = "target-directory-recovered"
-            else:
-                state = "original-file-recovered" if recover_original else "target-file-recovered"
-            return {"state": state, **result}
+            side = "original" if recover_original else "target"
+            kind = "directory" if recover_directory else "file"
+            return {"state": f"{side}-{kind}-recovered", **result}
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
@@ -834,6 +831,8 @@ def main():
     options.add_argument("--recover-original-file", nargs=2)
     options.add_argument("--inspect-missing-target-directory")
     options.add_argument("--recover-target-directory", nargs=2)
+    options.add_argument("--inspect-missing-original-directory")
+    options.add_argument("--recover-original-directory", nargs=2)
     options.add_argument("--inspect-repair-index")
     options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-mixed-files")
@@ -869,6 +868,10 @@ def main():
             result = recover_partial(args.project, args.inspect_missing_target_directory, operation="recover-target-directory")
         elif args.recover_target_directory:
             result = recover_partial(args.project, *args.recover_target_directory, operation="recover-target-directory")
+        elif args.inspect_missing_original_directory:
+            result = recover_partial(args.project, args.inspect_missing_original_directory, operation="recover-original-directory")
+        elif args.recover_original_directory:
+            result = recover_partial(args.project, *args.recover_original_directory, operation="recover-original-directory")
         elif args.inspect_repair_index:
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:

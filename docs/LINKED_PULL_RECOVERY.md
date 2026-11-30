@@ -183,6 +183,12 @@ The helper builds the exact subtree behind a private directory in the submodule 
 
 A parent that another process moves after the last identity check can displace the new subtree into the opened directory. The final rewalk reports that displacement. The exclusive rename preserves an occupied name. If preparation is interrupted or a later check refuses publication, a nonempty private preparation directory may remain under the submodule's Git administration area. The helper deliberately preserves those contents for inspection and removes only its own empty wrapper. [Beta3 directory recovery evidence](../logs/development/beta3-p0-submodule-missing-directory/result.json)
 
+### Restore one wholly missing original directory
+
+Choose **Project > Tools > Recover Missing Submodule Original Directory** when one entire subtree is absent and the rest of the working tree exactly matches the recorded original tree. The tool verifies the original Git blobs and the existing parent directories, prepares the entire subtree in a private directory and publishes it with one exclusive rename. The same file count, byte limits, no-clobber rules and parent movement boundaries apply as for target directories.
+
+The detached HEAD and verified index can remain at either recorded side. If both remain at the target, restore the original index and then the original detached HEAD through the existing recovery actions. These can run in separate editor sessions without changing the recovered subtree. A partial subtree, multiple missing roots, an occupied destination, changed file contents or unsupported staging prevent recovery. [Beta3 original-directory recovery evidence](../logs/development/beta3-p0-submodule-missing-original-directory/result.json)
+
 ### Repair a mixed stage-zero submodule index
 
 Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the checkout still has a recorded detached HEAD and its complete corresponding working tree, but the index contains a mixture of original and target entries. The confirmation shows the exact detached HEAD whose stage-zero entries will be installed. For each path, the tool verifies that the staged mode and object ID, or an absent entry, are present in the original or target tree. A private index verifies every working file and detects extra or missing files.
