@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 支持跳转至对象扩展别名对应的函数、属性及命名形参。四处准确落点和两项拒绝覆盖安全调用、私有导入及错误实参，未保存缓冲区及磁盘文件保持。[导航验收](../logs/development/beta3-p0-object-extension-alias-navigation/result.json)
+- 已绑定的方法与属性引用在双冒号后换行时可按名称行暂停。接收者单次求值，方法和属性读取延迟到调用。10 项无头调试用例核对 54 次停点。[调试验收](../logs/development/beta3-p0-split-bound-references/result.json)
+- 关联工作树 Pull 可刷新内置编辑器中干净的 C# 源码标签，保留原 CodeEdit、缓存脚本和已有撤销历史。存在重做或迟到改写、切换外部编辑器时拒绝。官方 .NET 版专项与标准版回归各 4 项通过。[C# 标签验收](../logs/development/beta3-p0-linked-open-csharp/result.json)
+- 分组 Int32 网格索引和 Int64 路线标识可用作方法及导出属性。官方 C# 和 Kotlin 对照覆盖真实网格与有向路线、超过 2⁵³ 的节点 ID、错型拒绝及二进制和文本资源往返。[容器验收](../logs/development/beta3-p0-grouped-integer-rows/result.json)
+
 - CodeEdit 可补全显式导入的 Kotlin 对象扩展函数与属性，包括别名、安全调用与未保存别名修改。私有、未导入和接收者错型的扩展保持隐藏，补全和撤销保全磁盘文件。[补全验收](../logs/development/beta3-p0-object-extension-completion/result.json)
 - 带括号的索引复合赋值可在正确源行暂停。真实远程调试验证索引读取、右侧求值、回写及抛错顺序。12 项无头回归核对 55 次停点。[调试验收](../logs/development/beta3-p0-parenthesized-indexed-updates/result.json)
 - 本地两个子模块缺同一个已锁定目标提交时，Godot 可通过受授权的 IPv4 或 IPv6 回环 Git daemon 预检。对象下载到私有临时库并清除，子仓工作文件、对象库、引用及索引保持原样。[VCS 验收](../logs/development/beta3-p0-submodule-network-preflight/result.json)
