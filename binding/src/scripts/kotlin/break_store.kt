@@ -8413,6 +8413,24 @@ class BreakStore : GodotScript() {
         return "${method()}:${property()}:${observed}:${continuationTrace}"
     }
 
+    fun kotlin_split_class_references(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 1L
+        fun value(mark: String): Any {
+            continuationTrace += mark
+            observed += 2L
+            return if (mark == "a") "text" else 8L
+        }
+        val first = ((value("a")))::
+            /* split dynamic class name */ class
+        val second = (value("b") /* cast source trivia */)::
+            /* split second dynamic class name */ class
+        val control = String::
+            /* split static class control */ class
+        return "${first == control}:${second == Long::class}:$observed:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

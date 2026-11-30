@@ -55,6 +55,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpressionBody;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
+import org.jetbrains.kotlin.ir.expressions.IrGetClass;
 import org.jetbrains.kotlin.ir.expressions.IrGetField;
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue;
 import org.jetbrains.kotlin.ir.expressions.IrGetValue;
@@ -4487,6 +4488,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return reference;
         }
 
+        @Override public IrExpression visitGetClass(IrGetClass reference) {
+            super.visitGetClass(reference);
+            reference.setArgument(splitReferenceReceiver(reference, reference.getArgument(), KtTokens.CLASS_KEYWORD));
+            return reference;
+        }
+
         private void instrumentBoundReference(IrExpression reference, List<IrExpression> arguments) {
             if (scope == null || frameFunction == null || frameFunction.isInline()) return;
             int receiverIndex = -1;
@@ -4496,10 +4503,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 receiverIndex = i;
             }
             if (receiverIndex < 0) return;
-            var receiver = arguments.get(receiverIndex);
+            arguments.set(receiverIndex, splitReferenceReceiver(reference, arguments.get(receiverIndex), KtTokens.IDENTIFIER));
+        }
+
+        private IrExpression splitReferenceReceiver(IrExpression reference, IrExpression receiver, IElementType expected) {
+            if (scope == null || frameFunction == null || frameFunction.isInline()) return receiver;
             var start = site(receiver.getEndOffset());
             var span = sourceSpan(start, site(reference.getEndOffset()));
-            if (span == null) return;
+            if (span == null) return receiver;
             var lexer = new KotlinLexer();
             lexer.start(span);
             SourcePosition operator = null;
@@ -4507,26 +4518,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
                 if (operator == null) {
                     if (token == KtTokens.RPAR) continue;
-                    if (token != KtTokens.COLONCOLON) return;
+                    if (token != KtTokens.COLONCOLON) return receiver;
                     operator = sourcePosition(start, lexer.getTokenStart());
                     continue;
                 }
-                if (token != KtTokens.IDENTIFIER) return;
+                if (token != expected) return receiver;
                 var name = sourcePosition(start, lexer.getTokenStart());
-                if (name.line() <= operator.line()) return;
+                if (name.line() <= operator.line()) return receiver;
                 var location = splitOperandLocation(name);
-                if (location == null || location.offset() >= reference.getEndOffset()) return;
+                if (location == null || location.offset() >= reference.getEndOffset()) return receiver;
 
-                // Keep the original callable-reference node for Native lowering.
-                // Evaluate the bound receiver once, then stop before capturing it.
+                // Keep the original reference node for Native lowering.
+                // Evaluate the receiver once, then stop before the reference operation.
                 var bound = scope.createTemporaryVariable(receiver, "debugBoundReceiver", false,
                     IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), receiver.getType(),
                     receiver.getStartOffset(), receiver.getEndOffset(), false);
                 var read = BuildersKt.IrGetValueImpl(location.offset(), location.offset(), bound.getSymbol(), null);
-                arguments.set(receiverIndex, BuildersKt.IrBlockImpl(receiver.getStartOffset(), receiver.getEndOffset(),
-                    receiver.getType(), null, List.of(bound, continuationCall(location), read)));
-                return;
+                return BuildersKt.IrBlockImpl(receiver.getStartOffset(), receiver.getEndOffset(),
+                    receiver.getType(), null, List.of(bound, continuationCall(location), read));
             }
+            return receiver;
         }
 
         @Override public IrExpression visitTypeOperator(IrTypeOperatorCall conversion) {

@@ -1,0 +1,170 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "c6c6c6907a1d0ec9c8cb155a3b102b20d4b6826bdb740777b173b68ddb267126",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 11,
+  "recorded_remote_stops": 56,
+  "cases": {
+    "conditional-arguments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        840,
+        846,
+        855,
+        861
+      ],
+      "log": "conditional-arguments.log"
+    },
+    "conditional-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        781,
+        788,
+        797,
+        803,
+        815
+      ],
+      "log": "conditional-assignments.log"
+    },
+    "grouped-operator-receivers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8377,
+        8379,
+        8383,
+        8386
+      ],
+      "log": "grouped-operator-receivers.log"
+    },
+    "grouped-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8328,
+        8330,
+        8332,
+        8335,
+        8328,
+        8330,
+        8332,
+        8335,
+        8341
+      ],
+      "log": "grouped-type-operands.log"
+    },
+    "safe-values": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1508,
+        1515,
+        1522,
+        1528,
+        1534
+      ],
+      "log": "safe-values.log"
+    },
+    "selector-chain-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6595,
+        6596,
+        6604,
+        6605
+      ],
+      "log": "selector-chain-locals.log"
+    },
+    "split-bound-references": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8410,
+        8412
+      ],
+      "log": "split-bound-references.log"
+    },
+    "split-class-references": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8426,
+        8428
+      ],
+      "log": "split-class-references.log"
+    },
+    "split-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2801,
+        2803,
+        2805,
+        2808,
+        2801,
+        2803,
+        2805,
+        2808,
+        2814
+      ],
+      "log": "split-type-operands.log"
+    },
+    "standard-inline": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5575,
+        5582,
+        5589,
+        5596,
+        5605,
+        5605
+      ],
+      "log": "standard-inline.log"
+    },
+    "when-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5939,
+        5946,
+        5960,
+        5966,
+        5980,
+        5986
+      ],
+      "log": "when-inline-scope.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "301c8621c70313dab6c72a4933c3647b7314fd3d",
+    "method": "Compile identical extracted canonical Kotlin under prior and current compiler registrars. Read the generated continuation hook positions and runtime effects.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "No continuation hook was emitted at either dynamic class keyword.",
+    "current": "Both exact class-keyword hooks run after the receiver has evaluated and before reading its runtime class. Results and effects match the prior build."
+  },
+  "verified": [
+    "Dynamic class keywords split after :: are exact debugger anchors.",
+    "Each receiver evaluates once, and the runtime classes remain String and Long.",
+    "The disabled path and static class-literal anchor remain silent."
+  ],
+  "scope": "Headless Kotlin/Native debugger. Applies to a resolved dynamic receiver and the matching explicit split class keyword."
+}

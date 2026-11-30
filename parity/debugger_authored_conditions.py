@@ -210,6 +210,18 @@ def split_bound_references(source):
     return fixture, expected
 
 
+def split_class_references(source):
+    function = "kotlin_split_class_references"
+    body = method_lines(source, function)
+    markers = ("split dynamic class name", "split second dynamic class name", "split static class control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:", "true:true:5:ab"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors[:2], ("a", "ab"), (3, 5), strict=True)]
+    return fixture, expected
+
+
 def grouped_membership(source):
     function = "kotlin_grouped_membership"
     body = method_lines(source, function)
@@ -3176,6 +3188,7 @@ CASES = {
     "split-type-operands": split_type_operands,
     "grouped-type-operands": grouped_type_operands,
     "split-bound-references": split_bound_references,
+    "split-class-references": split_class_references,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
