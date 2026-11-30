@@ -2236,16 +2236,38 @@ private fun removeSubmoduleProbeDirectory(path: String): Boolean = memScoped {
     rmdir(path) == 0 && clean
 }
 
+/** Each distinct missing target can carry its own exact advertised branch pin. */
+private fun submoduleDaemonBranch(url: String, indexed: String): String? {
+    val table = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS")?.toKString()
+    if (table == null) {
+        if (linkedGitDaemonCommit(url, indexed.length) != indexed) return null
+        return getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH")?.toKString()
+    }
+    if (table.length !in 1..4096 ||
+        getenv("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT") != null ||
+        getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH") != null) return null
+    val rows = table.removeSuffix("\n").split('\n')
+    if (rows.size !in 1..SUBMODULE_PREFLIGHT_LIMIT) return null
+    val branches = mutableMapOf<String, String>()
+    val names = mutableSetOf<String>()
+    for (row in rows) {
+        val (branch, oid) = row.split('\t').takeIf { it.size == 2 } ?: return null
+        if (!remoteName.matches(branch) || oid.length != indexed.length || !objectIdPattern.matches(oid) ||
+            oid.all { it == '0' } || !names.add(branch) || branches.put(oid, branch) != null) return null
+    }
+    return branches[indexed]
+}
+
 private fun preflightPinnedSubmoduleDaemon(
     target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String,
 ): Boolean = memScoped {
     val url = allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) ?: return false
-    val host = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/'))
-        ?.groups?.get("host")?.value
-    if (host != "127.0.0.1" && host != "[::1]") return false
-    val pinned = linkedGitDaemonCommit(url, target.indexed.length) ?: return false
-    if (pinned != target.indexed) return false
-    val branch = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH")?.toKString() ?: return false
+    val authority = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/')) ?: return false
+    val host = authority.groups["host"]?.value
+    val port = authority.groups["port"]?.value?.toIntOrNull() ?: return false
+    if ((host != "127.0.0.1" && host != "[::1]") || port !in 1..65535) return false
+    val pinned = target.indexed
+    val branch = submoduleDaemonBranch(url, pinned) ?: return false
     if (!validBranch(checkout, branch, admin)) return false
     fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
         "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")

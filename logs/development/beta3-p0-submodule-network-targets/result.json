@@ -1,0 +1,160 @@
+{
+  "baseline": "b680349af",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "9cb1a84a7d6dd74434e682b65e42323e643c50e15c5937293dfe8a9b128bd192",
+    "parity/editor_vcs.py": "1c1cbc32b1342b040eea5d6357c640566635080ee005e39f5e38062631e97923"
+  },
+  "debug_dylib_sha256": "a9e3373a9abf8fd57cf7ad137d26d7880a9034ef7b9cf10d611d3773991fe375",
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-multiple-targets-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "ready-multiple-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ready-multiple-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "missing-second": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch-mapping": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "duplicate-commit": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ambiguous-legacy": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "malformed-entry": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 2,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-network-group-only",
+      "exit_code": 0,
+      "log": "legacy-regression.log",
+      "cases": {
+        "ready-ipv4": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "ready-ipv6": {
+          "exit": 0,
+          "ready": true,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "missing-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-pin": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "wrong-url": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "hidden-branch": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "selected": 2,
+          "distinct_missing_targets": 1,
+          "git_unchanged": true,
+          "isolated_scratch_removed": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Two submodule Gitlinks name two independently missing commits, both obtained only in private probes from the same numeric loopback endpoint and distinct exact advertised branches.",
+    "Missing second grant, reversed branch mapping, duplicate branch, duplicate commit, mixed grant modes and malformed input refuse.",
+    "Both actual Godot Tools suites check live refs, indexes, config, reflogs, object inventories, working bytes and no leftover private repositories. The legacy single-target path stays available.",
+    "Preflight only; separate remote endpoints, non-loopback protocols and group writes are outside this evidence."
+  ]
+}
