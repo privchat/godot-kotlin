@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 支持实际 KLIB 附件中参数化类型别名的声明定位。三个精确只读落点及错配附件拒绝覆盖列表、嵌套可空 Map 和回调，既有闭合别名链回归保持。[导航验收](../logs/development/beta3-p0-parameterized-alias-attachment/result.json)
+- 调试器可证明委托回调实参求值中的纯条件保护，安全时显示实时局部值。委托函数体独立取证，可能为零的短路路径仍用快照。13 项用例核对 163 次停点。[调试验收](../logs/development/beta3-p0-relay-guard-divisors/result.json)
+- 目标分离 HEAD、完整目标文件和原索引均可核验时，子模块中断恢复可只补目标索引。9 项测试和 22 项回归核对文件、引用及记录保全。[Git 验收](../logs/development/beta3-p0-submodule-index-finish/result.json)
+- 官方 Kotlin 与 C# 对照排版选择、按多个宽度换行与字符边界。Kotlin 对非有限、反序和超限区间返回空打包数组，保留借入 RID 的释放边界。[排版验收](../logs/development/beta3-p0-text-server-shaping/result.json)
+
 - CodeEdit 可验证实际 Kotlin/Native KLIB 附件中的同文件封闭类型别名链。列表、嵌套 Map 和回调的三个精确只读落点、错末端类型的同宽附件拒绝及既有直接别名回归通过。[导航验收](../logs/development/beta3-p0-attached-closed-alias-chain/result.json)
 - 调试器可在直接调用的 if 和 else-if 分支沿纯保护条件证明除数非零，已核对三个实际到达分支。短路或仍可能为零时保留安全快照。12 项无头用例核对 154 次停点。[调试验收](../logs/development/beta3-p0-branch-guard-divisors/result.json)
 - 子模块组可从显式授权的直连 HTTPS 与回环 Git daemon 混合预检缺失对象，核对 CA、认证、精确 URL 和分支完整提交锁定。实际受控服务覆盖代理、重定向及错误端点拒绝，并保全本地 Git 状态。[Git 验收](../logs/development/beta3-p0-submodule-network-https/result.json)
