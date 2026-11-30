@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 用独立 K2 定位带智能转换或分支块的 if 实参、穷尽枚举 when、带绑定和无主语 when。五处精确落点及三个拒绝用例均保全打开缓冲区和文件。[导航验收](../logs/development/beta3-p0-typed-branch-argument-navigation/result.json)
+- 字面量为 true 的 while 循环允许先 continue，后经确定赋值的 break 退出时显示局部值。提前 break 或可能零次执行的循环继续隐藏未确定赋值的局部值。14 项无头调试验收核对 85 次停点。[调试验收](../logs/development/beta3-p0-constant-while-definite-assignment/result.json)
+- 子模块分离 HEAD 和原文件保持完整，索引已切到同路径集合的目标树时，可在确认后恢复原暂存条目。7 项索引恢复及 15 项既有恢复回归验证工作文件和引用保全。[VCS 验收](../logs/development/beta3-p0-submodule-partial-index/result.json)
+- 官方 C# 与 Kotlin 共享夹具核对分组二维轮廓和网格切线的打包数组类型、原生曲线及网格烘焙、二进制及文本重载和释放。两边退出均为零，行为输出一致。[C# 对照](../logs/development/beta3-p0-grouped-geometry-csharp/result.json)
+
 - CodeEdit 可定位含单个尾随 lambda 的命名实参，覆盖继承重载、安全调用和具有已知上下文值的导入扩展别名。错型回调或缺少上下文值时拒绝跳转，并保全未保存编辑。[导航验收](../logs/development/beta3-p0-callback-argument-navigation/result.json)
 - 循环跳转经由 finally 时，调试器保留清理代码中确定赋值的局部变量。有条件地跳过赋值时，该变量仍隐藏。13 项无头调试验收核对 79 次停点。[调试验收](../logs/development/beta3-p0-finally-loop-definite-assignment/result.json)
 - 子模块已发布目标分离 HEAD 且原始索引与文件均保持完整时，可在重启后显式回退 HEAD。9 项回退和 6 项向前恢复验收覆盖原始文件、索引及引用保全。[VCS 验收](../logs/development/beta3-p0-submodule-partial-rewind/result.json)
