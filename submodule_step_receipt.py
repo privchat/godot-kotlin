@@ -579,7 +579,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
     restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
     exporting = operation == "export-mixed"
-    recover_file = operation == "recover-target-file"
+    recover_original = operation == "recover-original-file"
+    recover_file = recover_original or operation == "recover-target-file"
     recover_directory = operation == "recover-target-directory"
     restore_worktree = recover_file or recover_directory
     restage = finish_index or restore_index or mixed_index
@@ -615,7 +616,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         relative = checkout.relative_to(parent).as_posix()
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
-        destination = original if rewind or restore_index else target
+        destination = original if rewind or restore_index or recover_original else target
         if restage or restore_worktree or exporting:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
@@ -689,15 +690,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             return publish_mixed_file_export(stack, root, Path(output), manifest, captured, staged_bytes)
         files = plain_tree(checkout, admin, destination)
         if restore_worktree:
-            original_tree = plain_tree(checkout, admin, original)
-            verify_tree_spellings(original_tree, files)
-            staged = verify_mixed_index(checkout, admin, original_tree, files, require_mixed=False)
-            need(staged in (stage_zero(original_tree), stage_zero(files)), "stage either complete recorded tree before recovery")
+            other_tree = plain_tree(checkout, admin, target if recover_original else original)
+            verify_tree_spellings(other_tree, files)
+            staged = verify_mixed_index(checkout, admin, other_tree, files, require_mixed=False)
+            need(staged in (stage_zero(other_tree), stage_zero(files)), "stage either complete recorded tree before recovery")
             missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
             if recover_directory:
                 recovered_path = missing_directory(checkout, missing, files)
             else:
-                need(len(missing) == 1, "target recovery requires exactly one missing file")
+                need(len(missing) == 1, "file recovery requires exactly one missing file")
                 recovered_path = next(iter(missing)).decode()
             checkout_fd = owned_directory(stack, checkout)
             checkout_info = os.fstat(checkout_fd)
@@ -710,7 +711,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 data[path.decode()] = read_git_blob(checkout, admin, files[path], min(1_048_576, remaining))
                 remaining -= len(data[path.decode()])
             reserved = (8 * 1024 * 1024) - remaining
-            probe = replacement_index(stack, checkout, admin, target, files)
+            probe = replacement_index(stack, checkout, admin, destination, files)
             verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
             blobs = {path: files[path.encode()].decode() for path in data}
             snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities]
@@ -754,7 +755,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 verify_prepared(parent_fd, leaf_name)
                 need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
             transaction.release()
-            return {"state": "target-directory-recovered" if recover_directory else "target-file-recovered", **result}
+            if recover_directory:
+                state = "target-directory-recovered"
+            else:
+                state = "original-file-recovered" if recover_original else "target-file-recovered"
+            return {"state": state, **result}
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
@@ -825,6 +830,8 @@ def main():
     options.add_argument("--finish-index", nargs=2)
     options.add_argument("--inspect-missing-target-file")
     options.add_argument("--recover-target-file", nargs=2)
+    options.add_argument("--inspect-missing-original-file")
+    options.add_argument("--recover-original-file", nargs=2)
     options.add_argument("--inspect-missing-target-directory")
     options.add_argument("--recover-target-directory", nargs=2)
     options.add_argument("--inspect-repair-index")
@@ -854,6 +861,10 @@ def main():
             result = recover_partial(args.project, args.inspect_missing_target_file, operation="recover-target-file")
         elif args.recover_target_file:
             result = recover_partial(args.project, *args.recover_target_file, operation="recover-target-file")
+        elif args.inspect_missing_original_file:
+            result = recover_partial(args.project, args.inspect_missing_original_file, operation="recover-original-file")
+        elif args.recover_original_file:
+            result = recover_partial(args.project, *args.recover_original_file, operation="recover-original-file")
         elif args.inspect_missing_target_directory:
             result = recover_partial(args.project, args.inspect_missing_target_directory, operation="recover-target-directory")
         elif args.recover_target_directory:

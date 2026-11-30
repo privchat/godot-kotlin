@@ -29,6 +29,7 @@ const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index fo
 const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for Target Files"
 const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
 const SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Target Directory"
+const SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL := "Recover Missing Submodule Original File"
 const SUBMODULE_RECOVER_FILE_MENU_LABEL := "Recover Missing Submodule Target File"
 const SUBMODULE_EXPORT_MIXED_MENU_LABEL := "Export Mixed Recorded Submodule Files"
 const SUBMODULE_PARTIAL_ACTIONS := {
@@ -43,6 +44,12 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 		"prompt": "Create only the missing target directory. Existing files, the index, and HEAD stay in place.",
 		"success": "Recovered the missing target directory in ",
 		"refusal": "Git refused to recover the missing target directory. ",
+	},
+	"recover-original-file": {
+		"title": SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL, "state": "original-file-recovered",
+		"prompt": "Create only the missing original file. Existing files, the index, and HEAD stay in place.",
+		"success": "Recovered the missing original file in ",
+		"refusal": "Git refused to recover the missing original file. ",
 	},
 	"recover-target-file": {
 		"title": SUBMODULE_RECOVER_FILE_MENU_LABEL, "state": "target-file-recovered",
@@ -146,6 +153,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
 	add_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("repair-index"))
 	add_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-directory"))
+	add_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-original-file"))
 	add_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-file"))
 	add_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL, _open_submodule_mixed_export)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
@@ -182,6 +190,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL)
 	_submodule_step.clear()
@@ -1014,7 +1023,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		return
 	_submodule_step = {"plan": receipt["plan"], "paths": receipt["paths"], "entry": receipt["entry"],
 		"recovery": receipt["record"], "partial_index": index, "partial_mode": mode}
-	var reverse := mode == "rewind" or mode == "restore-index"
+	var reverse := mode in ["rewind", "restore-index", "recover-original-file"]
 	var prompt: String = action["prompt"]
 	if mode == "repair-index":
 		var head: String = inspected.get("head", "")
@@ -1035,7 +1044,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			prompt += "\nRun Finish Interrupted Detached Submodule Checkout to advance HEAD afterward."
 		elif mode == "restore-index" and head == receipt["entry"]["target"]:
 			prompt += "\nRun Restore Detached Submodule HEAD for Original Files to restore HEAD afterward."
-	elif mode == "recover-target-file" or mode == "recover-target-directory":
+	elif mode in ["recover-target-file", "recover-target-directory", "recover-original-file"]:
 		var file: String = inspected.get("file", "")
 		if file.is_empty() or file.is_absolute_path() or file.simplify_path() != file or "\n" in file:
 			_submodule_step.clear()
@@ -1052,7 +1061,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		_submodule_step_dialog.ok_button_text = "Finish Target Index"
 	elif mode == "repair-index":
 		_submodule_step_dialog.ok_button_text = "Repair Index"
-	elif mode == "recover-target-file":
+	elif mode in ["recover-target-file", "recover-original-file"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing File"
 	elif mode == "recover-target-directory":
 		_submodule_step_dialog.ok_button_text = "Create Missing Directory"
