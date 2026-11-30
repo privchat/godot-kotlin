@@ -1235,3 +1235,23 @@ internal inline fun continuationModuleRelayAuthored(flag: Long, value: Long,
 internal inline fun continuationModulePartialSelectionControl(flag: Long, value: Long,
                                                               left: (Long) -> Long, right: (Long) -> Long): Long =
     if (flag < 0L) left(value) else left(value) + right(value + 1L)
+
+internal inline fun continuationModuleSubjectSelection(flag: Long, value: Long,
+                                                       left: (Long) -> Long, right: (Long) -> Long): Long =
+    when (val key = flag + 1L) {
+        -1L, 0L -> left(value + key)
+        in 1L..3L -> continuationModuleComputedCallback(value + key, 2L, right)
+        else -> continuationModuleComputedRelay(value + key, left)
+    }
+
+internal fun readContinuationSelectionSubject(flag: Long, reads: LongArray): Long {
+    reads[0] += 1L
+    return flag
+}
+
+internal inline fun continuationModuleImpureSubjectSelection(flag: Long, value: Long, reads: LongArray,
+                                                             left: (Long) -> Long, right: (Long) -> Long): Long =
+    when (readContinuationSelectionSubject(flag, reads)) {
+        1L -> right(value + 1L)
+        else -> left(value)
+    }

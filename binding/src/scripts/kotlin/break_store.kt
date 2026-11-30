@@ -8031,6 +8031,39 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_inline_subject_selected_callbacks(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val reads = longArrayOf(0L)
+        val chosen = continuationModuleSubjectSelection(mode, 7L, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "a"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // subject selection left
+            ).sum()
+        }, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // subject selection right
+            ).sum()
+        })
+        val control = continuationModuleImpureSubjectSelection(mode, 11L, reads, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "x"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // impure subject selection left
+            ).sum()
+        }, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "y"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // impure subject selection right
+            ).sum()
+        })
+        return "$chosen:$control:$calls:${reads[0]}:$continuationTrace" // after subject selection
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

@@ -1299,16 +1299,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return false;
             }
-            if (!(value instanceof IrWhen)) return false;
             var selected = new HashSet<IrValueParameter>();
-            return selectsAuthoredCallbackOnEveryPath(value, call, candidates, selected) && selected.equals(candidates);
+            return selectsAuthoredCallbackOnEveryPath(value, call, candidates, selected, Set.of()) &&
+                selected.equals(candidates);
         }
 
         private boolean selectsAuthoredCallbackOnEveryPath(IrExpression value, InlineCall call,
-                                                           Set<IrValueParameter> candidates, Set<IrValueParameter> selected) {
-            if (value instanceof IrWhen choice)
-                return isPureChoice(choice, guard -> isPureBooleanGuard(guard, call),
-                    branch -> selectsAuthoredCallbackOnEveryPath(branch, call, candidates, selected));
+                                                           Set<IrValueParameter> candidates, Set<IrValueParameter> selected,
+                                                           Set<IrValueSymbol> forwarded) {
+            if (value instanceof IrBlock lowered && lowered.getOrigin() == IrStatementOrigin.Companion.getWHEN()) {
+                var subject = whenSubject(lowered);
+                if (subject == null || !isPureWhenSubject(subject, call, forwarded)) return false;
+
+                // The cached subject is evaluated once and is available only inside this when.
+                var scoped = new HashSet<>(forwarded);
+                scoped.add(subject.getSymbol());
+                var choice = (IrWhen) lowered.getStatements().get(1);
+                return isPureChoice(choice, guard -> isSubjectCase(guard, subject, call),
+                    branch -> selectsAuthoredCallbackOnEveryPath(branch, call, candidates, selected, scoped));
+            }
+            if (value instanceof IrWhen choice) {
+                var inputs = forwardingInputs(call, forwarded);
+                return isPureChoice(choice, guard -> isBooleanGuard(guard, inputs, call, symbol -> false),
+                    branch -> selectsAuthoredCallbackOnEveryPath(branch, call, candidates, selected, forwarded));
+            }
 
             // Each terminal branch may directly call one callback or forward
             // it through a proven helper. The other callback cannot enter its
@@ -1333,7 +1347,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var target = (IrValueParameter) references.used.iterator().next();
             var active = new HashSet<IrSimpleFunctionSymbol>();
             active.add(call.callee().getSymbol());
-            if (!invokesBlockOnEveryPath(value, call, target, Set.of(), active)) return false;
+            if (!invokesBlockOnEveryPath(value, call, target, forwarded, active)) return false;
             selected.add(target);
             return true;
         }
