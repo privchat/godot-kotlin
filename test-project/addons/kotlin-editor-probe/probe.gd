@@ -175,6 +175,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
 		call_deferred("_analysis_arity_bounds")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmembervisibilitycompletion":
+		call_deferred("_kotlin_member_visibility_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontextmembercompletion":
 		call_deferred("_kotlin_context_member_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontextexactcompletion":
@@ -12317,6 +12319,66 @@ class Panel {
 		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_member_visibility_completion() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		return tab != null and tab.get_base_editor() is CodeEdit
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "member visibility requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var source := """package test.project
+open class Base {
+    private fun visibilityPrivate(): Int = 7
+    private val visibilityProperty: Int = 8
+    protected fun visibilityProtected(): Int = 9
+    fun visibilityPublic(): Int = 10
+    OWNER
+}
+class Derived : Base() {
+    CHILD
+}
+OUTSIDE
+"""
+		var all_members := ["visibilityPrivate", "visibilityProperty", "visibilityProtected", "visibilityPublic"]
+		var owner := source.replace("OWNER", "fun probe(peer: Base) = peer.visibility").replace("CHILD", "").replace("OUTSIDE", "")
+		var inside := await _await_compiler_options(editor, owner, 6, "peer.visibility", all_members, 14000)
+		if inside:
+			editor.set_code_completion_selected_index(1)
+			editor.confirm_code_completion(false)
+			inside = editor.text == owner.replace("peer.visibility", "peer.visibilityProperty")
+			if inside:
+				editor.undo()
+				inside = editor.text == owner
+		var derived := source.replace("OWNER", "").replace("CHILD", "fun probe(peer: Derived?) = peer?.visibility").replace("OUTSIDE", "")
+		var subclass := await _await_compiler_options(editor, derived, 9, "peer?.visibility",
+			["visibilityProtected", "visibilityPublic"], 14000)
+		var base_receiver := derived.replace("peer: Derived?", "peer: Base?")
+		var base_typed := await _await_compiler_options(editor, base_receiver, 9, "peer?.visibility", ["visibilityPublic"], 14000)
+		var outside := source.replace("OWNER", "").replace("CHILD", "").replace("OUTSIDE", "fun probe(peer: Derived) = peer.visibility")
+		var unrelated := await _await_compiler_options(editor, outside, 11, "peer.visibility", ["visibilityPublic"], 14000)
+		_check(inside and subclass and base_typed and unrelated and editor.text == outside,
+			"member completion violated Kotlin receiver visibility or changed the unsaved buffer")
+		print("KOTLIN_MEMBER_VISIBILITY_COMPLETION owner_insert_undo=", inside, " subclass_safe=", subclass,
+			" base_type_refused=", base_typed, " outside_refused=", unrelated)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"member visibility completion changed the disk source")
+	await _frames(3)
+	print("KOTLIN_MEMBER_VISIBILITY_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

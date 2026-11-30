@@ -1,0 +1,42 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kmembervisibilitycompletion",
+  "verified": [
+    "A class sees its private method, private property and protected method on another instance",
+    "A subclass sees the inherited protected method on a nullable subclass receiver with safe access",
+    "A subclass cannot complete a protected member through a base-typed receiver, and unrelated callers see only public members",
+    "Confirming the private-property completion changes only the suffix; undo restores the unsaved text and disk is untouched"
+  ],
+  "before_explanation": "CodeEdit only offered the public member in each scope, omitting declarations the compiler permits.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 37.0,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 13.5,
+    "log": "after.log"
+  },
+  "controls": [
+    {
+      "mode": "kcontextmembercompletion",
+      "harness_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 38.8,
+      "log": "existing-context-member-control.log"
+    },
+    {
+      "mode": "kanalysiscallreceiver",
+      "build": "visibility implementation before its added complete-scope gate",
+      "harness_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 58.4,
+      "log": "existing-navigation-control.log"
+    }
+  ],
+  "scope": "Complete source scope; authored private/protected ordinary functions and properties use FIR visibility with the exact receiver. A direct compiler host check with incomplete scope returned only the public candidate."
+}

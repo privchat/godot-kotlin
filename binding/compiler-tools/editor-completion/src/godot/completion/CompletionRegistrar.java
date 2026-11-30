@@ -1456,20 +1456,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         int arguments = call.getArgumentList().getArguments().size();
         var deferred = new LinkedHashSet<String>();
         boolean proveCall = COMPLETE_SOURCE_SCOPE && !CONTEXT_PREFIX.isEmpty() && arguments > 0 && arguments <= 8;
+        var receiver = call.getExplicitReceiver();
         scope.getCallableNames().stream().filter(name -> !name.isSpecial())
                 .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
-                    scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 1,
-                            proveCall, deferred));
-                    scope.processPropertiesByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 4,
-                            false, deferred));
+                    scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, callScope, receiver,
+                            symbol, 1, proveCall, deferred));
+                    scope.processPropertiesByName(name, symbol -> reportOrdinaryMember(context, callScope, receiver,
+                            symbol, 4, false, deferred));
                 });
         for (var name : deferred) System.out.println("GODOT_K2_CONTEXT_DEFERRED " + name);
     }
 
-    private static Unit reportOrdinaryMember(CheckerContext context, CallScope scope, FirCallableSymbol<?> symbol,
-                                            int kind, boolean proveCall, Set<String> deferred) {
-        if (symbol.getReceiverParameterSymbol() != null
-                || symbol.getResolvedStatus().getVisibility() != Visibilities.Public.INSTANCE) return Unit.INSTANCE;
+    private static Unit reportOrdinaryMember(CheckerContext context, CallScope scope, FirExpression receiver,
+                                            FirCallableSymbol<?> symbol, int kind, boolean proveCall, Set<String> deferred) {
+        if (symbol.getReceiverParameterSymbol() != null || !visibleOrdinaryMember(context, symbol, receiver)) {
+            return Unit.INSTANCE;
+        }
         // The member scope already substitutes the receiver's type arguments, including inherited members.
         var parameters = symbol.getContextParameterSymbols();
         if (!parameters.isEmpty()) {
@@ -1488,6 +1490,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         reportMember(context, symbol, symbol.getName(), kind);
         return Unit.INSTANCE;
+    }
+
+    private static boolean visibleOrdinaryMember(CheckerContext context, FirCallableSymbol<?> symbol, FirExpression receiver) {
+        var visibility = symbol.getResolvedStatus().getVisibility();
+        if (visibility == Visibilities.Public.INSTANCE) return true;
+        if (!COMPLETE_SOURCE_SCOPE || !symbol.getOrigin().getFromSource()
+                || visibility != Visibilities.Private.INSTANCE && visibility != Visibilities.Protected.INSTANCE) return false;
+        var session = context.getSession();
+        // Protected access depends on both the enclosing subclass and the receiver's type.
+        return FirVisibilityCheckerKt.isVisible(FirVisibilityCheckerKt.getVisibilityChecker(session), symbol, session,
+                context.getContainingFileSymbol(), context.getContainingDeclarations(), receiver, false);
     }
 
     private static void reportContextProof(CheckerContext context, FirFunctionCall call) {
