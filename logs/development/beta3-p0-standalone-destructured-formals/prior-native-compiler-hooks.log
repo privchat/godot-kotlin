@@ -1,0 +1,44 @@
+call|2
+snapshot|7985|
+snapshot|7986|
+snapshot|7987|
+snapshot|7988|[item]
+snapshot|7989|[item]
+snapshot|7990|[item, fields]
+line|10|
+snapshot|7867|
+snapshot|7868|
+snapshot|7993|[item, fields, inner]
+stop|13|13|null|false|true|i0=19;
+snapshot|7867|
+snapshot|7868|
+snapshot|7997|[item, outer]
+line|17|i0=19;o0=13;
+snapshot|7867|
+snapshot|7868|
+snapshot|8000|[item, outer, restored]
+done|35:i0=19;o0=13;r0=3;
+call|1
+snapshot|7985|
+snapshot|7986|
+snapshot|7987|
+snapshot|7988|[item]
+snapshot|7989|[item]
+snapshot|7990|[item, fields]
+line|10|
+snapshot|7867|
+snapshot|7868|
+snapshot|7993|[item, fields, inner]
+stop|13|13|null|false|true|i0=35;
+snapshot|7867|
+snapshot|7868|
+snapshot|7997|[item, outer]
+line|17|i0=35;o0=13;
+snapshot|7867|
+snapshot|7868|
+snapshot|8000|[item, outer, restored]
+done|51:i0=35;o0=13;r0=3;
+call|0
+snapshot|7985|
+snapshot|7986|
+done|skip

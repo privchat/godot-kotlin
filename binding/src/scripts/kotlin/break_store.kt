@@ -7981,6 +7981,25 @@ class BreakStore : GodotScript() {
         return "$restored:$continuationTrace" // after standalone inline formals
     }
 
+    fun kotlin_standalone_destructured_formals(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "skip"
+        val item = 3L
+        val outer = (item + 10L).let { item ->
+            val fields = Triple(if (mode == 2L) null else item + 2L, -30L, item + 7L)
+            val inner = fields.let { (item, _, third) -> listOf(0L,
+                continuationBranchItem("i", 0, (item ?: -1L) + third), // destructured inline formals
+            ).sum() }
+            listOf(inner,
+                continuationBranchItem("o", 0, item), // callback formal restored after destructuring
+            ).sum()
+        }
+        val restored = listOf(outer,
+            continuationBranchItem("r", 0, item), // caller local restored after destructuring
+        ).sum()
+        return "$restored:$continuationTrace" // after destructured inline formals
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

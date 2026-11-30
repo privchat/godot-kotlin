@@ -3610,6 +3610,31 @@ def standalone_inline_formals(source):
     return fixture, expected
 
 
+def standalone_destructured_formals(source):
+    function = "kotlin_standalone_destructured_formals"
+    body = method_lines(source, function)
+    markers = ("destructured inline formals", "callback formal restored after destructuring",
+               "caller local restored after destructuring", "after destructured inline formals")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    inner, parent, caller, after = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {inner: ["item", "third"]},
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["35:i0=19;o0=13;r0=3;", "51:i0=35;o0=13;r0=3;", "skip"],
+    }
+    expected = []
+    for item in (None, 15):
+        subtotal = (item if item is not None else -1) + 20
+        for line, visible_item, third, trace in (
+            (inner, item, 20, ""), (parent, 13, None, f"i0={subtotal};"),
+            (caller, 3, None, f"i0={subtotal};o0=13;"), (after, 3, None, f"i0={subtotal};o0=13;r0=3;"),
+        ):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "item": visible_item, "third": third,
+            }))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4104,6 +4129,7 @@ CASES = {
     "nested-callback-bindings": nested_callback_bindings,
     "inline-parameter-shadow": inline_parameter_shadow,
     "standalone-inline-formals": standalone_inline_formals,
+    "standalone-destructured-formals": standalone_destructured_formals,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4268,6 +4294,10 @@ def verify(root, engine, log, case):
         inner = fixture["anchors"][0]
         if any(("selected" in variables) != (frame[1] == inner) for frame, variables in stops):
             raise RuntimeError(f"Standalone nested callback binding escaped its scope, see {log}")
+    if case == "standalone-destructured-formals":
+        inner = fixture["anchors"][0]
+        if any("_" in variables or ("third" in variables) != (frame[1] == inner) for frame, variables in stops):
+            raise RuntimeError(f"Wrong lifetime for destructured formals, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

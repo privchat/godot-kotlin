@@ -686,7 +686,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals,
                                                IrFunction collectionBody, IrBlock boundWhen) {
             var enclosingComponents = collectionComponents;
-            boolean collectionScope = collectionBody != null || !enclosingComponents.isEmpty();
+            // A proven immediate lambda owns its destructured formals even when
+            // its result does not use the separate collection-result hook.
+            IrFunction parameterBody = collectionBody;
+            if (parameterBody == null && scope != null &&
+                scope.getScopeOwnerSymbol().getOwner() instanceof IrFunction callback && inlineFrameBodies.contains(callback)) {
+                parameterBody = callback;
+            }
+            boolean collectionScope = parameterBody != null || !enclosingComponents.isEmpty();
             // A verifier-owned inline callback can introduce its initialized
             // values at a grouped expression before the next statement hook.
             boolean captureCallbackValues = scope != null &&
@@ -743,8 +750,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         }
                         if (collectionScope) {
                             var shadowed = components.remove(variable.getName());
-                            if (collectionBody != null && isDestructuredLambdaComponent(variable, collectionBody) ||
-                                shadowed != null && variable.getInitializer() != null && refreshableScalar(variable, true)) {
+                            boolean boundComponent = parameterBody != null &&
+                                (collectionBody != null || isDebuggerScalar(variable.getType())) &&
+                                isDestructuredLambdaComponent(variable, parameterBody);
+                            if (boundComponent || shadowed != null && refreshableScalar(variable, true) &&
+                                variable.getInitializer() != null) {
                                 components.put(variable.getName(), variable);
                             }
                         }
