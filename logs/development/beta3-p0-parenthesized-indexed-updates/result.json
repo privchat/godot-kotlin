@@ -1,0 +1,191 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "015532b1191b510a85f729a4823ab3adeedc5a66c923449b68bc3bb4222b987a",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 12,
+  "recorded_remote_stops": 55,
+  "cases": {
+    "assignment-setters": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5664,
+        5667,
+        5664,
+        5667,
+        5669
+      ],
+      "log": "assignment-setters.log"
+    },
+    "custom-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5621,
+        5623
+      ],
+      "log": "custom-infix.log"
+    },
+    "grouped-index-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        495,
+        498,
+        500
+      ],
+      "log": "grouped-index-assignments.log"
+    },
+    "grouped-index-compound": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        538,
+        543,
+        546,
+        549,
+        552,
+        555
+      ],
+      "log": "grouped-index-compound.log"
+    },
+    "grouped-index-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        456,
+        459,
+        462,
+        465
+      ],
+      "log": "grouped-index-operands.log"
+    },
+    "grouped-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5632,
+        5634
+      ],
+      "log": "grouped-infix.log"
+    },
+    "grouped-operator-receivers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8377,
+        8379,
+        8383,
+        8386
+      ],
+      "log": "grouped-operator-receivers.log"
+    },
+    "grouped-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8328,
+        8330,
+        8332,
+        8335,
+        8328,
+        8330,
+        8332,
+        8335,
+        8341
+      ],
+      "log": "grouped-type-operands.log"
+    },
+    "indexed-update-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6700,
+        6702,
+        6712,
+        6714
+      ],
+      "log": "indexed-update-locals.log"
+    },
+    "structured-index-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1881,
+        1884,
+        1891,
+        1897,
+        1904,
+        1907,
+        1915
+      ],
+      "log": "structured-index-operands.log"
+    },
+    "structured-index-updates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1983,
+        1989,
+        1998,
+        2006,
+        2015
+      ],
+      "log": "structured-index-updates.log"
+    },
+    "structured-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2407,
+        2414,
+        2421,
+        2433
+      ],
+      "log": "structured-infix.log"
+    }
+  },
+  "partial_engine_baseline": {
+    "native_debug_library_sha256": "321d0f4d92e9353b0fa6fd23bae6ed13af848ae3e86d4ba420d21e806f44334f",
+    "probe_exit": 1,
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "stops": [
+      1984,
+      1990,
+      1998,
+      2007,
+      2015
+    ],
+    "log": "partial-build-before.log"
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "cf82b2fa6307385d32cc88aee3b04d024c61f170",
+    "method": "Compile identical extracted canonical Kotlin under prior and current compiler registrars. Read the generated continuation hook positions and runtime effects.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "All four parenthesized indexed compound assignments stopped at the inner expression instead of the RHS opener.",
+    "current": "All four expected RHS openers stop after the getter and before RHS effects. Results and effects match the prior build."
+  },
+  "verified": [
+    "Parenthesized indexed += and -= stop at the RHS group opener before effects and preserve the subsequent setter.",
+    "In-place plusAssign stops at the same authored location and never calls the setter.",
+    "A throwing RHS still stops before throwing and leaves the indexed value unchanged."
+  ],
+  "scope": "Headless Kotlin/Native remote debugger. The resolved operator/getter origins, bracket terminal and exact parenthesized lexical boundary are checked before choosing an RHS anchor."
+}

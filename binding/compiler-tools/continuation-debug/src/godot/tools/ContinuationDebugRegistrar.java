@@ -1128,13 +1128,31 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var proof = splitOperandToken(start);
             var end = site(getter.getEndOffset());
             if (proof == null || proof.origin() != origin || end == null || proof.leftEnd() == null) return value;
-            int column = entry.getColumnNumber(end.offset());
-            if (column <= 0 || lines.get(end.line()).charAt(column - 1) != ']' ||
-                !proof.leftEnd().equals(new SourcePosition(end.line(), column))) return value;
+            if (!matchesGroupedReceiverEnd(end, proof.leftEnd()) || !endsAtBracket(getter, end)) return value;
             var location = splitOperandLocation(proof.operand());
             // The resolved bracket getter is evaluated before this RHS, including
             // getters whose result implements the in-place assignment operator.
             return location == null ? value : instrument(value, location);
+        }
+
+        private boolean endsAtBracket(IrCall getter, Site end) {
+            int column = entry.getColumnNumber(end.offset());
+            var line = lines.get(end.line());
+            if (column <= 0 || column > line.length()) return false;
+            if (line.charAt(column - 1) == ']') return true;
+
+            // Writeback getters can reuse the entire grouped lvalue span.
+            // Strip only trivia and closing groups from the end of that span.
+            var span = sourceSpan(site(getter.getStartOffset()), end);
+            if (span == null) return false;
+            var lexer = new KotlinLexer();
+            lexer.start(span);
+            IElementType terminal = null;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (token != KtTokens.RPAR && !KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token))
+                    terminal = token;
+            }
+            return terminal == KtTokens.RBRACKET;
         }
 
         private Site groupedIndexLocation(IrExpression receiver, IrExpression index) {

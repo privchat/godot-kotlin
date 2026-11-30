@@ -1,0 +1,13 @@
+PROOF_EXIT grouped-infix 0
+PROOF_EXIT grouped-operator-receivers 0
+PROOF_EXIT structured-index-updates 0
+PROOF_EXIT grouped-type-operands 0
+PROOF_EXIT custom-infix 0
+PROOF_EXIT structured-infix 0
+PROOF_EXIT grouped-index-operands 0
+PROOF_EXIT grouped-index-assignments 0
+PROOF_EXIT grouped-index-compound 0
+PROOF_EXIT indexed-update-locals 0
+PROOF_EXIT assignment-setters 0
+PROOF_EXIT structured-index-operands 0
+SUMMARY 12 cases 0 failures

@@ -1979,13 +1979,13 @@ class BreakStore : GodotScript() {
             return value
         }
         if (mode == 1L) {
-            owner("a")[step("b", 1L), step("c", 2L)] +=
+            ((owner("a")[step("b", 1L), step("c", 2L)])) +=
                 (/* structured compound plus opener */
                     optional("d", null) ?: step("e", 7L) // structured compound plus inner
                 )
         }
         if (mode == 2L) {
-            owner("f")[step("h", 1L), step("i", 2L)] -=
+            ((owner("f")[step("h", 1L), step("i", 2L)])) -=
                 (/* structured compound minus opener */
                     when (mode) { // structured compound minus inner
                         2L -> step("j", 3L)
@@ -1994,7 +1994,7 @@ class BreakStore : GodotScript() {
                 )
         }
         if (mode == 3L) {
-            inplaceOwner("k")[step("l", 1L), step("m", 2L)] +=
+            ((inplaceOwner("k")[step("l", 1L), step("m", 2L)])) +=
                 (/* structured in-place opener */
                     optional("n", 5L) ?: step("x", 0L) // structured in-place inner
                 )
@@ -2002,7 +2002,7 @@ class BreakStore : GodotScript() {
         }
         if (mode == 4L) {
             try {
-                owner("q")[step("r", 1L), step("t", 2L)] +=
+                ((owner("q")[step("r", 1L), step("t", 2L)])) +=
                     (/* structured throwing RHS opener */
                         if (mode == 4L) throw IllegalStateException("expected") else step("x", 0L) // structured throwing RHS inner
                     )
