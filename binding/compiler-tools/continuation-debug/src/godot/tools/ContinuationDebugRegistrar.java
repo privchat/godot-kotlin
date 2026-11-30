@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable;
 import org.jetbrains.kotlin.ir.expressions.IrBlock;
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody;
 import org.jetbrains.kotlin.ir.expressions.IrBranch;
+import org.jetbrains.kotlin.ir.expressions.IrBreakContinue;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
 import org.jetbrains.kotlin.ir.expressions.IrCatch;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
@@ -818,8 +819,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (statement instanceof IrThrow ||
                 statement instanceof IrReturn returned && returned.getReturnTargetSymbol() == scope.getScopeOwnerSymbol())
                 return AssignmentFlow.EXITS;
+            if (statement instanceof IrDoWhileLoop loop) return doWhileAssignmentFlow(loop, variable);
             if (statement instanceof IrBlock block && !(block instanceof IrReturnableBlock)) {
                 var statements = block.getStatements();
+                if (block.getOrigin() == null && statements.size() == 1 &&
+                    statements.get(0) instanceof IrDoWhileLoop loop) return doWhileAssignmentFlow(loop, variable);
+
                 // A subject-based when evaluates a temporary before selecting one of its arms.
                 if (block.getOrigin() == IrStatementOrigin.Companion.getWHEN() && statements.size() == 2 &&
                     statements.get(0) instanceof IrVariable subject && !subject.isVar() &&
@@ -854,6 +859,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // edge, but cannot make an escaping try/catch reach the next statement.
                 var cleanupFlow = assignmentFlow(cleanup, variable);
                 return cleanupFlow == AssignmentFlow.UNPROVEN ? result : cleanupFlow;
+            }
+            return AssignmentFlow.UNPROVEN;
+        }
+
+        private AssignmentFlow doWhileAssignmentFlow(IrDoWhileLoop loop, IrVariable variable) {
+            if (loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
+                !(loop.getBody() instanceof IrComposite body)) return AssignmentFlow.UNPROVEN;
+
+            class LoopTransferSearch extends IrVisitor<Unit, Void> {
+                boolean found;
+
+                @Override public Unit visitElement(IrElement node, Void unused) {
+                    if (node instanceof IrBreakContinue) found = true;
+                    else if (!found) node.acceptChildren(this, null);
+                    return Unit.INSTANCE;
+                }
+            }
+
+            // The first body execution is guaranteed. Before trusting a write,
+            // reject any prefix that may exit the loop or skip to its condition.
+            var search = new LoopTransferSearch();
+            for (var statement : body.getStatements()) {
+                statement.accept(search, null);
+                if (search.found) return AssignmentFlow.UNPROVEN;
+                var flow = assignmentFlow(statement, variable);
+                if (flow != AssignmentFlow.UNPROVEN) return flow;
             }
             return AssignmentFlow.UNPROVEN;
         }

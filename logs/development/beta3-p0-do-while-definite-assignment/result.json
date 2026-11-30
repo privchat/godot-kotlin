@@ -1,0 +1,145 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "4e2f19bb493dd2b02112bb5d213b4475b3a5d7b034e3b0d064dc4705ae9c0084",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "composite-control": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5715,
+        5722,
+        5727,
+        5728,
+        5737,
+        5738,
+        5715,
+        5716,
+        5722,
+        5723,
+        5727,
+        5728,
+        5727,
+        5737,
+        5764
+      ],
+      "log": "composite-control.log"
+    },
+    "conditional-do-tails": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        1183,
+        1183,
+        1193,
+        1193,
+        1205,
+        1205
+      ],
+      "log": "conditional-do-tails.log"
+    },
+    "conditional-loops": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        927,
+        927,
+        931,
+        931,
+        938,
+        938,
+        943,
+        943,
+        953,
+        953,
+        968,
+        968,
+        973,
+        980
+      ],
+      "log": "conditional-loops.log"
+    },
+    "do-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8097,
+        8115,
+        8097,
+        8115,
+        8097,
+        8115
+      ],
+      "log": "do-while-definite-assignment.log"
+    },
+    "finally-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6679,
+        6684,
+        6679,
+        6684
+      ],
+      "log": "finally-definite-assignment.log"
+    },
+    "initialized-continue-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7746,
+        7746,
+        7748
+      ],
+      "log": "initialized-continue-tail.log"
+    },
+    "late-initialized-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7775,
+        7775,
+        7777,
+        7804,
+        7804,
+        7806
+      ],
+      "log": "late-initialized-tail.log"
+    },
+    "scoped-loop-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5786,
+        5786,
+        5788
+      ],
+      "log": "scoped-loop-tail.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "db388b9b8b080b948767b5598878c568e08c796c",
+    "method": "Compile identical extracted canonical Kotlin with prior and current compiler registrars. Record emitted debug hook reads before and after the loop and compare outcomes.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "The variable established was omitted at all three post-loop expression hooks.",
+    "current": "The variable established is absent before each write and is 10, 11, and 12 at the three post-loop hooks. The conditional pending assignment remains hidden."
+  },
+  "verified": [
+    "Authored do/while executes the proven write before an ordinary fallthrough or a continue after assignment.",
+    "A loop exit before the write prevents advertising a possibly uninitialized local.",
+    "Remote captures preserve the effect traces and exact evaluation order."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The post-loop proof admits the first-iteration prefix up to a definite write and rejects potentially bypassing loop transfers before that write."
+}

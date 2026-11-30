@@ -2034,6 +2034,27 @@ def finally_definite_assignment(source):
     return fixture, expected
 
 
+def do_while_definite_assignment(source):
+    function = "kotlin_do_while_definite_assignment"
+    body = method_lines(source, function)
+    before, after = (next(i for i, line in body if line.rstrip().endswith(f"// {phase} do while assignment"))
+                     for phase in ("before", "after"))
+    fixture = {
+        "anchors": [before, after],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": ["13:3:daw", "14:3:dcw", "15:3:dab"],
+    }
+    expected = []
+    for mode, trace in enumerate(("daw", "dcw", "dab")):
+        expected.extend((([STORE, before, function], {
+            "continuationTrace": "d", "count": 3, "established": None, "pending": None,
+        }), ([STORE, after, function], {
+            "continuationTrace": trace, "count": 3, "established": mode + 10, "pending": None,
+        })))
+    return fixture, expected
+
+
 def indexed_update_locals(source):
     setter = "kotlin_indexed_live_setter"
     in_place = "kotlin_indexed_live_in_place"
@@ -3083,6 +3104,7 @@ CASES = {
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,
+    "do-while-definite-assignment": do_while_definite_assignment,
     "indexed-update-locals": indexed_update_locals,
 }
 

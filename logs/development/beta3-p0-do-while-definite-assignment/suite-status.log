@@ -1,0 +1,9 @@
+PROOF_EXIT scoped-loop-tail 0
+PROOF_EXIT initialized-continue-tail 0
+PROOF_EXIT finally-definite-assignment 0
+PROOF_EXIT do-while-definite-assignment 0
+PROOF_EXIT conditional-do-tails 0
+PROOF_EXIT late-initialized-tail 0
+PROOF_EXIT conditional-loops 0
+PROOF_EXIT composite-control 0
+SUMMARY 8 cases 0 failures

@@ -8086,6 +8086,37 @@ class BreakStore : GodotScript() {
         return "$chosen:$control:$calls:$continuationTrace" // after ordered guard arguments
     }
 
+    fun kotlin_do_while_definite_assignment(input: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        var established: Long
+        do {
+            continuationTrace += "d"
+            count += 2L
+            established =
+                continuationFinallyValue(input + 10L) // before do while assignment
+            if (input == 1L) {
+                continuationTrace += "c"
+                continue
+            }
+            continuationTrace += "a"
+        } while (count < 0L)
+
+        var pending: Long
+        do {
+            if (input == 2L) {
+                continuationTrace += "b"
+                break
+            }
+            pending = 19L
+            continuationTrace += "w"
+        } while (false)
+        val result = listOf(
+            continuationFinallyValue(established + count), // after do while assignment
+        ).sum()
+        return "$result:$count:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
