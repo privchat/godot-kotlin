@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按索引运算符的实际调用上下文校验回调工厂中的函数引用，索引参数或接收者错型时拒绝跳转。[导航验收](../logs/development/beta3-p0-index-reference-navigation/result.json)
+- 调试器可在已核验的内联回调中，在带括号的非局部返回或抛出语句求值前查看回调参数。保留标签返回、异常传播和后续副作用。[调试验收](../logs/development/beta3-p0-callback-transfers/result.json)
+- 子模块混合恢复允许两棵树的路径集合不同。选择方向独有的新增与删除项已就位时，可逐份交换仍需恢复的共同路径文件。[Git 验收](../logs/development/beta3-p0-submodule-mixed-recovery-path-sets/result.json)
+- Mesh、ArrayMesh、ImporterMesh、MeshDataTool 和 SurfaceTool 的表面、顶点与索引等原生整数入参有位宽检查。官方 C# 对照覆盖网格编辑、导入与三角索引。[官方 C# 对照](../logs/development/beta3-p0-mesh-integer-widths/result.json)
 - CodeEdit 按真实中缀调用解析右侧 lambda 中的函数引用，覆盖扩展、成员和标签返回。接收者错型或声明缺少 `infix` 时拒绝跳转。[导航验收](../logs/development/beta3-p0-infix-reference-navigation/result.json)
 - Kotlin 基本类型数组和 Map 遍历回调支持作者续行断点，可读取当前元素、索引及 Map 解构的局部值。[调试验收](../logs/development/beta3-p0-collection-unit-actions/result.json)
 - 子模块混合恢复剩两份已核验的普通文件时，编辑器可逐份确认并交换。每次只改确认的文件，下一份需重新检查并确认。[Git 验收](../logs/development/beta3-p0-submodule-two-file-mixed-recovery/result.json)
