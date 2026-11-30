@@ -1,0 +1,38 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisdatacopycallee",
+  "verified": [
+    "A compiler-synthesized data-class copy call opens its authored class declaration",
+    "A safe generated copy and a specialized generic generated copy open their precise class declarations in a moved unsaved tab",
+    "An authored copy overload still opens its explicit function declaration",
+    "Wrong argument types and unknown labels both refuse navigation",
+    "Both dirty buffers and their original disk files remain intact"
+  ],
+  "before_explanation": "The baseline missed all three generated copy destinations while continuing to resolve the user-authored overload.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 104.6,
+    "standalone_selections": 1,
+    "standalone_declines": 5,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.4,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisdatacopyargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.0,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "existing-named-label-control.log"
+  },
+  "scope": "Complete source scope and exact compiler-generated copy origin, primary constructor owner, declaration identity and parameter correspondence."
+}

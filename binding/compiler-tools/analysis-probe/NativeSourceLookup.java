@@ -34,6 +34,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaReceiverParameterSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin;
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
@@ -184,6 +185,12 @@ public final class NativeSourceLookup {
             boolean member = dispatch != null && symbol.getReceiverParameter() == null;
             if (member && session.getIntersectionOverriddenSymbols(symbol).size() > 1) return "";
             var original = member ? session.getFakeOverrideOriginal(symbol) : symbol;
+            if (member && original instanceof KaNamedFunctionSymbol generated
+                    && generated.getOrigin() == KaSymbolOrigin.SOURCE_MEMBER_GENERATED
+                    && generated.getName().asString().equals("copy")) {
+                var use = qualified == null ? call : (KtExpression) qualified;
+                return generatedCopyLocation(session, file, files, use, applied, generated, leaf.getText());
+            }
             if (!(original instanceof KaNamedFunctionSymbol authored)
                     || !(authored.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
@@ -257,6 +264,34 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    private static String generatedCopyLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                 KtExpression use, KaPartiallyAppliedSymbol<?, ?> applied,
+                                                 KaNamedFunctionSymbol copy, String requestedName) {
+        if (!"copy".equals(requestedName) || !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || !(copy.getPsi() instanceof KtPrimaryConstructor primary)
+                || !(primary.getContainingClassOrObject() instanceof KtClass owner) || !owner.hasModifier(KtTokens.DATA_KEYWORD)
+                || owner.getPrimaryConstructor() != primary || owner.getNameIdentifier() == null
+                || !(owner.getContainingFile() instanceof KtFile target) || !files.contains(target)
+                || target.getVirtualFile() == null || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || !matchesMemberReceiver(session, file, files, use, applied)
+                || hasExpressionErrors(session, file, use)) return "";
+
+        var callable = copy.getCallableId();
+        if (callable == null || callable.getClassId() == null
+                || !callable.getClassId().asSingleFqName().equals(owner.getFqName())) return "";
+        var generated = copy.getValueParameters();
+        var source = primary.getValueParameters();
+        if (generated.size() != source.size()) return "";
+        for (int index = 0; index < source.size(); index++) {
+            var authored = source.get(index);
+            var parameter = generated.get(index);
+            if (!authored.hasValOrVar() || parameter.getPsi() != authored || !parameter.getHasDefaultValue()
+                    || !parameter.getName().asString().equals(authored.getName())) return "";
+        }
+        // A synthesized copy has no authored function declaration. Its source anchor is the data class.
+        return sourceLookupRow(file, target, owner.getNameIdentifier(), requestedName, 1);
     }
 
     private static String functionValueLocation(KaSession session, KtFile file, List<KtFile> files,

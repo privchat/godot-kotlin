@@ -199,6 +199,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
+		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
 		call_deferred("_kotlin_analysis_inner_constructor")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisboundreceiverlookup":
@@ -11161,6 +11163,105 @@ fun Fixture.inspect() = BODY
 			"lexical member fixture tabs could not close")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_LEXICAL_MEMBER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_data_copy() -> void:
+	var labels := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdatacopyargument"
+	var marker := "KOTLIN_ANALYSIS_DATA_COPY_ARGUMENT" if labels else "KOTLIN_ANALYSIS_DATA_COPY_CALLEE"
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
+		"data copy callee requires two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var source := """package test.project
+import audit.copy.State
+import audit.copy.Item
+QUERY
+"""
+		var declarations := """data class State(
+    val health: Int,
+    val label: String,
+) {
+    fun copy(
+        health: String,
+    ): State = State(health.length, health)
+}
+data class Item<T>(
+    val value: T,
+)
+"""
+		var normal := "package audit.copy\n" + declarations
+		var revised := "package audit.copy\n// moved the authored parameters\n\n" + declarations
+		var cases := [
+			["fun inspect(state: State) = state.copy(health = 7)", "copy", normal, "data class State("],
+			['fun inspect(state: State?) = state?.copy(label = "ready")', "copy", revised, "data class State("],
+			['fun inspect(item: Item<String>) = item.copy(value = "new")', "copy", revised, "data class Item<T>("],
+			['fun inspect(state: State) = state.copy(health = "authored")', "copy", revised, "    fun copy("],
+		]
+		if labels:
+			var targets := [["health", "    val health: Int,"], ["label", "    val label: String,"],
+				["value", "    val value: T,"], ["health", "        health: String,"]]
+			for index in range(cases.size()):
+				cases[index][1] = targets[index][0]
+				cases[index][3] = targets[index][1]
+		var results: Array[bool] = []
+		for fixture in cases:
+			overlay.text = fixture[2]
+			var row: int = overlay.text.split("\n").find(fixture[3])
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
+			var query := source.replace("QUERY", fixture[0])
+			editor.text = query
+			editor.symbol_lookup.emit(fixture[1], 3, editor.get_line(3).find(fixture[1]) + 1)
+			var exact := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == row
+			, 18000)
+			results.append(row >= 0 and exact and editor.text == query and overlay.text == fixture[2])
+			await _frames(3)
+		_check(results.count(true) == 4, "data copy callee missed its exact authored anchor")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var base := EditorInterface.get_base_control()
+		var refused := true
+		for fixture in [
+			["fun inspect(state: State) = state.copy(health = true)", "health" if labels else "copy"],
+			["fun inspect(state: State) = state.copy(absent = 7)", "absent" if labels else "copy"],
+		]:
+			editor.text = source.replace("QUERY", fixture[0])
+			refused = await _p5295_lookup_refused(editor, base, fixture[1], 3, editor.get_line(3).find(fixture[1]) + 1) and refused
+		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
+		_check(refused and unchanged, "an invalid copy call jumped or changed either disk file")
+		print(marker, " generated=", results[0], " safe=", results[1], " generic=", results[2],
+			" authored=", results[3], " refused=", refused, " disk=", unchanged)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"data copy fixture tabs did not close")
+	await _frames(3)
+	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
