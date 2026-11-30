@@ -2,6 +2,21 @@ using Godot;
 
 public partial class LocaleTextServerReference : TextServerExtension
 {
+    private Rid _offered;
+
+    public void kotlin_offer_shaped(Rid shaped) => _offered = shaped;
+
+    public override Vector2[] _ShapedTextGetSelection(Rid shaped, long start, long end) =>
+        _offered.IsValid && shaped == _offered && start == 1 && end == 4
+            ? new[] { new Vector2(-2, 1.25f), new Vector2(4, 9.5f) } : System.Array.Empty<Vector2>();
+
+    public override int[] _ShapedTextGetLineBreaksAdv(Rid shaped, float[] widths, long start, bool once, TextServer.LineBreakFlag flags) =>
+        _offered.IsValid && shaped == _offered && widths.Length == 2 && widths[0] == 8.5f && widths[1] == 16.25f &&
+        start == 1 && once && (long)flags == 3 ? new[] { 1, 3, 3, 6 } : System.Array.Empty<int>();
+
+    public override int[] _ShapedTextGetCharacterBreaks(Rid shaped) =>
+        _offered.IsValid && shaped == _offered ? new[] { 1, 2, 4, 5, 6 } : System.Array.Empty<int>();
+
     public string kotlin_state() => "script=KotlinLocaleTextServer";
 
     public override string _GetName() => "Kotlin locale provider probe";

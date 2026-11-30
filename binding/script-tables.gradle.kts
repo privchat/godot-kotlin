@@ -9082,6 +9082,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.returnType == "List<Vector3i>" && method.arguments.size == 2 && method.arguments[1].type == "String"
         ) {
             line("    frame.returnStructuredTextRanges(kotlinArg_${method.arguments[1].name}, $call)")
+        } else if (script.baseType == "TextServerExtension" && method.name == "_shaped_text_get_selection" &&
+            method.returnType == "PackedVector2Array" && method.arguments.map { it.type } == listOf("RID", "Long", "Long")
+        ) {
+            line("    frame.returnShapedTextSelection($call)")
         } else if (engineDerives(script.baseType, "XRInterfaceExtension") &&
             method.name == "_get_camera_offsets" && method.returnType == "List<Transform3D>"
         ) {

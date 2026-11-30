@@ -10107,11 +10107,16 @@ LOCALE_TEXT_SERVER_PROBE_RESULT = (
 )
 
 
+TEXT_SERVER_SHAPING_SHARED_RESULT = "TEXT_SERVER_SHAPING_SHARED exact=true detached=true refused=true released=true"
+
+
 def verify_locale_text_server():
     name = "locale-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/locale-text-server/probe.gd")], name, timeout=45)
     failures = ("LOCALE_TEXT_SERVER_RESULT failures=0" not in output or LOCALE_TEXT_SERVER_PROBE_RESULT not in output
+                or TEXT_SERVER_SHAPING_SHARED_RESULT not in output
+                or "TEXT_SERVER_SHAPING_KOTLIN invalid_intervals_refused=true" not in output
                 or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output))
     if failures:
         raise RuntimeError(f"Locale TextServer failed; see logs/development/{name}.log")

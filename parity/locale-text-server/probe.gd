@@ -43,6 +43,8 @@ func _run() -> void:
 	var unmatched := server.string_get_word_breaks("雪a b雪", "en", 2).is_empty() \
 		and server.string_get_word_breaks("雪a b雪", "ja", 1).is_empty()
 
+	var shaping := _shaped_text(server, primary)
+
 	TextServerManager.remove_interface(server)
 	var unregistered := TextServerManager.get_interface_count() == before
 	TextServerManager.add_interface(server)
@@ -71,6 +73,47 @@ func _run() -> void:
 		" packed=", packed, " detached=", detached, " unmatched=", unmatched, " reattached=", reattached,
 		" unregistered=", unregistered, " signals=", signaled, " released=", released)
 	var passed: bool = mounted and registered and primary_preserved and direction and number and case_mapping \
-		and passthrough and packed and detached and unmatched and reattached and unregistered and signaled and released
+		and passthrough and packed and detached and unmatched and reattached and unregistered and signaled and released and shaping
 	print("LOCALE_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _shaped_text(server: TextServerExtension, primary: TextServer) -> bool:
+	var active := primary.create_shaped_text()
+	var foreign := primary.create_shaped_text()
+	server.call("kotlin_offer_shaped", active)
+	var expected := PackedVector2Array([Vector2(-2, 1.25), Vector2(4, 9.5)])
+	var selection := server.shaped_text_get_selection(active, 1, 4)
+	var width := PackedFloat32Array([8.5, 16.25])
+	var break_flags := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+	var lines := server.shaped_text_get_line_breaks_adv(active, width, 1, true, break_flags)
+	var characters := server.shaped_text_get_character_breaks(active)
+	var exact := active.is_valid() and foreign.is_valid() and active != foreign and selection == expected \
+		and lines == PackedInt32Array([1, 3, 3, 6]) and characters == PackedInt32Array([1, 2, 4, 5, 6])
+	selection.clear()
+	lines.clear()
+	characters.clear()
+	var detached := server.shaped_text_get_selection(active, 1, 4) == expected \
+		and server.shaped_text_get_line_breaks_adv(active, width, 1, true, break_flags) == PackedInt32Array([1, 3, 3, 6]) \
+		and server.shaped_text_get_character_breaks(active) == PackedInt32Array([1, 2, 4, 5, 6])
+	var refused := server.shaped_text_get_selection(foreign, 1, 4).is_empty() \
+		and server.shaped_text_get_selection(active, 4, 1).is_empty() \
+		and server.shaped_text_get_line_breaks_adv(active, width, 1, false, break_flags).is_empty() \
+		and server.shaped_text_get_character_breaks(foreign).is_empty()
+	var invalid := true
+	if server.has_method("kotlin_selection_mode"):
+		for mode in [1, 2, 3, 4]:
+			server.call("kotlin_selection_mode", mode)
+			var result := server.shaped_text_get_selection(active, 1, 4)
+			invalid = invalid and typeof(result) == TYPE_PACKED_VECTOR2_ARRAY and result.is_empty()
+		server.call("kotlin_selection_mode", 0)
+		invalid = invalid and server.shaped_text_get_selection(active, 1, 4) == expected
+		print("TEXT_SERVER_SHAPING_KOTLIN invalid_intervals_refused=", invalid)
+	server.call("kotlin_offer_shaped", RID())
+	primary.free_rid(active)
+	primary.free_rid(foreign)
+	var released := not primary.has(active) and not primary.has(foreign) \
+		and server.shaped_text_get_selection(active, 1, 4).is_empty()
+	print("TEXT_SERVER_SHAPING_SHARED exact=", exact, " detached=", detached,
+		" refused=", refused, " released=", released)
+	return exact and detached and refused and released and invalid

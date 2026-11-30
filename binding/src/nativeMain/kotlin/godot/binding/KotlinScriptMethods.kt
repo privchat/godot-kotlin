@@ -2368,6 +2368,16 @@ internal class ScriptCallFrame(
     fun returnPackedVector2Array(value: PackedVector2Array) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, value.values.map { CValue.Prop(Vector2Value(it)) }))
 
+    fun returnShapedTextSelection(value: PackedVector2Array) {
+        val spans = value.values
+        if (spans.size > 4096 || spans.any { !it.x.toFloat().isFinite() || !it.y.toFloat().isFinite() || it.x > it.y }) {
+            KotlinScriptType.count("container_fail")
+            returnPackedVector2Array(PackedVector2Array(emptyList()))
+        } else {
+            returnPackedVector2Array(value)
+        }
+    }
+
     fun returnPackedInt64Array(value: PackedInt64Array) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, value.values.map { CValue.Number(it) }))
 
