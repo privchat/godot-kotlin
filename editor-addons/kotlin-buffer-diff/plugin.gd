@@ -931,6 +931,8 @@ func _apply_submodule_step() -> void:
 			if not file.is_empty():
 				var retained: String = result.get("retained", "")
 				var detail := "" if retained.is_empty() else "\nRetained %s: %s" % [result.get("retained_side", "original"), retained]
+				if result.get("remaining", 0) == 1:
+					detail += "\n1 verified file remains. Run this action again to review it."
 				_show_result(action["success"] + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
 				return
 			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
@@ -1106,6 +1108,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			prompt += "\nMissing directory: %s (%d files)" % [file, inspected.get("files", 0)]
 		elif mode in ["complete-target-file", "complete-original-file"]:
 			prompt += "\nFile to exchange: " + file
+			if inspected.get("remaining", 0) == 1:
+				prompt += "\nThis exchange leaves one verified file for a later confirmation."
 		else:
 			prompt += "\nMissing file: " + file
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)

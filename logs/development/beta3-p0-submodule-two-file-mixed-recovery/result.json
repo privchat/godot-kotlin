@@ -1,0 +1,218 @@
+{
+  "baseline": "b41f77db",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "2eb84e615839d8ca8e3bb7f9c38e5b76247e9b9df4aee4eb199b9664a8ee2481",
+  "source_sha256": {
+    "submodule_step_receipt.py": "e2c44923049e0d3514ff2b51ec03371d35023d252c6c89825117058dc282d706",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "64b176a39157eb26ca8324cd77fe3a3a51822c96a01155b0335caf5bb09f9b4e",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "b0bb8ff4881b99de987d6f57b29496428c941d59542fe66f89ef7079492b2b5f",
+    "parity/editor_vcs.py": "90667ae85f021fbfff8df2917bb20ae457d4d4c2223a1d04220ddbf961b8f753"
+  },
+  "baseline_reproduction": {
+    "command": "--submodule-step-complete-two-mixed-files-only",
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "product": "b41f77db",
+    "probe": "same parity/editor_vcs.py",
+    "case": "receipt-before-two-mixed-files-forward"
+  },
+  "verification": [
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-two-mixed-files-only --extension-dir /tmp/p0-vcs-two-mixed-extension",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-two-mixed-files-forward": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-reverse": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": true,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-limit": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "limit_refused": true,
+          "verified_custody": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-two-mixed-files-edited": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        },
+        "receipt-before-two-mixed-files-untracked": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-target-mixed-file-only --extension-dir /tmp/p0-vcs-two-mixed-extension",
+      "exit_code": 0,
+      "log": "forward-single-exchange-regression.log",
+      "cases": {
+        "receipt-before-mixed-file-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original"
+        },
+        "receipt-before-mixed-file-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original"
+        },
+        "receipt-before-mixed-file-pure": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-file-edited": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-file-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-file-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-file-late-preview": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-file-locked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-file-race": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true,
+          "final_race_restored": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-original-mixed-file-only --extension-dir /tmp/p0-vcs-two-mixed-extension",
+      "exit_code": 0,
+      "log": "reverse-single-exchange-regression.log",
+      "cases": {
+        "receipt-before-reverse-mixed-file-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "target"
+        },
+        "receipt-before-reverse-mixed-file-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "target",
+          "index_editor_exit": 0,
+          "head_editor_exit": 0
+        },
+        "receipt-before-reverse-mixed-file-pure": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-reverse-mixed-file-edited": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-reverse-mixed-file-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-reverse-mixed-file-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-reverse-mixed-file-late-preview": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-reverse-mixed-file-locked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-reverse-mixed-file-race": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true,
+          "final_race_restored": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Real editors recover a two-file known mixed checkout in both directions over two individual confirmations with an editor restart between. Each step verifies the entire observed checkout and publishes only the named file.",
+    "The first exchange left the second path untouched with its original bytes and inode. After the second exchange each displaced inode had an independent verified custody slot and only the expected working path had changed. Git refs, stage-zero index, other files and receipt remain as recorded.",
+    "A third pending file prevents preview. User edits and untracked content between editor sessions prevent the second exchange and preserve the first custody slot and user bytes.",
+    "Forward/reverse single-file controls include actual compare-to-syscall fixture writes and checked reverse. The two-file flow makes separate exchanges and retains the existing parent and compare/exchange limitations."
+  ]
+}

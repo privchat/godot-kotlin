@@ -191,7 +191,7 @@ The detached HEAD and verified index can remain at either recorded side. If both
 
 ### Complete one existing file in a verified mixed checkout
 
-Choose **Project > Tools > Complete Interrupted Submodule Target File** when the original and target have the same ordinary tracked paths, exactly one working file still matches the original blob, and at least one other working file matches the target. All other files must already match the target. The detached HEAD and complete index can remain on either recorded side. The confirmation identifies the file to exchange, and unknown contents, absent files and untracked paths cause refusal.
+Choose **Project > Tools > Complete Interrupted Submodule Target File** when the original and target have the same ordinary tracked paths, one or two working files still match their original blobs, and at least one other working file matches the target. Every working file must match one recorded side. The detached HEAD and complete index can remain on either recorded side. The confirmation identifies the file to exchange, and unknown contents, absent files and untracked paths cause refusal.
 
 The helper prepares the target file beside a receipt in a private submodule Git administration directory. It compares both files and their identities immediately before an atomic exchange. The exact former working-file inode stays at the reported `retained` path, so subsequent writes through an open descriptor can still be recovered. The index, refs and other working files stay in place. Once every working file matches the target, use the index and detached checkout completion actions if needed.
 
@@ -199,9 +199,13 @@ If a concurrent writer changes the displaced file between comparison and exchang
 
 ### Restore one existing file in a verified mixed checkout
 
-Choose **Project > Tools > Restore Interrupted Submodule Original File** when the original and target have identical ordinary tracked paths, exactly one working file still matches the target, and at least one file already matches the original. The rest of the working tree must match the original. Either complete verified index and either recorded detached HEAD are supported. The helper exchanges the selected file for the verified original bytes and retains the displaced target inode. The version 2 receipt names the two directions and the recorded destination blob. Edits through an open descriptor remain with the retained inode.
+Choose **Project > Tools > Restore Interrupted Submodule Original File** when the original and target have identical ordinary tracked paths, one or two working files still match their target blobs, and at least one file already matches the original. Every working file must match one recorded side. Either complete verified index and either recorded detached HEAD are supported. The helper exchanges the selected file for the verified original bytes and retains the displaced target inode. The version 2 receipt names the two directions and the recorded destination blob. Edits through an open descriptor remain with the retained inode.
 
 If the index and HEAD remain at the target, use the index and detached HEAD restoration actions after the file exchange. These can run after restarting the editor. The same comparison, custody, checked reverse exchange and non-atomic ancestry boundaries apply as for forward completion. [Beta3 reverse mixed file evidence](../logs/development/beta3-p0-submodule-mixed-file-rewind/result.json)
+
+### Continue when two files remain
+
+If two recorded files still need exchanging, the confirmation shows the first path in sorted order and notes that another verified file remains. Each confirmation exchanges one file and keeps an independent custody receipt. Run the same action again after the first exchange, including after restarting the editor. Each preview verifies the entire worktree and the confirmation checks its file identities again. Two-file forward and reverse recovery preserve the index and refs throughout. A new edit or an untracked file prevents the next exchange. [Beta3 two-file mixed recovery evidence](../logs/development/beta3-p0-submodule-two-file-mixed-recovery/result.json)
 
 ### Export a retained exchange file after restarting the editor
 

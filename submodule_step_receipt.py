@@ -864,8 +864,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
-                need(len(unchanged) == 1 and any(side == "target" for side, _, _ in captured.values()),
-                     f"exactly one {counterpart} file and at least one {desired_side} file must be present")
+                need(1 <= len(unchanged) <= 2 and any(side == "target" for side, _, _ in captured.values()),
+                     f"one or two {counterpart} files and at least one {desired_side} file must be present")
+                remaining_files = len(unchanged) - 1
                 recovered_path = unchanged[0]
                 candidates = {recovered_path.encode()}
                 old_file = captured[recovered_path][2]
@@ -895,7 +896,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             blobs = {path: files[path.encode()].decode() for path in data}
             snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities]
             if completing_file:
-                snapshot.append(old_file)
+                snapshot.append({path: fingerprint for path, (_, _, fingerprint) in captured.items()})
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
@@ -923,6 +924,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
                  "the latest recovery record changed")
             result = {"file": recovered_path, "files": len(data)}
+            if completing_file:
+                result["remaining"] = remaining_files
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 
@@ -932,7 +935,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
-                    verify_worktree(stack, checkout, admin, files, index=probe)
+                    observed = verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files)
+                    need(observed[recovered_path][0] == "target" and
+                         all(observed[path] == original for path, original in captured.items() if path != recovered_path),
+                         "another working file changed during recovery")
                 except (OSError, Refused) as error:
                     raise Refused(f"{error}. See retained recovery files at {archive}.") from error
                 transaction.release()
