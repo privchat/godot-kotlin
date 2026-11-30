@@ -3,8 +3,12 @@ package test.project
 import godot.api.Texture2D
 import godot.api.Thread
 import godot.api.VideoStreamPlayback
+import godot.scripting.PackedFloat32Array
+import godot.scripting.mixAudio
 
 class KotlinProbeVideoPlayback : VideoStreamPlayback() {
+    private var audioEnabled = false
+    private var mixRateRequests = 0L
     private var textureId = 0L
     private var audioTrack = -1L
     private var position = 0.0
@@ -18,6 +22,17 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
     private var plays = 0L
     private var firstDeltaZero = false
     private var laterDeltasPositive = true
+
+    fun kotlin_enable_audio() {
+        audioEnabled = true
+    }
+
+    fun kotlin_mix_rate_requests(): Long = mixRateRequests
+
+    fun kotlin_submit_fixture_audio(): Long =
+        mixAudio(3, PackedFloat32Array(listOf(0.75f, 0.125f, -0.125f, 0.5f)), 1)
+
+    fun kotlin_submit_empty_audio(): Long = mixAudio(0, PackedFloat32Array(emptyList()))
 
     fun kotlin_set_texture(id: Long) {
         textureId = id
@@ -76,7 +91,12 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
 
     fun _get_channels(): Long {
         channelRequests++
-        return 0L
+        return if (audioEnabled) 1L else 0L
+    }
+
+    fun _get_mix_rate(): Long {
+        mixRateRequests++
+        return 24000L
     }
 
     fun _update(delta: Double) {

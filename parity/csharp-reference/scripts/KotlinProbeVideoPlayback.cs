@@ -3,6 +3,8 @@ using Godot;
 
 public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
 {
+    private bool audioEnabled;
+    private long mixRateRequests;
     private ulong textureId;
     private int audioTrack = -1;
     private double position;
@@ -11,6 +13,15 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
     private bool zeroDelta = true;
     private long updatesPerPlay, plays;
     private bool firstDeltaZero, laterDeltasPositive = true;
+
+    public void kotlin_enable_audio() => audioEnabled = true;
+
+    public long kotlin_mix_rate_requests() => mixRateRequests;
+
+    public int kotlin_submit_fixture_audio() =>
+        MixAudio(3, new float[] { 0.75f, 0.125f, -0.125f, 0.5f }, 1);
+
+    public int kotlin_submit_empty_audio() => MixAudio(0, Array.Empty<float>());
 
     public void kotlin_set_texture(long id) => textureId = unchecked((ulong)id);
 
@@ -51,7 +62,13 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
     public override int _GetChannels()
     {
         channelRequests++;
-        return 0;
+        return audioEnabled ? 1 : 0;
+    }
+
+    public override int _GetMixRate()
+    {
+        mixRateRequests++;
+        return 24000;
     }
 
     public override void _Update(double delta)
