@@ -7687,6 +7687,41 @@ class BreakStore : GodotScript() {
         return "$forward:$reverse:$optional:$required:$scan:$lazy:$continuationTrace" // after text accumulation
     }
 
+    private fun continuationTextKey(tag: String, letter: Char): Int {
+        continuationTrace += "$tag$letter"
+        return if (letter == '中') 1 else 0
+    }
+
+    private fun continuationTextGroup(letter: Char): String? {
+        continuationTrace += "V$letter"
+        return if (letter == 'b') null else letter.toString()
+    }
+
+    fun kotlin_text_associations(mode: Long): String {
+        continuationTrace = ""
+        val text: CharSequence = if (mode == 0L) "" else "a中ba"
+        val paired = text.associate { letter ->
+            (letter to continuationTextRender(letter, 0))
+        }
+        val indexed = text.associateBy { letter ->
+            (continuationTextKey("K", letter))
+        }
+        val buckets = linkedMapOf<Int, MutableList<String?>>(0 to mutableListOf("seed"))
+        val grouped = text.groupByTo(buckets,
+            keySelector = { keyLetter ->
+                (continuationTextKey("G", keyLetter))
+            },
+            valueTransform = { valueLetter ->
+                if (mode == 1L && valueLetter == 'b') return "halt:$buckets:$continuationTrace"
+                (continuationTextGroup(valueLetter))
+            },
+        )
+        val lazy = text.asSequence().map { letter ->
+            (continuationTextRender(letter, 9)) // deferred text association control
+        }.firstOrNull()
+        return "$paired:$indexed:$grouped:$lazy:${grouped === buckets}:$continuationTrace" // after text associations
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

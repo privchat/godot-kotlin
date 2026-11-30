@@ -1990,6 +1990,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
             if (name == null || name.isRoot() || IrUtilsKt.getFileOrNull(callee) != null) return false;
             var namespace = name.parent().asString();
+            if (namespace.equals("kotlin.text"))
+                return knownTextAssociation(callee, name.shortName().asString(), false);
             boolean sequence = namespace.equals("kotlin.sequences");
             if (!sequence && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
@@ -2048,6 +2050,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
             if (name == null || name.isRoot() || IrUtilsKt.getFileOrNull(callee) != null) return false;
             var namespace = name.parent().asString();
+            if (namespace.equals("kotlin.text"))
+                return knownTextAssociation(callee, name.shortName().asString(), true);
             boolean sequence = namespace.equals("kotlin.sequences");
             if (!sequence && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
@@ -2072,6 +2076,45 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !hasTypeArguments(parameters.get(callbackIndex).getType(), "kotlin.Function1", item, key) ||
                 !hasTypeArguments(parameters.get(callbackIndex + 1).getType(), "kotlin.Function1", item, value)) return false;
             return isAssociationResult(callee, destination ? generics.get(3) : null, key, value, grouped);
+        }
+
+        private boolean knownTextAssociation(IrSimpleFunction callee, String name, boolean paired) {
+            boolean destination = name.endsWith("To");
+            var operation = destination ? name.substring(0, name.length() - 2) : name;
+            boolean pairTransform = operation.equals("associate");
+            boolean grouped = operation.equals("groupBy");
+            if (!grouped && !operation.equals("associateBy") && (paired || !pairTransform)) return false;
+
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            int callbackIndex = destination ? 2 : 1;
+            int valueTypes = paired || pairTransform ? 2 : 1;
+            if (parameters.size() != callbackIndex + (paired ? 2 : 1) ||
+                generics.size() != valueTypes + (destination ? 1 : 0) ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(callbackIndex))) return false;
+
+            // In the pinned text overloads the source is CharSequence rather
+            // than generic Iterable<T>; the element is always the original Char.
+            var source = parameters.get(0).getType();
+            if (!(source instanceof IrSimpleType sequence) ||
+                sequence.getNullability() == SimpleTypeNullability.MARKED_NULLABLE ||
+                !hasTypeArguments(source, "kotlin.CharSequence")) return false;
+            var letter = context.getIrBuiltIns().getCharType();
+            var key = IrTypesKt.getDefaultType(generics.get(0));
+            var value = valueTypes == 2 ? IrTypesKt.getDefaultType(generics.get(1)) : letter;
+            var selector = parameters.get(callbackIndex).getType();
+            if (pairTransform) {
+                if (!(selector instanceof IrSimpleType function) || function.getArguments().size() != 2 ||
+                    !(function.getArguments().get(1) instanceof IrTypeProjection pair) ||
+                    !hasTypeArguments(selector, "kotlin.Function1", letter, pair.getType()) ||
+                    !hasTypeArguments(pair.getType(), "kotlin.Pair", key, value)) return false;
+            } else if (!hasTypeArguments(selector, "kotlin.Function1", letter, key)) {
+                return false;
+            }
+            if (paired && (!eligibleInlineBlock(parameters.get(callbackIndex + 1)) ||
+                !hasTypeArguments(parameters.get(callbackIndex + 1).getType(), "kotlin.Function1", letter, value))) return false;
+            return isAssociationResult(callee, destination ? generics.get(valueTypes) : null, key, value, grouped);
         }
 
         private static boolean isAssociationResult(IrSimpleFunction callee, IrTypeParameter destination,

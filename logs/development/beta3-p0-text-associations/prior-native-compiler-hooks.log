@@ -1,0 +1,20 @@
+call|2
+line|29|a中baKaK中KbKa
+line|32|a中baKaK中KbKaGa
+line|29|a中baKaK中KbKaGaVa
+line|32|a中baKaK中KbKaGaVaG中
+line|29|a中baKaK中KbKaGaVaG中V中
+line|32|a中baKaK中KbKaGaVaG中V中Gb
+line|29|a中baKaK中KbKaGaVaG中V中GbVb
+line|32|a中baKaK中KbKaGaVaG中V中GbVbGa
+done|{a=0=a, 中=0=中, b=0=b}:{0=a, 1=中}:{0=[seed, a, null, a], 1=[中]}:9=a:true:a中baKaK中KbKaGaVaG中V中GbVbGaVaa
+call|1
+line|29|a中baKaK中KbKa
+line|32|a中baKaK中KbKaGa
+line|29|a中baKaK中KbKaGaVa
+line|32|a中baKaK中KbKaGaVaG中
+line|29|a中baKaK中KbKaGaVaG中V中
+line|32|a中baKaK中KbKaGaVaG中V中Gb
+done|halt:{0=[seed, a], 1=[中]}:a中baKaK中KbKaGaVaG中V中Gb
+call|0
+done|{}:{}:{0=[seed]}:null:true:

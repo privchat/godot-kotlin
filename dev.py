@@ -14633,6 +14633,9 @@ def main():
                        "--case", "text-accumulation", "--log", str(LOGS / "debugger-text-accumulation-engine.log")],
                       "debugger-text-accumulation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "text-associations", "--log", str(LOGS / "debugger-text-associations-engine.log")],
+                      "debugger-text-associations", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

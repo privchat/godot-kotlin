@@ -3257,6 +3257,52 @@ def text_accumulation(source):
     return fixture, expected
 
 
+def text_associations(source):
+    function = "kotlin_text_associations"
+    body = method_lines(source, function)
+    lines = {
+        "pair": next(i for i, line in body if "letter to continuationTextRender(letter, 0)" in line),
+        "key": next(i for i, line in body if 'continuationTextKey("K", letter)' in line),
+        "group_key": next(i for i, line in body if 'continuationTextKey("G", keyLetter)' in line),
+        "group_value": next(i for i, line in body if "continuationTextGroup(valueLetter)" in line),
+    }
+    deferred = next(i for i, line in body if line.endswith("// deferred text association control"))
+    outer = next(i for i, line in body if line.endswith("// after text associations"))
+    fixture = {
+        "anchors": [*lines.values(), deferred, outer],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "{a=0=a, 中=0=中, b=0=b}:{0=a, 1=中}:{0=[seed, a, null, a], 1=[中]}:9=a:true:"
+            "a中baKaK中KbKaGaVaG中V中GbVbGaVaa",
+            "halt:{0=[seed, a], 1=[中]}:a中baKaK中KbKaGaVaG中V中Gb",
+            "{}:{}:{0=[seed]}:null:true:",
+        ],
+    }
+    snapshots = []
+    for mode in (2, 1, 0):
+        trace = ""
+        if mode:
+            for letter in "a中ba":
+                snapshots.append((lines["pair"], trace, letter, None, None))
+                trace += letter
+            for letter in "a中ba":
+                snapshots.append((lines["key"], trace, letter, None, None))
+                trace += f"K{letter}"
+            for letter in "a中ba":
+                snapshots.append((lines["group_key"], trace, None, letter, None))
+                trace += f"G{letter}"
+                if mode == 1 and letter == "b":
+                    break
+                snapshots.append((lines["group_value"], trace, None, None, letter))
+                trace += f"V{letter}"
+        if mode != 1:
+            snapshots.append((outer, trace + ("a" if mode else ""), None, None, None))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "letter": letter, "keyLetter": key, "valueLetter": value,
+    }) for line, seen, letter, key, value in snapshots]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3740,6 +3786,7 @@ CASES = {
     "text-predicates": text_predicates,
     "text-transforms": text_transforms,
     "text-accumulation": text_accumulation,
+    "text-associations": text_associations,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3879,6 +3926,11 @@ def verify(root, engine, log, case):
         if any({"position", "letter", "accumulator"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Text accumulation variables escaped their callback, see {log}")
+    if case == "text-associations":
+        outer_line = fixture["anchors"][-1]
+        if any({"letter", "keyLetter", "valueLetter"} & variables.keys()
+               for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Text selector variables escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
