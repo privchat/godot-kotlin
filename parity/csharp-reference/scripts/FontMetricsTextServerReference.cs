@@ -152,6 +152,37 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         && ligature.VariantType == Variant.Type.Int && ligature.AsInt64() == 0
         && values.TryGetValue("kerning", out var kerning) && kerning.VariantType == Variant.Type.Int && kerning.AsInt64() == 1;
 
+    public override Godot.Collections.Dictionary _FontSupportedFeatureList(Rid font) =>
+        _Has(font) ? new() {
+            { 0x6c696761L, new Godot.Collections.Dictionary { { "type", (long)Variant.Type.Bool }, { "hidden", false }, { "label", "合字 🧪" } } },
+            { 4294967295L, new Godot.Collections.Dictionary { { "type", (long)Variant.Type.Int }, { "hidden", true } } },
+        } : new();
+
+    public bool kotlin_font_supported_features_match(TextServer primary, Font font, Rid stockRid, Rid customRid)
+    {
+        var generated = FontSupportedFeatureList(customRid);
+        var stock = font.GetSupportedFeatureList();
+        var stockServer = primary.FontSupportedFeatureList(stockRid);
+        if (generated.Count != 2 || generated[0x6c696761L].AsGodotDictionary()["label"].AsString() != "合字 🧪"
+            || stock.Count == 0 || stock.Count != stockServer.Count)
+            return false;
+        foreach (var key in stock.Keys)
+        {
+            if (key.VariantType != Variant.Type.Int || !stockServer.ContainsKey(key))
+                return false;
+            var a = stock[key].AsGodotDictionary();
+            var b = stockServer[key].AsGodotDictionary();
+            if (a.Count != b.Count)
+                return false;
+            foreach (var field in a.Keys)
+            {
+                if (!b.TryGetValue(field, out var value) || !a[field].Equals(value))
+                    return false;
+            }
+        }
+        return true;
+    }
+
     public override Godot.Collections.Dictionary _FontGetOtNameStrings(Rid font) =>
         _Has(font) ? new() {
             { "en", new Godot.Collections.Dictionary { { "family_name", "Fixture" }, { "sample_text", "Aa 🧪" } } },

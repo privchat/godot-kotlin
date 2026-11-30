@@ -1,9 +1,11 @@
 package test.project
 
+import godot.api.Font
 import godot.api.FontFile
 import godot.api.FontVariation
 import godot.api.TextServer
 import godot.api.TextServerExtension
+import godot.api.VariantType
 import godot.scripting.Color
 import godot.scripting.FontFeatureOverrides
 import godot.scripting.FontGlyphContours
@@ -11,6 +13,7 @@ import godot.scripting.FontGlyphContours.Contour
 import godot.scripting.FontGlyphContours.Point
 import godot.scripting.FontGlyphContours.Tag
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.FontSupportedFeatures
 import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.FontVariationAxes.Axis
@@ -161,6 +164,27 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun kotlin_variation_test_mode(mode: Long) {
         variationTestMode = mode
+    }
+
+    fun _font_supported_feature_list(font: RID): FontSupportedFeatures {
+        if (!_has(font)) return FontSupportedFeatures(emptyMap())
+        val source = mutableMapOf(
+            0x6c696761u to FontSupportedFeatures.Feature(VariantType.BOOL, false, "合字 🧪"),
+            UInt.MAX_VALUE to FontSupportedFeatures.Feature(VariantType.INT, true),
+        )
+        val snapshot = FontSupportedFeatures(source)
+        source.clear()
+        return snapshot
+    }
+
+    fun kotlin_font_supported_features_match(primary: TextServer, font: Font, stockRid: RID, customRid: RID): Boolean {
+        val generated = fontSupportedFeatureList(customRid)
+        val stock = font.getSupportedFeatureList()
+        return generated == mapOf(
+            0x6c696761L to mapOf("type" to 1L, "hidden" to false, "label" to "合字 🧪"),
+            4294967295L to mapOf("type" to 2L, "hidden" to true),
+        ) && stock.isNotEmpty() && stock.keys.all { it is Long } &&
+            stock == primary.fontSupportedFeatureList(stockRid)
     }
 
     fun _font_get_ot_name_strings(font: RID): FontOpenTypeNames {

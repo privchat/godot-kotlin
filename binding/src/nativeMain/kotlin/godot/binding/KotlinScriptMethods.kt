@@ -8,6 +8,7 @@ import godot.scripting.CameraFeedFormats
 import godot.scripting.FontFeatureOverrides
 import godot.scripting.FontGlyphContours
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.FontSupportedFeatures
 import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.Callable
@@ -2698,6 +2699,17 @@ internal class ScriptCallFrame(
     fun returnFontFeatureOverrides(value: FontFeatureOverrides) = returnContainer {
         val entries = value.tags.map { (tag, setting) -> CValue.Number(tag) to CValue.Number(setting) } +
             value.names.map { (name, setting) -> CValue.Text(name) to CValue.Number(setting) }
+        buildDictionaryEntries(this, entries, 0L, 0L)
+    }
+
+    fun returnFontSupportedFeatures(value: FontSupportedFeatures) = returnContainer {
+        val entries = value.features.map { (tag, feature) ->
+            CValue.Number(tag.toLong()) to CValue.Entries(buildList {
+                add("type" to CValue.Number(feature.type.value))
+                add("hidden" to CValue.Flag(feature.hidden))
+                feature.label?.let { add("label" to CValue.Text(it)) }
+            })
+        }
         buildDictionaryEntries(this, entries, 0L, 0L)
     }
 

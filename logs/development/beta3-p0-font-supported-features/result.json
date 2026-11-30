@@ -1,0 +1,197 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round41-font-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.7,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round41-font-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round41-font-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.6,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "cache_info": [
+        "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+      ],
+      "contours": [
+        "FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true"
+      ],
+      "catalog": [
+        "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+      ],
+      "support_overrides": [
+        "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
+      ],
+      "variation_axes": [
+        "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "variation_coordinates": [
+        "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+      ],
+      "resource_opentype": [
+        "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
+      ],
+      "feature_callbacks": [
+        "FONT_FEATURE_CALLBACKS_SHARED exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+      ],
+      "open_type_names": [
+        "FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "supported_features": [
+        "FONT_SUPPORTED_FEATURES_SHARED exact=true stock=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "cache_info": [
+        "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+      ],
+      "contours": [
+        "FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true"
+      ],
+      "catalog": [
+        "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+      ],
+      "support_overrides": [
+        "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
+      ],
+      "variation_axes": [
+        "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "variation_coordinates": [
+        "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+      ],
+      "resource_opentype": [
+        "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
+      ],
+      "feature_callbacks": [
+        "FONT_FEATURE_CALLBACKS_SHARED exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+      ],
+      "open_type_names": [
+        "FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "supported_features": [
+        "FONT_SUPPORTED_FEATURES_SHARED exact=true stock=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-kotlin.log"
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "kotlin_specialized": {
+    "exit": 0,
+    "logs": [
+      "font-metrics-text-server.log",
+      "grouped-integer-rows.log",
+      "grouped-translation-rows.log"
+    ]
+  },
+  "assembly_sha256": "e51eb1378c63a737277abae797549f00c3bf23eddfc15b090d1a5b8064c638e0",
+  "kotlin_native_debug_sha256": "6db5317bc0479496d1da24fa91e5fecfec22e57a37ff76b9215a16ced46c258b",
+  "native_deploy": {
+    "command": "binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "java_home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+    "exit": 0,
+    "log": "native-build-summary.log",
+    "full_log_sha256": "1d37ba80784cb46b279b2497d6b278a6334cd70636f8d79aae86cd66dff319aa"
+  },
+  "signature_refusal": {
+    "failure_exit": 1,
+    "recovery_exit": 0,
+    "diagnostic": "FontSupportedFeatures requires TextServerExtension._font_supported_feature_list(font: RID): FontSupportedFeatures",
+    "artifacts_preserved": true,
+    "logs": [
+      "generator-textserver-supported-features-outside-virtual.log",
+      "generator-textserver-supported-features-recovered.log"
+    ]
+  },
+  "stock_default_font": {
+    "exit": 0,
+    "entries": 22,
+    "key_type": "INT",
+    "log": "stock-default-font.log"
+  },
+  "virtual_census": {
+    "triggerableOverriddenInAProbe": 362,
+    "productReachableOverriddenInAProbe": 223,
+    "productReachableDistinctNames": 495
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "FontSupportedFeatures requires TextServerExtension._font_supported_feature_list(font: RID): FontSupportedFeatures",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-textserver-supported-features-outside-virtual.log",
+    "generator-textserver-supported-features-recovered.log"
+  ]
+}

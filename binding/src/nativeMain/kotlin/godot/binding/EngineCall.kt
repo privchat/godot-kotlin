@@ -424,8 +424,8 @@ internal object EngineCall {
         val allowDictionaryValueKeys = when (type) {
             "SyntaxHighlighter" -> name == "get_line_syntax_highlighting"
             "TextServer" -> name == "font_get_variation_coordinates" || name == "font_supported_variation_list" ||
-                name == "font_get_opentype_feature_overrides"
-            "Font" -> name == "get_opentype_features"
+                name == "font_get_opentype_feature_overrides" || name == "font_supported_feature_list"
+            "Font" -> name == "get_opentype_features" || name == "get_supported_feature_list"
             "FontFile" -> name == "get_variation_coordinates"
             "FontVariation" -> name == "get_variation_opentype"
             else -> false

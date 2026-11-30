@@ -70,6 +70,21 @@ func _run() -> void:
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
 	var resource_calls := _check_font_resources(server, primary, issued, foreign)
 	var feature_callbacks := _check_feature_callbacks(server, issued, foreign)
+	var supported := server.font_supported_feature_list(issued)
+	var supported_exact := _exact_supported_features(supported)
+	if supported_exact:
+		supported[0x6c696761]["label"] = "changed"
+		supported.erase(4294967295)
+	var supported_detached := _exact_supported_features(server.font_supported_feature_list(issued))
+	var supported_foreign := server.font_supported_feature_list(foreign).is_empty()
+	var stock_font := ThemeDB.fallback_font
+	var stock_rids := stock_font.get_rids() if stock_font else []
+	var supported_stock := false
+	var supported_generated := false
+	if not stock_rids.is_empty():
+		var stock: Dictionary = stock_font.get_supported_feature_list()
+		supported_stock = not stock.is_empty() and stock == primary.font_supported_feature_list(stock_rids[0])
+		supported_generated = server.call("kotlin_font_supported_features_match", primary, stock_font, stock_rids[0], issued)
 	var names := server.font_get_ot_name_strings(issued)
 	var names_exact := _exact_open_type_names(names)
 	var names_generated: bool = server.call("kotlin_font_names_matches", issued)
@@ -86,6 +101,7 @@ func _run() -> void:
 	server.free_rid(issued)
 	var overrides_closed := _empty_support_overrides(server, issued)
 	var features_closed := server.font_get_opentype_feature_overrides(issued).is_empty()
+	var supported_closed := server.font_supported_feature_list(issued).is_empty()
 	var names_closed := server.font_get_ot_name_strings(issued).is_empty()
 	var variations_closed := server.font_supported_variation_list(issued).is_empty()
 	var cache_closed := _empty_cache_info(server.font_get_size_cache_info(issued))
@@ -99,6 +115,10 @@ func _run() -> void:
 	print("FONT_FEATURE_CALLBACKS_SHARED exact=", feature_callbacks[0], " detached=", feature_callbacks[1],
 		" refused=", feature_callbacks[2], " foreign=", feature_callbacks[3], " cleared=", feature_callbacks[4],
 		" closed=", features_closed, " reopened=", features_reopened)
+	var supported_reopened := _exact_supported_features(server.font_supported_feature_list(issued))
+	print("FONT_SUPPORTED_FEATURES_SHARED exact=", supported_exact, " stock=", supported_stock, " generated=", supported_generated,
+		" detached=", supported_detached, " foreign=", supported_foreign, " closed=", supported_closed,
+		" reopened=", supported_reopened)
 	var names_reopened := _exact_open_type_names(server.font_get_ot_name_strings(issued))
 	print("FONT_OPEN_TYPE_NAMES_SHARED exact=", names_exact, " generated=", names_generated,
 		" detached=", names_detached, " foreign=", names_foreign, " closed=", names_closed, " reopened=", names_reopened)
@@ -147,9 +167,16 @@ func _run() -> void:
 	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened \
 		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls and resource_calls \
 		and not feature_callbacks.has(false) and features_closed and features_reopened
+	passed = passed and supported_exact and supported_stock and supported_generated and supported_detached \
+		and supported_foreign and supported_closed and supported_reopened
 	passed = passed and names_exact and names_generated and names_detached and names_foreign and names_closed and names_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _exact_supported_features(features: Dictionary) -> bool:
+	return features == {0x6c696761: {"type": TYPE_BOOL, "hidden": false, "label": "合字 🧪"},
+		4294967295: {"type": TYPE_INT, "hidden": true}}
 
 
 func _exact_open_type_names(names: Dictionary) -> bool:
