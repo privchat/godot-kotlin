@@ -1366,6 +1366,12 @@ fun generatedMethod(
             index == 0 && argument.type == "int" && declaring == "XRInterface" &&
                 method.name in setOf("get_transform_for_view", "get_projection_for_view") ->
                 "SArg.Number($name.also { require(it in 0L..UInt.MAX_VALUE.toLong()) { \"XR view index must fit a UInt32\" } })"
+            argument.type == "int" && declaring == "Image" &&
+                ((argument.name in setOf("width", "height") && method.name in setOf(
+                    "create", "create_empty", "create_from_data", "set_data", "resize", "crop")) ||
+                    (argument.name in setOf("x", "y") && method.name in setOf("get_pixel", "set_pixel")) ||
+                    (argument.name == "mipmap" && method.name == "get_mipmap_offset")) ->
+                "SArg.Number($name.also { require(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { \"Image $name must fit an Int32\" } })"
             index == 0 && argument.type == "Variant" &&
                 ((declaring == "FileAccess" && method.name == "store_var") ||
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->

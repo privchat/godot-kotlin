@@ -31,6 +31,12 @@ func _probe() -> void:
 		quit(1)
 		return
 
+	var dimensions: bool = loader.call("kotlin_image_dimensions")
+	var width_refusal := true
+	if loader.has_method("kotlin_image_refuse_large_inputs"):
+		width_refusal = loader.call("kotlin_image_refuse_large_inputs")
+		print("IMAGE_INT32_KOTLIN refused_without_mutation=", width_refusal)
+	print("IMAGE_INT32_SHARED dimensions=", dimensions)
 	var id := loader.get_instance_id()
 	var baseline := loader.get_reference_count()
 	var image := Image.new()
@@ -69,5 +75,6 @@ func _probe() -> void:
 		" image_refs_released=", image_refs_released, " removed=", removed, " reinstalled=", reinstalled, " counted=", counted,
 		" freed=", freed, " fixtures_removed=", fixtures_removed)
 	var passed := unavailable and held and decoded and rejected and image_refs_released and removed and reinstalled 		and counted and freed and fixtures_removed
+	passed = passed and dimensions and width_refusal
 	print("IMAGE_LOADER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

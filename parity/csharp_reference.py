@@ -2108,15 +2108,19 @@ def compare_image_format_loader(binary, project, env, dev):
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "IMAGE_LOADER_SHARED "),
                         "result": prefixed(output, "IMAGE_LOADER_RESULT "),
                         "lifetime": prefixed(output, "IMAGE_LOADER_LIFETIME "),
+                        "dimensions": prefixed(output, "IMAGE_INT32_SHARED "),
+                        "width_refusal": prefixed(output, "IMAGE_INT32_KOTLIN "),
                         "diagnostics": diagnostics, "log": log.name,
                         "leaks": bool(re.search(r"ObjectDB instances were leaked|RIDs? .*were leaked|RID allocations.*leaked", output))}
     result["passed"] = all(
         row["exit"] == 0 and row["workflow"] == [expected] and row["result"] == ["IMAGE_LOADER_RESULT failures=0"]
         and len(row["diagnostics"]) == 1 and re.fullmatch(
             r"ERROR: Error loading image: 'user://parity-loader-corrupt-[0-9]+\.kpix'\.", row["diagnostics"][0])
-        and not row["leaks"]
+        and not row["leaks"] and row["dimensions"] == ["IMAGE_INT32_SHARED dimensions=true"]
         for row in result.values()) and (
-        result["kotlin"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"]
+        result["kotlin"]["width_refusal"] == ["IMAGE_INT32_KOTLIN refused_without_mutation=true"]
+        and not result["csharp"]["width_refusal"]
+        and result["kotlin"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"]
         and result["csharp"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"])
     return result
 

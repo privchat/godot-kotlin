@@ -34,6 +34,24 @@ public partial class ImageFormatLoaderReference : ImageFormatLoaderExtension
 
     public void release_loader_wrapper() => Dispose();
 
+    public bool kotlin_image_dimensions()
+    {
+        using var image = Image.CreateEmpty(2, 2, true, Image.Format.Rgba8);
+        var red = new Color(1, 0, 0, 1);
+        image.SetPixel(1, 1, red);
+        var exact = image.GetWidth() == 2 && image.GetHeight() == 2 &&
+            image.GetPixel(1, 1) == red && image.GetMipmapOffset(1) == 16;
+        image.Resize(4, 4, Image.Interpolation.Nearest);
+        var resized = image.GetWidth() == 4 && image.GetHeight() == 4;
+        image.Crop(3, 2);
+        var cropped = image.GetWidth() == 3 && image.GetHeight() == 2;
+        byte[] data = [255, 0, 0, 255];
+        image.SetData(1, 1, false, Image.Format.Rgba8, data);
+        using var copy = Image.CreateFromData(1, 1, false, Image.Format.Rgba8, data);
+        return exact && resized && cropped && image.GetWidth() == 1 && image.GetHeight() == 1 &&
+            copy.GetPixel(0, 0) == red && image.GetPixel(0, 0) == red;
+    }
+
     public override string[] _GetRecognizedExtensions()
     {
         recognized = true;

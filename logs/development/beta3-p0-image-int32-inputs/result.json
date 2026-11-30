@@ -1,0 +1,160 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round48-image-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round48-image-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round48-image-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+      ],
+      "result": [
+        "IMAGE_LOADER_RESULT failures=0"
+      ],
+      "lifetime": [
+        "IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"
+      ],
+      "dimensions": [
+        "IMAGE_INT32_SHARED dimensions=true"
+      ],
+      "width_refusal": [],
+      "diagnostics": [
+        "ERROR: Error loading image: 'user://parity-loader-corrupt-32839.kpix'."
+      ],
+      "log": "csharp-reference-image-format-loader-csharp.log",
+      "leaks": false
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+      ],
+      "result": [
+        "IMAGE_LOADER_RESULT failures=0"
+      ],
+      "lifetime": [
+        "IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"
+      ],
+      "dimensions": [
+        "IMAGE_INT32_SHARED dimensions=true"
+      ],
+      "width_refusal": [
+        "IMAGE_INT32_KOTLIN refused_without_mutation=true"
+      ],
+      "diagnostics": [
+        "ERROR: Error loading image: 'user://parity-loader-corrupt-32851.kpix'."
+      ],
+      "log": "csharp-reference-image-format-loader-kotlin.log",
+      "leaks": false
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "kotlin_specialized": {
+    "exit": 0,
+    "logs": [
+      "grouped-integer-rows.log",
+      "grouped-translation-rows.log"
+    ]
+  },
+  "assembly_sha256": "ee5d092cd7eb296bf829a0681a1b5e82128b5b54f06b6534b1d2a394e86b41d7",
+  "kotlin_native_debug_sha256": "0abdae413105a2c6475f793166d6d216afc40cb35bbf9bd942c24b761167baca",
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "java_home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+    "exit": 0,
+    "log": "native-build-summary.log",
+    "full_log_sha256": "63437afb80096541aa5ff23d5bfada7e2da4249e8d50b484765a8e974d8b9320"
+  },
+  "unchecked_engine_baseline": {
+    "exit": 0,
+    "marker": "IMAGE_INT32_RAW_NATIVE pixel_wrapped=true dimensions_wrapped=true",
+    "log": "raw-native-probe.log"
+  },
+  "api_coverage": {
+    "exit": 0,
+    "generated_guard_count": 17,
+    "log": "api-coverage.log"
+  }
+}
