@@ -538,6 +538,16 @@ static func retained_submodule_exchanges(record: String, archive: String = "", s
 	return _run_tool(tools, "submodule-receipt", query)
 
 
+static func retained_submodule_exchange_at_receipt(record: String, archive: String = "", snapshot: String = "", directory: String = "") -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var query := PackedStringArray(["--inspect-retained-exchange-at-receipt", record])
+	if not archive.is_empty():
+		query = PackedStringArray(["--export-retained-exchange-at-receipt", record, archive, snapshot, directory])
+	return _run_tool(tools, "submodule-receipt", query)
+
+
 static func mixed_submodule_files(record: String, snapshot: String = "", directory: String = "") -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():

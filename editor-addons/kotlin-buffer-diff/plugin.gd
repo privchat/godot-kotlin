@@ -34,6 +34,7 @@ const SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL := "Recover Missing Submodule O
 const SUBMODULE_REWIND_FILE_MENU_LABEL := "Restore Interrupted Submodule Original File"
 const SUBMODULE_COMPLETE_FILE_MENU_LABEL := "Complete Interrupted Submodule Target File"
 const SUBMODULE_RECOVER_FILE_MENU_LABEL := "Recover Missing Submodule Target File"
+const SUBMODULE_FIND_RETAINED_MENU_LABEL := "Find Retained Submodule File by Receipt"
 const SUBMODULE_EXPORT_RETAINED_MENU_LABEL := "Export Retained Submodule Exchange File"
 const SUBMODULE_EXPORT_MIXED_MENU_LABEL := "Export Mixed Recorded Submodule Files"
 const SUBMODULE_PARTIAL_ACTIONS := {
@@ -141,6 +142,9 @@ var _submodule_plan: Dictionary
 var _submodule_plan_inspected := false
 var _submodule_step: Dictionary
 var _submodule_step_dialog: ConfirmationDialog
+var _submodule_retained_lookup: ConfirmationDialog
+var _submodule_retained_lookup_input: LineEdit
+var _submodule_retained_exact := false
 var _submodule_retained_dialog: ConfirmationDialog
 var _submodule_retained_choice: OptionButton
 var _submodule_retained_directory: LineEdit
@@ -184,6 +188,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_REWIND_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("complete-original-file"))
 	add_tool_menu_item(SUBMODULE_COMPLETE_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("complete-target-file"))
 	add_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-file"))
+	add_tool_menu_item(SUBMODULE_FIND_RETAINED_MENU_LABEL, _open_submodule_retained_lookup)
 	add_tool_menu_item(SUBMODULE_EXPORT_RETAINED_MENU_LABEL, _open_submodule_retained_exchange)
 	add_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL, _open_submodule_mixed_export)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
@@ -225,10 +230,15 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_REWIND_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_COMPLETE_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_FIND_RETAINED_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_EXPORT_RETAINED_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL)
 	_submodule_step.clear()
 	_submodule_export_snapshot.clear()
+	if is_instance_valid(_submodule_retained_lookup):
+		_submodule_retained_lookup.free()
+		_submodule_retained_lookup = null
+		_submodule_retained_lookup_input = null
 	if is_instance_valid(_submodule_retained_dialog):
 		_submodule_retained_dialog.free()
 		_submodule_retained_dialog = null
@@ -1114,19 +1124,49 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 	elif mode in ["recover-target-directory", "recover-original-directory"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing Directory"
 
+func _open_submodule_retained_lookup() -> void:
+	if not is_instance_valid(_submodule_retained_lookup):
+		_submodule_retained_lookup = ConfirmationDialog.new()
+		_submodule_retained_lookup.name = &"KotlinGitSubmoduleRetainedReceipt"
+		_submodule_retained_lookup.title = SUBMODULE_FIND_RETAINED_MENU_LABEL
+		_submodule_retained_lookup.ok_button_text = "Find Retained Files"
+		_submodule_retained_lookup_input = LineEdit.new()
+		_submodule_retained_lookup_input.name = &"RetainedExchangeReceiptId"
+		_submodule_retained_lookup_input.placeholder_text = "Complete recovery receipt ID"
+		_submodule_retained_lookup_input.custom_minimum_size.x = 460
+		_submodule_retained_lookup.add_child(_submodule_retained_lookup_input)
+		_submodule_retained_lookup.confirmed.connect(_find_submodule_retained_exchange)
+		EditorInterface.get_base_control().add_child(_submodule_retained_lookup)
+	_submodule_retained_lookup_input.clear()
+	_submodule_retained_lookup.popup_centered()
+
+
+func _find_submodule_retained_exchange() -> void:
+	var record := _submodule_retained_lookup_input.text.strip_edges().to_lower()
+	if record.length() != 64 or not record.is_valid_hex_number(false):
+		_show_result("Enter the complete 64-character recovery receipt ID.")
+		return
+	_show_submodule_retained_exchange(record, true)
+
+
 func _open_submodule_retained_exchange() -> void:
-	_submodule_retained_receipt = ""
 	var receipt := _verified_submodule_step_receipt()
 	if receipt.has("reason"):
 		_show_result(receipt["reason"])
 		return
-	var report := LinkedPull.retained_submodule_exchanges(receipt["record"])
+	_show_submodule_retained_exchange(receipt["record"], false)
+
+
+func _show_submodule_retained_exchange(record: String, exact: bool) -> void:
+	_submodule_retained_receipt = ""
+	var report := LinkedPull.retained_submodule_exchange_at_receipt(record) if exact else LinkedPull.retained_submodule_exchanges(record)
 	var archives: Variant = report.get("archives")
 	if report.get("state") != "ready" or not archives is Array:
 		_show_result("Retained submodule export refused. " + str(report.get("reason", "")))
 		return
 	if archives.is_empty():
-		_show_result("The verified recovery history has no displaced file to export.")
+		_show_result("The selected recovery receipt has no displaced file to export." if exact else
+			"The verified recovery history has no displaced file to export.")
 		return
 	if not is_instance_valid(_submodule_retained_dialog):
 		_submodule_retained_dialog = ConfirmationDialog.new()
@@ -1154,7 +1194,8 @@ func _open_submodule_retained_exchange() -> void:
 		_submodule_retained_choice.add_item(label)
 		_submodule_retained_choice.set_item_metadata(_submodule_retained_choice.item_count - 1, entry)
 	_submodule_retained_choice.select(0)
-	_submodule_retained_receipt = receipt["record"]
+	_submodule_retained_receipt = record
+	_submodule_retained_exact = exact
 	_submodule_retained_directory.clear()
 	_submodule_retained_dialog.dialog_text = "Copy a verified retained file. The submodule and archive stay in place."
 	_submodule_retained_dialog.popup_centered()
@@ -1166,8 +1207,13 @@ func _export_submodule_retained_exchange() -> void:
 	if receipt.is_empty() or _submodule_retained_choice.selected < 0:
 		return
 	var entry: Dictionary = _submodule_retained_choice.get_selected_metadata()
-	var result := LinkedPull.retained_submodule_exchanges(receipt, entry["archive"], entry["snapshot"],
-		_submodule_retained_directory.text, entry["receipt"])
+	var result: Dictionary
+	if _submodule_retained_exact:
+		result = LinkedPull.retained_submodule_exchange_at_receipt(receipt, entry["archive"], entry["snapshot"],
+			_submodule_retained_directory.text)
+	else:
+		result = LinkedPull.retained_submodule_exchanges(receipt, entry["archive"], entry["snapshot"],
+			_submodule_retained_directory.text, entry["receipt"])
 	if result.get("state") != "exported":
 		_show_result("Retained submodule export refused. " + str(result.get("reason", "")))
 		return

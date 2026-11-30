@@ -625,15 +625,16 @@ def inspect_exchange_archive(stack, checkout, admin, admin_fd, name, receipt, tr
             "edited": current[-1] != previous[-1], "sha256": current[-1], "snapshot": token}, content
 
 
-def retained_exchange_files(root, receipt, selected=None, expected=None, output=None, *, source_receipt=None):
+def retained_exchange_files(root, receipt, selected=None, expected=None, output=None, *, source_receipt=None, exact=False):
     need(DIGEST.fullmatch(receipt) and
          (selected is None or EXCHANGE_NAME.fullmatch(selected) and DIGEST.fullmatch(expected)) and
-         (source_receipt is None or selected is not None and DIGEST.fullmatch(source_receipt)),
+         (source_receipt is None or not exact and selected is not None and DIGEST.fullmatch(source_receipt)),
          "invalid retained archive selection")
     with ExitStack() as stack:
         root_fd, receipts = receipt_directory(stack, root)
-        _, names = records(receipts)
-        need(names and max(names)[1] == receipt, "the latest recovery receipt changed")
+        if not exact:
+            _, names = records(receipts)
+            need(names and max(names)[1] == receipt, "the latest recovery receipt changed")
         chain = read_chain(receipts, receipt, root)
         requested = source_receipt or receipt
         if selected is not None:
@@ -643,7 +644,7 @@ def retained_exchange_files(root, receipt, selected=None, expected=None, output=
         verified_administrations = []
         remaining = 32
         for identifier, record in chain:
-            if selected is not None and identifier != requested:
+            if (exact or selected is not None) and identifier != requested:
                 continue
             pending = [entry for entry in record["plan"]["entries"] if not entry["checked_out"]]
             need(bool(pending), "the recorded submodule step has no pending checkout")
@@ -672,8 +673,10 @@ def retained_exchange_files(root, receipt, selected=None, expected=None, output=
                         need(report["snapshot"] == expected, "retained bytes changed after confirmation opened")
                     archives.append({**report, "receipt": identifier, "submodule": entry["path"]})
         verify_directory_binding(root, root_fd, receipts)
-        _, names = records(receipts)
-        need(names and max(names)[1] == receipt and read_chain(receipts, receipt, root) == chain and
+        if not exact:
+            _, names = records(receipts)
+            need(names and max(names)[1] == receipt, "the latest recovery receipt changed")
+        need(read_chain(receipts, receipt, root) == chain and
              all(os.path.samestat(os.fstat(admin_fd), admin.lstat()) for admin, admin_fd in verified_administrations),
              "recorded submodule exchange state changed")
         if selected is None:
@@ -1044,6 +1047,8 @@ def main():
     options.add_argument("--inspect-retained-exchange-files")
     options.add_argument("--export-retained-exchange-file", nargs=4)
     options.add_argument("--export-historical-retained-exchange-file", nargs=5)
+    options.add_argument("--inspect-retained-exchange-at-receipt")
+    options.add_argument("--export-retained-exchange-at-receipt", nargs=4)
     options.add_argument("--inspect-group-rollback")
     args = parser.parse_args()
     try:
@@ -1103,6 +1108,10 @@ def main():
         elif args.export_historical_retained_exchange_file:
             receipt, source, archive, expected, output = args.export_historical_retained_exchange_file
             result = retained_exchange_files(args.project, receipt, archive, expected, output, source_receipt=source)
+        elif args.inspect_retained_exchange_at_receipt:
+            result = retained_exchange_files(args.project, args.inspect_retained_exchange_at_receipt, exact=True)
+        elif args.export_retained_exchange_at_receipt:
+            result = retained_exchange_files(args.project, *args.export_retained_exchange_at_receipt, exact=True)
         elif args.inspect_group_rollback:
             need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
             observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]

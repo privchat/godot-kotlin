@@ -209,6 +209,12 @@ Choose **Project > Tools > Export Retained Submodule Exchange File** to list the
 
 Version 1 and version 2 exchange receipts are supported. A prepared slot that never displaced the recorded inode is omitted. A replaced inode, unstable bytes, damaged witness or inaccessible Git object prevents export. No repository write grants are needed. An independent recovery record does not expose other history. The helper verifies the entire predecessor chain and the selected archive's owning record. It inspects at most 32 candidate archives and refuses when the chain or chosen bytes change after preview. [Beta3 historical exchange export evidence](../logs/development/beta3-p0-submodule-retained-exchange-history/result.json) · [Beta3 retained exchange export evidence](../logs/development/beta3-p0-submodule-retained-exchange-files/result.json)
 
+### Find a retained exchange file by exact receipt
+
+When a separate checkpoint replaces the latest recovery chain, choose **Project > Tools > Find Retained Submodule File by Receipt**. Enter the complete 64-character recovery receipt ID from the earlier operation. The helper checks that receipt and its predecessor chain under the same registered project, then lists only displaced files owned by that exact record. Select a file and an existing private directory outside Git to copy its current verified bytes.
+
+This explicit lookup can find a receipt that no longer appears in the current chain. It leaves all checkouts and archives in place and uses the same no-clobber output and confirmation checks as the ordinary export action. It requires the original receipt and its Git objects to remain available. [Beta3 exact receipt export evidence](../logs/development/beta3-p0-submodule-retained-exchange-exact-receipt/result.json)
+
 ### Repair a mixed stage-zero submodule index
 
 Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the checkout still has a recorded detached HEAD and its complete corresponding working tree, but the index contains a mixture of original and target entries. The confirmation shows the exact detached HEAD whose stage-zero entries will be installed. For each path, the tool verifies that the staged mode and object ID, or an absent entry, are present in the original or target tree. A private index verifies every working file and detects extra or missing files.
