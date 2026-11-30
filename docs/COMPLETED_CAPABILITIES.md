@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 从泛型上界与复合智能转换接收者可定位继承重载、可空安全调用、多上界属性及命名形参。4 处精确跳转、2 项拒绝及既有命名标签回归通过。[导航验收](../logs/development/beta3-p0-bounded-receiver-navigation/result.json)
+- 常量偏移后的同值异或除数可证明非零，调试器恢复实时局部值。Int 和 Long 的零输入与有符号回绕均实测，异源操作数仍用安全快照。11 项无头调试用例核对 145 次停点。[调试验收](../logs/development/beta3-p0-offset-xor-divisors/result.json)
+- 子模块组可同时从多个独立授权的回环 Git 服务预检缺失提交，按每条 URL、分支和完整提交锁定。8 项新测试及 16 项回归保全本地 Git 状态并清理临时库。[Git 验收](../logs/development/beta3-p0-submodule-network-sources/result.json)
+- TextServerExtension 字体缓存尺寸返回带类型的 Vector2i 数组。官方 C# 与 Kotlin 对照公开字体入口，核对字形列表、纹理偏移、HDR 色板、无效输入和 RID 重开。[字体验收](../logs/development/beta3-p0-font-glyph-catalog/result.json)
+
 - CodeEdit 支持 Kotlin 多上界和复合智能转换接收者的成员及扩展补全。约束变化及时更新，可空安全调用及插入撤销通过，单上界回归保持。[补全验收](../logs/development/beta3-p0-intersection-receiver-completion/result.json)
 - 调试器在非零保护下可证明 `x and -x` 的同符号 Int 和 Long 除数安全。带符号最小值、零保护与不同操作数的保守记录均通过。10 项无头回归核对 133 次停点。[调试验收](../logs/development/beta3-p0-lowest-bit-divisors/result.json)
 - 同一受授权回环 Git daemon 可分别预检多个缺失子模块提交。每个分支和完整提交 ID 独立锁定，错误、重复或缺失授权会拒绝。8 项新测试及 8 项单目标回归保全本地文件、引用、索引和对象库。[Git 验收](../logs/development/beta3-p0-submodule-network-targets/result.json)
