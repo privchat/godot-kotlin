@@ -986,7 +986,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
                     (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
-                     knownSequenceTerminalPredicate(simple) ||
+                     knownSequenceTerminalPredicate(simple) || knownTextPredicate(simple) ||
                      knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
@@ -1538,7 +1538,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
-                default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
+                default -> knownTextPredicate(callee) || knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
                     knownGroupingCallbacks(callee, false) || knownResultCallbacks(callee, false) ||
                     knownFallbackCallbacks(callee) || knownExtremaCallbacks(callee);
             };
@@ -1614,6 +1614,44 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             return hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", element,
                 context.getIrBuiltIns().getBooleanType()) && result.equals(callee.getReturnType());
+        }
+
+        private boolean knownTextPredicate(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || name.isRoot() || !new FqName("kotlin.text").equals(name.parent()) ||
+                IrUtilsKt.getFileOrNull(callee) != null || !callee.getTypeParameters().isEmpty()) return false;
+            var parameters = callee.getParameters();
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1))) return false;
+            var receiver = parameters.get(0).getType();
+            var types = context.getIrBuiltIns();
+            var receiverName = IrTypesKt.getClassFqName(receiver);
+            if (!receiver.equals(types.getStringType()) &&
+                !(receiver instanceof IrSimpleType simple &&
+                  simple.getNullability() != SimpleTypeNullability.MARKED_NULLABLE &&
+                  new FqName("kotlin.CharSequence").equals(receiverName))) return false;
+
+            // These pinned character predicates execute inline before the
+            // original string, sentinel, scalar or paired result is returned.
+            var operation = name.shortName().asString();
+            var character = types.getCharType();
+            var flag = types.getBooleanType();
+            var callback = parameters.get(1).getType();
+            if (operation.equals("filterIndexed")
+                ? !hasTypeArguments(callback, "kotlin.Function2", types.getIntType(), character, flag)
+                : !hasTypeArguments(callback, "kotlin.Function1", character, flag)) return false;
+            var result = callee.getReturnType();
+            return switch (operation) {
+                case "first", "last", "single" -> result.equals(character);
+                case "firstOrNull", "find", "lastOrNull", "findLast", "singleOrNull" ->
+                    result.equals(IrTypesKt.makeNullable(character));
+                case "indexOfFirst", "indexOfLast", "count" -> result.equals(types.getIntType());
+                case "any", "all", "none" -> result.equals(flag);
+                case "filter", "filterIndexed", "filterNot", "takeWhile", "dropWhile", "takeLastWhile", "dropLastWhile" ->
+                    result.equals(receiver);
+                case "partition" -> hasTypeArguments(result, "kotlin.Pair", receiver, receiver);
+                default -> false;
+            };
         }
 
         private boolean knownSequenceTerminalPredicate(IrSimpleFunction callee) {

@@ -1,0 +1,23 @@
+call|true
+stop|13|a|null|null|
+stop|13|b|null|null|a
+stop|13|中|null|null|ab
+stop|16|a|null|null|ab中
+stop|16|中|null|null|ab中a
+stop|16|b|null|null|ab中a中
+stop|16|a|null|null|ab中a中b
+stop|19|a|null|0|ab中a中ba
+stop|19|中|null|1|ab中a中baa
+stop|19|b|null|2|ab中a中baa中
+stop|19|a|null|3|ab中a中baa中b
+stop|22|a|null|null|ab中a中baa中ba
+stop|22|中|null|null|ab中a中baa中baa
+stop|22|b|null|null|ab中a中baa中baa中
+stop|22|a|null|null|ab中a中baa中baa中b
+stop|26|a|null|null|ab中a中baa中baa中ba
+stop|26|中|null|null|ab中a中baa中baa中baa
+stop|26|b|null|null|ab中a中baa中baa中baa中
+stop|26|a|null|null|ab中a中baa中baa中baa中b
+done|1:2:a中a:(中, aba):missing:ab中a中baa中baa中baa中ba
+call|false
+done|-1:0::(, ):missing:

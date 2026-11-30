@@ -7581,6 +7581,37 @@ class BreakStore : GodotScript() {
         return "$associated:$indexed:$grouped:$control:$identities:$continuationTrace" // after map destinations
     }
 
+    private fun continuationTextCharacter(letter: Char, expected: Char): Boolean {
+        continuationTrace += letter
+        return letter == expected
+    }
+
+    fun kotlin_text_predicates(populate: Boolean): String {
+        continuationTrace = ""
+        val text = if (populate) "a中ba" else ""
+        val characters: CharSequence = text
+        val index = text.indexOfLast { letter ->
+            (continuationTextCharacter(letter, '中')) // text reverse index
+        }
+        val count = characters.count { letter ->
+            (continuationTextCharacter(letter, 'a')) // text count
+        }
+        val selected = text.filterIndexed { position, letter ->
+            (continuationTextCharacter(letter, 'a')) || position == 1 // text indexed filter
+        }
+        val partitioned = characters.partition { letter ->
+            (continuationTextCharacter(letter, '中')) // text partition
+        }
+        val absent = try {
+            text.first { letter ->
+                (continuationTextCharacter(letter, 'z')) // text missing first
+            }.toString()
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        return "$index:$count:$selected:$partitioned:$absent:$continuationTrace" // after text predicates
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

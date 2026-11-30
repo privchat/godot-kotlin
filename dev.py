@@ -14611,6 +14611,9 @@ def main():
                        "--case", "sequence-map-destinations", "--log", str(LOGS / "debugger-sequence-map-destinations-engine.log")],
                       "debugger-sequence-map-destinations", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
+                      "debugger-text-predicates", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

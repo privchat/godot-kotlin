@@ -3151,6 +3151,32 @@ def sequence_map_destinations(source):
     return fixture, expected
 
 
+def text_predicates(source):
+    function = "kotlin_text_predicates"
+    body = method_lines(source, function)
+    lanes = (("reverse index", "ab中"), ("count", "a中ba"), ("indexed filter", "a中ba"),
+             ("partition", "a中ba"), ("missing first", "a中ba"))
+    lines = [(next(i for i, line in body if line.endswith(f"// text {marker}")), letters)
+             for marker, letters in lanes]
+    outer = next(i for i, line in body if line.endswith("// after text predicates"))
+    fixture = {
+        "anchors": [*(line for line, _ in lines), outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["1:2:a中a:(中, aba):missing:ab中a中baa中baa中baa中ba", "-1:0::(, ):missing:"],
+    }
+    trace = ""
+    snapshots = []
+    for lane, (line, letters) in enumerate(lines):
+        for index, letter in enumerate(letters):
+            snapshots.append((line, trace, letter, index if lane == 2 else None))
+            trace += letter
+    snapshots.extend(((outer, trace, None, None), (outer, "", None, None)))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "letter": letter, "position": position,
+    }) for line, seen, letter, position in snapshots]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3631,6 +3657,7 @@ CASES = {
     "sequence-materializing-callbacks": sequence_materializing_callbacks,
     "sequence-destination-transforms": sequence_destination_transforms,
     "sequence-map-destinations": sequence_map_destinations,
+    "text-predicates": text_predicates,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3761,6 +3788,10 @@ def verify(root, engine, log, case):
         if any({"position", "key", "value"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence transform locals escaped their callback, see {log}")
+    if case == "text-predicates":
+        outer_line = fixture["anchors"][-1]
+        if any({"position", "letter"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Text predicate variables escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
