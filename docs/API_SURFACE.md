@@ -124,6 +124,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, PackedVector3Array>` 支持命名三维路径的方法和导出属性。Inspector 使用原版的 `Dictionary[String, PackedVector3Array]` 提示。输入和输出须为单精度可表示的有限坐标，最多 256 个路径、总计 4096 个点。路径快照可按名称载入真实 `Curve3D`，缺少名称时不改动已有曲线。
 
+外层键为 StringName 的嵌套整数映射支持内层 Long 或 ULong 键、Long 或 ULong 单元及其可空版本，共八种形状。外层为 `Dictionary[StringName, Dictionary]`，内层保留 INT 键，只有可空单元使用可容纳 NIL 的 Variant 值。确切整数 Inspector 保留 64 位十进制输入，支持字面默认值、撤销重做和清空。每层各限 256 项，名称限 256 个码点。[官方 C# 与 Inspector 验收](../logs/development/beta3-p0-name-keyed-integer-groups/result.json)
+
 StringName 分组覆盖全部十种打包数组。Float32、Float64、Vector2、Vector4、Color 和 String 与已支持的类型共享 `Dictionary[StringName, Array]` 以及各自的类型化内层行。数值要求有限，文本每项最多 1024 个 Unicode 码点，合计最多 65536 个，且拒绝 NUL。官方 C# 与 Kotlin 对照验证动画、曲线、切线、HDR、翻译与资源重载，二进制保留 Float64 低位。[官方 C# 对照](../logs/development/beta3-p0-stringname-packed-resources/result.json)
 
 `Map<StringName, List<PackedByteArray>>`、`Map<StringName, List<PackedInt32Array>>` 和 `Map<StringName, List<PackedInt64Array>>` 支持方法和导出属性。外层保留 `Dictionary[StringName, Array]`，每组保留本身的打包数组类型。每次最多 256 组、256 行，字节合计 64 KiB，整数合计 4096 项。保留有符号 Int32／Int64 全位宽，错型及超限整次拒绝。[官方 C# 对照](../logs/development/beta3-p0-stringname-integral-groups/result.json)

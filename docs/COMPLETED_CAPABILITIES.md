@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 对显式 `.invoke()` 和 `?.invoke()` 校验函数引用的原始接收者及实参，覆盖绑定、未绑定和挂起函数引用。[导航验收](../logs/development/beta3-p0-explicit-invoke-navigation/result.json)
+- 调试器在嵌套立即执行的 `let` 中可读取遮蔽外层参数的标量，包括 null，退出后恢复外层值。[调试验收](../logs/development/beta3-p0-inline-parameter-shadow/result.json)
+- 子模块可逐个恢复两个缺失文件，再单独交换一个已核验的异侧文件。两个路径可同处一个已核验父目录，并保全恢复文件、被替换文件及 Git 状态。[Git 验收](../logs/development/beta3-p0-submodule-paired-missing-and-mixed/result.json)
+- 外层 StringName、内层 Long 或 ULong 的嵌套整数映射覆盖八种键值宽度及可空组合。官方 C# 实跑与原生 Inspector 验证了精确位宽、撤销重做、资源往返和拒绝。[官方 C# 与 Inspector 验收](../logs/development/beta3-p0-name-keyed-integer-groups/result.json)
 - CodeEdit 核对括号包裹函数引用的立即调用，包括已绑定或未绑定接收者和 suspend 调用。实际入参错型时拒绝跳转。[导航验收](../logs/development/beta3-p0-invoked-reference-navigation/result.json)
 - 调试器在已核验的嵌套同步回调中保留外层回调参数，可查看同名变量在子回调中的遮蔽和返回后的恢复。[调试验收](../logs/development/beta3-p0-nested-callback-bindings/result.json)
 - 子模块可按顺序恢复分处两个已核验父目录的缺失文件。首次确认先校验两条路径，之后各自独立确认，保留其他文件、索引和引用。[Git 验收](../logs/development/beta3-p0-submodule-scattered-missing-files/result.json)
