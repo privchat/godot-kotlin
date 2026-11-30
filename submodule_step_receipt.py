@@ -359,6 +359,15 @@ def verify_nonoverlapping_tree_paths(before, after):
              "mixed trees contain overlapping file and directory paths")
 
 
+def capture_mixed_recovery_paths(stack, checkout, admin, before, after, probe, *, missing=()):
+    verify_nonoverlapping_tree_paths(before, after)
+    captured = verify_worktree(stack, checkout, admin, before, index=probe, alternate=after, missing=missing)
+    exclusive = (before.keys() ^ after.keys()) - set(missing)
+    need(all(captured[path.decode()][0] == "target" for path in exclusive),
+         "working additions and deletions must already match the destination")
+    return captured
+
+
 def mixed_worktree_snapshot(stack, checkout, admin, before, after):
     verify_nonoverlapping_tree_paths(before, after)
     captured = verify_worktree(stack, checkout, admin, before, alternate=after)
@@ -863,11 +872,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
-                verify_nonoverlapping_tree_paths(other_tree, files)
-                captured = verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files)
-                exclusive = files.keys() ^ other_tree.keys()
-                need(all(captured[path.decode()][0] == "target" for path in exclusive),
-                     "working additions and deletions must already match the destination")
+                captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
                 unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
@@ -884,6 +889,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(len(missing) == 1, "file recovery requires exactly one missing file")
                 recovered_path = next(iter(missing)).decode()
                 candidates = missing
+                captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing)
+                pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
+                need(len(pending_exchange) <= 1, "missing-file recovery allows only one remaining mixed file")
+                for path in pending_exchange:
+                    with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):
+                        MacFiles().ordinary(parent_fd, name_in_parent, captured[path][2], flush=False)
             parent_identities = capture_parents(checkout_fd, (recovered_path,),
                                                 missing=() if completing_file else (recovered_path,))
             if completing_file:
@@ -895,7 +906,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 data[path.decode()] = read_git_blob(checkout, admin, files[path], min(1_048_576, remaining))
                 remaining -= len(data[path.decode()])
             reserved = (8 * 1024 * 1024) - remaining
-            if completing_file:
+            if not recover_directory:
                 need(sum(len(content) for path, (_, content, _) in captured.items()
                          if path != recovered_path and content is not None) + reserved
                      <= 8 * 1024 * 1024, "the complete worktree exceeds the recovery byte limit")
@@ -903,7 +914,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
             blobs = {path: files[path.encode()].decode() for path in data}
             snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities]
-            if completing_file:
+            if not recover_directory:
                 snapshot.append({path: fingerprint for path, (_, _, fingerprint) in captured.items()})
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
@@ -920,8 +931,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 else:
                     prepared, inode = prepare_missing_file(stack, admin_fd, data[recovered_path])
                     source = admin_fd
-                if not completing_file:
+                if recover_directory:
                     verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
+                elif not completing_file:
+                    need(capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing) == captured,
+                         "the checkout changed during file recovery preparation")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
                  "the recorded checkout metadata changed during file recovery")
@@ -934,6 +948,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             result = {"file": recovered_path, "files": len(data)}
             if completing_file:
                 result["remaining"] = remaining_files
+            elif not recover_directory:
+                result["pending_exchange"] = bool(pending_exchange)
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 
@@ -970,6 +986,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, leaf_name):
                 verify_prepared(parent_fd, leaf_name)
                 need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
+            if not recover_directory:
+                observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
+                need(observed[recovered_path][1] == data[recovered_path] and
+                     all(observed[path] == original_state for path, original_state in captured.items()),
+                     "the worktree changed after publishing the recovered file")
             transaction.release()
             side = "original" if recover_original else "target"
             kind = "directory" if recover_directory else "file"
