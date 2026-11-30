@@ -1,0 +1,208 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round49-animation-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.7,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round49-animation-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round49-animation-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "exit": 0,
+    "full_log_sha256": "d6e0f56e121cd652f31290b901b2e6be28996c3d1584ee8899d9f6011797e33b",
+    "log": "native-build-summary.log"
+  },
+  "animation": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+        "ANIMATION_TRACK_VALUES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animation-track-values-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+        "ANIMATION_TRACK_VALUES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animation-track-values-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "image": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+      ],
+      "result": [
+        "IMAGE_LOADER_RESULT failures=0"
+      ],
+      "lifetime": [
+        "IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"
+      ],
+      "dimensions": [
+        "IMAGE_INT32_SHARED dimensions=true"
+      ],
+      "width_refusal": [],
+      "diagnostics": [
+        "ERROR: Error loading image: 'user://parity-loader-corrupt-60837.kpix'."
+      ],
+      "log": "csharp-reference-image-format-loader-csharp.log",
+      "leaks": false
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+      ],
+      "result": [
+        "IMAGE_LOADER_RESULT failures=0"
+      ],
+      "lifetime": [
+        "IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"
+      ],
+      "dimensions": [
+        "IMAGE_INT32_SHARED dimensions=true"
+      ],
+      "width_refusal": [
+        "IMAGE_INT32_KOTLIN refused_without_mutation=true"
+      ],
+      "diagnostics": [
+        "ERROR: Error loading image: 'user://parity-loader-corrupt-60853.kpix'."
+      ],
+      "log": "csharp-reference-image-format-loader-kotlin.log",
+      "leaks": false
+    },
+    "passed": true
+  },
+  "xr": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [],
+      "view_inputs": [],
+      "log": "csharp-reference-xr-interface-extension-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [
+        "XR_NUMERIC_KOTLIN high_refused=true low_refused=true exact_max=true"
+      ],
+      "view_inputs": [
+        "XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=true"
+      ],
+      "log": "csharp-reference-xr-interface-extension-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "log": "animation-track-values.log"
+  },
+  "assembly_sha256": "1277ddc42eb2730a13c82ec513884c5ba867b48bc9ae2f439094925638dda831",
+  "kotlin_native_debug_sha256": "2eb84e615839d8ca8e3bb7f9c38e5b76247e9b9df4aee4eb199b9664a8ee2481",
+  "unchecked_engine_baseline": {
+    "exit": 0,
+    "marker": "ANIMATION_INT32_RAW aliased_value=true aliased_removal=true",
+    "log": "raw-native-probe.log"
+  },
+  "api_coverage": {
+    "exit": 0,
+    "input_sha256": "8caf3563b99bc7d1a5b6e7f59556ef555c6b5bcf8da0646d78f0db1a3eac8d5d",
+    "guards": {
+      "animation": {
+        "int32": 89,
+        "uint32": 2
+      },
+      "image": {
+        "int32": 17,
+        "uint32": 0
+      },
+      "xrinterface": {
+        "int32": 0,
+        "uint32": 2
+      }
+    }
+  },
+  "family_regressions": {
+    "exit": 0,
+    "logs": [
+      "animation-widths-family.log",
+      "named-animation-samples.log",
+      "grouped-animation-samples.log"
+    ]
+  }
+}

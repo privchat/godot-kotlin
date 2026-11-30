@@ -4319,7 +4319,10 @@ def coverage_input_manifest(report):
             if "name" not in method:
                 continue
             arguments = ", ".join(
-                argument["type"] + " " + argument.get("name", "?")
+                argument["type"]
+                + (f"[{argument['meta']}]" if entry["name"] in ("Animation", "Image", "XRInterface")
+                   and argument["type"] == "int" and argument.get("meta") is not None else "")
+                + " " + argument.get("name", "?")
                 + (f" = {argument['default_value']}" if argument.get("default_value") is not None else "")
                 for argument in method.get("arguments", []))
             answered = (method.get("return_value") or {}).get("type") or "void"
@@ -10698,6 +10701,7 @@ def verify_visual_shader_code():
 
 
 ANIMATION_TRACK_VALUES_TRACE = [
+    "ANIMATION_TRACK_WIDTH_SHARED edited=true",
     "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
     "ANIMATION_TRACK_VALUES_RESULT failures=0",
 ]
@@ -10705,8 +10709,12 @@ ANIMATION_TRACK_VALUES_REFUSAL = "ANIMATION_TRACK_VALUES_KOTLIN refused=true"
 
 
 def animation_track_values_passed(output, shared=False):
-    trace = [line for line in output.splitlines() if line.startswith("ANIMATION_TRACK_VALUES_")]
-    expected = ANIMATION_TRACK_VALUES_TRACE if shared else [ANIMATION_TRACK_VALUES_REFUSAL, *ANIMATION_TRACK_VALUES_TRACE]
+    trace = [line for line in output.splitlines()
+             if line.startswith(("ANIMATION_TRACK_VALUES_", "ANIMATION_TRACK_WIDTH_"))]
+    expected = ANIMATION_TRACK_VALUES_TRACE if shared else [
+        ANIMATION_TRACK_VALUES_REFUSAL, "ANIMATION_TRACK_WIDTH_KOTLIN refused_without_mutation=true",
+        *ANIMATION_TRACK_VALUES_TRACE,
+    ]
     counters = [line for line in output.splitlines() if line.startswith("[godot-kotlin] script counters:")]
     if not shared and len(counters) != 1:
         return False

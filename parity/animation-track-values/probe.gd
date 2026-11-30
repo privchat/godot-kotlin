@@ -40,10 +40,16 @@ func _probe() -> void:
 	animation.value_track_set_update_mode(0, Animation.UPDATE_DISCRETE)
 	var first := _insert(animation)
 	var read: bool = owner.call("read_tracks", animation) == true
+	var editable := Animation.new()
+	var edited: bool = owner.call("edit_track_indices", editable) == true
 	var refusals := true
 	if not "--shared" in OS.get_cmdline_user_args():
 		refusals = owner.call("rejects_tracks", animation) == true
 		print("ANIMATION_TRACK_VALUES_KOTLIN refused=", refusals)
+		var bounds: bool = owner.call("rejects_track_indices", editable) == true
+		print("ANIMATION_TRACK_WIDTH_KOTLIN refused_without_mutation=", bounds)
+		refusals = refusals and bounds
+	print("ANIMATION_TRACK_WIDTH_SHARED edited=", edited)
 	_remove(animation)
 	await _collect()
 	var preserved: bool = animation.track_get_key_count(0) == 0 and animation.track_get_key_count(1) == 0 \
@@ -61,6 +67,6 @@ func _probe() -> void:
 	var dropped := reacquired and second.get_ref() == null
 	print("ANIMATION_TRACK_VALUES_SHARED read=", read, " preserved=", preserved, " released=", released,
 		" owner_drop=", dropped)
-	var passed: bool = read and preserved and released and dropped and refusals
+	var passed: bool = edited and read and preserved and released and dropped and refusals
 	print("ANIMATION_TRACK_VALUES_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

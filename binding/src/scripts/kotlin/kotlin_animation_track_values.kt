@@ -30,6 +30,38 @@ class KotlinAnimationTrackValues : Node() {
             animation.valueTrackInterpolateOwned(this, 0L, Double.NaN) == null &&
             animation.valueTrackInterpolateOwned(this, 2L, 0.0) == null
 
+    fun edit_track_indices(animation: Animation): Boolean {
+        val first = animation.addTrack(Animation.TrackType.VALUE)
+        val second = animation.addTrack(Animation.TrackType.VALUE)
+        animation.trackInsertKey(first, 0.0, "first")
+        animation.trackInsertKey(second, 0.0, "second")
+        animation.trackInsertKey(second, 1.0, "end")
+        animation.trackSetKeyValue(second, 0L, "edited")
+        animation.trackSwap(first, second)
+        return animation.trackGetKeyValue(first, 0L) == "edited" &&
+            animation.trackGetKeyCount(first) == 2L && animation.trackGetKeyValue(second, 0L) == "first"
+    }
+
+    fun rejects_track_indices(animation: Animation): Boolean {
+        val oversized = UInt.MAX_VALUE.toLong() + 1L
+        val undersized = -oversized
+        val badCalls = listOf<() -> Unit>(
+            { animation.addTrack(Animation.TrackType.VALUE, oversized) },
+            { animation.removeTrack(undersized) },
+            { animation.trackSetKeyValue(oversized, 0L, "wrong track") },
+            { animation.trackSetKeyValue(0L, oversized, "wrong key") },
+            { animation.trackRemoveKey(0L, undersized) },
+            { animation.trackGetKeyValue(0L, oversized) },
+            { animation.trackSwap(0L, oversized) },
+            { animation.optimize(precision = oversized) },
+            { animation.compress(pageSize = oversized) },
+            { animation.compress(fps = -1L) },
+        )
+        return badCalls.all { call -> runCatching(call).exceptionOrNull() is IllegalArgumentException } &&
+            animation.getTrackCount() == 2L && animation.trackGetKeyCount(0L) == 2L &&
+            animation.trackGetKeyValue(0L, 0L) == "edited" && animation.trackGetKeyValue(1L, 0L) == "first"
+    }
+
     fun payload_ok(): Boolean {
         val value = packet ?: return false
         val packed = value["packed"] as? PackedArray ?: return false

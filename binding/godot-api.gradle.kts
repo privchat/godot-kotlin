@@ -500,7 +500,7 @@ val knownObjectTypes: Set<String> by lazy { explicitKnownObjectTypes + bulkCoreC
 /** One `(class, method, hash)` triple written into the binding by hand. */
 class MirrorClaim(val site: String, val className: String, val methodName: String, val hash: Long)
 
-class ApiArg(val name: String, val type: String, val default: String?)
+class ApiArg(val name: String, val type: String, val default: String?, val meta: String? = null)
 
 class ApiMethod(
     val name: String,
@@ -641,6 +641,7 @@ fun parseEngineApi(jsonFile: File): Map<String, ApiClass> {
                         arg["name"] as? String ?: "?",
                         arg["type"] as? String ?: error("$name.$methodName has an argument with no type"),
                         arg["default_value"] as? String,
+                        arg["meta"] as? String,
                     ),
                 )
             }
@@ -1327,6 +1328,19 @@ fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when 
     else -> false
 }
 
+// Audit the entire plain-integer method surface of these classes together.
+private val checkedIntegerMethodClasses = setOf("Animation", "Image", "XRInterface")
+
+fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): String? {
+    if (declaring !in checkedIntegerMethodClasses || argument.type != "int") return null
+    val (label, range) = when (argument.meta) {
+        "int32" -> "an Int32" to "Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
+        "uint32" -> "a UInt32" to "0L..UInt.MAX_VALUE.toLong()"
+        else -> return null
+    }
+    return "SArg.Number($name.also { require(it in $range) { \"$declaring $name must fit $label\" } })"
+}
+
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
     clearableObject: Boolean = false,
@@ -1363,20 +1377,12 @@ fun generatedMethod(
         writers.add(when {
             meshLods -> "godot.binding.meshLodsSArg($name)"
             openTypeDictionary -> "godot.binding.fontOpenTypeSArg($name)"
-            index == 0 && argument.type == "int" && declaring == "XRInterface" &&
-                method.name in setOf("get_transform_for_view", "get_projection_for_view") ->
-                "SArg.Number($name.also { require(it in 0L..UInt.MAX_VALUE.toLong()) { \"XR view index must fit a UInt32\" } })"
-            argument.type == "int" && declaring == "Image" &&
-                ((argument.name in setOf("width", "height") && method.name in setOf(
-                    "create", "create_empty", "create_from_data", "set_data", "resize", "crop")) ||
-                    (argument.name in setOf("x", "y") && method.name in setOf("get_pixel", "set_pixel")) ||
-                    (argument.name == "mipmap" && method.name == "get_mipmap_offset")) ->
-                "SArg.Number($name.also { require(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { \"Image $name must fit an Int32\" } })"
             index == 0 && argument.type == "Variant" &&
                 ((declaring == "FileAccess" && method.name == "store_var") ||
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->
                 "godot.binding.serializedVariantSArg($name)"
-            else -> sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null")
+            else -> checkedIntegerArgument(declaring, argument, name)
+                ?: sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null")
         })
     }
     // P5-156 — a vararg bind's extra arguments are Kotlin values written through the Variant path (the same writer a
@@ -1419,7 +1425,11 @@ fun signatureOf(className: String, method: ApiMethod): String {
         "virtual".takeIf { method.isVirtual },
     )
     return "method $className.${method.name}(" +
-        method.arguments.joinToString(", ") { it.type + " " + it.name + (it.default?.let { d -> " = $d" } ?: "") } +
+        method.arguments.joinToString(", ") { argument ->
+            val width = argument.meta?.takeIf { className in checkedIntegerMethodClasses && argument.type == "int" }
+            argument.type + (width?.let { "[$it]" } ?: "") + " " + argument.name +
+                (argument.default?.let { " = $it" } ?: "")
+        } +
         "): " + (method.returnType ?: "void") + " #" + method.hash +
         (if (flags.isEmpty()) "" else " [" + flags.joinToString(",") + "]")
 }
