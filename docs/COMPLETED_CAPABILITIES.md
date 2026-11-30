@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- K2 可定位由预期类型推断具体类型实参的泛型函数和构造器引用。验收覆盖导入别名、绑定与未绑定成员、构造器及类型不匹配拒绝。[导航验收](../logs/development/beta3-p0-generic-reference-navigation/result.json)
+- Kotlin 调试器可停在 `indexOfFirst`、`indexOfLast` 和 `count(predicate)` 的作者源码。数组、Iterable、逆向 List、Map 条目及无匹配场景纳入验证。21 项用例核对 322 次停点。[调试验收](../logs/development/beta3-p0-collection-lookup-counts/result.json)
+- 子模块恢复 ZIP 分别保存工作文件和已核验的暂存对象，清单记录 Git 对象 ID、摘要和缺失路径。工作文件已经完整时也能导出混合索引，拒绝外来条目、隐藏标记及确认后变动。32 项用例通过。[Git 验收](../logs/development/beta3-p0-submodule-staged-file-export/result.json)
+- 自定义 TextServer 通过 `FontFeatureOverrides` 读写混合 OpenType 标签和文本名称的整数覆盖项。真实引擎验证错型整次拒绝、快照分离、空集合、外来 RID 与关闭重开。[官方 C# 对照](../logs/development/beta3-p0-font-feature-callbacks/result.json)
+
 - K2 可在 CodeEdit 中定位有明确挂起函数类型的引用，覆盖导入别名、绑定与未绑定成员及高阶函数参数。普通函数类型错配和实参类型错配均拒绝。[导航验收](../logs/development/beta3-p0-suspend-reference-navigation/result.json)
 - Kotlin 调试器能停在标准库 `first`、`last`、`single` 的谓词源码并显示实时局部值。顺序、异常、空集合和延迟求值均纳入验收。20 项用例核对 304 次停点。[调试验收](../logs/development/beta3-p0-required-selection-debugger/result.json)
 - 子模块混合工作文件导出支持原提交和目标提交的普通路径新增及删除，清单记录已核实的缺失路径，现存文件按原字节保存。8 项专项与 23 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-mixed-export-paths/result.json)
