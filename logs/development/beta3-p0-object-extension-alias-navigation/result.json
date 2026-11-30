@@ -1,0 +1,37 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisobjectextlookup",
+  "verified": [
+    "An aliased nested-singleton extension function opens its exact declaration in another unsaved buffer",
+    "An aliased extension property opens the exact declaration through direct and safe access, including its moved position",
+    "A named label on the aliased function opens the exact authored parameter",
+    "A bad argument and an inaccessible imported member both refuse navigation; dirty tabs and disk files remain intact"
+  ],
+  "before_explanation": "Native FIR fallback supplied correct destinations. Standalone K2 declined the four valid aliased object-extension uses.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 66.0,
+    "standalone_selections": 0,
+    "standalone_declines": 6,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.2,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisqualifiedargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.5,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "existing-qualified-control.log"
+  },
+  "scope": "Complete source scope, exact compiler-selected singleton dispatch, authored extension declaration in the singleton, and one matching explicit import."
+}

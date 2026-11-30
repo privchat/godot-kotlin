@@ -881,8 +881,16 @@ public final class NativeSourceLookup {
             if (!(dispatch instanceof KaImplicitReceiverValue implicit)
                     || !(implicit.getSymbol() instanceof KaNamedClassSymbol owner)
                     || id == null || id.getClassId() == null || !id.getClassId().equals(owner.getClassId())
-                    || !(declaration.getParent() instanceof KtClassBody)
-                    || !requestedName.equals(name.getText())) return "";
+                    || !(declaration.getParent() instanceof KtClassBody body)) return "";
+            if (!requestedName.equals(name.getText())) {
+                // Imported object extensions retain the singleton as their implicit dispatch receiver.
+                // A different spelling must be the unique explicit import of that exact authored member.
+                var canonical = id.getCallableName().asString();
+                if (!(body.getParent() instanceof KtObjectDeclaration singleton) || owner.getPsi() != singleton
+                        || !id.getClassId().asSingleFqName().equals(singleton.getFqName())
+                        || !canonical.equals(name.getText())
+                        || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
+            }
         } else if (local) {
             if (target != file || !requestedName.equals(name.getText())) return "";
         } else {

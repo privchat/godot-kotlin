@@ -193,6 +193,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisobjectextlookup":
+		call_deferred("_kotlin_analysis_object_extension")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallbackargument":
 		call_deferred("_kotlin_analysis_callback_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedargument":
@@ -11084,6 +11086,95 @@ fun Fixture.inspect() = BODY
 			"lexical member fixture tabs could not close")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_LEXICAL_MEMBER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_object_extension() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
+		"object extension navigation needs two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var source := """package test.project
+import audit.nav.Tools.Rules.render as configure
+import audit.nav.Tools.Rules.depth as height
+fun inspect(text: TYPE) = CALL
+"""
+		var declarations := """object Tools {
+    object Rules {
+        fun String.render(
+            exact: Int,
+        ): String = this + exact
+        val String.depth: Int get() = length
+        private fun String.hidden(): Int = length
+    }
+}
+"""
+		var normal := "package audit.nav\n" + declarations
+		var revised := "package audit.nav\n// moved the declarations without saving\n\n" + declarations
+		var cases := [
+			["String", "text.configure(7)", "configure", normal, "        fun String.render("],
+			["String", "text.height", "height", normal, "        val String.depth: Int get() = length"],
+			["String?", "text?.height", "height", revised, "        val String.depth: Int get() = length"],
+			["String", "text.configure(exact = 7)", "exact", revised, "            exact: Int,"],
+		]
+		var results: Array[bool] = []
+		for fixture in cases:
+			overlay.text = fixture[3]
+			var row: int = overlay.text.split("\n").find(fixture[4])
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
+			var query := source.replace("TYPE", fixture[0]).replace("CALL", fixture[1])
+			editor.text = query
+			editor.symbol_lookup.emit(fixture[2], 3, editor.get_line(3).find(fixture[2]) + 1)
+			var exact := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == row
+			, 18000)
+			results.append(row >= 0 and exact and editor.text == query and overlay.text == fixture[3])
+			await _frames(3)
+		_check(results.count(true) == 4, "aliased object extension missed the precise authored declaration")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var base := EditorInterface.get_base_control()
+		var refused := true
+		for fixture in [
+			[source.replace("CALL", "text.configure(true)"), "configure"],
+			[source.replace("Rules.render as configure", "Rules.hidden as configure").replace("CALL", "text.configure()"), "configure"],
+		]:
+			editor.text = fixture[0].replace("TYPE", "String")
+			refused = await _p5295_lookup_refused(editor, base, fixture[1], 3, editor.get_line(3).find(fixture[1]) + 1) and refused
+		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
+		_check(refused and unchanged, "invalid aliased object extension jumped or changed either disk file")
+		print("KOTLIN_ANALYSIS_OBJECT_EXTENSION function=", results[0], " property=", results[1],
+			" safe=", results[2], " parameter=", results[3], " refused=", refused, " disk=", unchanged)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"object extension fixture tabs did not close")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_OBJECT_EXTENSION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
