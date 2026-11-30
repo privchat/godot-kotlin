@@ -913,7 +913,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if not completing_file:
                 captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing)
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
-                need(len(pending_exchange) <= (1 if recover_directory else MAX_MIXED_FILE_EXCHANGES),
+                need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
                     with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):

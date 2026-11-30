@@ -1,0 +1,345 @@
+{
+  "baseline": "ea8eaac629f2e9f2a2c6c903ed5684c5abaf3c96",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "ba0dae6a9fa6a9df68a0c0158ae340fec532db33b675baf2d6462c8122cb35c1",
+  "native_library_scope": "Same previously verified extension artifact in baseline and all editor probes. The change is in the Python receipt helper and GDScript menu.",
+  "source_sha256": {
+    "submodule_step_receipt.py": "0b57756c25b1e93932009d369cdd418999e659b49bfada00141d6b49e49f3bee",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "19f194c42aef2baffca3a105079f1c86d12cf06a11d63e7b455051f7f2de8d21",
+    "parity/editor_vcs.py": "79828fc32c3978a50fe6474634888236b725a58fe96c8b1730b0a2aaa5ede644"
+  },
+  "baseline_reproduction": {
+    "command": [
+      "python3",
+      "-u",
+      "/tmp/godot-vcs-r58-red.myogrW/parity/editor_vcs.py",
+      "--submodule-step-recover-directory-and-mixed-only",
+      "--godot-app",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+      "--extension-dir",
+      "/tmp/p0-vcs-paired-extension"
+    ],
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "first_failure": "receipt-before-missing-directory-and-mixed-two-original",
+    "baseline_helper_sha256": "3bbddd89c30e08fe1db133965f49564faf04dd2701703c60054a6a357d22660e"
+  },
+  "case_total": 23,
+  "verification": [
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-recover-directory-and-mixed-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension"
+      ],
+      "exit_code": 0,
+      "cases": 7,
+      "log": "mixed.log",
+      "results": {
+        "receipt-before-missing-directory-and-mixed-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "fresh",
+          "files": {
+            "fresh/deep/child.bin": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58",
+            "fresh/deep/lower/more.bin": "1ae943a24cdcbb959ac22b2fc9af5b0210468c305254b78fa32c6c04a8c206af",
+            "fresh/new.txt": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "retired/deep",
+          "files": {
+            "retired/deep/child.bin": "bbe8af6aa23750121bf4cb67e617312fc6a5a2e190af90c61e976e943f7a835e",
+            "retired/deep/lower/more.bin": "51e8374eae5753058e8596b71385fb5dd1d4dc696fb22c0b0bfa2a78c0287210"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-two-original": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "branch",
+            "fresh"
+          ],
+          "loose_file": null,
+          "late_other_root_refused": false,
+          "exchanged": [
+            {
+              "file": "asset.txt",
+              "retained_sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee",
+              "displaced_inode_preserved": true
+            },
+            {
+              "file": "variant.txt",
+              "retained_sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47",
+              "displaced_inode_preserved": true
+            }
+          ],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-two-target": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "previous",
+            "retired"
+          ],
+          "loose_file": null,
+          "late_other_root_refused": false,
+          "exchanged": [
+            {
+              "file": "asset.txt",
+              "retained_sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c",
+              "displaced_inode_preserved": true
+            },
+            {
+              "file": "variant.txt",
+              "retained_sha256": "dcfa7da95e32ed98d93558fd617b18513045d6d7827b77aaded30128f16574f5",
+              "displaced_inode_preserved": true
+            }
+          ],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-edited": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-too-mixed": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-recover-missing-target-directory-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension"
+      ],
+      "exit_code": 0,
+      "cases": 11,
+      "log": "target.log",
+      "results": {
+        "receipt-before-missing-directory-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "fresh",
+          "files": {
+            "fresh/deep/child.bin": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58",
+            "fresh/deep/lower/more.bin": "1ae943a24cdcbb959ac22b2fc9af5b0210468c305254b78fa32c6c04a8c206af",
+            "fresh/new.txt": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+          },
+          "index_editor_exit": 0,
+          "head_editor_exit": 0
+        },
+        "receipt-before-missing-directory-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "fresh/deep",
+          "files": {
+            "fresh/deep/child.bin": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58",
+            "fresh/deep/lower/more.bin": "1ae943a24cdcbb959ac22b2fc9af5b0210468c305254b78fa32c6c04a8c206af"
+          }
+        },
+        "receipt-before-missing-directory-partial": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-two": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0
+          ],
+          "restored_roots": [
+            "branch",
+            "fresh"
+          ],
+          "loose_file": null,
+          "late_other_root_refused": false,
+          "exchanged": [],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-roots-and-loose": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "branch",
+            "fresh"
+          ],
+          "loose_file": "extra/file-00.txt",
+          "late_other_root_refused": false,
+          "exchanged": [],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-late-other-root": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0
+          ],
+          "restored_roots": [],
+          "loose_file": null,
+          "late_other_root_refused": true,
+          "exchanged": [],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-alias": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-edited": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-locked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-complete-two-mixed-files-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension"
+      ],
+      "exit_code": 0,
+      "cases": 5,
+      "log": "exchange.log",
+      "results": {
+        "receipt-before-two-mixed-files-forward": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-reverse": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": true,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-limit": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "limit_refused": true,
+          "verified_custody": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-two-mixed-files-edited": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        },
+        "receipt-before-two-mixed-files-untracked": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        }
+      }
+    }
+  ],
+  "bounds": {
+    "missing_files_total": 16,
+    "single_blob_bytes": 1048576,
+    "complete_working_tree_bytes": 8388608,
+    "subtrees_published_per_confirmation": 1,
+    "opposite_side_files_during_directory_recovery": 2
+  }
+}

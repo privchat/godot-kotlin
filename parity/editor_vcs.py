@@ -2714,9 +2714,11 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
     dialog.get_ok_button().pressed.emit()
     if plan.case.ends_with("-locked"):
         return _panel().begins_with(refusal)
-    var follow_up := "One verified file still needs exchanging." in _panel()
+    var follow_up: int = 1 if "One verified file still needs exchanging." in _panel() else 0
+    if "2 verified files still need exchanging." in _panel():
+        follow_up = 2
     return _panel().begins_with("Recovered the missing %s directory in %s/%s" % [side.to_lower(), paths[0], chosen]) \
-        and follow_up == plan.get("recover_then_exchange", false) \
+        and follow_up == int(plan.get("recover_then_exchange", 0)) \
         and (not plan.has("follow_up_recovery") or String(plan.follow_up_recovery) in _panel())
 
 
@@ -3507,8 +3509,14 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
             engine, root, payload, child, admin, git_snapshot, options, receipt, original=original)
     if mixed:
         opposite = target if original else old
-        paths = ("asset.txt", "variant.txt") if case.endswith("-too-mixed") else ("asset.txt",)
+        paths = ("asset.txt", "variant.txt", "variant-extra.txt")
+        two = case.endswith(("-two-original", "-two-target"))
+        paths = paths[:3 if case.endswith("-too-mixed") else 2 if two else 1]
         git(child, "restore", f"--source={opposite}", "--worktree", "--", *paths)
+        if two:
+            return verify_sequential_missing_submodule_directories(
+                engine, root, payload, child, admin, git_snapshot, options, receipt,
+                original=original, exchange_paths=paths)
         if case.endswith("-untracked"):
             (child / "user-extra.txt").write_bytes(b"protected untracked directory recovery data")
     subtree = "retired" if original else "fresh"
@@ -3614,7 +3622,7 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
 
 
 def verify_sequential_missing_submodule_directories(engine, root, payload, child, admin, git_snapshot, options,
-                                                    receipt, *, original):
+                                                    receipt, *, original, exchange_paths=()):
     case = payload["case"]
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = ("previous", "retired") if original else ("branch", "fresh")
@@ -3641,7 +3649,9 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     exits = []
     restored = {}
     for index, (name, files) in enumerate(directories.items()):
-        payload.update(missing_directory=name, expected_file_count=len(files))
+        last_root = index == len(directories) - 1
+        payload.update(missing_directory=name, expected_file_count=len(files),
+                       recover_then_exchange=len(exchange_paths) if last_root and not loose else 0)
         if index == 0:
             payload["follow_up_recovery"] = "1 verified missing directory remains."
             if case.endswith("-late-other-root"):
@@ -3691,10 +3701,37 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         assert {path for path, data in before[0].items() if after[0][path] != data} == {child / loose}, case
         assert (child / loose).read_bytes() == missing[loose], case
         assert all((child / path).stat().st_ino == inode for path, inode in restored.items()), case
+    exchanged = []
+    previous_archives = set(admin.glob("kotlin-submodule-exchange-*"))
+    for index, name in enumerate(exchange_paths):
+        path = child / name
+        displaced = path.read_bytes(), path.stat().st_ino
+        destination = payload["current"] if original else payload["target"]
+        expected = git(child, "cat-file", "blob", f"{destination}:{name}").encode()
+        payload.update(receipt_phase="complete-original-file" if original else "complete-target-file",
+                       reverse_mixed_file=original, mixed_next_file=name,
+                       mixed_more=index + 1 < len(exchange_paths))
+        input_file.write_text(json.dumps(payload))
+        step = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert "cleanup=true ok=true" in step["output"] and "ERROR:" not in step["output"], case
+        exits.append(step["exit"])
+        after = git_snapshot()
+        assert after[1:] == before[1:] and receipt.read_bytes() == witness, case
+        assert {candidate for candidate, data in before[0].items() if after[0][candidate] != data} == {path}, case
+        assert path.read_bytes() == expected, case
+        archives = set(admin.glob("kotlin-submodule-exchange-*"))
+        added, = archives - previous_archives
+        retained = added / "retained"
+        assert (retained.read_bytes(), retained.stat().st_ino) == displaced, case
+        assert all((child / file).stat().st_ino == inode for file, inode in restored.items()), case
+        exchanged.append({"file": name, "retained_sha256": hashlib.sha256(displaced[0]).hexdigest(),
+                          "displaced_inode_preserved": True})
+        previous_archives = archives
+        before = after
     assert not list(admin.glob("kotlin-submodule-tree-*")), case
     return {"interrupted_exit": -9, "editor_exits": exits, "restored_roots": list(directories) if restored else [],
             "loose_file": loose, "late_other_root_refused": not restored,
-            "protected_git_state_preserved": True}
+            "exchanged": exchanged, "protected_git_state_preserved": True}
 
 
 def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options, *, historical=False):
@@ -4606,7 +4643,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "extra").mkdir()
         for index, name in enumerate(batch_files):
             (leaf / name).write_bytes(f"extra tracked file {index}\0".encode())
-    if bounded_missing_fixture or missing_mixed_fixture:
+    if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
         (leaf / "variant-extra.txt").write_bytes(b"original extra mixed content\x00")
     path_set_fixture = mixed_recovery_path_fixture or mixed_fixture or differing_export_paths or staged_export_fixture or recovery_file_fixture or step_restage in ("finish-paths", "restore-paths", "finish-before-head", "restore-before-rewind")
     if path_set_fixture:
@@ -4633,7 +4670,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     (leaf / "asset.txt").write_bytes(b"after\x00")
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture:
         (leaf / "variant.txt").write_bytes(b"target second side\x00")
-    if bounded_missing_fixture or missing_mixed_fixture:
+    if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
         (leaf / "variant-extra.txt").write_bytes(b"target extra mixed content\x00")
     if path_set_fixture:
         (leaf / "retired/old.txt").unlink()
@@ -4708,7 +4745,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                               ("forward", "reverse", "parent-absent", "same-parent", "too-many", "untracked"))
         elif missing_mixed_directory_fixture:
             all_cases = tuple("receipt-before-missing-directory-and-mixed-" + suffix for suffix in
-                              ("original", "target", "edited", "untracked", "too-mixed"))
+                              ("original", "target", "two-original", "two-target", "edited", "untracked", "too-mixed"))
         elif missing_mixed_fixture:
             all_cases = tuple("receipt-before-missing-and-mixed-" + suffix for suffix in
                               ("forward", "reverse", "edited", "untracked", "too-mixed"))
@@ -4971,7 +5008,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             leaf_paths += [child / "retired/deep/child.bin", child / "retired/deep/lower/more.bin", child / "previous/another.txt"]
         if recovery_file_fixture:
             leaf_paths.extend(child / name for name in batch_files)
-        if bounded_missing_fixture or missing_mixed_fixture:
+        if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
             leaf_paths.append(child / "variant-extra.txt")
         if paired_missing_mixed_fixture:
             leaf_paths += [child / "fresh/sibling.txt", child / "retired/sibling.txt"]
