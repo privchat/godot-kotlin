@@ -7789,6 +7789,29 @@ class BreakStore : GodotScript() {
         return "${observed === text}:${replayed === text}:$lazy:$continuationTrace" // after text actions
     }
 
+    fun kotlin_sequence_actions(mode: Long): String {
+        continuationTrace = ""
+        val sequence = (if (mode == 0L) emptyList() else listOf(3L, 5L, 7L)).asSequence()
+        var total = 0L
+        sequence.forEach { item ->
+            listOf(0L,
+                continuationReduceElement("F", 0, total, item), // sequence forEach action
+            ).sum()
+            total += item
+        }
+        sequence.forEachIndexed { position, item ->
+            if (mode == 1L && position == 1) return "halt:$total:$continuationTrace"
+            listOf(0L,
+                continuationReduceElement("I", position, total, item), // sequence indexed action
+            ).sum()
+            total += item
+        }
+        val lazy = sequence.onEachIndexed { position, item ->
+            (continuationReduceElement("L", position, total, item))
+        }.firstOrNull()
+        return "$total:$lazy:$continuationTrace" // after sequence actions
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

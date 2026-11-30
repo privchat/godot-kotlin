@@ -986,7 +986,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
                     (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
-                     knownSequenceTerminalPredicate(simple) || knownTextCallback(simple) ||
+                     knownSequenceTerminalPredicate(simple) || knownSequenceAction(simple) || knownTextCallback(simple) ||
                      knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
@@ -1504,6 +1504,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     new FqName("kotlin.Result").equals(IrTypesKt.getClassFqName(callee.getReturnType()));
                 case "kotlin.collections.forEach", "kotlin.collections.forEachIndexed" ->
                     knownCollectionAction(callee, name.shortName().asString().equals("forEachIndexed"));
+                case "kotlin.sequences.forEach", "kotlin.sequences.forEachIndexed" -> knownSequenceAction(callee);
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile", "kotlin.collections.partition",
@@ -1716,6 +1717,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return matchesCallback && (destination
                 ? returnsCollectionDestination(callee, generics.get(1), value)
                 : hasTypeArguments(callee.getReturnType(), "kotlin.collections.List", value));
+        }
+
+        private boolean knownSequenceAction(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            boolean indexed;
+            switch (name.asString()) {
+                case "kotlin.sequences.forEach": indexed = false; break;
+                case "kotlin.sequences.forEachIndexed": indexed = true; break;
+                default: return false;
+            }
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            var types = context.getIrBuiltIns();
+            var unit = types.getUnitType();
+            if (parameters.size() != 2 || generics.size() != 1 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1)) || !callee.getReturnType().equals(unit)) return false;
+
+            // Sequence onEach retains a callback for later iteration. Only
+            // these terminal actions consume theirs before returning.
+            var item = IrTypesKt.getDefaultType(generics.get(0));
+            var action = parameters.get(1).getType();
+            return hasTypeArguments(parameters.get(0).getType(), "kotlin.sequences.Sequence", item) &&
+                (indexed ? hasTypeArguments(action, "kotlin.Function2", types.getIntType(), item, unit)
+                         : hasTypeArguments(action, "kotlin.Function1", item, unit));
         }
 
         private boolean knownSequenceTerminalPredicate(IrSimpleFunction callee) {
