@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可补全显式导入的 Kotlin 对象扩展函数与属性，包括别名、安全调用与未保存别名修改。私有、未导入和接收者错型的扩展保持隐藏，补全和撤销保全磁盘文件。[补全验收](../logs/development/beta3-p0-object-extension-completion/result.json)
+- 带括号的索引复合赋值可在正确源行暂停。真实远程调试验证索引读取、右侧求值、回写及抛错顺序。12 项无头回归核对 55 次停点。[调试验收](../logs/development/beta3-p0-parenthesized-indexed-updates/result.json)
+- 本地两个子模块缺同一个已锁定目标提交时，Godot 可通过受授权的 IPv4 或 IPv6 回环 Git daemon 预检。对象下载到私有临时库并清除，子仓工作文件、对象库、引用及索引保持原样。[VCS 验收](../logs/development/beta3-p0-submodule-network-preflight/result.json)
+- 官方 C# 和 Kotlin 的原生 Inspector 可分别替换分组动画值和时间、撤销恢复及重做。Float64 低位和另一属性保持，关闭后释放控件，既有几何编辑回归通过。[Inspector 对照](../logs/development/beta3-p0-grouped-animation-inspector/result.json)
+
 - CodeEdit 成员补全按实际接收者执行 FIR 可见性检查。同类可见的私有项和子类可见的受保护项正确出现，基类类型或无关接收者的菜单仍隐藏不可访问项；补全和撤销保留磁盘与其他输入。[补全验收](../logs/development/beta3-p0-member-visibility-completion/result.json)
 - 调试器支持带括号接收者的中缀调用及索引读写，四处断点均停在接收者求值后、实参求值前。12 项无头调试用例核对 55 次停点，显式点调用及旧错误行保持安静。[调试验收](../logs/development/beta3-p0-grouped-operator-receivers/result.json)
 - 记录过的本地子模块组可跨 Godot 重启按逆序恢复，每次确认一个子仓。跳过尚未执行的检查点，拒绝用户迟到改动或异常 reflog。5 项恢复及 5 项正向回归通过。[VCS 验收](../logs/development/beta3-p0-submodule-group-rollback/result.json)
