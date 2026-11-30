@@ -14,9 +14,11 @@ const RETIRE_MENU_LABEL := "Move Settled Linked Pull to History"
 const PENDING_MENU_LABEL := "Recover Inspected Pending Pull"
 const SUBMODULE_PREFLIGHT_MENU_LABEL := "Preflight Local Git Submodule Updates"
 const SUBMODULE_PLAN_MENU_LABEL := "Inspect Local Git Submodule Update Plan"
+const SUBMODULE_PROGRESS_MENU_LABEL := "Check Local Git Submodule Plan Progress"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
+const SubmodulePlan := preload("submodule_plan.gd")
 
 var _panel: TextEdit
 var _branch_dialog: ConfirmationDialog
@@ -63,6 +65,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(PENDING_MENU_LABEL, _confirm_pending_recovery)
 	add_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL, _open_submodule_preflight)
 	add_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL, _open_submodule_preflight.bind(true))
+	add_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL, _check_submodule_plan_progress)
 
 
 func _exit_tree() -> void:
@@ -79,6 +82,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(PENDING_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL)
 	_submodule_plan.clear()
 	_submodule_plan_paths.clear()
 	if is_instance_valid(_submodule_dialog):
@@ -625,13 +629,20 @@ func _preflight_submodule_updates() -> void:
 	_show_result(message + "\n" + "\n".join(paths))
 
 
-func _inspect_submodule_plan(paths: PackedStringArray) -> void:
+func _read_submodule_plan(paths: PackedStringArray) -> Dictionary:
 	var adapter := _git_adapter(&"inspect_local_submodule_update_plan")
 	if adapter == null:
-		_show_result("Kotlin Git submodule plan inspection is unavailable in this editor.")
-		return
+		return {}
 	var plan: Dictionary = adapter.call(&"inspect_local_submodule_update_plan", paths)
 	adapter.free()
+	return plan
+
+
+func _inspect_submodule_plan(paths: PackedStringArray) -> void:
+	var plan := _read_submodule_plan(paths)
+	if plan.is_empty():
+		_show_result("Kotlin Git submodule plan inspection is unavailable in this editor.")
+		return
 	if not plan.get("ok", false):
 		_show_result("Git could not verify a local update plan for the selected submodules.")
 		return
@@ -645,6 +656,22 @@ func _inspect_submodule_plan(paths: PackedStringArray) -> void:
 	_submodule_plan_paths = paths
 	_submodule_plan = plan
 	_show_result("\n".join(rows))
+
+
+func _check_submodule_plan_progress() -> void:
+	if _submodule_plan.is_empty():
+		_show_result("Inspect a local Git submodule update plan first.")
+		return
+	var progress := SubmodulePlan.compare(_submodule_plan, _read_submodule_plan(_submodule_plan_paths))
+	match progress["status"]:
+		"ordered":
+			_show_result("%d of %d pending submodules reached their target in plan order." % [
+				progress["advanced"], progress["pending_at_inspection"],
+			])
+		"out-of-order":
+			_show_result("Selected submodules reached their targets out of plan order.")
+		_:
+			_show_result("The selected submodule state could not be matched to the inspected plan.")
 
 
 func _git_adapter(method: StringName) -> Object:

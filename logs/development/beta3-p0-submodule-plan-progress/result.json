@@ -1,0 +1,110 @@
+{
+  "baseline": "3e05f8b5",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "d8e8e074ba65aa15a125e550054c925df09931c5ea6e2233bf32a9b5fa49e305",
+    "editor-addons/kotlin-buffer-diff/submodule_plan.gd": "433f580dbdaef043bd42e4ec4086af8a6b8576c8f53aebc1c7c0215d7d599ba5",
+    "parity/editor_vcs.py": "e7da1592c0dc7c1c85df1fa59d5cc98cb85cc9ca3f5764da02b11ebb3ed8527f",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "3654739dfeb832719d59ceafa4669aecc2acc3479283f10bb042aa8d32e60061"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-progress-only",
+      "exit_code": 0,
+      "cases": {
+        "progress-prefix": {
+          "exit": 0,
+          "comparison": "1 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-complete": {
+          "exit": 0,
+          "comparison": "2 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0,
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-out-of-order": {
+          "exit": 0,
+          "comparison": "Selected submodules reached their targets out of plan order.",
+          "fixture_updates": [
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-foreign-config": {
+          "exit": 0,
+          "comparison": "The selected submodule state could not be matched to the inspected plan.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-already-aligned": {
+          "exit": 0,
+          "comparison": "1 of 1 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "progress-no-plan": {
+          "exit": 0,
+          "comparison": "",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-local-plan-only",
+      "exit_code": 0,
+      "cases": {
+        "managed": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-aligned": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-partial": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "embedded-owner": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "no-switch-grant": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "local-plan-regression.log"
+    }
+  ],
+  "state_preservation": "Native single updates were performed only by the fixture. The comparison was checked against exact post-update checkout file and Git metadata hashes. Named refs, object inventories and unselected state stayed unchanged.",
+  "scope": "Read-only diagnosis of a saved session plan. Atomic group application, persistent interruption replay and rollback remain open."
+}

@@ -77,6 +77,12 @@ Choose **Project > Tools > Inspect Local Git Submodule Update Plan** to list eac
 
 The native `inspect_local_submodule_update_plan(PackedStringArray)` method returns the ordered rows and the inspected repository snapshots. These include resolved HEAD commits, Git metadata SHA-256 values and checkout and administration directory identities, for selected checkouts and their verified ancestors. Each Git metadata file must be an ordinary file up to 16 MiB. A caller can repeat the inspection and compare both reports. This is a read-only observation of eligible local targets. [Plan and reinspection evidence](../logs/development/beta3-p0-submodule-local-plan/result.json)
 
+### Inspect progress against a saved plan
+
+After inspecting a local submodule update plan, choose **Project > Tools > Check Local Git Submodule Plan Progress** to compare the current checkouts with that plan. The report counts pending leaves that have reached the verified detached target from the start of the selected order. It identifies targets reached out of order and refuses to match the plan when parent state, repository identity or protected metadata changed. A leaf already aligned when the plan was inspected remains outside the pending count.
+
+The comparison reports observed state. The plan stays in the editor session until another successful inspection replaces it. Transaction ownership, automatic replay and rollback require a separate journal. [Progress evidence](../logs/development/beta3-p0-submodule-plan-progress/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
