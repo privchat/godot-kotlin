@@ -492,23 +492,33 @@ public final class NativeSourceLookup {
                 return new CallableReferenceContext(type, assignment.getTextRange());
             }
         }
+        if (parent instanceof KtBinaryExpression infix && infix.getRight() == expression
+                && infix.getOperationToken() == KtTokens.IDENTIFIER
+                && session.resolveCall(infix) instanceof KaFunctionCall<?> call) {
+            return callableArgumentContext(session, call, expression, reference, expected, infix);
+        }
         if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression) {
             var call = callableArgumentCall(argument);
             if (call == null || call.getValueArguments().size() > ARGUMENT_CEILING) return null;
-            var resolved = session.resolveCall(call);
-            if (resolved == null) return null;
-            var mapping = resolved.getValueArgumentMapping();
-            var mapped = mapping.getOrDefault(expression, mapping.get(reference));
-            if (mapped == null && expression instanceof KtLabeledExpression label) mapped = mapping.get(label.getBaseExpression());
-            if (mapped == null || !concreteType(mapped.getReturnType())
-                    || expected != null && !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
             var qualified = call.getParent() instanceof KtQualifiedExpression owner && owner.getSelectorExpression() == call
                     ? owner : call;
-            var property = delegatedProperty(session, qualified);
-            var scope = property == null ? qualified : property;
-            return new CallableReferenceContext(mapped.getReturnType(), scope.getTextRange());
+            return callableArgumentContext(session, session.resolveCall(call), expression, reference, expected, qualified);
         }
         return null;
+    }
+
+    private static CallableReferenceContext callableArgumentContext(KaSession session, KaFunctionCall<?> resolved,
+                                                                    KtExpression expression, KtCallableReferenceExpression reference,
+                                                                    KaType expected, KtExpression call) {
+        if (resolved == null) return null;
+        var mapping = resolved.getValueArgumentMapping();
+        var mapped = mapping.getOrDefault(expression, mapping.get(reference));
+        if (mapped == null && expression instanceof KtLabeledExpression label) mapped = mapping.get(label.getBaseExpression());
+        if (mapped == null || !concreteType(mapped.getReturnType())
+                || expected != null && !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
+        var property = delegatedProperty(session, call);
+        var scope = property == null ? call : property;
+        return new CallableReferenceContext(mapped.getReturnType(), scope.getTextRange());
     }
 
     private static KtProperty delegatedProperty(KaSession session, KtExpression value) {

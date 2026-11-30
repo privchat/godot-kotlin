@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "b41f77db",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisinfixreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 65.6,
+    "checks": {
+      "member": true,
+      "extension": true,
+      "implicit_label": true,
+      "explicit_label": true,
+      "receiver_refused": false,
+      "non_infix_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.5,
+    "checks": {
+      "member": true,
+      "extension": true,
+      "implicit_label": true,
+      "explicit_label": true,
+      "receiver_refused": true,
+      "non_infix_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 57.9,
+    "checks": {
+      "member": true,
+      "extension": true,
+      "implicit_label": true,
+      "explicit_label": true,
+      "receiver_refused": true,
+      "non_infix_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisinfixreference and require its terminal marker with zero standalone selections.",
+  "wrapped_delegate_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.1,
+    "checks": {
+      "parenthesized": true,
+      "conditional": true,
+      "labeled_when": true,
+      "default_delegate": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "wrapped-delegate-control.log"
+  },
+  "trailing_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.9,
+    "checks": {
+      "imported": true,
+      "qualified": true,
+      "named_and_default": true,
+      "label": true,
+      "imported_error_refused": true,
+      "qualified_error_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "trailing-reference-control.log"
+  },
+  "scope": "K2 resolves a callable reference inside the exact authored right operand of an infix function using its resolved argument mapping. FIR checks diagnostics on the entire infix call, including its receiver and operator. Official CodeEdit confirms member and extension callbacks with implicit and explicit labels, refusal for incompatible receivers and functions without the infix modifier, and preservation of both disk sources."
+}

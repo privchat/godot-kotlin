@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -1280,14 +1281,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             wrapper = tree.getParent(expression);
         }
         if (wrapper == null) return null;
-        var call = tree.getParent(wrapper);
-        if (wrapper.getTokenType() == KtNodeTypes.VALUE_ARGUMENT) {
-            if (call == null || call.getTokenType() != KtNodeTypes.VALUE_ARGUMENT_LIST) return null;
-            call = tree.getParent(call);
-        } else if (wrapper.getTokenType() != KtNodeTypes.LAMBDA_ARGUMENT) {
-            return null;
+        LighterASTNode call;
+        if (isBinaryOperatorRhs(tree, wrapper, tree.getStartOffset(expression), name -> IDENTIFIER.matcher(name).matches())) {
+            call = wrapper;
+        } else {
+            call = tree.getParent(wrapper);
+            if (wrapper.getTokenType() == KtNodeTypes.VALUE_ARGUMENT) {
+                if (call == null || call.getTokenType() != KtNodeTypes.VALUE_ARGUMENT_LIST) return null;
+                call = tree.getParent(call);
+            } else if (wrapper.getTokenType() != KtNodeTypes.LAMBDA_ARGUMENT) {
+                return null;
+            }
+            if (call == null || call.getTokenType() != KtNodeTypes.CALL_EXPRESSION) return null;
         }
-        if (call == null || call.getTokenType() != KtNodeTypes.CALL_EXPRESSION) return null;
         var owner = tree.getParent(call);
         if (owner != null && (owner.getTokenType() == KtNodeTypes.DOT_QUALIFIED_EXPRESSION
                 || owner.getTokenType() == KtNodeTypes.SAFE_ACCESS_EXPRESSION)
@@ -1376,10 +1382,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static boolean isAssignmentRhs(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode parent,
                                            int rhsStart) {
+        return isBinaryOperatorRhs(tree, parent, rhsStart, "="::contentEquals);
+    }
+
+    private static boolean isBinaryOperatorRhs(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode parent,
+                                               int rhsStart, Predicate<CharSequence> operator) {
         return parent.getTokenType() == KtNodeTypes.BINARY_EXPRESSION
                 && withSyntaxChildren(tree, parent, children -> children.stream().anyMatch(child ->
                         child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE && tree.getEndOffset(child) <= rhsStart
-                                && tree.toString(child).toString().equals("=")));
+                                && operator.test(tree.toString(child))));
     }
 
     private static boolean invalidCallableReferenceArgument(CheckerContext context, FirCallableReferenceAccess access) {
