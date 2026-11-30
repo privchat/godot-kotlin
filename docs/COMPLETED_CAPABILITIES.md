@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 根据委托属性声明检查 `by lazy` 返回的函数引用，包括带标签返回。拒绝被委托属性参数或结果类型不相容时的错误跳转。[导航验收](../logs/development/beta3-p0-lazy-reference-navigation/result.json)
+- Kotlin 文本极值查找支持在同步字符选择器内按作者源码停点。复验 Unicode、实际局部值、单元素跳过、空输入和异常行为。[调试验收](../logs/development/beta3-p0-text-extrema/result.json)
+- 子模块可在重新打开编辑器后导出从交换中保全的文件。仅导出可信记录对应的旧 inode，包含通过其旧描述符写入的新内容，且不覆盖导出目标。[Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-files/result.json)
+- Kotlin 生成的 XR 视图变换及投影接口保持原有 Long 签名，对越界视图编号在回调前拒绝。零和 UInt32 最大值与官方 C# 对照一致。[官方 C# 对照](../logs/development/beta3-p0-xr-view-inputs/result.json)
 - CodeEdit 按 Kotlin 参数声明的函数类型校验默认值中的构造器引用。覆盖别名、主构造器、次构造器和泛型，参数类型或构造结果不兼容时拒绝误跳。[导航验收](../logs/development/beta3-p0-default-reference-navigation/result.json)
 - Kotlin 文本的同步映射和分组选择器支持作者源码断点。覆盖上下文字符、已有目标条目、重复键、选择器顺序和提前返回效果。[调试验收](../logs/development/beta3-p0-text-associations/result.json)
 - 中断的子模块可反向交换最后一个仍匹配目标的普通文件。核验原提交字节并保全旧 inode，复验最终核验后的并发编辑保护及分阶段索引和 HEAD 恢复。[Git 验收](../logs/development/beta3-p0-submodule-mixed-file-rewind/result.json)
