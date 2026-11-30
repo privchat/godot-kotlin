@@ -2748,6 +2748,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (isNonzeroLowestBit(left, right, owner, nonzero) ||
                     isNonzeroLowestBit(right, left, owner, nonzero)) return true;
             }
+            if (isNamedCall(operation, owner + ".xor", 2)) {
+                var left = operation.getArguments().get(0);
+                var right = operation.getArguments().get(1);
+                if (isNonzeroOffsetXor(left, right, owner) || isNonzeroOffsetXor(right, left, owner)) return true;
+            }
             if (isNamedCall(operation, owner + ".times", 2)) {
                 // Same-width multiplication wraps modulo 2^32 or 2^64. An odd factor
                 // is invertible modulo that power of two, so it cannot map nonzero to zero.
@@ -2764,6 +2769,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isNamedCall(operation, owner + ".or", 2) &&
                 (isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero) ||
                  isNonzeroRangeDivisor(operation.getArguments().get(1), owner, nonzero));
+        }
+
+        private boolean isNonzeroOffsetXor(IrExpression direct, IrExpression shifted, String owner) {
+            // Addition or subtraction of a nonzero same-width constant
+            // changes the bit pattern even when signed arithmetic wraps.
+            return direct instanceof IrGetValue read && owner.equals(signedIntegerOwner(read.getType())) &&
+                shifted instanceof IrCall offset && offset.getType().equals(read.getType()) &&
+                (isNamedCall(offset, owner + ".plus", 2) || isNamedCall(offset, owner + ".minus", 2)) &&
+                offset.getArguments().get(0) instanceof IrGetValue base && base.getSymbol() == read.getSymbol() &&
+                offset.getArguments().get(1) instanceof IrConst step && step.getType().equals(read.getType()) &&
+                step.getValue() instanceof Number number && number.longValue() != 0L;
         }
 
         private boolean isNonzeroLowestBit(IrExpression direct, IrExpression negated, String owner,

@@ -1273,3 +1273,13 @@ internal inline fun continuationModuleLowestLongBit(value: Long, bits: Long, blo
 internal inline fun continuationModuleDifferentBitOperands(value: Long, bits: Long, other: Long,
                                                           block: (Long) -> Long): Long =
     block(if (bits == 0L) 17L else value / (bits and -other))
+
+internal inline fun continuationModuleOffsetIntXor(value: Int, bits: Int, block: (Long) -> Long): Long =
+    block((value / (bits xor (bits - 1))).toLong())
+
+internal inline fun continuationModuleOffsetLongXor(value: Long, bits: Long, block: (Long) -> Long): Long =
+    block(value / ((bits + 1L) xor bits))
+
+internal inline fun continuationModuleDifferentOffsetXor(value: Long, bits: Long, other: Long,
+                                                        block: (Long) -> Long): Long =
+    block(value / (bits xor (other - 1L)))

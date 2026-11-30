@@ -238,6 +238,22 @@ def lowest_bit_divisors(source):
     return fixture, expected
 
 
+def offset_xor_divisors(source):
+    function = "kotlin_offset_xor_divisor_continuations"
+    body = method_lines(source, function)
+    markers = ("int offset xor", "long offset xor", "different xor control", "after offset xor calls")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, mode] for mode in range(3)], "integer_arguments": True,
+               "results": ["-40:57:58:3:ilc", "24:57:16:3:ilc", "-40:-39:10:3:ilc"]}
+    expected = []
+    for narrow, wide, control in ((-24, 24, 24), (8, 24, 3), (-24, -24, 0)):
+        rows = (("i", 1, 7, narrow), ("il", 2, 7, wide), ("ilc", 2, 2, control), ("ilc", 3, None, None))
+        expected.extend(([STORE, line, function], {
+            "continuationTrace": trace, "calls": calls, "delta": delta, "selected": value,
+        }) for line, (trace, calls, delta, value) in zip(anchors, rows, strict=True))
+    return fixture, expected
+
+
 def grouped_membership(source):
     function = "kotlin_grouped_membership"
     body = method_lines(source, function)
@@ -3214,6 +3230,7 @@ CASES = {
     "bounded-arithmetic-divisors": bounded_arithmetic_divisors,
     "wrap-and-product-divisors": wrap_and_product_divisors,
     "lowest-bit-divisors": lowest_bit_divisors,
+    "offset-xor-divisors": offset_xor_divisors,
     "inline-fallback-locals": inline_fallback_locals,
     "inline-extrema-locals": inline_extrema_locals,
     "inline-computed-callback-locals": inline_computed_callback_locals,

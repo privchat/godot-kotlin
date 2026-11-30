@@ -14414,6 +14414,9 @@ def main():
                        "--case", "lowest-bit-divisors", "--log", str(LOGS / "debugger-lowest-bit-divisors-engine.log")],
                       "debugger-lowest-bit-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "offset-xor-divisors", "--log", str(LOGS / "debugger-offset-xor-divisors-engine.log")],
+                      "debugger-offset-xor-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "inline-fallback-locals", "--log", str(LOGS / "debugger-inline-fallback-locals-engine.log")],
                       "debugger-inline-fallback-locals", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

@@ -8460,6 +8460,35 @@ class BreakStore : GodotScript() {
         return "$narrow:$wide:$control:$calls:$continuationTrace" // after lowest bit calls
     }
 
+    fun kotlin_offset_xor_divisor_continuations(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val intBits = if (mode == 2L) Int.MIN_VALUE else if (mode == 1L) 6 else 0
+        val longBits = if (mode == 2L) Long.MAX_VALUE else intBits.toLong()
+        val narrow = continuationModuleOffsetIntXor(24, intBits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "i"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // int offset xor
+            ).sum()
+        }
+        val wide = continuationModuleOffsetLongXor(24L, longBits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "l"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // long offset xor
+            ).sum()
+        }
+        val control = continuationModuleDifferentOffsetXor(24L, longBits, 2L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // different xor control
+            ).sum()
+        }
+        return "$narrow:$wide:$control:$calls:$continuationTrace" // after offset xor calls
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
