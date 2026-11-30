@@ -98,25 +98,41 @@ def receive(directory, name, root):
     return decode(data, root)
 
 
+def pending_index(rows):
+    return next((index for index, row in enumerate(rows) if row["checked_out"] is False), None)
+
+
+def matches_completed_step(before, after):
+    old, new = before["checkout"], after["checkout"]
+    target = before["target"]
+    return OID.fullmatch(target) and before["current"] != target and after == {
+        **before, "checked_out": True, "current": target, "checkout": new,
+    } and new == {
+        **old, "commit": target,
+        "metadata": {**old["metadata"], "HEAD": hashlib.sha256((target + "\n").encode()).hexdigest(),
+                     "index": new["metadata"]["index"]},
+    }
+
+
+def with_steps(plan, changed):
+    entries = plan["entries"].copy()
+    repositories = plan["repositories"].copy()
+    for index, observed in changed.items():
+        before = entries[index]["checkout"]
+        need(repositories.count(before) == 1, "recorded submodule checkout binding is incomplete")
+        repositories[repositories.index(before)] = observed["checkout"]
+        entries[index] = observed
+    return {**plan, "entries": entries, "repositories": repositories}
+
+
 def verify_continuation(previous, current):
     old_rows, new_rows = previous["entries"], current["entries"]
-    need(previous["root"] == current["root"] and len(old_rows) == len(new_rows) and
-         any(row["checked_out"] is False for row in new_rows), "the continuation changed the selected group")
-    next_index = next((index for index, row in enumerate(old_rows) if row["checked_out"] is False), None)
-    need(next_index is not None, "there is no pending step in the previous receipt")
-    old, advanced = old_rows[next_index], new_rows[next_index]
-    before, after = old["checkout"], advanced["checkout"]
-    target = old["target"]
-    need(OID.fullmatch(target) and old["current"] != target and advanced == {
-        **old, "checked_out": True, "current": target, "checkout": after,
-    } and after == {
-        **before, "commit": target,
-        "metadata": {**before["metadata"], "HEAD": hashlib.sha256((target + "\n").encode()).hexdigest(),
-                     "index": after["metadata"]["index"]},
-    }, "the continuation does not verify the recorded completed step")
-    need(new_rows == old_rows[:next_index] + [advanced] + old_rows[next_index + 1:] and
-         previous["repositories"].count(before) == 1 and
-         current["repositories"] == [after if repo == before else repo for repo in previous["repositories"]],
+    need(len(old_rows) == len(new_rows) and pending_index(new_rows) is not None,
+         "the continuation changed the selected group")
+    index = pending_index(old_rows)
+    need(index is not None and matches_completed_step(old_rows[index], new_rows[index]),
+         "the continuation does not verify the recorded completed step")
+    need(current == with_steps(previous, {index: new_rows[index]}),
          "an unrelated checkout changed before continuing the group")
 
 
@@ -276,6 +292,58 @@ def hold_index_lock(stack, admin_fd):
     return lock, still_owned
 
 
+def verify_restored_step(stack, root, before, observed):
+    if before == observed:
+        return
+    old, current = before["checkout"], observed["checkout"]
+    need(observed == {**before, "checkout": current} and current == {
+        **old, "metadata": {**old["metadata"], "index": current["metadata"]["index"]},
+    }, "a later submodule no longer matches its confirmed original checkout")
+    checkout, admin, descriptor = recovery_repository(stack, root, current)
+    for name, digest in current["metadata"].items():
+        _, actual = owned_file(descriptor, name, limit=16_777_216 if name == "index" else 1_048_576)
+        need(actual[-1] == digest, "a restored checkout changed during rollback inspection")
+    need(git(checkout, admin, "rev-parse", "--verify", "HEAD^{commit}").strip().decode() == before["current"],
+         "a restored checkout moved")
+    logs = owned_directory(stack, admin / "logs")
+    history, _ = owned_file(logs, "HEAD", limit=1_048_576)
+    entries = history.splitlines()
+    original, target = before["current"], before["target"]
+    need(history.endswith(b"\n") and len(entries) >= 2 and
+         entries[-2].startswith(f"{original} {target} ".encode()) and
+         entries[-1].startswith(f"{target} {original} ".encode()),
+         "a later submodule lacks the exact reverse checkout transition")
+
+
+def group_rollback(root, observed):
+    with ExitStack() as stack:
+        admin, directory = receipt_directory(stack, root)
+        _, names = records(directory)
+        need(names, "no published submodule receipt exists")
+        tip = max(names)[1]
+        chain = read_chain(directory, tip, root)
+        need(len(chain) > 1, "no recorded submodule group exists")
+        current = observed["entries"]
+        restored = {}
+        for identifier, receipt in chain:
+            plan = receipt["plan"]
+            rows = plan["entries"]
+            index = pending_index(rows)
+            need(index is not None and len(rows) == len(current), "the group checkout paths changed")
+            before, actual = rows[index], current[index]
+            if matches_completed_step(before, actual):
+                need(observed == with_steps(plan, {**restored, index: actual}),
+                     "a submodule outside the verified reverse progression changed")
+                verify_directory_binding(root, admin, directory)
+                return {"state": "ready", "tip": tip, "record": identifier, "plan": plan, "entry": before}
+            verify_restored_step(stack, root, before, actual)
+            restored[index] = actual
+        need(observed == with_steps(chain[-1][1]["plan"], restored),
+             "a submodule outside the restored group changed")
+        verify_directory_binding(root, admin, directory)
+        return {"state": "complete", "tip": tip}
+
+
 def recover_partial(root, name, expected=None, *, operation):
     rewind = operation == "rewind"
     restage = operation == "restore-index"
@@ -391,6 +459,7 @@ def main():
     options.add_argument("--rewind-partial", nargs=2)
     options.add_argument("--inspect-restore-index")
     options.add_argument("--restore-index", nargs=2)
+    options.add_argument("--inspect-group-rollback")
     args = parser.parse_args()
     try:
         if args.inspect_partial:
@@ -405,6 +474,10 @@ def main():
             result = recover_partial(args.project, args.inspect_restore_index, operation="restore-index")
         elif args.restore_index:
             result = recover_partial(args.project, *args.restore_index, operation="restore-index")
+        elif args.inspect_group_rollback:
+            need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
+            observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]
+            result = group_rollback(args.project, observed)
         elif args.latest:
             result = latest(args.project)
         else:

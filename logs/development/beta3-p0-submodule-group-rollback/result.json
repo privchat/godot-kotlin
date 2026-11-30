@@ -1,0 +1,124 @@
+{
+  "baseline": "cbd8d228",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8",
+  "platform": "Darwin arm64",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "0a00581ef7715330fae431d67ea875defe17eda7e3627c4f24bea1ff8ae098c0",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "9bf86fa623925fe2f842d90a4f90d339537ef4f3366c09ea4734a9371b7f5c8b",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "a7228bfbc7e2d4175f7aa0b99263a7c7dc3ad286fbab3d64daffb8880559f0e7",
+    "linked_pull_apply.py": "c36778eaeb0fcc84d64190d5ff39427c73937cbf9652a9db6d960971cbd85f52",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "submodule_step_receipt.py": "413288c6726b122dfc1052fdda3e0667ef4f4fd5bf5316d435a619423f33e1e1",
+    "parity/editor_vcs.py": "b6e0d4ee69eb2d7ce6f38b41c5e1cec3b17e31555971685ba0e1d5f567b1388a"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-group-rollback-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-after-group-undo-all": {
+          "reversed": [
+            1,
+            0
+          ],
+          "first_undo_exit": -9,
+          "final_exit": 0,
+          "preserved": true,
+          "unexpected_reflog_refused": false
+        },
+        "receipt-after-group-undo-pending": {
+          "reversed": [
+            0
+          ],
+          "final_exit": 0,
+          "preserved": true,
+          "skipped_pending_checkpoint": true
+        },
+        "receipt-after-group-undo-dirty": {
+          "reversed": [],
+          "final_exit": 0,
+          "preserved": true,
+          "skipped_pending_checkpoint": false
+        },
+        "receipt-after-group-undo-late": {
+          "reversed": [],
+          "final_exit": 0,
+          "preserved": true,
+          "skipped_pending_checkpoint": false
+        },
+        "receipt-after-group-undo-reflog": {
+          "reversed": [
+            1
+          ],
+          "first_undo_exit": -9,
+          "final_exit": 0,
+          "preserved": true,
+          "unexpected_reflog_refused": true
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-group-receipt-only",
+      "exit_code": 0,
+      "log": "forward-regression.log",
+      "cases": {
+        "receipt-after-group-complete": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "d3f40d1c756c7c99ca776b3df98a703c1ecc82229163d46908afab3b6575b325",
+            "e90e0e6b47580a629f9f918204cd56219b946ae7d634ff1fd1b6fe490658c658"
+          ],
+          "resumed_pending_checkpoint": false,
+          "tampered_ancestor_refused": false,
+          "preserved": true
+        },
+        "receipt-after-group-retry": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "e07fca5e9618abe51bbc0bfe7e795a72b66e3217389ad5da7cc8a2e68bf11534",
+            "feec98dafdd7073e1ea6bbc74031182c575f3eb98244adb89344aa83b788bcd7"
+          ],
+          "resumed_pending_checkpoint": true,
+          "tampered_ancestor_refused": false,
+          "preserved": true
+        },
+        "receipt-after-group-dirty": {
+          "first_exit": -9,
+          "confirm_exit": 0,
+          "new_record": false,
+          "preserved": true
+        },
+        "receipt-after-group-late": {
+          "first_exit": -9,
+          "confirm_exit": 0,
+          "new_record": false,
+          "preserved": true
+        },
+        "receipt-after-group-ancestor": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "0c7b0edc954d1b0afffebb0c26019c9824e526aa5e2fb810c793d6f5611c6603",
+            "df7d7ccf249ad0ca676d6b59e1934ef82e3094133fb7b5ab9082759a8628a743"
+          ],
+          "resumed_pending_checkpoint": false,
+          "tampered_ancestor_refused": true,
+          "preserved": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Two recorded leaves are updated in order, then the actual Godot Tools action restores the second checkout. The process exits via SIGKILL. A fresh editor restores the first checkout and observes the completed reversal.",
+    "An unapplied but valid later receipt does not prevent restoring the earlier completed leaf.",
+    "Refuses dirty and late edits and refuses earlier recovery when a previously restored checkout no longer has the matching reverse reflog. Every refusal preserves the user's state.",
+    "Restores one checkout per confirmation, with unrelated index/HEAD/config/files, references, object inventories and the recorded chain unchanged. Does not implement cross-repository atomic updates."
+  ]
+}

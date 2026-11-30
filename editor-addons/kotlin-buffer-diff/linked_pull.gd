@@ -478,6 +478,16 @@ static func submodule_step_receipt(plan: Dictionary = {}, previous: String = "")
 	return _run_tool(tools, "submodule-receipt", query)
 
 
+static func recorded_group_rollback(plan: Dictionary) -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var encoded := JSON.stringify({"schema": "godot-kotlin-submodule-step-v1", "plan": plan}).to_utf8_buffer()
+	if encoded.size() > 32768:
+		return {"reason": "The observed submodule plan exceeds the 32 KiB recovery record limit."}
+	return _run_tool(tools, "submodule-receipt", PackedStringArray(["--inspect-group-rollback", Marshalls.raw_to_base64(encoded)]))
+
+
 static func partial_submodule_step(record: String, mode: String, index: String = "") -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():

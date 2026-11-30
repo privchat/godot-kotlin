@@ -2247,6 +2247,7 @@ const RECORD := "Apply Next Submodule Step with Recovery Record"
 const RECEIPT := "Inspect Latest Submodule Step Recovery Record"
 const RETRY := "Retry Recorded Local Submodule Step"
 const GROUP_CONTINUE := "Continue Recorded Local Submodule Group"
+const GROUP_UNDO := "Restore Previous Recorded Submodule in Group"
 const ROLLBACK := "Restore Original Recorded Submodule Checkout"
 const FINISH_PARTIAL := "Finish Interrupted Detached Submodule Checkout"
 const REWIND_PARTIAL := "Restore Detached Submodule HEAD for Original Files"
@@ -2452,6 +2453,31 @@ func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
         and _menu(menu_label, true) and _panel().begins_with(refusal) and not dialog.visible
 
 
+func _reverse_group_receipt(plan: Dictionary, paths: PackedStringArray) -> bool:
+    if not _menu(GROUP_UNDO, true):
+        return false
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
+    if plan.undo_refused:
+        return dialog == null and _panel().begins_with("Git could not verify the previous recorded submodule checkout.")
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Restore Original Checkout" \
+        or paths[plan.undo_index] not in dialog.dialog_text or plan.undo_record not in dialog.dialog_text \
+        or ("%s → %s" % [plan.target, plan.current]) not in dialog.dialog_text:
+        return false
+    if plan.case == "receipt-after-group-undo-late":
+        var path := "res://" + paths[1 - int(plan.undo_index)] + "/asset.txt"
+        var original := FileAccess.get_file_as_bytes(path)
+        if not _replace(path, "late edit in other checkout".to_utf8_buffer()):
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return _replace(path, original) and "changed after confirmation opened" in _panel()
+    dialog.get_ok_button().pressed.emit()
+    var restored: bool = _panel().begins_with("Restored the original submodule checkout: " + paths[plan.undo_index]) \
+        and plan.undo_record in _panel()
+    if plan.receipt_phase == "group-undo-last":
+        return restored and _menu(GROUP_UNDO, true) and _panel() == "Every recorded checkout is at its original state."
+    return restored
+
+
 func _continue_group_receipt(plan: Dictionary, paths: PackedStringArray) -> bool:
     if plan.receipt_phase == "group-inspect":
         if not _menu(RECEIPT, true):
@@ -2483,7 +2509,7 @@ func _continue_group_receipt(plan: Dictionary, paths: PackedStringArray) -> bool
             return false
         dialog.get_ok_button().pressed.emit()
         return _replace(path, original) and "changed after confirmation opened" in _panel()
-    if plan.case == "receipt-after-group-retry":
+    if plan.case in ["receipt-after-group-retry", "receipt-after-group-undo-pending"]:
         var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
         if adapter == null:
             return false
@@ -2498,7 +2524,12 @@ func _continue_group_receipt(plan: Dictionary, paths: PackedStringArray) -> bool
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := true
     var displayed := ""
-    if plan.receipt_phase.begins_with("group-"):
+    if plan.receipt_phase.begins_with("group-undo-"):
+        ok = _reverse_group_receipt(plan, paths)
+        if ok and plan.receipt_phase == "group-undo-first" and not plan.undo_refused and plan.case != "receipt-after-group-undo-late":
+            OS.kill(OS.get_process_id())
+        displayed = _panel()
+    elif plan.receipt_phase.begins_with("group-"):
         ok = _continue_group_receipt(plan, paths)
         if ok and plan.receipt_phase == "group-continue" and plan.case not in ["receipt-after-group-dirty", "receipt-after-group-late"]:
             OS.kill(OS.get_process_id())
@@ -2546,7 +2577,7 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     ok = displayed.begins_with(plan.expected_receipt) and ok
     EditorInterface.set_plugin_enabled(ADDON, false)
     await get_tree().process_frame
-    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX)
+    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX)
     print("VCS_SUBMODULE_RECEIPT case=", plan.case, " phase=", plan.receipt_phase, " cleanup=", cleanup, " ok=", ok)
     get_tree().quit(int(not cleanup or not ok))
 
@@ -2795,6 +2826,62 @@ def verify_resumed_submodule_plan(engine, root, payload, repositories, admins, g
             "named_refs_objects_and_unselected_state_preserved": True}
 
 
+def verify_reversed_group(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved, second):
+    case = payload["case"]
+    first_bytes, second_bytes = saved.read_bytes(), second.read_bytes()
+    original = payload["current"]
+    input_file = root / "submodule-checkout.json"
+
+    def protected_after(before, index=None):
+        after = git_snapshot()
+        assert after[1:] == before[1:], case
+        permitted = set()
+        if index is not None:
+            repo, admin = (child, admins[2]) if index == 0 else (sibling, admins[3])
+            permitted = {repo / "asset.txt", admin / "HEAD", admin / "logs/HEAD", admin / "index"}
+            assert git(repo, "rev-parse", "HEAD").strip() == original
+            branch = "keep-leaf-branch" if index == 0 else "keep-sibling-branch"
+            assert (admin / "HEAD").read_bytes() == f"ref: refs/heads/{branch}\n".encode()
+            assert (repo / "asset.txt").read_bytes() == b"before\x00"
+            assert git(repo, "status", "--porcelain", "--untracked-files=all") == ""
+        assert {path for path in before[0] if before[0][path] != after[0][path]} <= permitted, case
+        assert saved.read_bytes() == first_bytes and second.read_bytes() == second_bytes, case
+
+    if case == "receipt-after-group-undo-dirty":
+        (child / "asset.txt").write_bytes(b"unsaved user's working file")
+    pending = case == "receipt-after-group-undo-pending"
+    refused = case == "receipt-after-group-undo-dirty"
+    before = git_snapshot()
+    payload.update(receipt_phase="group-undo-last" if pending else "group-undo-first",
+                   undo_index=0 if pending else 1, undo_record=saved.name if pending else second.name,
+                   undo_refused=refused)
+    input_file.write_text(json.dumps(payload))
+    if pending or refused or case == "receipt-after-group-undo-late":
+        result = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in result["output"], case
+        protected_after(before, 0 if pending else None)
+        return {"reversed": [0] if pending else [], "final_exit": result["exit"], "preserved": True,
+                "skipped_pending_checkpoint": pending}
+
+    killed = subprocess.run([str(engine), "--headless", "--path", str(root), "--editor"], cwd=root,
+                            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90)
+    print(killed.stdout, end="")
+    assert killed.returncode == -signal.SIGKILL and EXPECTED_VERSION in killed.stdout and "ERROR:" not in killed.stdout, case
+    protected_after(before, 1)
+    wrong_log = case == "receipt-after-group-undo-reflog"
+    if wrong_log:
+        with (admins[3] / "logs/HEAD").open("ab") as stream:
+            stream.write(b"not the recorded reverse transition\n")
+    before = git_snapshot()
+    payload.update(receipt_phase="group-undo-last", undo_index=0, undo_record=saved.name, undo_refused=wrong_log)
+    input_file.write_text(json.dumps(payload))
+    result = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+    assert f"case={case} phase=group-undo-last cleanup=true ok=true" in result["output"], case
+    protected_after(before, None if wrong_log else 0)
+    return {"reversed": [1] if wrong_log else [1, 0], "first_undo_exit": killed.returncode,
+            "final_exit": result["exit"], "preserved": True, "unexpected_reflog_refused": wrong_log}
+
+
 def verify_recorded_group_continuation(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved):
     case = payload["case"]
     records = saved.parent
@@ -2816,7 +2903,7 @@ def verify_recorded_group_continuation(engine, root, payload, child, sibling, ad
                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90)
     print(interrupted.stdout, end="")
     assert interrupted.returncode == -signal.SIGKILL and EXPECTED_VERSION in interrupted.stdout and "ERROR:" not in interrupted.stdout, case
-    sibling_moved = case != "receipt-after-group-retry"
+    sibling_moved = case not in ("receipt-after-group-retry", "receipt-after-group-undo-pending")
     second, = [path for path in records.iterdir() if path != saved]
     second_bytes = second.read_bytes()
     assert hashlib.sha256(second_bytes).hexdigest() == second.name, case
@@ -2833,6 +2920,8 @@ def verify_recorded_group_continuation(engine, root, payload, child, sibling, ad
         assert files_changed <= (allowed if moved else set()), case
 
     assert_only_second_step_changed(before, git_snapshot(), sibling_moved)
+    if case.startswith("receipt-after-group-undo-"):
+        return verify_reversed_group(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved, second)
     if case == "receipt-after-group-ancestor":
         saved.write_bytes(initial_record + b"\n")
     before = git_snapshot()
@@ -3011,7 +3100,7 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
 def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
                                    preflight_menu=False, authorized_preflight=False, local_plan=False,
                                    plan_progress=False, plan_persistence=False, plan_apply=False, plan_resume=False,
-                                   step_receipt=False, step_retry=False, step_rollback=False, step_partial=False, step_rewind=False, step_restage=False, step_group=False):
+                                   step_receipt=False, step_retry=False, step_rollback=False, step_partial=False, step_rewind=False, step_restage=False, step_group=False, step_group_rollback=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -3054,7 +3143,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         "progress-prefix": [0], "progress-complete": [0, 1], "progress-out-of-order": [1],
         "progress-foreign-config": [0], "progress-already-aligned": [1], "progress-no-plan": [],
     }
-    if step_group:
+    if step_group_rollback:
+        all_cases = ("receipt-after-group-undo-all", "receipt-after-group-undo-pending", "receipt-after-group-undo-dirty",
+                     "receipt-after-group-undo-late", "receipt-after-group-undo-reflog")
+    elif step_group:
         all_cases = ("receipt-after-group-complete", "receipt-after-group-retry", "receipt-after-group-dirty",
                      "receipt-after-group-late", "receipt-after-group-ancestor")
     elif step_partial or step_rewind or step_restage:
@@ -3183,7 +3275,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 tree = git(root, "rev-parse", "HEAD^{tree}").strip()
                 alternate = git(root, *author, "commit-tree", tree, "-p", root_commit, "-m", "Different root commit").strip()
                 payload.update(alternate_root=alternate)
-        if plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group:
+        if plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback:
             payload.update(current=local_checkout, target=target)
         elif plan_apply:
             steps = progress_steps[case]
@@ -3216,13 +3308,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
         if (preflight_menu or local_plan or plan_progress or plan_persistence or plan_apply or plan_resume or
-                step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group):
+                step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback):
             addon = "kotlin-buffer-diff"
             shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
             probe = SUBMODULE_PREFLIGHT_MENU_PROBE
             if local_plan:
                 probe = SUBMODULE_LOCAL_PLAN_PROBE
-            elif plan_progress or plan_persistence or plan_apply or plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group:
+            elif plan_progress or plan_persistence or plan_apply or plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback:
                 probe = SUBMODULE_PLAN_PROGRESS_PROBE
         (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
@@ -3248,15 +3340,15 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)") for repo in repositories
         ]
         inventory_before = object_inventory() if preflight else None
-        if plan_persistence or plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group:
+        if plan_persistence or plan_resume or step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback:
             def git_snapshot():
                 return (snapshot((*protected, *leaf_paths)),
                         [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories],
                         object_inventory())
 
-            if step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group:
+            if step_receipt or step_retry or step_rollback or step_partial or step_rewind or step_restage or step_group or step_group_rollback:
                 results[case] = verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins,
-                                                                     git_snapshot, retry=step_retry, rollback=step_rollback, partial=step_partial, rewind=step_rewind, restage=step_restage, group=step_group)
+                                                                     git_snapshot, retry=step_retry, rollback=step_rollback, partial=step_partial, rewind=step_rewind, restage=step_restage, group=step_group or step_group_rollback)
                 print(f"VCS_SUBMODULE_RECEIPT_RESULT case={case} preserved=true", flush=True)
             elif plan_resume:
                 results[case] = verify_resumed_submodule_plan(engine, root, payload, repositories, admins, git_snapshot, author)
@@ -4397,6 +4489,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-rewind-only", action="store_true")
     parser.add_argument("--submodule-step-restore-index-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
+    parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -4412,7 +4505,7 @@ def main() -> int:
                 args.submodule_plan_apply_only or args.submodule_plan_resume_only or
                 args.submodule_step_receipt_only or args.submodule_step_retry_only or args.submodule_step_rollback_only or
                 args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or
-                args.submodule_group_receipt_only):
+                args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
                                                      local_plan=args.submodule_local_plan_only,
@@ -4426,7 +4519,8 @@ def main() -> int:
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
                                                      step_restage=args.submodule_step_restore_index_only,
-                                                     step_group=args.submodule_group_receipt_only)
+                                                     step_group=args.submodule_group_receipt_only,
+                                                     step_group_rollback=args.submodule_group_rollback_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

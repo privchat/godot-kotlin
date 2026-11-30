@@ -113,6 +113,12 @@ Start with **Apply Next Submodule Step with Recovery Record** after inspecting a
 
 **Inspect Latest Submodule Step Recovery Record** shows the verified checkpoint history. If the editor exits after saving the next checkpoint but before updating its checkout, use **Retry Recorded Local Submodule Step** for that pending leaf. A changed checkout, changed confirmation plan or broken receipt history refuses the operation. Each step requires its own confirmation. Checkpoints cover up to 16 ordered steps, with no cross-repository atomicity. [Beta3 group continuation evidence](../logs/development/beta3-p0-submodule-group-receipts/result.json)
 
+### Restore completed group steps in reverse recorded order
+
+Choose **Project > Tools > Restore Previous Recorded Submodule in Group** to restore the most recently completed checkout in a verified group. Confirm the exact checkout and reverse commit pair. The tool skips a later checkpoint whose Git update never started and verifies any later checkout already at its original state. If Git refreshed an index during the restore, the original HEAD and an exact matching reversal in the reflog are required before the tool allows an earlier step. It rechecks the whole observed group at confirmation and invokes the same guarded checkout restoration used for one record.
+
+Repeat this action after each successful restore, including after restarting the editor. Receipts remain available, and each confirmation restores one checkout. A dirty checkout, unexpected reflog, changed receipt or altered repository state blocks progression. [Beta3 reverse group evidence](../logs/development/beta3-p0-submodule-group-rollback/result.json)
+
 ### Restore the original checkout for one recorded step
 
 For the latest completed record, choose **Project > Tools > Restore Original Recorded Submodule Checkout**. The editor verifies that exactly the recorded leaf has reached its clean target and that the saved parent and sibling state still match. Confirm the displayed reverse commit pair. The native check requires the exact last checkout transition and the original recorded HEAD digest. If the original checkout was on a named branch, that direct branch must still point at its original commit. Git then returns to that branch or to the original detached commit using a non-forcing switch.

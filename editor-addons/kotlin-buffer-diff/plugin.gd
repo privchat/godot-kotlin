@@ -21,6 +21,7 @@ const SUBMODULE_RECORD_MENU_LABEL := "Apply Next Submodule Step with Recovery Re
 const SUBMODULE_RECEIPT_MENU_LABEL := "Inspect Latest Submodule Step Recovery Record"
 const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
 const SUBMODULE_CONTINUE_MENU_LABEL := "Continue Recorded Local Submodule Group"
+const SUBMODULE_GROUP_ROLLBACK_MENU_LABEL := "Restore Previous Recorded Submodule in Group"
 const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
 const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Checkout"
 const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Original Files"
@@ -105,6 +106,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL, _inspect_submodule_step_receipt)
 	add_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL, _confirm_recorded_submodule_step)
 	add_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL, _confirm_recorded_submodule_continuation)
+	add_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL, _confirm_recorded_group_rollback)
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
 	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind("rewind"))
@@ -135,6 +137,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL)
@@ -803,7 +806,14 @@ func _apply_submodule_step() -> void:
 			_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
 			return
 	else:
-		var latest := _verified_submodule_step_receipt()
+		var latest: Dictionary
+		if step.has("group_tip"):
+			latest = LinkedPull.recorded_group_rollback(_read_submodule_plan(paths))
+			if latest.get("state") != "ready" or latest.get("tip") != step["group_tip"]:
+				_show_result("The recorded submodule group changed after confirmation opened.")
+				return
+		else:
+			latest = _verified_submodule_step_receipt()
 		if latest.get("record", "") != receipt or latest.get("plan") != recorded_plan:
 			_show_result("The submodule recovery record changed after confirmation opened.")
 			return
@@ -957,6 +967,31 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 	_open_submodule_step_dialog(action["title"], action["prompt"] + "\nRecovery record: " + str(receipt["record"]), mode != "finish")
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"
+
+func _confirm_recorded_group_rollback() -> void:
+	_submodule_step.clear()
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var current := _read_submodule_plan(receipt["paths"])
+	var checked := LinkedPull.recorded_group_rollback(current)
+	if checked.get("state") == "complete" and checked.get("tip") == receipt["record"]:
+		_show_result("Every recorded checkout is at its original state.")
+		return
+	var plan: Variant = checked.get("plan")
+	var entry: Variant = checked.get("entry")
+	var identifier: Variant = checked.get("record")
+	if checked.get("state") != "ready" or checked.get("tip") != receipt["record"] \
+			or not identifier in receipt["chain"] or not SubmodulePlan._valid_stored_plan(plan) \
+			or not entry is Dictionary or not entry in plan["entries"]:
+		_show_result("Git could not verify the previous recorded submodule checkout. " + str(checked.get("reason", "")))
+		return
+	_submodule_step = {"plan": current, "paths": receipt["paths"], "entry": entry, "recorded_plan": plan,
+		"recovery": identifier, "group_tip": receipt["record"], "reverse": true}
+	_open_submodule_step_dialog(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL,
+		"Restore this one checkout in reverse recorded order.\nRecovery record: " + str(identifier), true)
+
 
 func _confirm_recorded_submodule_rollback() -> void:
 	_submodule_step.clear()
