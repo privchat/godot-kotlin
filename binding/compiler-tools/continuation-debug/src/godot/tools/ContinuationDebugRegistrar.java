@@ -2219,7 +2219,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (callee.getBody() instanceof IrExpressionBody expression)
                     return invokesBlockOnEveryPath(expression.getExpression(), call, block, Set.of(), activeHelpers);
                 return callee.getBody() instanceof IrBlockBody body &&
-                    invokesBlockAfterForwarding(body.getStatements(), call, block, Set.of(), activeHelpers, true);
+                    invokesBlockAfterForwarding(body.getStatements(), call, block, Set.of(), activeHelpers, true, Set.of());
             } finally {
                 activeHelpers.remove(callee.getSymbol());
             }
@@ -2227,25 +2227,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean invokesBlockAfterForwarding(List<IrStatement> statements, InlineCall call, IrValueParameter block,
                                                      Set<IrValueSymbol> enclosing,
-                                                     Set<IrSimpleFunctionSymbol> activeHelpers, boolean requireReturn) {
+                                                     Set<IrSimpleFunctionSymbol> activeHelpers, boolean requireReturn,
+                                                     Set<IrValueSymbol> nonzero) {
             if (statements.isEmpty()) return false;
             var callee = call.callee();
             var forwarded = new HashSet<>(enclosing);
+            var known = new HashSet<>(nonzero);
             int last = statements.size() - 1;
             for (int index = 0; index < last; index++) {
                 var statement = statements.get(index);
                 if (isGeneratedStatementHook(statement, callee, forwarded)) continue;
                 if (!(statement instanceof IrVariable local) || local.isVar() ||
-                    !isPureForwardedValue(local.getInitializer(), call, block, forwarded)) return false;
+                    !isPureForwardedValue(local.getInitializer(), call, block, forwarded, known)) return false;
+                var owner = signedIntegerOwner(local.getType());
+                if (owner != null && isNonzeroRangeDivisor(local.getInitializer(), owner, known))
+                    known.add(local.getSymbol());
                 forwarded.add(local.getSymbol());
             }
 
             var terminal = statements.get(last);
             if (terminal instanceof IrReturn returned)
                 return returned.getReturnTargetSymbol() == callee.getSymbol() &&
-                    invokesBlockOnEveryPath(returned.getValue(), call, block, forwarded, activeHelpers);
+                    invokesBlockOnEveryPath(returned.getValue(), call, block, forwarded, activeHelpers, known);
             return !requireReturn && terminal instanceof IrExpression result &&
-                invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers);
+                invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers, known);
         }
 
         private boolean isGeneratedStatementHook(IrStatement statement, IrSimpleFunction callee,
@@ -2363,32 +2368,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean invokesBlockOnEveryPath(IrExpression result, InlineCall call, IrValueParameter block,
                                                 Set<IrValueSymbol> forwarded, Set<IrSimpleFunctionSymbol> activeHelpers) {
+            return invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers, Set.of());
+        }
+
+        private boolean invokesBlockOnEveryPath(IrExpression result, InlineCall call, IrValueParameter block,
+                                                Set<IrValueSymbol> forwarded, Set<IrSimpleFunctionSymbol> activeHelpers,
+                                                Set<IrValueSymbol> nonzero) {
             if (result instanceof IrBlock lowered) {
                 var statements = lowered.getStatements();
                 if (lowered.getOrigin() != IrStatementOrigin.Companion.getWHEN())
-                    return invokesBlockAfterForwarding(statements, call, block, forwarded, activeHelpers, false);
+                    return invokesBlockAfterForwarding(statements, call, block, forwarded, activeHelpers, false, nonzero);
                 if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
                     subject.isVar() || !isPureWhenSubject(subject, call, forwarded) ||
                     !(statements.get(1) instanceof IrWhen conditional) ||
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
-                return invokesBlockInBranches(conditional, call, block, subject, forwarded, activeHelpers);
+                return invokesBlockInBranches(conditional, call, block, subject, forwarded, activeHelpers, nonzero);
             }
             if (result instanceof IrTry attempted) {
                 // The guarded body must already prove one callback attempt.
                 // Catch and finally may recover, but cannot replay or expose it.
                 var cleanup = attempted.getFinallyExpression();
-                return invokesBlockOnEveryPath(attempted.getTryResult(), call, block, forwarded, activeHelpers) &&
+                return invokesBlockOnEveryPath(attempted.getTryResult(), call, block, forwarded, activeHelpers, nonzero) &&
                     (cleanup == null || isPureCallbackRemainder(cleanup, call, block, forwarded)) &&
                     attempted.getCatches().stream().allMatch(caught ->
                         isPureCallbackRemainder(caught.getResult(), call, block, forwarded));
             }
             if (!(result instanceof IrWhen conditional))
                 return result instanceof IrCall invoke &&
-                    invokesCallbackOnce(invoke, call, block, forwarded, activeHelpers, Set.of());
+                    invokesCallbackOnce(invoke, call, block, forwarded, activeHelpers, nonzero);
             var origin = conditional.getOrigin();
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
-            return invokesBlockInBranches(conditional, call, block, null, forwarded, activeHelpers);
+            return invokesBlockInBranches(conditional, call, block, null, forwarded, activeHelpers, nonzero);
         }
 
         private boolean isPureCallbackRemainder(IrExpression expression, InlineCall call, IrValueParameter block,
@@ -2446,13 +2457,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean invokesBlockInBranches(IrWhen conditional, InlineCall call, IrValueParameter block,
                                                IrVariable subject, Set<IrValueSymbol> forwarded,
-                                               Set<IrSimpleFunctionSymbol> activeHelpers) {
+                                               Set<IrSimpleFunctionSymbol> activeHelpers, Set<IrValueSymbol> nonzero) {
             var branches = conditional.getBranches();
             var parameters = forwardingInputs(call, forwarded);
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Prove each guard before recording its reachable true/false facts.
             // Facts apply to arguments evaluated here, not another helper's body.
-            var fallthrough = new HashSet<IrValueSymbol>();
+            var fallthrough = new HashSet<>(nonzero);
             for (var branch : branches) {
                 var taken = new HashSet<>(fallthrough);
                 if (!(branch instanceof IrElseBranch)) {
@@ -2468,7 +2479,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var result = branch.getResult();
                 if (result instanceof IrCall invoke) {
                     if (!invokesCallbackOnce(invoke, call, block, forwarded, activeHelpers, taken)) return false;
-                } else if (!invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers)) {
+                } else if (!invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers, taken)) {
                     return false;
                 }
             }

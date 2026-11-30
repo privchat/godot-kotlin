@@ -1303,3 +1303,17 @@ internal inline fun continuationModuleRelayBranchDivisor(value: Long, divisor: L
 internal inline fun continuationModuleRelayOrDivisorControl(value: Long, divisor: Long, allow: Boolean,
                                                             block: (Long) -> Long): Long =
     if (divisor != 0L || allow) continuationModuleRelayGuardArgument(value / divisor, block) else block(9L)
+
+internal inline fun continuationModuleNestedGuardAlias(value: Long, divisor: Long, alternate: Long,
+                                                       block: (Long) -> Long): Long =
+    if (divisor == 0L) block(9L) else {
+        val safe = divisor
+        if (alternate == 0L) block(value / safe) else continuationModuleRelayGuardArgument(value / alternate, block)
+    }
+
+internal inline fun continuationModuleOrGuardAlias(value: Long, divisor: Long, allow: Boolean,
+                                                   block: (Long) -> Long): Long =
+    if (divisor != 0L || allow) {
+        val maybeZero = divisor
+        block(value / maybeZero)
+    } else block(9L)
