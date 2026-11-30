@@ -1,0 +1,141 @@
+{
+  "baseline": "7bdeb864",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "719dfe7fab7c1873fc3bca92b3698782a4443701f50f4112022fcc8ce459cb65",
+    "parity/editor_vcs.py": "72d4717de16fd8ac88ec12a13a016358c8898fd621313408c140519e226de3b9",
+    "submodule_step_receipt.py": "35f810315fe6b4b8405daa47da30086b7cc772bdcce4112e087e18681480618e",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "6310a5d7bc9e66046f28dac13259c43445c0f38d374239c1c2d89b1f4da99aca"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-retry-only",
+      "exit_code": 0,
+      "cases": {
+        "receipt-before": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "f5fa7de2965c1abe48a7b6aaed5b43b4ee637a633bead78c58b1183644fd0690",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": true
+        },
+        "receipt-before-cancel": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "3cb89a79e211493bbae54b46f8794243baea21432d357ee647ea17f351434a21",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-before-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "ee77ea87c8d461b2e77e7cfe26e07ec190d5445009702a080ca7faeb3f59e1b3",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-before-receipt-rewrite": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "1068781f03ec6bcada6099c021764faa2cf1e0c483e487fec197d80113565b06",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-after": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "229712d433e1af88f734dc5a3c26488beaecf20cb520106edce6d2086663ef82",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-foreign": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "ef829e06b746a92f1428ef2660b1a8ff78a03b1a2606d27de13493343302f9fb",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-tampered": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "Git could not read a verified submodule recovery record.",
+          "receipt_name": "5463f45d3e440b33628d3cb928210adfbfd4aeb9fe6d3182f4b540de28ed4049",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "parity.editor_vcs.verify_nested_submodule_update: receipt-before-no-grant",
+      "exit_code": 0,
+      "cases": {
+        "receipt-before-no-grant": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "b6cf381dcef98e6150bd32c43aa302b37d672c24625d5238a17ecc94e8462522",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        }
+      },
+      "log": "no-grant.log"
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-receipt-only",
+      "exit_code": 0,
+      "cases": {
+        "receipt-before": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "b247ca4d5c201a37f10714cfa4dcf425fb5ac243b9978509afde511e72b97feb",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-after": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "9c12d26660adbe43fb898add6edaaba9ea07e99fcdd5b6b33e8692ee1eab8501",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-foreign": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "3e3f4b4689a4f361c68f727f33e3b824306d08a3327ee403f2fd32481087aaa6",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-tampered": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "Git could not read a verified submodule recovery record.",
+          "receipt_name": "af657b379b8fde46c63a601b0161dc38439a38aa805219ff260e611b8646e985",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false
+        },
+        "receipt-no-tool": {
+          "exit": 0,
+          "witness_refused": true,
+          "protected_git_state_preserved": true
+        }
+      },
+      "log": "receipt-regression.log"
+    }
+  ],
+  "observations": [
+    "A fresh editor reopened an exact pre-checkout receipt from a killed process, confirmed the leaf, and updated only that leaf.",
+    "The next retry reported the already-selected target with no second write.",
+    "Cancellation, a late checkout edit, a late receipt rewrite, already-completed state, foreign state, a corrupt receipt and a missing current grant refused mutation.",
+    "Receipt bytes and named refs, objects and unselected state were preserved."
+  ],
+  "scope": "A single confirmed retry from an exact pre-checkout state, using the existing non-forcing Native writer. Atomic group application, rollback and automatic mid-checkout recovery remain open."
+}

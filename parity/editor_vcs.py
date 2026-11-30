@@ -2245,6 +2245,7 @@ const APPLY := "Apply Next Local Git Submodule Plan Step"
 const RESUME := "Resume Saved Local Git Submodule Plan"
 const RECORD := "Apply Next Submodule Step with Recovery Record"
 const RECEIPT := "Inspect Latest Submodule Step Recovery Record"
+const RETRY := "Retry Recorded Local Submodule Step"
 const RECEIPT_TOOL := preload("res://addons/kotlin-buffer-diff/linked_pull.gd")
 
 func _enter_tree() -> void:
@@ -2349,13 +2350,46 @@ func _apply_plan(plan: Dictionary, paths: PackedStringArray) -> void:
     get_tree().quit(int(not cleanup or not ok))
 
 
+func _retry_step(plan: Dictionary, paths: PackedStringArray) -> bool:
+    if plan.case in ["receipt-before", "receipt-before-cancel", "receipt-before-late", "receipt-before-receipt-rewrite"]:
+        var dialog := _confirm_one(paths[0], plan.current, plan.target, RETRY)
+        if dialog == null or plan.record_name not in dialog.dialog_text:
+            return false
+        if plan.case == "receipt-before-cancel":
+            dialog.get_cancel_button().pressed.emit()
+            await get_tree().process_frame
+            return not dialog.visible
+        if plan.case == "receipt-before-late" or plan.case == "receipt-before-receipt-rewrite":
+            var file: String = plan.record_path if plan.case == "receipt-before-receipt-rewrite" else "res://" + paths[0] + "/asset.txt"
+            var saved := FileAccess.get_file_as_bytes(file)
+            var replacement := saved.duplicate()
+            replacement.append_array("\nfixture change during retry confirmation\n".to_utf8_buffer())
+            if not _replace(file, replacement):
+                return false
+            dialog.get_ok_button().pressed.emit()
+            var expected := "recovery record changed after confirmation opened" if plan.case == "receipt-before-receipt-rewrite" \
+                else "submodule plan changed after confirmation opened"
+            var refused := expected in _panel()
+            return _replace(file, saved) and refused
+        dialog.get_ok_button().pressed.emit()
+        return _panel().begins_with("Updated the planned submodule: " + paths[0]) \
+            and plan.record_name in _panel() and _menu(RETRY, true) \
+            and _panel() == "The recorded submodule step already matches its target."
+    if not _menu(RETRY, true):
+        return false
+    return _panel().begins_with(plan.expected_retry) \
+        and EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) == null
+
+
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := true
     var displayed := ""
     if plan.receipt_phase == "inspect":
         ok = _menu(RECEIPT, true)
         displayed = _panel()
-    elif plan.case in ["receipt-before", "receipt-tampered"]:
+        if plan.get("retry", false):
+            ok = await _retry_step(plan, paths) and ok
+    elif plan.case.begins_with("receipt-before") or plan.case == "receipt-tampered":
         var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
         if adapter == null:
             get_tree().quit(6)
@@ -2385,7 +2419,7 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     ok = displayed.begins_with(plan.expected_receipt) and ok
     EditorInterface.set_plugin_enabled(ADDON, false)
     await get_tree().process_frame
-    var cleanup := not _menu(RECEIPT) and not _menu(RECORD)
+    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY)
     print("VCS_SUBMODULE_RECEIPT case=", plan.case, " phase=", plan.receipt_phase, " cleanup=", cleanup, " ok=", ok)
     get_tree().quit(int(not cleanup or not ok))
 
@@ -2634,7 +2668,7 @@ def verify_resumed_submodule_plan(engine, root, payload, repositories, admins, g
             "named_refs_objects_and_unselected_state_preserved": True}
 
 
-def verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins, git_snapshot):
+def verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins, git_snapshot, *, retry=False):
     case = payload["case"]
     child, sibling = repositories[2:4]
     target = payload["target"]
@@ -2680,28 +2714,48 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     elif case == "receipt-tampered":
         with saved[0].open("ab") as stream:
             stream.write(b"\n")
+    elif case == "receipt-before-no-grant":
+        options.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
     expected = {
-        "receipt-before": "The checkout still matches the state before the recorded submodule step.",
         "receipt-after": "The checkout matches the target of the recorded submodule step.",
         "receipt-foreign": "The current state does not match the recorded submodule step.",
+        "receipt-before-no-grant": "The current state does not match the recorded submodule step.",
         "receipt-tampered": "Git could not read a verified submodule recovery record.",
-    }[case]
-    payload.update(receipt_phase="inspect", expected_receipt=expected)
+    }.get(case, "The checkout still matches the state before the recorded submodule step.")
+    expected_retry = {
+        "receipt-after": "The recorded submodule step already matches its target.",
+        "receipt-foreign": "The current state does not match the state before the recorded submodule step.",
+        "receipt-before-no-grant": "The current state does not match the state before the recorded submodule step.",
+        "receipt-tampered": "Git could not read a verified submodule recovery record.",
+    }.get(case, "")
+    payload.update(receipt_phase="inspect", expected_receipt=expected, retry=retry, expected_retry=expected_retry,
+                   record_path=str(saved[0]), record_name=saved[0].name)
     input_file.write_text(json.dumps(payload))
     before_inspection = git_snapshot()
     witness_before = saved[0].read_bytes()
     shown = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
     assert f"case={case} phase=inspect cleanup=true ok=true" in shown["output"], case
-    assert "ERROR:" not in shown["output"] and git_snapshot() == before_inspection, case
-    assert saved[0].read_bytes() == witness_before, case
+    assert "ERROR:" not in shown["output"], case
+    after_inspection = git_snapshot()
+    advanced_on_retry = retry and case == "receipt-before"
+    if advanced_on_retry:
+        assert after_inspection[1:] == before_inspection[1:], case
+        permitted = {child / "asset.txt", admins[2] / "HEAD", admins[2] / "index", admins[2] / "logs/HEAD"}
+        assert {path for path in before_inspection[0] if before_inspection[0][path] != after_inspection[0][path]} <= permitted
+        assert git(child, "rev-parse", "HEAD").strip() == target
+        assert git(child, "branch", "--show-current").strip() == ""
+        assert (child / "asset.txt").read_bytes() == b"after\x00"
+    else:
+        assert after_inspection == before_inspection, case
+    assert saved[0].read_bytes() == witness_before and list(records.iterdir()) == saved, case
     return {"interrupted_exit": killed.returncode, "inspect_exit": shown["exit"], "displayed": expected,
-            "receipt_name": saved[0].name, "protected_git_state_preserved": True}
+            "receipt_name": saved[0].name, "protected_git_state_preserved": True, "advanced_on_retry": advanced_on_retry}
 
 
 def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
                                    preflight_menu=False, authorized_preflight=False, local_plan=False,
                                    plan_progress=False, plan_persistence=False, plan_apply=False, plan_resume=False,
-                                   step_receipt=False):
+                                   step_receipt=False, step_retry=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2744,7 +2798,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         "progress-prefix": [0], "progress-complete": [0, 1], "progress-out-of-order": [1],
         "progress-foreign-config": [0], "progress-already-aligned": [1], "progress-no-plan": [],
     }
-    if step_receipt:
+    if step_retry:
+        all_cases = ("receipt-before", "receipt-before-cancel", "receipt-before-late", "receipt-before-receipt-rewrite",
+                     "receipt-after", "receipt-foreign", "receipt-tampered", "receipt-before-no-grant")
+    elif step_receipt:
         all_cases = ("receipt-before", "receipt-after", "receipt-foreign", "receipt-tampered", "receipt-no-tool")
     elif plan_resume:
         all_cases = ("resume-prefix", "resume-cancel", "resume-late-change", "resume-out-of-order",
@@ -2853,7 +2910,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 tree = git(root, "rev-parse", "HEAD^{tree}").strip()
                 alternate = git(root, *author, "commit-tree", tree, "-p", root_commit, "-m", "Different root commit").strip()
                 payload.update(alternate_root=alternate)
-        if plan_resume or step_receipt:
+        if plan_resume or step_receipt or step_retry:
             payload.update(current=local_checkout, target=target)
         elif plan_apply:
             steps = progress_steps[case]
@@ -2885,13 +2942,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                            pending_at_start=1 if case == "progress-already-aligned" else 2)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
-        if preflight_menu or local_plan or plan_progress or plan_persistence or plan_apply or plan_resume or step_receipt:
+        if (preflight_menu or local_plan or plan_progress or plan_persistence or plan_apply or plan_resume or
+                step_receipt or step_retry):
             addon = "kotlin-buffer-diff"
             shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
             probe = SUBMODULE_PREFLIGHT_MENU_PROBE
             if local_plan:
                 probe = SUBMODULE_LOCAL_PLAN_PROBE
-            elif plan_progress or plan_persistence or plan_apply or plan_resume or step_receipt:
+            elif plan_progress or plan_persistence or plan_apply or plan_resume or step_receipt or step_retry:
                 probe = SUBMODULE_PLAN_PROGRESS_PROBE
         (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
@@ -2917,14 +2975,15 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)") for repo in repositories
         ]
         inventory_before = object_inventory() if preflight else None
-        if plan_persistence or plan_resume or step_receipt:
+        if plan_persistence or plan_resume or step_receipt or step_retry:
             def git_snapshot():
                 return (snapshot((*protected, *leaf_paths)),
                         [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories],
                         object_inventory())
 
-            if step_receipt:
-                results[case] = verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins, git_snapshot)
+            if step_receipt or step_retry:
+                results[case] = verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins,
+                                                                     git_snapshot, retry=step_retry)
                 print(f"VCS_SUBMODULE_RECEIPT_RESULT case={case} preserved=true", flush=True)
             elif plan_resume:
                 results[case] = verify_resumed_submodule_plan(engine, root, payload, repositories, admins, git_snapshot, author)
@@ -4059,6 +4118,7 @@ def main() -> int:
     parser.add_argument("--submodule-plan-apply-only", action="store_true")
     parser.add_argument("--submodule-plan-resume-only", action="store_true")
     parser.add_argument("--submodule-step-receipt-only", action="store_true")
+    parser.add_argument("--submodule-step-retry-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -4071,7 +4131,8 @@ def main() -> int:
         menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
         if (args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only or
                 args.submodule_plan_progress_only or args.submodule_plan_persistence_only or
-                args.submodule_plan_apply_only or args.submodule_plan_resume_only or args.submodule_step_receipt_only):
+                args.submodule_plan_apply_only or args.submodule_plan_resume_only or
+                args.submodule_step_receipt_only or args.submodule_step_retry_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
                                                      local_plan=args.submodule_local_plan_only,
@@ -4079,7 +4140,8 @@ def main() -> int:
                                                      plan_persistence=args.submodule_plan_persistence_only,
                                                      plan_apply=args.submodule_plan_apply_only,
                                                      plan_resume=args.submodule_plan_resume_only,
-                                                     step_receipt=args.submodule_step_receipt_only)
+                                                     step_receipt=args.submodule_step_receipt_only,
+                                                     step_retry=args.submodule_step_retry_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

@@ -101,6 +101,12 @@ Install `submodule_step_receipt.py` beside the trusted linked Pull tools and con
 
 Choose **Inspect Latest Submodule Step Recovery Record** to compare the most recent validly named record with the current Git state. The Git Diff panel distinguishes the exact state before the step, the verified selected target, and a state that no longer matches. Records are limited to 32 KiB in an owned private directory with at most 64 entries. The inspection is read-only and requires live checks to describe current progress. The record identifies an observed state and carries no transaction ownership. [Interrupted-process evidence](../logs/development/beta3-p0-submodule-step-receipt/result.json)
 
+### Retry a recorded step
+
+If inspection still matches the exact pre-checkout state, choose **Project > Tools > Retry Recorded Local Submodule Step**. Review the receipt ID, selected path and both commits. Confirm to apply that same local step once. The editor reopens the latest receipt and checks the entire live plan again at confirmation. A completed step reports its existing target. A different plan, a changed receipt, missing grants or a changed checkout requires a new inspection.
+
+The retry uses the existing non-forcing checkout and leaves the receipt available for another read-only inspection. [Retry evidence](../logs/development/beta3-p0-submodule-step-retry/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
