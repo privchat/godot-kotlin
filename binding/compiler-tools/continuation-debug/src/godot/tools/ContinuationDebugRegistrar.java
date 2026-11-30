@@ -4500,20 +4500,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitReturn(IrReturn expression) {
             super.visitReturn(expression);
-            var components = scopedResultBodies.stream().anyMatch(body -> expression.getReturnTargetSymbol() == body.getSymbol())
-                ? collectionComponents : Map.<Name, IrValueDeclaration>of();
-            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return", components));
+            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return"));
             return expression;
         }
 
         @Override public IrExpression visitThrow(IrThrow expression) {
             super.visitThrow(expression);
-            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "throw", Map.of()));
+            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "throw"));
             return expression;
         }
 
-        private IrExpression explicitTransferOperand(IrExpression transfer, IrExpression value, String keyword,
-                                                     Map<Name, IrValueDeclaration> components) {
+        private IrExpression explicitTransferOperand(IrExpression transfer, IrExpression value, String keyword) {
             var owner = site(transfer.getStartOffset());
             if (scope == null || owner == null) return value;
             var text = lines.get(owner.line());
@@ -4521,7 +4518,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int after = column + keyword.length();
             if (!text.startsWith(keyword, column) ||
                 after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
-            var visibleComponents = text.startsWith("return@", column) ? components : Map.<Name, IrValueDeclaration>of();
+            // The operand is evaluated while this callback is still in scope,
+            // including a nonlocal return or an exception that exits it.
+            var lexicalOwner = scope.getScopeOwnerSymbol().getOwner();
+            var visibleComponents = scopedResultBodies.contains(lexicalOwner)
+                ? collectionComponents : Map.<Name, IrValueDeclaration>of();
             // A directly constructed value is still an explicit operand. FIR can start a qualified
             // constructor's source at its callee after the qualifier rather than at the whole call.
             boolean constructor = value instanceof IrConstructorCall call && call.getOrigin() == null;

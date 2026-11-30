@@ -3430,6 +3430,31 @@ def collection_unit_actions(source):
     return fixture, expected
 
 
+def callback_transfers(source):
+    function = "kotlin_callback_transfer_locals"
+    body = method_lines(source, function)
+    markers = ("local callback return operand", "nonlocal callback return operand",
+               "callback throw operand", "after callback transfers", "callback transfer catch")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in (3, 2, 1, 0) for call in
+                  ([function, mode], ["kotlin_conditional_assignment_trace"])],
+        "integer_arguments": True,
+        "results": ["[l:0:3, p:1:5]:lp", "lpf", "e:1:5:le", "lef", "n:1:5", "lnf", "[]:", "f"],
+    }
+    normal, early_return, thrown, after, caught = anchors
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "position": position, "item": item,
+    }) for line, trace, position, item in (
+        (normal, "", 0, 3), (after, "lp", None, None),
+        (normal, "", 0, 3), (thrown, "l", 1, 5), (caught, "le", None, None),
+        (normal, "", 0, 3), (early_return, "l", 1, 5),
+        (after, "", None, None),
+    )]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3918,6 +3943,7 @@ CASES = {
     "text-actions": text_actions,
     "sequence-actions": sequence_actions,
     "collection-unit-actions": collection_unit_actions,
+    "callback-transfers": callback_transfers,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4070,6 +4096,10 @@ def verify(root, engine, log, case):
         outer_line = fixture["anchors"][-1]
         if any({"key", "item", "position"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Collection action locals escaped their callback, see {log}")
+    if case == "callback-transfers":
+        ended = set(fixture["anchors"][-2:])
+        if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] in ended):
+            raise RuntimeError(f"Transfer operand locals escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

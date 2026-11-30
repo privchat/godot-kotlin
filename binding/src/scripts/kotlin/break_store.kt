@@ -7833,6 +7833,36 @@ class BreakStore : GodotScript() {
         return "$total:$continuationTrace" // after collection Unit actions
     }
 
+    private fun continuationTransferText(tag: String, position: Int, item: Long): String {
+        continuationTrace += tag
+        return "$tag:$position:$item"
+    }
+
+    fun kotlin_callback_transfer_locals(mode: Long): String {
+        continuationTrace = ""
+        val inputs = if (mode == 0L) emptyList() else listOf(3L, 5L)
+        try {
+            val values = inputs.mapIndexed selection@{ position, item ->
+                if (position == 0) return@selection (
+                    continuationTransferText("l", position, item) // local callback return operand
+                )
+                if (mode == 1L) return (
+                    if (item == 5L) continuationTransferText("n", position, item) // nonlocal callback return operand
+                    else continuationTransferText("x", position, item)
+                )
+                if (mode == 2L) throw (
+                    IllegalArgumentException(continuationTransferText("e", position, item)) // callback throw operand
+                )
+                continuationTransferText("p", position, item)
+            }
+            return "$values:$continuationTrace" // after callback transfers
+        } catch (error: IllegalArgumentException) {
+            return "${error.message}:$continuationTrace" // callback transfer catch
+        } finally {
+            continuationTrace += "f"
+        }
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
