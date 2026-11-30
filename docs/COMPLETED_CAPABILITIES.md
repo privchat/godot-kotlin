@@ -33,6 +33,12 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 重启后可显式回退已完成的子模块单步更新，恢复原分支或分离 HEAD、暂存条目与文件字节。8 项回退与 8 项重试回归验证迟到改写、分支移动和记录篡改时拒绝写入。[VCS 验收](../logs/development/beta3-p0-submodule-step-rollback/result.json)
+
+- CodeEdit 对 `as`、`as?`、`!!` 和 `try/catch` 实参可由独立 K2 定位准确重载。四项正例和两项拒绝保全缓冲区，既有条件实参回归通过。[导航验收](../logs/development/beta3-p0-explicit-read-argument-navigation/result.json)
+- 内层带标签的 `break` 与 `continue` 保持外层已确定赋值的局部值。可绕过赋值的外层跳转保留安全行为。11 组无头调试核对 67 次停点。[调试验收](../logs/development/beta3-p0-labeled-loop-definite-assignment/result.json)
+- 分组三维路径支持在 Godot 原生 Inspector 替换整个分段列表、撤销与重做。正式 C# 与 Kotlin 无头编辑器使用同一夹具通过，含打包类型和控件清理。[Inspector 对照](../logs/development/beta3-p0-grouped-paths-inspector/result.json)
+
 - 插值字符串实参可由独立 K2 定位正确的 String 重载。四种模板和两项不可见、未解析拒绝通过真实 CodeEdit，原有成员导航回归继续通过。[导航验收](../logs/development/beta3-p0-string-template-argument-navigation/result.json)
 - 调试器可跨返回 `Nothing` 的分支跟踪 `try/catch` 之后的确定赋值。可返回的 `Nothing?` 分支保持安全快照。十组无头调试通过，共核对 61 次停点。[调试验收](../logs/development/beta3-p0-nonreturning-definite-assignment/result.json)
 - 子模块单步写入前中断后，可由用户确认重试，验证记录、当前权限和仓库仍匹配才更新。八项重试及五项恢复记录回归通过。[VCS 验收](../logs/development/beta3-p0-submodule-step-retry/result.json)
