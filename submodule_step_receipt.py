@@ -11,10 +11,11 @@ import os
 from pathlib import Path
 import secrets
 import stat
+import subprocess
 import sys
 
-from linked_pull_apply import MacFiles, RENAME_EXCL
-from linked_pull_recovery import DIGEST, Refused, canonical, git, need, owned_directory, owned_file
+from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
+from linked_pull_recovery import DIGEST, OID, Refused, canonical, git, leaf_name, need, owned_directory, owned_file
 
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
@@ -128,22 +129,176 @@ def latest(root):
         return {"record": name, "plan": plan}
 
 
+def recovery_repository(stack, root, record):
+    checkout, admin = (Path(record[key]) for key in ("checkout", "administration"))
+    need(checkout == root or root in checkout.parents, "receipt checkout escapes the project")
+    modules = root / ".git/modules"
+    need(admin == root / ".git" if checkout == root else modules in admin.parents,
+         "partial recovery requires Git-managed submodule administration")
+    checkout_fd = owned_directory(stack, checkout)
+    admin_fd = owned_directory(stack, admin)
+    need(os.fstat(admin_fd).st_mode & (stat.S_IWGRP | stat.S_IWOTH) == 0, "Git administration must be private")
+    for path_name, descriptor in (("checkout", checkout_fd), ("administration", admin_fd)):
+        info = os.fstat(descriptor)
+        need(record[f"{path_name}_identity"] == f"{info.st_dev}:{info.st_ino}", "repository identity changed")
+    for unsupported in ("commondir", "worktrees", "shallow", "index.sparse",
+                        "objects/info/alternates", "objects/info/http-alternates",
+                        "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge"):
+        need(not os.path.lexists(admin / unsupported), "unsupported repository metadata for partial recovery")
+    expected = f"{checkout}\n{admin}\n{admin}\n".encode()
+    need(git(checkout, None, "rev-parse", "--show-toplevel", "--absolute-git-dir",
+             "--path-format=absolute", "--git-common-dir") == expected, "submodule checkout registration changed")
+    return checkout, admin, admin_fd
+
+
+def verify_target_index(stack, checkout, admin, target):
+    tree = git(checkout, admin, "ls-tree", "-rz", "--full-tree", target, limit=64 * 1024)
+    stage = git(checkout, admin, "ls-files", "--stage", "-z", limit=64 * 1024)
+    rows = tree.rstrip(b"\0").split(b"\0")
+    need(1 <= len(rows) <= 128 and tree.endswith(b"\0"), "target tree exceeds partial recovery bounds")
+    expected = {}
+    for row in rows:
+        info, raw_path = row.split(b"\t", 1)
+        mode, kind, oid = info.split()
+        path = raw_path.decode("utf-8")
+        parts = path.split("/")
+        need(len(parts) <= 8 and all(leaf_name(part, allow_leading_underscore=True) for part in parts) and
+             mode == b"100644" and kind == b"blob" and OID.fullmatch(oid.decode()) and len(oid) == len(target),
+             "target includes an unsupported file type or path")
+        expected[raw_path] = mode + b" " + oid + b" 0"
+    actual = {}
+    for row in stage.rstrip(b"\0").split(b"\0"):
+        entry, path = row.split(b"\t", 1)
+        need(path not in actual, "Git index contains unresolved entries")
+        actual[path] = entry
+    need(actual == expected, "Git index does not contain the complete recorded target tree")
+    flags = git(checkout, admin, "ls-files", "-v", "-z", limit=64 * 1024)
+    need(set(flags.rstrip(b"\0").split(b"\0")) == {b"H " + path for path in expected},
+         "Git index contains hidden or skipped entries")
+    need(not git(checkout, admin, "ls-files", "--others", "-z"), "submodule contains untracked files")
+    remaining = 8 * 1024 * 1024
+    parents = {}
+    for raw_path, entry in expected.items():
+        relative = Path(raw_path.decode())
+        parent = checkout / relative.parent
+        if parent not in parents:
+            parents[parent] = owned_directory(stack, parent)
+        data, file = owned_file(parents[parent], relative.name, limit=min(1_048_576, remaining))
+        need(file[3] & 0o111 == 0, "target file mode differs")
+        digest = hashlib.new("sha1" if len(target) == 40 else "sha256")
+        digest.update(f"blob {len(data)}\0".encode())
+        digest.update(data)
+        need(digest.hexdigest().encode() == entry.split()[1], "submodule file bytes differ from the recorded target")
+        remaining -= len(data)
+
+
+def hold_index_lock(stack, admin_fd):
+    lock = os.open("index.lock", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=admin_fd)
+    stack.callback(os.close, lock)
+    identity = os.fstat(lock)
+
+    def still_owned():
+        try:
+            return os.path.samestat(identity, os.stat("index.lock", dir_fd=admin_fd, follow_symlinks=False))
+        except FileNotFoundError:
+            return False
+
+    def release():
+        if still_owned():
+            os.unlink("index.lock", dir_fd=admin_fd)
+
+    stack.callback(release)
+    return still_owned
+
+
+def finish_partial(root, name, expected=None):
+    need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
+    need(all(os.environ.get(key) == str(root) for key in
+             ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
+         "exact write and worktree-switch grants are required")
+    with ExitStack() as stack:
+        root_fd, directory = receipt_directory(stack, root)
+        _, names = records(directory)
+        need(names and max(names)[1] == name, "the latest recovery record changed")
+        plan = receive(directory, name, root)
+        pending = [entry for entry in plan["entries"] if not entry["checked_out"]]
+        need(pending and len(plan["repositories"]) <= 16, "unsupported partial recovery plan size")
+        entry = pending[0]
+        original, target = entry["current"], entry["target"]
+        need(OID.fullmatch(original) and OID.fullmatch(target) and len(original) == len(target) and original != target,
+             "invalid commit pair in recovery record")
+        leaf = entry["checkout"]
+        need(leaf["commit"] == original and Path(leaf["checkout"]) == root / entry["path"] and
+             hashlib.sha256((original + "\n").encode()).hexdigest() == leaf["metadata"]["HEAD"],
+             "partial recovery requires the original detached HEAD")
+        repositories = [(record, *recovery_repository(stack, root, record)) for record in plan["repositories"]]
+        selected = [repo for repo in repositories if repo[0] == leaf]
+        need(len(selected) == 1 and entry["parent"] in plan["repositories"] and plan["root"] in plan["repositories"],
+             "recorded repository bindings are incomplete")
+        _, checkout, admin, admin_fd = selected[0]
+        parent = Path(entry["parent"]["checkout"])
+        parent_admin = Path(entry["parent"]["administration"])
+        relative = checkout.relative_to(parent).as_posix()
+        link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
+        git(checkout, admin, "merge-base", "--is-ancestor", original, target)
+        git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{target}^{{tree}}")
+        if expected is not None:
+            owns_lock = hold_index_lock(stack, admin_fd)
+            transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin finish recorded step {name}",
+                f"option no-deref\nupdate HEAD {target} {original}\n")
+        for record, repo, repo_admin, descriptor in repositories:
+            need(os.path.samestat(os.fstat(descriptor), repo_admin.lstat()), "repository administration changed")
+            for key in ("config", "HEAD", "index"):
+                if record == leaf and key == "index":
+                    continue
+                _, fingerprint = owned_file(descriptor, key, limit=16_777_216 if key == "index" else 1_048_576)
+                need(fingerprint[-1] == record["metadata"][key], "recorded repository metadata changed")
+            need(git(repo, repo_admin, "rev-parse", "--verify", "HEAD^{commit}").strip().decode() == record["commit"],
+                 "recorded repository commit changed")
+        need(git(parent, parent_admin, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", relative) == link,
+             "parent index no longer records the target Gitlink")
+        _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
+        changed = fingerprint[-1]
+        need(changed != leaf["metadata"]["index"], "the shared index has not reached the target")
+        verify_target_index(stack, checkout, admin, target)
+        need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "target index changed during inspection")
+        verify_directory_binding(root, root_fd, directory)
+        _, names = records(directory)
+        need(names and max(names)[1] == name and receive(directory, name, root) == plan,
+             "the latest recovery record changed")
+        if expected is None:
+            return {"state": "ready", "index": changed}
+        need(changed == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")
+        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (original + "\n").encode(),
+             "the detached HEAD changed during inspection")
+        transaction.publish()
+        need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (target + "\n").encode(),
+             "verify the detached checkout after Git publication")
+        return {"state": "finished"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
     options = parser.add_mutually_exclusive_group(required=True)
     options.add_argument("--stage")
     options.add_argument("--latest", action="store_true")
+    options.add_argument("--inspect-partial")
+    options.add_argument("--finish-partial", nargs=2)
     args = parser.parse_args()
     try:
-        if args.latest:
+        if args.inspect_partial:
+            result = finish_partial(args.project, args.inspect_partial)
+        elif args.finish_partial:
+            result = finish_partial(args.project, *args.finish_partial)
+        elif args.latest:
             result = latest(args.project)
         else:
             need(len(args.stage) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule receipt exceeds the size limit")
             result = publish(args.project, base64.b64decode(args.stage, validate=True))
         print(json.dumps(result))
         return 0
-    except (Refused, OSError, ValueError, binascii.Error, RecursionError) as error:
+    except (Refused, OSError, ValueError, binascii.Error, RecursionError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
         print(json.dumps({"reason": str(error)}))
         return 1
 

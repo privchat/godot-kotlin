@@ -21,6 +21,7 @@ const SUBMODULE_RECORD_MENU_LABEL := "Apply Next Submodule Step with Recovery Re
 const SUBMODULE_RECEIPT_MENU_LABEL := "Inspect Latest Submodule Step Recovery Record"
 const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
 const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
+const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Checkout"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -81,6 +82,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL, _inspect_submodule_step_receipt)
 	add_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL, _confirm_recorded_submodule_step)
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
+	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -107,6 +109,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	_submodule_step.clear()
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
@@ -775,6 +778,14 @@ func _apply_submodule_step() -> void:
 		if latest.get("record", "") != receipt or latest.get("plan") != recorded_plan:
 			_show_result("The submodule recovery record changed after confirmation opened.")
 			return
+	if step.has("partial_index"):
+		var result := LinkedPull.partial_submodule_step(receipt, step["partial_index"])
+		if result.get("state") == "finished":
+			_show_result("Finished the interrupted detached checkout: " + str(step["entry"]["path"]) +
+				"\nRecovery record: " + receipt)
+		else:
+			_show_result("Git refused to finish the interrupted checkout. " + str(result.get("reason", "")))
+		return
 	if _read_submodule_plan(paths) != step["plan"]:
 		_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
 		return
@@ -864,6 +875,23 @@ func _confirm_recorded_submodule_step() -> void:
 	_submodule_step = {"plan": current, "paths": receipt["paths"], "entry": receipt["entry"], "recovery": receipt["record"]}
 	_open_submodule_step_dialog(SUBMODULE_RETRY_MENU_LABEL,
 		"Retry the recorded submodule update.\nRecovery record: " + str(receipt["record"]))
+
+
+func _confirm_partial_submodule_step() -> void:
+	_submodule_step.clear()
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var inspected := LinkedPull.partial_submodule_step(receipt["record"])
+	var index: String = inspected.get("index", "")
+	if inspected.get("state") != "ready" or index.length() != 64 or not index.is_valid_hex_number(false):
+		_show_result("Git refused to finish the interrupted checkout. " + str(inspected.get("reason", "")))
+		return
+	_submodule_step = {"plan": receipt["plan"], "paths": receipt["paths"], "entry": receipt["entry"],
+		"recovery": receipt["record"], "partial_index": index}
+	_open_submodule_step_dialog(SUBMODULE_FINISH_MENU_LABEL,
+		"Finish the recorded detached checkout. Only Git HEAD will advance.\nRecovery record: " + str(receipt["record"]))
 
 
 func _confirm_recorded_submodule_rollback() -> void:

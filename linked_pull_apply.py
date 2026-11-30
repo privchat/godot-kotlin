@@ -361,25 +361,19 @@ def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
              (prefix, index_state), "file or index changed during Pull")
 
 
-class PreparedRefs:
-    def __init__(self, stack, root, admin, manifest, *, verify_branch=None, verify_tracker=None):
-        need(verify_tracker is None or (verify_branch is not None and OID.fullmatch(verify_tracker) and
-             len(verify_tracker) == len(manifest["new"])),
-             "a different exact tracker expectation is allowed only for verify-only ref transactions")
+class PreparedRefTransaction:
+    def __init__(self, stack, root, admin, message, operations):
         self.process = subprocess.Popen(
             [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
              "-c", "core.fsyncMethod=fsync", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}",
-             "update-ref", "--stdin", "-m", publication_reflog_message(manifest)],
+             "update-ref", "--stdin", "-m", message],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=GIT_ENV,
         )
         stack.callback(self.close)
         self.reader = stack.enter_context(selectors.DefaultSelector())
         self.reader.register(self.process.stdout, selectors.EVENT_READ)
         self.pending = b""
-        branch, tracker, old, new = (manifest[key] for key in ("branch", "tracker", "old", "new"))
-        action = f"verify {branch} {verify_branch}" if verify_branch is not None else f"update {branch} {new} {old}"
-        tracker_tip = new if verify_tracker is None else verify_tracker
-        self.command(f"start\noption no-deref\nverify {tracker} {tracker_tip}\noption no-deref\n{action}\nprepare\n")
+        self.command(f"start\n{operations}prepare\n")
         self.ack(b"start: ok")
         self.ack(b"prepare: ok")
 
@@ -426,6 +420,18 @@ class PreparedRefs:
                 self.process.kill()
                 self.process.wait()
         self.process.stdout.close()
+
+
+class PreparedRefs(PreparedRefTransaction):
+    def __init__(self, stack, root, admin, manifest, *, verify_branch=None, verify_tracker=None):
+        need(verify_tracker is None or (verify_branch is not None and OID.fullmatch(verify_tracker) and
+             len(verify_tracker) == len(manifest["new"])),
+             "a different exact tracker expectation is allowed only for verify-only ref transactions")
+        branch, tracker, old, new = (manifest[key] for key in ("branch", "tracker", "old", "new"))
+        action = f"verify {branch} {verify_branch}" if verify_branch is not None else f"update {branch} {new} {old}"
+        tracker_tip = new if verify_tracker is None else verify_tracker
+        super().__init__(stack, root, admin, publication_reflog_message(manifest),
+                         f"option no-deref\nverify {tracker} {tracker_tip}\noption no-deref\n{action}\n")
 
 
 def stage_journal_proof(stack, files, root, admin, journal, manifest, *, verified_objects=None):

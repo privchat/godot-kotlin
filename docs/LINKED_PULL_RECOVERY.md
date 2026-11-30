@@ -111,7 +111,13 @@ The retry uses the existing non-forcing checkout and leaves the receipt availabl
 
 For the latest completed record, choose **Project > Tools > Restore Original Recorded Submodule Checkout**. The editor verifies that exactly the recorded leaf has reached its clean target and that the saved parent and sibling state still match. Confirm the displayed reverse commit pair. The native check requires the exact last checkout transition and the original recorded HEAD digest. If the original checkout was on a named branch, that direct branch must still point at its original commit. Git then returns to that branch or to the original detached commit using a non-forcing switch.
 
-Git restores the original tracked file contents, staged tree and HEAD attachment. Named refs, sibling checkouts and the receipt are preserved. The restore adds a reflog entry and may refresh index stat data. A missing, changed or oversized HEAD reflog, a moved original branch or an edited checkout prevents restoration. Multi-repository rollback and repair of an interrupted Git checkout remain open. [Single-step rollback evidence](../logs/development/beta3-p0-submodule-step-rollback/result.json)
+Git restores the original tracked file contents, staged tree and HEAD attachment. Named refs, sibling checkouts and the receipt are preserved. The restore adds a reflog entry and may refresh index stat data. A missing, changed or oversized HEAD reflog, a moved original branch or an edited checkout prevents restoration. Multi-repository rollback and reversal of a partially populated index or working tree remain open. [Single-step rollback evidence](../logs/development/beta3-p0-submodule-step-rollback/result.json)
+
+### Finish an interrupted detached checkout with all target files in place
+
+If a saved submodule step has left the entire target index and worktree in place while detached HEAD still contains the recorded original commit, choose **Project > Tools > Finish Interrupted Detached Submodule Checkout**. Inspect the original and target commits and confirm. The recovery tool checks the latest receipt, the Git-managed checkout registration, the other recorded repositories, and every ordinary tracked file against its incoming Git blob. It locks the existing index and uses a prepared Git ref transaction to advance only the detached HEAD. Git may append a reflog entry. No project file, named branch, or index content is rewritten.
+
+This recovery requires a fully materialized target with up to 128 regular files, 1 MiB per file and 8 MiB total. The tool refuses a mixed or edited worktree, untracked files, an attached HEAD, changed receipts or repository metadata, mismatched indexes, and existing index locks. An incomplete target needs a different recovery path. [Beta3 partial recovery evidence](../logs/development/beta3-p0-submodule-partial-finish/result.json)
 
 ## Apply a one-file fast-forward
 

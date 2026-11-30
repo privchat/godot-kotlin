@@ -1,0 +1,115 @@
+{
+  "baseline": "0ba6a8b9",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8",
+  "platform": "Darwin arm64",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "c0580d5b9cec013d4bce0a36762884fdfbb532f1d51d669c3d54ffacfcd7ae63",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "56b143dca9385a110d36ed38c376d9ae74554b7c7183d855c64d0137d419f7f8",
+    "linked_pull_apply.py": "c36778eaeb0fcc84d64190d5ff39427c73937cbf9652a9db6d960971cbd85f52",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "submodule_step_receipt.py": "446c12eefd58358ea2f4bfba640b72f80fa13d410ba797db1e9bc1190363c9c9",
+    "parity/editor_vcs.py": "18010416bc8e794717d07c87d846575c9a5caf13a9f4d56692bfeee493509ed7"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-partial-only",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "48e2135f767e01bba7b1bebe05df4e0ac01c4e2142c813951041eb8a21ec9754",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-mixed": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "2e2b05f97f8c7f90db2a825fe0beaf84b11e4034ca08fc3ae908a0a05854538f",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-attached": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "d93c99093809a04c9630f60eedce266a387d1042f4d0245c8b73705c208a52f9",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-untracked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "87d916041603200654b0e8d109c0441090fdd15799643f352747a4ff9f476051",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "0cdd083485b36eba52d848b708faa274321a76e7a0dcd828a3e97035e618b3f7",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "e27f48cd5b5396b418d3bcc20eaaf88741fb1b1cdf29045d0a76b38c49119a35",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    },
+    {
+      "command": "python3 parity/linked_pull_publication.py",
+      "exit_code": 0,
+      "log": "linked-publication-regression.log",
+      "cases": [
+        "LINKED_PULL_PUBLICATION case=branch-moved exit=0 preserved=true",
+        "LINKED_PULL_PUBLICATION case=live-edited exit=0 preserved=true",
+        "LINKED_PULL_PUBLICATION case=late-original exit=0 preserved=true",
+        "LINKED_PULL_PUBLICATION case=no-index-lock exit=0 preserved=true",
+        "LINKED_PULL_PUBLICATION case=interrupted-seal exit=0 preserved=true",
+        "LINKED_PULL_PUBLICATION case=reflog-advance exit=0 preserved=true",
+        "LINKED_PULL_PUBLICATION case=unpublished exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=ack-without-record exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=implicit-lock-release exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=invalid-record exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=foreign-index-lock exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=missing-parked exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=foreign-terminal exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=archive-settled-only exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=reflog-wrong-pair exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=reflog-duplicate exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=reflog-stale exit=1 preserved=true",
+        "LINKED_PULL_PUBLICATION case=reflog-missing-branch exit=1 preserved=true"
+      ]
+    }
+  ],
+  "fixture": "The editor process exits via SIGKILL after publishing a real durable receipt. Git read-tree then materializes the complete target index and worktree while leaving original HEAD in place. This deterministically models that particular intermediate state.",
+  "scope": [
+    "The prepared recovery moves only original detached HEAD. Git may append its normal reflog entry.",
+    "The recovery preserves the existing target index, file bytes, branch refs, object databases, receipt, and other checkouts.",
+    "The recovery refuses mixed bytes, untracked files, an attached HEAD, a concurrent edit, and a foreign index lock.",
+    "Arbitrary incomplete file or index writes and multi-repository atomic completion need separate recovery."
+  ]
+}
