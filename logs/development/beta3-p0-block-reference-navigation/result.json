@@ -1,0 +1,98 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "30c8fc7d",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisblockreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 65.3,
+    "checks": {
+      "if_block": true,
+      "when_block": true,
+      "try_block": true,
+      "catch_argument": true,
+      "if_refused": false,
+      "catch_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 63.8,
+    "checks": {
+      "if_block": true,
+      "when_block": true,
+      "try_block": true,
+      "catch_argument": true,
+      "if_refused": true,
+      "catch_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.9,
+    "checks": {
+      "if_block": true,
+      "when_block": true,
+      "try_block": true,
+      "catch_argument": true,
+      "if_refused": true,
+      "catch_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisblockreference and require its terminal marker with zero standalone selections.",
+  "branch_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 64.3,
+    "checks": {
+      "if_then": true,
+      "if_else": true,
+      "when_branch": true,
+      "named_argument": true,
+      "if_refused": true,
+      "when_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "branch-reference-control.log"
+  },
+  "assignment_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 63.3,
+    "checks": {
+      "local_assignment": true,
+      "member_assignment": true,
+      "initializer": true,
+      "named_argument": true,
+      "assignment_refused": true,
+      "initializer_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "assignment-reference-control.log"
+  },
+  "direct_analysis_api_exclusions": {
+    "finally": "val chosen: (Derived, String) -> String = try { ::other } finally { Derived::fold }",
+    "nonterminal": "val chosen: (Derived, String) -> String = if (true) { Derived::fold; ::other } else ::other",
+    "result": "No contextual destination for either fold reference with complete source scope"
+  },
+  "scope": "Only the final expression statement of an if/when result block, try block, or catch block contributes a contextual callback type. Trailing comments and semicolons leave the result unchanged. Finally and nonterminal statements do not inherit the surrounding expected type. Native FIR checks diagnostics across that contextual control expression before accepting a recovered candidate. The engine tests use unsaved source and target buffers and verify disk preservation."
+}

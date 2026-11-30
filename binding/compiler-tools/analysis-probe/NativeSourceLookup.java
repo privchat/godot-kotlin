@@ -60,6 +60,7 @@ import org.jetbrains.kotlin.psi.KtBinaryExpressionWithTypeRHS;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
+import org.jetbrains.kotlin.psi.KtCatchClause;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtClassOrObject;
@@ -482,8 +483,17 @@ public final class NativeSourceLookup {
     private static KtExpression enclosingCallableReferenceValue(KtExpression expression) {
         var parent = expression.getParent();
         if (parent instanceof KtParenthesizedExpression group && group.getExpression() == expression) return group;
+        if (parent instanceof KtBlockExpression block) {
+            var statements = block.getStatements();
+            if (statements.isEmpty() || statements.get(statements.size() - 1) != expression) return null;
+            expression = block;
+            parent = block.getParent();
+        }
         if (parent instanceof KtWhenEntry entry && entry.getExpression() == expression
                 && entry.getParent() instanceof KtWhenExpression choice) return choice;
+        if (parent instanceof KtTryExpression attempt && attempt.getTryBlock() == expression) return attempt;
+        if (parent instanceof KtCatchClause caught && caught.getCatchBody() == expression
+                && caught.getParent() instanceof KtTryExpression attempt) return attempt;
         if (parent != null && parent.getParent() instanceof KtIfExpression choice
                 && (choice.getThen() == expression || choice.getElse() == expression)) return choice;
         return null;

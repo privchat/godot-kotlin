@@ -211,6 +211,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "assignment_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisbranchreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "branch_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisblockreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "block_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11270,7 +11272,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11339,6 +11341,23 @@ QUERY
 					["val chosen: (Derived, Int) -> String = if (true) Derived::fold else { _, v -> v.toString() }", "fold"],
 					["val chosen: (Derived, Int) -> String = when (1) { 1 -> Derived::fold; else -> { _, v -> v.toString() } }", "fold"],
 				]
+			elif shape == "block_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.accept
+fun other(owner: Derived, value: String) = value
+QUERY
+"""
+				cases = [
+					["val chosen: (Derived, String) -> String = if (true) { val ignored = 1; Derived::fold } else { ::other }", "fold", normal, "    fun fold(item: T): T = item"],
+					["val chosen: (Derived, String) -> String = when (1) { 1 -> { Derived::fold; /* tail */ }; else -> ::other }", "fold", revised, "    fun fold(item: T): T = item"],
+					["val chosen: (Derived, String) -> String = try { Derived::fold } catch (failure: Exception) { ::other }", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun inspect() = accept(handler = try { ::other } catch (failure: Exception) { (Derived::fold) } finally { Unit })", "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["val chosen: (Derived, Int) -> String = if (true) { val ignored = 1; Derived::fold } else { { _, v -> v.toString() } }", "fold"],
+					["val chosen: (Derived, Int) -> String = try { { _, v -> v.toString() } } catch (failure: Exception) { Derived::fold }", "fold"],
+				]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11384,6 +11403,9 @@ QUERY
 			print(marker, " if_then=", results[0], " if_else=", results[1],
 				" when_branch=", results[2], " named_argument=", results[3],
 				" if_refused=", refusals[0], " when_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "block_reference":
+			print(marker, " if_block=", results[0], " when_block=", results[1], " try_block=", results[2],
+				" catch_argument=", results[3], " if_refused=", refusals[0], " catch_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)

@@ -1250,10 +1250,18 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var parent = tree.getParent(expression);
         if (parent == null) return null;
         if (parent.getTokenType() == KtNodeTypes.PARENTHESIZED) return parent;
+        if (parent.getTokenType() == KtNodeTypes.BLOCK) {
+            if (!isBlockResult(tree, parent, expression)) return null;
+            expression = parent;
+            parent = tree.getParent(expression);
+            if (parent == null) return null;
+        }
+        if (parent.getTokenType() == KtNodeTypes.TRY) return parent;
         var owner = tree.getParent(parent);
         if (owner == null) return null;
         if (owner.getTokenType() == KtNodeTypes.IF
                 && (parent.getTokenType() == KtNodeTypes.THEN || parent.getTokenType() == KtNodeTypes.ELSE)) return owner;
+        if (owner.getTokenType() == KtNodeTypes.TRY && parent.getTokenType() == KtNodeTypes.CATCH) return owner;
         if (owner.getTokenType() == KtNodeTypes.WHEN && parent.getTokenType() == KtNodeTypes.WHEN_ENTRY) {
             int branchStart = tree.getStartOffset(expression);
             boolean result = withSyntaxChildren(tree, parent, children -> children.stream().anyMatch(child ->
@@ -1261,6 +1269,21 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (result) return owner;
         }
         return null;
+    }
+
+    private static boolean isBlockResult(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode block,
+                                         LighterASTNode expression) {
+        return withSyntaxChildren(tree, block, children -> {
+            for (int index = children.size() - 1; index >= 0; index--) {
+                var child = children.get(index);
+                var type = child.getTokenType();
+                if (type == KtTokens.SEMICOLON || type == KtTokens.RBRACE
+                        || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(type)) continue;
+                return tree.getStartOffset(child) == tree.getStartOffset(expression)
+                        && tree.getEndOffset(child) == tree.getEndOffset(expression);
+            }
+            return false;
+        });
     }
 
     private static boolean isAssignmentRhs(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode parent,
