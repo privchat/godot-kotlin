@@ -154,6 +154,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `TextServerExtension._font_get_ot_name_strings(font: RID)` 返回 `FontOpenTypeNames`。它将引擎的语言标记映射到字段名和文本组成的内层字典。公开的 `TextServer.fontGetOtNameStrings(font)` 保留嵌套结构和 Unicode。外来或已释放的 RID 在探针中返回空字典，重新挂接后恢复查询。生成器只允许在此虚方法使用该返回类型。[官方 C# 对照](../logs/development/beta3-p0-font-open-type-names/result.json)
 
+`Font.getSupportedVariationList()` 在 `FontFile` 与 `FontVariation` 上都保留数值 OpenType 标签与 `Vector3i` 边界。锁定的官方引擎与 C# 对照以同一个原始小型可变字体复验，并与 `TextServer.fontSupportedVariationList(rid)` 比对。[官方 C# 对照](../logs/development/beta3-p0-stock-font-variation-axes/result.json)
+
 `TextServerExtension._font_supported_variation_list(font: RID)` 可返回 `FontVariationAxes`。公开的 `font_supported_variation_list` 收到未类型化字典，整数键为 OpenType 标签，`Vector3i` 依次为最小值、最大值和默认值。重复标签、默认值越界、倒置区间和超过 256 项时整批返回空字典。该类型用于这一处虚方法。[官方 C# 对照](../logs/development/beta3-p0-font-variation-axes/result.json)
 
 `TextServerExtension` 的 `_font_set_variation_coordinates` 和 `_font_get_variation_coordinates` 可使用 `FontVariationCoordinates`。输入仅接受字符串或整数键和整数或浮点值，保留精确 Int64 和浮点 Variant 类型。参数与返回值为分离字典，非法键或值在调用 Kotlin setter 前整次拒绝。公开 TextServer 入口和官方 C# 对照均覆盖替换、清空、外来 RID 与重新挂接。[官方 C# 对照](../logs/development/beta3-p0-font-variation-callbacks/result.json)

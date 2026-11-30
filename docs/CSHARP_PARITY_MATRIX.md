@@ -124,6 +124,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖 Elvis 默认回调导航、字符累积断点、子模块单文件向前续跑及字体资源的可变轴读取。[导航验收](../logs/development/beta3-p0-elvis-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-text-accumulation/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-mixed-file-completion/result.json) · [官方 C# 对照](../logs/development/beta3-p0-stock-font-variation-axes/result.json)
 - 最新专项覆盖 尾随 lambda 引用导航、字符转换断点、子模块原始目录恢复及文本内嵌对象键。[导航验收](../logs/development/beta3-p0-trailing-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-text-transforms/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-missing-original-directory/result.json) · [官方 C# 对照](../logs/development/beta3-p0-shaped-text-object-keys/result.json)
 - 最新专项覆盖显式返回的引用导航、字符谓词断点、子模块原始文件恢复以及 XR 系统元数据和生命周期。[导航验收](../logs/development/beta3-p0-return-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-text-predicates/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-missing-original-file/result.json) · [官方 C# 对照](../logs/development/beta3-p0-xr-system-info/result.json)
 - 最新专项覆盖类型化 lambda 结果导航、Sequence 同步目标字典断点、子模块完整缺失目录恢复，以及 TextServer 可变字体坐标回调。[导航验收](../logs/development/beta3-p0-lambda-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-sequence-map-destinations/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-missing-directory/result.json) · [官方 C# 对照](../logs/development/beta3-p0-font-variation-callbacks/result.json)

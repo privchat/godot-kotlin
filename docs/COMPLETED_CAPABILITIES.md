@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可用 Kotlin Elvis 表达式的预期类型定位默认回调中的函数引用。初始值、返回值和参数类型不相容时拒绝误跳。[导航验收](../logs/development/beta3-p0-elvis-reference-navigation/result.json)
+- Kotlin 文本的同步 `fold`、`reduce` 和 `scan` 系列支持作者断点。复验 Unicode 字符、真实下标、累积值和正反顺序。[调试验收](../logs/development/beta3-p0-text-accumulation/result.json)
+- 中断的子模块可在所有路径和两端记录吻合、其余发生变化的文件均达到目标时续跑，前提是恰有一个普通文件仍匹配原提交。交换后保全原文件，其他文件、索引与引用保持原样。[Git 验收](../logs/development/beta3-p0-submodule-mixed-file-completion/result.json)
+- `FontFile` 与 `FontVariation` 可读取真实字体的数值 OpenType 轴标签。与原生 TextServer 和官方 C# 对照同一微型字体，权重边界为 100 至 900，默认值为 400。[官方 C# 对照](../logs/development/beta3-p0-stock-font-variation-axes/result.json)
 - CodeEdit 按 K2 实参绑定定位尾随 lambda 返回的可调用引用。覆盖限定调用、默认参数、命名参数和隐式返回标签；调用的其他实参有类型错误时拒绝误跳。 [导航验收](../logs/development/beta3-p0-trailing-reference-navigation/result.json)
 - Kotlin 文本的同步 `map`、带下标和可空转换、写入目标集合的转换支持作者断点。验证 Unicode 字符、输入下标和实际追加行为。[调试验收](../logs/development/beta3-p0-text-transforms/result.json)
 - 子模块反向恢复可补回一棵整体缺失的原始目录。以原提交核对原有文件和索引，独占发布目录后可分步恢复已发布的目标索引和 HEAD。[Git 验收](../logs/development/beta3-p0-submodule-missing-original-directory/result.json)
