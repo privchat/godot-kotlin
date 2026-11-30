@@ -1,0 +1,562 @@
+{
+  "baseline": "ff19d1f6",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "97528071dd13895786ec8a92d0fda874f717e43ce88e747d121e21a0459139a0",
+  "source_sha256": {
+    "submodule_step_receipt.py": "ad612ecd2aa92d0e36fc64add100dbac0e46c87879c800c6d9cff78ea5f34ce2",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "59da44fba885242ca0ac148aa866e72ae7ba543310ea4f7143aff7d97ccb3c87",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "944d280a4838e2538fe0ee7681304345072be7c68c57fc8e9ba3a854ac2a3ea6",
+    "parity/editor_vcs.py": "b2cac65aa445fc328de045cfe29b1539d6ecb5a175ccd98bc592b0483984c668"
+  },
+  "verification": [
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-staged-files-export-only --extension-dir /tmp/p0-vcs-stage-archive-extension",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-mixed-export-staged-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "original",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "target",
+              "mode": "100644",
+              "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "target",
+              "sha256": "dcfa7da95e32ed98d93558fd617b18513045d6d7827b77aaded30128f16574f5"
+            },
+            "fresh/new.txt": {
+              "side": "target",
+              "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+            },
+            "retired/old.txt": {
+              "side": "target",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "target",
+              "mode": "100644",
+              "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-foreign": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-mixed-files-export-paths-only --extension-dir /tmp/p0-vcs-stage-archive-extension",
+      "exit_code": 0,
+      "log": "mixed-path-regression.log",
+      "cases": {
+        "receipt-before-mixed-export-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "fresh/new.txt": {
+              "side": "target",
+              "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+            },
+            "retired/old.txt": {
+              "side": "target",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-dirty": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-case-spelling": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-late-absence": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-mixed-files-export-only --extension-dir /tmp/p0-vcs-stage-archive-extension",
+      "exit_code": 0,
+      "log": "same-path-regression.log",
+      "cases": {
+        "receipt-before-mixed-export-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "staged": {
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "staged": {
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-dirty": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-pure": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-inside": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-cancel": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-repair-target-index-only --extension-dir /tmp/p0-vcs-stage-archive-extension",
+      "exit_code": 0,
+      "log": "target-index-repair-regression.log",
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": [
+            "100644 98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d 0\tasset.txt\n",
+            "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tfresh/new.txt\n"
+          ],
+          "receipt_name": "673a88d9f34b42134fed369c9dc5799b5538f15a67322a94ebbde052e283c4c2",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-foreign-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "70e046a4f7c1bf86de566e921be65c1fa6a6440e40a0cbd871f4bfb954f95853",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-unmerged": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "b078833c39b60b628d4decce0e10117606895775c22d149a9b231c1e8554b4d5",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-changed-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "1d8cb1f89a842bbee65a1566ab2c2269ee28a5f16d44c4eb30fa5f710ab56b2f",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-mixed": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "b301afa8c361b4e5e954a6ad47cf23340f62e38e11037a2cd7346925167871c0",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "eadb5e3a98c85616a10b123f528b659aa1553bbcf4e49bd7283ebb47b298027e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "2676dd9416a16e5fadb40a76f31011e8f48379bd699ce95bf36ea770ac297236",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-attached": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "e9523fc853a4ccae4cf170a79dbefad8428273e576a9a1d4d18d4db82568f779",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-intent-to-add": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "209c7a7eb71b697a8279f75df7a990e1cfd480ccb84504cbf610dba48cbcc5e1",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-stale-reflog": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "73b19413df6e4598235bf11e23f05f2c3024a9520003380f261f29f567cccd86",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Read-only recovery export of staged and physical binary bytes as independent, verified sets. Complete original and target physical checkouts both support export when staging remains mixed.",
+    "The staged copy records original, target or shared side, index blob ID, ordinary file mode, SHA-256 and each verified absence. Bytes were independently checked against Git cat-file or the physical file.",
+    "Foreign object identity, skip-worktree and a different verified staged state after confirmation are refused. Refusals leave the protected Git state and preexisting exports intact.",
+    "A separately copied existing native extension was used. The operation does not recreate a Git index or write either file set into a repository."
+  ]
+}

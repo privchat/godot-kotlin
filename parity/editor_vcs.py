@@ -2551,7 +2551,8 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
         return false
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) as ConfirmationDialog
     if plan.case in ["receipt-before-mixed-export-dirty", "receipt-before-mixed-export-untracked",
-        "receipt-before-mixed-export-pure", "receipt-before-mixed-export-missing", "receipt-before-mixed-export-case-spelling"]:
+        "receipt-before-mixed-export-pure", "receipt-before-mixed-export-missing", "receipt-before-mixed-export-case-spelling",
+        "receipt-before-mixed-export-staged-foreign", "receipt-before-mixed-export-staged-hidden"]:
         return dialog == null and _panel().begins_with("Mixed submodule export refused.")
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Export ZIP Copy" \
         or plan.record_name not in dialog.dialog_text or paths[0] not in dialog.dialog_text:
@@ -2562,13 +2563,22 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
     location.text = plan.export_path
     if plan.get("differing_paths", false) and not "Verified absent paths in the manifest (1)." in dialog.dialog_text:
         return false
+    if "and 3 staged files" not in dialog.dialog_text and plan.get("staged_fixture", false):
+        return false
+    if plan.case == "receipt-before-mixed-export-staged-late":
+        var index_path: String = plan.late_index_path
+        var original_index := FileAccess.get_file_as_bytes(index_path)
+        if not _replace(index_path, Marshalls.base64_to_raw(plan.late_index)):
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return _replace(index_path, original_index) and "mixed submodule snapshot changed after confirmation opened" in _panel()
     if plan.case == "receipt-before-mixed-export-late-absence":
         var deleted := "res://" + paths[0] + "/fresh/new.txt"
         var data := FileAccess.get_file_as_bytes(deleted)
         if DirAccess.remove_absolute(ProjectSettings.globalize_path(deleted)) != OK:
             return false
         dialog.get_ok_button().pressed.emit()
-        return _replace(deleted, data) and "mixed working files changed after confirmation opened" in _panel()
+        return _replace(deleted, data) and "mixed submodule snapshot changed after confirmation opened" in _panel()
     if plan.case == "receipt-before-mixed-export-cancel":
         dialog.get_cancel_button().pressed.emit()
         await get_tree().process_frame
@@ -2582,7 +2592,7 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
             return false
         dialog.get_ok_button().pressed.emit()
         return _replace(path + "asset.txt", asset) and _replace(path + "variant.txt", variant) \
-            and "mixed working files changed after confirmation opened" in _panel()
+            and "mixed submodule snapshot changed after confirmation opened" in _panel()
     dialog.get_ok_button().pressed.emit()
     if plan.case in ["receipt-before-mixed-export-existing", "receipt-before-mixed-export-inside"]:
         return _panel().begins_with("Mixed submodule export refused.")
@@ -3010,23 +3020,43 @@ def verify_recorded_group_continuation(engine, root, payload, child, sibling, ad
             "tampered_ancestor_refused": case == "receipt-after-group-ancestor", "preserved": True}
 
 
-def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snapshot, options, receipt, *, differing_paths=False):
+def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snapshot, options, receipt, *, differing_paths=False, staged_fixture=False):
     import base64
     from zipfile import ZipFile
 
     case = payload["case"]
     old, new = payload["current"], payload["target"]
-    new_shape = differing_paths and case != "receipt-before-mixed-export-target"
+    staged_target = case.endswith("-staged-target")
+    new_shape = (differing_paths and case != "receipt-before-mixed-export-target") or staged_target
     working_paths = ("asset.txt", "fresh/new.txt", "retired/old.txt") if new_shape else ("asset.txt",)
-    git(child, "restore", f"--source={new}", "--worktree", "--", *working_paths)
-    if case == "receipt-before-mixed-export-target":
-        git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
-    elif case == "receipt-before-mixed-export-dirty":
-        (child / "asset.txt").write_bytes(b"user edit outside both trees")
-    elif case == "receipt-before-mixed-export-untracked":
-        (child / "extra.txt").write_bytes(b"user untracked edit")
-    elif case == "receipt-before-mixed-export-pure":
-        git(child, "restore", f"--source={new}", "--worktree", "--", "variant.txt")
+    late_index = ""
+    index_path = admins[2] / "index"
+    if staged_fixture:
+        if staged_target:
+            git(child, "restore", f"--source={new}", "--worktree", "--", "variant.txt", *working_paths)
+            git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
+        git(child, "restore", f"--source={new}", "--staged", "--", "asset.txt")
+        if case.endswith("-foreign"):
+            unrelated = git(child, "hash-object", "-w", "--", "variant.txt").strip()
+            git(child, "update-index", "--cacheinfo", "100644", unrelated, "asset.txt")
+        elif case.endswith("-hidden"):
+            git(child, "update-index", "--skip-worktree", "asset.txt")
+        elif case.endswith("-late"):
+            saved_index = index_path.read_bytes()
+            git(child, "restore", f"--source={old}", "--staged", "--", "asset.txt")
+            git(child, "restore", f"--source={new}", "--staged", "--", "variant.txt")
+            late_index = base64.b64encode(index_path.read_bytes()).decode()
+            index_path.write_bytes(saved_index)
+    else:
+        git(child, "restore", f"--source={new}", "--worktree", "--", *working_paths)
+        if case == "receipt-before-mixed-export-target":
+            git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
+        elif case == "receipt-before-mixed-export-dirty":
+            (child / "asset.txt").write_bytes(b"user edit outside both trees")
+        elif case == "receipt-before-mixed-export-untracked":
+            (child / "extra.txt").write_bytes(b"user untracked edit")
+        elif case == "receipt-before-mixed-export-pure":
+            git(child, "restore", f"--source={new}", "--worktree", "--", "variant.txt")
     assert (child / "variant.txt").is_file(), case
     if case == "receipt-before-mixed-export-missing":
         (child / "variant.txt").unlink()
@@ -3046,36 +3076,55 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
     env = dict(options)
     env.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
     payload.update(receipt_phase="export-mixed", record_name=receipt.name, export_path=str(destination),
-                   expected_receipt="", differing_paths=differing_paths, late_asset=base64.b64encode(b"before\x00").decode(),
+                   expected_receipt="", differing_paths=differing_paths or staged_fixture, staged_fixture=staged_fixture,
+                   late_index=late_index, late_index_path=str(index_path), late_asset=base64.b64encode(b"before\x00").decode(),
                    late_variant=base64.b64encode(b"target second side\x00").decode())
     (root / "submodule-checkout.json").write_text(json.dumps(payload))
     checked = run(engine, root, "--editor", launch_options=env, timeout=90)
     assert f"case={case} phase=export-mixed cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
     assert git_snapshot() == before and receipt.read_bytes() == old_receipt, case
-    exported = case in ("receipt-before-mixed-export-original", "receipt-before-mixed-export-target")
+    exported = case in ("receipt-before-mixed-export-original", "receipt-before-mixed-export-target",
+                        "receipt-before-mixed-export-staged-original", "receipt-before-mixed-export-staged-target")
     files = {}
+    staged = {}
     if exported:
         with ZipFile(output) as archive:
             expected_members = ["files/asset.txt", "files/variant.txt", "manifest.json"]
             overlay = ("fresh/new.txt", "target") if new_shape else ("retired/old.txt", "original")
-            if differing_paths:
+            path_set = differing_paths or staged_fixture
+            if path_set:
                 expected_members.append("files/" + overlay[0])
+            staged_oids = {}
+            for row in git(child, "ls-files", "--stage").splitlines():
+                fields, path = row.split("\t", 1)
+                staged_oids[path] = fields.split()[1]
+                expected_members.append("staged/" + path)
             assert sorted(archive.namelist()) == sorted(expected_members), case
             manifest = json.loads(archive.read("manifest.json"))
-            assert manifest["receipt"] == receipt.name and manifest["index_sha256"] == hashlib.sha256((admins[2] / "index").read_bytes()).hexdigest()
+            assert manifest["schema"] == "godot-kotlin-mixed-submodule-files-v2", case
+            assert manifest["receipt"] == receipt.name and manifest["index_sha256"] == hashlib.sha256(index_path.read_bytes()).hexdigest()
             assert manifest["submodule"] == payload["paths"][0] and manifest["original"] == old and manifest["target"] == new
             assert manifest["head"] == (new if case.endswith("-target") else old)
             expected_files = [("asset.txt", "target"), ("variant.txt", "original")]
-            if differing_paths:
+            if staged_fixture:
+                expected_files = [(path, "target" if staged_target else "original") for path, _ in expected_files]
+            if path_set:
                 expected_files.append(overlay)
             for path, side in expected_files:
                 data = archive.read("files/" + path)
                 assert data == (child / path).read_bytes()
                 files[path] = {"side": side, "sha256": hashlib.sha256(data).hexdigest()}
-            if differing_paths:
+            if path_set:
                 absent = "retired/old.txt" if new_shape else "fresh/new.txt"
                 assert not (child / absent).exists()
                 files[absent] = {"side": "target" if new_shape else "original", "sha256": None, "present": False}
+                staged["fresh/new.txt"] = {"side": "original", "sha256": None, "present": False}
+            for path, oid in staged_oids.items():
+                content = archive.read("staged/" + path)
+                assert content == git(child, "cat-file", "blob", oid).encode(), case
+                side = "target" if staged_fixture and path == "asset.txt" else "original"
+                staged[path] = {"side": side, "mode": "100644", "object": oid, "sha256": hashlib.sha256(content).hexdigest()}
+            assert manifest["staged"] == staged, case
             assert manifest["files"] == files
         assert list(destination.iterdir()) == [output], case
     elif case == "receipt-before-mixed-export-existing":
@@ -3084,7 +3133,7 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
         assert not list(destination.iterdir()), case
     if case == "receipt-before-mixed-export-untracked":
         assert (child / "extra.txt").read_bytes() == b"user untracked edit", case
-    return {"interrupted_exit": -9, "editor_exit": checked["exit"], "exported": exported, "files": files,
+    return {"interrupted_exit": -9, "editor_exit": checked["exit"], "exported": exported, "files": files, "staged": staged,
             "git_checkout_preserved": True, "write_grant_required": False}
 
 
@@ -3129,9 +3178,10 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     assert git(child, "rev-parse", "HEAD").strip() == (target if moved else payload["current"]), case
     assert git(sibling, "rev-parse", "HEAD").strip() == payload["current"], case
 
-    if restage in ("export-mixed", "export-mixed-paths"):
+    if restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged"):
         return verify_mixed_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0],
-                                             differing_paths=restage == "export-mixed-paths")
+                                             differing_paths=restage == "export-mixed-paths",
+                                             staged_fixture=restage == "export-mixed-staged")
     if group:
         return verify_recorded_group_continuation(engine, root, payload, child, sibling, admins, git_snapshot,
                                                    options, env, saved[0])
@@ -3317,11 +3367,12 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "init", "-qb", "main")
     (leaf / "asset.txt").write_bytes(b"before\x00")
     mixed_fixture = step_restage in ("repair-original", "repair-target")
-    mixed_export_fixture = step_restage in ("export-mixed", "export-mixed-paths")
+    mixed_export_fixture = step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
+    staged_export_fixture = step_restage == "export-mixed-staged"
     if mixed_export_fixture:
         (leaf / "variant.txt").write_bytes(b"original second side\x00")
-    path_set_fixture = mixed_fixture or differing_export_paths or step_restage in ("finish-paths", "restore-paths")
+    path_set_fixture = mixed_fixture or differing_export_paths or staged_export_fixture or step_restage in ("finish-paths", "restore-paths")
     if path_set_fixture:
         (leaf / "retired").mkdir()
         (leaf / "retired/old.txt").write_bytes(b"original tracked path\x00")
@@ -3376,7 +3427,11 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     elif step_partial or step_rewind or step_restage:
         all_cases = ("receipt-before-partial-complete", "receipt-before-partial-mixed", "receipt-before-partial-attached",
                      "receipt-before-partial-untracked", "receipt-before-partial-late", "receipt-before-partial-locked")
-        if differing_export_paths:
+        if staged_export_fixture:
+            all_cases = ("receipt-before-mixed-export-staged-original", "receipt-before-mixed-export-staged-target",
+                         "receipt-before-mixed-export-staged-foreign", "receipt-before-mixed-export-staged-hidden",
+                         "receipt-before-mixed-export-staged-late")
+        elif differing_export_paths:
             all_cases = ("receipt-before-mixed-export-original", "receipt-before-mixed-export-target",
                          "receipt-before-mixed-export-missing", "receipt-before-mixed-export-dirty",
                          "receipt-before-mixed-export-untracked", "receipt-before-mixed-export-case-spelling",
@@ -4935,6 +4990,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
+    parser.add_argument("--submodule-staged-files-export-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
@@ -4965,6 +5021,7 @@ def main() -> int:
                 args.submodule_step_finish_index_paths_only or args.submodule_step_restore_index_paths_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
+                args.submodule_staged_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
@@ -4978,7 +5035,8 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=("export-mixed-paths" if args.submodule_mixed_files_export_paths_only else
+                                                     step_restage=("export-mixed-staged" if args.submodule_staged_files_export_only else
+                                                                   "export-mixed-paths" if args.submodule_mixed_files_export_paths_only else
                                                                    "export-mixed" if args.submodule_mixed_files_export_only else
                                                                    "repair-target" if args.submodule_step_repair_target_index_only else
                                                                    "repair-original" if args.submodule_step_repair_original_index_only else

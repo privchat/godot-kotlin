@@ -282,6 +282,7 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     details = git(checkout, admin, "ls-files", "--debug", "-z", limit=128 * 1024)
     need(details.count(b"\tflags: ") == len(actual) == details.count(b"\tflags: 0\n"),
          "Git index contains intent-to-add or other extended entry flags")
+    return actual
 
 
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None):
@@ -435,23 +436,49 @@ def group_rollback(root, observed):
         return {"state": "complete", "tip": tip}
 
 
-def mixed_file_manifest(name, entry, previous, index, files):
+def archived_stage_files(checkout, admin, before, after, index):
+    files = {}
+    contents = {}
+    remaining = 8 * 1024 * 1024
+    for path in sorted(before.keys() | after.keys()):
+        old, new = before.get(path), after.get(path)
+        oid = index[path].split()[1] if path in index else None
+        side = "shared" if old == new else "original" if oid == old else "target"
+        name = path.decode()
+        if oid is None:
+            files[name] = {"side": side, "sha256": None, "present": False}
+            continue
+        data = git(checkout, admin, "cat-file", "blob", oid.decode(), limit=min(1_048_576, remaining))
+        verify_blob = hashlib.new("sha1" if len(oid) == 40 else "sha256")
+        verify_blob.update(f"blob {len(data)}\0".encode())
+        verify_blob.update(data)
+        need(verify_blob.hexdigest().encode() == oid, "staged blob differs from the recorded object ID")
+        remaining -= len(data)
+        contents[name] = data
+        files[name] = {"side": side, "mode": "100644", "object": oid.decode(), "sha256": hashlib.sha256(data).hexdigest()}
+    return files, contents
+
+
+def mixed_file_manifest(name, entry, previous, index, files, staged):
     return {
-        "schema": "godot-kotlin-mixed-submodule-files-v1", "receipt": name, "submodule": entry["path"],
+        "schema": "godot-kotlin-mixed-submodule-files-v2", "receipt": name, "submodule": entry["path"],
         "original": entry["current"], "target": entry["target"], "head": previous, "index_sha256": index,
         "files": {path: ({"side": side, "sha256": fingerprint[-1]} if fingerprint is not None
                          else {"side": side, "sha256": None, "present": False})
                   for path, (side, _, fingerprint) in files.items()},
+        "staged": staged,
     }
 
 
-def publish_mixed_file_export(stack, root, output, manifest, files):
+def publish_mixed_file_export(stack, root, output, manifest, files, staged):
     payload = io.BytesIO()
     with ZipFile(payload, "w", compression=ZIP_STORED, allowZip64=False) as zip_file:
         zip_file.writestr("manifest.json", json.dumps(manifest, sort_keys=True, indent=2) + "\n")
         for path, (_, data, _) in files.items():
             if data is not None:
                 zip_file.writestr(f"files/{path}", data)
+        for path, data in staged.items():
+            zip_file.writestr(f"staged/{path}", data)
     bytes_to_copy = payload.getvalue()
     bundle = archive_copy(stack, root, root, output, bytes_to_copy, name="godot-kotlin-mixed-submodule-files.zip")
     return {"state": "exported", "bundle": bundle, "sha256": hashlib.sha256(bytes_to_copy).hexdigest()}
@@ -539,17 +566,20 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             old_tree = plain_tree(checkout, admin, original)
             target_tree = plain_tree(checkout, admin, target)
             verify_tree_spellings(old_tree, target_tree)
-            verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False)
+            staged_entries = verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False)
             captured, observed_index = mixed_worktree_snapshot(stack, checkout, admin, old_tree, target_tree)
-            need({side for side, _, _ in captured.values()} >= {"original", "target"},
-                 "working files do not contain distinct original and target content")
-            manifest = mixed_file_manifest(name, entry, previous, index, captured)
+            files_mixed = {side for side, _, _ in captured.values()} >= {"original", "target"}
+            staged_mixed = staged_entries not in (stage_zero(old_tree), stage_zero(target_tree))
+            need(files_mixed or staged_mixed, "the working files and index contain no mixed original and target state")
+            staged, staged_bytes = archived_stage_files(checkout, admin, old_tree, target_tree, staged_entries)
+            manifest = mixed_file_manifest(name, entry, previous, index, captured, staged)
             token = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and verify_worktree(stack, checkout, admin, old_tree, index=observed_index, alternate=target_tree) == captured,
-                     "mixed working files changed after confirmation opened")
+                     "mixed submodule snapshot changed after confirmation opened")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
-                 owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
+                 owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                 verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False) == staged_entries,
                  "the recorded checkout metadata changed during export")
             if published_head:
                 need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during export")
@@ -558,8 +588,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
                  "the latest recovery record changed")
             if expected is None:
-                return {"state": "ready", "snapshot": token, "files": manifest["files"], "present": sum(data is not None for _, data, _ in captured.values())}
-            return publish_mixed_file_export(stack, root, Path(output), manifest, captured)
+                return {"state": "ready", "snapshot": token, "files": manifest["files"],
+                        "present": sum(data is not None for _, data, _ in captured.values()),
+                        "staged_present": len(staged_bytes), "staged_absent": len(staged) - len(staged_bytes)}
+            return publish_mixed_file_export(stack, root, Path(output), manifest, captured, staged_bytes)
         files = plain_tree(checkout, admin, destination)
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files

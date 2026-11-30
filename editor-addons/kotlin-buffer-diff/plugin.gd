@@ -1039,10 +1039,13 @@ func _open_submodule_mixed_export() -> void:
 	_submodule_export_snapshot = PackedStringArray([receipt["record"], snapshot])
 	_submodule_export_directory.clear()
 	var present: int = report.get("present", 0)
-	var preview := "Export %d verified working files from %s. The checkout and index stay in place."
-	var notice := preview % [present, receipt["entry"]["path"]]
+	var preview := "Export %d verified working files and %d staged files from %s. The checkout and index stay in place."
+	var notice := preview % [present, report.get("staged_present", 0), receipt["entry"]["path"]]
 	if files.size() > present:
 		notice += "\nVerified absent paths in the manifest (%d)." % (files.size() - present)
+	var staged_absent: int = report.get("staged_absent", 0)
+	if staged_absent > 0:
+		notice += "\nVerified absent staged paths in the manifest (%d)." % staged_absent
 	_submodule_export_dialog.dialog_text = notice + "\nRecovery record: " + str(receipt["record"])
 	_submodule_export_dialog.popup_centered()
 
