@@ -2252,6 +2252,7 @@ const ROLLBACK := "Restore Original Recorded Submodule Checkout"
 const FINISH_PARTIAL := "Finish Interrupted Detached Submodule Checkout"
 const REWIND_PARTIAL := "Restore Detached Submodule HEAD for Original Files"
 const RESTORE_INDEX := "Restore Recorded Submodule Index for Original Files"
+const FINISH_INDEX := "Finish Recorded Submodule Index for Target Files"
 const RECEIPT_TOOL := preload("res://addons/kotlin-buffer-diff/linked_pull.gd")
 
 func _enter_tree() -> void:
@@ -2417,6 +2418,7 @@ func _rollback_step(plan: Dictionary, paths: PackedStringArray) -> bool:
 func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
     var rewind: bool = plan.get("rewind", false)
     var restage: bool = plan.get("restage", false)
+    var finish_index: bool = plan.get("finish_index", false)
     var menu_label := REWIND_PARTIAL if rewind else FINISH_PARTIAL
     var success := "Restored the original detached HEAD: " if rewind else "Finished the interrupted detached checkout: "
     var refusal := "Git refused to restore the original detached HEAD." if rewind else "Git refused to finish the interrupted checkout."
@@ -2425,6 +2427,11 @@ func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
         menu_label = RESTORE_INDEX
         success = "Restored the original submodule index entries: "
         refusal = "Git refused to restore the original submodule index."
+        prompt = "Only the Git index will change."
+    elif finish_index:
+        menu_label = FINISH_INDEX
+        success = "Finished the target submodule index entries: "
+        refusal = "Git refused to finish the target submodule index."
         prompt = "Only the Git index will change."
     if not _menu(menu_label, true):
         return false
@@ -2438,6 +2445,8 @@ func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
         or prompt not in dialog.dialog_text or ("%s → %s" % [from, to]) not in dialog.dialog_text:
         return false
     if restage and dialog.get_ok_button().text != "Restore Original Index":
+        return false
+    if finish_index and dialog.get_ok_button().text != "Finish Target Index":
         return false
     if plan.case == "receipt-before-partial-late":
         var file := "res://" + paths[0] + "/asset.txt"
@@ -2577,7 +2586,7 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     ok = displayed.begins_with(plan.expected_receipt) and ok
     EditorInterface.set_plugin_enabled(ADDON, false)
     await get_tree().process_frame
-    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX)
+    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX) and not _menu(FINISH_INDEX)
     print("VCS_SUBMODULE_RECEIPT case=", plan.case, " phase=", plan.receipt_phase, " cleanup=", cleanup, " ok=", ok)
     get_tree().quit(int(not cleanup or not ok))
 
@@ -2998,15 +3007,24 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         assert b"checkout: moving from " in entries[-1], case
         entries[-1] = entries[-1].replace(b"checkout: moving from ", b"unrecognized checkout from ")
         reflog.write_bytes(b"".join(entries))
+    finish_index = restage == "finish"
     if partial or rewind or restage:
-        if rewind:
+        if rewind or finish_index:
+            if finish_index:
+                # Materialize the full target while Git writes a private instead of
+                # the shared index. The original shared index bytes stay in place.
+                private_index = root.parent / "fixture-target-index"
+                private_index.write_bytes(before[0][admins[2] / "index"])
+                subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", target], check=True,
+                               env=dict(os.environ, GIT_INDEX_FILE=str(private_index)), timeout=10)
+                private_index.unlink()
             # Model a ref-first interruption with an actual Git ref update.
             # The original snapshot, index and worktree remain untouched.
             original = payload["current"]
             git(child, "update-ref", "--no-deref", "-m", "fixture interrupted checkout", "HEAD", target, original)
             assert (admins[2] / "index").read_bytes() == before[0][admins[2] / "index"], case
             assert git(child, "rev-parse", "HEAD").strip() == target, case
-            assert (child / "asset.txt").read_bytes() == b"before\x00", case
+            assert (child / "asset.txt").read_bytes() == (b"after\x00" if finish_index else b"before\x00"), case
             if case == "receipt-before-partial-changed-index":
                 git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
             elif case == "receipt-before-partial-stale-reflog":
@@ -3021,7 +3039,7 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         elif restage:
             git(child, "read-tree", target)
             assert git(child, "rev-parse", "HEAD").strip() == payload["current"], case
-            assert (child / "asset.txt").read_bytes() == b"before\x00", case
+            assert (child / "asset.txt").read_bytes() == (b"after\x00" if finish_index else b"before\x00"), case
             if case == "receipt-before-partial-changed-index":
                 git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
         else:
@@ -3050,7 +3068,8 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         "receipt-before-no-grant": "The current state does not match the state before the recorded submodule step.",
         "receipt-tampered": "Git could not read a verified submodule recovery record.",
     }.get(case, "")
-    payload.update(receipt_phase="inspect", expected_receipt=expected, retry=retry, rollback=rollback, partial=partial or rewind or restage, rewind=rewind, restage=restage,
+    payload.update(receipt_phase="inspect", expected_receipt=expected, retry=retry, rollback=rollback, partial=bool(partial or rewind or restage), rewind=rewind,
+                   restage=bool(restage and not finish_index), finish_index=finish_index,
                    expected_retry=expected_retry,
                    record_path=str(saved[0]), record_name=saved[0].name)
     input_file.write_text(json.dumps(payload))
@@ -3067,11 +3086,14 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
         assert after_inspection[1:] == before_inspection[1:], case
         permitted = {admins[2] / "index"} if restage else {admins[2] / "HEAD", admins[2] / "logs/HEAD"}
         assert {path for path in before_inspection[0] if before_inspection[0][path] != after_inspection[0][path]} <= permitted
-        final_head = payload["current"] if rewind or restage else target
+        final_head = payload["current"] if rewind or (restage and not finish_index) else target
         assert (admins[2] / "HEAD").read_bytes() == (final_head + "\n").encode(), case
         assert git(child, "status", "--porcelain", "--untracked-files=all") == "", case
         assert not (admins[2] / "index.lock").exists() and not (admins[2] / "HEAD.lock").exists(), case
-        if restage:
+        if finish_index:
+            oid = git(child, "rev-parse", f"{target}:asset.txt").strip()
+            assert git(child, "ls-files", "--stage") == f"100644 {oid} 0\tasset.txt\n", case
+        elif restage:
             assert git(child, "ls-files", "--stage") == original_stage, case
     elif advanced_on_retry or restored_on_rollback:
         assert after_inspection[1:] == before_inspection[1:], case
@@ -3152,7 +3174,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     elif step_partial or step_rewind or step_restage:
         all_cases = ("receipt-before-partial-complete", "receipt-before-partial-mixed", "receipt-before-partial-attached",
                      "receipt-before-partial-untracked", "receipt-before-partial-late", "receipt-before-partial-locked")
-        if step_rewind:
+        if step_rewind or step_restage == "finish":
             all_cases += ("receipt-before-partial-stale-reflog", "receipt-before-partial-changed-index",
                           "receipt-before-partial-live-branch")
         elif step_restage:
@@ -4675,6 +4697,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-partial-only", action="store_true")
     parser.add_argument("--submodule-step-rewind-only", action="store_true")
     parser.add_argument("--submodule-step-restore-index-only", action="store_true")
+    parser.add_argument("--submodule-step-finish-index-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
@@ -4701,7 +4724,7 @@ def main() -> int:
                 args.submodule_plan_progress_only or args.submodule_plan_persistence_only or
                 args.submodule_plan_apply_only or args.submodule_plan_resume_only or
                 args.submodule_step_receipt_only or args.submodule_step_retry_only or args.submodule_step_rollback_only or
-                args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or
+                args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or args.submodule_step_finish_index_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
@@ -4715,7 +4738,7 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=args.submodule_step_restore_index_only,
+                                                     step_restage="finish" if args.submodule_step_finish_index_only else args.submodule_step_restore_index_only,
                                                      step_group=args.submodule_group_receipt_only,
                                                      step_group_rollback=args.submodule_group_rollback_only)
             if args.evidence:

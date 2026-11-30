@@ -346,7 +346,9 @@ def group_rollback(root, observed):
 
 def recover_partial(root, name, expected=None, *, operation):
     rewind = operation == "rewind"
-    restage = operation == "restore-index"
+    finish_index = operation == "finish-index"
+    restage = finish_index or operation == "restore-index"
+    published_head = rewind or finish_index
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
     need(all(os.environ.get(key) == str(root) for key in
              ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
@@ -376,8 +378,8 @@ def recover_partial(root, name, expected=None, *, operation):
         parent_admin = Path(entry["parent"]["administration"])
         relative = checkout.relative_to(parent).as_posix()
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
-        previous = target if rewind else original
-        destination = original if rewind or restage else target
+        previous = target if published_head else original
+        destination = original if rewind or operation == "restore-index" else target
         previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
@@ -386,7 +388,7 @@ def recover_partial(root, name, expected=None, *, operation):
             ref_action = f"verify HEAD {previous}" if restage else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
                 f"option no-deref\n{ref_action}\n")
-        if rewind:
+        if published_head:
             logs = owned_directory(stack, admin / "logs")
             history, _ = owned_file(logs, "HEAD", limit=1_048_576)
             prefix = f"{original} {target} ".encode()
@@ -407,19 +409,19 @@ def recover_partial(root, name, expected=None, *, operation):
              "parent index no longer records the target Gitlink")
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if rewind:
+        if published_head:
             need(index == leaf["metadata"]["index"], "the original index bytes have changed")
         else:
             need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
         files = plain_tree(checkout, admin, destination)
-        staged = plain_tree(checkout, admin, target) if restage else files
+        staged = plain_tree(checkout, admin, original if finish_index else target) if restage else files
         if restage:
             need(staged.keys() == files.keys() and staged != files,
                  "index-only recovery requires the same file paths with different recorded contents")
         verify_index(checkout, admin, staged)
         verify_worktree(stack, checkout, admin, files)
         if restage and expected is not None:
-            prepared_index = replacement_index(stack, checkout, admin, original, files)
+            prepared_index = replacement_index(stack, checkout, admin, destination, files)
             with os.fdopen(os.dup(index_lock), "wb") as output:
                 need(output.write(prepared_index) == len(prepared_index), "incomplete recovery index write")
                 output.flush()
@@ -434,13 +436,13 @@ def recover_partial(root, name, expected=None, *, operation):
             return {"state": "ready", "index": index}
         need(index == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD changed during inspection")
-        if rewind:
+        if published_head:
             need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
         if restage:
             os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)
             MacFiles.sync(admin_fd)
             transaction.release()
-            return {"state": "index-restored"}
+            return {"state": "index-finished" if finish_index else "index-restored"}
         transaction.publish()
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode(),
              "verify the detached checkout after Git publication")
@@ -459,6 +461,8 @@ def main():
     options.add_argument("--rewind-partial", nargs=2)
     options.add_argument("--inspect-restore-index")
     options.add_argument("--restore-index", nargs=2)
+    options.add_argument("--inspect-finish-index")
+    options.add_argument("--finish-index", nargs=2)
     options.add_argument("--inspect-group-rollback")
     args = parser.parse_args()
     try:
@@ -474,6 +478,10 @@ def main():
             result = recover_partial(args.project, args.inspect_restore_index, operation="restore-index")
         elif args.restore_index:
             result = recover_partial(args.project, *args.restore_index, operation="restore-index")
+        elif args.inspect_finish_index:
+            result = recover_partial(args.project, args.inspect_finish_index, operation="finish-index")
+        elif args.finish_index:
+            result = recover_partial(args.project, *args.finish_index, operation="finish-index")
         elif args.inspect_group_rollback:
             need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
             observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]

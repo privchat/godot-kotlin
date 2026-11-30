@@ -153,6 +153,12 @@ If a recorded checkout leaves detached HEAD and the working files at the origina
 
 This recovery requires the original and target trees to have the same tracked path set within the regular-file scope above. Edited bytes, hidden index flags, untracked files, an attached checkout and a competing index lock prevent restoration. [Beta3 index restoration evidence](../logs/development/beta3-p0-submodule-partial-index/result.json)
 
+### Finish the index after detached HEAD and files reach the target
+
+If detached HEAD and all tracked working files have reached the recorded target while the original shared index remains byte-for-byte intact, choose **Project > Tools > Finish Recorded Submodule Index for Target Files**. Confirm the original-to-target staging change. The tool verifies the exact original index and the recorded HEAD transition, checks all working files against the complete target tree, and holds the Git index lock and a prepared HEAD verification while installing the target stage-zero entries. Only the index changes. File bytes, HEAD and its reflog, named branches and the recovery record stay in place.
+
+The original and target must use the same ordinary tracked paths. A changed original index, stale reflog, attached HEAD, edited working files or competing lock prevents completion. [Beta3 target index evidence](../logs/development/beta3-p0-submodule-index-finish/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
