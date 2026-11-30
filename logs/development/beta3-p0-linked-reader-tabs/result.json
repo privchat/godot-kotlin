@@ -1,0 +1,51 @@
+{
+  "baseline": "301c8621c",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "fa5e80e2c4a6404634f5b147a4d94ff82bf85ad6392e1baf0c8bc7a11cac9ef5",
+    "parity/editor_vcs_linked_file.py": "32e4e588a06ee0b58cc76b9e51148d34ccc5eb139d6b8b0152a45c14d177248b"
+  },
+  "verification": [
+    {
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "entry": "python3 parity/editor_vcs_linked_file.py",
+      "headless": true,
+      "exit_code": 0,
+      "cases": [
+        "tab-reader-retime",
+        "tab-reader-redo",
+        "tab-reader-undo",
+        "tab-reader-late-edit"
+      ],
+      "log": "editor.log"
+    },
+    {
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "entry": "python3 parity/editor_vcs_linked_file.py",
+      "headless": true,
+      "exit_code": 0,
+      "cases": [
+        "tab-gd-undo",
+        "tab-kt-undo",
+        "tab-other-dirty",
+        "tab-global-redo-boundary"
+      ],
+      "log": "standard-regression.log"
+    },
+    {
+      "engine": "4.8.beta3.mono.official.c51ff06e8",
+      "entry": "python3 parity/editor_vcs_linked_file.py",
+      "headless": true,
+      "exit_code": 0,
+      "cases": [
+        "tab-cs-undo",
+        "tab-cs-redo"
+      ],
+      "log": "dotnet-regression.log"
+    }
+  ],
+  "scope": [
+    "Real Git Pull updates one native supported tab while an unrelated .txt tab is open and has a same-byte disk mtime change. Reader identity, caret position, content, and empty edit history are preserved.",
+    "The engine creates a synthetic undo entry on same-byte reload. User undo/redo histories are screened out before Git publication. The implementation removes only an entry introduced during synchronous reload for unchanged readers verified with empty history.",
+    "Existing unrelated undo/redo branches and late edits refuse and preserve Git state and user edits. Tabs with existing history and external editors still require a per-tab reload solution."
+  ]
+}
