@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 使用属性声明的函数类型核对自定义 getter 返回的引用，覆盖表达式体和块返回。getter 与属性类型冲突时拒绝误跳。[导航验收](../logs/development/beta3-p0-getter-reference-navigation/result.json)
+- Kotlin 文本同步遍历和观察回调支持作者断点。返回 Unit 的已核验回调可显示 Unicode 字符和下标，遍历次序、提前返回和作用域保持正确。 [调试验收](../logs/development/beta3-p0-text-actions/result.json)
+- 子模块可在更新了最新恢复记录后导出可信前序记录中保全的文件。确认绑定文件所属记录、已核验的原始与目标对象及快照，保持只读。[Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-history/result.json)
+- `Image` 的像素坐标、尺寸和 mipmap 编号在生成绑定中按原生 Int32 范围检查。官方无头对照覆盖像素、尺寸及原始数据，越界输入在引擎调用前拒绝。[官方 C# 对照](../logs/development/beta3-p0-image-int32-inputs/result.json)
 - CodeEdit 根据委托属性声明检查 `by lazy` 返回的函数引用，包括带标签返回。拒绝被委托属性参数或结果类型不相容时的错误跳转。[导航验收](../logs/development/beta3-p0-lazy-reference-navigation/result.json)
 - Kotlin 文本极值查找支持在同步字符选择器内按作者源码停点。复验 Unicode、实际局部值、单元素跳过、空输入和异常行为。[调试验收](../logs/development/beta3-p0-text-extrema/result.json)
 - 子模块可在重新打开编辑器后导出从交换中保全的文件。仅导出可信记录对应的旧 inode，包含通过其旧描述符写入的新内容，且不覆盖导出目标。[Git 验收](../logs/development/beta3-p0-submodule-retained-exchange-files/result.json)

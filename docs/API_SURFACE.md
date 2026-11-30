@@ -148,6 +148,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `TextServerExtension._shaped_text_get_objects(shaped: RID)` 可返回 `ShapedTextObjectKeys`，生成的 `TextServer.shapedTextGetObjects(shaped)` 保留 StringName、NodePath、字符串与 Int64 的键类型。官方对照验证公开入口、分离数组、外来 RID、释放及内置 TextServer 的内嵌对象查找和区间。[官方 C# 对照](../logs/development/beta3-p0-shaped-text-object-keys/result.json)
 
+`Image` 的像素坐标、宽高和 mipmap 索引保留 Kotlin Long 签名。生成绑定按官方 API 的 Int32 范围校验，避免静默截断后访问另一个像素或改变图像尺寸。官方 C# 和 Kotlin 对照了 CPU 像素及数据操作。[官方 C# 对照](../logs/development/beta3-p0-image-int32-inputs/result.json)
+
 `XRInterface.getTransformForView(view, camera)` 和 `getProjectionForView(view, aspect, near, far)` 在 Kotlin 保留 Long 参数签名，并在引擎调用前拒绝 UInt32 范围外的视图编号。官方 C# 与 Kotlin 回调均接收原样的 0 和 4294967295，生成绑定拒绝负值及溢出值时不会触发回调。[官方 C# 对照](../logs/development/beta3-p0-xr-view-inputs/result.json)
 
 `XRInterfaceExtension` 的视图数、能力掩码与相机供给 ID 回调按对应的 32 位无符号或有符号引擎范围验证。超界时分别返回引擎默认值 1、0、0。官方 beta3 对照覆盖可接受值、状态变化、锚点和边界模式设置及拒绝。[官方 C# 对照](../logs/development/beta3-p0-xr-interface-state/result.json)
