@@ -1317,7 +1317,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             } else if (wrapper.getTokenType() != KtNodeTypes.LAMBDA_ARGUMENT) {
                 return null;
             }
-            if (call == null || call.getTokenType() != KtNodeTypes.CALL_EXPRESSION) return null;
+            if (call == null || (call.getTokenType() != KtNodeTypes.CALL_EXPRESSION
+                    && call.getTokenType() != KtNodeTypes.SUPER_TYPE_CALL_ENTRY
+                    && call.getTokenType() != KtNodeTypes.CONSTRUCTOR_DELEGATION_CALL)) return null;
         }
         var owner = tree.getParent(call);
         if (owner != null && (owner.getTokenType() == KtNodeTypes.DOT_QUALIFIED_EXPRESSION

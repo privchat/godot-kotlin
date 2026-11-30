@@ -1,0 +1,48 @@
+godot-editor-completion.jar 1 GODOT_K2_CALL_SPAN 157 171
+GODOT_K2_MEMBER 1 finish indexed-0.kt 9 /tmp/godot-r58-nav-direct/buffer.kt:4:40: error: none of the following candidates is applicable:
+
+constructor(tag: Int, callback: (String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'String', but 'Int' was expected.
+
+constructor(tag: String, callback: (Int) -> String): ConstructorRoutes
+constructor(tag: Boolean, callback: (RouteWorker, String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+class Installed(worker: RouteWorker) : ConstructorRoutes("tag", worker::finish)
+                                       ^^^^^^^^^^^^^^^^^
+godot-r58-compiler-fir.jar 1 GODOT_K2_CALL_SPAN 132 172
+GODOT_K2_MEMBER 1 finish indexed-0.kt 9 /tmp/godot-r58-nav-direct/buffer.kt:4:40: error: none of the following candidates is applicable:
+
+constructor(tag: Int, callback: (String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'String', but 'Int' was expected.
+
+constructor(tag: String, callback: (Int) -> String): ConstructorRoutes
+constructor(tag: Boolean, callback: (RouteWorker, String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+class Installed(worker: RouteWorker) : ConstructorRoutes("tag", worker::finish)
+                                       ^^^^^^^^^^^^^^^^^
+godot-editor-completion.jar 1 GODOT_K2_CALL_SPAN 177 191
+GODOT_K2_MEMBER 1 finish indexed-0.kt 9 /tmp/godot-r58-nav-direct/buffer.kt:4:74: error: none of the following candidates is applicable:
+
+constructor(tag: Int, callback: (String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'Double', but 'Int' was expected.
+
+constructor(tag: String, callback: (Int) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'Double', but 'String' was expected.
+
+constructor(tag: Boolean, callback: (RouteWorker, String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'Double', but 'Boolean' was expected.
+class Installed : ConstructorRoutes { constructor(worker: RouteWorker) : super(9.0, worker::finish) }
+                                                                         ^^^^^
+godot-r58-compiler-fir.jar 1 GODOT_K2_CALL_SPAN 166 192
+GODOT_K2_MEMBER 1 finish indexed-0.kt 9 /tmp/godot-r58-nav-direct/buffer.kt:4:74: error: none of the following candidates is applicable:
+
+constructor(tag: Int, callback: (String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'Double', but 'Int' was expected.
+
+constructor(tag: String, callback: (Int) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'Double', but 'String' was expected.
+
+constructor(tag: Boolean, callback: (RouteWorker, String) -> String): ConstructorRoutes:
+  Argument type mismatch: actual type is 'Double', but 'Boolean' was expected.
+class Installed : ConstructorRoutes { constructor(worker: RouteWorker) : super(9.0, worker::finish) }
+                                                                         ^^^^^

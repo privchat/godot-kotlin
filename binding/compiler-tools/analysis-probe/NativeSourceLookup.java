@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundArrayAccessCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundAssignOperation;
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundUnaryOperation;
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall;
+import org.jetbrains.kotlin.analysis.api.resolution.KaDelegatedConstructorCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitInvokeCall;
@@ -60,6 +61,7 @@ import org.jetbrains.kotlin.psi.KtArrayAccessExpression;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
 import org.jetbrains.kotlin.psi.KtBinaryExpressionWithTypeRHS;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
+import org.jetbrains.kotlin.psi.KtCallElement;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
 import org.jetbrains.kotlin.psi.KtCatchClause;
@@ -68,6 +70,7 @@ import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtClassOrObject;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtConstructor;
+import org.jetbrains.kotlin.psi.KtConstructorDelegationCall;
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFunctionLiteral;
@@ -95,6 +98,7 @@ import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtSuperExpression;
+import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry;
 import org.jetbrains.kotlin.psi.KtThisExpression;
 import org.jetbrains.kotlin.psi.KtTryExpression;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
@@ -106,6 +110,7 @@ import org.jetbrains.kotlin.psi.KtValueArgumentList;
 import org.jetbrains.kotlin.psi.KtValueArgumentName;
 import org.jetbrains.kotlin.psi.KtWhenEntry;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
+import org.jetbrains.kotlin.psi.ValueArgument;
 import org.jetbrains.kotlin.types.Variance;
 
 public final class NativeSourceLookup {
@@ -524,6 +529,11 @@ public final class NativeSourceLookup {
             }
         }
         if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression) {
+            if (argument.getParent() instanceof KtValueArgumentList arguments
+                    && arguments.getParent() instanceof KtCallElement delegated && delegated.getValueArgumentList() == arguments
+                    && (delegated instanceof KtSuperTypeCallEntry || delegated instanceof KtConstructorDelegationCall)) {
+                return delegatedConstructorReferenceContext(session, delegated, expression, reference, expected);
+            }
             var call = callableArgumentCall(argument);
             if (call == null || call.getValueArguments().size() > ARGUMENT_CEILING) return null;
             var qualified = call.getParent() instanceof KtQualifiedExpression owner && owner.getSelectorExpression() == call
@@ -531,6 +541,30 @@ public final class NativeSourceLookup {
             return callableArgumentContext(session, session.resolveCall(call), expression, reference, expected, qualified);
         }
         return null;
+    }
+
+    private static CallableReferenceContext delegatedConstructorReferenceContext(
+            KaSession session, KtCallElement syntax, KtExpression value,
+            KtCallableReferenceExpression reference, KaType expected) {
+        var arguments = syntax.getValueArguments();
+        if (arguments.size() > ARGUMENT_CEILING || !syntax.getLambdaArguments().isEmpty()
+                || !(session.resolveToCall(syntax) instanceof KaSuccessCallInfo success)
+                || !(success.getCall() instanceof KaDelegatedConstructorCall delegated)) return null;
+        boolean toThis = syntax instanceof KtConstructorDelegationCall call && call.isCallToThis();
+        if (syntax instanceof KtConstructorDelegationCall call && call.isImplicit()
+                || (delegated.getKind() == KaDelegatedConstructorCall.Kind.THIS_CALL) != toThis) return null;
+        var symbol = delegated.getSignature().getSymbol();
+        if (!withinSignature(symbol) || !symbol.getContextParameters().isEmpty()
+                || delegated.getExtensionReceiver() != null || !delegated.getContextArguments().isEmpty()
+                || !concreteTypeArguments(delegated, symbol.getTypeParameters())
+                || !matchesArguments(session, delegated, arguments, value)) return null;
+        var mapping = delegated.getValueArgumentMapping();
+        var parameter = mapping.getOrDefault(value, mapping.get(reference));
+        if (parameter == null || parameter.getSymbol().isVararg() || !concreteType(parameter.getReturnType())
+                || expected != null && !session.semanticallyEquals(parameter.getReturnType(), expected,
+                        KaSubtypingErrorTypePolicy.STRICT)) return null;
+        // The reference's function type and diagnostics are checked with the full delegation range by the caller.
+        return new CallableReferenceContext(parameter.getReturnType(), syntax.getTextRange());
     }
 
     private static CallableReferenceContext invokedReferenceContext(KaSession session, KtCallExpression invocation,
@@ -1516,6 +1550,11 @@ public final class NativeSourceLookup {
     }
 
     private static boolean matchesArguments(KaSession session, KaFunctionCall<?> call, List<KtValueArgument> arguments) {
+        return matchesArguments(session, call, arguments, null);
+    }
+
+    private static boolean matchesArguments(KaSession session, KaFunctionCall<?> call,
+                                            List<? extends ValueArgument> arguments, KtExpression deferredValue) {
         var mapping = call.getValueArgumentMapping();
         if (mapping.size() != arguments.size()) return false;
         var seen = new HashSet<KaValueParameterSymbol>();
@@ -1533,7 +1572,8 @@ public final class NativeSourceLookup {
                 return false;
             }
             if ((!seen.add(symbol) && !symbol.isVararg())
-                    || !matchesArgumentType(session, parameter, expression, arrayArgument)) return false;
+                    || (deferredValue == null || expression != deferredValue)
+                        && !matchesArgumentType(session, parameter, expression, arrayArgument)) return false;
         }
         return call.getSignature().getValueParameters().stream().allMatch(parameter ->
                 seen.contains(parameter.getSymbol())

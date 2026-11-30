@@ -1,0 +1,104 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "baseline_commit": "ea8eaac629f2e9f2a2c6c903ed5684c5abaf3c96",
+  "entry_point": "Actual Godot CodeEdit symbol_lookup in an isolated headless editor, with two unsaved source buffers and locked Kotlin 2.4.21 tooling.",
+  "source_sha256": [
+    {
+      "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+      "before_sha256": "9bbc28709a272e1ee92239526bc2362c434d3d04e3f1566fba411c62adba5a63",
+      "after_sha256": "89d4e2488174f82f85ebc1b26185c7fd7acde34e62a2f2db8cf81bd472c1be00"
+    },
+    {
+      "file": "binding/compiler-tools/editor-completion/src/godot/completion/CompletionRegistrar.java",
+      "before_sha256": "7eee64d33cd3eeeb4a93078dd39aa2e6d7992ceff1971f128da66cb6bd0eb0b2",
+      "after_sha256": "cd118de761bbc991fa1fce246b18070cc7e1c0777ebcebf119b96766abac77d7"
+    }
+  ],
+  "fixture_sha256": {
+    "test-project/addons/kotlin-editor-probe/probe.gd": "001dcb7e3a280f56676adf1c5b09663f5e678d394ba6619dca05f6b2cddc7207",
+    "parity/editor_tooling.py": "540713a0c8ba5a35d223e6ddbaac96fd9da94c6cb478a3e06662215dc2f6ecd0"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisdelegatedconstructorreference",
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 67.1,
+    "checks": {
+      "primary_super": true,
+      "secondary_super": true,
+      "named_unbound": true,
+      "secondary_this": true,
+      "wrong_callback_refused": false,
+      "missing_constructor_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330",
+    "log": "baseline.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisdelegatedconstructorreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.8,
+    "checks": {
+      "primary_super": true,
+      "secondary_super": true,
+      "named_unbound": true,
+      "secondary_this": true,
+      "wrong_callback_refused": true,
+      "missing_constructor_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "1c53f69ecce01fe812e6adac1415f2dc3fc5ad5d52bfa3ac25d9f9e2ac3f2ad6",
+    "log": "final.log"
+  },
+  "fir_only": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisdelegatedconstructorreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.6,
+    "checks": {
+      "primary_super": true,
+      "secondary_super": true,
+      "named_unbound": true,
+      "secondary_this": true,
+      "wrong_callback_refused": true,
+      "missing_constructor_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "1c53f69ecce01fe812e6adac1415f2dc3fc5ad5d52bfa3ac25d9f9e2ac3f2ad6",
+    "log": "fir.log"
+  },
+  "fir_only_setup": "Unset GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR in the isolated editor subprocess and require the same four destinations and two rejects with no standalone decisions.",
+  "indexed_set_control": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisindexedsetreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.5,
+    "checks": {
+      "string_slot": true,
+      "integer_slot": true,
+      "unbound": true,
+      "bound": true,
+      "mismatch_refused": true,
+      "missing_slot_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "1c53f69ecce01fe812e6adac1415f2dc3fc5ad5d52bfa3ac25d9f9e2ac3f2ad6",
+    "log": "indexed-control.log"
+  },
+  "scope": "Primary superclass construction, explicit secondary super()/this() delegation, named callbacks, and bound/unbound/parenthesized references. K2 proves the exact constructor and callback mapping. FIR checks diagnostics across the whole delegation, preserving refusals when Analysis API is disabled or declines."
+}
