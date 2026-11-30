@@ -1,0 +1,193 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "da22e742150e0c5b173325f164bee709e8b400b751e76ba403e6e312c0a44ac2",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "subject-selected-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8042,
+        8055,
+        8064,
+        8042,
+        8055,
+        8064,
+        8048,
+        8061,
+        8064,
+        8042,
+        8055,
+        8064
+      ],
+      "log": "subject-selected-callback-locals.log"
+    },
+    "when-bound-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7941,
+        7943,
+        7952,
+        7955,
+        7957,
+        7959
+      ],
+      "log": "when-bound-continuation.log"
+    },
+    "when-dynamic-labels": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7876,
+        7883,
+        7884,
+        7876,
+        7877,
+        7883,
+        7876,
+        7877,
+        7878,
+        7883,
+        7884,
+        7876,
+        7877,
+        7878,
+        7879,
+        7883,
+        7884,
+        7876,
+        7877,
+        7878,
+        7879,
+        7883,
+        7884,
+        7900,
+        7900,
+        7901
+      ],
+      "log": "when-dynamic-labels.log"
+    },
+    "when-grouped-subject": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7912,
+        7914,
+        7923,
+        7926,
+        7929,
+        7930,
+        7933
+      ],
+      "log": "when-grouped-subject.log"
+    },
+    "when-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5939,
+        5946,
+        5960,
+        5966,
+        5980,
+        5986
+      ],
+      "log": "when-inline-scope.log"
+    },
+    "when-parameterized-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8000,
+        8003,
+        8015,
+        8020,
+        8022
+      ],
+      "log": "when-parameterized-continuation.log"
+    },
+    "when-typed-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7967,
+        7969,
+        7979,
+        7982,
+        7984,
+        7986
+      ],
+      "log": "when-typed-continuation.log"
+    }
+  },
+  "baseline_failure": {
+    "case": "when-dynamic-labels",
+    "native_debug_library_sha256": "abb82b1531e3fd06b6df76105ccf185e95e874428bd2635d93d74faee521f975",
+    "probe_exit": 1,
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "stops": [
+      7876,
+      7883,
+      7884,
+      7876,
+      7877,
+      7883,
+      7876,
+      7877,
+      7878,
+      7883,
+      7884,
+      7876,
+      7877,
+      7878,
+      7879,
+      7883,
+      7884,
+      7876,
+      7877,
+      7878,
+      7879,
+      7883,
+      7884,
+      7900,
+      7900,
+      7901
+    ],
+    "log": "before-when-dynamic-labels.log"
+  },
+  "fixed_named_stops": 14,
+  "visible_subject_values": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    3,
+    5,
+    5,
+    5,
+    5,
+    8,
+    8,
+    8,
+    8
+  ],
+  "unnamed_or_ieee_stops_without_subject": 12,
+  "verified": [
+    "The named scalar subject is readable at exact comma, equality, range and negated range label breakpoints, including labels with side effects.",
+    "The previous binary fails the same fixture because the analogous stops have no named subject. The current binary retains the same outcomes, stop sequence and every other local value.",
+    "Synthetic subjects introduce no visible name. Grouped, typed, parameterized and inline-subject scopes preserve the expected outer and shadowed locals."
+  ],
+  "scope": "Headless Kotlin/Native remote debugger on macOS arm64. Scoped scalar subjects introduced by an authored when declaration."
+}

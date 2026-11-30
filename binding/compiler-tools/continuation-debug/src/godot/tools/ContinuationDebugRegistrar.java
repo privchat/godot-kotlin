@@ -535,6 +535,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Map<Name, IrValueDeclaration> collectionComponents = Map.of();
         private Map<Name, IrVariable> liveScalars = Map.of();
         private Map<Name, IrVariable> catchBindings = Map.of();
+        private Set<IrValueSymbol> authoredWhenSubjects = Set.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
                       IrSimpleFunctionSymbol activeHook, IrSimpleFunctionSymbol saveScope,
@@ -672,6 +673,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 ? new LinkedHashMap<>(enclosingComponents) : Map.of();
             collectionComponents = components;
             var enclosingCatchBindings = catchBindings;
+            var enclosingWhenSubjects = authoredWhenSubjects;
             if (!catchBindings.isEmpty()) catchBindings = new LinkedHashMap<>(catchBindings);
             try {
                 if (collectionBody != null) {
@@ -710,7 +712,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     // An initializer still sees the preceding scope. Afterward even a declaration
                     // we cannot refresh must hide an earlier scalar with the same source name.
                     if (statement instanceof IrVariable variable) {
-                        if (boundWhen != null && index == 0) instrumentWhenSubject(boundWhen, variable);
+                        if (boundWhen != null && index == 0) {
+                            instrumentWhenSubject(boundWhen, variable);
+                            // The outer statement hook runs before the subject is initialized.
+                            // Its resolved binding first becomes visible inside this choice.
+                            authoredWhenSubjects = new HashSet<>(enclosingWhenSubjects);
+                            authoredWhenSubjects.add(variable.getSymbol());
+                        }
                         if (collectionScope) {
                             var shadowed = components.remove(variable.getName());
                             if (collectionBody != null && isDestructuredLambdaComponent(variable, collectionBody) ||
@@ -741,6 +749,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (boundWhen != null) instrumentWhenLabels(boundWhen, (IrVariable) statements.get(0));
             } finally {
+                authoredWhenSubjects = enclosingWhenSubjects;
                 catchBindings = enclosingCatchBindings;
                 collectionComponents = enclosingComponents;
             }
@@ -4493,7 +4502,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // without a lexical statement snapshot at that boundary.
                 boolean authoredCallbackLocal = scopedCallback && variable instanceof IrVariable local &&
                     local.getParent() == owner;
-                if (maskedBindings.contains(variable.getName()) || authoredCallbackLocal) {
+                if (maskedBindings.contains(variable.getName()) || authoredCallbackLocal ||
+                    authoredWhenSubjects.contains(variable.getSymbol())) {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "lexical-binding");
                 } else if (components.containsKey(variable.getName())) {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component");
