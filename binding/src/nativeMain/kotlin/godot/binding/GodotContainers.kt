@@ -538,7 +538,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue,
                     is NestedInt64MapValue,
                     is IntKeyNestedNullableInt64MapValue,
-                    is IntKeyNestedInt64MapValue,
+                    is IntKeyNestedInt64MapValue, is NameKeyNestedInt64MapValue, is NameKeyNestedNullableInt64MapValue,
                     is NestedNullableInt64MapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
@@ -598,6 +598,9 @@ internal fun arrayAppend(array: VariantSlot, value: VariantSlot): Boolean {
 /** `dict[key] = value` through `variant_set_keyed`; for a Dictionary this inserts a missing key. */
 internal fun dictAssign(dict: VariantSlot, key: String, value: VariantSlot): Boolean =
     dictAssign(dict, value) { variantWriteString(it.pointer, key) }
+
+private fun dictAssign(dict: VariantSlot, key: StringName, value: VariantSlot): Boolean =
+    dictAssign(dict, value) { variantWriteStringName(it.pointer, key.text) }
 
 private fun dictAssign(dict: VariantSlot, key: Long, value: VariantSlot): Boolean =
     dictAssign(dict, value) { variantWriteInt(it.pointer, key) }
@@ -2239,11 +2242,18 @@ private fun <K : Any, V> readInt64GroupMap(
     readGroup: (GDExtensionConstVariantPtr) -> Map<Long, V>?,
 ): Map<K, Map<Long, V>>? {
     if (!boundedRowMap(self)) return null
-    return readDictionaryValues(self, keyType, decodeKey, read = readGroup)
+    return readDictionaryValues(self, keyType, decodeKey,
+        readKeyText = { slot -> if (keyType == GDEXTENSION_VARIANT_TYPE_STRING_NAME) readBoundedGroupName(slot)
+            else variantText(slot) }, read = readGroup)
 }
 
 private fun readStringGroupKey(value: CValue): String? =
     (value as? CValue.Text)?.value?.takeUnless { '\u0000' in it }
+
+private fun readBoundedGroupName(slot: GDExtensionConstVariantPtr): String? =
+    variantText(slot, MAX_PACKED_MAP_KEY_POINTS.toLong() * 4)?.takeIf(::validPackedMapKey)
+
+private fun readNameGroupKey(value: CValue): StringName? = (value as? CValue.Name)?.value?.let(::StringName)
 
 private fun readIntGroupKey(value: CValue): Long? = (value as? CValue.Number)?.value
 
@@ -2272,6 +2282,12 @@ internal fun readNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<
 internal fun readNestedInt64Map(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Long>>? =
     readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey, ::readInt64Group)
 
+internal fun readNameKeyNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<StringName, Map<Long, Long?>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey, ::readNullableInt64Group)
+
+internal fun readNameKeyNestedInt64Map(self: GDExtensionConstVariantPtr?): Map<StringName, Map<Long, Long>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey, ::readInt64Group)
+
 internal fun readIntKeyNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<Long, Map<Long, Long?>>? =
     readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, ::readNullableInt64Group)
 
@@ -2284,6 +2300,12 @@ internal fun buildNestedNullableInt64Map(mem: MemScope, groups: Map<String, Map<
 internal fun buildNestedInt64Map(mem: MemScope, groups: Map<String, Map<Long, Long>>): VariantSlot? =
     buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_INT, ::dictAssign)
 
+internal fun buildNameKeyNestedNullableInt64Map(mem: MemScope, groups: Map<StringName, Map<Long, Long?>>): VariantSlot? =
+    buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
+
+internal fun buildNameKeyNestedInt64Map(mem: MemScope, groups: Map<StringName, Map<Long, Long>>): VariantSlot? =
+    buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_INT, ::dictAssign)
+
 internal fun buildIntKeyNestedNullableInt64Map(mem: MemScope, groups: Map<Long, Map<Long, Long?>>): VariantSlot? =
     buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
 
@@ -2295,7 +2317,7 @@ private fun <K : Any> buildInt64GroupMap(
     cellType: GDExtensionVariantType, assign: (VariantSlot, K, VariantSlot) -> Boolean,
 ): VariantSlot? {
     if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { it.size > MAX_VALUE_ROW_SIZE } ||
-        groups.keys.any { it is String && '\u0000' in it }) {
+        groups.keys.any { it is String && '\u0000' in it || it is StringName && !validPackedMapKey(it.text) }) {
         KotlinScriptType.count("container_fail")
         return null
     }
@@ -2603,8 +2625,7 @@ private fun <Packed, Value> readNamedPackedGroups(
     valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
 ): Map<StringName, List<Packed>>? =
     readPackedGroupsWithKeys(self, type, decode, pack, valueLimit, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
-        { variantText(it, MAX_PACKED_MAP_KEY_POINTS.toLong() * 4)?.takeIf(::validPackedMapKey) },
-        { (it as? CValue.Name)?.value?.let(::StringName) })
+        ::readBoundedGroupName, ::readNameGroupKey)
 
 internal fun readNamedPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedVector3Array>>? =
     readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,

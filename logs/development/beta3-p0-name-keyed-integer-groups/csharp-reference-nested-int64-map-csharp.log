@@ -1,0 +1,10 @@
+$ /private/tmp/godot-round55-name-groups-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round55-name-groups-reference/project --script /private/tmp/godot-round55-name-groups-reference/project/nested_int64_map_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+NESTED_INT64_VARIANTS exact=true typed=false detached=true bounded=true refused=true
+NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true
+NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true
+NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true
+NESTED_INT64_MAP exact=true typed=false detached=true refused=true return_refused=true recovered=true released=true
+
+[exit 0]

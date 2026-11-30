@@ -1,0 +1,209 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round55-name-groups-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.6,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round55-name-groups-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round55-name-groups-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "04d8de80cab35fc295380f0344e7319678edfc46264a1ffd9f272ced3f80ae5e",
+    "log": "native-build-summary.log"
+  },
+  "name_keyed_groups": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NAME_KEYED_GROUPS_SHARED cases=8 exact=true detached=true route=true persisted=true released=true",
+        "NAME_KEYED_GROUPS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-name-keyed-groups-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAME_KEYED_GROUPS_SHARED cases=8 exact=true detached=true route=true persisted=true released=true",
+        "NAME_KEYED_GROUPS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-name-keyed-groups-kotlin.log"
+    },
+    "passed": true
+  },
+  "nested_int64_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "NESTED_INT64_MAP exact=true typed=false detached=true refused=true return_refused=true recovered=true released=true"
+      ],
+      "variants": [
+        "NESTED_INT64_VARIANTS exact=true typed=false detached=true bounded=true refused=true"
+      ],
+      "unsigned": [
+        "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+      ],
+      "indexed_unsigned": [
+        "NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+      ],
+      "mixed": [
+        "NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-nested-int64-map-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NESTED_INT64_MAP exact=true typed=true detached=true refused=true return_refused=true recovered=true released=true"
+      ],
+      "variants": [
+        "NESTED_INT64_VARIANTS exact=true typed=true detached=true bounded=true refused=true"
+      ],
+      "unsigned": [
+        "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+      ],
+      "indexed_unsigned": [
+        "NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+      ],
+      "mixed": [
+        "NESTED_MIXED_GROUPS cases=14 exact=true shape=true detached=true refused=true"
+      ],
+      "diagnostics": [
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_nullable_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_nullable_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_long_ulong_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_long_ulong_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_ulong_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_string_ulong_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_long_ulong_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_long_ulong_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_ulong_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_long_ulong_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_ulong_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_long_ulong_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_ulong_long_nonnull': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::group_ulong_ulong_long_nullable': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_unsigned_key_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_unsigned_key_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_ulong_groups': Cannot convert argument 1 from Dictionary to Dictionary."
+      ],
+      "log": "csharp-reference-nested-int64-map-kotlin.log"
+    },
+    "passed": true
+  },
+  "packed_resources_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NAMED_PACKED_RESOURCES_SHARED typed=true animation=true outline=true tangents=true gradient=true translation=true text=true binary=true precision=true released=true",
+        "NAMED_PACKED_RESOURCES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-packed-resources-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_PACKED_RESOURCES_SHARED typed=true animation=true outline=true tangents=true gradient=true translation=true text=true binary=true precision=true released=true",
+        "NAMED_PACKED_RESOURCES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-packed-resources-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "logs": [
+      "name-keyed-integer-groups.log",
+      "editor-name-keyed-integer-groups.log",
+      "editor-nested-int64-map.log",
+      "nested-int64-storage.log"
+    ]
+  },
+  "assembly_sha256": "e02b5306a015e00469a798ecca7a38866bb95aaaaba03bbca42ea20056a332d6",
+  "kotlin_native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+  "baseline": {
+    "commit": "0d39421dc25381bf5e28544d182d021706da7c25",
+    "exit": 1,
+    "log": "baseline.log",
+    "kotlin_native_debug_sha256": "ba0dae6a9fa6a9df68a0c0158ae340fec532db33b675baf2d6462c8122cb35c1"
+  }
+}

@@ -1032,9 +1032,19 @@ internal class NestedInt64MapValue(val value: Map<String, Map<Long, Long>>) : Pr
         writePropertyContainer(slot) { buildNestedInt64Map(this, value) }
 }
 
+internal class NameKeyNestedNullableInt64MapValue(val value: Map<StringName, Map<Long, Long?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNameKeyNestedNullableInt64Map(this, value) }
+}
+
 internal class IntKeyNestedNullableInt64MapValue(val value: Map<Long, Map<Long, Long?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildIntKeyNestedNullableInt64Map(this, value) }
+}
+
+internal class NameKeyNestedInt64MapValue(val value: Map<StringName, Map<Long, Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNameKeyNestedInt64Map(this, value) }
 }
 
 internal class IntKeyNestedInt64MapValue(val value: Map<Long, Map<Long, Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
@@ -1298,8 +1308,12 @@ private fun readDictionaryProperty(
         return readPackedByteMap(slot)?.let(::PackedByteMapValue)
     if (property.default is NestedInt64MapValue)
         return readNestedInt64Map(slot)?.let(::NestedInt64MapValue)
+    if (property.default is NameKeyNestedNullableInt64MapValue)
+        return readNameKeyNestedNullableInt64Map(slot)?.let(::NameKeyNestedNullableInt64MapValue)
     if (property.default is IntKeyNestedNullableInt64MapValue)
         return readIntKeyNestedNullableInt64Map(slot)?.let(::IntKeyNestedNullableInt64MapValue)
+    if (property.default is NameKeyNestedInt64MapValue)
+        return readNameKeyNestedInt64Map(slot)?.let(::NameKeyNestedInt64MapValue)
     if (property.default is IntKeyNestedInt64MapValue)
         return readIntKeyNestedInt64Map(slot)?.let(::IntKeyNestedInt64MapValue)
     if (property.default is NestedNullableInt64MapValue)

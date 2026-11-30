@@ -11511,6 +11511,30 @@ def verify_export_preset_options():
     print("Custom export preset: defaults, visibility, validation, saved option and PCK passed")
 
 
+NAME_KEYED_GROUPS_SHARED_RESULT = (
+    "NAME_KEYED_GROUPS_SHARED cases=8 exact=true detached=true route=true persisted=true released=true"
+)
+
+
+def verify_name_keyed_groups():
+    name = "name-keyed-integer-groups"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/name-keyed-integer-groups/probe.gd")], name, timeout=60)
+    diagnostics = engine_diagnostic_lines(output)
+    if (NAME_KEYED_GROUPS_SHARED_RESULT not in output or "NAME_KEYED_GROUPS_KOTLIN wrong_key_or_cell_refused=true" not in output
+            or "NAME_KEYED_GROUPS_RESULT failures=0" not in output or len(diagnostics) != 16
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)):
+        raise RuntimeError(f"StringName-keyed integer group verification failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamekeyedgroups"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+                     "editor-name-keyed-integer-groups", env=env, timeout=95)
+    if ("EDITOR_NAME_KEYED_GROUPS cases=8 exact=true persisted=true cleaned=true" not in output
+            or engine_diagnostic_lines(output)):
+        raise RuntimeError("StringName integer group Inspector verification failed")
+    print("StringName integer groups: all eight width combinations and Inspector edits passed")
+
+
 def verify_nested_int64_map_inspector():
     env = editor_environment()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "knestedint64inspector"
@@ -13974,6 +13998,7 @@ def main():
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()
+        verify_name_keyed_groups()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

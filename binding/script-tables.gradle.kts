@@ -1893,10 +1893,10 @@ fun isDoubleRows(type: String): Boolean = type == "List<List<Double>>" || type =
 class UnsignedGroupMap(val outerKey: String, val innerKey: String, val cellType: String, val nullable: Boolean) {
     companion object {
         val byType = buildMap {
-            for (outer in listOf("String", "Long", "ULong")) {
+            for (outer in listOf("String", "StringName", "Long", "ULong")) {
                 for (inner in listOf("Long", "ULong")) {
                     for (cell in listOf("Long", "ULong")) {
-                        if (outer != "ULong" && inner == "Long" && cell == "Long") continue
+                        if (outer in setOf("String", "Long") && inner == "Long" && cell == "Long") continue
                         for (nullable in listOf(false, true)) {
                             val suffix = if (nullable) "?" else ""
                             put("Map<$outer, Map<$inner, $cell$suffix>>", UnsignedGroupMap(outer, inner, cell, nullable))
@@ -1907,7 +1907,11 @@ class UnsignedGroupMap(val outerKey: String, val innerKey: String, val cellType:
         }
     }
 
-    private val wireShape = (if (outerKey == "String") "" else "IntKey") +
+    private val wireShape = when (outerKey) {
+        "String" -> ""
+        "StringName" -> "NameKey"
+        else -> "IntKey"
+    } +
         (if (nullable) "NestedNullableInt64Map" else "NestedInt64Map")
     val valueClass: String get() = "${wireShape}Value"
 
@@ -1922,6 +1926,7 @@ class UnsignedGroupMap(val outerKey: String, val innerKey: String, val cellType:
     fun decode(value: String): String = transform(value, "toULong")
 
     private fun transform(value: String, conversion: String, safe: Boolean = false): String {
+        if (outerKey != "ULong" && innerKey == "Long" && cellType == "Long") return value
         val access = if (safe) "?." else "."
         val cellAccess = if (nullable) "?." else "."
         val key = if (innerKey == "ULong") "key.$conversion()" else "key"
@@ -2056,7 +2061,11 @@ val emptyValueExports = setOf("Callable", "GodotSignal")
 
 fun exportShape(type: String): ExportShape? = when {
     isInt64GroupMap(type) -> ExportShape(
-        "PROPERTY_HINT_DICTIONARY_TYPE", "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Dictionary",
+        "PROPERTY_HINT_DICTIONARY_TYPE", "${when {
+            hasIntegerDictionaryKeys(type) -> "int"
+            unsignedGroupMap(type)?.outerKey == "StringName" -> "StringName"
+            else -> "String"
+        }};Dictionary",
         "", "GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()", "",
     )
     type == "List<List<Vector2>>" -> ExportShape(
@@ -7137,7 +7146,7 @@ fun readNarrowRowKeyLiteral(c: Cursor, type: String, name: String): String? {
 /** Read the same literals accepted for scalar exports, with literal text keys for a map. */
 fun readExportCollectionLiteral(
     c: Cursor, element: String, name: String, list: Boolean, intKeys: Boolean, maxEntries: Int? = null,
-    enumKey: String? = null, intKeyType: String = "Long", unsignedRowCells: Boolean = false,
+    enumKey: String? = null, intKeyType: String = "Long", unsignedRowCells: Boolean = false, nameKeys: Boolean = false,
 ): String? {
     val factory = if (list) "listOf" else "mapOf"
     val what = "exported default for `$name`"
@@ -7164,6 +7173,13 @@ fun readExportCollectionLiteral(
             } ?: return null
             if (!c.eatWord("to")) {
                 c.fail("$what needs an ${if (enumKey == null) "integer literal" else "enum constant"} key followed by `to`")
+                return null
+            }
+            literal
+        } else if (nameKeys) {
+            val literal = readExportValue(c, "StringName", name) ?: return null
+            if (!c.eatWord("to")) {
+                c.fail("$what needs its StringName literal key followed by `to`")
                 return null
             }
             literal
@@ -7223,7 +7239,11 @@ fun readExportCollectionLiteral(
     }
     if (entries.isEmpty()) return "$factory()"
     val valueType = if (element.removeSuffix("?") == "StringName") "godot.scripting.$element" else qualifiedValueType(element)
-    val keyType = enumKey ?: if (intKeys) intKeyType else "String"
+    val keyType = enumKey ?: when {
+        intKeys -> intKeyType
+        nameKeys -> "godot.scripting.StringName"
+        else -> "String"
+    }
     val factoryTypes = if (list) valueType else "$keyType, $valueType"
     return "kotlin.collections.$factory<$factoryTypes>(${entries.joinToString(", ")})"
 }
@@ -7352,6 +7372,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c, type.substringAfter(", ").removeSuffix(">"), name,
             list = false, intKeys = hasIntegerDictionaryKeys(type), maxEntries = 256,
             intKeyType = unsignedGroupMap(type)?.outerKey ?: "Long",
+            nameKeys = unsignedGroupMap(type)?.outerKey == "StringName",
         )
         !negative && (isInt32Rows(type) || isDoubleRows(type) || isValueRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
@@ -8968,7 +8989,8 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     }
     if (unsignedGroupMap(property.type) != null) {
         val encoded = exportReadExpression(property, engine, "defaultValues")
-        return "run { val defaultValues: ${property.type} = ${property.literal}; $encoded }"
+        val declared = property.type.replace("Map<StringName,", "Map<godot.scripting.StringName,")
+        return "run { val defaultValues: $declared = ${property.literal}; $encoded }"
     }
     val enumRows = engineEnumRowShape(property.type)
     if (enumRows != null) {

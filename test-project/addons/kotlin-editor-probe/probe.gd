@@ -52,6 +52,8 @@ func _enter_tree() -> void:
 		_verify_double_row_maps_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamekeyedgroups":
+		_verify_name_keyed_groups.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32rowkeys":
 		_verify_narrow_row_keys_inspector.call_deferred("int32")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint32rowkeys":
@@ -1904,6 +1906,10 @@ func _verify_exact_int64_map_inspector() -> void:
 		" refused=", refused, " undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
+
+func _verify_name_keyed_groups() -> void:
+	var driver = preload("name_keyed_groups.gd").new()
+	await driver.run(self)
 
 func _verify_nested_int64_map_inspector() -> void:
 	await _frames(15)

@@ -1776,8 +1776,14 @@ internal class ScriptCallFrame(
     fun nestedInt64MapArg(index: Int): Map<String, Map<Long, Long>>? =
         readNestedInt64Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun nameKeyNestedNullableInt64MapArg(index: Int): Map<StringName, Map<Long, Long?>>? =
+        readNameKeyNestedNullableInt64Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun intKeyNestedNullableInt64MapArg(index: Int): Map<Long, Map<Long, Long?>>? =
         readIntKeyNestedNullableInt64Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nameKeyNestedInt64MapArg(index: Int): Map<StringName, Map<Long, Long>>? =
+        readNameKeyNestedInt64Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
     fun intKeyNestedInt64MapArg(index: Int): Map<Long, Map<Long, Long>>? =
         readIntKeyNestedInt64Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
@@ -3088,8 +3094,14 @@ internal class ScriptCallFrame(
     fun returnNestedInt64Map(value: Map<String, Map<Long, Long>>) =
         returnContainer { buildNestedInt64Map(this, value) }
 
+    fun returnNameKeyNestedNullableInt64Map(value: Map<StringName, Map<Long, Long?>>) =
+        returnContainer { buildNameKeyNestedNullableInt64Map(this, value) }
+
     fun returnIntKeyNestedNullableInt64Map(value: Map<Long, Map<Long, Long?>>) =
         returnContainer { buildIntKeyNestedNullableInt64Map(this, value) }
+
+    fun returnNameKeyNestedInt64Map(value: Map<StringName, Map<Long, Long>>) =
+        returnContainer { buildNameKeyNestedInt64Map(this, value) }
 
     fun returnIntKeyNestedInt64Map(value: Map<Long, Map<Long, Long>>) =
         returnContainer { buildIntKeyNestedInt64Map(this, value) }

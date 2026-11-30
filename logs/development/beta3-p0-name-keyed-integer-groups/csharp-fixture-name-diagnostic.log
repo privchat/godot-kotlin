@@ -1,0 +1,9 @@
+$ /private/tmp/godot-round55-name-groups-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round55-name-groups-reference/project --script /private/tmp/godot-round55-name-groups-reference/project/name_keyed_integer_groups_probe.gd --quit-after 120 -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+SCRIPT ERROR: Invalid call. Nonexistent function 'echo_longULongRequired (via call)' in base 'Resource (NameKeyedIntegerGroupsReference.cs)'.
+          at: _probe (res://name_keyed_integer_groups_probe.gd:81)
+          GDScript backtrace (most recent call first):
+              [0] _probe (res://name_keyed_integer_groups_probe.gd:81)
+
+[exit 0]
