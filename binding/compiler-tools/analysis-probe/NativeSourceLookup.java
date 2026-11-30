@@ -458,15 +458,16 @@ public final class NativeSourceLookup {
             if (!concreteType(receiverType) || !concreteType(required)
                     || !session.isSubtypeOf(receiverType, required, KaSubtypingErrorTypePolicy.STRICT)) return "";
         } else {
-            if (!(receiver instanceof KtNameReferenceExpression reference)
-                    || extension != null || id.getClassId() == null
+            if (extension != null || id.getClassId() == null
                     || !(declaration.getParent() instanceof KtClassBody body)
                     || !(body.getParent() instanceof KtClassOrObject owner)
                     || !id.getClassId().asSingleFqName().equals(owner.getFqName())
                     || !requestedName.equals(canonical)) return "";
             if (dispatch instanceof KaExplicitReceiverValue explicit) {
-                if (explicit.getExpression() != receiver || !concreteType(explicit.getType())) return "";
-            } else if (dispatch != null || !matchesUnboundMemberReference(session, reference, actualType, expected, symbol)) {
+                if (explicit.getExpression() != receiver || explicit.isSafeNavigation()
+                        || !concreteType(explicit.getType()) || !exactReceiverPath(session, receiver)) return "";
+            } else if (dispatch != null || !(receiver instanceof KtNameReferenceExpression reference)
+                    || !matchesUnboundMemberReference(session, reference, actualType, expected, symbol)) {
                 return "";
             }
         }

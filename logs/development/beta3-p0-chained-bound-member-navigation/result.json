@@ -1,0 +1,30 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisboundmemberref",
+  "verified": [
+    "A method reference bound through a property receiver opens the authored Int overload in another unsaved tab",
+    "Changing the expected function type and moving the declaration resolves the String overload at its new line",
+    "A property reference bound through the same property receiver opens the authored property",
+    "A private method and a nullable receiver are refused",
+    "Both editor buffers and their original on-disk sources are preserved"
+  ],
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 0,
+    "engine_seconds": 61.3,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 3,
+    "engine_seconds": 56.8,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisunboundmemberref",
+    "harness_exit": 0,
+    "log": "unbound-member-control.log"
+  }
+}

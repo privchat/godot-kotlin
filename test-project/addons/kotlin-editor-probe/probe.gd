@@ -182,7 +182,9 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisunboundmemberref":
-		call_deferred("_kotlin_analysis_unbound_member_reference")
+		call_deferred("_kotlin_analysis_member_reference", false)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisboundmemberref":
+		call_deferred("_kotlin_analysis_member_reference", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisimplicitextensionproperty":
@@ -10866,7 +10868,8 @@ func _kotlin_annotation_name_lookup() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_analysis_unbound_member_reference() -> void:
+func _kotlin_analysis_member_reference(bound: bool) -> void:
+	var marker := "KOTLIN_ANALYSIS_BOUND_MEMBER_REF" if bound else "KOTLIN_ANALYSIS_UNBOUND_MEMBER_REF"
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -10885,7 +10888,7 @@ func _kotlin_analysis_unbound_member_reference() -> void:
 		var code := tab.get_base_editor() as CodeEdit if tab != null else null
 		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
 	, 2500)
-	_check(ready and overlay != null and DisplayServer.get_name() == "headless", "unbound member reference requires two headless Kotlin tabs")
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless", "member reference requires two headless Kotlin tabs")
 	if ready and overlay != null:
 		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
 		var overlay_original := overlay.text
@@ -10903,13 +10906,25 @@ fun inspect() {
     val label: String = "fixture"
     private fun hidden(value: Int): Int = value
 }
+class Holder(val fixture: Fixture, val optional: Fixture?)
 """
 		var normal := "package analysis.unbound_member\n" + declarations
 		var revised := "package analysis.unbound_member\n// declarations moved\n\n" + declarations
-		var landed: Array[bool] = []
-		for fixture in [["(Fixture, Int) -> Int = Fixture::pick", "pick", normal, 2],
+		var cases := [["(Fixture, Int) -> Int = Fixture::pick", "pick", normal, 2],
 			["(Fixture, String) -> Int = Fixture::pick", "pick", revised, 5],
-			["(Fixture) -> String = Fixture::label", "label", revised, 6]]:
+			["(Fixture) -> String = Fixture::label", "label", revised, 6]]
+		var invalid_cases := [["(Fixture, Int) -> Int = Fixture::hidden", "hidden"],
+			["(String, String) -> Int = Fixture::pick", "pick"]]
+		if bound:
+			source = source.replace("analysis.unbound_member.Fixture", "analysis.unbound_member.Holder") \
+				.replace("inspect()", "inspect(holder: Holder)")
+			cases = [["(Int) -> Int = holder.fixture::pick", "pick", normal, 2],
+				["(String) -> Int = holder.fixture::pick", "pick", revised, 5],
+				["() -> String = holder.fixture::label", "label", revised, 6]]
+			invalid_cases = [["(Int) -> Int = holder.fixture::hidden", "hidden"],
+				["(String) -> Int = holder.optional::pick", "pick"]]
+		var landed: Array[bool] = []
+		for fixture in cases:
 			overlay.text = fixture[2]
 			overlay.set_caret_line(0, false)
 			EditorInterface.edit_script(load(active_path), 1, 0, false)
@@ -10922,25 +10937,25 @@ fun inspect() {
 			, 18000)
 			landed.append(exact and editor.text == query and overlay.text == fixture[2])
 			await _frames(3)
-		_check(landed.count(true) == 3, "unbound member reference missed its dirty declaration")
+		_check(landed.count(true) == 3, "member reference missed its dirty declaration")
 		EditorInterface.edit_script(load(active_path), 1, 0, false)
 		await _frames(10)
 		var refused := true
-		for invalid in [["(Fixture, Int) -> Int = Fixture::hidden", "hidden"], ["(String, String) -> Int = Fixture::pick", "pick"]]:
+		for invalid in invalid_cases:
 			editor.text = source.replace("BODY", invalid[0])
 			refused = await _p5295_lookup_refused(editor, base, invalid[1], 3, editor.get_line(3).rfind(invalid[1]) + 1) and refused
 		var disk_preserved := FileAccess.get_file_as_string(overlay_path) == overlay_disk and FileAccess.get_file_as_string(active_path) == active_disk
-		_check(refused and disk_preserved, "invalid unbound reference opened a target or changed a disk file")
-		print("KOTLIN_ANALYSIS_UNBOUND_MEMBER_REF initial=", landed[0], " revised=", landed[1],
+		_check(refused and disk_preserved, "invalid member reference opened a target or changed a disk file")
+		print(marker, " initial=", landed[0], " revised=", landed[1],
 			" property=", landed[2], " refused=", refused, " disk=", disk_preserved)
 		editor.text = active_original
 		editor.tag_saved_version()
 		overlay.text = overlay_original
 		overlay.tag_saved_version()
 		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
-			"unbound reference fixture tabs could not close")
+			"member reference fixture tabs could not close")
 	await _frames(3)
-	print("KOTLIN_ANALYSIS_UNBOUND_MEMBER_REF_RESULT failures=", failures)
+	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
