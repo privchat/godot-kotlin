@@ -2254,6 +2254,7 @@ const REWIND_PARTIAL := "Restore Detached Submodule HEAD for Original Files"
 const RESTORE_INDEX := "Restore Recorded Submodule Index for Original Files"
 const FINISH_INDEX := "Finish Recorded Submodule Index for Target Files"
 const REPAIR_INDEX := "Repair Mixed Recorded Submodule Index"
+const EXPORT_MIXED := "Export Mixed Recorded Submodule Files"
 const RECEIPT_TOOL := preload("res://addons/kotlin-buffer-diff/linked_pull.gd")
 
 func _enter_tree() -> void:
@@ -2545,10 +2546,47 @@ func _continue_group_receipt(plan: Dictionary, paths: PackedStringArray) -> bool
     return _panel().begins_with("Updated the planned submodule: " + paths[1]) and "Recovery record:" in _panel()
 
 
+func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
+    if not _menu(EXPORT_MIXED, true):
+        return false
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) as ConfirmationDialog
+    if plan.case in ["receipt-before-mixed-export-dirty", "receipt-before-mixed-export-untracked",
+        "receipt-before-mixed-export-pure"]:
+        return dialog == null and _panel().begins_with("Mixed submodule export refused.")
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Export ZIP Copy" \
+        or plan.record_name not in dialog.dialog_text or paths[0] not in dialog.dialog_text:
+        return false
+    var location := dialog.find_child("SubmoduleExportDirectory", true, false) as LineEdit
+    if location == null:
+        return false
+    location.text = plan.export_path
+    if plan.case == "receipt-before-mixed-export-cancel":
+        dialog.get_cancel_button().pressed.emit()
+        await get_tree().process_frame
+        return not dialog.visible
+    if plan.case == "receipt-before-mixed-export-late":
+        var path := "res://" + paths[0] + "/"
+        var asset := FileAccess.get_file_as_bytes(path + "asset.txt")
+        var variant := FileAccess.get_file_as_bytes(path + "variant.txt")
+        if not _replace(path + "asset.txt", Marshalls.base64_to_raw(plan.late_asset)) \
+            or not _replace(path + "variant.txt", Marshalls.base64_to_raw(plan.late_variant)):
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return _replace(path + "asset.txt", asset) and _replace(path + "variant.txt", variant) \
+            and "mixed working files changed after confirmation opened" in _panel()
+    dialog.get_ok_button().pressed.emit()
+    if plan.case in ["receipt-before-mixed-export-existing", "receipt-before-mixed-export-inside"]:
+        return _panel().begins_with("Mixed submodule export refused.")
+    return _panel().begins_with("Mixed submodule export complete.\n") and plan.export_path in _panel()
+
+
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := true
     var displayed := ""
-    if plan.receipt_phase.begins_with("group-undo-"):
+    if plan.receipt_phase == "export-mixed":
+        ok = await _export_mixed_files(plan, paths)
+        displayed = _panel()
+    elif plan.receipt_phase.begins_with("group-undo-"):
         ok = _reverse_group_receipt(plan, paths)
         if ok and plan.receipt_phase == "group-undo-first" and not plan.undo_refused and plan.case != "receipt-after-group-undo-late":
             OS.kill(OS.get_process_id())
@@ -2601,7 +2639,8 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     ok = displayed.begins_with(plan.expected_receipt) and ok
     EditorInterface.set_plugin_enabled(ADDON, false)
     await get_tree().process_frame
-    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX) and not _menu(FINISH_INDEX) and not _menu(REPAIR_INDEX)
+    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX) and not _menu(FINISH_INDEX) and not _menu(REPAIR_INDEX) and not _menu(EXPORT_MIXED) \
+        and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) == null
     print("VCS_SUBMODULE_RECEIPT case=", plan.case, " phase=", plan.receipt_phase, " cleanup=", cleanup, " ok=", ok)
     get_tree().quit(int(not cleanup or not ok))
 
@@ -2962,6 +3001,64 @@ def verify_recorded_group_continuation(engine, root, payload, child, sibling, ad
             "tampered_ancestor_refused": case == "receipt-after-group-ancestor", "preserved": True}
 
 
+def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snapshot, options, receipt):
+    import base64
+    from zipfile import ZipFile
+
+    case = payload["case"]
+    old, new = payload["current"], payload["target"]
+    git(child, "restore", f"--source={new}", "--worktree", "--", "asset.txt")
+    if case == "receipt-before-mixed-export-target":
+        git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
+    elif case == "receipt-before-mixed-export-dirty":
+        (child / "asset.txt").write_bytes(b"user edit outside both trees")
+    elif case == "receipt-before-mixed-export-untracked":
+        (child / "extra.txt").write_bytes(b"user untracked edit")
+    elif case == "receipt-before-mixed-export-pure":
+        git(child, "restore", f"--source={new}", "--worktree", "--", "variant.txt")
+    assert (child / "variant.txt").is_file(), case
+    parent = root if case == "receipt-before-mixed-export-inside" else root.parent
+    destination = parent / (root.name + "-destination")
+    destination.mkdir(mode=0o700, exist_ok=True)
+    output = destination / "godot-kotlin-mixed-submodule-files.zip"
+    if case == "receipt-before-mixed-export-existing":
+        output.write_bytes(b"existing user's archive")
+    before = git_snapshot()
+    old_receipt = receipt.read_bytes()
+    env = dict(options)
+    env.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
+    payload.update(receipt_phase="export-mixed", record_name=receipt.name, export_path=str(destination),
+                   expected_receipt="", late_asset=base64.b64encode(b"before\x00").decode(),
+                   late_variant=base64.b64encode(b"target second side\x00").decode())
+    (root / "submodule-checkout.json").write_text(json.dumps(payload))
+    checked = run(engine, root, "--editor", launch_options=env, timeout=90)
+    assert f"case={case} phase=export-mixed cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
+    assert git_snapshot() == before and receipt.read_bytes() == old_receipt, case
+    exported = case in ("receipt-before-mixed-export-original", "receipt-before-mixed-export-target")
+    files = {}
+    if exported:
+        with ZipFile(output) as archive:
+            assert sorted(archive.namelist()) == ["files/asset.txt", "files/variant.txt", "manifest.json"], case
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["receipt"] == receipt.name and manifest["index_sha256"] == hashlib.sha256((admins[2] / "index").read_bytes()).hexdigest()
+            assert manifest["submodule"] == payload["paths"][0] and manifest["original"] == old and manifest["target"] == new
+            assert manifest["head"] == (new if case.endswith("-target") else old)
+            for path, side in (("asset.txt", "target"), ("variant.txt", "original")):
+                data = archive.read("files/" + path)
+                assert data == (child / path).read_bytes()
+                files[path] = {"side": side, "sha256": hashlib.sha256(data).hexdigest()}
+            assert manifest["files"] == files
+        assert list(destination.iterdir()) == [output], case
+    elif case == "receipt-before-mixed-export-existing":
+        assert output.read_bytes() == b"existing user's archive" and list(destination.iterdir()) == [output], case
+    else:
+        assert not list(destination.iterdir()), case
+    if case == "receipt-before-mixed-export-untracked":
+        assert (child / "extra.txt").read_bytes() == b"user untracked edit", case
+    return {"interrupted_exit": -9, "editor_exit": checked["exit"], "exported": exported, "files": files,
+            "git_checkout_preserved": True, "write_grant_required": False}
+
+
 def verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins, git_snapshot, *, retry=False, rollback=False, partial=False, rewind=False, restage=False, group=False):
     case = payload["case"]
     child, sibling = repositories[2:4]
@@ -3003,6 +3100,8 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     assert git(child, "rev-parse", "HEAD").strip() == (target if moved else payload["current"]), case
     assert git(sibling, "rev-parse", "HEAD").strip() == payload["current"], case
 
+    if restage == "export-mixed":
+        return verify_mixed_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0])
     if group:
         return verify_recorded_group_continuation(engine, root, payload, child, sibling, admins, git_snapshot,
                                                    options, env, saved[0])
@@ -3188,6 +3287,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "init", "-qb", "main")
     (leaf / "asset.txt").write_bytes(b"before\x00")
     mixed_fixture = step_restage in ("repair-original", "repair-target")
+    mixed_export_fixture = step_restage == "export-mixed"
+    if mixed_export_fixture:
+        (leaf / "variant.txt").write_bytes(b"original second side\x00")
     path_set_fixture = mixed_fixture or step_restage in ("finish-paths", "restore-paths")
     if path_set_fixture:
         (leaf / "retired").mkdir()
@@ -3198,6 +3300,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     seed = scratch / "nested-leaf-seed.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
+    if mixed_export_fixture:
+        (leaf / "variant.txt").write_bytes(b"target second side\x00")
     if path_set_fixture:
         (leaf / "retired/old.txt").unlink()
         (leaf / "fresh").mkdir()
@@ -3241,7 +3345,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     elif step_partial or step_rewind or step_restage:
         all_cases = ("receipt-before-partial-complete", "receipt-before-partial-mixed", "receipt-before-partial-attached",
                      "receipt-before-partial-untracked", "receipt-before-partial-late", "receipt-before-partial-locked")
-        if mixed_fixture:
+        if mixed_export_fixture:
+            all_cases = ("receipt-before-mixed-export-original", "receipt-before-mixed-export-target",
+                         "receipt-before-mixed-export-dirty", "receipt-before-mixed-export-untracked",
+                         "receipt-before-mixed-export-pure", "receipt-before-mixed-export-late",
+                         "receipt-before-mixed-export-existing", "receipt-before-mixed-export-inside",
+                         "receipt-before-mixed-export-cancel")
+        elif mixed_fixture:
             all_cases = ("receipt-before-partial-complete", "receipt-before-partial-foreign-index",
                          "receipt-before-partial-unmerged", "receipt-before-partial-changed-index",
                          "receipt-before-partial-mixed", "receipt-before-partial-late",
@@ -3433,6 +3543,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         snapshot = lambda paths: {p: p.read_bytes() if p.is_file() else None for p in paths}
         before = snapshot(protected)
         leaf_paths = [admins[2] / "HEAD", admins[2] / "index", child / "asset.txt"]
+        if mixed_export_fixture:
+            leaf_paths.append(child / "variant.txt")
         if path_set_fixture:
             leaf_paths += [child / path for path in ("retired/old.txt", "retired/OLD.TXT", "fresh/new.txt", "fresh/NEW.TXT")]
         leaf_before = snapshot(leaf_paths)
@@ -4785,6 +4897,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-restore-index-paths-only", action="store_true")
     parser.add_argument("--submodule-step-repair-target-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
+    parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
@@ -4814,6 +4927,7 @@ def main() -> int:
                 args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or args.submodule_step_finish_index_only or
                 args.submodule_step_finish_index_paths_only or args.submodule_step_restore_index_paths_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
+                args.submodule_mixed_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
@@ -4827,7 +4941,8 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=("repair-target" if args.submodule_step_repair_target_index_only else
+                                                     step_restage=("export-mixed" if args.submodule_mixed_files_export_only else
+                                                                   "repair-target" if args.submodule_step_repair_target_index_only else
                                                                    "repair-original" if args.submodule_step_repair_original_index_only else
                                                                    "finish-paths" if args.submodule_step_finish_index_paths_only else
                                                                    "restore-paths" if args.submodule_step_restore_index_paths_only else

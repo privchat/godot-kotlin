@@ -7,6 +7,7 @@ import binascii
 from contextlib import ExitStack
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -15,9 +16,10 @@ import stat
 import subprocess
 import sys
 import tempfile
+from zipfile import ZIP_STORED, ZipFile
 
 from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
-from linked_pull_recovery import DIGEST, OID, Refused, canonical, exact_spelling, folded_spelling, git, leaf_name, need, owned_directory, owned_file
+from linked_pull_recovery import DIGEST, OID, Refused, archive_copy, canonical, exact_spelling, folded_spelling, git, leaf_name, need, owned_directory, owned_file
 
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
@@ -267,13 +269,14 @@ def verify_index(checkout, admin, expected, *, index=None):
          "Git index does not contain the complete expected tree")
 
 
-def verify_mixed_index(checkout, admin, before, after):
+def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     old, new = stage_zero(before), stage_zero(after)
     actual = read_index_entries(checkout, admin)
     paths = old.keys() | new.keys()
     need(actual.keys() <= paths and all(actual.get(path) in (old.get(path), new.get(path)) for path in paths),
          "Git index contains an entry or absence outside the two recorded trees")
-    need(actual != old and actual != new, "Git index does not need mixed-index recovery")
+    if require_mixed:
+        need(actual != old and actual != new, "Git index does not need mixed-index recovery")
     # ls-files -v omits the intent-to-add flag. Check the raw printed entry
     # flags too before replacing any stage-zero choices.
     details = git(checkout, admin, "ls-files", "--debug", "-z", limit=128 * 1024)
@@ -281,11 +284,12 @@ def verify_mixed_index(checkout, admin, before, after):
          "Git index contains intent-to-add or other extended entry flags")
 
 
-def verify_worktree(stack, checkout, admin, expected, *, index=None):
+def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None):
     need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
     remaining = 8 * 1024 * 1024
     parents = {checkout: owned_directory(stack, checkout)}
     names = {}
+    captured = {}
 
     def has_name(directory, name):
         if directory not in names:
@@ -307,8 +311,14 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None):
         digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
         digest.update(f"blob {len(data)}\0".encode())
         digest.update(data)
-        need(digest.hexdigest().encode() == oid, "submodule file bytes differ from the expected tree")
+        actual = digest.hexdigest().encode()
+        other = alternate[raw_path] if alternate is not None else oid
+        need(actual in (oid, other), "submodule file bytes differ from the recorded trees")
+        if alternate is not None:
+            side = "shared" if oid == other else "original" if actual == oid else "target"
+            captured[raw_path.decode()] = (side, data, file)
         remaining -= len(data)
+    return captured
 
 
 def replacement_index(stack, checkout, admin, commit, expected):
@@ -390,16 +400,37 @@ def group_rollback(root, observed):
         return {"state": "complete", "tip": tip}
 
 
-def recover_partial(root, name, expected=None, *, operation):
+def mixed_file_manifest(name, entry, previous, index, files):
+    return {
+        "schema": "godot-kotlin-mixed-submodule-files-v1", "receipt": name, "submodule": entry["path"],
+        "original": entry["current"], "target": entry["target"], "head": previous, "index_sha256": index,
+        "files": {path: {"side": side, "sha256": fingerprint[-1]} for path, (side, _, fingerprint) in files.items()},
+    }
+
+
+def publish_mixed_file_export(stack, root, output, manifest, files):
+    payload = io.BytesIO()
+    with ZipFile(payload, "w", compression=ZIP_STORED, allowZip64=False) as zip_file:
+        zip_file.writestr("manifest.json", json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+        for path, (_, data, _) in files.items():
+            zip_file.writestr(f"files/{path}", data)
+    bytes_to_copy = payload.getvalue()
+    bundle = archive_copy(stack, root, root, output, bytes_to_copy, name="godot-kotlin-mixed-submodule-files.zip")
+    return {"state": "exported", "bundle": bundle, "sha256": hashlib.sha256(bytes_to_copy).hexdigest()}
+
+
+def recover_partial(root, name, expected=None, *, operation, output=None):
     rewind = operation == "rewind"
     finish_index = operation == "finish-index"
     mixed_index = operation == "repair-index"
+    exporting = operation == "export-mixed"
     restage = finish_index or mixed_index or operation == "restore-index"
     published_head = rewind or finish_index
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
-    need(all(os.environ.get(key) == str(root) for key in
-             ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
-         "exact write and worktree-switch grants are required")
+    if not exporting:
+        need(all(os.environ.get(key) == str(root) for key in
+                 ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
+             "exact write and worktree-switch grants are required")
     with ExitStack() as stack:
         root_fd, directory = receipt_directory(stack, root)
         _, names = records(directory)
@@ -427,7 +458,7 @@ def recover_partial(root, name, expected=None, *, operation):
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
         destination = original if rewind or operation == "restore-index" else target
-        if mixed_index:
+        if mixed_index or exporting:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
             previous = destination = head.rstrip(b"\n").decode()
@@ -435,7 +466,7 @@ def recover_partial(root, name, expected=None, *, operation):
         previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
-        if expected is not None:
+        if expected is not None and not exporting:
             index_lock, owns_lock = hold_index_lock(stack, admin_fd)
             ref_action = f"verify HEAD {previous}" if restage else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
@@ -461,11 +492,37 @@ def recover_partial(root, name, expected=None, *, operation):
              "parent index no longer records the target Gitlink")
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if not mixed_index:
+        if not mixed_index and not exporting:
             if published_head:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
             else:
                 need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
+        if exporting:
+            old_tree = plain_tree(checkout, admin, original)
+            target_tree = plain_tree(checkout, admin, target)
+            verify_tree_spellings(old_tree, target_tree)
+            need(old_tree.keys() == target_tree.keys(), "mixed export requires the same ordinary file paths")
+            verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False)
+            captured = verify_worktree(stack, checkout, admin, old_tree, alternate=target_tree)
+            need({side for side, _, _ in captured.values()} >= {"original", "target"},
+                 "working files do not contain distinct original and target content")
+            manifest = mixed_file_manifest(name, entry, previous, index, captured)
+            token = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+            if expected is not None:
+                need(token == expected and verify_worktree(stack, checkout, admin, old_tree, alternate=target_tree) == captured,
+                     "mixed working files changed after confirmation opened")
+            need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
+                 owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
+                 "the recorded checkout metadata changed during export")
+            if published_head:
+                need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during export")
+            verify_directory_binding(root, root_fd, directory)
+            _, names = records(directory)
+            need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
+                 "the latest recovery record changed")
+            if expected is None:
+                return {"state": "ready", "snapshot": token, "files": manifest["files"]}
+            return publish_mixed_file_export(stack, root, Path(output), manifest, captured)
         files = plain_tree(checkout, admin, destination)
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files
@@ -530,6 +587,8 @@ def main():
     options.add_argument("--finish-index", nargs=2)
     options.add_argument("--inspect-repair-index")
     options.add_argument("--repair-index", nargs=2)
+    options.add_argument("--inspect-mixed-files")
+    options.add_argument("--export-mixed-files", nargs=3)
     options.add_argument("--inspect-group-rollback")
     args = parser.parse_args()
     try:
@@ -553,6 +612,11 @@ def main():
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:
             result = recover_partial(args.project, *args.repair_index, operation="repair-index")
+        elif args.inspect_mixed_files:
+            result = recover_partial(args.project, args.inspect_mixed_files, operation="export-mixed")
+        elif args.export_mixed_files:
+            name, snapshot, directory = args.export_mixed_files
+            result = recover_partial(args.project, name, snapshot, operation="export-mixed", output=directory)
         elif args.inspect_group_rollback:
             need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
             observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]

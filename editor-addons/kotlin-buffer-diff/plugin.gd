@@ -28,6 +28,7 @@ const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Origin
 const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index for Original Files"
 const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for Target Files"
 const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
+const SUBMODULE_EXPORT_MIXED_MENU_LABEL := "Export Mixed Recorded Submodule Files"
 const SUBMODULE_PARTIAL_ACTIONS := {
 	"finish": {
 		"title": SUBMODULE_FINISH_MENU_LABEL, "state": "finished",
@@ -97,6 +98,9 @@ var _submodule_plan: Dictionary
 var _submodule_plan_inspected := false
 var _submodule_step: Dictionary
 var _submodule_step_dialog: ConfirmationDialog
+var _submodule_export_dialog: ConfirmationDialog
+var _submodule_export_directory: LineEdit
+var _submodule_export_snapshot: PackedStringArray
 
 
 func _enter_tree() -> void:
@@ -127,6 +131,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-index"))
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
 	add_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("repair-index"))
+	add_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL, _open_submodule_mixed_export)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -160,7 +165,12 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL)
 	_submodule_step.clear()
+	_submodule_export_snapshot.clear()
+	if is_instance_valid(_submodule_export_dialog):
+		_submodule_export_dialog.free()
+		_submodule_export_dialog = null
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
 		_submodule_step_dialog = null
@@ -999,6 +1009,53 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		_submodule_step_dialog.ok_button_text = "Finish Target Index"
 	elif mode == "repair-index":
 		_submodule_step_dialog.ok_button_text = "Repair Index"
+
+func _open_submodule_mixed_export() -> void:
+	_submodule_export_snapshot.clear()
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var report := LinkedPull.mixed_submodule_files(receipt["record"])
+	var snapshot: String = report.get("snapshot", "")
+	var files: Variant = report.get("files")
+	if report.get("state") != "ready" or snapshot.length() != 64 or not snapshot.is_valid_hex_number(false) \
+			or not files is Dictionary or files.is_empty():
+		_show_result("Mixed submodule export refused. " + str(report.get("reason", "")))
+		return
+	if not is_instance_valid(_submodule_export_dialog):
+		_submodule_export_dialog = ConfirmationDialog.new()
+		_submodule_export_dialog.name = &"KotlinGitSubmoduleFileExport"
+		_submodule_export_dialog.title = SUBMODULE_EXPORT_MIXED_MENU_LABEL
+		_submodule_export_dialog.ok_button_text = "Export ZIP Copy"
+		_submodule_export_directory = LineEdit.new()
+		_submodule_export_directory.name = &"SubmoduleExportDirectory"
+		_submodule_export_directory.placeholder_text = "Absolute path to a private directory outside Git"
+		_submodule_export_directory.custom_minimum_size.x = 460
+		_submodule_export_dialog.add_child(_submodule_export_directory)
+		_submodule_export_dialog.confirmed.connect(_export_submodule_mixed_files)
+		_submodule_export_dialog.canceled.connect(func() -> void: _submodule_export_snapshot.clear())
+		EditorInterface.get_base_control().add_child(_submodule_export_dialog)
+	_submodule_export_snapshot = PackedStringArray([receipt["record"], snapshot])
+	_submodule_export_directory.clear()
+	var preview := "Export %d verified working files from %s. The checkout and index stay in place."
+	_submodule_export_dialog.dialog_text = (preview % [files.size(), receipt["entry"]["path"]]) + \
+		"\nRecovery record: " + str(receipt["record"])
+	_submodule_export_dialog.popup_centered()
+
+
+func _export_submodule_mixed_files() -> void:
+	var snapshot := _submodule_export_snapshot
+	_submodule_export_snapshot = PackedStringArray()
+	if snapshot.size() != 2:
+		return
+	var result := LinkedPull.mixed_submodule_files(snapshot[0], snapshot[1], _submodule_export_directory.text)
+	var bundle: String = result.get("bundle", "")
+	if result.get("state") != "exported" or bundle.is_empty():
+		_show_result("Mixed submodule export refused. " + str(result.get("reason", "")))
+		return
+	_show_result("Mixed submodule export complete.\n%s\nSHA-256 %s" % [bundle, result.get("sha256", "")])
+
 
 func _confirm_recorded_group_rollback() -> void:
 	_submodule_step.clear()

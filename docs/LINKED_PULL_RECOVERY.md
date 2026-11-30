@@ -165,6 +165,12 @@ Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the chec
 
 Only the Git index changes. Working files, HEAD, its reflog, named branches and other repositories stay unchanged. Unknown staged contents, unmerged stages, hidden flags such as intent-to-add, mixed working-file bytes, attached HEAD or an unexpected target reflog cause refusal. [Beta3 mixed-index recovery evidence](../logs/development/beta3-p0-submodule-mixed-index/result.json)
 
+### Export verified mixed submodule working files
+
+Choose **Project > Tools > Export Mixed Recorded Submodule Files** when both commits track the same ordinary paths and the checkout contains a mix of exact original and target file contents. The tool checks the latest receipt, detached HEAD, each working file and the staged entries. Enter an existing private directory outside Git and confirm the inspected snapshot.
+
+The ZIP contains the verified files under `files/` and a manifest with the receipt, commit IDs, index digest and each file's SHA-256 and original, target or shared classification. The export leaves Git's working files, index, references and recovery receipts untouched. It verifies the mixture again at confirmation and preserves any existing output file. Unknown bytes, untracked files and destinations inside Git are refused. [Beta3 mixed working-file export evidence](../logs/development/beta3-p0-submodule-mixed-files-export/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

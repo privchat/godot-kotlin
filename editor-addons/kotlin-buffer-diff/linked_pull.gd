@@ -528,6 +528,18 @@ static func submodule_step_receipt(plan: Dictionary = {}, previous: String = "")
 	return _run_tool(tools, "submodule-receipt", query)
 
 
+static func mixed_submodule_files(record: String, snapshot: String = "", directory: String = "") -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var query := PackedStringArray(["--inspect-mixed-files", record])
+	if not snapshot.is_empty():
+		if not directory.begins_with("/") or directory != directory.simplify_path():
+			return {"reason": "Enter the absolute path of an existing private directory outside Git."}
+		query = PackedStringArray(["--export-mixed-files", record, snapshot, directory])
+	return _run_tool(tools, "submodule-receipt", query)
+
+
 static func recorded_group_rollback(plan: Dictionary) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
