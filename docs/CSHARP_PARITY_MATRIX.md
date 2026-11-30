@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项验证限定命名实参导航、动态 when 主题断点、单步确认本地子模块更新，以及 XR 接口注册与注销的官方 C# 对照。[导航](../logs/development/beta3-p0-qualified-argument-navigation/result.json) · [调试](../logs/development/beta3-p0-dynamic-when-named-subject/result.json) · [Git](../logs/development/beta3-p0-submodule-plan-apply/result.json) · [XR](../logs/development/beta3-p0-xr-interface-reference/result.json)
+
 - 最新专项验收覆盖泛型上下文成员补全、精确映射回环 SOCKS 认证及 AnimationTree 虚方法的官方 C# 对照。[补全](../logs/development/beta3-p0-contextual-member-call-completion/result.json) · [Git](../logs/development/beta3-p0-mapped-loopback-socks/result.json) · [动画对照](../logs/development/beta3-p0-animation-node-reference/result.json)
 
 - 复合键可信模式读取失败时，官方普通版与 .NET 版都可能在返回 NIL 后留下已创建的非 RefCounted 节点。引擎未返回可用于释放的对象句柄。[失败清理证据](../logs/development/beta3-p0-trusted-compound-failure/result.json)

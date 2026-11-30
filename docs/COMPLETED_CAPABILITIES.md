@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 限定调用的命名实参可由独立 K2 定位到准确的未保存参数声明。真实 CodeEdit 验证两个继承重载、安全调用、扩展别名，以及错型与私有声明的拒绝。[导航验收](../logs/development/beta3-p0-qualified-argument-navigation/result.json)
+- 动态 `when` 标签停点可读取初始化后的具名主题变量。26 次专项停点中 14 次恢复了正确局部值，其余变量与执行结果一致。七组无头远程调试共验证 68 次停点。[调试验收](../logs/development/beta3-p0-dynamic-when-named-subject/result.json)
+- 本地子模块计划可在当前会话确认后逐项应用，写入须重新通过计划、权限、仓库和目标对象校验。11 项无头用例覆盖按序执行、取消、延迟变更拒绝、重启及既有更新控制。[VCS 验收](../logs/development/beta3-p0-submodule-plan-apply/result.json)
+- 官方 beta3 Kotlin 与 C# 通过同一 XRServer 探针，注册后核对播放区域、投影矩阵与带类型的打包快照，注销后释放对象。两版引擎均退出 0。[XR 对照](../logs/development/beta3-p0-xr-interface-reference/result.json)
+
 - 调试器可读取计算型 `when` 选中的自定义内联回调局部值。六组无头远程调试通过，共核对 66 次停点，覆盖分组标签、区间、默认分支及有副作用的主题回退。[调试验收](../logs/development/beta3-p0-authored-callback-subject/result.json)
 
 - CodeEdit 泛型上下文成员补全使用实际参数推断。尾随和命名 lambda 能选出匹配的上下文，拒绝错型和歧义。补全只替换成员名，撤销保全未保存输入。[补全验收](../logs/development/beta3-p0-contextual-member-call-completion/result.json)
