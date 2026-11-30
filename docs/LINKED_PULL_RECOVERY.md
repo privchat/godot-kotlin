@@ -107,6 +107,12 @@ If inspection still matches the exact pre-checkout state, choose **Project > Too
 
 The retry uses the existing non-forcing checkout and leaves the receipt available for another read-only inspection. [Retry evidence](../logs/development/beta3-p0-submodule-step-retry/result.json)
 
+### Restore the original checkout for one recorded step
+
+For the latest completed record, choose **Project > Tools > Restore Original Recorded Submodule Checkout**. The editor verifies that exactly the recorded leaf has reached its clean target and that the saved parent and sibling state still match. Confirm the displayed reverse commit pair. The native check requires the exact last checkout transition and the original recorded HEAD digest. If the original checkout was on a named branch, that direct branch must still point at its original commit. Git then returns to that branch or to the original detached commit using a non-forcing switch.
+
+Git restores the original tracked file contents, staged tree and HEAD attachment. Named refs, sibling checkouts and the receipt are preserved. The restore adds a reflog entry and may refresh index stat data. A missing, changed or oversized HEAD reflog, a moved original branch or an edited checkout prevents restoration. Multi-repository rollback and repair of an interrupted Git checkout remain open. [Single-step rollback evidence](../logs/development/beta3-p0-submodule-step-rollback/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

@@ -20,6 +20,7 @@ const SUBMODULE_RESUME_MENU_LABEL := "Resume Saved Local Git Submodule Plan"
 const SUBMODULE_RECORD_MENU_LABEL := "Apply Next Submodule Step with Recovery Record"
 const SUBMODULE_RECEIPT_MENU_LABEL := "Inspect Latest Submodule Step Recovery Record"
 const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
+const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -79,6 +80,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RECORD_MENU_LABEL, _confirm_submodule_step.bind(false, true))
 	add_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL, _inspect_submodule_step_receipt)
 	add_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL, _confirm_recorded_submodule_step)
+	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -104,6 +106,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RECORD_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECEIPT_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	_submodule_step.clear()
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
@@ -737,19 +740,19 @@ func _confirm_submodule_step(resuming: bool = false, recording: bool = false) ->
 	_open_submodule_step_dialog(title, instructions)
 
 
-func _open_submodule_step_dialog(title: String, instructions: String) -> void:
+func _open_submodule_step_dialog(title: String, instructions: String, reverse: bool = false) -> void:
 	if not is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog = ConfirmationDialog.new()
 		_submodule_step_dialog.name = &"KotlinGitSubmodulePlanStep"
-		_submodule_step_dialog.ok_button_text = "Apply One Step"
 		_submodule_step_dialog.confirmed.connect(_apply_submodule_step)
 		_submodule_step_dialog.canceled.connect(func(): _submodule_step.clear())
 		EditorInterface.get_base_control().add_child(_submodule_step_dialog)
 	var entry: Dictionary = _submodule_step["entry"]
 	_submodule_step_dialog.title = title
-	_submodule_step_dialog.dialog_text = "%s\n%s\n%s → %s" % [
-		instructions, entry["path"], entry["current"], entry["target"],
-	]
+	_submodule_step_dialog.ok_button_text = "Restore Original Checkout" if reverse else "Apply One Step"
+	var from: String = entry["target"] if reverse else entry["current"]
+	var to: String = entry["current"] if reverse else entry["target"]
+	_submodule_step_dialog.dialog_text = "%s\n%s\n%s → %s" % [instructions, entry["path"], from, to]
 	_submodule_step_dialog.popup_centered()
 
 
@@ -760,6 +763,8 @@ func _apply_submodule_step() -> void:
 		return
 	var receipt: String = step.get("recovery", "")
 	var paths: PackedStringArray = step["paths"]
+	var reverse: bool = step.get("reverse", false)
+	var recorded_plan: Dictionary = step.get("recorded_plan", step["plan"])
 	if receipt.is_empty():
 		if (not step["resuming"] and not _submodule_plan_inspected) or paths != _submodule_plan_paths \
 				or step["baseline"] != _submodule_plan:
@@ -767,7 +772,7 @@ func _apply_submodule_step() -> void:
 			return
 	else:
 		var latest := _verified_submodule_step_receipt()
-		if latest.get("record", "") != receipt or latest.get("plan") != step["plan"]:
+		if latest.get("record", "") != receipt or latest.get("plan") != recorded_plan:
 			_show_result("The submodule recovery record changed after confirmation opened.")
 			return
 	if _read_submodule_plan(paths) != step["plan"]:
@@ -787,18 +792,24 @@ func _apply_submodule_step() -> void:
 	var leaf: Dictionary = entry["checkout"]
 	var metadata: Dictionary = leaf["metadata"]
 	var witness := PackedStringArray([
-		entry["path"], entry["current"], entry["target"], step["plan"]["root"]["commit"],
+		entry["path"], entry["current"], entry["target"], recorded_plan["root"]["commit"],
 		entry["parent"]["metadata"]["index"], leaf["checkout_identity"], leaf["administration_identity"],
 		metadata["HEAD"], metadata["index"], metadata["config"],
 	])
-	var adapter := _git_adapter(&"apply_planned_local_submodule_step")
+	var method := &"rollback_recorded_local_submodule_step" if reverse else &"apply_planned_local_submodule_step"
+	var adapter := _git_adapter(method)
 	if adapter == null:
 		_show_result("Kotlin Git planned submodule updates are unavailable in this editor.")
 		return
-	var applied: bool = adapter.call(&"apply_planned_local_submodule_step", witness)
+	var applied: bool = adapter.call(method, witness)
 	adapter.free()
-	var message := "Updated the planned submodule: " + str(entry["path"]) if applied \
-		else "Git refused the planned submodule update. Inspect the plan again."
+	var message: String
+	if reverse:
+		message = "Restored the original submodule checkout: " + str(entry["path"]) if applied \
+			else "Git refused to restore the original submodule checkout."
+	else:
+		message = "Updated the planned submodule: " + str(entry["path"]) if applied \
+			else "Git refused the planned submodule update. Inspect the plan again."
 	if not receipt.is_empty():
 		message += "\nRecovery record: " + receipt
 	_show_result(message)
@@ -853,6 +864,24 @@ func _confirm_recorded_submodule_step() -> void:
 	_submodule_step = {"plan": current, "paths": receipt["paths"], "entry": receipt["entry"], "recovery": receipt["record"]}
 	_open_submodule_step_dialog(SUBMODULE_RETRY_MENU_LABEL,
 		"Retry the recorded submodule update.\nRecovery record: " + str(receipt["record"]))
+
+
+func _confirm_recorded_submodule_rollback() -> void:
+	_submodule_step.clear()
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var current := _read_submodule_plan(receipt["paths"])
+	var progress := SubmodulePlan.compare(receipt["plan"], current)
+	if progress["status"] != "ordered" or progress["advanced"] != 1:
+		_show_result("The current state does not match a completed recorded submodule step.")
+		return
+	_submodule_step = {"plan": current, "paths": receipt["paths"], "entry": receipt["entry"],
+		"recovery": receipt["record"], "recorded_plan": receipt["plan"], "reverse": true}
+	_open_submodule_step_dialog(SUBMODULE_ROLLBACK_MENU_LABEL,
+		"Restore the original branch or detached checkout without changing named refs.\nRecovery record: " +
+		str(receipt["record"]), true)
 
 
 func _git_adapter(method: StringName) -> Object:

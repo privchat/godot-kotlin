@@ -199,6 +199,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "rollback_recorded_local_submodule_step",
+                arguments = listOf("witness" to GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitRollbackRecordedLocalSubmoduleStepCall),
+                ptrcall = staticCFunction(::gitRollbackRecordedLocalSubmoduleStepPtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "restore_local_submodule",
                 arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -2477,22 +2485,26 @@ private data class PlannedSubmoduleStep(
     }
 }
 
-private fun applyPlannedLocalSubmoduleStep(
-    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
-): Boolean {
+private fun readPlannedSubmoduleStep(value: GDExtensionConstVariantPtr?): PlannedSubmoduleStep? {
     var count = 0
-    val fields = walkIndexedWith(value) { item -> if (++count <= 10) strictGitString(item) else null } ?: return false
+    val fields = walkIndexedWith(value) { item -> if (++count <= 10) strictGitString(item) else null } ?: return null
     if (fields.size != 10 || !isProjectPath(fields[0]) || fields[0].length > 1024 ||
         fields[0].count { it == '/' } > 32 || fields[1] == fields[2] ||
-        !fields.subList(1, 4).all(gitOid::matches)) return false
+        !fields.subList(1, 4).all(gitOid::matches)) return null
     val digest = Regex("[0-9a-f]{64}")
-    if (!listOf(4, 7, 8, 9).all { digest.matches(fields[it]) }) return false
+    if (!listOf(4, 7, 8, 9).all { digest.matches(fields[it]) }) return null
     val identity = Regex("-?[0-9]{1,20}:[0-9]{1,20}")
-    if (!identity.matches(fields[5]) || !identity.matches(fields[6])) return false
-    val step = PlannedSubmoduleStep(
+    if (!identity.matches(fields[5]) || !identity.matches(fields[6])) return null
+    return PlannedSubmoduleStep(
         fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], fields[6],
         mapOf("HEAD" to fields[7], "index" to fields[8], "config" to fields[9]),
     )
+}
+
+private fun applyPlannedLocalSubmoduleStep(
+    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
+): Boolean {
+    val step = readPlannedSubmoduleStep(value) ?: return false
     return updateLocalSubmodule(instance, step.path, detachAttached = true, plan = step)
 }
 
@@ -2516,6 +2528,108 @@ private fun gitApplyPlannedLocalSubmoduleStepPtrCall(
         toVariant.invoke(slot.pointer, value)
         try {
             writeBoolSlot(result, applyPlannedLocalSubmoduleStep(instance, slot.pointer))
+        } finally {
+            slot.destroy()
+        }
+    }
+}
+
+private fun submoduleHeadDigest(text: String): String? = memScoped {
+    val call = Gd.variantCall ?: return null
+    val input = CValue.Text(text).build(this) ?: return null
+    val result = VariantSlot.uninitialized(this)
+    val error = alloc<GDExtensionCallError>()
+    try {
+        call.invoke(input.pointer, cachedStringName("sha256_text").address, null, 0, result.pointer, error.ptr)
+        result.markConstructed()
+        return if (error.error == GDEXTENSION_CALL_OK) variantText(result.pointer) else null
+    } finally {
+        result.destroy()
+        input.destroy()
+    }
+}
+
+private fun originalSubmoduleSwitch(checkout: String, admin: String, step: PlannedSubmoduleStep): List<String>? {
+    val reflog = readCanonicalLocalText("$admin/logs/HEAD", 1_048_576) ?: return null
+    if (!reflog.endsWith('\n')) return null
+    val last = reflog.dropLast(1).substringAfterLast('\n')
+    if (!last.startsWith("${step.current} ${step.target} ")) return null
+    val message = last.substringAfter('\t', "")
+    val prefix = "checkout: moving from "
+    val suffix = " to ${step.target}"
+    if (!message.startsWith(prefix) || !message.endsWith(suffix)) return null
+    val previous = message.removePrefix(prefix).removeSuffix(suffix)
+    if (previous == step.current && submoduleHeadDigest("${step.current}\n") == step.leafMetadata["HEAD"])
+        return listOf("--detach", step.current)
+    if (!validBranch(checkout, previous, admin)) return null
+    val ref = "refs/heads/$previous"
+    if (submoduleHeadDigest("ref: $ref\n") != step.leafMetadata["HEAD"] ||
+        runGitResult(checkout, "symbolic-ref", "--quiet", "--no-recurse", ref, gitDirectory = admin)?.code != 1L ||
+        runGit(checkout, "rev-parse", "--verify", "$ref^{commit}", gitDirectory = admin)?.trim() != step.current) return null
+    return listOf("--no-guess", previous)
+}
+
+private fun rollbackRecordedLocalSubmoduleStep(
+    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
+): Boolean {
+    val step = readPlannedSubmoduleStep(value) ?: return false
+    val root = editorProject(instance) ?: return false
+    val restored = gitWrite(root, "rollback recorded submodule step") {
+        if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != root || !editorAllowsWorktreeRewrite())
+            return@gitWrite false
+        val target = submoduleUpdateTarget(root, step.path, traverse = true) ?: return@gitWrite false
+        val (parent, parentAdmin, relative, name, indexed) = target
+        if (indexed != step.target) return@gitWrite false
+        val checkout = "$parent/$relative"
+        val admin = verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) ?: return@gitWrite false
+        val leaf = submodulePlanRepository(checkout, admin) ?: return@gitWrite false
+        val targetDigest = submoduleHeadDigest("${step.target}\n") ?: return@gitWrite false
+        if (leaf.commit != step.target || leaf.checkoutIdentity != step.checkoutIdentity ||
+            leaf.administrationIdentity != step.administrationIdentity || leaf.snapshots["HEAD"] != targetDigest ||
+            leaf.snapshots["config"] != step.leafMetadata["config"]) return@gitWrite false
+        val destination = originalSubmoduleSwitch(checkout, admin, step) ?: return@gitWrite false
+        fun stillReady(): Boolean =
+            runGit(root, "rev-parse", "--verify", "HEAD^{commit}")?.trim() == step.rootCommit &&
+            listOf("$root/.git", parentAdmin, admin).all { directory ->
+                listOf("index.lock", "HEAD.lock", "config.lock").all { missingGitPath("$directory/$it") }
+            } && submoduleUpdateTarget(root, step.path, traverse = true) == target &&
+            verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) == admin &&
+            submodulePlanRepository(parent, parentAdmin)?.snapshots?.get("index") == step.parentIndex &&
+            submodulePlanRepository(checkout, admin) == leaf && cleanSubmoduleWorktree(checkout, admin) &&
+            originalSubmoduleSwitch(checkout, admin, step) == destination && editorAllowsWorktreeRewrite()
+        if (!stillReady() || !localSubmoduleAdvanceReady(checkout, admin, step.current, step.target) ||
+            !worktreeChangesAllowed(checkout, step.target, step.current, admin) || !uniqueCheckoutPaths(checkout, step.current, admin) ||
+            runGit(checkout, "rev-list", "--objects", "--quiet", "--missing=error",
+                "${step.current}^{tree}", gitDirectory = admin) == null || !stillReady()) return@gitWrite false
+        runGit(checkout, "switch", "--no-recurse-submodules", "--no-overwrite-ignore",
+            *destination.toTypedArray(), gitDirectory = admin) != null &&
+            trustedSubmoduleHead(parent, relative, admin, parentAdmin) == step.current &&
+            FileAccess.getSha256("$admin/HEAD") == step.leafMetadata["HEAD"]
+    }
+    if (restored) EditorInterface.getResourceFilesystem()?.scan()
+    return restored
+}
+
+private fun gitRollbackRecordedLocalSubmoduleStepCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?, count: GDExtensionInt,
+    result: GDExtensionVariantPtr?, error: CPointer<GDExtensionCallError>?,
+) {
+    val value = submodulePathsArgument(args, count, error) ?: return
+    variantWriteBool(result, rollbackRecordedLocalSubmoduleStep(instance, value))
+}
+
+private fun gitRollbackRecordedLocalSubmoduleStepPtrCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?,
+) {
+    val value = args?.get(0) ?: return
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) ?: return
+    memScoped {
+        val slot = VariantSlot.uninitialized(this)
+        toVariant.invoke(slot.pointer, value)
+        try {
+            writeBoolSlot(result, rollbackRecordedLocalSubmoduleStep(instance, slot.pointer))
         } finally {
             slot.destroy()
         }

@@ -1,0 +1,185 @@
+{
+  "baseline": "259760ca",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8",
+  "platform": "Darwin arm64",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "0a00581ef7715330fae431d67ea875defe17eda7e3627c4f24bea1ff8ae098c0",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "61bd7d1ec0fcf2ff44c820a872efb577a5806394b4d310483cfe95d5194e405f",
+    "editor-addons/kotlin-buffer-diff/submodule_plan.gd": "4c5756e6bcf0dfd89d14070d20c4fb6ad1d5aca2553a65e23a5941e763b910e2",
+    "parity/editor_vcs.py": "b8a41f4a8c65334c9248fa614adfcb46feb554d5e86b31e5dc8afed4ee8a9449",
+    "submodule_step_receipt.py": "35f810315fe6b4b8405daa47da30086b7cc772bdcce4112e087e18681480618e"
+  },
+  "tested_debug_dylib_sha256": "b7dcc774aebe2a2f45a10ae30644e1eda4413cf0890f9496f0173e33fa427257",
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-rollback-only",
+      "exit_code": 0,
+      "log": "rollback.log",
+      "cases": {
+        "receipt-after": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "8585b3601ce588d9ce451d41d0ee31e1b698ec6090b42c4b693f23817022a40e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": true
+        },
+        "receipt-rollback-detached": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "34f38aa61fd0d0179e4a2e80f35523b125f3c7bbc9054535911c303d1ff79b1b",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": true
+        },
+        "receipt-rollback-stale-branch": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "14067961bd7c0db758ce4c448cff66ca859bf80e20b807378223f7151043b75c",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-rollback-late-edit": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "f2028216ade97eb5d3907e11503bc6ceca8b52e009d7a1d948a0fc9b358c119e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-rollback-reflog": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "e6560d13afc9fdecc686cccec29036dbde2cf3c56c4559e9ec08a1112085ae1e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-before": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "bcf3dcceb20f7fb06d2ad7f498acf9a1ebc4f2f228e6f8157c91daad17f6a7f4",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-foreign": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "0e15f034a7f2ea354d29c9c0cf2a8f54a6df4fc07c51851ec2556298b1c65ba2",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-tampered": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "Git could not read a verified submodule recovery record.",
+          "receipt_name": "2f7e0ea64cdda86cd2eafceeaf8c027b052aea3d94b415c826e8ecbdc3da867c",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        }
+      }
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-step-retry-only",
+      "exit_code": 0,
+      "log": "retry-regression.log",
+      "cases": {
+        "receipt-before": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "b70578790a9f4f0694ac92c49872814f7e166d7d2a426d5b991e223fcea3013d",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": true,
+          "restored_on_rollback": false
+        },
+        "receipt-before-cancel": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "cf3ede72e3fc32d2028d9787a97898817bafee65593da8fa4fd45f92b28e5e4e",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-before-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "88a1237048e5ffed377e7610346e391bfd211aa091564d9673e1f157b3b3240a",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-before-receipt-rewrite": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout still matches the state before the recorded submodule step.",
+          "receipt_name": "00f6cd9c2a4bb51c325b721de16706ec6b1386467041c395123207dbd502086c",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-after": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The checkout matches the target of the recorded submodule step.",
+          "receipt_name": "633158194c72111d63191cfc4786eb6578fd88fcfbbde8c7dc8c2ee2084755d9",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-foreign": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "890bee24568c6242d388f34c033e790e159a8778f4cd07fa5769315b46ac2dd8",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-tampered": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "Git could not read a verified submodule recovery record.",
+          "receipt_name": "ea348a45eaf2735ee78ecd3193a69ee5039d3fb3be8f31ea545296cf056b0ef5",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        },
+        "receipt-before-no-grant": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "a2797c64d37fba0603463b8319bd9811f6d210abf0461ead70ff427d26d9765a",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false
+        }
+      }
+    }
+  ],
+  "assertions": [
+    "The user confirms the reverse commit pair from the Godot Tools menu after starting a fresh process.",
+    "Git restores raw HEAD bytes and attachment, original staged paths/modes/object IDs and tracked binary bytes.",
+    "Root, parent and sibling checkout state, named refs, object inventories and receipt bytes remain unchanged.",
+    "An edited leaf, changed original branch tip, unrecognized reflog, foreign configuration, a pre-checkout receipt and a tampered receipt refuse without changing the protected state."
+  ],
+  "scope": [
+    "Latest verified completed record for one clean, locally available submodule checkout with an exact checkout transition.",
+    "The operation leaves Git's new reflog entry and allows standard index stat-cache changes.",
+    "Partial Git checkout recovery and atomic rollback across repositories remain outside this operation."
+  ]
+}
