@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可把数据类生成的 `copy` 定位到数据类声明，并将手写重载定位到函数声明。可空安全调用、泛型实例、命名形参及错型拒绝均经无头验证。[导航验收](../logs/development/beta3-p0-generated-copy-callee-navigation/result.json)
+- 调试器可用 `when` 的分组零标签和嵌套主题值证明除数安全。在能证明非零时展示实时局部值，其余路径使用安全快照。16 项用例核对 193 次停点。[调试验收](../logs/development/beta3-p0-subject-guard-divisors/result.json)
+- 子模块索引内容可逐条证明来自已记录原提交或目标提交，且工作文件完整匹配当前分离 HEAD 时，编辑器可修复混合索引。未记录、未合并、隐藏、仅标记添加及确认后改动的索引均拒绝。18 项新增测试与 14 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-mixed-index/result.json)
+- 自定义 TextServer 可通过公开虚方法返回可变字体轴。官方 Kotlin 与 C# 对照 OpenType 整数标签、Vector3i 区间和 RID 生命周期。Kotlin 拒绝越界、重复标签和超限集合。[官方 C# 对照](../logs/development/beta3-p0-font-variation-axes/result.json)
+
 - K2 可从真实 CodeEdit 定位 `inner class` 的主次构造器和命名形参。显式外部实例、可空安全调用、派生实例和词法接收者均通过。缺少外部实例或私有构造器时拒绝跳转。[导航验收](../logs/development/beta3-p0-inner-constructor-navigation/result.json)
 - 调试器在嵌套分支中保留纯条件证明，并向不可变别名传播非零事实。仍可能为零的短路路径使用安全快照。14 项无头用例通过，共核对 172 次停点。[调试验收](../logs/development/beta3-p0-alias-guard-divisors/result.json)
 - 子模块中断后，只要物理工作树及索引分别完整对应已记录提交，即可跨普通文件新增和删除，只恢复或补齐索引。拒绝文件缺失、残留、实物拼写不符和确认后改动。14 项新增测试及 37 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-index-paths/result.json)
