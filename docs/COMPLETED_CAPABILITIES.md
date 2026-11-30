@@ -33,6 +33,12 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 调试器可读取计算型 `when` 选中的自定义内联回调局部值。六组无头远程调试通过，共核对 66 次停点，覆盖分组标签、区间、默认分支及有副作用的主题回退。[调试验收](../logs/development/beta3-p0-authored-callback-subject/result.json)
+
+- CodeEdit 泛型上下文成员补全使用实际参数推断。尾随和命名 lambda 能选出匹配的上下文，拒绝错型和歧义。补全只替换成员名，撤销保全未保存输入。[补全验收](../logs/development/beta3-p0-contextual-member-call-completion/result.json)
+- VCS 在精确 IPv4 映射回环地址支持 SOCKS5h Fetch 和 SOCKS5 同树 Pull。14 项专项和 13 项 HTTPS 凭据回归验证代理与源站凭据隔离、TLS 校验和拒绝时保全仓库状态。[VCS 验收](../logs/development/beta3-p0-mapped-loopback-socks/result.json)
+- AnimationTree 实际调度 C# 与 Kotlin 的动画节点扩展。两版官方引擎核对 Float64 播放输入、Float32 时间返回值、打包数组宽度及节点释放，两次运行退出 0。[动画对照](../logs/development/beta3-p0-animation-node-reference/result.json)
+
 - 调试器显示自定义内联函数经多分支条件及辅助函数转发后执行的回调局部值。九组无头回归共核对 95 次停点，其中 11 次覆盖分支选择、副作用顺序和返回调用方后的作用域清理。[调试验收](../logs/development/beta3-p0-authored-callback-relay/result.json)
 
 - CodeEdit 对普通成员、属性链和安全调用中的函数类型属性，可定位准确的未保存声明。三条导航和两条拒绝通过，既有函数值导航与命名 invoke 回归继续通过。[导航验收](../logs/development/beta3-p0-member-function-value-navigation/result.json)
