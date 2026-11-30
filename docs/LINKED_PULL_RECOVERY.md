@@ -163,6 +163,12 @@ When HEAD is still original, run **Finish Interrupted Detached Submodule Checkou
 
 Ordinary tracked additions and deletions are eligible when the entire target worktree already exists with exact spelling. A private target index detects leftover old files and missing target files. A changed original index, a HEAD change after confirmation, stale target reflog, attached HEAD, edited working files, or a competing lock prevents completion. [Beta3 staged-then-HEAD recovery evidence](../logs/development/beta3-p0-submodule-index-before-head/result.json) · [Beta3 differing-path index tests](../logs/development/beta3-p0-submodule-index-paths/result.json)
 
+### Restore a single missing target file
+
+Choose **Project > Tools > Recover Missing Submodule Target File** when exactly one ordinary root-level file is missing from the target worktree after a recorded step. All other tracked target files must already match, and no untracked files can remain. The original or target detached HEAD and either complete stage-zero index are supported. The confirmation identifies the file to create. The tool verifies the Git blob, the other files and index, then uses an exclusive macOS rename to publish that blob without replacing an existing path.
+
+The tool only creates the missing file. Working files already present, the index, Git refs and the receipt stay in place. If the index or HEAD is still original, use the index and detached checkout completion steps once the target file is back. Edited or additional files, nested or multiple missing paths, altered staging, ambiguous path aliases, and competing locks cause refusal. The normal recovery bounds apply. [Beta3 missing-file recovery evidence](../logs/development/beta3-p0-submodule-missing-root-file/result.json)
+
 ### Repair a mixed stage-zero submodule index
 
 Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the checkout still has a recorded detached HEAD and its complete corresponding working tree, but the index contains a mixture of original and target entries. The confirmation shows the exact detached HEAD whose stage-zero entries will be installed. For each path, the tool verifies that the staged mode and object ID, or an absent entry, are present in the original or target tree. A private index verifies every working file and detects extra or missing files.

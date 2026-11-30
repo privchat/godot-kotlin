@@ -19,7 +19,7 @@ import tempfile
 from zipfile import ZIP_STORED, ZipFile
 
 from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
-from linked_pull_recovery import DIGEST, OID, Refused, archive_copy, canonical, exact_spelling, folded_spelling, git, leaf_name, need, owned_directory, owned_file
+from linked_pull_recovery import DIGEST, OID, Refused, archive_copy, canonical, exact_spelling, folded_spelling, git, leaf_name, need, optional_file, owned_directory, owned_file
 
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
@@ -285,11 +285,11 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     return actual
 
 
-def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None):
+def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=None, reserved=0):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
     if index is not None or paths == expected.keys() and (alternate is None or paths == alternate.keys()):
         need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
-    remaining = 8 * 1024 * 1024
+    remaining = 8 * 1024 * 1024 - reserved
     parents = {checkout: owned_directory(stack, checkout)}
     names = {}
     captured = {}
@@ -303,6 +303,9 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
         oid = expected.get(raw_path)
         other = alternate.get(raw_path) if alternate is not None else oid
         relative = Path(raw_path.decode())
+        if raw_path == missing:
+            need(optional_file(parents[checkout], relative.name)[0] is None, "the missing file now exists")
+            continue
         if not os.path.lexists(checkout / relative):
             need(oid is None or other is None, "working file is absent from both recorded versions")
             captured[raw_path.decode()] = ("original" if oid is None else "target", None, None)
@@ -436,6 +439,38 @@ def group_rollback(root, observed):
         return {"state": "complete", "tip": tip}
 
 
+def read_git_blob(checkout, admin, oid, limit):
+    size = git(checkout, admin, "cat-file", "-s", oid.decode(), limit=32).strip()
+    need(size.isdigit() and int(size) <= limit, "recorded blob exceeds the recovery limit")
+    data = git(checkout, admin, "cat-file", "blob", oid.decode(), limit=limit)
+    digest = hashlib.new("sha1" if len(oid) == 40 else "sha256")
+    digest.update(f"blob {len(data)}\0".encode())
+    digest.update(data)
+    need(digest.hexdigest().encode() == oid, "blob differs from the recorded object ID")
+    return data
+
+
+def prepare_missing_file(stack, admin_fd, data):
+    name = "kotlin-submodule-file-" + secrets.token_hex(16)
+    descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=admin_fd)
+    identity = os.fstat(descriptor)
+
+    def remove_preparation():
+        try:
+            if os.path.samestat(identity, os.stat(name, dir_fd=admin_fd, follow_symlinks=False)):
+                os.unlink(name, dir_fd=admin_fd)
+        except FileNotFoundError:
+            pass
+
+    stack.callback(remove_preparation)
+    with os.fdopen(descriptor, "wb") as output:
+        need(output.write(data) == len(data), "could not prepare the complete recovered file")
+        output.flush()
+        os.fchmod(output.fileno(), 0o644)
+        MacFiles.sync(output.fileno())
+    return name, identity
+
+
 def archived_stage_files(checkout, admin, before, after, index):
     files = {}
     contents = {}
@@ -448,11 +483,7 @@ def archived_stage_files(checkout, admin, before, after, index):
         if oid is None:
             files[name] = {"side": side, "sha256": None, "present": False}
             continue
-        data = git(checkout, admin, "cat-file", "blob", oid.decode(), limit=min(1_048_576, remaining))
-        verify_blob = hashlib.new("sha1" if len(oid) == 40 else "sha256")
-        verify_blob.update(f"blob {len(data)}\0".encode())
-        verify_blob.update(data)
-        need(verify_blob.hexdigest().encode() == oid, "staged blob differs from the recorded object ID")
+        data = read_git_blob(checkout, admin, oid, min(1_048_576, remaining))
         remaining -= len(data)
         contents[name] = data
         files[name] = {"side": side, "mode": "100644", "object": oid.decode(), "sha256": hashlib.sha256(data).hexdigest()}
@@ -490,6 +521,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
     restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
     exporting = operation == "export-mixed"
+    recover_file = operation == "recover-target-file"
     restage = finish_index or restore_index or mixed_index
     published_head = rewind
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
@@ -524,7 +556,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
         destination = original if rewind or restore_index else target
-        if restage or exporting:
+        if restage or recover_file or exporting:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
             previous = head.rstrip(b"\n").decode()
@@ -536,7 +568,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
         if expected is not None and not exporting:
             index_lock, owns_lock = hold_index_lock(stack, admin_fd)
-            ref_action = f"verify HEAD {previous}" if restage else f"update HEAD {destination} {previous}"
+            ref_action = f"verify HEAD {previous}" if restage or recover_file else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
                 f"option no-deref\n{ref_action}\n")
         if published_head:
@@ -560,7 +592,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
              "parent index no longer records the target Gitlink")
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if not mixed_index and not exporting:
+        if not mixed_index and not exporting and not recover_file:
             if finish_index:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
             elif not rewind:
@@ -596,6 +628,47 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         "staged_present": len(staged_bytes), "staged_absent": len(staged) - len(staged_bytes)}
             return publish_mixed_file_export(stack, root, Path(output), manifest, captured, staged_bytes)
         files = plain_tree(checkout, admin, destination)
+        if recover_file:
+            original_tree = plain_tree(checkout, admin, original)
+            verify_tree_spellings(original_tree, files)
+            staged = verify_mixed_index(checkout, admin, original_tree, files, require_mixed=False)
+            need(staged in (stage_zero(original_tree), stage_zero(files)), "stage either complete recorded tree before recovering a missing file")
+            missing_paths = [path for path in files if not os.path.lexists(checkout / path.decode())]
+            need(len(missing_paths) == 1 and b"/" not in missing_paths[0],
+                 "target recovery requires exactly one missing root file")
+            missing = missing_paths[0]
+            name_to_recover = missing.decode()
+            data = read_git_blob(checkout, admin, files[missing], 1_048_576)
+            probe = replacement_index(stack, checkout, admin, target, files)
+            verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=len(data))
+            token = hashlib.sha256(f"{name}\n{previous}\n{index}\n{name_to_recover}\n{files[missing].decode()}".encode()).hexdigest()
+            if expected is not None:
+                need(token == expected and owns_lock(), "missing file, staging or detached HEAD changed after confirmation opened")
+                prepared, inode = prepare_missing_file(stack, admin_fd, data)
+                verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=len(data))
+            need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
+                 owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
+                 "the recorded checkout metadata changed during file recovery")
+            if published_head:
+                need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
+            verify_directory_binding(root, root_fd, directory)
+            _, names = records(directory)
+            need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
+                 "the latest recovery record changed")
+            if expected is None:
+                return {"state": "ready", "index": token, "head": previous, "file": name_to_recover}
+            checkout_fd = owned_directory(stack, checkout)
+            need(owns_lock() and os.path.samestat(os.fstat(checkout_fd), checkout.lstat()) and
+                 f"{os.fstat(checkout_fd).st_dev}:{os.fstat(checkout_fd).st_ino}" == leaf["checkout_identity"]
+                 and os.path.samestat(inode, os.stat(prepared, dir_fd=admin_fd, follow_symlinks=False)),
+                 "recovery file or checkout identity changed")
+            need(optional_file(checkout_fd, name_to_recover)[0] is None, "the missing file now exists")
+            MacFiles().rename(admin_fd, prepared, checkout_fd, name_to_recover, RENAME_EXCL)
+            restored, restored_identity = owned_file(checkout_fd, name_to_recover, limit=len(data))
+            need(restored == data and restored_identity[:2] == [inode.st_dev, inode.st_ino] and
+                 os.path.samestat(os.fstat(checkout_fd), checkout.lstat()), "verify the recovered file at its published path")
+            transaction.release()
+            return {"state": "target-file-recovered", "file": name_to_recover}
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
@@ -664,6 +737,8 @@ def main():
     options.add_argument("--restore-index", nargs=2)
     options.add_argument("--inspect-finish-index")
     options.add_argument("--finish-index", nargs=2)
+    options.add_argument("--inspect-missing-target-file")
+    options.add_argument("--recover-target-file", nargs=2)
     options.add_argument("--inspect-repair-index")
     options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-mixed-files")
@@ -687,6 +762,10 @@ def main():
             result = recover_partial(args.project, args.inspect_finish_index, operation="finish-index")
         elif args.finish_index:
             result = recover_partial(args.project, *args.finish_index, operation="finish-index")
+        elif args.inspect_missing_target_file:
+            result = recover_partial(args.project, args.inspect_missing_target_file, operation="recover-target-file")
+        elif args.recover_target_file:
+            result = recover_partial(args.project, *args.recover_target_file, operation="recover-target-file")
         elif args.inspect_repair_index:
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:
