@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- Elvis 实参可由独立 K2 定位准确重载。官方 CodeEdit 验证可空值、安全属性、Map 与提前返回，拒绝错型和不可见回退值。[导航验收](../logs/development/beta3-p0-elvis-argument-navigation/result.json)
+- 循环分支先确定赋值再跳出或继续时，调试器在循环后保有局部值。可绕过赋值的分支仍隐藏该值。12 项无头调试核对 73 次停点。[调试验收](../logs/development/beta3-p0-branch-loop-definite-assignment/result.json)
+- 子模块中断时，若索引和全部文件已达到核验目标，可确认完成分离 HEAD 发布。6 项专项和 18 项既有发布回归覆盖保全文件、拒绝混杂状态、晚写入与锁。[VCS 验收](../logs/development/beta3-p0-submodule-partial-finish/result.json)
+- 分组 HDR 色板带类型通过 Kotlin 方法和导出属性，按组选择并更新原生 Gradient。官方 C# 对照核对采样、文本与二进制重载和释放，Kotlin 错型拒绝及三维路径回归也通过。[色板验收](../logs/development/beta3-p0-grouped-palettes/result.json)
+
 - 重启后可显式回退已完成的子模块单步更新，恢复原分支或分离 HEAD、暂存条目与文件字节。8 项回退与 8 项重试回归验证迟到改写、分支移动和记录篡改时拒绝写入。[VCS 验收](../logs/development/beta3-p0-submodule-step-rollback/result.json)
 
 - CodeEdit 对 `as`、`as?`、`!!` 和 `try/catch` 实参可由独立 K2 定位准确重载。四项正例和两项拒绝保全缓冲区，既有条件实参回归通过。[导航验收](../logs/development/beta3-p0-explicit-read-argument-navigation/result.json)
