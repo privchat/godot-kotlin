@@ -1,0 +1,33 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kboundreceivercompletion",
+  "verified": [
+    "A type parameter with a class upper bound offers inherited members and omits inaccessible members",
+    "A nullable upper bound supports a safe access and omits the menu for unsafe access",
+    "A generic String bound offers only its typed extension and the matching bound member",
+    "An unsaved edit to an Int bound updates the menu and removes the String extension",
+    "Confirming and undoing a candidate restores the original buffer; the disk file stays intact"
+  ],
+  "before_explanation": "The baseline dropped type-parameter receiver types before asking FIR for bounds or members.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 71.8,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 22.5,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kobjectextensioncompletion",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 14.4,
+    "log": "existing-object-extension-control.log"
+  },
+  "scope": "Complete source scope and a unique resolved class upper bound. An unconstrained Any bound and multiple unresolved or intersecting bounds are outside this implementation."
+}

@@ -140,8 +140,10 @@ import org.jetbrains.kotlin.fir.types.FirTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
+import org.jetbrains.kotlin.fir.types.ConeDefinitelyNotNullType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
+import org.jetbrains.kotlin.fir.types.TypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.CustomAnnotationTypeAttributeKt;
 import org.jetbrains.kotlin.fir.types.FunctionalTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.TypeComponentsKt;
@@ -320,11 +322,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var enumClass = qualifiedEnum(context, receiver);
                             if (enumClass != null) reportEnumEntries(context, enumClass);
                             var type = receiver.getConeTypeOrNull();
-                            if (type instanceof ConeClassLikeType klass && !(type instanceof ConeErrorType)) {
+                            var klass = type instanceof ConeClassLikeType direct ? direct : concreteUpperBound(context, type);
+                            if (klass != null && !(klass instanceof ConeErrorType)) {
                                 var id = klass.getLookupTag().getClassId();
                                 var companion = enumClass == null ? null : enumClass.getCompanionObjectSymbol();
                                 if (!id.isLocal() && (enumClass == null || companion != null && companion.getClassId().equals(id))) {
-                                    reportReceiver(context, id, ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type));
+                                    boolean nullable = ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type)
+                                            || ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(klass);
+                                    reportReceiver(context, id, nullable);
                                     var scope = callScopeAtCall(context, call);
                                     reportMembers(context, klass, scope, call);
                                     reportExtensions(context, klass, call, scope);
@@ -1420,6 +1425,20 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!matchesLookup(context, reference.getSource())) return null;
         if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return null;
         return resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> callable ? callable : null;
+    }
+
+    private static ConeClassLikeType concreteUpperBound(CheckerContext context, ConeKotlinType receiver) {
+        var type = receiver instanceof ConeDefinitelyNotNullType nonnull ? nonnull.getOriginal() : receiver;
+        if (!COMPLETE_SOURCE_SCOPE || !(type instanceof ConeTypeParameterType variable)) return null;
+        var bounds = variable.getLookupTag().getTypeParameterSymbol().getResolvedBounds();
+        if (bounds.size() != 1 || !(bounds.get(0).getConeType() instanceof ConeClassLikeType bound)
+                || bound.getLookupTag().getClassId().equals(StandardClassIds.INSTANCE.getAny())
+                || unresolvedContextType(bound)) return null;
+
+        // In a safe call, FIR presents the selected receiver as T & Any. Its
+        // upper bound must likewise be non-null when matching extensions.
+        return receiver instanceof ConeDefinitelyNotNullType ? TypeUtilsKt.withNullabilityOf(bound, receiver,
+                TypeComponentsKt.getTypeContext(context.getSession())) : bound;
     }
 
     private static void reportReceiver(CheckerContext context, ClassId id, boolean nullable) {

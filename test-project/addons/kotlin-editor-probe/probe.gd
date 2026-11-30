@@ -175,6 +175,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
 		call_deferred("_analysis_arity_bounds")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kboundreceivercompletion":
+		call_deferred("_kotlin_bound_receiver_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kobjectextensioncompletion":
 		call_deferred("_kotlin_object_extension_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmembervisibilitycompletion":
@@ -12412,6 +12414,71 @@ class Panel {
 		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_bound_receiver_completion() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		return tab != null and tab.get_base_editor() is CodeEdit
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "bound receiver completion requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var source := """package test.project
+open class Base {
+    fun upperMethod(): Int = 7
+    val upperValue: Int = 8
+    private val upperHidden: Int = 9
+}
+open class Child : Base()
+open class Model<R>(val data: R) { fun upperModel(): R = data }
+fun Model<String>.upperText(): String = data
+fun Model<Int>.upperNumeric(): Int = data
+fun <T : BOUND> inspect(peer: T) = peer.ACCESS
+"""
+		var owner := source.replace("BOUND", "Child").replace("ACCESS", "upper")
+		var inherited := await _await_compiler_options(editor, owner, 10, "peer.upper", ["upperMethod", "upperValue"], 14000)
+		if inherited:
+			editor.set_code_completion_selected_index(1)
+			editor.confirm_code_completion(false)
+			inherited = editor.text == owner.replace("= peer.upper", "= peer.upperValue")
+			if inherited:
+				editor.undo()
+				inherited = editor.text == owner
+		var safe := owner.replace("Child>", "Child?>").replace("= peer.upper", "= peer?.upper")
+		var safe_bound := await _await_compiler_options(editor, safe, 10, "peer?.upper", ["upperMethod", "upperValue"], 14000)
+		var generic := owner.replace("Child>", "Model<String>>")
+		var text_bound := await _await_compiler_options(editor, generic, 10, "peer.upper", ["upperModel", "upperText"], 14000)
+		var changed := generic.replace("Model<String>>", "Model<Int>>")
+		var int_bound := await _await_compiler_options(editor, changed, 10, "peer.upper", ["upperModel", "upperNumeric"], 14000)
+		var nullable := owner.replace("Child>", "Child?>")
+		editor.cancel_code_completion()
+		editor.text = nullable
+		editor.set_caret_line(10, false)
+		editor.set_caret_column(editor.get_line(10).length())
+		editor.request_code_completion(true)
+		var appeared := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 10000)
+		var unsafe_refused := not appeared and editor.text == nullable
+		_check(inherited and safe_bound and text_bound and int_bound and unsafe_refused,
+			"the generic upper bound did not determine the exact CodeEdit menu")
+		print("KOTLIN_BOUND_RECEIVER_COMPLETION inherited_insert_undo=", inherited, " safe=", safe_bound,
+			" text_bound=", text_bound, " edited_int_bound=", int_bound, " unsafe_refused=", unsafe_refused)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"generic completion changed its disk source")
+	await _frames(3)
+	print("KOTLIN_BOUND_RECEIVER_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
