@@ -451,7 +451,13 @@ public final class NativeSourceLookup {
         var expected = session.getExpectedType(expression);
         var parent = expression.getParent();
         if (parent instanceof KtCallExpression invocation && invocation.getCalleeExpression() == expression) {
-            return invokedReferenceContext(session, invocation, expression, reference);
+            return invokedReferenceContext(session, invocation, expression, reference, invocation);
+        }
+        if (parent instanceof KtQualifiedExpression qualified && qualified.getReceiverExpression() == expression
+                && qualified.getSelectorExpression() instanceof KtCallExpression invocation
+                && invocation.getCalleeExpression() instanceof KtNameReferenceExpression name
+                && name.getReferencedName().equals("invoke")) {
+            return invokedReferenceContext(session, invocation, expression, reference, qualified);
         }
         if (parent instanceof KtProperty property && property.getInitializer() == expression
                 && property.getTypeReference() != null
@@ -523,22 +529,25 @@ public final class NativeSourceLookup {
     }
 
     private static CallableReferenceContext invokedReferenceContext(KaSession session, KtCallExpression invocation,
-                                                                    KtExpression callee, KtCallableReferenceExpression reference) {
+                                                                    KtExpression callee, KtCallableReferenceExpression reference,
+                                                                    KtExpression scope) {
         var referenceType = session.getExpressionType(reference);
-        if (!concreteType(referenceType) || invocation.getValueArguments().size() > ARGUMENT_CEILING || !invocation.getLambdaArguments().isEmpty()
-                || !invocation.getTypeArguments().isEmpty() || !(session.resolveCall(invocation) instanceof KaImplicitInvokeCall invoke)
-                || invoke.getExtensionReceiver() != null
-                || !(invoke.getDispatchReceiver() instanceof KaExplicitReceiverValue receiver) || receiver.getExpression() != callee
-                || receiver.isSafeNavigation() || !(receiver.getType() instanceof KaFunctionType type) || !type.isReflectType()
-                || !concreteType(type) || !session.semanticallyEquals(type, referenceType, KaSubtypingErrorTypePolicy.STRICT)) {
-            return null;
-        }
+        if (!concreteType(referenceType) || invocation.getValueArguments().size() > ARGUMENT_CEILING
+                || !invocation.getLambdaArguments().isEmpty() || !invocation.getTypeArguments().isEmpty()) return null;
+        boolean implicit = scope == invocation;
+        var invoke = session.resolveCall(invocation);
+        if (invoke == null || (invoke instanceof KaImplicitInvokeCall) != implicit || invoke.getExtensionReceiver() != null
+                || !(invoke.getDispatchReceiver() instanceof KaExplicitReceiverValue receiver)
+                || (implicit ? receiver.getExpression() != callee : !PsiTreeUtil.isAncestor(callee, receiver.getExpression(), false))
+                || receiver.isSafeNavigation() != (scope instanceof KtSafeQualifiedExpression)
+                || !(receiver.getType() instanceof KaFunctionType type) || !type.isReflectType()
+                || !concreteType(type) || !session.semanticallyEquals(type, referenceType, KaSubtypingErrorTypePolicy.STRICT)) return null;
         var symbol = invoke.getSignature().getSymbol().getCallableId();
         if (symbol == null || !type.getClassId().equals(symbol.getClassId())
                 || !symbol.getPackageName().asString().equals("kotlin.reflect")
                 || !symbol.getCallableName().asString().equals("invoke")
                 || !matchesArguments(session, invoke, invocation.getValueArguments())) return null;
-        return new CallableReferenceContext(type, invocation.getTextRange());
+        return new CallableReferenceContext(type, scope.getTextRange());
     }
 
     private static CallableReferenceContext indexedCallableArgumentContext(KaSession session, KtArrayAccessExpression indexed,

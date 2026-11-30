@@ -1238,7 +1238,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var property = parent != null && parent.getTokenType() == KtNodeTypes.PROPERTY_ACCESSOR ? tree.getParent(parent) : null;
         int start = source.getStartOffset() + tree.getStartOffset(expression) - tree.getStartOffset(reference);
         int end = source.getEndOffset() + tree.getEndOffset(expression) - tree.getEndOffset(reference);
-        var invocation = isImmediateCallableInvocation(tree, expression, parent) ? parent : null;
+        var invocation = callableInvocationDiagnosticScope(tree, expression, parent);
         var scope = invocation == null ? callableArgumentDiagnosticScope(tree, expression) : invocation;
         if (scope != null) {
             start = source.getStartOffset() + tree.getStartOffset(scope) - tree.getStartOffset(reference);
@@ -1271,13 +1271,25 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
     }
 
-    private static boolean isImmediateCallableInvocation(FlyweightCapableTreeStructure<LighterASTNode> tree,
-                                                         LighterASTNode callee, LighterASTNode owner) {
-        return owner != null && owner.getTokenType() == KtNodeTypes.CALL_EXPRESSION
-                && tree.getStartOffset(owner) == tree.getStartOffset(callee)
-                && withSyntaxChildren(tree, owner, children -> children.stream().anyMatch(child ->
-                        child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_LIST
-                                && tree.getStartOffset(child) >= tree.getEndOffset(callee)));
+    private static LighterASTNode callableInvocationDiagnosticScope(FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                                                    LighterASTNode callee, LighterASTNode owner) {
+        if (owner == null || tree.getStartOffset(owner) != tree.getStartOffset(callee)) return null;
+        if (owner.getTokenType() == KtNodeTypes.CALL_EXPRESSION) {
+            return withSyntaxChildren(tree, owner, children -> children.stream().anyMatch(child ->
+                    child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_LIST
+                            && tree.getStartOffset(child) >= tree.getEndOffset(callee))) ? owner : null;
+        }
+        if (owner.getTokenType() != KtNodeTypes.DOT_QUALIFIED_EXPRESSION
+                && owner.getTokenType() != KtNodeTypes.SAFE_ACCESS_EXPRESSION) return null;
+        boolean selector = withSyntaxChildren(tree, owner, children -> children.stream().anyMatch(child ->
+                child.getTokenType() == KtNodeTypes.CALL_EXPRESSION
+                        && tree.getStartOffset(child) >= tree.getEndOffset(callee)
+                        && tree.getEndOffset(child) == tree.getEndOffset(owner)
+                        && withSyntaxChildren(tree, child, parts -> parts.stream().anyMatch(part ->
+                                part.getTokenType() == KtNodeTypes.REFERENCE_EXPRESSION
+                                        && tree.getStartOffset(part) == tree.getStartOffset(child)
+                                        && "invoke".contentEquals(tree.toString(part))))));
+        return selector ? owner : null;
     }
 
     private static LighterASTNode callableArgumentDiagnosticScope(FlyweightCapableTreeStructure<LighterASTNode> tree,
