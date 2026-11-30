@@ -10271,6 +10271,12 @@ PROJECTED_OBSTRUCTIONS_SHARED_RESULT = (
 )
 
 
+NAVIGATION_INTEGER_WIDTHS_TRACE = [
+    "NAVIGATION_INTEGER_WIDTHS 2d exact_and_refused=true",
+    "NAVIGATION_INTEGER_WIDTHS 3d exact_and_refused=true",
+]
+
+
 NAVIGATION_PATH_SNAPSHOTS_TRACE = [
     "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 2d linked=true partial=true omitted=true refused=true empty=true",
     "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 3d linked=true partial=true omitted=true refused=true empty=true",
@@ -10407,7 +10413,9 @@ def verify_projected_obstructions_3d():
 
 def navigation_path_snapshots_passed(output):
     trace = [line for line in output.splitlines() if line.startswith("NAVIGATION_PATH_SNAPSHOTS_")]
-    return (trace == NAVIGATION_PATH_SNAPSHOTS_TRACE and not engine_diagnostic_lines(output)
+    widths = [line for line in output.splitlines() if line.startswith("NAVIGATION_INTEGER_WIDTHS ")]
+    return (trace == NAVIGATION_PATH_SNAPSHOTS_TRACE and widths == NAVIGATION_INTEGER_WIDTHS_TRACE
+            and not engine_diagnostic_lines(output)
             and not re.search(r"Leaked instance|leaked at exit", output))
 
 

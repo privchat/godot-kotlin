@@ -1,0 +1,9 @@
+$ /private/tmp/godot-round58-navigation-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round58-navigation-reference/project --script /private/tmp/godot-round58-navigation-reference/project/astar2d_routes_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+ASTAR2D_WORKFLOW stock=true graph_weighted=true filtered=true filter_restored=true grid_weighted=true callbacks=true refused=true restored=true detached=true reattached=true cleared=true
+ASTAR2D_RELEASE graph=false grid=false
+ASTAR2D_DISPOSE graph=true grid=true
+ASTAR2D_RESULT failures=0
+
+[exit 0]

@@ -8,6 +8,61 @@ public partial class NavigationPathSnapshotsReference : Resource
     private Path _saved2D;
     private Path _saved3D;
 
+    public bool navigation_widths_2d(NavigationPathQueryParameters2D parameters, Rid map, Rid region, Rid link) =>
+        CheckNavigationWidths(
+            value => parameters.NavigationLayers = value, () => parameters.NavigationLayers,
+            value => NavigationServer2D.RegionSetNavigationLayers(region, value), () => NavigationServer2D.RegionGetNavigationLayers(region),
+            value => NavigationServer2D.LinkSetNavigationLayers(link, value), () => NavigationServer2D.LinkGetNavigationLayers(link),
+            () => NavigationServer2D.MapForceUpdate(map), value => NavigationServer2D.RegionGetConnectionPathwayStart(region, value));
+
+    public bool navigation_widths_3d(NavigationPathQueryParameters3D parameters, Rid map, Rid region, Rid link) =>
+        CheckNavigationWidths(
+            value => parameters.NavigationLayers = value, () => parameters.NavigationLayers,
+            value => NavigationServer3D.RegionSetNavigationLayers(region, value), () => NavigationServer3D.RegionGetNavigationLayers(region),
+            value => NavigationServer3D.LinkSetNavigationLayers(link, value), () => NavigationServer3D.LinkGetNavigationLayers(link),
+            () => NavigationServer3D.MapForceUpdate(map), value => NavigationServer3D.RegionGetConnectionPathwayStart(region, value));
+
+    private static bool CheckNavigationWidths(
+        Action<uint> setQuery, Func<uint> getQuery, Action<uint> setRegion, Func<uint> getRegion,
+        Action<uint> setLink, Func<uint> getLink, Action synchronize, Action<int> readConnection)
+    {
+        var overflow = 1L << 32;
+        var previous = (Query: getQuery(), Region: getRegion(), Link: getLink());
+        bool Preserved() => getQuery() == uint.MaxValue && getRegion() == uint.MaxValue && getLink() == uint.MaxValue;
+        try
+        {
+            setQuery(uint.MaxValue);
+            setRegion(uint.MaxValue);
+            setLink(uint.MaxValue);
+            synchronize();
+            var valid = Preserved();
+            var unsignedRefused = RefusesOverflow(() => setRegion(checked((uint)overflow)));
+            var signedRefused = RefusesOverflow(() => readConnection(checked((int)overflow)));
+            synchronize();
+            return valid && unsignedRefused && signedRefused && Preserved();
+        }
+        finally
+        {
+            setQuery(previous.Query);
+            setRegion(previous.Region);
+            setLink(previous.Link);
+            synchronize();
+        }
+    }
+
+    private static bool RefusesOverflow(Action action)
+    {
+        try
+        {
+            action();
+            return false;
+        }
+        catch (OverflowException)
+        {
+            return true;
+        }
+    }
+
     public long query_2d(NavigationPathQueryParameters2D parameters, NavigationPathQueryResult2D result, bool remember)
     {
         var map = parameters.Map;

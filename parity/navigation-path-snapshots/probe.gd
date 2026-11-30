@@ -57,6 +57,9 @@ func _exercise(fixture: Resource, three: bool) -> bool:
 	server.link_set_owner_id(link, 902)
 	server.map_force_update(map)
 	var parameters = NavigationPathQueryParameters3D.new() if three else NavigationPathQueryParameters2D.new()
+	var width_check := "navigation_widths_3d" if three else "navigation_widths_2d"
+	var widths: bool = fixture.call(width_check, parameters, map, regions[0], link)
+	print("NAVIGATION_INTEGER_WIDTHS ", "3d" if three else "2d", " exact_and_refused=", widths)
 	var result = NavigationPathQueryResult3D.new() if three else NavigationPathQueryResult2D.new()
 	var start = Vector3(2, 0, 5) if three else Vector2(2, 5)
 	var finish = Vector3(28, 0, 5) if three else Vector2(28, 5)
@@ -100,4 +103,4 @@ func _exercise(fixture: Resource, three: bool) -> bool:
 	refused = fixture.call(method, parameters, result, false) == 0 and result.path.is_empty() and refused
 	print("NAVIGATION_PATH_SNAPSHOTS_DIMENSION ", "3d" if three else "2d", " linked=", all_columns,
 		" partial=", partial, " omitted=", omitted, " refused=", refused, " empty=", empty)
-	return all_columns and partial and omitted and refused and empty
+	return widths and all_columns and partial and omitted and refused and empty

@@ -1,0 +1,358 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round58-navigation-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.7,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round58-navigation-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round58-navigation-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "76e4832001a0926d3f7889fb96571480a31374d389bf22d9f0a0c34fce40c80c",
+    "log": "native-build-summary.log"
+  },
+  "navigation_path_snapshots": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 2d linked=true partial=true omitted=true refused=true empty=true",
+        "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 3d linked=true partial=true omitted=true refused=true empty=true",
+        "NAVIGATION_PATH_SNAPSHOTS_SHARED 2d=true 3d=true detached=true",
+        "NAVIGATION_PATH_SNAPSHOTS_RESULT failures=0"
+      ],
+      "widths": [
+        "NAVIGATION_INTEGER_WIDTHS 2d exact_and_refused=true",
+        "NAVIGATION_INTEGER_WIDTHS 3d exact_and_refused=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-navigation-path-snapshots-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 2d linked=true partial=true omitted=true refused=true empty=true",
+        "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 3d linked=true partial=true omitted=true refused=true empty=true",
+        "NAVIGATION_PATH_SNAPSHOTS_SHARED 2d=true 3d=true detached=true",
+        "NAVIGATION_PATH_SNAPSHOTS_RESULT failures=0"
+      ],
+      "widths": [
+        "NAVIGATION_INTEGER_WIDTHS 2d exact_and_refused=true",
+        "NAVIGATION_INTEGER_WIDTHS 3d exact_and_refused=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-navigation-path-snapshots-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized_exit": 0,
+  "pinned_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "declared_scalar_arguments": {
+    "AStarGrid2D": {
+      "int32": 2
+    },
+    "NavigationAgent2D": {
+      "int32": 8,
+      "uint32": 3
+    },
+    "NavigationAgent3D": {
+      "int32": 8,
+      "uint32": 3
+    },
+    "NavigationLink2D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "NavigationLink3D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "NavigationMesh": {
+      "int32": 3,
+      "uint32": 1
+    },
+    "NavigationObstacle2D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "NavigationObstacle3D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "NavigationPathQueryParameters2D": {
+      "int32": 1,
+      "uint32": 1
+    },
+    "NavigationPathQueryParameters3D": {
+      "int32": 1,
+      "uint32": 1
+    },
+    "NavigationPolygon": {
+      "int32": 7,
+      "uint32": 1
+    },
+    "NavigationRegion2D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "NavigationRegion3D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "NavigationServer2D": {
+      "int32": 3,
+      "uint32": 8
+    },
+    "NavigationServer3D": {
+      "int32": 3,
+      "uint32": 8
+    }
+  },
+  "unexposed_server_registry_classes": [
+    "NavigationServer2DManager",
+    "NavigationServer3DManager"
+  ],
+  "generated_guards_including_properties": {
+    "AStarGrid2D": {
+      "int32": 2,
+      "uint32": 0
+    },
+    "NavigationAgent2D": {
+      "int32": 10,
+      "uint32": 6
+    },
+    "NavigationAgent3D": {
+      "int32": 10,
+      "uint32": 6
+    },
+    "NavigationLink2D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationLink3D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationMesh": {
+      "int32": 3,
+      "uint32": 2
+    },
+    "NavigationObstacle2D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationObstacle3D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationPathQueryParameters2D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationPathQueryParameters3D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationPolygon": {
+      "int32": 7,
+      "uint32": 2
+    },
+    "NavigationRegion2D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationRegion3D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "NavigationServer2D": {
+      "int32": 3,
+      "uint32": 8
+    },
+    "NavigationServer3D": {
+      "int32": 3,
+      "uint32": 8
+    }
+  },
+  "engine_width_control": {
+    "command": [
+      "tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "test-project",
+      "--script",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/logs/development/beta3-p0-navigation-integer-widths/engine-width-baseline.gd"
+    ],
+    "exit": 0,
+    "log": "engine-width-baseline.log"
+  },
+  "related_same_engine_workflows": {
+    "astar2d": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "ASTAR2D_WORKFLOW stock=true graph_weighted=true filtered=true filter_restored=true grid_weighted=true callbacks=true refused=true restored=true detached=true reattached=true cleared=true"
+        ],
+        "release": [
+          "ASTAR2D_RELEASE graph=false grid=false"
+        ],
+        "dispose": [
+          "ASTAR2D_DISPOSE graph=true grid=true"
+        ],
+        "result": [
+          "ASTAR2D_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-astar2d-routes-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "ASTAR2D_WORKFLOW stock=true graph_weighted=true filtered=true filter_restored=true grid_weighted=true callbacks=true refused=true restored=true detached=true reattached=true cleared=true"
+        ],
+        "release": [
+          "ASTAR2D_RELEASE graph=true grid=true"
+        ],
+        "dispose": [],
+        "result": [
+          "ASTAR2D_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-astar2d-routes-kotlin.log"
+      },
+      "passed": true
+    },
+    "astar3d": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.2,
+        "workflow": [
+          "ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true partial=true restored=true detached=true reattached=true cleared=true"
+        ],
+        "release": [
+          "ASTAR3D_RELEASE immediate=false"
+        ],
+        "result": [
+          "ASTAR3D_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-astar3d-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true partial=true restored=true detached=true reattached=true cleared=true"
+        ],
+        "release": [
+          "ASTAR3D_RELEASE immediate=true"
+        ],
+        "result": [
+          "ASTAR3D_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-astar3d-kotlin.log"
+      },
+      "passed": true
+    },
+    "obstructions2d": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PROJECTED_OBSTRUCTIONS_SHARED exact=true detached=true centers=true radius=true refused=true binary=true text=true cleared=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-projected-obstructions-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PROJECTED_OBSTRUCTIONS_SHARED exact=true detached=true centers=true radius=true refused=true binary=true text=true cleared=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-projected-obstructions-kotlin.log"
+      },
+      "passed": true
+    },
+    "obstructions3d": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PROJECTED_OBSTRUCTIONS_3D_SHARED exact=true detached=true holes=true height=true inflation=true refused=true binary=true text=true cleared=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-projected-obstructions-3d-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PROJECTED_OBSTRUCTIONS_3D_SHARED exact=true detached=true holes=true height=true inflation=true refused=true binary=true text=true cleared=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-projected-obstructions-3d-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "native_debug_library_sha256": "176f6aeda4199dfa485f0b7ae5c1804c1b95fbbc2d39df84e32b75b7ad091edf",
+  "assembly_sha256": "99a40633ff740eec2e6cf7d87987909cae27797be9b1b96efc5357d33e957ca3"
+}

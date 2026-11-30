@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round58-navigation-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round58-navigation-reference/project --script /private/tmp/godot-round58-navigation-reference/project/projected_obstructions_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+PROJECTED_OBSTRUCTIONS_SHARED exact=true detached=true centers=true radius=true refused=true binary=true text=true cleared=true released=true
+PROJECTED_OBSTRUCTIONS_RESULT failures=0
+
+[exit 0]

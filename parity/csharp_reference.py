@@ -1320,6 +1320,7 @@ def compare_navigation_path_snapshots(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "NAVIGATION_PATH_SNAPSHOTS_"),
+                        "widths": prefixed(output, "NAVIGATION_INTEGER_WIDTHS "),
                         "passed": code == 0 and dev.navigation_path_snapshots_passed(output), "log": log.name}
     result["passed"] = all(item["passed"] for item in result.values())
     return result
