@@ -463,6 +463,9 @@ ANCHOR_ALIAS_NAME = re.compile(
 )
 ANCHOR_ALIAS_TARGET = re.compile(r"[ \t]*=[ \t]*(" + ANCHOR_TYPE_NAME + r")[ \t]*(\?)?[ \t]*;?[ \t]*$")
 ANCHOR_ALIAS_EXPRESSION = re.compile(r"[ \t]*=[ \t]*([^;]+?)[ \t]*;?[ \t]*$")
+ANCHOR_PARAMETERIZED_ALIAS = re.compile(
+    r"[ \t]*<([ \t]*[^<>;]+?)>[ \t]*=[ \t]*([^;]+?)[ \t]*;?[ \t]*$"
+)
 ANCHOR_CLASSIFIER = re.compile(r"\b(?:class|interface|object)\s+([^\W\d]\w*)")
 ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
     r"\b(?:private|protected)\s+(?:(?:final|open|abstract|sealed|data|value|enum|annotation|expect|actual)\s+)*"
@@ -563,7 +566,7 @@ def anchor_type(text, start, resolve_name, depth=0):
     match = re.match(ANCHOR_TYPE_NAME, text[start:])
     if match is None:
         return None
-    name = resolve_name(QUALIFIED_SEPARATOR.sub(".", match[0]))
+    raw_name = QUALIFIED_SEPARATOR.sub(".", match[0])
     stop = skip_whitespace(text, start + match.end())
     arguments = []
     if text[stop:stop + 1] == "<":
@@ -571,8 +574,7 @@ def anchor_type(text, start, resolve_name, depth=0):
         if parsed is None:
             return None
         arguments, stop = parsed
-    if name and arguments:
-        name = name + "<" + ",".join(arguments) + ">" if all(a is not None for a in arguments) else None
+    name = resolve_name(raw_name, arguments)
     if text[stop:stop + 1] == "?":
         name = name.removesuffix("?") + "?" if name else None
         stop = skip_whitespace(text, stop + 1)
@@ -583,6 +585,12 @@ def anchor_type(text, start, resolve_name, depth=0):
     if suspend or contexts:
         return None
     return name, stop
+
+
+def apply_anchor_arguments(name, arguments):
+    if name is None or any(argument is None for argument in arguments):
+        return None
+    return name + "<" + ",".join(arguments) + ">" if arguments else name
 
 
 def anchor_type_arguments(text, stop, resolve_name, depth):
@@ -662,6 +670,7 @@ def anchor_source_text(source, *, keep_quoted_identifiers=False):
 def anchor_declarations(source, package, include_private=True):
     aliases = defaultdict(list)
     closed_expressions = {}
+    parameterized = {}
     classifiers = defaultdict(int)
     top_level = defaultdict(int)
     declarations = [(match, True) for match in ANCHOR_ALIAS_NAME.finditer(source)]
@@ -691,7 +700,13 @@ def anchor_declarations(source, package, include_private=True):
             expression = ANCHOR_ALIAS_EXPRESSION.fullmatch(tail)
             if expression is not None and len(expression[1]) <= 4096:
                 closed_expressions[name] = expression[1]
-    return aliases, classifiers, top_level, closed_expressions
+            generic = ANCHOR_PARAMETERIZED_ALIAS.fullmatch(tail)
+            if generic is not None and len(generic[2]) <= 4096:
+                parameters = [token.strip() for token in generic[1].split(",")]
+                if (1 <= len(parameters) <= 4 and len(set(parameters)) == len(parameters)
+                        and all(IDENTIFIER.fullmatch(token) for token in parameters)):
+                    parameterized[name] = (parameters, generic[2])
+    return aliases, classifiers, top_level, closed_expressions, parameterized
 
 
 def package_root_may_be_shadowed(source, qualified, names):
@@ -766,7 +781,7 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
                     or len(re.findall(r"\btypealias\b", masked)) != len(ANCHOR_ALIAS_NAME.findall(masked))):
                 unproven_packages.add(package)
                 continue
-            aliases, classifiers, top_level, _ = anchor_declarations(masked, package, include_private=False)
+            aliases, classifiers, top_level, _, _ = anchor_declarations(masked, package, include_private=False)
             names = aliases.keys() | classifiers.keys()
             file_scoped_names = scoped_anchor_names(masked, package, aliases, classifiers, top_level)
             scoped_names.update(file_scoped_names)
@@ -845,13 +860,13 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
         path = QUALIFIED_SEPARATOR.sub(".", path)
         imports[alias or path.rsplit(".", 1)[-1]].add(path)
     if not check_aliases:
-        return imports
+        return imports, None
 
     packages = ANCHOR_PACKAGE.findall(source)
     if len(packages) != 1:
-        return imports
+        return imports, None
     package = QUALIFIED_SEPARATOR.sub(".", packages[0])
-    aliases, classifiers, top_level, closed_expressions = anchor_declarations(source, package)
+    aliases, classifiers, top_level, closed_expressions, parameterized = anchor_declarations(source, package)
     local = set(top_level) | {f"{package}.{name}" for name in aliases}
     names = aliases.keys() | classifiers.keys()
     sibling_model = None
@@ -933,7 +948,7 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
 
     simple_aliases = {name: frozenset(imports[name]) for name in unambiguous}
 
-    def closed_alias_name(name, visiting, remaining):
+    def closed_alias_name(name, arguments, visiting, remaining):
         siblings = attachment_declarations()
         if not siblings.complete:
             return None
@@ -958,26 +973,43 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
             if candidates:
                 return None
             if top_level.get(path) == 1:
-                return path
-            return expand_local_alias(path.rsplit(".", 1)[-1], visiting, remaining)
-        return attachment_target(path) if candidates else default
+                return apply_anchor_arguments(path, arguments)
+            return expand_local_alias(path.rsplit(".", 1)[-1], arguments, visiting, remaining)
+        value = attachment_target(path) if candidates else default
+        return apply_anchor_arguments(value, arguments)
 
-    def expand_local_alias(name, visiting, remaining):
+    def expand_local_alias(name, arguments, visiting, remaining):
         if name not in available_aliases or name in visiting or len(visiting) == 8 or remaining[0] == 0:
             return None
         remaining[0] -= 1
-        simple = simple_aliases.get(name, ())
-        if len(simple) == 1:
-            return next(iter(simple))
         visiting = visiting | {name}
-        expression = closed_expressions.get(name)
+        generic = parameterized.get(name)
+        bindings = {}
+        if generic is not None:
+            parameters, expression = generic
+            if len(arguments) != len(parameters) or any(
+                    argument is None or argument.startswith(("*", "+", "-")) for argument in arguments):
+                return None
+            bindings = dict(zip(parameters, arguments))
+        elif arguments:
+            return None
+        else:
+            simple = simple_aliases.get(name, ())
+            if len(simple) == 1:
+                return next(iter(simple))
+            expression = closed_expressions.get(name)
         if expression is not None:
-            parsed = anchor_type(expression, 0, lambda target: closed_alias_name(target, visiting, remaining))
+            def resolve(target, nested):
+                if target in bindings:
+                    return bindings[target] if not nested else None
+                return closed_alias_name(target, nested, visiting, remaining)
+
+            parsed = anchor_type(expression, 0, resolve)
             return parsed[0] if parsed is not None and parsed[1] == len(expression) else None
         target = unambiguous.get(name)
         if target is None:
             return None
-        resolved = closed_alias_name(target.removesuffix("?"), visiting, remaining)
+        resolved = closed_alias_name(target.removesuffix("?"), [], visiting, remaining)
         if resolved is not None and target.endswith("?"):
             resolved = resolved.removesuffix("?") + "?"
         return resolved
@@ -986,18 +1018,29 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
         qualified = f"{package}.{name}"
         if name not in type_names and qualified not in type_names:
             continue
-        terminal = expand_local_alias(name, set(), [64])
+        terminal = expand_local_alias(name, [], set(), [64])
         if terminal is not None:
             imports[name].add(terminal)
             imports[qualified].add(terminal)
 
+    generic_spellings = parameterized.keys() | {f"{package}.{name}" for name in parameterized}
     if require_alias_proof:
         alias_names = aliases.keys() | {f"{package}.{name}" for name in aliases}
-        if any(len(imports[name]) != 1 for name in type_names & alias_names):
+        if any(len(imports[name]) != 1 for name in type_names & (alias_names - generic_spellings)):
             # An unchanged coordinate cannot prove a formal parameter type when
             # its known alias chain is unsupported, ambiguous or out of budget.
             raise UnprovenAnchorAlias
-    return imports
+
+    if not type_names & generic_spellings:
+        return imports, None
+
+    def resolve_parameterized(name, arguments):
+        result = closed_alias_name(name, arguments, set(), [64])
+        if result is None and name in generic_spellings and require_alias_proof:
+            raise UnprovenAnchorAlias
+        return result
+
+    return imports, resolve_parameterized
 
 
 def constructor_anchor_types(declaration, source, read_siblings, *, require_alias_proof=False):
@@ -1033,9 +1076,9 @@ def constructor_anchor_types(declaration, source, read_siblings, *, require_alia
     parameters = []
     type_names = set()
 
-    def collect_name(name):
+    def collect_name(name, arguments):
         type_names.add(name)
-        return default_anchor_name(name)
+        return apply_anchor_arguments(default_anchor_name(name), arguments)
 
     for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
         parameter = params[left:right].strip()
@@ -1052,13 +1095,16 @@ def constructor_anchor_types(declaration, source, read_siblings, *, require_alia
             return None
         parameters.append((parameter, match.end()))
 
-    imports = constructor_anchor_imports(source, type_names, read_siblings, require_alias_proof)
+    imports, resolve_parameterized = constructor_anchor_imports(source, type_names, read_siblings, require_alias_proof)
 
-    def resolve_name(name):
+    def resolve_name(name, arguments):
+        if resolve_parameterized is not None:
+            return resolve_parameterized(name, arguments)
         if name not in imports:
-            return default_anchor_name(name)
+            return apply_anchor_arguments(default_anchor_name(name), arguments)
         choices = imports[name]
-        return next(iter(choices)) if len(choices) == 1 else None
+        value = next(iter(choices)) if len(choices) == 1 else None
+        return apply_anchor_arguments(value, arguments)
 
     return [anchor_type(parameter, start, resolve_name)[0] for parameter, start in parameters]
 

@@ -92,7 +92,7 @@ func _enter_tree() -> void:
 		call_deferred("_default_kotlin_source_workflow")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconstructorreference":
 		call_deferred("_constructor_reference_probe")
-	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryaliaschain":
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kbinaryaliaschain", "kbinaryparameterizedalias"]:
 		call_deferred("_kotlin_binary_alias_chain")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
 		call_deferred("_kotlin_binary_references")
@@ -9260,6 +9260,14 @@ func _kotlin_binary_alias_chain() -> void:
 			["ChainedMapAnchor", "class ChainedMapAnchor(val map: ChainedMap = emptyMap())"],
 			["ChainedCallbackAnchor", "class ChainedCallbackAnchor(val selector: ChainedSelector = { it.size })"],
 		]
+		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryparameterizedalias":
+			cases = [
+				["GenericItemsAnchor", "class GenericItemsAnchor(val items: GenericItems<AnchorInput> = emptyList())"],
+				["GenericIndexAnchor", "class GenericIndexAnchor(val index: GenericIndex<String, AnchorInput> = emptyMap())"],
+				["GenericSelectorAnchor", "class GenericSelectorAnchor(val selector: GenericSelector<AnchorInput> = { it.size })"],
+			]
+			if not mismatch:
+				cases.append(["ChainedListAnchor", "class ChainedListAnchor(val items: ChainedRoot = emptyList())"])
 		if not mismatch:
 			cases.append(["ClosedListAliasAnchor", "class ClosedListAliasAnchor(val objects: ClosedListInput = emptyList())"])
 			cases.append(["ClosedCallbackAliasAnchor", "class ClosedCallbackAliasAnchor(val render: ClosedCallbackInput = { it.size })"])

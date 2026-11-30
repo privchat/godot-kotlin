@@ -1,0 +1,35 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kbinaryparameterizedalias",
+  "verified": [
+    "A parameterized alias instantiated with an authored type opens the exact published List constructor",
+    "Two bound parameters and a nested nullable alias match the complete Map signature",
+    "An instantiated callback alias matches the complete function type",
+    "A same-width change to the generic alias body is refused for all three constructors",
+    "The previous chained and two direct closed-alias controls still open their exact read-only source",
+    "Current editor buffer, caret and disk source remain intact"
+  ],
+  "before_explanation": "The baseline refused all three valid parameterized alias constructors while preserving three existing controls.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exits": [
+      3,
+      0
+    ],
+    "engine_seconds": 142.0,
+    "total_seconds": 144.0,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exits": [
+      0,
+      0
+    ],
+    "engine_seconds": 87.1,
+    "total_seconds": 89.1,
+    "log": "after.log"
+  },
+  "scope": "Complete bounded attachment model, up to four plain alias parameters, exact arity and provable nonprojected supplied arguments. Alias expansion uses the existing cycle/depth budget and must agree with the compiler's parameter witness."
+}
