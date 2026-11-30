@@ -13,6 +13,7 @@ import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.FontVariationCoordinates
 import godot.scripting.FontVariationCoordinates.Coordinate
+import godot.scripting.ShapedTextObjectKeys
 import godot.scripting.XrSystemInfo
 import godot.scripting.Callable
 import godot.scripting.GodotObject
@@ -2733,6 +2734,17 @@ internal class ScriptCallFrame(
             value.names.map { (name, setting) -> CValue.Text(name) to CValue.Number(setting) }
         buildDictionaryEntries(this, entries, 0L, 0L)
     }
+
+    fun returnShapedTextObjectKeys(value: ShapedTextObjectKeys) = returnContainer(
+        CValue.Items(value.keys.map { key ->
+            when (key) {
+                is ShapedTextObjectKeys.Key.Text -> CValue.Text(key.value)
+                is ShapedTextObjectKeys.Key.Name -> CValue.Name(key.value.text)
+                is ShapedTextObjectKeys.Key.Path -> CValue.Prop(NodePathValue(key.value))
+                is ShapedTextObjectKeys.Key.Integer -> CValue.Number(key.value)
+            }
+        })
+    )
 
     fun returnXrSystemInfo(value: XrSystemInfo) = returnContainer {
         val entries = value.fields.map { (name, field) ->

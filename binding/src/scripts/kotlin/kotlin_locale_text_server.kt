@@ -6,6 +6,10 @@ import godot.scripting.PackedFloat32Array
 import godot.scripting.PackedInt32Array
 import godot.scripting.PackedVector2Array
 import godot.scripting.RID
+import godot.scripting.NodePath
+import godot.scripting.ShapedTextObjectKeys
+import godot.scripting.ShapedTextObjectKeys.Key
+import godot.scripting.StringName
 import godot.scripting.Vector2
 
 class KotlinLocaleTextServer : TextServerExtension() {
@@ -18,6 +22,30 @@ class KotlinLocaleTextServer : TextServerExtension() {
 
     fun kotlin_selection_mode(value: Int) {
         selectionMode = value
+    }
+
+    private val inlineObjectKeys = listOf("badge", StringName("雪-icon"), NodePath("HUD/Inline"), 9007199254740993L)
+
+    fun _shaped_text_get_objects(shaped: RID): ShapedTextObjectKeys {
+        if (!offered.isValid || offered != shaped) return ShapedTextObjectKeys()
+        val keys = mutableListOf(
+            Key.Text("badge"), Key.Name(StringName("雪-icon")), Key.Path(NodePath("HUD/Inline")),
+            Key.Integer(9007199254740993L),
+        )
+        val snapshot = ShapedTextObjectKeys(keys)
+        keys.clear()
+        return snapshot
+    }
+
+    fun _shaped_text_has_object(shaped: RID, key: Any?): Boolean =
+        offered.isValid && offered == shaped && key in inlineObjectKeys
+
+    fun kotlin_shaped_objects_match(primary: TextServer, builtIn: RID, custom: RID): Boolean {
+        val listed = shapedTextGetObjects(custom)
+        val stock = primary.shapedTextGetObjects(builtIn)
+        return listed == inlineObjectKeys && listed.all { shapedTextHasObject(custom, it) } &&
+            stock.toSet() == setOf(StringName("雪-icon"), 9007199254740993L) &&
+            stock.all { primary.shapedTextHasObject(builtIn, it) }
     }
 
     fun _shaped_text_get_selection(shaped: RID, start: Long, end: Long): PackedVector2Array {

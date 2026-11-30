@@ -1,0 +1,143 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round44-shaped-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.5,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round44-shaped-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round44-shaped-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true"
+      ],
+      "shaping": [
+        "TEXT_SERVER_SHAPING_SHARED exact=true detached=true refused=true released=true"
+      ],
+      "object_keys": [
+        "TEXT_SERVER_OBJECT_KEYS_SHARED exact=true detached=true stock=true generated=true refused=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-locale-text-server-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true"
+      ],
+      "shaping": [
+        "TEXT_SERVER_SHAPING_SHARED exact=true detached=true refused=true released=true"
+      ],
+      "object_keys": [
+        "TEXT_SERVER_OBJECT_KEYS_SHARED exact=true detached=true stock=true generated=true refused=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-locale-text-server-kotlin.log"
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "kotlin_specialized": {
+    "exit": 0,
+    "logs": [
+      "locale-text-server.log",
+      "grouped-integer-rows.log",
+      "grouped-translation-rows.log"
+    ]
+  },
+  "assembly_sha256": "64d7ccf0d99b7a405593fa8399956db949b82f6115cb70e2afa32e31910de941",
+  "kotlin_native_debug_sha256": "972e461758d5c99141a6ac56b5c3a41d8fdac691cbadfe54f6ad913fb6430b01",
+  "native_deploy": {
+    "command": "binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "java_home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+    "exit": 0,
+    "log": "native-build-summary.log",
+    "full_log_sha256": "e68d604c592f8fdc61e88e3fa37309a7fdbb1ad13034413b5da61b0c3520e4a0"
+  },
+  "signature_refusal": {
+    "failure_exit": 1,
+    "recovery_exit": 0,
+    "diagnostic": "ShapedTextObjectKeys requires TextServerExtension._shaped_text_get_objects(shaped: RID): ShapedTextObjectKeys",
+    "artifacts_preserved": true,
+    "logs": [
+      "generator-shaped-text-object-keys-outside-virtual.log",
+      "generator-shaped-text-object-keys-recovered.log"
+    ]
+  },
+  "virtual_census": {
+    "triggerableOverriddenInAProbe": 368,
+    "productReachableOverriddenInAProbe": 229,
+    "productReachableDistinctNames": 495
+  }
+}

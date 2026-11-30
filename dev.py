@@ -1263,6 +1263,12 @@ class WrongFontFeatureOverrides : GodotScript() {
     fun keep(features: FontFeatureOverrides) {}
 }
 """, "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks", [], 1),
+    ("shaped-text-object-keys-outside-virtual", """
+import godot.scripting.ShapedTextObjectKeys
+class WrongTextObjectKeys : GodotScript() {
+    fun keys(): ShapedTextObjectKeys = ShapedTextObjectKeys()
+}
+""", "ShapedTextObjectKeys requires TextServerExtension._shaped_text_get_objects(shaped: RID): ShapedTextObjectKeys", [], 1),
     ("xr-system-info-outside-virtual", """
 import godot.scripting.XrSystemInfo
 class WrongXrMetadata : GodotScript() {
@@ -10179,12 +10185,17 @@ LOCALE_TEXT_SERVER_PROBE_RESULT = (
 TEXT_SERVER_SHAPING_SHARED_RESULT = "TEXT_SERVER_SHAPING_SHARED exact=true detached=true refused=true released=true"
 
 
+TEXT_SERVER_OBJECT_KEYS_SHARED_RESULT = (
+    "TEXT_SERVER_OBJECT_KEYS_SHARED exact=true detached=true stock=true generated=true refused=true released=true"
+)
+
+
 def verify_locale_text_server():
     name = "locale-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/locale-text-server/probe.gd")], name, timeout=45)
     failures = ("LOCALE_TEXT_SERVER_RESULT failures=0" not in output or LOCALE_TEXT_SERVER_PROBE_RESULT not in output
-                or TEXT_SERVER_SHAPING_SHARED_RESULT not in output
+                or TEXT_SERVER_SHAPING_SHARED_RESULT not in output or TEXT_SERVER_OBJECT_KEYS_SHARED_RESULT not in output
                 or "TEXT_SERVER_SHAPING_KOTLIN invalid_intervals_refused=true" not in output
                 or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output))
     if failures:

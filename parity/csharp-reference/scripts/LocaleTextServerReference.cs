@@ -6,6 +6,38 @@ public partial class LocaleTextServerReference : TextServerExtension
 
     public void kotlin_offer_shaped(Rid shaped) => _offered = shaped;
 
+    private static readonly StringName InlineName = new("雪-icon");
+    private static readonly NodePath InlinePath = new("HUD/Inline");
+    private const long InlineNumber = 9007199254740993L;
+
+    public override Godot.Collections.Array _ShapedTextGetObjects(Rid shaped) =>
+        _offered.IsValid && shaped == _offered ? new() { "badge", InlineName, InlinePath, InlineNumber } : new();
+
+    public override bool _ShapedTextHasObject(Rid shaped, Variant key) =>
+        _offered.IsValid && shaped == _offered && key.VariantType switch
+        {
+            Variant.Type.String => key.AsString() == "badge",
+            Variant.Type.StringName => key.AsStringName() == InlineName,
+            Variant.Type.NodePath => key.AsNodePath() == InlinePath,
+            Variant.Type.Int => key.AsInt64() == InlineNumber,
+            _ => false,
+        };
+
+    public bool kotlin_shaped_objects_match(TextServer primary, Rid builtIn, Rid custom)
+    {
+        using var listed = ShapedTextGetObjects(custom);
+        using var stock = primary.ShapedTextGetObjects(builtIn);
+        if (listed.Count != 4 || stock.Count != 2)
+            return false;
+        foreach (var key in listed)
+            if (!ShapedTextHasObject(custom, key))
+                return false;
+        foreach (var key in stock)
+            if (!primary.ShapedTextHasObject(builtIn, key))
+                return false;
+        return true;
+    }
+
     public override Vector2[] _ShapedTextGetSelection(Rid shaped, long start, long end) =>
         _offered.IsValid && shaped == _offered && start == 1 && end == 4
             ? new[] { new Vector2(-2, 1.25f), new Vector2(4, 9.5f) } : System.Array.Empty<Vector2>();

@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "ShapedTextObjectKeys requires TextServerExtension._shaped_text_get_objects(shaped: RID): ShapedTextObjectKeys",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-shaped-text-object-keys-outside-virtual.log",
+    "generator-shaped-text-object-keys-recovered.log"
+  ]
+}

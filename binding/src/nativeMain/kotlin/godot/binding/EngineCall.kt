@@ -433,7 +433,8 @@ internal object EngineCall {
         val serializedVariant = name == "get_var" && (type == "FileAccess" || type == "StreamPeer" || type == "PacketPeer")
         // OpenXR itself writes StringName keys in this dictionary.
         val xrSystemInfo = type == "XRInterface" && name == "get_system_info"
-        ContainerNesting.allowing(fileKeys = serializedVariant || xrSystemInfo) {
+        val shapedObjectKeys = type == "TextServer" && name == "shaped_text_get_objects"
+        ContainerNesting.allowing(fileKeys = serializedVariant || xrSystemInfo || shapedObjectKeys) {
             NodeAccess.callGenerated(
                 id, type, name, hash, declaredArgs, args.toList(),
                 allowDictionaryValueKeys = allowDictionaryValueKeys,

@@ -2054,9 +2054,11 @@ def compare_locale_text_server(binary, project, env, dev):
         result[lang] = {"exit": code, "seconds": seconds,
                         "workflow": prefixed(output, "LOCALE_TEXT_SERVER "),
                         "shaping": prefixed(output, "TEXT_SERVER_SHAPING_SHARED "),
+                        "object_keys": prefixed(output, "TEXT_SERVER_OBJECT_KEYS_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.LOCALE_TEXT_SERVER_PROBE_RESULT]
                            and item["shaping"] == [dev.TEXT_SERVER_SHAPING_SHARED_RESULT]
+                           and item["object_keys"] == [dev.TEXT_SERVER_OBJECT_KEYS_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

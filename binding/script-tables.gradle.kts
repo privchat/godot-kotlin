@@ -497,6 +497,7 @@ val engineTypes = mapOf(
     "MeshBlendShapeArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnMeshBlendShapeArrays", false),
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
     "FontGlyphContours" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontGlyphContours", false),
+    "ShapedTextObjectKeys" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnShapedTextObjectKeys", false),
     "XrSystemInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnXrSystemInfo", false),
     "FontSupportedFeatures" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontSupportedFeatures", false),
     "FontOpenTypeNames" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontOpenTypeNames", false),
@@ -890,7 +891,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
@@ -7671,6 +7672,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken,
                         "FontVariationAxes requires TextServerExtension._font_supported_variation_list(font: RID): FontVariationAxes")
+                    return null
+                }
+                if (method.arguments.any { it.type == "ShapedTextObjectKeys" } ||
+                    (method.returnType == "ShapedTextObjectKeys" &&
+                        (!engineDerives(chain.baseType, "TextServerExtension") || method.name != "_shaped_text_get_objects" ||
+                            method.arguments.map { it.type } != listOf("RID") ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "ShapedTextObjectKeys requires TextServerExtension._shaped_text_get_objects(shaped: RID): ShapedTextObjectKeys")
                     return null
                 }
                 if (method.arguments.any { it.type == "XrSystemInfo" } ||

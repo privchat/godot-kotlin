@@ -82,6 +82,22 @@ func _shaped_text(server: TextServerExtension, primary: TextServer) -> bool:
 	var active := primary.create_shaped_text()
 	var foreign := primary.create_shaped_text()
 	server.call("kotlin_offer_shaped", active)
+	var inline_expected := ["badge", &"雪-icon", ^"HUD/Inline", 9007199254740993]
+	var inline_objects := server.shaped_text_get_objects(active)
+	var keys_exact := inline_objects == inline_expected and not inline_objects.is_typed() \
+		and inline_objects[0] is String and inline_objects[1] is StringName and inline_objects[2] is NodePath \
+		and inline_objects[3] is int
+	inline_objects.clear()
+	var keys_detached := server.shaped_text_get_objects(active) == inline_expected
+	var stock_created := primary.shaped_text_add_object(active, &"雪-icon", Vector2(4, 3), INLINE_ALIGNMENT_CENTER, 2) \
+		and primary.shaped_text_add_object(active, 9007199254740993, Vector2(5, 3), INLINE_ALIGNMENT_CENTER, 1)
+	var stock_keys := primary.shaped_text_get_objects(active)
+	var stock := stock_created and stock_keys.size() == 2 and stock_keys.has(&"雪-icon") \
+		and stock_keys.has(9007199254740993) and primary.shaped_text_get_object_range(active, &"雪-icon") == Vector2i(0, 2) \
+		and primary.shaped_text_get_object_range(active, 9007199254740993) == Vector2i(2, 3)
+	var generated: bool = server.call("kotlin_shaped_objects_match", primary, active, active)
+	var foreign_empty := server.shaped_text_get_objects(foreign).is_empty() \
+		and not server.shaped_text_has_object(active, "雪-icon") and not server.shaped_text_has_object(foreign, "badge")
 	var expected := PackedVector2Array([Vector2(-2, 1.25), Vector2(4, 9.5)])
 	var selection := server.shaped_text_get_selection(active, 1, 4)
 	var width := PackedFloat32Array([8.5, 16.25])
@@ -116,4 +132,8 @@ func _shaped_text(server: TextServerExtension, primary: TextServer) -> bool:
 		and server.shaped_text_get_selection(active, 1, 4).is_empty()
 	print("TEXT_SERVER_SHAPING_SHARED exact=", exact, " detached=", detached,
 		" refused=", refused, " released=", released)
-	return exact and detached and refused and released and invalid
+	var keys_released := server.shaped_text_get_objects(active).is_empty()
+	print("TEXT_SERVER_OBJECT_KEYS_SHARED exact=", keys_exact, " detached=", keys_detached,
+		" stock=", stock, " generated=", generated, " refused=", foreign_empty, " released=", keys_released)
+	return exact and detached and refused and released and invalid \
+		and keys_exact and keys_detached and stock and generated and foreign_empty and keys_released

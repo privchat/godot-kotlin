@@ -1,0 +1,9 @@
+$ /private/tmp/godot-round44-shaped-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round44-shaped-reference/project --script /private/tmp/godot-round44-shaped-reference/project/locale_text_server_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+TEXT_SERVER_SHAPING_SHARED exact=true detached=true refused=true released=true
+TEXT_SERVER_OBJECT_KEYS_SHARED exact=true detached=true stock=true generated=true refused=true released=true
+LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true
+LOCALE_TEXT_SERVER_RESULT failures=0
+
+[exit 0]
