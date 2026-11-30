@@ -152,6 +152,19 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         && ligature.VariantType == Variant.Type.Int && ligature.AsInt64() == 0
         && values.TryGetValue("kerning", out var kerning) && kerning.VariantType == Variant.Type.Int && kerning.AsInt64() == 1;
 
+    public override Godot.Collections.Dictionary _FontGetOtNameStrings(Rid font) =>
+        _Has(font) ? new() {
+            { "en", new Godot.Collections.Dictionary { { "family_name", "Fixture" }, { "sample_text", "Aa 🧪" } } },
+            { "ja", new Godot.Collections.Dictionary { { "family_name", "字形" } } },
+        } : new();
+
+    public bool kotlin_font_names_matches(Rid font)
+    {
+        var names = FontGetOtNameStrings(font);
+        return names.Count == 2 && names["en"].AsGodotDictionary()["sample_text"].AsString() == "Aa 🧪"
+            && names["ja"].AsGodotDictionary()["family_name"].AsString() == "字形";
+    }
+
     public override Godot.Collections.Dictionary _FontSupportedVariationList(Rid font) =>
         _Has(font) ? new() { { 0x77676874, new Vector3I(100, 900, 400) }, { 0x736c6e74, new Vector3I(-12, 0, 0) } } : new();
 

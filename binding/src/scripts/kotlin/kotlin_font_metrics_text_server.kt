@@ -11,6 +11,7 @@ import godot.scripting.FontGlyphContours.Contour
 import godot.scripting.FontGlyphContours.Point
 import godot.scripting.FontGlyphContours.Tag
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.FontVariationAxes.Axis
 import godot.scripting.PackedColorArray
@@ -161,6 +162,24 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     fun kotlin_variation_test_mode(mode: Long) {
         variationTestMode = mode
     }
+
+    fun _font_get_ot_name_strings(font: RID): FontOpenTypeNames {
+        if (!_has(font)) return FontOpenTypeNames(emptyMap())
+        val japanese = mutableMapOf("family_name" to "字形")
+        val languages = mutableMapOf(
+            "en" to mapOf("family_name" to "Fixture", "sample_text" to "Aa 🧪"),
+            "ja" to japanese,
+        )
+        val snapshot = FontOpenTypeNames(languages)
+        japanese["family_name"] = "changed"
+        languages.clear()
+        return snapshot
+    }
+
+    fun kotlin_font_names_matches(font: RID): Boolean = fontGetOtNameStrings(font) == mapOf(
+        "en" to mapOf("family_name" to "Fixture", "sample_text" to "Aa 🧪"),
+        "ja" to mapOf("family_name" to "字形"),
+    )
 
     fun _font_supported_variation_list(font: RID): FontVariationAxes {
         if (!_has(font)) return FontVariationAxes(emptyList())

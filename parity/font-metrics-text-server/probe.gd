@@ -70,6 +70,14 @@ func _run() -> void:
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
 	var resource_calls := _check_font_resources(server, primary, issued, foreign)
 	var feature_callbacks := _check_feature_callbacks(server, issued, foreign)
+	var names := server.font_get_ot_name_strings(issued)
+	var names_exact := _exact_open_type_names(names)
+	var names_generated: bool = server.call("kotlin_font_names_matches", issued)
+	if names_exact:
+		names["en"]["family_name"] = "changed"
+		names.erase("ja")
+	var names_detached := _exact_open_type_names(server.font_get_ot_name_strings(issued))
+	var names_foreign := server.font_get_ot_name_strings(foreign).is_empty()
 	var variations := _check_variation_axes(server, issued, foreign)
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var catalog := _check_glyph_catalog(server, issued, foreign)
@@ -78,6 +86,7 @@ func _run() -> void:
 	server.free_rid(issued)
 	var overrides_closed := _empty_support_overrides(server, issued)
 	var features_closed := server.font_get_opentype_feature_overrides(issued).is_empty()
+	var names_closed := server.font_get_ot_name_strings(issued).is_empty()
 	var variations_closed := server.font_supported_variation_list(issued).is_empty()
 	var cache_closed := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var stale := server.font_get_kerning_list(issued, 16)
@@ -90,6 +99,9 @@ func _run() -> void:
 	print("FONT_FEATURE_CALLBACKS_SHARED exact=", feature_callbacks[0], " detached=", feature_callbacks[1],
 		" refused=", feature_callbacks[2], " foreign=", feature_callbacks[3], " cleared=", feature_callbacks[4],
 		" closed=", features_closed, " reopened=", features_reopened)
+	var names_reopened := _exact_open_type_names(server.font_get_ot_name_strings(issued))
+	print("FONT_OPEN_TYPE_NAMES_SHARED exact=", names_exact, " generated=", names_generated,
+		" detached=", names_detached, " foreign=", names_foreign, " closed=", names_closed, " reopened=", names_reopened)
 	var variations_reopened := _exact_variation_axes(server.font_supported_variation_list(issued))
 	print("FONT_VARIATION_AXES_SHARED exact=", variations[0], " detached=", variations[1],
 		" foreign=", variations[2], " closed=", variations_closed, " reopened=", variations_reopened)
@@ -135,8 +147,13 @@ func _run() -> void:
 	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened \
 		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls and resource_calls \
 		and not feature_callbacks.has(false) and features_closed and features_reopened
+	passed = passed and names_exact and names_generated and names_detached and names_foreign and names_closed and names_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _exact_open_type_names(names: Dictionary) -> bool:
+	return names == {"en": {"family_name": "Fixture", "sample_text": "Aa 🧪"}, "ja": {"family_name": "字形"}}
 
 
 func _check_feature_callbacks(server: TextServerExtension, font: RID, foreign: RID) -> Array[bool]:

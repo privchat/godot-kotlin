@@ -8,6 +8,7 @@ import godot.scripting.CameraFeedFormats
 import godot.scripting.FontFeatureOverrides
 import godot.scripting.FontGlyphContours
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.FontOpenTypeNames
 import godot.scripting.FontVariationAxes
 import godot.scripting.Callable
 import godot.scripting.GodotObject
@@ -2699,6 +2700,12 @@ internal class ScriptCallFrame(
             value.names.map { (name, setting) -> CValue.Text(name) to CValue.Number(setting) }
         buildDictionaryEntries(this, entries, 0L, 0L)
     }
+
+    fun returnFontOpenTypeNames(value: FontOpenTypeNames) = returnContainer(
+        CValue.Entries(value.languages.map { (language, names) ->
+            language to CValue.Entries(names.map { (field, text) -> field to CValue.Text(text) })
+        })
+    )
 
     fun returnFontVariationAxes(value: FontVariationAxes) {
         val axes = value.axes

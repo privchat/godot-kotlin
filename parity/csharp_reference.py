@@ -2020,6 +2020,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                         "variation_coordinates": prefixed(output, "FONT_VARIATION_COORDINATES_SHARED "),
                         "resource_opentype": prefixed(output, "FONT_RESOURCE_OPENTYPE_SHARED "),
                         "feature_callbacks": prefixed(output, "FONT_FEATURE_CALLBACKS_SHARED "),
+                        "open_type_names": prefixed(output, "FONT_OPEN_TYPE_NAMES_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.FONT_METRICS_TEXT_SERVER_PROBE_RESULT]
                            and item["cache_info"] == [dev.FONT_CACHE_INFO_SHARED_RESULT]
@@ -2030,6 +2031,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                            and item["variation_coordinates"] == [dev.FONT_VARIATION_COORDINATES_SHARED_RESULT]
                            and item["resource_opentype"] == [dev.FONT_RESOURCE_OPENTYPE_SHARED_RESULT]
                            and item["feature_callbacks"] == [dev.FONT_FEATURE_CALLBACKS_SHARED_RESULT]
+                           and item["open_type_names"] == [dev.FONT_OPEN_TYPE_NAMES_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

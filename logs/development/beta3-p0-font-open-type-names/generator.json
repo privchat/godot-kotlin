@@ -1,0 +1,10 @@
+{
+  "failure_exit": 1,
+  "recovery_exit": 0,
+  "diagnostic": "FontOpenTypeNames requires TextServerExtension._font_get_ot_name_strings(font: RID): FontOpenTypeNames",
+  "artifacts_preserved": true,
+  "logs": [
+    "generator-textserver-open-type-names-outside-virtual.log",
+    "generator-textserver-open-type-names-recovered.log"
+  ]
+}
