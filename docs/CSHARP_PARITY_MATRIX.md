@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖赋值与括号引用、序列累积调试、子模块两阶段反向恢复及 PCK／ZIP 补丁导出。[导航验收](../logs/development/beta3-p0-assignment-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-sequence-terminal-accumulation/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-index-before-rewind/result.json) · [官方 C# 对照](../logs/development/beta3-p0-portable-patch-export/result.json)
+
 - 最新专项覆盖继承与委托引用、序列终止谓词调试、子模块中断后两阶段续跑及 PCK／ZIP 导出。[导航验收](../logs/development/beta3-p0-inherited-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-sequence-terminal-predicates/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-index-before-head/result.json) · [官方 C# 对照](../logs/development/beta3-p0-portable-data-export/result.json)
 
 - 最新专项覆盖泛型引用导航、带索引和计数的集合谓词调试、混合子模块暂存文件归档与 TextServer 特性覆盖虚方法。[导航验收](../logs/development/beta3-p0-generic-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-collection-lookup-counts/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-staged-file-export/result.json) · [官方 C# 对照](../logs/development/beta3-p0-font-feature-callbacks/result.json)

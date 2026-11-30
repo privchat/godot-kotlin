@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 修复给变量赋值或括号包围的可调用引用误跳。合法赋值定位到准确声明，签名不兼容的引用拒绝。[导航验收](../logs/development/beta3-p0-assignment-reference-navigation/result.json)
+- 调试器覆盖 `Sequence.fold`、`reduce` 和相应带索引、可空终止操作。可查看实时累积值。验收核对空序列、顺序、副作用及延迟序列。23 项用例核对 368 次停点。[调试验收](../logs/development/beta3-p0-sequence-terminal-accumulation/result.json)
+- 目标 HEAD 已发布而实物文件仍匹配原提交时，子模块可先恢复原索引，重启编辑器后恢复分离 HEAD。32 项用例覆盖成功、索引字节不符及原行为回归。[Git 验收](../logs/development/beta3-p0-submodule-index-before-rewind/result.json)
+- Kotlin 与 C# 的 PCK／ZIP 补丁回调均通过官方编辑器 CLI 验证。两种格式的补丁摘要分别与 C# 一致。挂载基包和补丁后，实际加载更新场景并保留基包资源。缺失基包与无效预设均无产物。[官方 C# 对照](../logs/development/beta3-p0-portable-patch-export/result.json)
+
 - CodeEdit 支持继承与接口委托的可调用引用，修复 FIR 把签名不兼容的引用跳到父类重载的问题。验证真实未保存源码及其错误拒绝。[导航验收](../logs/development/beta3-p0-inherited-reference-navigation/result.json)
 - Kotlin 调试器支持 `Sequence` 同步终止谓词的源码停点及局部值。延迟执行的过滤仍无提前停点。22 项用例核对 345 次停点。[调试验收](../logs/development/beta3-p0-sequence-terminal-predicates/result.json)
 - 中断的子模块已完整写入目标工作文件时，可先补齐目标索引，重启编辑器后再推进分离 HEAD。验收确认文件及命名引用未变，8 项新用例和 19 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-index-before-head/result.json)
