@@ -1,0 +1,193 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "64454442bc94a9123bc2c21927979fb99075fa50f1394db8d5f46c5c8ce9049b",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "branch-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8208,
+        8231,
+        8214,
+        8231,
+        8214,
+        8231
+      ],
+      "log": "branch-loop-definite-assignment.log"
+    },
+    "catch-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2195,
+        2200,
+        2174,
+        2195,
+        2200,
+        2179,
+        2185,
+        2190,
+        2195,
+        2200
+      ],
+      "log": "catch-scope.log"
+    },
+    "conditional-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        781,
+        788,
+        797,
+        803,
+        815
+      ],
+      "log": "conditional-assignments.log"
+    },
+    "conditional-loops": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        927,
+        927,
+        931,
+        931,
+        938,
+        938,
+        943,
+        943,
+        953,
+        953,
+        968,
+        968,
+        973,
+        980
+      ],
+      "log": "conditional-loops.log"
+    },
+    "do-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8097,
+        8115,
+        8097,
+        8115,
+        8097,
+        8115
+      ],
+      "log": "do-while-definite-assignment.log"
+    },
+    "finally-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6679,
+        6684,
+        6679,
+        6684
+      ],
+      "log": "finally-definite-assignment.log"
+    },
+    "grouped-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        673,
+        680,
+        691
+      ],
+      "log": "grouped-transfers.log"
+    },
+    "grouped-try-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        718,
+        731,
+        743,
+        753
+      ],
+      "log": "grouped-try-transfers.log"
+    },
+    "labeled-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8173,
+        8194,
+        8173,
+        8194,
+        8173,
+        8194
+      ],
+      "log": "labeled-loop-definite-assignment.log"
+    },
+    "late-initialized-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7775,
+        7775,
+        7777,
+        7804,
+        7804,
+        7806
+      ],
+      "log": "late-initialized-tail.log"
+    },
+    "nonreturning-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8132,
+        8150,
+        8132,
+        8150,
+        8132,
+        8150
+      ],
+      "log": "nonreturning-definite-assignment.log"
+    },
+    "nullable-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5872,
+        5864,
+        5868
+      ],
+      "log": "nullable-inline-scope.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "0ba6a8b99e51f9c0a749bbed376bd5cd87fbca9a",
+    "method": "Compile identical extracted canonical Kotlin with prior and current compiler registrars. Record emitted debug hook reads before assignment and after the outer loop.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "committed was omitted at all three post-loop expression hooks.",
+    "current": "committed is absent at all three pre-assignment hooks and has values 11, 13, and 14 after assignment. The potentially uninitialized pending remains absent."
+  },
+  "verified": [
+    "A source branch that writes before a break can produce a readable local after the loop.",
+    "An alternate source branch that writes before a continue also produces a readable local after the loop.",
+    "A selected branch that breaks before writing keeps the pending local hidden. The debugger preserves the observed path and results."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The definite-assignment proof follows ordered statements and authored conditional branches. A potentially escaping transfer before the write keeps the local unavailable."
+}

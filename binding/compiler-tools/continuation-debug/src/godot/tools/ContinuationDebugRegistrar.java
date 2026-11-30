@@ -876,6 +876,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
                 !(loop.getBody() instanceof IrComposite body)) return AssignmentFlow.UNPROVEN;
 
+            // The first body execution is guaranteed. A transfer within an
+            // authored branch can be safe when the write precedes that transfer.
+            for (var statement : body.getStatements()) {
+                if (mayTransferBeforeWrite(statement, variable)) return AssignmentFlow.UNPROVEN;
+                var flow = assignmentFlow(statement, variable);
+                if (flow != AssignmentFlow.UNPROVEN) return flow;
+            }
+            return AssignmentFlow.UNPROVEN;
+        }
+
+        private boolean mayTransferBeforeWrite(IrStatement statement, IrVariable variable) {
+            if (statement instanceof IrTypeOperatorCall coercion &&
+                coercion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
+                return mayTransferBeforeWrite(coercion.getArgument(), variable);
+            if (statement instanceof IrBlock block && sourceBlock(block)) {
+                for (var child : block.getStatements()) {
+                    if (mayTransferBeforeWrite(child, variable)) return true;
+                    if (assignmentFlow(child, variable) != AssignmentFlow.UNPROVEN) return false;
+                }
+                return false;
+            }
+            if (statement instanceof IrWhen choice && (choice.getOrigin() == IrStatementOrigin.Companion.getIF() ||
+                choice.getOrigin() == IrStatementOrigin.Companion.getWHEN())) {
+                // Guards run before the selected body. Do not assume that a
+                // write in the body protects a transfer in a guard.
+                return choice.getBranches().stream().anyMatch(branch ->
+                    hasOutwardLoopTransfer(branch.getCondition()) || mayTransferBeforeWrite(branch.getResult(), variable));
+            }
+            return hasOutwardLoopTransfer(statement);
+        }
+
+        private static boolean hasOutwardLoopTransfer(IrStatement statement) {
             class LoopTransferSearch extends IrVisitor<Unit, Void> {
                 final Set<IrLoop> nestedLoops = new HashSet<>();
                 boolean found;
@@ -897,16 +929,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
 
-            // The first body execution is guaranteed. Before trusting a write,
-            // reject any prefix that may exit this loop or skip to its condition.
             var search = new LoopTransferSearch();
-            for (var statement : body.getStatements()) {
-                statement.accept(search, null);
-                if (search.found) return AssignmentFlow.UNPROVEN;
-                var flow = assignmentFlow(statement, variable);
-                if (flow != AssignmentFlow.UNPROVEN) return flow;
-            }
-            return AssignmentFlow.UNPROVEN;
+            statement.accept(search, null);
+            return search.found;
         }
 
         // Mutable or late-assigned scalar locals can be read once definitely assigned.

@@ -8196,6 +8196,43 @@ class BreakStore : GodotScript() {
         return "$result:$observed:$continuationTrace"
     }
 
+    fun kotlin_branch_loop_definite_assignment(input: Long): String {
+        continuationTrace = ""
+        var observed = 1L
+        var committed: Long
+        write@ do {
+            observed += 2L
+            if (input == 0L) {
+                continuationTrace += "a"
+                committed =
+                    continuationFinallyValue(11L) // before branch break assignment
+                continuationTrace += "b"
+                break@write
+            } else {
+                continuationTrace += "c"
+                committed =
+                    continuationFinallyValue(12L + input) // before branch continue assignment
+                continuationTrace += "d"
+                continue@write
+            }
+        } while (false)
+        var pending: Long
+        guarded@ do {
+            if (input == 2L) {
+                continuationTrace += "x"
+                break@guarded
+            } else {
+                pending = 27L
+                continuationTrace += "p"
+                continue@guarded
+            }
+        } while (false)
+        val result = listOf(
+            continuationFinallyValue(committed + observed), // after branch loop assignment
+        ).sum()
+        return "$result:$observed:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

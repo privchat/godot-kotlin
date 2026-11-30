@@ -2097,6 +2097,31 @@ def labeled_loop_definite_assignment(source):
     return fixture, expected
 
 
+def branch_loop_definite_assignment(source):
+    function = "kotlin_branch_loop_definite_assignment"
+    body = method_lines(source, function)
+    markers = ("before branch break assignment", "before branch continue assignment", "after branch loop assignment")
+    before_break, before_continue, after = (
+        next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers
+    )
+    fixture = {
+        "anchors": [before_break, before_continue, after],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": ["14:3:abp", "16:3:cdp", "17:3:cdx"],
+    }
+    expected = []
+    for anchor, first, trace, committed in ((before_break, "a", "abp", 11),
+                                             (before_continue, "c", "cdp", 13),
+                                             (before_continue, "c", "cdx", 14)):
+        expected.extend((([STORE, anchor, function], {
+            "continuationTrace": first, "observed": 3, "committed": None, "pending": None,
+        }), ([STORE, after, function], {
+            "continuationTrace": trace, "observed": 3, "committed": committed, "pending": None,
+        })))
+    return fixture, expected
+
+
 def indexed_update_locals(source):
     setter = "kotlin_indexed_live_setter"
     in_place = "kotlin_indexed_live_in_place"
@@ -3149,6 +3174,7 @@ CASES = {
     "do-while-definite-assignment": do_while_definite_assignment,
     "nonreturning-definite-assignment": nonreturning_definite_assignment,
     "labeled-loop-definite-assignment": labeled_loop_definite_assignment,
+    "branch-loop-definite-assignment": branch_loop_definite_assignment,
     "indexed-update-locals": indexed_update_locals,
 }
 
