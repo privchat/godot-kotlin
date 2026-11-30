@@ -10317,7 +10317,8 @@ def verify_grouped_geometry():
     name = "grouped-geometry"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/grouped-geometry/probe.gd")], name, timeout=60)
-    if ("GROUPED_GEOMETRY_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+    if ("GROUPED_GEOMETRY_KOTLIN invalid_state_preserved=true" not in output
+            or "GROUPED_GEOMETRY_RESULT failures=0" not in output or engine_diagnostic_lines(output)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Grouped geometry failed; see logs/development/{name}.log")
     print("Grouped geometry: typed outlines and tangents, Curve2D and ImporterMesh baking, and resource reload passed")

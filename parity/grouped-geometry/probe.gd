@@ -63,6 +63,29 @@ func _baked_tangents(group: Array) -> bool:
 	return true
 
 
+func _refuses_invalid(resource: Resource, outlines: Dictionary, tangents: Dictionary) -> bool:
+	resource.set("groupedOutlines", {"wrong": [PackedVector4Array()]})
+	resource.set("groupedTangents", {"wrong": [PackedVector4Array([Vector4(INF, 0, 0, 1)])]})
+	var many := []
+	many.resize(257)
+	many.fill(PackedVector4Array())
+	resource.set("groupedTangents", {"too-many": many})
+	return _matches(resource.get("groupedOutlines"), outlines, TYPE_PACKED_VECTOR2_ARRAY) \
+		and _matches(resource.get("groupedTangents"), tangents, TYPE_PACKED_VECTOR4_ARRAY)
+
+
+func _collect_wrappers() -> void:
+	var source := "res://scripts/BuildProfileLifetime.cs"
+	if ResourceLoader.exists(source):
+		var helper := Node.new()
+		helper.set_script(load(source))
+		for _frame in range(3):
+			helper.call("CollectWrappers")
+			await process_frame
+		helper.free()
+	await process_frame
+
+
 func _probe() -> void:
 	var script := load("res://scripts/kotlin_grouped_geometry.kt") as Script
 	var resource := script.new() as Resource if script and script.can_instantiate() else null
@@ -74,10 +97,10 @@ func _probe() -> void:
 	var tangent := PackedVector4Array([Vector4(1, 0, 0, 1), Vector4(0, 1, 0, -1), Vector4(-1, 0, 0, 1)])
 	var outline_rows: Array[PackedVector2Array] = [PackedVector2Array(), outline]
 	var no_outlines: Array[PackedVector2Array] = []
-	var outlines := {"轮廓": outline_rows, "empty": no_outlines}
+	var outlines: Dictionary[String, Array] = {"轮廓": outline_rows, "empty": no_outlines}
 	var tangent_rows: Array[PackedVector4Array] = [PackedVector4Array(), tangent]
 	var no_tangents: Array[PackedVector4Array] = []
-	var tangents := {"切线": tangent_rows, "empty": no_tangents}
+	var tangents: Dictionary[String, Array] = {"切线": tangent_rows, "empty": no_tangents}
 	var defaults := _matches(resource.get("groupedOutlines"), {}, TYPE_PACKED_VECTOR2_ARRAY) \
 		and _matches(resource.get("groupedTangents"), {}, TYPE_PACKED_VECTOR4_ARRAY)
 	var input_outlines := outlines.duplicate(true)
@@ -93,22 +116,18 @@ func _probe() -> void:
 	var detached := _matches(stored_outlines, outlines, TYPE_PACKED_VECTOR2_ARRAY) \
 		and _matches(stored_tangents, tangents, TYPE_PACKED_VECTOR4_ARRAY)
 	var baked := detached and _baked_outline(stored_outlines["轮廓"]) and _baked_tangents(stored_tangents["切线"])
-	resource.set("groupedOutlines", {"wrong": [PackedVector4Array()]})
-	resource.set("groupedTangents", {"wrong": [PackedVector4Array([Vector4(INF, 0, 0, 1)])]})
-	var many := []
-	many.resize(257)
-	many.fill(PackedVector4Array())
-	resource.set("groupedTangents", {"too-many": many})
-	var refused := _matches(resource.get("groupedOutlines"), outlines, TYPE_PACKED_VECTOR2_ARRAY) \
-		and _matches(resource.get("groupedTangents"), tangents, TYPE_PACKED_VECTOR4_ARRAY)
+	var refused := true
+	if not OS.get_cmdline_user_args().has("--shared"):
+		refused = _refuses_invalid(resource, outlines, tangents)
+		print("GROUPED_GEOMETRY_KOTLIN invalid_state_preserved=", refused)
 	var text := _persisted(resource, outlines, tangents, "tres")
 	var binary := _persisted(resource, outlines, tangents, "res")
 	var resource_ref: WeakRef = weakref(resource)
 	resource = null
-	await process_frame
+	await _collect_wrappers()
 	var released := resource_ref.get_ref() == null
 	var passed := defaults and methods and detached and baked and refused and text and binary and released
 	print("GROUPED_GEOMETRY_SHARED defaults=", defaults, " methods=", methods, " detached=", detached,
-		" baked=", baked, " refused=", refused, " text=", text, " binary=", binary, " released=", released)
+		" baked=", baked, " text=", text, " binary=", binary, " released=", released)
 	print("GROUPED_GEOMETRY_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
