@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 支持 Kotlin 多上界和复合智能转换接收者的成员及扩展补全。约束变化及时更新，可空安全调用及插入撤销通过，单上界回归保持。[补全验收](../logs/development/beta3-p0-intersection-receiver-completion/result.json)
+- 调试器在非零保护下可证明 `x and -x` 的同符号 Int 和 Long 除数安全。带符号最小值、零保护与不同操作数的保守记录均通过。10 项无头回归核对 133 次停点。[调试验收](../logs/development/beta3-p0-lowest-bit-divisors/result.json)
+- 同一受授权回环 Git daemon 可分别预检多个缺失子模块提交。每个分支和完整提交 ID 独立锁定，错误、重复或缺失授权会拒绝。8 项新测试及 8 项单目标回归保全本地文件、引用、索引和对象库。[Git 验收](../logs/development/beta3-p0-submodule-network-targets/result.json)
+- 分组字节行可用作脚本方法和导出属性。Kotlin 与 C# 对照 GLTFState 缓冲区替换、空组清除、资源重载和释放，Kotlin 另验 64 KiB 容量及错型拒绝。[容器验收](../logs/development/beta3-p0-grouped-binary-chunks/result.json)
+
 - CodeEdit 支持单类上界的 Kotlin 泛型接收者补全。继承成员、可空安全调用及泛型参数改动后的候选更新通过，拒绝不安全的可空访问，补全和撤销保留磁盘。[补全验收](../logs/development/beta3-p0-generic-upper-bound-completion/result.json)
 - 跨行动态 `::class` 可在类关键字处暂停，接收者只求值一次，保留实际运行时类型。11 项无头调试用例和 56 次停点核对通过。[调试验收](../logs/development/beta3-p0-split-class-references/result.json)
 - 关联工作树 Pull 可保留无关且无编辑历史的普通文本标签。时间戳变化但字节相同的阅读标签保留光标及内容。已有撤销重做或迟到改动仍拒绝，4 项专项与 6 项回归通过。[Git 验收](../logs/development/beta3-p0-linked-reader-tabs/result.json)
