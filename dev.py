@@ -10313,6 +10313,16 @@ NAMED_2D_PATHS_SHARED_RESULT = (
 )
 
 
+def verify_grouped_palettes():
+    name = "grouped-palettes"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-palettes/probe.gd")], name, timeout=60)
+    if ("GROUPED_PALETTES_KOTLIN invalid_state_preserved=true" not in output
+            or "GROUPED_PALETTES_RESULT failures=0" not in output or engine_diagnostic_lines(output)):
+        raise RuntimeError(f"Grouped palettes failed; see logs/development/{name}.log")
+    print("Grouped palettes: HDR colors, Gradient, refusal, resource reload and cleanup passed")
+
+
 def verify_grouped_3d_paths():
     name = "grouped-3d-paths"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13672,6 +13682,7 @@ def main():
         verify_animation_track_values()
         verify_named_2d_paths()
         verify_grouped_3d_paths()
+        verify_grouped_palettes()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
         verify_named_astar_routes()

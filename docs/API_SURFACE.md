@@ -124,6 +124,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, PackedColorArray>` 用于脚本方法及导出属性，编组后的颜色走 `Dictionary[String, PackedColorArray]`。键限制与命名路线一致，每个字典最多 4096 种颜色。四个分量必须能以有限 Float32 保存，保留 HDR 和 alpha 值。示例通过原生 Gradient 同尺寸设置颜色，保留既有停靠点、一次发出 changed，并拒绝缺失或数量不匹配的色板。官方引擎对照覆盖实际采样和文本／二进制资源重载。
 
+`Map<String, List<PackedColorArray>>` 支持按名称保存多套色板。外层为 `Dictionary[String, Array]`，内层保留 `Array[PackedColorArray]`。与分组三维路径共享 256 组、256 行、4096 个元素及有限 Float32 校验。官方 C# 与 Kotlin 比对真实 Gradient 采样、HDR 和 alpha、文本及二进制重载。Kotlin 拒绝错型、空对象和超限修改。[验收](../logs/development/beta3-p0-grouped-palettes/result.json)
+
 自定义 `TextServerExtension._font_get_size_cache_info(font: RID)` 可以返回 `FontSizeCacheInfo`。公开的 `font_get_size_cache_info` 输出 `Array[Dictionary]`，字段与官方缓存统计一致。允许同一整数像素尺寸下有多个缓存项。负尺寸、负计数、非法视口过采样或超过 256 项时返回带类型的空数组。实际 TextServer 调用覆盖查询、删除、清空以及 RID 重新挂接。
 
 `TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long)` 可返回 `FontGlyphContours`。引擎收到打包的坐标及曲线标记、每条闭合轮廓的端点索引和填充方向。每个字形最多 256 条轮廓、4096 个点。坐标须能以有限 Float32 表示。拒绝空轮廓、无效三次控制点序列或超出预算时返回带类型的空轮廓。官方 .NET 对照通过公开 TextServer 入口验证直线、二次和三次控制点、多轮廓边界以及空字形。官方原版的内置字体另行通过公开 TextMesh 网格入口生成顶点。
