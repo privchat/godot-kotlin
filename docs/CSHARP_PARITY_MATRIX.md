@@ -122,7 +122,14 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 新验收包括附件嵌套类型定位、动态除数保守断点、原生与 C# 行字典对照和 Git 绝对路径。 [实跑证据](../logs/development/beta3-bounded-container-navigation-git/README.md)
 
-官方 beta3 最新 P0 实跑覆盖补全刷新、附带别名拒绝、内联局部值、嵌套 Int64 字典和分级子模块。 [实跑证据](../logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
+官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
+
+- 内置 CodeEdit 在未保存标签间验证重载、隐式接收者及未绑定引用，并检查错误输入、坐标与缓冲区保全。[导航实跑](../logs/development/beta3-p0-unbound-member-overlay-navigation/result.json) · [接收者实跑](../logs/development/beta3-p0-lexical-member-overlay-navigation/result.json)
+- 远程调试验证已证明的内联控制流和真实标量局部值，含实际 null、缺失变量区分和调用后清理。[局部值实跑](../logs/development/beta3-p0-typed-scalar-locals/result.json)
+- FileAccess 复合键验证 16 种数学及 10 种 PackedArray、RID、信号与空 Callable 等形态，Kotlin 与 .NET 共用探针核对字节一致性。官方引擎的 Callable 目标序列化与重新构造的非 RefCounted 生命周期有单独证据。[逐类型对照](../logs/development/beta3-p0-compound-inner-typed-families/result.json) · [Callable 对照](../logs/development/beta3-p0-compound-signal-keys/result.json) · [对象寿命](../logs/development/beta3-p0-borrowed-compound-boundary/result.json)
+- 编辑器 Git 工作流已验证多级目录发布恢复、干净 Kotlin 标签的已部署摘要匹配刷新、受保护的本机裸仓子模块预检。网络预检和整组实际更新仍待测。[目录恢复](../logs/development/beta3-p0-linked-pull-nested-directory-trees/result.json) · [Kotlin 标签](../logs/development/beta3-p0-linked-open-kotlin/result.json) · [子模块预检](../logs/development/beta3-p0-submodule-authorized-preflight/result.json)
+
+官方 beta3 早期 P0 实跑覆盖补全刷新、附带别名拒绝、内联局部值、嵌套 Int64 字典和分级子模块。 [实跑证据](../logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
 
 官方 beta3 新增 CodeEdit、标准库内联调试、AStar3D 官方 C# 对照及 Git 相对地址证据。 [实跑证据](../logs/development/beta3-p0-editor-live-state-routing/README.md)
 
