@@ -1126,7 +1126,7 @@ func _open_submodule_retained_exchange() -> void:
 		_show_result("Retained submodule export refused. " + str(report.get("reason", "")))
 		return
 	if archives.is_empty():
-		_show_result("The latest record has no verified displaced file to export.")
+		_show_result("The verified recovery history has no displaced file to export.")
 		return
 	if not is_instance_valid(_submodule_retained_dialog):
 		_submodule_retained_dialog = ConfirmationDialog.new()
@@ -1150,7 +1150,7 @@ func _open_submodule_retained_exchange() -> void:
 	for entry: Dictionary in archives:
 		var end := " · edited" if entry["edited"] else ""
 		var archive: String = entry["archive"]
-		var label := "%s (%s, %d bytes)%s · %s" % [entry["path"], entry["side"], entry["size"], end, archive.right(12)]
+		var label := "%s/%s (%s, %d bytes)%s · %s" % [entry["submodule"], entry["path"], entry["side"], entry["size"], end, archive.right(12)]
 		_submodule_retained_choice.add_item(label)
 		_submodule_retained_choice.set_item_metadata(_submodule_retained_choice.item_count - 1, entry)
 	_submodule_retained_choice.select(0)
@@ -1167,7 +1167,7 @@ func _export_submodule_retained_exchange() -> void:
 		return
 	var entry: Dictionary = _submodule_retained_choice.get_selected_metadata()
 	var result := LinkedPull.retained_submodule_exchanges(receipt, entry["archive"], entry["snapshot"],
-		_submodule_retained_directory.text)
+		_submodule_retained_directory.text, entry["receipt"])
 	if result.get("state") != "exported":
 		_show_result("Retained submodule export refused. " + str(result.get("reason", "")))
 		return

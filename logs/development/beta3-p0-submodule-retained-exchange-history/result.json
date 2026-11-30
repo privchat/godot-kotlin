@@ -1,0 +1,281 @@
+{
+  "baseline": "dde2a812",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "db55f817215f313afc4b91d9499eea5934715b6703ae9f196bd3d2e49ebc5260",
+  "source_sha256": {
+    "submodule_step_receipt.py": "0ddc3576f61dab9ddca6db06d07af296e177d95b9feb91487e7f20e65066f44d",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "e97ff96334eb0d6ab800615607e4d32ea097a4c055c826f1a0ed422b0d5612c2",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "112b555e7bc6243ebc4f0622f84d65522379a75c352eff2e7ed145061eb7d9d3",
+    "parity/editor_vcs.py": "01c1614ca9d6ca82c7c90a8e19a8f121907e28f5db685f4877a0be51178b2872"
+  },
+  "baseline_reproduction": {
+    "command": "--submodule-step-export-retained-history-only",
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "product": "dde2a812",
+    "probe": "same parity/editor_vcs.py",
+    "case": "receipt-before-retained-history-historical"
+  },
+  "verification": [
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-export-retained-history-only --extension-dir /tmp/p0-vcs-exchange-history-extension",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-retained-history-historical": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "historical_checkpoint_exit": 0,
+          "previous_receipt": "017f9ace176957629b27317fa533f6bdb2508c41b4fa1e40cf48b816ae05fe6f",
+          "latest_receipt": "042a9f406318ce577ca0a4b1d4840a1710ae3df7632b7bd4c9ffd275384e31e1",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-history-stale": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "historical_checkpoint_exit": 0,
+          "previous_receipt": "535bf5abdc823802187490bc58cfe004a976844bf108e1abce4ac5358e34f6da",
+          "latest_receipt": "2429adf1097362a927c8fd9f1f023fd25331e346a33af7a9121c80f3185e73b8",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-history-forged": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "historical_checkpoint_exit": 0,
+          "previous_receipt": "d83092aa0cc5ecc3d6995a059d6742df334e2f08f5690fb8af1901afd05bf54e",
+          "latest_receipt": "0e7f46bbd6ad64edc3f6924ee6e55b51aac59796fbef27fd87ef80f8905b4db4",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-history-independent": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "historical_checkpoint_exit": 0,
+          "previous_receipt": "c81e81af6bf92f4a7e5c7832f2cbd7cf8ea7294741734beab4a00d62ec887783",
+          "latest_receipt": "2322c2f81f7bd306cdcf68bedfa2d90f5bb31904cfa05e63243fea2b4e57072e",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-history-ancestor": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "historical_checkpoint_exit": 0,
+          "previous_receipt": "e94968ebdf610e4df4753aeb36933543e01fd441c4cb9ca2c375fdb27ecb12f6",
+          "latest_receipt": "ee904a413d93c53b36e2c20959c87c713eb3c6f03b77bd0169fb699ebc179b4c",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-export-retained-exchange-only --extension-dir /tmp/p0-vcs-exchange-history-extension",
+      "exit_code": 0,
+      "log": "current-exchange-export-regression.log",
+      "cases": {
+        "receipt-before-retained-exchange-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "target",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "target",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-v1": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-inside": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-foreign": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-tampered": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-stale": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-mixed-file-race": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true,
+          "final_race_restored": true,
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-group-receipt-only --extension-dir /tmp/p0-vcs-exchange-history-extension",
+      "exit_code": 0,
+      "log": "group-receipt-regression.log",
+      "cases": {
+        "receipt-after-group-complete": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "e1351e28b32d26c5e2da5a6c7783fb635a9046d5b70593ffa023255020ef749d",
+            "2f186c614d3c1297f86ba46a36039a2d7f05016493b5d9f3f7104dc1c1250ed9"
+          ],
+          "resumed_pending_checkpoint": false,
+          "tampered_ancestor_refused": false,
+          "preserved": true
+        },
+        "receipt-after-group-retry": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "7bc24b4afa86827bbe9b3b5bd5b96ce544769fe2ad6e267533a5ba0d775094b6",
+            "941496f0cf2a95e409109ef9c76731baa5f7570d7b275cf3a6dc164436de2962"
+          ],
+          "resumed_pending_checkpoint": true,
+          "tampered_ancestor_refused": false,
+          "preserved": true
+        },
+        "receipt-after-group-dirty": {
+          "first_exit": -9,
+          "confirm_exit": 0,
+          "new_record": false,
+          "preserved": true
+        },
+        "receipt-after-group-late": {
+          "first_exit": -9,
+          "confirm_exit": 0,
+          "new_record": false,
+          "preserved": true
+        },
+        "receipt-after-group-ancestor": {
+          "first_exit": -9,
+          "continuation_exit": -9,
+          "reopened_exit": 0,
+          "records": [
+            "6e765f23d594233bd61b9ee6a626eaee16c7160e7b945e5045a3cbb7b4525fff",
+            "5893a31a8844636638a5e1186dac7f88e80c64a2e191935ac0e6bfb5ba063b0e"
+          ],
+          "resumed_pending_checkpoint": false,
+          "tampered_ancestor_refused": true,
+          "preserved": true
+        }
+      }
+    }
+  ],
+  "scope": [
+    "The editor saves a real later checkpoint while the next submodule remains pending. A fresh read-only editor exports the prior submodule's verified displaced inode, including a late descriptor save.",
+    "The latest checkpoint and owning checkpoint are verified independently. A fictitious receipt selection, independent chain, modified predecessor witness and late retained bytes refuse or remain excluded.",
+    "Both Git checkouts, raw stage/refs and retained custody bytes remain protected on success and refusal. Reads are bounded to the verified predecessor chain and at most 32 candidate slots.",
+    "Existing current-receipt copies and group interruption recovery were regression-tested."
+  ]
+}

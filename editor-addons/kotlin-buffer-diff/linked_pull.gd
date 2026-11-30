@@ -528,13 +528,13 @@ static func submodule_step_receipt(plan: Dictionary = {}, previous: String = "")
 	return _run_tool(tools, "submodule-receipt", query)
 
 
-static func retained_submodule_exchanges(record: String, archive: String = "", snapshot: String = "", directory: String = "") -> Dictionary:
+static func retained_submodule_exchanges(record: String, archive: String = "", snapshot: String = "", directory: String = "", source: String = "") -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
 	var query := PackedStringArray(["--inspect-retained-exchange-files", record])
 	if not archive.is_empty():
-		query = PackedStringArray(["--export-retained-exchange-file", record, archive, snapshot, directory])
+		query = PackedStringArray(["--export-historical-retained-exchange-file", record, source, archive, snapshot, directory])
 	return _run_tool(tools, "submodule-receipt", query)
 
 
