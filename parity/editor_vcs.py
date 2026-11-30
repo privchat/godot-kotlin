@@ -2726,10 +2726,48 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
     return _panel().begins_with(success + paths[0] + "/asset.txt") and retained in _panel()
 
 
+func _export_retained_exchange(plan: Dictionary) -> bool:
+    if not _menu("Export Retained Submodule Exchange File", true):
+        return false
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmoduleRetainedExchange", true, false) as ConfirmationDialog
+    if plan.case.ends_with("-mixed-file-race"):
+        return dialog == null and _panel() == "The latest record has no verified displaced file to export."
+    if plan.case.ends_with("-foreign") or plan.case.ends_with("-tampered"):
+        return dialog == null and _panel().begins_with("Retained submodule export refused.")
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Export File Copy":
+        return false
+    var choices := dialog.find_child("RetainedExchangeArchive", true, false) as OptionButton
+    var destination := dialog.find_child("RetainedExchangeOutput", true, false) as LineEdit
+    if choices == null or choices.item_count != 1 or destination == null:
+        return false
+    var selected: Dictionary = choices.get_item_metadata(0)
+    if selected.get("archive") != plan.archive or selected.get("side") != plan.retained_side \
+        or selected.get("path") != "asset.txt" or not selected.get("edited", false):
+        return false
+    destination.text = plan.output
+    if plan.case.ends_with("-stale"):
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var script := "import sys; f = open(sys.argv[1], 'r+b'); f.write(b'late archived save'); f.truncate(); f.close()"
+        if OS.execute(python, ["-I", "-S", "-c", script, plan.retained_path]) != 0:
+            return false
+    dialog.get_ok_button().pressed.emit()
+    if plan.case.ends_with("-stale"):
+        var stale := "retained bytes changed after confirmation opened" in _panel()
+        if not stale:
+            print("VCS_RETAINED_STALE_FAILURE panel=", _panel())
+        return stale
+    if plan.case.ends_with("-existing") or plan.case.ends_with("-inside"):
+        return _panel().begins_with("Retained submodule export refused.")
+    return _panel().begins_with("Retained submodule file exported.") and plan.archive + ".bin" in _panel()
+
+
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := true
     var displayed := ""
-    if plan.receipt_phase in ["complete-target-file", "complete-original-file"]:
+    if plan.receipt_phase == "export-retained":
+        ok = _export_retained_exchange(plan)
+        displayed = _panel()
+    elif plan.receipt_phase in ["complete-target-file", "complete-original-file"]:
         ok = _complete_mixed_file(plan, paths)
         displayed = _panel()
     elif plan.receipt_phase in ["recover-target-directory", "recover-original-directory"]:
@@ -2794,8 +2832,9 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     ok = displayed.begins_with(plan.expected_receipt) and ok
     EditorInterface.set_plugin_enabled(ADDON, false)
     await get_tree().process_frame
-    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX) and not _menu(FINISH_INDEX) and not _menu(REPAIR_INDEX) and not _menu(EXPORT_MIXED) \
-        and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) == null
+    var cleanup := not _menu(RECEIPT) and not _menu(RECORD) and not _menu(RETRY) and not _menu(GROUP_CONTINUE) and not _menu(GROUP_UNDO) and not _menu(ROLLBACK) and not _menu(FINISH_PARTIAL) and not _menu(REWIND_PARTIAL) and not _menu(RESTORE_INDEX) and not _menu(FINISH_INDEX) and not _menu(REPAIR_INDEX) and not _menu(EXPORT_MIXED) and not _menu("Export Retained Submodule Exchange File") \
+        and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) == null \
+        and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleRetainedExchange", true, false) == null
     print("VCS_SUBMODULE_RECEIPT case=", plan.case, " phase=", plan.receipt_phase, " cleanup=", cleanup, " ok=", ok)
     get_tree().quit(int(not cleanup or not ok))
 
@@ -3474,7 +3513,54 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
     return result
 
 
-def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, git_snapshot, options, receipt, *, reverse=False):
+def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options):
+    case = payload["case"]
+    path = archive / "retained"
+    record_path = archive / "record.json"
+    record = json.loads(record_path.read_text())
+    side = record["retained_side"]
+    if case.endswith("-v1"):
+        legacy = {key: record[key] for key in ("receipt", "path", "prepared")}
+        legacy.update(schema="godot-kotlin-submodule-file-exchange-v1", original=record["retained_file"],
+                      target_blob=record["destination_blob"])
+        record_path.write_text(json.dumps(legacy))
+    elif case.endswith("-tampered"):
+        record["destination_blob"] = "e" * len(record["destination_blob"])
+        record_path.write_text(json.dumps(record))
+    if case.endswith("-foreign"):
+        alternative = archive / "fixture-new-retained"
+        alternative.write_bytes(path.read_bytes())
+        alternative.replace(path)
+    inside = case.endswith("-inside")
+    output = (root if inside else root.parent) / (root.name + "-retained-output")
+    output.mkdir(mode=0o700)
+    result_file = output / (archive.name + ".bin")
+    if case.endswith("-existing"):
+        result_file.write_bytes(b"existing user destination")
+    payload.update(receipt_phase="export-retained", archive=archive.name, retained_path=str(path),
+                   retained_side=side, output=str(output))
+    (root / "submodule-checkout.json").write_text(json.dumps(payload))
+    before = git_snapshot()
+    prior_witness = record_path.read_bytes()
+    before_inode, before_bytes = path.stat().st_ino, path.read_bytes()
+    read_only = dict(options)
+    read_only.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
+    exported = run(engine, root, "--editor", launch_options=read_only, timeout=90)
+    assert f"case={case} phase=export-retained cleanup=true ok=true" in exported["output"] and "ERROR:" not in exported["output"], case
+    assert git_snapshot() == before and path.stat().st_ino == before_inode and record_path.read_bytes() == prior_witness, case
+    assert path.read_bytes() == (b"late archived save" if case.endswith("-stale") else before_bytes), case
+    copied = case.endswith(("-original", "-target", "-v1"))
+    if copied:
+        assert result_file.read_bytes() == before_bytes and result_file.stat().st_mode & 0o777 == 0o600, case
+    elif case.endswith("-existing"):
+        assert result_file.read_bytes() == b"existing user destination", case
+    else:
+        assert not list(output.iterdir()), case
+    return {"retained_export_exit": exported["exit"], "retained_export_copied": copied,
+            "retained_export_side": side, "retained_export_without_write_or_switch_grants": True}
+
+
+def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, git_snapshot, options, receipt, *, reverse=False, export_retained=False):
     case, old, target = payload["case"], payload["current"], payload["target"]
     live = child / "asset.txt"
     if reverse:
@@ -3507,12 +3593,12 @@ def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, gi
     destination_side = "original" if reverse else "target"
     other_file = child / "variant.txt"
     other_identity = (other_file.stat().st_ino, other_file.stat().st_mtime_ns)
-    retained = case.endswith(("-original", "-target", "-race"))
+    retained = export_retained or case.endswith(("-original", "-target", "-race"))
     with live.open("r+b") if retained else open(os.devnull, "r+b") as open_original:
         checked = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
         assert f"case={case} phase={phase} cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
         after = git_snapshot()
-        completed = case.endswith(("-original", "-target"))
+        completed = case.endswith(("-original", "-target")) or export_retained and not case.endswith("-race")
         changed = {path for path in before[0] if before[0][path] != after[0][path]}
         assert changed == ({live} if retained else set()) and before[1:] == after[1:], case
         archives = list(admin.glob("kotlin-submodule-exchange-*"))
@@ -3537,7 +3623,7 @@ def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, gi
                 assert deployed.read_bytes() == late, case
                 assert live.read_bytes() == live_expected, case
                 result.update(retained_inode_preserved=True, retained_side=retained_side)
-                if reverse and case.endswith("-target"):
+                if reverse and case.endswith("-target") and not export_retained:
                     payload.update(case="receipt-before-partial-complete", receipt_phase="inspect",
                                    expected_receipt="The current state does not match the recorded submodule step.",
                                    partial=True, restage=True, rewind_after_index=True)
@@ -3564,6 +3650,8 @@ def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, gi
                 assert live.stat().st_ino == old_inode and deployed.stat().st_ino == record["prepared"][1], case
                 assert deployed.read_bytes() == live_expected, case
                 result["final_race_restored"] = True
+            if export_retained:
+                result.update(verify_retained_exchange_export(engine, root, payload, archives[0], git_snapshot, options))
         else:
             assert not archives, case
     assert (other_file.stat().st_ino, other_file.stat().st_mtime_ns) == other_identity, case
@@ -3634,9 +3722,11 @@ MacFiles.rename = _rename_after_comparison
     assert git(child, "rev-parse", "HEAD").strip() == (target if moved else payload["current"]), case
     assert git(sibling, "rev-parse", "HEAD").strip() == payload["current"], case
 
-    if restage in ("complete-target-file", "complete-original-file"):
+    if restage in ("complete-target-file", "complete-original-file", "export-retained-exchange"):
+        export_retained = restage == "export-retained-exchange"
+        reverse = restage == "complete-original-file" or export_retained and case.endswith("-target")
         return verify_complete_mixed_submodule_file(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
-                                                   reverse=restage == "complete-original-file")
+                                                   reverse=reverse, export_retained=export_retained)
     if restage in ("recover-directory", "recover-original-directory"):
         return verify_missing_submodule_directory(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                    original=restage == "recover-original-directory")
@@ -3911,7 +4001,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     recovery_directory_fixture = step_restage == "recover-directory"
     recovery_original_directory_fixture = step_restage == "recover-original-directory"
     recovery_original_fixture = step_restage == "recover-original-file"
-    complete_file_fixture = step_restage in ("complete-target-file", "complete-original-file")
+    complete_file_fixture = step_restage in ("complete-target-file", "complete-original-file", "export-retained-exchange")
     recovery_file_fixture = (step_restage == "recover-file" or nested_recovery_file_fixture or recovery_directory_fixture
                              or recovery_original_fixture or recovery_original_directory_fixture)
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture:
@@ -3988,7 +4078,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     elif step_partial or step_rewind or step_restage:
         all_cases = ("receipt-before-partial-complete", "receipt-before-partial-mixed", "receipt-before-partial-attached",
                      "receipt-before-partial-untracked", "receipt-before-partial-late", "receipt-before-partial-locked")
-        if complete_file_fixture:
+        if step_restage == "export-retained-exchange":
+            all_cases = tuple("receipt-before-retained-exchange-" + suffix for suffix in
+                              ("original", "target", "v1", "existing", "inside", "foreign", "tampered", "stale", "mixed-file-race"))
+        elif complete_file_fixture:
             prefix = "receipt-before-reverse-mixed-file-" if step_restage == "complete-original-file" else "receipt-before-mixed-file-"
             all_cases = tuple(prefix + suffix for suffix in
                               ("original", "target", "pure", "edited", "missing", "untracked", "late-preview", "locked", "race"))
@@ -5593,6 +5686,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-recover-missing-original-directory-only", action="store_true")
     parser.add_argument("--submodule-step-complete-target-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
+    parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
     parser.add_argument("--submodule-step-repair-target-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
@@ -5630,7 +5724,7 @@ def main() -> int:
                 args.submodule_step_recover_missing_target_only or args.submodule_step_recover_missing_nested_target_only or
                 args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_file_only or
                 args.submodule_step_recover_missing_original_directory_only or args.submodule_step_complete_target_mixed_file_only or
-                args.submodule_step_complete_original_mixed_file_only or
+                args.submodule_step_complete_original_mixed_file_only or args.submodule_step_export_retained_exchange_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
                 args.submodule_staged_files_export_only or
@@ -5647,7 +5741,8 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=("complete-original-file" if args.submodule_step_complete_original_mixed_file_only else
+                                                     step_restage=("export-retained-exchange" if args.submodule_step_export_retained_exchange_only else
+                                                                   "complete-original-file" if args.submodule_step_complete_original_mixed_file_only else
                                                                    "complete-target-file" if args.submodule_step_complete_target_mixed_file_only else
                                                                    "recover-original-directory" if args.submodule_step_recover_missing_original_directory_only else
                                                                    "recover-original-file" if args.submodule_step_recover_missing_original_file_only else

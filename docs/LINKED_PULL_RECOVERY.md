@@ -203,6 +203,12 @@ Choose **Project > Tools > Restore Interrupted Submodule Original File** when th
 
 If the index and HEAD remain at the target, use the index and detached HEAD restoration actions after the file exchange. These can run after restarting the editor. The same comparison, custody, checked reverse exchange and non-atomic ancestry boundaries apply as for forward completion. [Beta3 reverse mixed file evidence](../logs/development/beta3-p0-submodule-mixed-file-rewind/result.json)
 
+### Export a retained exchange file after restarting the editor
+
+Choose **Project > Tools > Export Retained Submodule Exchange File** to list the displaced files for the latest submodule recovery record. Select an original or target copy and an existing private output directory outside Git. The list marks files whose retained inode received later writes. The helper verifies the receipt, recorded Git blobs and displaced inode, then copies the currently verified bytes and reports their SHA-256. It preserves any existing output file.
+
+Version 1 and version 2 exchange receipts are supported. A prepared slot that never displaced the recorded inode is omitted. A replaced inode, unstable bytes, damaged witness or inaccessible Git object prevents export. No repository write grants are needed. Recovery archives from another record or a different checkout are outside this entry. [Beta3 retained exchange export evidence](../logs/development/beta3-p0-submodule-retained-exchange-files/result.json)
+
 ### Repair a mixed stage-zero submodule index
 
 Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the checkout still has a recorded detached HEAD and its complete corresponding working tree, but the index contains a mixture of original and target entries. The confirmation shows the exact detached HEAD whose stage-zero entries will be installed. For each path, the tool verifies that the staged mode and object ID, or an absent entry, are present in the original or target tree. A private index verifies every working file and detects extra or missing files.

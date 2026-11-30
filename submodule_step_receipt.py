@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import stat
@@ -31,6 +32,8 @@ MAX_ENTRIES = 64
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
+EXCHANGE_DIRECTORY = "kotlin-submodule-exchange-"
+EXCHANGE_NAME = re.compile(EXCHANGE_DIRECTORY + r"[0-9a-f]{32}")
 
 
 def unique_keys(pairs):
@@ -530,7 +533,7 @@ def verify_recovery_directory(scope, directory, leaf, root, manifest, data):
 
 
 def prepare_file_exchange(stack, admin, admin_fd, data, witness):
-    name = "kotlin-submodule-exchange-" + secrets.token_hex(16)
+    name = EXCHANGE_DIRECTORY + secrets.token_hex(16)
     os.mkdir(name, mode=0o700, dir_fd=admin_fd)
     home = admin / name
     directory = owned_directory(stack, home, private=True)
@@ -568,6 +571,100 @@ def publish_file_exchange(checkout_fd, path, parents, previous, archive, directo
                  "the published target path moved")
     except (OSError, Refused) as error:
         raise Refused(f"{error}. {kept}") from error
+
+
+def exchange_fingerprint(row):
+    need(isinstance(row, list) and len(row) == 6 and all(type(value) is int and value >= 0 for value in row[:5])
+         and row[2] == os.getuid() and stat.S_ISREG(row[3]) and row[3] & 0o111 == 0 and row[4] <= 1_048_576
+         and isinstance(row[5], str) and DIGEST.fullmatch(row[5]), "invalid recorded file identity")
+    return row
+
+
+def inspect_exchange_archive(stack, checkout, admin, admin_fd, name, receipt, trees):
+    directory = owned_directory(stack, admin / name, private=True)
+    need(exact_spelling(os.listdir(admin_fd), name) and set(os.listdir(directory)) == {"retained", "record.json"},
+         "retained archive contents differ")
+    raw, witness = owned_file(directory, "record.json", limit=8192)
+    need(stat.S_IMODE(witness[3]) == 0o600, "retained archive witness permissions differ")
+    data = json.loads(raw, object_pairs_hook=unique_keys)
+    need(isinstance(data, dict), "invalid retained exchange witness")
+    if data.get("receipt") != receipt:
+        return None
+    schema = data.get("schema")
+    if schema == "godot-kotlin-submodule-file-exchange-v1":
+        source, destination = "original", "target"
+        recorded, object_id = data["original"], data["target_blob"]
+    else:
+        need(schema == "godot-kotlin-submodule-file-exchange-v2", "unknown retained exchange witness")
+        source, destination = data["retained_side"], data["destination_side"]
+        recorded, object_id = data["retained_file"], data["destination_blob"]
+    need((source, destination) in (("original", "target"), ("target", "original")),
+         "the retained exchange direction is invalid")
+    previous = exchange_fingerprint(recorded)
+    prepared = exchange_fingerprint(data["prepared"])
+    path = data["path"]
+    need(isinstance(path, str), "invalid retained archive path")
+    raw_path = path.encode()
+    old_object = trees[source].get(raw_path)
+    new_object = trees[destination].get(raw_path)
+    need(old_object and new_object and old_object != new_object and new_object.decode() == object_id,
+         "the retained path does not match the recorded Git trees")
+    for oid, expected in ((old_object, previous), (new_object, prepared)):
+        content = read_git_blob(checkout, admin, oid, expected[4])
+        need(len(content) == expected[4] and hashlib.sha256(content).hexdigest() == expected[5],
+             "the retained witness does not match a recorded Git blob")
+    content, current = owned_file(directory, "retained")
+    if current[:3] == prepared[:3]:
+        return None
+    need(current[:3] == previous[:3] and previous[:3] != prepared[:3], "the displaced inode is unknown")
+    need(owned_file(directory, "record.json", limit=8192)[1] == witness and
+         os.path.samestat(os.fstat(directory), os.stat(name, dir_fd=admin_fd, follow_symlinks=False)),
+         "retained archive changed during inspection")
+    token = hashlib.sha256(json.dumps([receipt, name, witness[-1], current], sort_keys=True).encode()).hexdigest()
+    return {"archive": name, "path": path, "side": source, "size": len(content),
+            "edited": current[-1] != previous[-1], "sha256": current[-1], "snapshot": token}, content
+
+
+def retained_exchange_files(root, receipt, selected=None, expected=None, output=None):
+    need(DIGEST.fullmatch(receipt) and (selected is None or EXCHANGE_NAME.fullmatch(selected) and DIGEST.fullmatch(expected)),
+         "invalid retained archive selection")
+    with ExitStack() as stack:
+        root_fd, receipts = receipt_directory(stack, root)
+        _, names = records(receipts)
+        need(names and max(names)[1] == receipt, "the latest recovery receipt changed")
+        chain = read_chain(receipts, receipt, root)
+        plan = chain[0][1]["plan"]
+        pending = [entry for entry in plan["entries"] if not entry["checked_out"]]
+        need(bool(pending), "the recorded submodule step has no pending checkout")
+        entry = pending[0]
+        checkout, admin, admin_fd = recovery_repository(stack, root, entry["checkout"])
+        trees = {"original": plain_tree(checkout, admin, entry["current"]), "target": plain_tree(checkout, admin, entry["target"])}
+        verify_tree_spellings(*trees.values())
+        names = sorted(name for name in os.listdir(admin_fd) if EXCHANGE_NAME.fullmatch(name))
+        need(len(names) <= 32, "retained archive list exceeds the inspection bound")
+        if selected is not None:
+            need(selected in names,
+                 "the requested retained archive is missing")
+            names = [selected]
+        archives = []
+        for name in names:
+            with ExitStack() as archive_stack:
+                item = inspect_exchange_archive(archive_stack, checkout, admin, admin_fd, name, receipt, trees)
+                if item is None:
+                    continue
+                report, data = item
+                if selected is not None:
+                    need(report["snapshot"] == expected, "retained bytes changed after confirmation opened")
+                archives.append(report)
+        verify_directory_binding(root, root_fd, receipts)
+        _, names = records(receipts)
+        need(names and max(names)[1] == receipt and read_chain(receipts, receipt, root) == chain and
+             os.path.samestat(os.fstat(admin_fd), admin.lstat()), "recorded submodule exchange state changed")
+        if selected is None:
+            return {"state": "ready", "archives": archives}
+        need(len(archives) == 1, "no displaced file is available in the retained archive")
+        bundle = archive_copy(stack, root, checkout, Path(output), data, name=f"{selected}.bin")
+        return {"state": "exported", "bundle": bundle, "sha256": archives[0]["sha256"]}
 
 
 def archived_stage_files(checkout, admin, before, after, index):
@@ -928,6 +1025,8 @@ def main():
     options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-mixed-files")
     options.add_argument("--export-mixed-files", nargs=3)
+    options.add_argument("--inspect-retained-exchange-files")
+    options.add_argument("--export-retained-exchange-file", nargs=4)
     options.add_argument("--inspect-group-rollback")
     args = parser.parse_args()
     try:
@@ -980,6 +1079,10 @@ def main():
         elif args.export_mixed_files:
             name, snapshot, directory = args.export_mixed_files
             result = recover_partial(args.project, name, snapshot, operation="export-mixed", output=directory)
+        elif args.inspect_retained_exchange_files:
+            result = retained_exchange_files(args.project, args.inspect_retained_exchange_files)
+        elif args.export_retained_exchange_file:
+            result = retained_exchange_files(args.project, *args.export_retained_exchange_file)
         elif args.inspect_group_rollback:
             need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
             observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]

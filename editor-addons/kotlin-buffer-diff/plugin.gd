@@ -34,6 +34,7 @@ const SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL := "Recover Missing Submodule O
 const SUBMODULE_REWIND_FILE_MENU_LABEL := "Restore Interrupted Submodule Original File"
 const SUBMODULE_COMPLETE_FILE_MENU_LABEL := "Complete Interrupted Submodule Target File"
 const SUBMODULE_RECOVER_FILE_MENU_LABEL := "Recover Missing Submodule Target File"
+const SUBMODULE_EXPORT_RETAINED_MENU_LABEL := "Export Retained Submodule Exchange File"
 const SUBMODULE_EXPORT_MIXED_MENU_LABEL := "Export Mixed Recorded Submodule Files"
 const SUBMODULE_PARTIAL_ACTIONS := {
 	"finish": {
@@ -140,6 +141,10 @@ var _submodule_plan: Dictionary
 var _submodule_plan_inspected := false
 var _submodule_step: Dictionary
 var _submodule_step_dialog: ConfirmationDialog
+var _submodule_retained_dialog: ConfirmationDialog
+var _submodule_retained_choice: OptionButton
+var _submodule_retained_directory: LineEdit
+var _submodule_retained_receipt := ""
 var _submodule_export_dialog: ConfirmationDialog
 var _submodule_export_directory: LineEdit
 var _submodule_export_snapshot: PackedStringArray
@@ -179,6 +184,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_REWIND_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("complete-original-file"))
 	add_tool_menu_item(SUBMODULE_COMPLETE_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("complete-target-file"))
 	add_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-file"))
+	add_tool_menu_item(SUBMODULE_EXPORT_RETAINED_MENU_LABEL, _open_submodule_retained_exchange)
 	add_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL, _open_submodule_mixed_export)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
@@ -219,9 +225,16 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_REWIND_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_COMPLETE_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_EXPORT_RETAINED_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL)
 	_submodule_step.clear()
 	_submodule_export_snapshot.clear()
+	if is_instance_valid(_submodule_retained_dialog):
+		_submodule_retained_dialog.free()
+		_submodule_retained_dialog = null
+		_submodule_retained_choice = null
+		_submodule_retained_directory = null
+	_submodule_retained_receipt = ""
 	if is_instance_valid(_submodule_export_dialog):
 		_submodule_export_dialog.free()
 		_submodule_export_dialog = null
@@ -1100,6 +1113,66 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		_submodule_step_dialog.ok_button_text = "Restore Original File"
 	elif mode in ["recover-target-directory", "recover-original-directory"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing Directory"
+
+func _open_submodule_retained_exchange() -> void:
+	_submodule_retained_receipt = ""
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var report := LinkedPull.retained_submodule_exchanges(receipt["record"])
+	var archives: Variant = report.get("archives")
+	if report.get("state") != "ready" or not archives is Array:
+		_show_result("Retained submodule export refused. " + str(report.get("reason", "")))
+		return
+	if archives.is_empty():
+		_show_result("The latest record has no verified displaced file to export.")
+		return
+	if not is_instance_valid(_submodule_retained_dialog):
+		_submodule_retained_dialog = ConfirmationDialog.new()
+		_submodule_retained_dialog.name = &"KotlinGitSubmoduleRetainedExchange"
+		_submodule_retained_dialog.title = SUBMODULE_EXPORT_RETAINED_MENU_LABEL
+		_submodule_retained_dialog.ok_button_text = "Export File Copy"
+		var controls := VBoxContainer.new()
+		_submodule_retained_dialog.add_child(controls)
+		_submodule_retained_choice = OptionButton.new()
+		_submodule_retained_choice.name = &"RetainedExchangeArchive"
+		controls.add_child(_submodule_retained_choice)
+		_submodule_retained_directory = LineEdit.new()
+		_submodule_retained_directory.name = &"RetainedExchangeOutput"
+		_submodule_retained_directory.placeholder_text = "Absolute path to a private directory outside Git"
+		_submodule_retained_directory.custom_minimum_size.x = 460
+		controls.add_child(_submodule_retained_directory)
+		_submodule_retained_dialog.confirmed.connect(_export_submodule_retained_exchange)
+		_submodule_retained_dialog.canceled.connect(func() -> void: _submodule_retained_receipt = "")
+		EditorInterface.get_base_control().add_child(_submodule_retained_dialog)
+	_submodule_retained_choice.clear()
+	for entry: Dictionary in archives:
+		var end := " · edited" if entry["edited"] else ""
+		var archive: String = entry["archive"]
+		var label := "%s (%s, %d bytes)%s · %s" % [entry["path"], entry["side"], entry["size"], end, archive.right(12)]
+		_submodule_retained_choice.add_item(label)
+		_submodule_retained_choice.set_item_metadata(_submodule_retained_choice.item_count - 1, entry)
+	_submodule_retained_choice.select(0)
+	_submodule_retained_receipt = receipt["record"]
+	_submodule_retained_directory.clear()
+	_submodule_retained_dialog.dialog_text = "Copy a verified retained file. The submodule and archive stay in place."
+	_submodule_retained_dialog.popup_centered()
+
+
+func _export_submodule_retained_exchange() -> void:
+	var receipt := _submodule_retained_receipt
+	_submodule_retained_receipt = ""
+	if receipt.is_empty() or _submodule_retained_choice.selected < 0:
+		return
+	var entry: Dictionary = _submodule_retained_choice.get_selected_metadata()
+	var result := LinkedPull.retained_submodule_exchanges(receipt, entry["archive"], entry["snapshot"],
+		_submodule_retained_directory.text)
+	if result.get("state") != "exported":
+		_show_result("Retained submodule export refused. " + str(result.get("reason", "")))
+		return
+	_show_result("Retained submodule file exported.\n%s\nSHA-256 %s" % [result.get("bundle", ""), result.get("sha256", "")])
+
 
 func _open_submodule_mixed_export() -> void:
 	_submodule_export_snapshot.clear()
