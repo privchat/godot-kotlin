@@ -70,6 +70,29 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     public override Vector2 _FontGetGlyphAdvance(Rid font, long size, long glyph) =>
         _Has(font) && size == 16 && _advances.TryGetValue(glyph, out var value) ? value : Vector2.Zero;
 
+    public override Godot.Collections.Array<Vector2I> _FontGetSizeCacheList(Rid font) =>
+        _Has(font) && _advances.Count > 0 ? new() { new(16, 0) } : new();
+
+    public override int[] _FontGetGlyphList(Rid font, Vector2I size)
+    {
+        if (!_Has(font) || size != new Vector2I(16, 0))
+            return System.Array.Empty<int>();
+        var glyphs = new int[_advances.Count];
+        var position = 0;
+        foreach (var glyph in _advances.Keys)
+            glyphs[position++] = (int)glyph;
+        return glyphs;
+    }
+
+    public override int[] _FontGetSupportedGlyphs(Rid font) =>
+        _Has(font) ? new[] { 65, 79, 0x1F3AE } : System.Array.Empty<int>();
+
+    public override int[] _FontGetTextureOffsets(Rid font, Vector2I size, long textureIndex) =>
+        _Has(font) && size == new Vector2I(16, 0) && textureIndex == 0 ? new[] { 0, 16, 32 } : System.Array.Empty<int>();
+
+    public override Color[] _FontGetPaletteColors(Rid font, long index) =>
+        _Has(font) && index == 1 ? new[] { new Color(2, 0.25f, 0.5f, 0.125f), new Color(0, 0.75f, 1, 1) } : System.Array.Empty<Color>();
+
     public override Godot.Collections.Dictionary _FontGetGlyphContours(Rid font, long size, long index)
     {
         if (_Has(font) && size == 16)

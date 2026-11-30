@@ -10085,12 +10085,16 @@ def verify_mesh_blend_shapes():
     print("Mesh blend shapes: typed targets, importer, SurfaceTool and release passed")
 
 
+FONT_GLYPH_CATALOG_SHARED_RESULT = "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/font-metrics-text-server/probe.gd")], name, timeout=45)
     if ("FONT_METRICS_TEXT_SERVER_RESULT failures=0" not in output or FONT_METRICS_TEXT_SERVER_PROBE_RESULT not in output
             or FONT_CACHE_INFO_SHARED_RESULT not in output or FONT_CACHE_INFO_KOTLIN_RESULT not in output
+            or FONT_GLYPH_CATALOG_SHARED_RESULT not in output
             or FONT_GLYPH_CONTOURS_SHARED_RESULT not in output or FONT_GLYPH_CONTOURS_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")

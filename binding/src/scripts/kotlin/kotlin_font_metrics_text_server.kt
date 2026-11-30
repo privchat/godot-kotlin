@@ -1,11 +1,14 @@
 package test.project
 
 import godot.api.TextServerExtension
+import godot.scripting.Color
 import godot.scripting.FontGlyphContours
 import godot.scripting.FontGlyphContours.Contour
 import godot.scripting.FontGlyphContours.Point
 import godot.scripting.FontGlyphContours.Tag
 import godot.scripting.FontSizeCacheInfo
+import godot.scripting.PackedColorArray
+import godot.scripting.PackedInt32Array
 import godot.scripting.RID
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -70,6 +73,22 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun _font_get_glyph_advance(font: RID, size: Long, glyph: Long): Vector2 =
         if (_has(font) && size == 16L) advances[glyph] ?: Vector2(0.0, 0.0) else Vector2(0.0, 0.0)
+
+    fun _font_get_size_cache_list(font: RID): List<Vector2i> =
+        if (_has(font) && advances.isNotEmpty()) listOf(Vector2i(16, 0)) else emptyList()
+
+    fun _font_get_glyph_list(font: RID, size: Vector2i): PackedInt32Array =
+        PackedInt32Array(if (_has(font) && size == Vector2i(16, 0)) advances.keys.map(Long::toInt) else emptyList())
+
+    fun _font_get_supported_glyphs(font: RID): PackedInt32Array =
+        PackedInt32Array(if (_has(font)) listOf(65, 79, 0x1F3AE) else emptyList())
+
+    fun _font_get_texture_offsets(font: RID, size: Vector2i, texture: Long): PackedInt32Array =
+        PackedInt32Array(if (_has(font) && size == Vector2i(16, 0) && texture == 0L) listOf(0, 16, 32) else emptyList())
+
+    fun _font_get_palette_colors(font: RID, index: Long): PackedColorArray =
+        PackedColorArray(if (_has(font) && index == 1L)
+            listOf(Color(2.0, 0.25, 0.5, 0.125), Color(0.0, 0.75, 1.0, 1.0)) else emptyList())
 
     fun kotlin_glyph_test_mode(mode: Long) {
         glyphTestMode = mode

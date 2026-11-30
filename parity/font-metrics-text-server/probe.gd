@@ -67,6 +67,7 @@ func _run() -> void:
 	var cleared := _typed_pairs(empty) and empty.is_empty()
 
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
+	var catalog := _check_glyph_catalog(server, issued, foreign)
 	var cache_info := _check_cache_info(server, issued, foreign)
 	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
 	server.free_rid(issued)
@@ -77,6 +78,11 @@ func _run() -> void:
 	var reopened := server.create_font() == issued and server.font_get_name(issued).is_empty() \
 		and server.font_get_ascent(issued, 16) == 0.0 and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
 	var cache_reopened := _empty_cache_info(server.font_get_size_cache_info(issued))
+	var catalog_reset := _typed_pairs(server.font_get_size_cache_list(issued)) \
+		and server.font_get_size_cache_list(issued).is_empty() \
+		and server.font_get_glyph_list(issued, Vector2i(16, 0)).is_empty()
+	print("FONT_GLYPH_CATALOG_SHARED exact=", catalog[0], " detached=", catalog[1],
+		" refused=", catalog[2], " reset=", catalog_reset)
 	print("FONT_CACHE_INFO_SHARED exact=", cache_info[0], " detached=", cache_info[1], " foreign=", cache_info[2],
 		" removed=", cache_info[3], " cleared=", cache_info[4], " closed=", cache_closed, " reopened=", cache_reopened)
 	var cache_passed := not cache_info.has(false) and cache_closed and cache_reopened
@@ -106,9 +112,35 @@ func _run() -> void:
 		" removed=", removed, " cleared=", cleared, " closed=", closed, " reopened=", reopened,
 		" cleaned_handles=", cleaned_handles, " unregistered=", unregistered, " released=", released)
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
-		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok
+		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok and not catalog.has(false) and catalog_reset
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _check_glyph_catalog(server: TextServerExtension, issued: RID, foreign: RID) -> Array[bool]:
+	var size := Vector2i(16, 0)
+	var sizes := server.font_get_size_cache_list(issued)
+	var glyphs := server.font_get_glyph_list(issued, size)
+	var supported := server.font_get_supported_glyphs(issued)
+	var offsets := server.font_get_texture_offsets(issued, size, 0)
+	var palette := server.font_get_palette_colors(issued, 1)
+	var expected_palette := PackedColorArray([Color(2.0, 0.25, 0.5, 0.125), Color(0.0, 0.75, 1.0, 1.0)])
+	var exact := _typed_pairs(sizes) and sizes == [size] and glyphs == PackedInt32Array([65]) \
+		and supported == PackedInt32Array([65, 79, 0x1F3AE]) and offsets == PackedInt32Array([0, 16, 32]) \
+		and palette == expected_palette
+	sizes.clear()
+	glyphs.clear()
+	palette.clear()
+	var detached := server.font_get_size_cache_list(issued) == [size] \
+		and server.font_get_glyph_list(issued, size) == PackedInt32Array([65]) \
+		and server.font_get_palette_colors(issued, 1) == expected_palette
+	var foreign_sizes := server.font_get_size_cache_list(foreign)
+	var refused := _typed_pairs(foreign_sizes) and foreign_sizes.is_empty() \
+		and server.font_get_supported_glyphs(foreign).is_empty() \
+		and server.font_get_glyph_list(issued, Vector2i(32, 0)).is_empty() \
+		and server.font_get_texture_offsets(issued, size, -1).is_empty() \
+		and server.font_get_palette_colors(issued, -1).is_empty()
+	return [exact, detached, refused]
 
 
 func _typed_cache_info(info: Variant) -> bool:

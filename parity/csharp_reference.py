@@ -2014,10 +2014,12 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                         "workflow": prefixed(output, "FONT_METRICS_TEXT_SERVER "),
                         "cache_info": prefixed(output, "FONT_CACHE_INFO_SHARED "),
                         "contours": prefixed(output, "FONT_GLYPH_CONTOURS_SHARED "),
+                        "catalog": prefixed(output, "FONT_GLYPH_CATALOG_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.FONT_METRICS_TEXT_SERVER_PROBE_RESULT]
                            and item["cache_info"] == [dev.FONT_CACHE_INFO_SHARED_RESULT]
                            and item["contours"] == [dev.FONT_GLYPH_CONTOURS_SHARED_RESULT]
+                           and item["catalog"] == [dev.FONT_GLYPH_CATALOG_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

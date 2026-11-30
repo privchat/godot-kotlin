@@ -1092,8 +1092,14 @@ fun engineEnumDescriptor(type: String): Triple<String, Boolean, Map<String, Long
 fun engineEnumHint(constants: Map<String, Long>): String =
     constants.entries.joinToString(",") { (name, value) -> "$name:$value" }
 
-fun isFontKerningListVirtual(baseType: String, methodName: String): Boolean =
-    baseType == "TextServerExtension" && methodName == "_font_get_kerning_list"
+fun typedFontListArgumentTypes(baseType: String, methodName: String): List<String>? {
+    if (baseType != "TextServerExtension") return null
+    return when (methodName) {
+        "_font_get_kerning_list" -> listOf("RID", "Long")
+        "_font_get_size_cache_list" -> listOf("RID")
+        else -> null
+    }
+}
 
 fun isVisualShaderCodeVirtual(baseType: String, methodName: String): Boolean =
     methodName == "_get_code" && engineDerives(baseType, "VisualShaderNodeCustom")
@@ -7574,12 +7580,13 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken, "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()")
                     return null
                 }
-                if (isFontKerningListVirtual(chain.baseType, method.name) &&
-                    (method.returnType != "List<Vector2i>" || method.arguments.map { it.type } != listOf("RID", "Long") ||
+                val typedFontListArgs = typedFontListArgumentTypes(chain.baseType, method.name)
+                if (typedFontListArgs != null &&
+                    (method.returnType != "List<Vector2i>" || method.arguments.map { it.type } != typedFontListArgs ||
                         method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
                 ) {
-                    body.failAt(parsed.nameToken, "TextServerExtension._font_get_kerning_list requires " +
-                        "(font: RID, size: Long): List<Vector2i>")
+                    body.failAt(parsed.nameToken, "TextServerExtension.${method.name} requires " +
+                        "${typedFontListArgs.joinToString(prefix = "(", postfix = ")")}: List<Vector2i>")
                     return null
                 }
                 if (isVisualShaderCodeVirtual(chain.baseType, method.name) &&
@@ -9054,7 +9061,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         // The C++ virtual stores the answer in TypedArray<Vector2i>. Its assignment
         // rejects an untyped Array even if every cell happens to be a Vector2i.
         val writer = when {
-            isFontKerningListVirtual(script.baseType, method.name) -> "returnTypedVector2iList"
+            typedFontListArgumentTypes(script.baseType, method.name) != null -> "returnTypedVector2iList"
             script.baseType == "EditorExportPlugin" && method.returnType == "ExportPresetOptions" -> "returnExportPluginOptions"
             else -> method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         }

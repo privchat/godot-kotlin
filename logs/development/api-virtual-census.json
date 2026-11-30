@@ -21,14 +21,14 @@
  "boundOutsideDump": 0,
  "boundOutsideDumpNames": [],
  "triggerableDistinctNames": 764,
- "triggerableNamedInAProbe": 335,
- "triggerableOverriddenInAProbe": 333,
+ "triggerableNamedInAProbe": 344,
+ "triggerableOverriddenInAProbe": 342,
  "namedButNotOverriddenInAProbe": [
   "_create_gizmo",
   "_set_blend_shape_name"
  ],
  "productReachableDistinctNames": 495,
- "productReachableOverriddenInAProbe": 198,
+ "productReachableOverriddenInAProbe": 207,
  "names": {
   "engine-calls-it": [
    "_accessibility_get_contextual_info",
@@ -8730,8 +8730,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "OpenXRExtensionWrapper",
@@ -8748,8 +8748,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "OpenXRExtensionWrapper",
@@ -13236,8 +13236,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",
@@ -13540,8 +13540,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",
@@ -13668,8 +13668,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",
@@ -13780,8 +13780,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",
@@ -13828,8 +13828,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "TextServerExtension",
@@ -17410,8 +17410,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "VideoStreamPlayback",
@@ -18415,8 +18415,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18433,8 +18433,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
@@ -18770,8 +18770,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "XRInterfaceExtension",
