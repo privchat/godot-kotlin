@@ -49,6 +49,7 @@ import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.name.FqName;
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
+import org.jetbrains.kotlin.psi.KtBinaryExpressionWithTypeRHS;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
@@ -70,6 +71,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtObjectDeclaration;
 import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
+import org.jetbrains.kotlin.psi.KtPostfixExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor;
 import org.jetbrains.kotlin.psi.KtProperty;
@@ -79,6 +81,7 @@ import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtSuperExpression;
 import org.jetbrains.kotlin.psi.KtThisExpression;
+import org.jetbrains.kotlin.psi.KtTryExpression;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtNullableType;
 import org.jetbrains.kotlin.psi.KtProjectionKind;
@@ -1021,13 +1024,28 @@ public final class NativeSourceLookup {
 
     private static boolean isComputedArgument(KtExpression expression) {
         return (expression instanceof KtBinaryExpression || expression instanceof KtParenthesizedExpression
-                || expression instanceof KtIfExpression || expression instanceof KtWhenExpression)
+                || expression instanceof KtIfExpression || expression instanceof KtWhenExpression
+                || isExplicitReadArgument(expression))
                 && expression.getTextLength() <= 256 && isComputedOperand(expression, 8);
+    }
+
+    private static boolean isExplicitReadArgument(KtExpression expression) {
+        if (expression instanceof KtBinaryExpressionWithTypeRHS cast) {
+            var token = cast.getOperationReference().getReferencedNameElementType();
+            return cast.getLeft() != null && cast.getRight() != null
+                    && (token == KtTokens.AS_KEYWORD || token == KtTokens.AS_SAFE);
+        }
+        if (expression instanceof KtPostfixExpression assertion) {
+            return assertion.getOperationToken() == KtTokens.EXCLEXCL && assertion.getBaseExpression() != null;
+        }
+        return expression instanceof KtTryExpression attempt && attempt.getCatchClauses().size() <= 4
+                && (!attempt.getCatchClauses().isEmpty() || attempt.getFinallyBlock() != null);
     }
 
     private static boolean isComputedOperand(KtExpression expression, int remaining) {
         if (remaining == 0 || expression == null) return false;
-        if (isLiteral(expression)) return true;
+        // The surrounding lookup requires concrete argument types and checks the full expression diagnostics.
+        if (isLiteral(expression) || isExplicitReadArgument(expression)) return true;
         if (expression instanceof KtParenthesizedExpression parentheses) {
             return isComputedOperand(parentheses.getExpression(), remaining - 1);
         }

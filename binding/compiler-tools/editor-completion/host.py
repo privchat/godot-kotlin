@@ -1259,8 +1259,10 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                                   r"(?:\s*\??\.\s*[^\W\d]\w*){1,3}(?=\s*[(,)])", call_suffix)
     indexed_argument = re.match(r"\s*\(\s*(?:[^\W\d]\w*\s*=\s*)?[^\W\d]\w*"
                                 r"(?:\s*\??\.\s*[^\W\d]\w*){0,3}(?=\s*\[)", call_suffix[:256])
+    explicit_read_argument = re.match(r"\s*\(\s*(?:[^\W\d]\w*\s*=\s*)?(?:try\s*\{|[^\W\d]\w*"
+                                       r"(?:\s*\??\.\s*[^\W\d]\w*){0,3}\s*(?:as\b|!!))", call_suffix[:256])
     possible_call = (call is not None or parenthesized_argument is not None or qualified_argument is not None
-                     or indexed_argument is not None or after.lstrip().startswith("{"))
+                     or indexed_argument is not None or explicit_read_argument is not None or after.lstrip().startswith("{"))
     short_template = before.endswith("$")
     escaped_call = bool(re.fullmatch(INDEX_QUOTED_NAME, symbol) and possible_call and not qualified
                         and not callable_reference)

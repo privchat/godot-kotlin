@@ -1,0 +1,50 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisexplicitreadargument",
+  "verified": [
+    "An explicit cast selects the Int overload",
+    "A named safe cast selects the nullable String overload",
+    "A not-null assertion selects the String overload",
+    "A try/catch expression selects the String overload",
+    "Unresolved type and incompatible catch-result cases refuse navigation while preserving buffers and disk"
+  ],
+  "before_explanation": "Native FIR fallback navigated correctly. The standalone host did not route these first-argument forms before the fix.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 57.0,
+    "standalone_selections": 0,
+    "standalone_declines": 0,
+    "standalone_unavailable": 0,
+    "log": "before.log"
+  },
+  "parallel_attempt": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 58.4,
+    "standalone_selections": 4,
+    "standalone_declines": 1,
+    "standalone_unavailable": 1,
+    "log": "parallel-worker-deadline.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.0,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "standalone_unavailable": 0,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisconditionalcall",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 82.5,
+    "standalone_selections": 5,
+    "standalone_declines": 3,
+    "standalone_unavailable": 0,
+    "log": "existing-conditional-control.log"
+  },
+  "scope": "Complete source scope, diagnostic-free expressions at most 256 UTF-16 units, concrete compiler argument types and at most four catches."
+}
