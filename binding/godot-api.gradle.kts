@@ -1331,7 +1331,8 @@ fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when 
 // Audit the entire plain-integer method surface of these classes together.
 private val checkedIntegerClasses = setOf(
     "Animation", "ArrayMesh", "Curve", "Curve2D", "Curve3D", "Image", "ImporterMesh", "Line2D",
-    "Mesh", "MeshDataTool", "Polygon2D", "SurfaceTool", "XRInterface",
+    "Mesh", "MeshDataTool", "Polygon2D", "SurfaceTool", "TileData", "TileMapLayer", "TileSet",
+    "TileSetAtlasSource", "TileSetScenesCollectionSource", "TileSetSource", "XRInterface",
 )
 
 fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): String? {

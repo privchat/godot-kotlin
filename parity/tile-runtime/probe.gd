@@ -31,6 +31,18 @@ func _run() -> void:
 	template.add_collision_polygon(0)
 	template.set_collision_polygon_points(0, 0,
 		PackedVector2Array([Vector2(-6, -6), Vector2(6, -6), Vector2(6, 6), Vector2(-6, 6)]))
+	var width_layer := TileMapLayer.new()
+	width_layer.set_script(script)
+	width_layer.tile_set = tiles
+	var scene_source := TileSetScenesCollectionSource.new()
+	var scene_root := Node2D.new()
+	var packed_scene := PackedScene.new()
+	var packed := packed_scene.pack(scene_root) == OK
+	scene_root.free()
+	var scene_id := scene_source.create_scene_tile(packed_scene, 0) if packed else -1
+	var widths: bool = scene_id == 0 and width_layer.call("kotlin_tile_integer_widths", tiles, atlas, scene_source, template)
+	width_layer.free()
+	print("TILE_RUNTIME_INTEGER_WIDTHS valid_and_refused_without_mutation=", widths)
 	layer.tile_set = tiles
 	layer.set_cell(Vector2i(0, 0), 0, Vector2i.ZERO)
 	layer.set_cell(Vector2i(1, 0), 0, Vector2i.ZERO)
@@ -58,7 +70,7 @@ func _run() -> void:
 	for _i in range(3):
 		await physics_frame
 	var removed := not is_instance_id_valid(id) and not collision_at(8) and not collision_at(24)
-	var passed := mounted and accepted and collisions and unchanged and cleanup_notice 		and declined and restored and removed
+	var passed := widths and mounted and accepted and collisions and unchanged and cleanup_notice 		and declined and restored and removed
 	print("TILE_RUNTIME mounted=", mounted, " accepted=", accepted, " collisions=", collisions,
 		" unchanged=", unchanged, " cleanup_notice=", cleanup_notice, " declined=", declined,
 		" restored=", restored, " removed=", removed)

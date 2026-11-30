@@ -1,0 +1,156 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round56-tile-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.5,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round56-tile-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round56-tile-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "a083f1d0bcf243fbc414e84898df15cc8bbc6268eb1a6dd1b2468bd4d6ac6ca6",
+    "log": "native-build-summary.log"
+  },
+  "tile_runtime": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "TILE_RUNTIME mounted=true accepted=true collisions=true unchanged=true cleanup_notice=true declined=true restored=true removed=true"
+      ],
+      "widths": [
+        "TILE_RUNTIME_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-tile-runtime-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "workflow": [
+        "TILE_RUNTIME mounted=true accepted=true collisions=true unchanged=true cleanup_notice=true declined=true restored=true removed=true"
+      ],
+      "widths": [
+        "TILE_RUNTIME_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-tile-runtime-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized_exit": 0,
+  "pinned_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "declared_scalar_arguments": {
+    "TileData": {
+      "int32": 43
+    },
+    "TileMapLayer": {
+      "int32": 11
+    },
+    "TileSet": {
+      "int32": 94,
+      "uint32": 3
+    },
+    "TileSetAtlasSource": {
+      "int32": 13
+    },
+    "TileSetScenesCollectionSource": {
+      "int32": 10
+    },
+    "TileSetSource": {
+      "int32": 3
+    }
+  },
+  "generated_guards_including_properties": {
+    "TileData": {
+      "int32": 47,
+      "uint32": 0
+    },
+    "TileMapLayer": {
+      "int32": 14,
+      "uint32": 0
+    },
+    "TileSet": {
+      "int32": 94,
+      "uint32": 3
+    },
+    "TileSetAtlasSource": {
+      "int32": 13,
+      "uint32": 0
+    },
+    "TileSetScenesCollectionSource": {
+      "int32": 10,
+      "uint32": 0
+    },
+    "TileSetSource": {
+      "int32": 3,
+      "uint32": 0
+    }
+  },
+  "engine_width_control": {
+    "command": [
+      "tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "test-project",
+      "--script",
+      "logs/development/beta3-p0-tile-integer-widths/engine-width-baseline.gd"
+    ],
+    "exit": 0,
+    "log": "engine-width-baseline.log"
+  },
+  "native_debug_library_sha256": "dbfa03c1bab9b3d3a7183aa448b2e46e960c6bc62fdbded66bf8b0ae4738ce2e",
+  "assembly_sha256": "0983a4b9db08d76e11d1bb01367532fa7bc95ad9cd8d137b562a206baa7badcb"
+}

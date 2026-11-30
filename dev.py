@@ -10080,11 +10080,15 @@ TILE_RUNTIME_PROBE_RESULT = (
 )
 
 
+TILE_RUNTIME_INTEGER_WIDTHS = "TILE_RUNTIME_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+
+
 def verify_tile_runtime():
     name = "tile-runtime"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/tile-runtime/probe.gd")], name, timeout=45)
     if ("TILE_RUNTIME_RESULT failures=0" not in output or TILE_RUNTIME_PROBE_RESULT not in output
+            or TILE_RUNTIME_INTEGER_WIDTHS not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Tile runtime collision update failed; see logs/development/{name}.log")
     print("Tile runtime collision update: called, declined, restored and cleaned")

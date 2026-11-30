@@ -1954,8 +1954,10 @@ def compare_tile_runtime(binary, project, env, dev):
                                     log, env=env, timeout=45)
         result[lang] = {"exit": code, "seconds": seconds,
                         "workflow": prefixed(output, "TILE_RUNTIME "),
+                        "widths": prefixed(output, "TILE_RUNTIME_INTEGER_WIDTHS "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.TILE_RUNTIME_PROBE_RESULT]
+                           and item["widths"] == [dev.TILE_RUNTIME_INTEGER_WIDTHS]
                            and not item["diagnostics"] for item in result.values())
     return result
 
