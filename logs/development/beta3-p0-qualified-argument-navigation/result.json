@@ -1,0 +1,36 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisqualifiedargument",
+  "verified": [
+    "Int and String inherited overload arguments open their exact parameter lines in an unsaved tab",
+    "Safe calls map the label to the same authored inherited parameter",
+    "Imported extension aliases map the label to the correct extension parameter",
+    "Wrong argument types and private methods refuse navigation, preserving the editor state and disk files"
+  ],
+  "before_explanation": "Native FIR fallback navigated to the same lines. Standalone K2 declined every qualified label before the fix.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 63.4,
+    "standalone_selections": 0,
+    "standalone_declines": 6,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.4,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisnamedargumentlookup",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.4,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "existing-named-argument-control.log"
+  }
+}

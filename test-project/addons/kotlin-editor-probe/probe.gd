@@ -189,6 +189,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedargument":
+		call_deferred("_kotlin_analysis_qualified_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismemberinvoke":
 		call_deferred("_kotlin_analysis_member_invoke")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisimplicitextensionproperty":
@@ -11062,6 +11064,94 @@ fun Fixture.inspect() = BODY
 			"lexical member fixture tabs could not close")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_LEXICAL_MEMBER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_qualified_argument() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
+		"qualified argument lookup requires two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var source := """package test.project
+import audit.qualified.Worker
+import audit.qualified.tune as adjust
+fun inspect(worker: TYPE) = CALL
+"""
+		var declarations := """open class Parent {
+    fun build(
+        scale: Int,
+    ) = scale
+    fun build(
+        scale: String,
+    ) = scale.length
+}
+class Worker : Parent() {
+    private fun hidden(scale: Int) = scale
+}
+fun Worker.tune(
+    scale: Int,
+) = scale
+"""
+		var normal := "package audit.qualified\n" + declarations
+		var revised := "package audit.qualified\n// parameter declaration moved\n\n" + declarations
+		var positive := [["Worker", "worker.build(scale = 7)", normal, 3],
+			["Worker", 'worker.build(scale = "wide")', revised, 8],
+			["Worker?", "worker?.build(scale = 7)", revised, 5],
+			["Worker", "worker.adjust(scale = 7)", revised, 15]]
+		var results: Array[bool] = []
+		for item in positive:
+			overlay.text = item[2]
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
+			var query := source.replace("TYPE", item[0]).replace("CALL", item[1])
+			editor.text = query
+			editor.symbol_lookup.emit("scale", 3, editor.get_line(3).find("scale") + 1)
+			var opened := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == item[3]
+			, 18000)
+			results.append(opened and editor.text == query and overlay.text == item[2])
+			await _frames(3)
+		_check(results.count(true) == 4, "named receiver call missed the exact dirty parameter declaration")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var base := EditorInterface.get_base_control()
+		var refused := true
+		for invalid in ["worker.build(scale = true)", "worker.hidden(scale = 7)"]:
+			editor.text = source.replace("TYPE", "Worker").replace("CALL", invalid)
+			refused = await _p5295_lookup_refused(editor, base, "scale", 3, editor.get_line(3).find("scale") + 1) and refused
+		var preserved := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
+		_check(refused and preserved, "invalid named receiver call jumped or changed its source")
+		print("KOTLIN_ANALYSIS_QUALIFIED_ARGUMENT inherited_int=", results[0], " inherited_string=", results[1],
+			" safe=", results[2], " extension_alias=", results[3], " refused=", refused, " disk=", preserved)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"qualified argument fixture tabs could not close")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_QUALIFIED_ARGUMENT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

@@ -307,10 +307,14 @@ public final class NativeSourceLookup {
     private static String namedArgumentLocation(KaSession session, KtFile file, List<KtFile> files,
                                                 KtCallExpression call, KtValueArgument argument, KtValueArgumentName label) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
-                || !(call.getCalleeExpression() instanceof KtNameReferenceExpression)
-                || call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
+                || !(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)
                 || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > ARGUMENT_CEILING
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)) return "";
+        var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
+                ? parent : null;
+        if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)
+                && !(qualified instanceof KtSafeQualifiedExpression)) return "";
+        var inspected = qualified == null ? call : (KtExpression) qualified;
         var resolved = session.resolveCall(call);
         if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)) return "";
         var applied = resolved.getPartiallyAppliedSymbol();
@@ -318,10 +322,23 @@ public final class NativeSourceLookup {
         if (!(symbol instanceof KaConstructorSymbol || symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend())
                 || !(symbol instanceof KaTypeParameterOwnerSymbol generic)
                 || !withinSignature(symbol) || !symbol.getContextParameters().isEmpty()
-                || applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null
                 || !concreteTypeArguments(resolved, generic.getTypeParameters())
                 || !matchesArguments(session, resolved, call.getValueArguments())
-                || hasExpressionErrors(session, file, call)) return "";
+                || hasExpressionErrors(session, file, inspected)) return "";
+
+        var declaration = symbol.getPsi();
+        if (symbol instanceof KaNamedFunctionSymbol function && applied.getExtensionReceiver() != null) {
+            if (!(declaration instanceof KtNamedFunction source) || source.getNameIdentifier() == null
+                    || extensionLocation(session, file, files, inspected, qualified, applied, function, source,
+                            source.isLocal(), source.getContainingKtFile(), callee.getText(), 1).isEmpty()) return "";
+        } else if (symbol instanceof KaNamedFunctionSymbol function && applied.getDispatchReceiver() != null) {
+            if (!matchesMemberReceiver(session, file, files, inspected, applied)
+                    || session.getIntersectionOverriddenSymbols(function).size() > 1
+                    || !(session.getFakeOverrideOriginal(function) instanceof KaNamedFunctionSymbol original)) return "";
+            declaration = original.getPsi();
+        } else if (qualified != null || applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null) {
+            return "";
+        }
 
         // The named wrapper is absent from K2's mapping. Use the exact value expression
         // instead of looking for the same name in the declaration's parameter list.
@@ -331,7 +348,6 @@ public final class NativeSourceLookup {
                 || !(parameter.getContainingFile() instanceof KtFile target) || !files.contains(target)
                 || target.getVirtualFile() == null || parameter.getNameIdentifier() == null) return "";
         var owner = parameter.getOwnerFunction();
-        var declaration = symbol.getPsi();
         if (owner == null || owner != declaration
                 && !(symbol instanceof KaConstructorSymbol constructor && constructor.isPrimary()
                     && owner instanceof KtPrimaryConstructor primary && primary.getContainingClassOrObject() == declaration)) return "";

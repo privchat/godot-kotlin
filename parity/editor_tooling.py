@@ -645,6 +645,8 @@ def prepare_mirror_depth_fixture(project):
 
 
 ANALYSIS_PROBES = {
+    "kanalysisqualifiedargument": ("KOTLIN_ANALYSIS_QUALIFIED_ARGUMENT_RESULT failures=0",
+                                   "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysismemberinvoke": ("KOTLIN_ANALYSIS_MEMBER_INVOKE_RESULT failures=0",
                               "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisfunctionvaluelookup": ("KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT failures=0",
@@ -1658,6 +1660,10 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == (5 if mode == "kanalysismemberlookup" else 3))
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
+        elif mode == "kanalysisqualifiedargument":
+            decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
+            passed = (marker in result.stdout
+                      and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
         elif mode in ("kanalysismemberinvoke", "kanalysisimplicitextensionproperty", "kanalysislexicalmember", "kanalysisunboundmemberref", "kanalysisboundmemberref", "kanalysisqualifiedmemberref"):
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
