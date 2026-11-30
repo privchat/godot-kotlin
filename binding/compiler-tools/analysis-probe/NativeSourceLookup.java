@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaPartiallyAppliedSymbol;
 import org.jetbrains.kotlin.analysis.api.resolution.KaReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccess;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccessCall;
+import org.jetbrains.kotlin.analysis.api.resolution.KaSmartCastedReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol;
@@ -39,6 +40,9 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.markers.KaTypeParameterOwnerSymbol;
 import org.jetbrains.kotlin.analysis.api.types.KaClassType;
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType;
+import org.jetbrains.kotlin.analysis.api.types.KaDefinitelyNotNullType;
+import org.jetbrains.kotlin.analysis.api.types.KaIntersectionType;
+import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType;
 import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity;
 import org.jetbrains.kotlin.analysis.api.types.KaType;
 import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
@@ -724,16 +728,32 @@ public final class NativeSourceLookup {
     private static boolean matchesMemberReceiver(KaSession session, KtFile file, List<KtFile> files,
                                                          KtExpression expression, KaPartiallyAppliedSymbol<?, ?> applied) {
         var dispatch = applied.getDispatchReceiver();
-        if (dispatch == null || !(dispatch.getType() instanceof KaClassType type) || !concreteType(type)) return false;
+        if (dispatch == null) return false;
+        var dispatchType = dispatch.getType();
         if (expression instanceof KtQualifiedExpression qualified) {
             var receiver = qualified.getReceiverExpression();
-            return dispatch instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == receiver
-                    && explicit.isSafeNavigation() == (qualified instanceof KtSafeQualifiedExpression)
-                    && (receiver instanceof KtSuperExpression base
-                        ? !explicit.isSafeNavigation() && matchesSuperReceiver(session, base, type)
-                        : exactReceiverPath(session, receiver) || !explicit.isSafeNavigation()
-                            && exactQualifiedSingleton(session, files, receiver, type));
+            var original = dispatch instanceof KaSmartCastedReceiverValue smart ? smart.getOriginal() : dispatch;
+            if (!(original instanceof KaExplicitReceiverValue explicit) || explicit.getExpression() != receiver
+                    || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)) return false;
+            if (dispatch != original) {
+                var cast = session.getSmartCastInfo(receiver);
+                var strict = KaSubtypingErrorTypePolicy.STRICT;
+                if (cast == null || !cast.isStable()
+                        || !session.semanticallyEquals(cast.getOriginalType(), explicit.getType(), strict)
+                        || !session.semanticallyEquals(cast.getSmartCastType(), dispatchType, strict)) return false;
+            }
+            if (dispatchType instanceof KaClassType type) {
+                if (!concreteType(type)) return false;
+                if (receiver instanceof KtSuperExpression base) {
+                    return !explicit.isSafeNavigation() && matchesSuperReceiver(session, base, type);
+                }
+                return exactReceiverPath(session, receiver) || !explicit.isSafeNavigation()
+                        && exactQualifiedSingleton(session, files, receiver, type);
+            }
+            return exactReceiverPath(session, receiver)
+                    && matchesBoundDispatch(session, dispatchType, explicit, dispatch != original, applied);
         }
+        if (!(dispatchType instanceof KaClassType type) || !concreteType(type)) return false;
         // A bare member must have an authored lexical receiver. An arbitrary DSL receiver
         // cannot prove the enclosing declaration that supplied it.
         if (exactLexicalExtensionReceiver(session, file, expression, dispatch)) return true;
@@ -742,6 +762,40 @@ public final class NativeSourceLookup {
                 && type.getClassId().equals(lexical.getClassId())
                 && lexical.getPsi() instanceof KtClassOrObject owner && owner.getContainingFile() == file
                 && PsiTreeUtil.isAncestor(owner, expression, true);
+    }
+
+    private static boolean matchesBoundDispatch(KaSession session, KaType type, KaExplicitReceiverValue dispatch,
+                                                boolean stableSmartCast, KaPartiallyAppliedSymbol<?, ?> applied) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return false;
+        var actual = session.getExpressionType(dispatch.getExpression());
+        if (actual == null) return false;
+
+        var strict = KaSubtypingErrorTypePolicy.STRICT;
+        var bareType = type instanceof KaDefinitelyNotNullType nonnull ? nonnull.getOriginal() : type;
+        if (!stableSmartCast && !session.semanticallyEquals(actual, type, strict)
+                && (!dispatch.isSafeNavigation() || !session.semanticallyEquals(actual, bareType, strict))) return false;
+        List<KaType> bounds;
+        if (bareType instanceof KaTypeParameterType parameter) {
+            bounds = parameter.getSymbol().getUpperBounds();
+        } else if (bareType instanceof KaIntersectionType intersection) {
+            bounds = intersection.getConjuncts();
+        } else {
+            return false;
+        }
+        var callable = applied.getSignature().getSymbol().getCallableId();
+        if (callable == null || callable.getClassId() == null || bounds.isEmpty() || bounds.size() > 4
+                || bounds.stream().anyMatch(bound -> !concreteType(bound))) return false;
+        var owner = callable.getClassId();
+        // Inherited members may be declared above the immediate bound.
+        int inspected = 0;
+        for (var bound : bounds) {
+            if (((KaClassType) bound).getClassId().equals(owner)) return true;
+            var supertypes = session.getAllSupertypes(bound).iterator();
+            while (supertypes.hasNext() && inspected++ < 64) {
+                if (supertypes.next() instanceof KaClassType parent && parent.getClassId().equals(owner)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean exactQualifiedSingleton(KaSession session, List<KtFile> files,

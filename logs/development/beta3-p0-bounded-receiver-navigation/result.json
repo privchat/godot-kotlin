@@ -1,0 +1,46 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisboundreceiverlookup",
+  "verified": [
+    "A constrained generic receiver opens the exact inherited Int overload",
+    "A safe call through a nullable generic upper bound opens the revised String overload",
+    "Multiple upper bounds resolve an authored property declaration",
+    "A stable compound smart cast maps a named argument to the exact inherited parameter",
+    "A missing receiver bound and unsafe nullable call refuse navigation while both buffers and disk files stay intact"
+  ],
+  "before_explanation": "Native FIR fallback supplied correct destinations. Standalone K2 rejected these dispatch types under its class-only rule.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 65.2,
+    "standalone_selections": 0,
+    "standalone_declines": 6,
+    "log": "before.log"
+  },
+  "bound_only": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 62.0,
+    "standalone_selections": 2,
+    "standalone_declines": 4,
+    "log": "bounds-before-wrapper-proof.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.3,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisqualifiedargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.4,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "existing-qualified-control.log"
+  },
+  "scope": "Proven complete source scope, an exact compiler receiver expression, stable smart cast or nullability proof when required, and an authored owner reachable through up to four concrete bounds and a bounded parent search."
+}
