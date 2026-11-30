@@ -8,6 +8,49 @@ public partial class PhysicsRaySnapshotsReference : Resource
     private Hit2D? _first2D;
     private Hit3D? _first3D;
 
+    public bool physics_integer_widths(
+        CollisionObject2D body2, CollisionObject3D body3,
+        PhysicsRayQueryParameters2D parameters2, PhysicsRayQueryParameters3D parameters3,
+        long shapeOwner2, long shapeOwner3)
+    {
+        var rid2 = body2.GetRid();
+        var rid3 = body3.GetRid();
+        var overflow = 1L << 32;
+        var owner2 = checked((uint)shapeOwner2);
+        var owner3 = checked((uint)shapeOwner3);
+        body2.CollisionLayer = uint.MaxValue;
+        body3.CollisionLayer = uint.MaxValue;
+        PhysicsServer2D.BodySetCollisionMask(rid2, uint.MaxValue);
+        PhysicsServer3D.BodySetCollisionMask(rid3, uint.MaxValue);
+        parameters2.CollisionMask = uint.MaxValue;
+        parameters3.CollisionMask = uint.MaxValue;
+
+        bool OriginalState() =>
+            body2.CollisionLayer == uint.MaxValue && body3.CollisionLayer == uint.MaxValue &&
+            PhysicsServer2D.BodyGetCollisionMask(rid2) == uint.MaxValue &&
+            PhysicsServer3D.BodyGetCollisionMask(rid3) == uint.MaxValue &&
+            body2.ShapeOwnerGetShapeIndex(owner2, 0) == 0 && body3.ShapeOwnerGetShapeIndex(owner3, 0) == 0 &&
+            parameters2.CollisionMask == uint.MaxValue && parameters3.CollisionMask == uint.MaxValue;
+
+        var valid = OriginalState();
+        var unsignedRefused = RefusesOverflow(() => PhysicsServer2D.BodySetCollisionMask(rid2, checked((uint)overflow)));
+        var signedRefused = RefusesOverflow(() => body3.ShapeOwnerGetShapeIndex(owner3, checked((int)-overflow)));
+        return valid && unsignedRefused && signedRefused && OriginalState();
+    }
+
+    private static bool RefusesOverflow(System.Action action)
+    {
+        try
+        {
+            action();
+            return false;
+        }
+        catch (System.OverflowException)
+        {
+            return true;
+        }
+    }
+
     public Variant ray_2d(PhysicsDirectSpaceState2D space, PhysicsRayQueryParameters2D parameters,
         PhysicsIntersectRayResult2D result, bool remember)
     {

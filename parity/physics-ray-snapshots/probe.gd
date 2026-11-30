@@ -31,6 +31,9 @@ func _probe() -> void:
 	var space3 := root.world_3d.direct_space_state
 	var params2 := PhysicsRayQueryParameters2D.create(Vector2(-4, 0), Vector2(4, 0))
 	var params3 := PhysicsRayQueryParameters3D.create(Vector3(-4, 0, 0), Vector3(4, 0, 0))
+	var widths: bool = fixture.call("physics_integer_widths", body2, body3, params2, params3,
+		body2.get_shape_owners()[0], body3.get_shape_owners()[0])
+	print("PHYSICS_INTEGER_WIDTHS valid_and_refused_without_mutation=", widths)
 	var result2 := PhysicsIntersectRayResult2D.new()
 	var result3 := PhysicsIntersectRayResult3D.new()
 	var expected2 := PackedInt64Array([body2.get_instance_id(), body2.get_rid().get_id(), 0])
@@ -85,7 +88,7 @@ func _probe() -> void:
 	var released: bool = buffer2.get_ref() == null and buffer3.get_ref() == null and _unchanged(fixture, expected2, expected3)
 	print("PHYSICS_RAY_SNAPSHOTS_SHARED exact_2d=", exact2, " exact_3d=", exact3, " alive=", alive, " invalid=", invalid,
 		" reused=", reused, " missed=", missed, " preserved=", preserved, " stale=", stale, " released=", released)
-	var passed := exact2 and exact3 and alive and invalid and reused and missed and preserved and stale and released
+	var passed := widths and exact2 and exact3 and alive and invalid and reused and missed and preserved and stale and released
 	print("PHYSICS_RAY_SNAPSHOTS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
 

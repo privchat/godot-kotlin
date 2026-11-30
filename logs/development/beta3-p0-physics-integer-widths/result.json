@@ -1,0 +1,377 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round57-physics-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round57-physics-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round57-physics-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.6,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "290a4992d98ae84bf27d51bae9a8305318ba7c13220ec58c05a27c973fdc996e",
+    "log": "native-build-summary.log"
+  },
+  "physics_ray_snapshots": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "PHYSICS_RAY_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true invalid=true reused=true missed=true preserved=true stale=true released=true"
+      ],
+      "widths": [
+        "PHYSICS_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-physics-ray-snapshots-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "PHYSICS_RAY_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true invalid=true reused=true missed=true preserved=true stale=true released=true"
+      ],
+      "widths": [
+        "PHYSICS_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-physics-ray-snapshots-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized_exit": 0,
+  "pinned_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "declared_scalar_arguments": {
+    "CollisionObject2D": {
+      "int32": 8,
+      "uint32": 20
+    },
+    "CollisionObject3D": {
+      "int32": 8,
+      "uint32": 14
+    },
+    "PhysicsBody3D": {
+      "int32": 2
+    },
+    "PhysicsCollideShapeResult2D": {
+      "int32": 3
+    },
+    "PhysicsCollideShapeResult3D": {
+      "int32": 3
+    },
+    "PhysicsDirectBodyState2D": {
+      "int32": 11,
+      "uint32": 2
+    },
+    "PhysicsDirectBodyState3D": {
+      "int32": 11,
+      "uint32": 2
+    },
+    "PhysicsDirectSpaceState2D": {
+      "int32": 3
+    },
+    "PhysicsDirectSpaceState3D": {
+      "int32": 3
+    },
+    "PhysicsIntersectPointResult2D": {
+      "int32": 5
+    },
+    "PhysicsIntersectPointResult3D": {
+      "int32": 5
+    },
+    "PhysicsIntersectShapeResult2D": {
+      "int32": 5
+    },
+    "PhysicsIntersectShapeResult3D": {
+      "int32": 5
+    },
+    "PhysicsPointQueryParameters2D": {
+      "uint32": 1
+    },
+    "PhysicsPointQueryParameters3D": {
+      "uint32": 1
+    },
+    "PhysicsRayQueryParameters2D": {
+      "uint32": 2
+    },
+    "PhysicsRayQueryParameters3D": {
+      "uint32": 2
+    },
+    "PhysicsServer2D": {
+      "int32": 14,
+      "uint32": 4
+    },
+    "PhysicsServer3D": {
+      "int32": 21,
+      "uint32": 6
+    },
+    "PhysicsServer3DRenderingServerHandler": {
+      "int32": 2
+    },
+    "PhysicsShapeQueryParameters2D": {
+      "uint32": 1
+    },
+    "PhysicsShapeQueryParameters3D": {
+      "uint32": 1
+    },
+    "PhysicsTestMotionParameters3D": {
+      "int32": 1
+    },
+    "PhysicsTestMotionResult3D": {
+      "int32": 9
+    }
+  },
+  "unexposed_server_registry_classes": [
+    "PhysicsServer2DManager",
+    "PhysicsServer3DManager"
+  ],
+  "generated_guards_including_properties": {
+    "CollisionObject2D": {
+      "int32": 8,
+      "uint32": 22
+    },
+    "CollisionObject3D": {
+      "int32": 8,
+      "uint32": 16
+    },
+    "PhysicsBody3D": {
+      "int32": 2,
+      "uint32": 0
+    },
+    "PhysicsCollideShapeResult2D": {
+      "int32": 4,
+      "uint32": 0
+    },
+    "PhysicsCollideShapeResult3D": {
+      "int32": 4,
+      "uint32": 0
+    },
+    "PhysicsDirectBodyState2D": {
+      "int32": 11,
+      "uint32": 4
+    },
+    "PhysicsDirectBodyState3D": {
+      "int32": 11,
+      "uint32": 4
+    },
+    "PhysicsDirectSpaceState2D": {
+      "int32": 3,
+      "uint32": 0
+    },
+    "PhysicsDirectSpaceState3D": {
+      "int32": 3,
+      "uint32": 0
+    },
+    "PhysicsIntersectPointResult2D": {
+      "int32": 6,
+      "uint32": 0
+    },
+    "PhysicsIntersectPointResult3D": {
+      "int32": 6,
+      "uint32": 0
+    },
+    "PhysicsIntersectShapeResult2D": {
+      "int32": 6,
+      "uint32": 0
+    },
+    "PhysicsIntersectShapeResult3D": {
+      "int32": 6,
+      "uint32": 0
+    },
+    "PhysicsPointQueryParameters2D": {
+      "int32": 0,
+      "uint32": 2
+    },
+    "PhysicsPointQueryParameters3D": {
+      "int32": 0,
+      "uint32": 2
+    },
+    "PhysicsRayQueryParameters2D": {
+      "int32": 0,
+      "uint32": 3
+    },
+    "PhysicsRayQueryParameters3D": {
+      "int32": 0,
+      "uint32": 3
+    },
+    "PhysicsServer2D": {
+      "int32": 14,
+      "uint32": 4
+    },
+    "PhysicsServer3D": {
+      "int32": 21,
+      "uint32": 6
+    },
+    "PhysicsServer3DRenderingServerHandler": {
+      "int32": 2,
+      "uint32": 0
+    },
+    "PhysicsShapeQueryParameters2D": {
+      "int32": 0,
+      "uint32": 2
+    },
+    "PhysicsShapeQueryParameters3D": {
+      "int32": 0,
+      "uint32": 2
+    },
+    "PhysicsTestMotionParameters3D": {
+      "int32": 2,
+      "uint32": 0
+    },
+    "PhysicsTestMotionResult3D": {
+      "int32": 9,
+      "uint32": 0
+    }
+  },
+  "engine_width_control": {
+    "command": [
+      "tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "test-project",
+      "--script",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/logs/development/beta3-p0-physics-integer-widths/engine-width-baseline.gd"
+    ],
+    "exit": 0,
+    "log": "engine-width-baseline.log"
+  },
+  "related_same_engine_workflows": {
+    "shape": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PHYSICS_SHAPE_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true capacity=true invalid=true excluded=true retained=true stale=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-shape-snapshots-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PHYSICS_SHAPE_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true capacity=true invalid=true excluded=true retained=true stale=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-shape-snapshots-kotlin.log"
+      },
+      "passed": true
+    },
+    "motion": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PHYSICS_MOTION_SNAPSHOTS_SHARED exact_2d=true exact_3d=true invalid_shape=true invalid_motion=true untouched=true cleared=true retained=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-motion-snapshots-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PHYSICS_MOTION_SNAPSHOTS_SHARED exact_2d=true exact_3d=true invalid_shape=true invalid_motion=true untouched=true cleared=true retained=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-motion-snapshots-kotlin.log"
+      },
+      "passed": true
+    },
+    "contact": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PHYSICS_CONTACT_SNAPSHOTS_SHARED point_2d=true point_3d=true pairs_2d=true pairs_3d=true rest_2d=true rest_3d=true alive=true invalid=true untouched=true missed=true stale=true retained=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-contact-snapshots-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PHYSICS_CONTACT_SNAPSHOTS_SHARED point_2d=true point_3d=true pairs_2d=true pairs_3d=true rest_2d=true rest_3d=true alive=true invalid=true untouched=true missed=true stale=true retained=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-contact-snapshots-kotlin.log"
+      },
+      "passed": true
+    },
+    "body_motion": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PHYSICS_BODY_MOTION_SNAPSHOTS_SHARED exact_2d=true exact_3d=true multiple=true alive=true unmoved=true detached=true invalid=true untouched=true capacity=true cleared=true stale=true retained=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-body-motion-snapshots-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PHYSICS_BODY_MOTION_SNAPSHOTS_SHARED exact_2d=true exact_3d=true multiple=true alive=true unmoved=true detached=true invalid=true untouched=true capacity=true cleared=true stale=true retained=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-body-motion-snapshots-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "native_debug_library_sha256": "130a0662208e3fbfc1b26a8b2dac3a54ca0de798638cb2a72ce63baa320d8d10",
+  "assembly_sha256": "683d081d9914ac6de716ba15689a1d9c637b64273c1605a421c86ee146402843"
+}

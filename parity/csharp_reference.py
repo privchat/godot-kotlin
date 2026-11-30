@@ -2161,8 +2161,10 @@ def compare_physics_ray_snapshots(binary, project, env, dev):
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds,
                         "workflow": prefixed(output, "PHYSICS_RAY_SNAPSHOTS_SHARED "),
+                        "widths": prefixed(output, "PHYSICS_INTEGER_WIDTHS "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.PHYSICS_RAY_SNAPSHOTS_SHARED_RESULT]
+                           and item["widths"] == [dev.PHYSICS_INTEGER_WIDTHS_RESULT]
                            and not item["diagnostics"] for item in result.values())
     return result
 

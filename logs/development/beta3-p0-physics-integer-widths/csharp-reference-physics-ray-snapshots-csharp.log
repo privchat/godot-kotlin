@@ -1,0 +1,8 @@
+$ /private/tmp/godot-round57-physics-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round57-physics-reference/project --script /private/tmp/godot-round57-physics-reference/project/physics_ray_snapshots_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+PHYSICS_INTEGER_WIDTHS valid_and_refused_without_mutation=true
+PHYSICS_RAY_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true invalid=true reused=true missed=true preserved=true stale=true released=true
+PHYSICS_RAY_SNAPSHOTS_RESULT failures=0
+
+[exit 0]

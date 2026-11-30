@@ -1330,13 +1330,17 @@ fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when 
 
 // Audit the entire plain-integer method surface of these classes together.
 private val checkedIntegerClasses = setOf(
-    "Animation", "ArrayMesh", "Curve", "Curve2D", "Curve3D", "Image", "ImporterMesh", "Line2D",
+    "Animation", "ArrayMesh", "CollisionObject2D", "CollisionObject3D", "Curve", "Curve2D",
+    "Curve3D", "Image", "ImporterMesh", "Line2D",
     "Mesh", "MeshDataTool", "Polygon2D", "SurfaceTool", "TileData", "TileMapLayer", "TileSet",
     "TileSetAtlasSource", "TileSetScenesCollectionSource", "TileSetSource", "XRInterface",
 )
 
+private fun checksIntegerWidths(declaring: String): Boolean =
+    declaring in checkedIntegerClasses || declaring.startsWith("Physics")
+
 fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): String? {
-    if (declaring !in checkedIntegerClasses || argument.type != "int") return null
+    if (!checksIntegerWidths(declaring) || argument.type != "int") return null
     val (label, range) = when (argument.meta) {
         "int32" -> "an Int32" to "Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
         "uint32" -> "a UInt32" to "0L..UInt.MAX_VALUE.toLong()"
@@ -1430,7 +1434,7 @@ fun signatureOf(className: String, method: ApiMethod): String {
     )
     return "method $className.${method.name}(" +
         method.arguments.joinToString(", ") { argument ->
-            val width = argument.meta?.takeIf { className in checkedIntegerClasses && argument.type == "int" }
+            val width = argument.meta?.takeIf { checksIntegerWidths(className) && argument.type == "int" }
             argument.type + (width?.let { "[$it]" } ?: "") + " " + argument.name +
                 (argument.default?.let { " = $it" } ?: "")
         } +
