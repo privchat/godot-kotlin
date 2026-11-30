@@ -181,6 +181,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_context_exact_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisunboundmemberref":
+		call_deferred("_kotlin_analysis_unbound_member_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisimplicitextensionproperty":
@@ -10864,6 +10866,84 @@ func _kotlin_annotation_name_lookup() -> void:
 	get_tree().quit(failures)
 
 
+func _kotlin_analysis_unbound_member_reference() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless", "unbound member reference requires two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import analysis.unbound_member.Fixture
+fun inspect() {
+    val action: BODY
+}
+"""
+		var declarations := """class Fixture {
+    fun pick(value: Int): Int = value
+    fun pick(value: String): Int = value.length
+    val label: String = "fixture"
+    private fun hidden(value: Int): Int = value
+}
+"""
+		var normal := "package analysis.unbound_member\n" + declarations
+		var revised := "package analysis.unbound_member\n// declarations moved\n\n" + declarations
+		var landed: Array[bool] = []
+		for fixture in [["(Fixture, Int) -> Int = Fixture::pick", "pick", normal, 2],
+			["(Fixture, String) -> Int = Fixture::pick", "pick", revised, 5],
+			["(Fixture) -> String = Fixture::label", "label", revised, 6]]:
+			overlay.text = fixture[2]
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(10)
+			var query := source.replace("BODY", fixture[0])
+			editor.text = query
+			editor.symbol_lookup.emit(fixture[1], 3, editor.get_line(3).rfind(fixture[1]) + 1)
+			var exact := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == fixture[3]
+			, 18000)
+			landed.append(exact and editor.text == query and overlay.text == fixture[2])
+			await _frames(3)
+		_check(landed.count(true) == 3, "unbound member reference missed its dirty declaration")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var refused := true
+		for invalid in [["(Fixture, Int) -> Int = Fixture::hidden", "hidden"], ["(String, String) -> Int = Fixture::pick", "pick"]]:
+			editor.text = source.replace("BODY", invalid[0])
+			refused = await _p5295_lookup_refused(editor, base, invalid[1], 3, editor.get_line(3).rfind(invalid[1]) + 1) and refused
+		var disk_preserved := FileAccess.get_file_as_string(overlay_path) == overlay_disk and FileAccess.get_file_as_string(active_path) == active_disk
+		_check(refused and disk_preserved, "invalid unbound reference opened a target or changed a disk file")
+		print("KOTLIN_ANALYSIS_UNBOUND_MEMBER_REF initial=", landed[0], " revised=", landed[1],
+			" property=", landed[2], " refused=", refused, " disk=", disk_preserved)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"unbound reference fixture tabs could not close")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_UNBOUND_MEMBER_REF_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
 func _kotlin_analysis_lexical_member() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
@@ -12029,7 +12109,7 @@ val chosen: (String) -> Any = ::Constructor
 			"Analysis API callable reference did not reach the exact source declaration")
 		var unbound := await _analysis_source_preview(editor, base,
 			member.replace("(String)", "(Owner, String)").replace("owner::pick", "Owner::pick"), 7, "pick", target, 3)
-		_check(unbound, "FIR did not retain unbound callable reference navigation")
+		_check(unbound, "unbound callable reference did not reach its source declaration")
 		var refused := true
 		for fixture in [
 			[source.replace("(String)", "(Double)"), "select"],

@@ -458,16 +458,44 @@ public final class NativeSourceLookup {
             if (!concreteType(receiverType) || !concreteType(required)
                     || !session.isSubtypeOf(receiverType, required, KaSubtypingErrorTypePolicy.STRICT)) return "";
         } else {
-            // Exact receiver bindings distinguish a bound value reference from Class::unbound.
-            if (!(receiver instanceof KtNameReferenceExpression)
-                    || !(dispatch instanceof KaExplicitReceiverValue explicit) || explicit.getExpression() != receiver
-                    || !concreteType(explicit.getType()) || extension != null || id.getClassId() == null
+            if (!(receiver instanceof KtNameReferenceExpression reference)
+                    || extension != null || id.getClassId() == null
                     || !(declaration.getParent() instanceof KtClassBody body)
                     || !(body.getParent() instanceof KtClassOrObject owner)
                     || !id.getClassId().asSingleFqName().equals(owner.getFqName())
                     || !requestedName.equals(canonical)) return "";
+            if (dispatch instanceof KaExplicitReceiverValue explicit) {
+                if (explicit.getExpression() != receiver || !concreteType(explicit.getType())) return "";
+            } else if (dispatch != null || !matchesUnboundMemberReference(session, reference, actualType, expected, symbol)) {
+                return "";
+            }
         }
         return sourceLookupRow(file, target, name, requestedName, kind);
+    }
+
+    private static boolean matchesUnboundMemberReference(KaSession session, KtNameReferenceExpression reference,
+                                                          KaType actualType, KaFunctionType expected,
+                                                          KaCallableSymbol symbol) {
+        if (!(session.resolveSymbol(reference) instanceof KaNamedClassSymbol classifier)
+                || !classifier.getClassId().equals(symbol.getCallableId().getClassId())
+                || !(actualType instanceof KaClassType reflected) || expected.getParameterTypes().isEmpty()) return false;
+        var reflectiveName = reflected.getClassId().asSingleFqName().asString();
+        int arity;
+        if (symbol instanceof KaNamedFunctionSymbol function) {
+            arity = function.getValueParameters().size() + 1;
+            if (!reflectiveName.equals("kotlin.reflect.KFunction" + arity)) return false;
+        } else {
+            arity = 1;
+            if (!reflectiveName.equals("kotlin.reflect.KProperty1")
+                    && !reflectiveName.equals("kotlin.reflect.KMutableProperty1")) return false;
+        }
+        // For ordinary unbound members Kotlin encodes the class as the first reflection argument,
+        // not as an extension receiver. The typed use must expose the same first input.
+        return reflected.getTypeArguments().size() == arity + 1 && expected.getArity() == arity
+                && reflected.getTypeArguments().get(0) instanceof KaTypeArgumentWithVariance first
+                && first.getType() instanceof KaClassType receiver && concreteType(receiver)
+                && receiver.getClassId().equals(classifier.getClassId())
+                && session.semanticallyEquals(receiver, expected.getParameterTypes().get(0), KaSubtypingErrorTypePolicy.STRICT);
     }
 
     private static boolean referenceImportMatches(KtFile file, String visibleName,

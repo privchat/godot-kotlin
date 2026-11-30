@@ -1,0 +1,32 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisunboundmemberref",
+  "verified": [
+    "Classifier-shaped unbound member reference resolves an authored Int overload in the other dirty tab",
+    "Revising the expected type and moving the dirty declaration selects the String overload at its new line",
+    "An unbound ordinary property reference opens its authored declaration",
+    "A private reference and an incompatible expected receiver type are refused",
+    "Both buffers and source files on disk retain their bytes",
+    "The standalone worker returns no answer when the complete index flag is absent"
+  ],
+  "before_explanation": "Native FIR fallback opened all three declarations before standalone support. The standalone trace gate rejected the earlier 0/3 selections.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 0,
+    "engine_seconds": 61.1,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_overlay_selections": 3,
+    "engine_seconds": 56.4,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysiscallablereference",
+    "harness_exit": 0,
+    "log": "callable-reference-control.log"
+  }
+}
