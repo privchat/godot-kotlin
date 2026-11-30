@@ -7547,6 +7547,40 @@ class BreakStore : GodotScript() {
         return "$mapped:$optional:$filtered:$first:$strict:$lazy:$identities:$continuationTrace" // after sequence destination
     }
 
+    fun kotlin_sequence_map_destinations(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 4L, 5L)
+        val sequence = items.asSequence()
+        val pairs = linkedMapOf(9L to 90L)
+        val associated = sequence.associateTo(pairs) { item ->
+            (item % 2L to continuationAssociationElement("A", item))
+        }
+        val keys = linkedMapOf(9L to 90L)
+        val indexed = sequence.associateByTo(keys,
+            keySelector = { keyItem ->
+                (continuationPairedValue("K", keyItem) / 10L % 2L)
+            },
+            valueTransform = { valueItem ->
+                if (mode == 1L && valueItem == 4L) return "halt:$pairs:$keys:$continuationTrace"
+                (continuationPairedValue("T", valueItem))
+            },
+        )
+        val buckets = linkedMapOf<Long, MutableList<Long?>>(1L to mutableListOf(99L))
+        val grouped = sequence.groupByTo(buckets,
+            keySelector = { keyItem ->
+                (continuationPairedValue("G", keyItem) / 10L % 2L)
+            },
+            valueTransform = { valueItem ->
+                (continuationGroupedValue(valueItem))
+            },
+        )
+        val control = sequence.onEach { item ->
+            (continuationAssociationElement("L", item))
+        }.take(1).toList()
+        val identities = associated === pairs && indexed === keys && grouped === buckets
+        return "$associated:$indexed:$grouped:$control:$identities:$continuationTrace" // after map destinations
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

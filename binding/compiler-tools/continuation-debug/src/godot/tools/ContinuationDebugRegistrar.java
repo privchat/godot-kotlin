@@ -1923,23 +1923,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean sequence = namespace.equals("kotlin.sequences");
             if (!sequence && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
+            boolean destination = operation.endsWith("To");
+            if (destination) operation = operation.substring(0, operation.length() - 2);
             boolean mapInput = operation.equals("mapKeys") || operation.equals("mapValues");
+            if (destination && mapInput) return false;
             if (!mapInput && !Set.of("associate", "associateBy", "associateWith", "groupBy").contains(operation))
                 return false;
             var parameters = callee.getParameters();
             var generics = callee.getTypeParameters();
-            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
-                !eligibleInlineBlock(parameters.get(1)) || generics.size() !=
-                    (mapInput || operation.equals("associate") ? 3 : 2)) return false;
+            int callbackIndex = destination ? 2 : 1;
+            int typeCount = mapInput || operation.equals("associate") ? 3 : 2;
+            if (parameters.size() != callbackIndex + 1 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(callbackIndex)) ||
+                generics.size() != typeCount + (destination ? 1 : 0)) return false;
             var receiver = parameters.get(0).getType();
-            if (!(parameters.get(1).getType() instanceof IrSimpleType callback) ||
+            if (!(parameters.get(callbackIndex).getType() instanceof IrSimpleType callback) ||
                 !new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(callback)) ||
                 callback.getArguments().size() != 2 ||
                 !(callback.getArguments().get(0) instanceof IrTypeProjection input) ||
                 !(callback.getArguments().get(1) instanceof IrTypeProjection output)) return false;
             var first = IrTypesKt.getDefaultType(generics.get(0));
             var second = IrTypesKt.getDefaultType(generics.get(1));
-            var third = generics.size() == 3 ? IrTypesKt.getDefaultType(generics.get(2)) : null;
+            var third = typeCount == 3 ? IrTypesKt.getDefaultType(generics.get(2)) : null;
             var result = callee.getReturnType();
             // These stdlib operations invoke each selector synchronously while
             // building the map. Match the receiver, callback and result together.
@@ -1954,17 +1960,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!hasTypeArguments(receiver, sequence ? "kotlin.sequences.Sequence" : "kotlin.collections.Iterable", first) ||
                 !first.equals(input.getType())) return false;
             var mapped = output.getType();
-            if (operation.equals("associate"))
-                return hasTypeArguments(mapped, "kotlin.Pair", second, third) &&
-                    hasTypeArguments(result, "kotlin.collections.Map", second, third);
-            if (!second.equals(mapped)) return false;
-            return switch (operation) {
-                case "associateBy" -> hasTypeArguments(result, "kotlin.collections.Map", second, first);
-                // In associateWith, the declaration order is <K, V>.
-                case "associateWith" -> hasTypeArguments(result, "kotlin.collections.Map", first, second);
-                case "groupBy" -> hasGroupedResult(result, second, first);
-                default -> false;
+            if (operation.equals("associate") ? !hasTypeArguments(mapped, "kotlin.Pair", second, third)
+                : !second.equals(mapped)) return false;
+            // In associateWith, the declaration order is <K, V>.
+            var key = operation.equals("associateWith") ? first : second;
+            var value = switch (operation) {
+                case "associate" -> third;
+                case "associateWith" -> second;
+                default -> first;
             };
+            return isAssociationResult(callee, destination ? generics.get(typeCount) : null,
+                key, value, operation.equals("groupBy"));
         }
 
         private boolean knownPairedCallbacks(IrSimpleFunction callee) {
@@ -1975,13 +1981,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean sequence = namespace.equals("kotlin.sequences");
             if (!sequence && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
+            boolean destination = operation.endsWith("To");
+            if (destination) operation = operation.substring(0, operation.length() - 2);
             boolean grouped = operation.equals("groupBy");
             if (!grouped && !operation.equals("associateBy")) return false;
             var parameters = callee.getParameters();
             var generics = callee.getTypeParameters();
-            if (parameters.size() != 3 || generics.size() != 3 ||
+            int callbackIndex = destination ? 2 : 1;
+            if (parameters.size() != callbackIndex + 2 || generics.size() != (destination ? 4 : 3) ||
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
-                !eligibleInlineBlock(parameters.get(1)) || !eligibleInlineBlock(parameters.get(2))) return false;
+                !eligibleInlineBlock(parameters.get(callbackIndex)) ||
+                !eligibleInlineBlock(parameters.get(callbackIndex + 1))) return false;
             var item = IrTypesKt.getDefaultType(generics.get(0));
             var key = IrTypesKt.getDefaultType(generics.get(1));
             var value = IrTypesKt.getDefaultType(generics.get(2));
@@ -1989,20 +1999,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // each element before inserting into the map or the selected group.
             var source = sequence ? "kotlin.sequences.Sequence" : "kotlin.collections.Iterable";
             if (!hasTypeArguments(parameters.get(0).getType(), source, item) ||
-                !hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", item, key) ||
-                !hasTypeArguments(parameters.get(2).getType(), "kotlin.Function1", item, value)) return false;
-            var result = callee.getReturnType();
-            return grouped ? hasGroupedResult(result, key, value)
-                : hasTypeArguments(result, "kotlin.collections.Map", key, value);
+                !hasTypeArguments(parameters.get(callbackIndex).getType(), "kotlin.Function1", item, key) ||
+                !hasTypeArguments(parameters.get(callbackIndex + 1).getType(), "kotlin.Function1", item, value)) return false;
+            return isAssociationResult(callee, destination ? generics.get(3) : null, key, value, grouped);
         }
 
-        private static boolean hasGroupedResult(IrType result, IrType key, IrType value) {
+        private static boolean isAssociationResult(IrSimpleFunction callee, IrTypeParameter destination,
+                                                   IrType key, IrType value, boolean grouped) {
+            var result = callee.getReturnType();
+            if (destination == null)
+                return hasAssociationMap(result, key, value, grouped, false);
+            var type = IrTypesKt.getDefaultType(destination);
+            var parameter = callee.getParameters().get(1);
+            return parameter.getKind() == IrParameterKind.Regular && parameter.getType().equals(type) &&
+                result.equals(type) && destination.getSuperTypes().stream()
+                    .anyMatch(bound -> hasAssociationMap(bound, key, value, grouped, true));
+        }
+
+        private static boolean hasAssociationMap(IrType result, IrType key, IrType value,
+                                                 boolean grouped, boolean mutable) {
+            var map = mutable ? "kotlin.collections.MutableMap" : "kotlin.collections.Map";
+            if (!grouped) return hasTypeArguments(result, map, key, value);
             return result instanceof IrSimpleType group &&
-                new FqName("kotlin.collections.Map").equals(IrTypesKt.getClassFqName(group)) &&
+                new FqName(map).equals(IrTypesKt.getClassFqName(group)) &&
                 group.getArguments().size() == 2 &&
                 group.getArguments().get(0) instanceof IrTypeProjection keyArgument && key.equals(keyArgument.getType()) &&
                 group.getArguments().get(1) instanceof IrTypeProjection values &&
-                hasTypeArguments(values.getType(), "kotlin.collections.List", value);
+                hasTypeArguments(values.getType(),
+                    mutable ? "kotlin.collections.MutableList" : "kotlin.collections.List", value);
         }
 
         private static boolean hasTypeArguments(IrType type, String qualifiedName, IrType... expected) {

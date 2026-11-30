@@ -3099,6 +3099,58 @@ def sequence_destination_transforms(source):
     return fixture, expected
 
 
+def sequence_map_destinations(source):
+    function = "kotlin_sequence_map_destinations"
+    body = method_lines(source, function)
+    lines = {tag: next(i for i, line in body if f'("{tag}",' in line) for tag in "AKTGL"}
+    lines["W"] = next(i for i, line in body if "(continuationGroupedValue(valueItem))" in line)
+    helper = next(i for i, line in method_lines(source, "continuationGroupedValue")
+                  if 'continuationTrace += "W$item"' in line)
+    outer = next(i for i, line in body if line.endswith("// after map destinations"))
+    fixture = {
+        "anchors": [*lines.values(), outer], "step_after": [lines["W"]],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "{9=90, 1=50, 0=40}:{9=90, 1=50, 0=40}:{1=[99, 300, null], 0=[400]}:[3]:true:"
+            "A3A4A5K3T3K4T4K5T5G3W3G4W4G5W5L3",
+            "halt:{9=90, 1=50, 0=40}:{9=90, 1=30}:A3A4A5K3T3K4",
+            "{9=90}:{9=90}:{1=[99]}:[]:true:",
+        ],
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+
+        def stop(line, item=None, key=None, value=None):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "item": item, "keyItem": key, "valueItem": value,
+            }))
+
+        if mode:
+            for item in (3, 4, 5):
+                stop(lines["A"], item=item)
+                trace += f"A{item}"
+            for item in ((3, 4, 5) if mode == 2 else (3, 4)):
+                stop(lines["K"], key=item)
+                trace += f"K{item}"
+                if mode == 1 and item == 4:
+                    break
+                stop(lines["T"], value=item)
+                trace += f"T{item}"
+        if mode == 1:
+            continue
+        if mode == 2:
+            for item in (3, 4, 5):
+                stop(lines["G"], key=item)
+                trace += f"G{item}"
+                stop(lines["W"], value=item)
+                stop(helper)
+                trace += f"W{item}"
+            trace += "L3"
+        stop(outer)
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3578,6 +3630,7 @@ CASES = {
     "sequence-terminal-accumulation": sequence_terminal_accumulation,
     "sequence-materializing-callbacks": sequence_materializing_callbacks,
     "sequence-destination-transforms": sequence_destination_transforms,
+    "sequence-map-destinations": sequence_map_destinations,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3698,7 +3751,7 @@ def verify(root, engine, log, case):
         if any({"position", "accumulator", "item"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence accumulator locals escaped their callback, see {log}")
-    if case == "sequence-materializing-callbacks":
+    if case in {"sequence-materializing-callbacks", "sequence-map-destinations"}:
         outer_line = fixture["anchors"][-1]
         if any({"item", "keyItem", "valueItem"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
