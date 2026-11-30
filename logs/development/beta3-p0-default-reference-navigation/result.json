@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "45fa745b",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisdefaultreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 63.6,
+    "checks": {
+      "primary": true,
+      "secondary": true,
+      "constructor_default": true,
+      "generic": true,
+      "input_refused": false,
+      "result_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.0,
+    "checks": {
+      "primary": true,
+      "secondary": true,
+      "constructor_default": true,
+      "generic": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 57.4,
+    "checks": {
+      "primary": true,
+      "secondary": true,
+      "constructor_default": true,
+      "generic": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisdefaultreference and require its terminal marker with zero standalone selections.",
+  "generic_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.9,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "constructor": true,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "generic-reference-control.log"
+  },
+  "trailing_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.3,
+    "checks": {
+      "imported": true,
+      "qualified": true,
+      "named_and_default": true,
+      "label": true,
+      "imported_error_refused": true,
+      "qualified_error_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "trailing-reference-control.log"
+  },
+  "scope": "Analysis API resolves constructor references using the declared function type of the Kotlin function or constructor default parameter. FIR includes the whole authored parameter in its error span so a recovered constructor cannot be a destination when its input or output is incompatible. Actual CodeEdit checks include aliased primary and secondary constructors, generic construction, dirty-tab destinations, and unchanged disk files."
+}

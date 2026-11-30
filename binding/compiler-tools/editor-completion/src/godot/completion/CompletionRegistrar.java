@@ -1240,6 +1240,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             start = source.getStartOffset() + tree.getStartOffset(call) - tree.getStartOffset(reference);
             end = source.getEndOffset() + tree.getEndOffset(call) - tree.getEndOffset(reference);
         } else if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
+                || parent.getTokenType() == KtNodeTypes.VALUE_PARAMETER
                 || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN
                 || isAssignmentRhs(tree, parent, tree.getStartOffset(expression)))) {
             // A contextual mismatch can be located at the assignment or return token,

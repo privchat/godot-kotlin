@@ -449,6 +449,13 @@ public final class NativeSourceLookup {
                 && property.getTypeReference().getTypeElement() instanceof KtFunctionType) {
             return new CallableReferenceContext(session.getType(property.getTypeReference()), property.getTextRange());
         }
+        if (parent instanceof KtParameter parameter && parameter.getDefaultValue() == expression
+                && (parameter.getOwnerFunction() instanceof KtNamedFunction
+                        || parameter.getOwnerFunction() instanceof KtConstructor<?>)
+                && parameter.getTypeReference() != null
+                && parameter.getTypeReference().getTypeElement() instanceof KtFunctionType) {
+            return new CallableReferenceContext(session.getType(parameter.getTypeReference()), parameter.getTextRange());
+        }
         if (parent instanceof KtNamedFunction function && function.getBodyExpression() == expression
                 && function.getTypeReference() != null
                 && function.getTypeReference().getTypeElement() instanceof KtFunctionType) {

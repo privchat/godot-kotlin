@@ -221,6 +221,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "trailing_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiselvisreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "elvis_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdefaultreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "default_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11440,6 +11442,31 @@ QUERY
 					["val callback: (Derived, Int) -> String = null ?: Derived::fold", "fold"],
 					["fun inspect(provided: ((Derived, Int) -> String)?) = acceptNumbers(handler = provided ?: Derived::fold)", "fold"],
 				]
+		elif shape == "default_reference":
+			source = """package test.project
+import audit.defaults.Payload as Make
+import audit.defaults.Packet
+import audit.defaults.Single
+QUERY
+"""
+			declarations = """class Payload(val value: String) {
+    constructor(value: Boolean) : this(value.toString())
+}
+class Packet<T : CharSequence>(val value: T)
+class Single(val value: String)
+"""
+			normal = "package audit.defaults\n" + declarations
+			revised = "package audit.defaults\n// parameters moved without saving\n\n" + declarations
+			cases = [
+				["fun configure(factory: (String) -> Make = ::Make) = factory", "Make", normal, "class Payload(val value: String) {"],
+				["fun configure(factory: (Boolean) -> Make = ::Make) = factory", "Make", revised, "    constructor(value: Boolean) : this(value.toString())"],
+				["class Owner(val factory: (Boolean) -> Make = ::Make)", "Make", normal, "    constructor(value: Boolean) : this(value.toString())"],
+				["class Owner(val factory: (String) -> Packet<String> = (::Packet))", "Packet", revised, "class Packet<T : CharSequence>(val value: T)"],
+			]
+			invalid_cases = [
+				["fun configure(factory: (Int) -> Single = ::Single) = factory", "Single"],
+				["class Owner(val factory: (String) -> Int = ::Single)", "Single"],
+			]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11504,6 +11531,10 @@ QUERY
 			print(marker, " nullable_default=", results[0], " parenthesized=", results[1],
 				" argument=", results[2], " nested=", results[3], " initializer_refused=", refusals[0],
 				" argument_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "default_reference":
+			print(marker, " primary=", results[0], " secondary=", results[1], " constructor_default=", results[2],
+				" generic=", results[3], " input_refused=", refusals[0], " result_refused=", refusals[1],
+				" disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)
