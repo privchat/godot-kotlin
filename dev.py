@@ -10313,6 +10313,16 @@ NAMED_2D_PATHS_SHARED_RESULT = (
 )
 
 
+def verify_grouped_3d_paths():
+    name = "grouped-3d-paths"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-paths-3d/probe.gd")], name, timeout=60)
+    if ("GROUPED_3D_PATHS_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Grouped 3D paths failed; see logs/development/{name}.log")
+    print("Grouped 3D paths: typed segments, Curve3D, refusal, resource reload and cleanup passed")
+
+
 def verify_named_2d_paths():
     name = "named-2d-paths"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13661,6 +13671,7 @@ def main():
         verify_callable_result_value()
         verify_animation_track_values()
         verify_named_2d_paths()
+        verify_grouped_3d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
         verify_named_astar_routes()

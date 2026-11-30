@@ -493,6 +493,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
+                    is PackedVector3GroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
@@ -1391,6 +1392,29 @@ internal fun buildPackedVector2Map(mem: MemScope, values: Map<String, PackedVect
 internal fun buildPackedVector3Map(mem: MemScope, values: Map<String, PackedVector3Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
         PackedVector3Array::values, Vector3::isFinitePackedPoint, ::Vector3Value)
+
+internal fun buildPackedVector3Groups(mem: MemScope, values: Map<String, List<PackedVector3Array>>): VariantSlot? {
+    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+        values.values.sumOf { it.size.toLong() } > MAX_VALUE_ROW_SIZE
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val rows = values.values.asSequence().flatten()
+    if (rows.sumOf { it.values.size.toLong() } > MAX_PACKED_MATH_MAP_VALUES ||
+        rows.any { row -> row.values.any { !it.isFinitePackedPoint() } }
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val type = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY
+    val entries = values.map { (name, segments) ->
+        name to CValue.Items(segments.map { segment ->
+            CValue.Packed(type, segment.values.map { CValue.Prop(Vector3Value(it)) })
+        }, elementBuiltin = type.toLong())
+    }
+    return CValue.Entries(entries, valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
 
 internal fun buildPackedVector4Map(mem: MemScope, values: Map<String, PackedVector4Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
@@ -2387,6 +2411,25 @@ internal fun readPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<String
 internal fun readPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector3Array>? =
     readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
         { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }, ::PackedVector3Array)
+
+internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? {
+    if (!boundedRowMap(self)) return null
+    var segmentsRemaining = MAX_VALUE_ROW_SIZE
+    var pointsRemaining = MAX_PACKED_MATH_MAP_VALUES
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { group ->
+        if (variantTypeOf(group) != GDEXTENSION_VARIANT_TYPE_ARRAY) return@readDictionaryValues null
+        walkIndexedWith(group) { segment ->
+            if (segmentsRemaining-- <= 0 || variantTypeOf(segment) != GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY)
+                return@walkIndexedWith null
+            val points = walkIndexedWith(segment) { point ->
+                if (pointsRemaining-- <= 0) null else readMath(point, MathKind.VECTOR3)
+                    ?.let { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }
+            }
+            points?.let(::PackedVector3Array)
+        }
+    }
+}
 
 internal fun readPackedVector4Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector4Array>? =
     readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, MathKind.VECTOR4,
