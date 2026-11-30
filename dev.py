@@ -14625,6 +14625,9 @@ def main():
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "text-transforms", "--log", str(LOGS / "debugger-text-transforms-engine.log")],
+                      "debugger-text-transforms", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

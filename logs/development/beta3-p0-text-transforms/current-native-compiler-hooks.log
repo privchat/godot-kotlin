@@ -1,0 +1,20 @@
+call|true
+stop|18|a|null|null|
+stop|18|中|null|null|a
+stop|18|b|null|null|a中
+stop|18|a|null|null|a中b
+stop|21|a|null|0|a中ba
+stop|21|中|null|1|a中baa
+stop|21|b|null|2|a中baa中
+stop|21|a|null|3|a中baa中b
+stop|25|a|null|null|a中baa中ba
+stop|25|中|null|null|a中baa中baa
+stop|25|b|null|null|a中baa中baa中
+stop|25|a|null|null|a中baa中baa中b
+stop|28|a|null|0|a中baa中baa中ba
+stop|28|中|null|1|a中baa中baa中baa
+stop|28|b|null|2|a中baa中baa中baa中
+stop|28|a|null|3|a中baa中baa中baa中b
+done|[0=a, 0=中, 0=b, 0=a]:[0=a, 1=中, 2=b, 3=a]:[seed, 0=a, 0=中, 0=a]:[0=a, 1=中, 3=a]:9=a:true:a中baa中baa中baa中baa
+call|false
+done|[]:[]:[seed]:[]:null:true:

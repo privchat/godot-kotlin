@@ -986,7 +986,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
                     (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
-                     knownSequenceTerminalPredicate(simple) || knownTextPredicate(simple) ||
+                     knownSequenceTerminalPredicate(simple) || knownTextCallback(simple) ||
                      knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
@@ -1538,7 +1538,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
-                default -> knownTextPredicate(callee) || knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
+                default -> knownTextCallback(callee) || knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
                     knownGroupingCallbacks(callee, false) || knownResultCallbacks(callee, false) ||
                     knownFallbackCallbacks(callee) || knownExtremaCallbacks(callee);
             };
@@ -1616,13 +1616,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 context.getIrBuiltIns().getBooleanType()) && result.equals(callee.getReturnType());
         }
 
-        private boolean knownTextPredicate(IrSimpleFunction callee) {
+        private boolean knownTextCallback(IrSimpleFunction callee) {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
             if (name == null || name.isRoot() || !new FqName("kotlin.text").equals(name.parent()) ||
-                IrUtilsKt.getFileOrNull(callee) != null || !callee.getTypeParameters().isEmpty()) return false;
+                IrUtilsKt.getFileOrNull(callee) != null) return false;
             var parameters = callee.getParameters();
-            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
-                !eligibleInlineBlock(parameters.get(1))) return false;
+            if (parameters.isEmpty() || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver) return false;
             var receiver = parameters.get(0).getType();
             var types = context.getIrBuiltIns();
             var receiverName = IrTypesKt.getClassFqName(receiver);
@@ -1631,9 +1630,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                   simple.getNullability() != SimpleTypeNullability.MARKED_NULLABLE &&
                   new FqName("kotlin.CharSequence").equals(receiverName))) return false;
 
+            var operation = name.shortName().asString();
+            if (!callee.getTypeParameters().isEmpty())
+                return knownTextTransform(callee, operation);
+            if (parameters.size() != 2 || !eligibleInlineBlock(parameters.get(1))) return false;
+
             // These pinned character predicates execute inline before the
             // original string, sentinel, scalar or paired result is returned.
-            var operation = name.shortName().asString();
             var character = types.getCharType();
             var flag = types.getBooleanType();
             var callback = parameters.get(1).getType();
@@ -1652,6 +1655,35 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "partition" -> hasTypeArguments(result, "kotlin.Pair", receiver, receiver);
                 default -> false;
             };
+        }
+
+        private boolean knownTextTransform(IrSimpleFunction callee, String operation) {
+            switch (operation) {
+                case "map", "mapIndexed", "mapNotNull", "mapIndexedNotNull",
+                     "mapTo", "mapIndexedTo", "mapNotNullTo", "mapIndexedNotNullTo":
+                    break;
+                default:
+                    return false;
+            }
+            boolean destination = operation.endsWith("To");
+            int callbackIndex = destination ? 2 : 1;
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != callbackIndex + 1 || generics.size() != (destination ? 2 : 1) ||
+                !eligibleInlineBlock(parameters.get(callbackIndex))) return false;
+
+            var value = IrTypesKt.getDefaultType(generics.get(0));
+            var transformed = operation.contains("NotNull") ? IrTypesKt.makeNullable(value) : value;
+            var callback = parameters.get(callbackIndex).getType();
+            var types = context.getIrBuiltIns();
+            boolean matchesCallback = operation.contains("Indexed")
+                ? hasTypeArguments(callback, "kotlin.Function2", types.getIntType(), types.getCharType(), transformed)
+                : hasTypeArguments(callback, "kotlin.Function1", types.getCharType(), transformed);
+            // Keep the exact synchronous overload and, for writes, the
+            // caller's original destination type and identity.
+            return matchesCallback && (destination
+                ? returnsCollectionDestination(callee, generics.get(1), value)
+                : hasTypeArguments(callee.getReturnType(), "kotlin.collections.List", value));
         }
 
         private boolean knownSequenceTerminalPredicate(IrSimpleFunction callee) {

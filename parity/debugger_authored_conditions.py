@@ -3177,6 +3177,38 @@ def text_predicates(source):
     return fixture, expected
 
 
+def text_transforms(source):
+    function = "kotlin_text_transforms"
+    body = method_lines(source, function)
+    markers = ("map transform", "indexed transform", "optional destination", "optional indexed")
+    lines = [next(i for i, line in body if line.endswith(f"// text {marker}")) for marker in markers]
+    deferred = next(i for i, line in body if line.endswith("// text deferred map"))
+    helper = next(i for i, line in method_lines(source, "continuationTextRender") if "continuationTrace += letter" in line)
+    outer = next(i for i, line in body if line.endswith("// after text transforms"))
+    fixture = {
+        "anchors": [*lines, deferred, outer], "step_after": [lines[1]],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "[0=a, 0=中, 0=b, 0=a]:[0=a, 1=中, 2=b, 3=a]:[seed, 0=a, 0=中, 0=a]:[0=a, 1=中, 3=a]:"
+            "9=a:true:a中baa中baa中baa中baa",
+            "[]:[]:[seed]:[]:null:true:",
+        ],
+    }
+    trace = ""
+    snapshots = []
+    for lane, line in enumerate(lines):
+        for index, letter in enumerate("a中ba"):
+            snapshots.append((line, trace, letter, index if lane in {1, 3} else None))
+            if lane == 1:
+                snapshots.append((helper, trace, None, None))
+            trace += letter
+    snapshots.extend(((outer, trace + "a", None, None), (outer, "", None, None)))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "letter": letter, "position": position,
+    }) for line, seen, letter, position in snapshots]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3658,6 +3690,7 @@ CASES = {
     "sequence-destination-transforms": sequence_destination_transforms,
     "sequence-map-destinations": sequence_map_destinations,
     "text-predicates": text_predicates,
+    "text-transforms": text_transforms,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3788,7 +3821,7 @@ def verify(root, engine, log, case):
         if any({"position", "key", "value"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence transform locals escaped their callback, see {log}")
-    if case == "text-predicates":
+    if case in {"text-predicates", "text-transforms"}:
         outer_line = fixture["anchors"][-1]
         if any({"position", "letter"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Text predicate variables escaped their callback, see {log}")

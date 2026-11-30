@@ -7612,6 +7612,39 @@ class BreakStore : GodotScript() {
         return "$index:$count:$selected:$partitioned:$absent:$continuationTrace" // after text predicates
     }
 
+    private fun continuationTextRender(letter: Char, position: Int): String {
+        continuationTrace += letter
+        return "$position=$letter"
+    }
+
+    private fun continuationTextOptional(letter: Char, position: Int): String? {
+        val rendered = continuationTextRender(letter, position)
+        return rendered.takeUnless { letter == 'b' }
+    }
+
+    fun kotlin_text_transforms(populate: Boolean): String {
+        continuationTrace = ""
+        val text = if (populate) "a中ba" else ""
+        val characters: CharSequence = text
+        val mapped = text.map { letter ->
+            (continuationTextRender(letter, 0)) // text map transform
+        }
+        val indexed = characters.mapIndexed { position, letter ->
+            (continuationTextRender(letter, position)) // text indexed transform
+        }
+        val seeded = mutableListOf("seed")
+        val appended = text.mapNotNullTo(seeded) { letter ->
+            (continuationTextOptional(letter, 0)) // text optional destination
+        }
+        val sparse = characters.mapIndexedNotNull { position, letter ->
+            (continuationTextOptional(letter, position)) // text optional indexed
+        }
+        val deferred = text.asSequence().map { letter ->
+            (continuationTextRender(letter, 9)) // text deferred map
+        }.firstOrNull()
+        return "$mapped:$indexed:$appended:$sparse:$deferred:${appended === seeded}:$continuationTrace" // after text transforms
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

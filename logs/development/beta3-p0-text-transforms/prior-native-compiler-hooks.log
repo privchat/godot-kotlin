@@ -1,0 +1,4 @@
+call|true
+done|[0=a, 0=中, 0=b, 0=a]:[0=a, 1=中, 2=b, 3=a]:[seed, 0=a, 0=中, 0=a]:[0=a, 1=中, 3=a]:9=a:true:a中baa中baa中baa中baa
+call|false
+done|[]:[]:[seed]:[]:null:true:
