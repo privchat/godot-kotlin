@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 支持继承与接口委托的可调用引用，修复 FIR 把签名不兼容的引用跳到父类重载的问题。验证真实未保存源码及其错误拒绝。[导航验收](../logs/development/beta3-p0-inherited-reference-navigation/result.json)
+- Kotlin 调试器支持 `Sequence` 同步终止谓词的源码停点及局部值。延迟执行的过滤仍无提前停点。22 项用例核对 345 次停点。[调试验收](../logs/development/beta3-p0-sequence-terminal-predicates/result.json)
+- 中断的子模块已完整写入目标工作文件时，可先补齐目标索引，重启编辑器后再推进分离 HEAD。验收确认文件及命名引用未变，8 项新用例和 19 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-index-before-head/result.json)
+- 官方 Godot 普通版与 .NET 版经编辑器 CLI 分别调用 Kotlin 与 C# 的 PCK／ZIP 导出回调。两种数据包均从空目录加载实际场景，缺少预设特性时拒绝且没有产物。[官方 C# 对照](../logs/development/beta3-p0-portable-data-export/result.json)
+
 - K2 可定位由预期类型推断具体类型实参的泛型函数和构造器引用。验收覆盖导入别名、绑定与未绑定成员、构造器及类型不匹配拒绝。[导航验收](../logs/development/beta3-p0-generic-reference-navigation/result.json)
 - Kotlin 调试器可停在 `indexOfFirst`、`indexOfLast` 和 `count(predicate)` 的作者源码。数组、Iterable、逆向 List、Map 条目及无匹配场景纳入验证。21 项用例核对 322 次停点。[调试验收](../logs/development/beta3-p0-collection-lookup-counts/result.json)
 - 子模块恢复 ZIP 分别保存工作文件和已核验的暂存对象，清单记录 Git 对象 ID、摘要和缺失路径。工作文件已经完整时也能导出混合索引，拒绝外来条目、隐藏标记及确认后变动。32 项用例通过。[Git 验收](../logs/development/beta3-p0-submodule-staged-file-export/result.json)
