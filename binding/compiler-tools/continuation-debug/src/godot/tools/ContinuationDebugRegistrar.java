@@ -573,6 +573,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // The statement snapshot uses the lambda binding for a shadowed name.
                 // Refreshing from the caller's symbol would overwrite that argument.
                 for (var parameter : function.getParameters()) captures.remove(parameter.getName());
+                if (!enclosingComponents.isEmpty()) {
+                    // A proven immediate nested callback can read its enclosing
+                    // selector's bindings unless its own parameter shadows one.
+                    var inherited = new LinkedHashMap<>(enclosingComponents);
+                    for (var parameter : function.getParameters()) inherited.remove(parameter.getName());
+                    collectionComponents = inherited;
+                }
                 if (!catchBindings.isEmpty()) {
                     var inherited = new LinkedHashMap<>(catchBindings);
                     for (var parameter : function.getParameters()) inherited.remove(parameter.getName());
@@ -4520,7 +4527,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
             // The operand is evaluated while this callback is still in scope,
             // including a nonlocal return or an exception that exits it.
-            var visibleComponents = currentCallbackComponents();
+            var visibleComponents = collectionComponents;
             // A directly constructed value is still an explicit operand. FIR can start a qualified
             // constructor's source at its callee after the qualifier rather than at the whole call.
             boolean constructor = value instanceof IrConstructorCall call && call.getOrigin() == null;
@@ -5102,14 +5109,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrument(IrExpression value, Site site) {
-            return instrument(value, site, currentCallbackComponents());
-        }
-
-        private Map<Name, IrValueDeclaration> currentCallbackComponents() {
-            // A continuation can occur before the returned expression in a
-            // verified callback. Use the declarations still visible here.
-            var owner = scope == null ? null : scope.getScopeOwnerSymbol().getOwner();
-            return owner != null && scopedResultBodies.contains(owner) ? collectionComponents : Map.of();
+            return instrument(value, site, collectionComponents);
         }
 
         private IrExpression instrument(IrExpression value, Site site, Map<Name, IrValueDeclaration> components) {
@@ -5118,7 +5118,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression continuationCall(Site site) {
-            return continuationCall(site, currentCallbackComponents());
+            return continuationCall(site, collectionComponents);
         }
 
         private IrExpression continuationCall(Site site, Map<Name, IrValueDeclaration> components) {

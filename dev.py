@@ -14750,6 +14750,9 @@ def main():
                        "--case", "callback-operands", "--log", str(LOGS / "debugger-callback-operands-engine.log")],
                       "debugger-callback-operands", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "nested-callback-bindings", "--log", str(LOGS / "debugger-nested-callback-bindings-engine.log")],
+                      "debugger-nested-callback-bindings", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

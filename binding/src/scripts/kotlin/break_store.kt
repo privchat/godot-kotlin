@@ -7921,6 +7921,29 @@ class BreakStore : GodotScript() {
         return "$mapped:$continuationTrace" // after callback operands
     }
 
+    fun kotlin_nested_callback_bindings(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 5L)
+        val values = items.mapIndexed { position, item ->
+            val shadowed = run {
+                val item = item + 10L
+                listOf(0L,
+                    continuationBranchItem("n", position, item), // nested callback shadow
+                ).sum()
+            }
+            val restored = run {
+                listOf(0L,
+                    continuationBranchItem("r", position, item), // nested callback restored capture
+                ).sum()
+            }
+            val deferred = sequenceOf(item).map { current ->
+                (continuationBranchItem("d", position, current)) // deferred nested callback control
+            }.first()
+            (continuationBranchItem("f", position, item)) + shadowed + restored + deferred
+        }
+        return "$values:$continuationTrace" // after nested callback bindings
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

@@ -3531,6 +3531,30 @@ def callback_operands(source):
     return fixture, expected
 
 
+def nested_callback_bindings(source):
+    function = "kotlin_nested_callback_bindings"
+    body = method_lines(source, function)
+    markers = ("nested callback shadow", "nested callback restored capture",
+               "deferred nested callback control", "after nested callback bindings")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    shadow, restored, _, outer = anchors
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["[22, 34]:n0=13;r0=3;d0=3;f0=3;n1=15;r1=5;d1=5;f1=5;", "[]:"],
+    }
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "position": position, "item": item,
+    }) for line, trace, position, item in (
+        (shadow, "", 0, 13), (restored, "n0=13;", 0, 3),
+        (shadow, "n0=13;r0=3;d0=3;f0=3;", 1, 15),
+        (restored, "n0=13;r0=3;d0=3;f0=3;n1=15;", 1, 5),
+        (outer, "n0=13;r0=3;d0=3;f0=3;n1=15;r1=5;d1=5;f1=5;", None, None),
+        (outer, "", None, None),
+    )]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4022,6 +4046,7 @@ CASES = {
     "callback-transfers": callback_transfers,
     "callback-branch-locals": callback_branch_locals,
     "callback-operands": callback_operands,
+    "nested-callback-bindings": nested_callback_bindings,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4178,7 +4203,7 @@ def verify(root, engine, log, case):
         ended = set(fixture["anchors"][-2:])
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] in ended):
             raise RuntimeError(f"Transfer operand locals escaped their callback, see {log}")
-    if case in {"callback-branch-locals", "callback-operands"}:
+    if case in {"callback-branch-locals", "callback-operands", "nested-callback-bindings"}:
         outer_line = fixture["anchors"][-1]
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Branch callback locals escaped their callback, see {log}")
