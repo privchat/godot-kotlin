@@ -18,8 +18,12 @@ import sys
 import tempfile
 from zipfile import ZIP_STORED, ZipFile
 
-from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL
-from linked_pull_recovery import DIGEST, OID, Refused, archive_copy, canonical, capture_parents, exact_spelling, folded_spelling, git, leaf_name, need, optional_file, owned_directory, owned_file, worktree_target
+from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL, absent, new_file, stage_directory_tree
+from linked_pull_recovery import (
+    DIGEST, DIR_FLAGS, OID, Refused, archive_copy, canonical, capture_parents, check_directory_tree,
+    exact_spelling, folded_spelling, git, identity, leaf_name, need, owned_directory, owned_file,
+    required_parents, worktree_target,
+)
 
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
@@ -285,7 +289,7 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     return actual
 
 
-def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=None, reserved=0):
+def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
     if index is not None or paths == expected.keys() and (alternate is None or paths == alternate.keys()):
         need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
@@ -303,9 +307,8 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
         oid = expected.get(raw_path)
         other = alternate.get(raw_path) if alternate is not None else oid
         relative = Path(raw_path.decode())
-        if raw_path == missing:
-            with worktree_target(parents[checkout], relative.as_posix(), allow_absent=True) as (directory, leaf):
-                need(optional_file(directory, leaf)[0] is None, "the missing file now exists")
+        if raw_path in missing:
+            need(not os.path.lexists(checkout / relative), "a missing target path now exists")
             continue
         if not os.path.lexists(checkout / relative):
             need(oid is None or other is None, "working file is absent from both recorded versions")
@@ -472,6 +475,60 @@ def prepare_missing_file(stack, admin_fd, data):
     return name, identity
 
 
+def missing_directory(checkout, missing, paths):
+    need(bool(missing), "there is no wholly missing target directory")
+    for parent in reversed(Path(min(missing).decode()).parents):
+        if parent == Path("."):
+            continue
+        if not os.path.lexists(checkout / parent):
+            root = parent.as_posix()
+            need(1 <= len(missing) <= 16 and
+                 {path for path in paths if path.startswith(root.encode() + b"/")} == missing,
+                 "target recovery requires one wholly missing directory of at most 16 files")
+            return root
+    raise Refused("the missing target files have no absent directory root")
+
+
+def prepare_missing_directory(stack, admin, admin_fd, root, data):
+    files = MacFiles()
+    wrapper = "kotlin-submodule-tree-" + secrets.token_hex(16)
+    os.mkdir(wrapper, mode=0o700, dir_fd=admin_fd)
+    workspace = owned_directory(stack, admin / wrapper, private=True)
+    witness = os.fstat(workspace)
+
+    def remove_empty_wrapper():
+        try:
+            if not os.listdir(workspace) and os.path.samestat(witness, os.stat(wrapper, dir_fd=admin_fd, follow_symlinks=False)):
+                os.rmdir(wrapper, dir_fd=admin_fd)
+        except FileNotFoundError:
+            pass
+
+    stack.callback(remove_empty_wrapper)
+    prepared = "tree"
+    manifest = {"parents": {path: None for path in required_parents(tuple(data)) if path == root or path.startswith(root + "/")}}
+    stage_directory_tree(files, workspace, prepared, manifest, root)
+    directory = os.open(prepared, DIR_FLAGS, dir_fd=workspace)
+    stack.callback(os.close, directory)
+    for path, content in data.items():
+        with worktree_target(directory, path[len(root) + 1:], allow_absent=True) as (parent, leaf):
+            new_file(files, parent, leaf, content, mode=0o644)
+            files.sync(parent)
+    files.sync(workspace)
+    return workspace, prepared, manifest
+
+
+def verify_recovery_directory(scope, directory, leaf, root, manifest, data):
+    check_directory_tree(directory, leaf, manifest, root, names=tuple(data))
+    opened = os.open(leaf, DIR_FLAGS, dir_fd=directory)
+    scope.callback(os.close, opened)
+    need(identity(os.fstat(opened)) == manifest["parents"][root], "prepared directory changed identity")
+    for path, content in data.items():
+        with worktree_target(opened, path[len(root) + 1:]) as (parent, name):
+            actual, fingerprint = owned_file(parent, name, limit=len(content))
+            need(actual == content and fingerprint[3] & 0o111 == 0, "prepared directory file differs")
+    check_directory_tree(directory, leaf, manifest, root, names=tuple(data))
+
+
 def archived_stage_files(checkout, admin, before, after, index):
     files = {}
     contents = {}
@@ -523,6 +580,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
     mixed_index = operation == "repair-index"
     exporting = operation == "export-mixed"
     recover_file = operation == "recover-target-file"
+    recover_directory = operation == "recover-target-directory"
+    restore_worktree = recover_file or recover_directory
     restage = finish_index or restore_index or mixed_index
     published_head = rewind
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
@@ -557,7 +616,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
         destination = original if rewind or restore_index else target
-        if restage or recover_file or exporting:
+        if restage or restore_worktree or exporting:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
             previous = head.rstrip(b"\n").decode()
@@ -569,7 +628,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
         if expected is not None and not exporting:
             index_lock, owns_lock = hold_index_lock(stack, admin_fd)
-            ref_action = f"verify HEAD {previous}" if restage or recover_file else f"update HEAD {destination} {previous}"
+            ref_action = f"verify HEAD {previous}" if restage or restore_worktree else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
                 f"option no-deref\n{ref_action}\n")
         if published_head:
@@ -593,7 +652,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
              "parent index no longer records the target Gitlink")
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if not mixed_index and not exporting and not recover_file:
+        if not mixed_index and not exporting and not restore_worktree:
             if finish_index:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
             elif not rewind:
@@ -629,29 +688,41 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         "staged_present": len(staged_bytes), "staged_absent": len(staged) - len(staged_bytes)}
             return publish_mixed_file_export(stack, root, Path(output), manifest, captured, staged_bytes)
         files = plain_tree(checkout, admin, destination)
-        if recover_file:
+        if restore_worktree:
             original_tree = plain_tree(checkout, admin, original)
             verify_tree_spellings(original_tree, files)
             staged = verify_mixed_index(checkout, admin, original_tree, files, require_mixed=False)
-            need(staged in (stage_zero(original_tree), stage_zero(files)), "stage either complete recorded tree before recovering a missing file")
-            missing_paths = [path for path in files if not os.path.lexists(checkout / path.decode())]
-            need(len(missing_paths) == 1, "target recovery requires exactly one missing file")
-            missing = missing_paths[0]
-            name_to_recover = missing.decode()
+            need(staged in (stage_zero(original_tree), stage_zero(files)), "stage either complete recorded tree before recovery")
+            missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
+            if recover_directory:
+                recovered_path = missing_directory(checkout, missing, files)
+            else:
+                need(len(missing) == 1, "target recovery requires exactly one missing file")
+                recovered_path = next(iter(missing)).decode()
             checkout_fd = owned_directory(stack, checkout)
             checkout_info = os.fstat(checkout_fd)
             need(f"{checkout_info.st_dev}:{checkout_info.st_ino}" == leaf["checkout_identity"],
                  "the recorded checkout changed during file recovery")
-            parent_identities = capture_parents(checkout_fd, (name_to_recover,), missing=(name_to_recover,))
-            data = read_git_blob(checkout, admin, files[missing], 1_048_576)
+            parent_identities = capture_parents(checkout_fd, (recovered_path,), missing=(recovered_path,))
+            remaining = 8 * 1024 * 1024
+            data = {}
+            for path in sorted(missing):
+                data[path.decode()] = read_git_blob(checkout, admin, files[path], min(1_048_576, remaining))
+                remaining -= len(data[path.decode()])
+            reserved = (8 * 1024 * 1024) - remaining
             probe = replacement_index(stack, checkout, admin, target, files)
-            verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=len(data))
-            snapshot = [name, previous, index, name_to_recover, files[missing].decode(), parent_identities]
+            verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
+            blobs = {path: files[path.encode()].decode() for path in data}
+            snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities]
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
-                need(token == expected and owns_lock(), "missing file, staging or detached HEAD changed after confirmation opened")
-                prepared, inode = prepare_missing_file(stack, admin_fd, data)
-                verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=len(data))
+                need(token == expected and owns_lock(), "missing path, staging or detached HEAD changed after confirmation opened")
+                if recover_directory:
+                    source, prepared, manifest = prepare_missing_directory(stack, admin, admin_fd, recovered_path, data)
+                else:
+                    prepared, inode = prepare_missing_file(stack, admin_fd, data[recovered_path])
+                    source = admin_fd
+                verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
                  "the recorded checkout metadata changed during file recovery")
@@ -661,21 +732,29 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             _, names = records(directory)
             need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
                  "the latest recovery record changed")
+            result = {"file": recovered_path, "files": len(data)}
             if expected is None:
-                return {"state": "ready", "index": token, "head": previous, "file": name_to_recover}
-            with worktree_target(checkout_fd, name_to_recover, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
-                prepared_data, prepared_identity = owned_file(admin_fd, prepared, limit=len(data))
-                need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and
-                     prepared_data == data and prepared_identity[:2] == [inode.st_dev, inode.st_ino],
-                     "prepared file or checkout identity changed")
-                need(optional_file(parent_fd, leaf_name)[0] is None, "the missing file now exists")
-                MacFiles().rename(admin_fd, prepared, parent_fd, leaf_name, RENAME_EXCL)
-            with worktree_target(checkout_fd, name_to_recover, parent_identities) as (parent_fd, leaf_name):
-                restored, restored_identity = owned_file(parent_fd, leaf_name, limit=len(data))
-                need(restored == data and restored_identity[:2] == [inode.st_dev, inode.st_ino] and
-                     os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered file at its published path")
+                return {"state": "ready", "index": token, "head": previous, **result}
+
+            def verify_prepared(directory, leaf_name):
+                if recover_directory:
+                    with ExitStack() as checked:
+                        verify_recovery_directory(checked, directory, leaf_name, recovered_path, manifest, data)
+                else:
+                    content = data[recovered_path]
+                    actual, known = owned_file(directory, leaf_name, limit=len(content))
+                    need(actual == content and known[:2] == [inode.st_dev, inode.st_ino], "the recovery file changed")
+
+            verify_prepared(source, prepared)
+            with worktree_target(checkout_fd, recovered_path, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
+                need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and absent(parent_fd, leaf_name),
+                     "the missing path is now occupied or the checkout changed")
+                MacFiles().rename(source, prepared, parent_fd, leaf_name, RENAME_EXCL)
+            with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, leaf_name):
+                verify_prepared(parent_fd, leaf_name)
+                need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
             transaction.release()
-            return {"state": "target-file-recovered", "file": name_to_recover}
+            return {"state": "target-directory-recovered" if recover_directory else "target-file-recovered", **result}
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
@@ -746,6 +825,8 @@ def main():
     options.add_argument("--finish-index", nargs=2)
     options.add_argument("--inspect-missing-target-file")
     options.add_argument("--recover-target-file", nargs=2)
+    options.add_argument("--inspect-missing-target-directory")
+    options.add_argument("--recover-target-directory", nargs=2)
     options.add_argument("--inspect-repair-index")
     options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-mixed-files")
@@ -773,6 +854,10 @@ def main():
             result = recover_partial(args.project, args.inspect_missing_target_file, operation="recover-target-file")
         elif args.recover_target_file:
             result = recover_partial(args.project, *args.recover_target_file, operation="recover-target-file")
+        elif args.inspect_missing_target_directory:
+            result = recover_partial(args.project, args.inspect_missing_target_directory, operation="recover-target-directory")
+        elif args.recover_target_directory:
+            result = recover_partial(args.project, *args.recover_target_directory, operation="recover-target-directory")
         elif args.inspect_repair_index:
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:

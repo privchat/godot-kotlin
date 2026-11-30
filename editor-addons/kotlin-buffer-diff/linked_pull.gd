@@ -562,6 +562,8 @@ static func partial_submodule_step(record: String, mode: String, index: String =
 			flags = PackedStringArray(["--inspect-restore-index", "--restore-index"])
 		"finish-index":
 			flags = PackedStringArray(["--inspect-finish-index", "--finish-index"])
+		"recover-target-directory":
+			flags = PackedStringArray(["--inspect-missing-target-directory", "--recover-target-directory"])
 		"recover-target-file":
 			flags = PackedStringArray(["--inspect-missing-target-file", "--recover-target-file"])
 		"repair-index":

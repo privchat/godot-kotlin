@@ -28,6 +28,7 @@ const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Origin
 const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index for Original Files"
 const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for Target Files"
 const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
+const SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Target Directory"
 const SUBMODULE_RECOVER_FILE_MENU_LABEL := "Recover Missing Submodule Target File"
 const SUBMODULE_EXPORT_MIXED_MENU_LABEL := "Export Mixed Recorded Submodule Files"
 const SUBMODULE_PARTIAL_ACTIONS := {
@@ -36,6 +37,12 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 		"prompt": "Finish the recorded detached checkout. Only Git HEAD will advance.",
 		"success": "Finished the interrupted detached checkout: ",
 		"refusal": "Git refused to finish the interrupted checkout. ",
+	},
+	"recover-target-directory": {
+		"title": SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL, "state": "target-directory-recovered",
+		"prompt": "Create only the missing target directory. Existing files, the index, and HEAD stay in place.",
+		"success": "Recovered the missing target directory in ",
+		"refusal": "Git refused to recover the missing target directory. ",
 	},
 	"recover-target-file": {
 		"title": SUBMODULE_RECOVER_FILE_MENU_LABEL, "state": "target-file-recovered",
@@ -138,6 +145,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-index"))
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
 	add_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("repair-index"))
+	add_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-directory"))
 	add_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-file"))
 	add_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL, _open_submodule_mixed_export)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
@@ -173,6 +181,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_FILE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_EXPORT_MIXED_MENU_LABEL)
 	_submodule_step.clear()
@@ -1026,13 +1035,16 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			prompt += "\nRun Finish Interrupted Detached Submodule Checkout to advance HEAD afterward."
 		elif mode == "restore-index" and head == receipt["entry"]["target"]:
 			prompt += "\nRun Restore Detached Submodule HEAD for Original Files to restore HEAD afterward."
-	elif mode == "recover-target-file":
+	elif mode == "recover-target-file" or mode == "recover-target-directory":
 		var file: String = inspected.get("file", "")
 		if file.is_empty() or file.is_absolute_path() or file.simplify_path() != file or "\n" in file:
 			_submodule_step.clear()
 			_show_result(action["refusal"])
 			return
-		prompt += "\nMissing file: " + file
+		if mode == "recover-target-directory":
+			prompt += "\nMissing directory: %s (%d files)" % [file, inspected.get("files", 0)]
+		else:
+			prompt += "\nMissing file: " + file
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"
@@ -1042,6 +1054,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		_submodule_step_dialog.ok_button_text = "Repair Index"
 	elif mode == "recover-target-file":
 		_submodule_step_dialog.ok_button_text = "Create Missing File"
+	elif mode == "recover-target-directory":
+		_submodule_step_dialog.ok_button_text = "Create Missing Directory"
 
 func _open_submodule_mixed_export() -> void:
 	_submodule_export_snapshot.clear()
