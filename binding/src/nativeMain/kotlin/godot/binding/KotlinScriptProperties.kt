@@ -689,6 +689,12 @@ internal class PackedStringGroupsValue(val value: Map<String, List<PackedStringA
         writePropertyContainer(slot) { buildPackedStringGroups(this, value) }
 }
 
+internal class PackedByteGroupsValue(val value: Map<String, List<PackedByteArray>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedByteGroups(this, value) }
+}
+
 internal class PackedVector3GroupsValue(val value: Map<String, List<PackedVector3Array>>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1192,6 +1198,8 @@ private fun readDictionaryProperty(
         return readPackedInt64Groups(slot)?.let(::PackedInt64GroupsValue)
     if (property.default is PackedStringGroupsValue)
         return readPackedStringGroups(slot)?.let(::PackedStringGroupsValue)
+    if (property.default is PackedByteGroupsValue)
+        return readPackedByteGroups(slot)?.let(::PackedByteGroupsValue)
     if (property.default is PackedVector3GroupsValue)
         return readPackedVector3Groups(slot)?.let(::PackedVector3GroupsValue)
     if (property.default is PackedVector4MapValue)

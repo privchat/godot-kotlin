@@ -495,7 +495,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is PackedFloat64MapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is PackedFloat32GroupsValue, is PackedFloat64GroupsValue,
-                    is PackedInt32GroupsValue, is PackedInt64GroupsValue, is PackedStringGroupsValue,
+                    is PackedInt32GroupsValue, is PackedInt64GroupsValue, is PackedStringGroupsValue, is PackedByteGroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
@@ -1402,6 +1402,7 @@ private fun <Packed, Value> buildPackedGroups(
     elements: (Packed) -> List<Value>,
     valid: (Value) -> Boolean,
     encode: (Value) -> CValue,
+    valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
 ): VariantSlot? {
     if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
         values.values.sumOf { it.size.toLong() } > MAX_VALUE_ROW_SIZE
@@ -1410,7 +1411,7 @@ private fun <Packed, Value> buildPackedGroups(
         return null
     }
     val rows = values.values.asSequence().flatten()
-    if (rows.sumOf { elements(it).size.toLong() } > MAX_PACKED_MATH_MAP_VALUES ||
+    if (rows.sumOf { elements(it).size.toLong() } > valueLimit ||
         rows.any { row -> elements(row).any { !valid(it) } }
     ) {
         KotlinScriptType.count("container_fail")
@@ -1461,6 +1462,10 @@ internal fun buildPackedStringGroups(mem: MemScope, values: Map<String, List<Pac
     return buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY,
         PackedStringArray::values, budget::accept, { CValue.Text(it) })
 }
+
+internal fun buildPackedByteGroups(mem: MemScope, values: Map<String, List<PackedByteArray>>): VariantSlot? =
+    buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
+        PackedByteArray::values, { true }, { CValue.Number(it.toLong()) }, valueLimit = MAX_PACKED_CONTAINER_BYTES)
 
 internal fun buildPackedVector4Map(mem: MemScope, values: Map<String, PackedVector4Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
@@ -2463,10 +2468,11 @@ private fun <Packed, Value> readPackedGroups(
     type: GDExtensionVariantType,
     decode: (GDExtensionConstVariantPtr?) -> Value?,
     pack: (List<Value>) -> Packed,
+    valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
 ): Map<String, List<Packed>>? {
     if (!boundedRowMap(self)) return null
     var rowsRemaining = MAX_VALUE_ROW_SIZE
-    var valuesRemaining = MAX_PACKED_MATH_MAP_VALUES
+    var valuesRemaining = valueLimit
     return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
         readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { group ->
         if (variantTypeOf(group) != GDEXTENSION_VARIANT_TYPE_ARRAY) return@readDictionaryValues null
@@ -2510,6 +2516,11 @@ internal fun readPackedStringGroups(self: GDExtensionConstVariantPtr?): Map<Stri
         { cell -> cell?.let { readBoundedString(it, MAX_PACKED_STRING_MAP_CELL_POINTS) }?.takeIf(budget::accept) },
         ::PackedStringArray)
 }
+
+internal fun readPackedByteGroups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedByteArray>>? =
+    readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
+        { cell -> variantReadInt(cell)?.takeIf { it in 0L..255L }?.toUByte() },
+        ::PackedByteArray, valueLimit = MAX_PACKED_CONTAINER_BYTES)
 
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,

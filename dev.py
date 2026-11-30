@@ -10346,6 +10346,17 @@ def verify_grouped_integer_rows():
     print("Grouped integer rows: typed rows, AStar2D, ArrayMesh, refusal and resource reload passed")
 
 
+def verify_grouped_binary_chunks():
+    name = "grouped-binary-chunks"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-binary-chunks/probe.gd")], name, timeout=60)
+    if ("GROUPED_BINARY_CHUNKS_KOTLIN invalid_state_preserved=true" not in output
+            or "GROUPED_BINARY_CHUNKS_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Grouped binary chunks failed; see logs/development/{name}.log")
+    print("Grouped binary chunks: typed buffers, GLTFState, refusal and resource reload passed")
+
+
 def verify_grouped_translation_rows():
     name = "grouped-translation-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13730,6 +13741,7 @@ def main():
         verify_grouped_geometry()
         verify_grouped_animation_samples()
         verify_grouped_integer_rows()
+        verify_grouped_binary_chunks()
         verify_grouped_translation_rows()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()
