@@ -1,0 +1,184 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round53-named-integral-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round53-named-integral-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round53-named-integral-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "4d39d394777991f1726f9769e407ebd8ac0dcf0c6b880cd5b2d5ac0d6d94579d",
+    "log": "native-build-summary.log"
+  },
+  "integral_groups": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true",
+        "NAMED_INTEGRAL_GROUPS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-integral-groups-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true",
+        "NAMED_INTEGRAL_GROUPS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-integral-groups-kotlin.log"
+    },
+    "passed": true
+  },
+  "vector_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true",
+        "NAMED_GROUPED_3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-grouped-paths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true",
+        "NAMED_GROUPED_3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-grouped-paths-kotlin.log"
+    },
+    "passed": true
+  },
+  "binary_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_BINARY_CHUNKS_SHARED defaults=true methods=true detached=true applied=true refused=true cleared=true text=true binary=true cleanup=true",
+        "GROUPED_BINARY_CHUNKS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-binary-chunks-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_BINARY_CHUNKS_SHARED defaults=true methods=true detached=true applied=true refused=true cleared=true text=true binary=true cleanup=true",
+        "GROUPED_BINARY_CHUNKS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-binary-chunks-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "integer_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_INTEGER_ROWS_SHARED defaults=true methods=true detached=true routed=true meshed=true refused=true text=true binary=true released=true",
+        "GROUPED_INTEGER_ROWS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-integer-rows-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_INTEGER_ROWS_SHARED defaults=true methods=true detached=true routed=true meshed=true refused=true text=true binary=true released=true",
+        "GROUPED_INTEGER_ROWS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-integer-rows-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "logs": [
+      "named-integral-groups.log",
+      "grouped-3d-paths.log",
+      "grouped-binary-chunks.log",
+      "grouped-integer-rows.log"
+    ]
+  },
+  "assembly_sha256": "f723faa6e35b36cf1415a091b4d1a1e1d43fe99c4bf3d9b636fabbcf8c633d40",
+  "kotlin_native_debug_sha256": "dc49f522f4b7d71e643456af821b5b226f7c0cb57929964547b2cef0f2fe0ec7",
+  "baseline": {
+    "commit": "e74a7f91371b812abd6027e402136ea407d28eb1",
+    "exit": 1,
+    "log": "baseline.log",
+    "kotlin_native_debug_sha256": "f25c7871fb626ff30bbf0b3fdc2d7f94e12fd23fe7955e5afdde580ab48b8888"
+  },
+  "csharp_binary_fixture": {
+    "diagnostic_log": "csharp-binary-row-diagnostic.log",
+    "default_variant_copy": "All three binary resources preserve contents, but Dictionary.Duplicate on the decoded data leaves the inner row array untyped.",
+    "verified_fixture": "The managed fixture rebuilds Array<T> through the same typed copy used for existing String-keyed rows."
+  }
+}

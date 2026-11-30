@@ -19,7 +19,11 @@ public partial class GroupedIntegerRowsReference : Resource
     {
         if (!_routes.TryGetValue(name, out var rows) || row < 0 || row >= rows.Count)
             return false;
-        var ids = rows[row];
+        return ConnectIds(graph, rows[row]);
+    }
+
+    private static bool ConnectIds(AStar2D graph, long[] ids)
+    {
         if (ids.Length < 2 || ids.Distinct().Count() != ids.Length ||
             ids.Any(id => id < 0 || !graph.HasPoint(id) || graph.IsPointDisabled(id)))
             return false;
@@ -43,7 +47,11 @@ public partial class GroupedIntegerRowsReference : Resource
     {
         if (!_sets.TryGetValue(name, out var rows) || row < 0 || row >= rows.Count)
             return false;
-        var indices = rows[row];
+        return ApplyIndices(mesh, rows[row]);
+    }
+
+    private static bool ApplyIndices(ArrayMesh mesh, int[] indices)
+    {
         var vertices = new[] { new Vector3(0, 0, 0), new Vector3(3, 0, 0), new Vector3(3, 2, 0), new Vector3(0, 2, 0) };
         if (indices.Length == 0 || indices.Length % 3 != 0 || indices.Any(i => i < 0 || i >= vertices.Length))
             return false;
@@ -56,9 +64,39 @@ public partial class GroupedIntegerRowsReference : Resource
         return mesh.GetSurfaceCount() == before + 1;
     }
 
-    private static Dictionary<string, Array<T>> CopyRows<[MustBeVariant] T>(Dictionary<string, Array<T>> input)
+    private Dictionary<StringName, Array<long[]>> _routeNames = new();
+    private Dictionary<StringName, Array<int[]>> _indexNames = new();
+
+    [Export]
+    public Dictionary<StringName, Array<long[]>> routeNames
     {
-        var copy = new Dictionary<string, Array<T>>();
+        get => CopyRows(_routeNames);
+        set => _routeNames = CopyRows(value);
+    }
+
+    [Export]
+    public Dictionary<StringName, Array<int[]>> indexNames
+    {
+        get => CopyRows(_indexNames);
+        set => _indexNames = CopyRows(value);
+    }
+
+    public Dictionary<StringName, Array<long[]>> echo_route_names(Dictionary<StringName, Array<long[]>> input) =>
+        CopyRows(input);
+
+    public Dictionary<StringName, Array<int[]>> echo_index_names(Dictionary<StringName, Array<int[]>> input) =>
+        CopyRows(input);
+
+    public bool connect_route_name(AStar2D graph, StringName name, int row) =>
+        _routeNames.TryGetValue(name, out var rows) && row >= 0 && row < rows.Count && ConnectIds(graph, rows[row]);
+
+    public bool apply_index_name(ArrayMesh mesh, StringName name, int row) =>
+        _indexNames.TryGetValue(name, out var rows) && row >= 0 && row < rows.Count && ApplyIndices(mesh, rows[row]);
+
+    private static Dictionary<TKey, Array<T>> CopyRows<[MustBeVariant] TKey, [MustBeVariant] T>(
+        Dictionary<TKey, Array<T>> input)
+    {
+        var copy = new Dictionary<TKey, Array<T>>();
         foreach (var (name, rows) in input)
         {
             var packed = new Array<T>();

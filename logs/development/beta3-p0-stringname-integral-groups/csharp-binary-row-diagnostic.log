@@ -1,0 +1,10 @@
+$ /private/tmp/godot-round53-named-integral-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round53-named-integral-reference/project --script /private/tmp/godot-round53-named-integral-reference/project/named_integral_debug.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+ROUNDTRIP_FAIL property=nameGroups extension=res removed=true restored=<Resource#-9223372008618719741> got={ &"缓冲": [[0, 127, 128, 255], []], &"Empty": [], &"empty": [[0, 127, 128, 255], []] } expected={ &"缓冲": [[0, 127, 128, 255], []], &"Empty": [], &"empty": [[0, 127, 128, 255], []] }
+ROUNDTRIP_FAIL property=indexNames extension=res removed=true restored=<Resource#-9223372008232843771> got={ &"网格": [[0, 1, 2], [-2147483648, 2147483647]] } expected={ &"网格": [[0, 1, 2], [-2147483648, 2147483647]] }
+ROUNDTRIP_FAIL property=routeNames extension=res removed=true restored=<Resource#-9223372007846967801> got={ &"路径": [[9007199254741003, 9007199254741007], [-9223372036854775808, 9223372036854775807]] } expected={ &"路径": [[9007199254741003, 9007199254741007], [-9223372036854775808, 9223372036854775807]] }
+NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=false released=true
+NAMED_INTEGRAL_GROUPS_RESULT failures=1
+
+[exit 1]

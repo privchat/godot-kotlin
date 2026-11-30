@@ -695,6 +695,24 @@ internal class PackedByteGroupsValue(val value: Map<String, List<PackedByteArray
         writePropertyContainer(slot) { buildPackedByteGroups(this, value) }
 }
 
+internal class NamedPackedByteGroupsValue(val value: Map<StringName, List<PackedByteArray>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedByteGroups(this, value) }
+}
+
+internal class NamedPackedInt32GroupsValue(val value: Map<StringName, List<PackedInt32Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedInt32Groups(this, value) }
+}
+
+internal class NamedPackedInt64GroupsValue(val value: Map<StringName, List<PackedInt64Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedInt64Groups(this, value) }
+}
+
 internal class NamedPackedVector3GroupsValue(val value: Map<StringName, List<PackedVector3Array>>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1206,6 +1224,12 @@ private fun readDictionaryProperty(
         return readPackedStringGroups(slot)?.let(::PackedStringGroupsValue)
     if (property.default is PackedByteGroupsValue)
         return readPackedByteGroups(slot)?.let(::PackedByteGroupsValue)
+    if (property.default is NamedPackedByteGroupsValue)
+        return readNamedPackedByteGroups(slot)?.let(::NamedPackedByteGroupsValue)
+    if (property.default is NamedPackedInt32GroupsValue)
+        return readNamedPackedInt32Groups(slot)?.let(::NamedPackedInt32GroupsValue)
+    if (property.default is NamedPackedInt64GroupsValue)
+        return readNamedPackedInt64Groups(slot)?.let(::NamedPackedInt64GroupsValue)
     if (property.default is NamedPackedVector3GroupsValue)
         return readNamedPackedVector3Groups(slot)?.let(::NamedPackedVector3GroupsValue)
     if (property.default is PackedVector3GroupsValue)

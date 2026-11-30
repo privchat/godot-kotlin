@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round53-named-integral-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round53-named-integral-reference/project --script /private/tmp/godot-round53-named-integral-reference/project/grouped_binary_chunks_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GROUPED_BINARY_CHUNKS_SHARED defaults=true methods=true detached=true applied=true refused=true cleared=true text=true binary=true cleanup=true
+GROUPED_BINARY_CHUNKS_RESULT failures=0
+
+[exit 0]

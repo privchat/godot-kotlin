@@ -496,6 +496,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is PackedFloat64MapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
                     is PackedVector4GroupsValue, is PackedColorGroupsValue,
+                    is NamedPackedByteGroupsValue, is NamedPackedInt32GroupsValue, is NamedPackedInt64GroupsValue,
                     is PackedFloat32GroupsValue, is PackedFloat64GroupsValue,
                     is PackedInt32GroupsValue, is PackedInt64GroupsValue, is PackedStringGroupsValue, is PackedByteGroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
@@ -1408,16 +1409,7 @@ private fun <Packed, Value> buildPackedGroups(
     encode: (Value) -> CValue,
     valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
 ): VariantSlot? {
-    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
-        values.values.sumOf { it.size.toLong() } > MAX_VALUE_ROW_SIZE
-    ) {
-        KotlinScriptType.count("container_fail")
-        return null
-    }
-    val rows = values.values.asSequence().flatten()
-    if (rows.sumOf { elements(it).size.toLong() } > valueLimit ||
-        rows.any { row -> elements(row).any { !valid(it) } }
-    ) {
+    if (!validPackedGroups(values, { it }, elements, valid, valueLimit)) {
         KotlinScriptType.count("container_fail")
         return null
     }
@@ -1430,29 +1422,48 @@ private fun <Packed, Value> packGroup(
     type: GDExtensionVariantType, segments: List<Packed>, elements: (Packed) -> List<Value>, encode: (Value) -> CValue,
 ): CValue.Items = CValue.Items(segments.map { CValue.Packed(type, elements(it).map(encode)) }, elementBuiltin = type.toLong())
 
-internal fun buildNamedPackedVector3Groups(
-    mem: MemScope, values: Map<StringName, List<PackedVector3Array>>,
-): VariantSlot? {
-    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(it.text) } ||
+private fun <Key, Packed, Value> validPackedGroups(
+    values: Map<Key, List<Packed>>, keyText: (Key) -> String, elements: (Packed) -> List<Value>,
+    valid: (Value) -> Boolean, valueLimit: Int,
+): Boolean {
+    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(keyText(it)) } ||
         values.values.sumOf { it.size.toLong() } > MAX_VALUE_ROW_SIZE
-    ) {
-        KotlinScriptType.count("container_fail")
-        return null
-    }
+    ) return false
     val rows = values.values.asSequence().flatten()
-    if (rows.sumOf { it.values.size.toLong() } > MAX_PACKED_MATH_MAP_VALUES ||
-        rows.any { row -> row.values.any { !it.isFinitePackedPoint() } }
-    ) {
+    return rows.sumOf { elements(it).size.toLong() } <= valueLimit && rows.all { row -> elements(row).all(valid) }
+}
+
+private fun <Packed, Value> buildNamedPackedGroups(
+    mem: MemScope, values: Map<StringName, List<Packed>>, type: GDExtensionVariantType,
+    elements: (Packed) -> List<Value>, valid: (Value) -> Boolean, encode: (Value) -> CValue,
+    valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
+): VariantSlot? {
+    if (!validPackedGroups(values, StringName::text, elements, valid, valueLimit)) {
         KotlinScriptType.count("container_fail")
         return null
     }
     val entries = values.map { (name, segments) ->
-        CValue.Name(name.text) to packGroup(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, segments,
-            PackedVector3Array::values) { CValue.Prop(Vector3Value(it)) }
+        CValue.Name(name.text) to packGroup(type, segments, elements, encode)
     }
     return CValue.FileDictionary(entries, GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
         GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
 }
+
+internal fun buildNamedPackedVector3Groups(mem: MemScope, values: Map<StringName, List<PackedVector3Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+        PackedVector3Array::values, Vector3::isFinitePackedPoint, { CValue.Prop(Vector3Value(it)) })
+
+internal fun buildNamedPackedByteGroups(mem: MemScope, values: Map<StringName, List<PackedByteArray>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
+        PackedByteArray::values, { true }, { CValue.Number(it.toLong()) }, MAX_PACKED_CONTAINER_BYTES)
+
+internal fun buildNamedPackedInt32Groups(mem: MemScope, values: Map<StringName, List<PackedInt32Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        PackedInt32Array::values, { true }, { CValue.Number(it.toLong()) }, MAX_PACKED_MATH_MAP_VALUES)
+
+internal fun buildNamedPackedInt64Groups(mem: MemScope, values: Map<StringName, List<PackedInt64Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
+        PackedInt64Array::values, { true }, { CValue.Number(it.toLong()) }, MAX_PACKED_MATH_MAP_VALUES)
 
 internal fun buildPackedVector3Groups(mem: MemScope, values: Map<String, List<PackedVector3Array>>): VariantSlot? =
     buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
@@ -2558,14 +2569,32 @@ internal fun readPackedByteGroups(self: GDExtensionConstVariantPtr?): Map<String
         { cell -> variantReadInt(cell)?.takeIf { it in 0L..255L }?.toUByte() },
         ::PackedByteArray, valueLimit = MAX_PACKED_CONTAINER_BYTES)
 
+private fun <Packed, Value> readNamedPackedGroups(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType,
+    decode: (GDExtensionConstVariantPtr?) -> Value?, pack: (List<Value>) -> Packed,
+    valueLimit: Int = MAX_PACKED_MATH_MAP_VALUES,
+): Map<StringName, List<Packed>>? =
+    readPackedGroupsWithKeys(self, type, decode, pack, valueLimit, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+        { variantText(it, MAX_PACKED_MAP_KEY_POINTS.toLong() * 4)?.takeIf(::validPackedMapKey) },
+        { (it as? CValue.Name)?.value?.let(::StringName) })
+
 internal fun readNamedPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedVector3Array>>? =
-    readPackedGroupsWithKeys(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
         { readMath(it, MathKind.VECTOR3)?.let { point ->
             Vector3(point[0], point[1], point[2]).takeIf(Vector3::isFinitePackedPoint)
-        } },
-        ::PackedVector3Array, MAX_PACKED_MATH_MAP_VALUES, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
-        { variantText(it, MAX_PACKED_MAP_KEY_POINTS.toLong() * 4).takeIf { text -> text != null && validPackedMapKey(text) } },
-        { (it as? CValue.Name)?.value?.let(::StringName) })
+        } }, ::PackedVector3Array)
+
+internal fun readNamedPackedByteGroups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedByteArray>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
+        { variantReadInt(it)?.takeIf { value -> value in 0L..255L }?.toUByte() }, ::PackedByteArray, MAX_PACKED_CONTAINER_BYTES)
+
+internal fun readNamedPackedInt32Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedInt32Array>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        { variantReadInt(it)?.takeIf { value -> value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt() }, ::PackedInt32Array, MAX_PACKED_MATH_MAP_VALUES)
+
+internal fun readNamedPackedInt64Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedInt64Array>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
+        ::variantReadInt, ::PackedInt64Array, MAX_PACKED_MATH_MAP_VALUES)
 
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,

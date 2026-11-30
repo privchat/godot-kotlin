@@ -10508,6 +10508,28 @@ NAMED_GROUPED_3D_KOTLIN_RESULT = (
 )
 
 
+NAMED_INTEGRAL_GROUPS_SHARED_RESULT = (
+    "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true"
+)
+NAMED_INTEGRAL_GROUPS_KOTLIN_RESULT = (
+    "NAMED_INTEGRAL_GROUPS_KOTLIN at_limit=true refused=true reset=true"
+)
+
+
+def verify_named_integral_groups():
+    name = "named-integral-groups"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/grouped-integer-rows/named-probe.gd")], name, timeout=60)
+    required = (NAMED_INTEGRAL_GROUPS_SHARED_RESULT, NAMED_INTEGRAL_GROUPS_KOTLIN_RESULT,
+                "NAMED_INTEGRAL_GROUPS_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 9
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"StringName-keyed packed integer groups failed; see logs/development/{name}.log")
+    print("StringName-keyed packed integer groups: GLTF, mesh, exact graph IDs, refusal and resources passed")
+
+
 def verify_named_grouped_3d_paths():
     name = "named-grouped-3d-paths"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13898,6 +13920,7 @@ def main():
         verify_named_2d_paths()
         verify_grouped_3d_paths()
         verify_named_grouped_3d_paths()
+        verify_named_integral_groups()
         verify_grouped_palettes()
         verify_grouped_geometry()
         verify_grouped_animation_samples()
