@@ -1,0 +1,6 @@
+$ /private/tmp/godot-round31-text-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /tmp/godot-round31-structured-boundary --script /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/text-server-structured-dispatch/probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+TEXT_SERVER_STRUCTURED_DISPATCH public_base=true direct_override=true released=true
+
+[exit 0]
