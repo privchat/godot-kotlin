@@ -1,0 +1,204 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "23f7ff81d320dcdfd983844be32524f0bc2abc4367f7ec809894ce8fdcfc9274",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "earlier-inline": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5513,
+        5522,
+        5530,
+        5539,
+        5547,
+        5547,
+        5556
+      ],
+      "log": "earlier-inline.log"
+    },
+    "grouped-boolean": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5305,
+        5305,
+        5306,
+        5308,
+        5306
+      ],
+      "log": "grouped-boolean.log"
+    },
+    "immutable-callback-step": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6420,
+        6423,
+        6420,
+        6423
+      ],
+      "log": "immutable-callback-step.log"
+    },
+    "inline-computed-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "nested-authored-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6465,
+        6478,
+        6487,
+        6471,
+        6478,
+        6484,
+        6487,
+        6465,
+        6478,
+        6484,
+        6487
+      ],
+      "log": "nested-authored-callback-locals.log"
+    },
+    "result-selected-callbacks": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6785,
+        6793,
+        6797,
+        6822,
+        6789,
+        6802,
+        6807,
+        6812,
+        6822,
+        6785,
+        6793,
+        6797,
+        6822,
+        6789,
+        6802,
+        6807,
+        6812,
+        6822
+      ],
+      "log": "result-selected-callbacks.log"
+    },
+    "selected-authored-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6433,
+        6446,
+        6452,
+        6455,
+        6439,
+        6446,
+        6452,
+        6455
+      ],
+      "log": "selected-authored-callback-locals.log"
+    },
+    "structured-when-labels": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2299,
+        2299,
+        2302,
+        2303,
+        2299,
+        2302,
+        2303,
+        2305,
+        2299,
+        2302,
+        2303,
+        2305,
+        2312,
+        2299,
+        2302,
+        2303,
+        2305,
+        2312
+      ],
+      "log": "structured-when-labels.log"
+    },
+    "wrap-and-product-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    }
+  },
+  "before": {
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "stops": [
+      6465,
+      6478,
+      6487,
+      6471,
+      6478,
+      6484,
+      6487,
+      6465,
+      6478,
+      6484,
+      6487
+    ],
+    "probe_exit": 1,
+    "native_debug_library_sha256": "650400b457ba64ae2908d1c91c33973ae0d8a45b86e8984fe2feb2d2733e73b7",
+    "log": "before-nested-authored-callback-locals.log",
+    "mismatch": "The selected callbacks displayed the prior calls=0, delta=2 snapshot at their authored breakpoint."
+  },
+  "verified": [
+    "All three arms of the authored flattened if/else-if selection preserve author-line breakpoints and real outcomes through one- and two-hop inline callback forwarding.",
+    "The chosen callback reports current calls=1 and delta=7 and the exact callback argument. The unchosen callback does not run.",
+    "A neighboring helper that can run both callbacks keeps prior locals snapshots and preserves callback order. Callback variables leave the caller scope at completion.",
+    "Direct selection, computed forwarding, Result selection, earlier callback order, immutable stepping, structured when labels, grouped Boolean expressions and guarded divisors retain their expected remote frames and outcomes."
+  ],
+  "scope": "Headless Kotlin/Native remote debugger cases. Live callback frames require a pure exhaustive guard sequence and one proven synchronous candidate call per terminal arm."
+}

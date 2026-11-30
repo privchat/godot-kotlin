@@ -1299,22 +1299,43 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return false;
             }
-            if (!(value instanceof IrWhen choice)) return false;
+            if (!(value instanceof IrWhen)) return false;
             var selected = new HashSet<IrValueParameter>();
-            // Each arm must terminate in one direct invocation and cannot
-            // pass the other callback as an argument to the selected one.
-            boolean proven = isPureChoice(choice, guard -> isPureBooleanGuard(guard, call), result -> {
-                if (!(result instanceof IrCall invocation)) return false;
-                if (invocation.getArguments().stream().skip(1).anyMatch(argument ->
-                    argument instanceof IrGetValue read && candidates.contains(read.getSymbol().getOwner()))) return false;
-                for (var candidate : candidates) {
-                    if (!isDirectBlockInvoke(invocation, call, candidate, Set.of())) continue;
-                    selected.add(candidate);
-                    return true;
+            return selectsAuthoredCallbackOnEveryPath(value, call, candidates, selected) && selected.equals(candidates);
+        }
+
+        private boolean selectsAuthoredCallbackOnEveryPath(IrExpression value, InlineCall call,
+                                                           Set<IrValueParameter> candidates, Set<IrValueParameter> selected) {
+            if (value instanceof IrWhen choice)
+                return isPureChoice(choice, guard -> isPureBooleanGuard(guard, call),
+                    branch -> selectsAuthoredCallbackOnEveryPath(branch, call, candidates, selected));
+
+            // Each terminal branch may directly call one callback or forward
+            // it through a proven helper. The other callback cannot enter its
+            // arguments, including through a nested expression.
+            class CallbackReferences extends IrVisitor<Unit, Void> {
+                final Set<IrValueDeclaration> used = new HashSet<>();
+
+                @Override public Unit visitElement(IrElement node, Void unused) {
+                    if (used.size() < 2) node.acceptChildren(this, null);
+                    return Unit.INSTANCE;
                 }
-                return false;
-            });
-            return proven && selected.equals(candidates);
+
+                @Override public Unit visitGetValue(IrGetValue read, Void unused) {
+                    var target = read.getSymbol().getOwner();
+                    if (candidates.contains(target)) used.add(target);
+                    return Unit.INSTANCE;
+                }
+            }
+            var references = new CallbackReferences();
+            value.accept(references, null);
+            if (references.used.size() != 1) return false;
+            var target = (IrValueParameter) references.used.iterator().next();
+            var active = new HashSet<IrSimpleFunctionSymbol>();
+            active.add(call.callee().getSymbol());
+            if (!invokesBlockOnEveryPath(value, call, target, Set.of(), active)) return false;
+            selected.add(target);
+            return true;
         }
 
         private static boolean eligibleScriptInlineBlock(IrValueParameter parameter) {
@@ -2968,12 +2989,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                             Predicate<IrExpression> acceptsResult) {
             var origin = choice.getOrigin();
             var branches = choice.getBranches();
-            if (origin == IrStatementOrigin.Companion.getIF()) {
-                if (branches.size() != 2) return false;
-            } else if (origin != IrStatementOrigin.Companion.getWHEN() || branches.size() < 2) {
+            if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
-            }
-            if (!(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+            if (branches.size() < 2 || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+            // FIR can flatten an if/else-if chain into one IF with several ordered guards.
             // Require a proof for each guard and result without moving evaluation.
             return branches.stream().allMatch(branch ->
                 (branch instanceof IrElseBranch || acceptsGuard.test(branch.getCondition())) &&

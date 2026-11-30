@@ -1798,6 +1798,29 @@ def selected_authored_callback_locals(source):
     return fixture, expected
 
 
+def nested_authored_callback_locals(source):
+    function = "kotlin_inline_nested_authored_callbacks"
+    body = method_lines(source, function)
+    markers = ("nested authored left", "nested authored right", "nested authored control left",
+               "nested authored control right", "after nested authored callbacks")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, mode] for mode in (-1, 0, 1)], "integer_arguments": True,
+        "results": ["38:31:2:ax", "64:65:3:bxy", "52:65:3:axy"],
+    }
+    expected = []
+    for mode, chosen, trace, value in ((-1, 0, "a", 15), (0, 1, "b", 28), (1, 0, "a", 22)):
+        rows = [(chosen, trace, 1, 7, value), (2, trace + "x", 1, 2, 11)]
+        if mode >= 0:
+            rows.extend(((3, trace + "xy", 2, 2, 12), (4, trace + "xy", 3, None, None)))
+        else:
+            rows.append((4, trace + "x", 2, None, None))
+        expected.extend(([STORE, anchors[i], function], {
+            "continuationTrace": path, "calls": calls, "delta": delta, "selected": selected,
+        }) for i, path, calls, delta, selected in rows)
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2961,6 +2984,7 @@ CASES = {
     "inline-typed-scalar-locals": inline_typed_scalar_locals,
     "immutable-callback-step": immutable_callback_step,
     "selected-authored-callback-locals": selected_authored_callback_locals,
+    "nested-authored-callback-locals": nested_authored_callback_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

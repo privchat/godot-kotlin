@@ -1225,3 +1225,13 @@ internal inline fun continuationModuleChooseAuthored(chooseLeft: Boolean, value:
 
 internal inline fun continuationModuleBothAuthored(value: Long, left: (Long) -> Long, right: (Long) -> Long): Long =
     left(value) + right(value + 2L)
+
+internal inline fun continuationModuleRelayAuthored(flag: Long, value: Long,
+                                                   left: (Long) -> Long, right: (Long) -> Long): Long =
+    if (flag < 0L) continuationModuleComputedCallback(value, 2L, left)
+    else if (flag == 0L) continuationModuleComputedRelay(value, right)
+    else continuationModuleComputedCallback(value, 3L, left)
+
+internal inline fun continuationModulePartialSelectionControl(flag: Long, value: Long,
+                                                              left: (Long) -> Long, right: (Long) -> Long): Long =
+    if (flag < 0L) left(value) else left(value) + right(value + 1L)

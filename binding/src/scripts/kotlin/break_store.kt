@@ -6455,6 +6455,38 @@ class BreakStore : GodotScript() {
         return "$chosen:$both:$calls:$continuationTrace" // after authored selected callbacks
     }
 
+    fun kotlin_inline_nested_authored_callbacks(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val chosen = continuationModuleRelayAuthored(mode, 7L, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "a"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nested authored left
+            ).sum()
+        }, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nested authored right
+            ).sum()
+        })
+        val control = continuationModulePartialSelectionControl(mode, 11L, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "x"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nested authored control left
+            ).sum()
+        }, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "y"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // nested authored control right
+            ).sum()
+        })
+        return "$chosen:$control:$calls:$continuationTrace" // after nested authored callbacks
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L
