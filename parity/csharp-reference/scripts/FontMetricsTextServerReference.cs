@@ -137,6 +137,18 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         return kotlin_font_resource_matches(variation) && MatchesCoordinates(cached) && MatchesFeatures(overrides);
     }
 
+    public bool kotlin_variable_font_axes(TextServer primary, Font file, Font variation, Rid fontRid)
+    {
+        using var baseAxes = file.GetSupportedVariationList();
+        using var variedAxes = variation.GetSupportedVariationList();
+        using var serverAxes = primary.FontSupportedVariationList(fontRid);
+        return IsExpectedWeightAxis(baseAxes) && IsExpectedWeightAxis(variedAxes) && IsExpectedWeightAxis(serverAxes);
+    }
+
+    private static bool IsExpectedWeightAxis(Godot.Collections.Dictionary axes) =>
+        axes.Count == 1 && axes.TryGetValue(0x77676874L, out var weight)
+        && weight.VariantType == Variant.Type.Vector3I && weight.AsVector3I() == new Vector3I(100, 900, 400);
+
     public bool kotlin_font_resource_matches(FontVariation variation)
     {
         using var coordinates = variation.VariationOpentype;

@@ -152,6 +152,13 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
             primary.fontGetOpentypeFeatureOverrides(font) == features
     }
 
+    fun kotlin_variable_font_axes(primary: TextServer, file: Font, variation: Font, fontRid: RID): Boolean {
+        val expected = mapOf(0x77676874L to Vector3i(100, 900, 400))
+        val baseAxes = file.getSupportedVariationList()
+        val variationAxes = variation.getSupportedVariationList()
+        return baseAxes == expected && variationAxes == expected && primary.fontSupportedVariationList(fontRid) == expected
+    }
+
     fun kotlin_font_resource_matches(variation: FontVariation): Boolean =
         variation.variationOpentype == mapOf(0x77676874L to 625.5, "slant" to -6L) &&
             variation.opentypeFeatures == mapOf(0x6c696761L to 0L, "kerning" to 1L)

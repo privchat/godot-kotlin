@@ -2018,6 +2018,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                         "catalog": prefixed(output, "FONT_GLYPH_CATALOG_SHARED "),
                         "support_overrides": prefixed(output, "FONT_SUPPORT_OVERRIDES_SHARED "),
                         "variation_axes": prefixed(output, "FONT_VARIATION_AXES_SHARED "),
+                        "stock_variation_axes": prefixed(output, "FONT_STOCK_VARIATION_AXES_SHARED "),
                         "variation_coordinates": prefixed(output, "FONT_VARIATION_COORDINATES_SHARED "),
                         "resource_opentype": prefixed(output, "FONT_RESOURCE_OPENTYPE_SHARED "),
                         "feature_callbacks": prefixed(output, "FONT_FEATURE_CALLBACKS_SHARED "),
@@ -2031,6 +2032,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                            and item["catalog"] == [dev.FONT_GLYPH_CATALOG_SHARED_RESULT]
                            and item["support_overrides"] == [dev.FONT_SUPPORT_OVERRIDES_SHARED_RESULT]
                            and item["variation_axes"] == [dev.FONT_VARIATION_AXES_SHARED_RESULT]
+                           and item["stock_variation_axes"] == [dev.FONT_STOCK_VARIATION_AXES_SHARED_RESULT]
                            and item["variation_coordinates"] == [dev.FONT_VARIATION_COORDINATES_SHARED_RESULT]
                            and item["resource_opentype"] == [dev.FONT_RESOURCE_OPENTYPE_SHARED_RESULT]
                            and item["feature_callbacks"] == [dev.FONT_FEATURE_CALLBACKS_SHARED_RESULT]

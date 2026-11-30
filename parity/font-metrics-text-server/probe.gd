@@ -1,5 +1,19 @@
 extends SceneTree
 
+# Original minimal TrueType fixture with a single blank glyph and one OpenType weight axis.
+# Its fixed weight range is 100–900 and its default is 400, with no installed font dependency.
+const VARIABLE_FONT := (
+	"AAEAAAALAIAAAwAwY21hcAAKAFsAAAC8AAAAGGZ2YXJ88WmSAAAA1AAAACRnbHlmAAAAAAAAAPgAAAAMZ3ZhcgADADAAAAEE" +
+	"AAAAGGhlYWRfE0DlAAABHAAAADZoaGVhAyIBLQAAAVQAAAAkaG10eAH0AAAAAAF4AAAABGxvY2EAAAAGAAABfAAAAARtYXhw" +
+	"AAIAAAAAAYAAAAAgbmFtZQy6G8cAAAGgAAAAqHBvc3QAAwAAAAACSAAAACAAAAABAAMAAQAAAAwABgAMAAAAQQABAAAAAQAA" +
+	"ABAAAgABABQAAAAId2dodABkAAABkAAAA4QAAAAAAQAAAAAAAAAAAAAAAAAAAQAAAAEAAAAAABgAAQAAAAAAGAAAAAAAAQAA" +
+	"AAEAAEsweW9fDzz1AAAD6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAgAAAAAAAAABAAADIP84AAAB9AAAAAAAAAAA" +
+	"AAAAAAAAAAAAAAAAAAAAAQH0AAAAAAAGAAEAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAwABBAkAAQAs" +
+	"AAAAAwABBAkAAgAOACwAAwABBAkABAAsADoAAwABBAkBAAAMAGYARwBvAGQAbwB0ACAAVgBhAHIAaQBhAGIAbABlACAARgBp" +
+	"AHgAdAB1AHIAZQBSAGUAZwB1AGwAYQByAEcAbwBkAG8AdAAgAFYAYQByAGkAYQBiAGwAZQAgAEYAaQB4AHQAdQByAGUAVwBl" +
+	"AGkAZwBoAHQAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+)
+
 const PROVIDER := "Kotlin font metrics provider probe"
 
 func _initialize() -> void:
@@ -68,6 +82,7 @@ func _run() -> void:
 
 	var overrides := _check_support_overrides(server, issued, foreign)
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
+	var stock_axes := _check_stock_variation_axes(server, primary)
 	var resource_calls := _check_font_resources(server, primary, issued, foreign)
 	var feature_callbacks := _check_feature_callbacks(server, issued, foreign)
 	var custom_coordinates := _check_custom_coordinates(server, issued, foreign)
@@ -176,6 +191,7 @@ func _run() -> void:
 	passed = passed and supported_exact and supported_stock and supported_generated and supported_detached \
 		and supported_foreign and supported_closed and supported_reopened
 	passed = passed and not custom_coordinates.has(false) and custom_coordinates_closed and custom_coordinates_reopened
+	passed = passed and stock_axes
 	passed = passed and names_exact and names_generated and names_detached and names_foreign and names_closed and names_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
@@ -234,6 +250,27 @@ func _check_feature_callbacks(server: TextServerExtension, font: RID, foreign: R
 	var cleared := server.font_get_opentype_feature_overrides(font).is_empty()
 	server.font_set_opentype_feature_overrides(font, expected)
 	return [exact, detached, refused, isolated, cleared]
+
+
+func _check_stock_variation_axes(server: TextServerExtension, primary: TextServer) -> bool:
+	var font := FontFile.new()
+	font.data = Marshalls.base64_to_raw(VARIABLE_FONT)
+	var variation := FontVariation.new()
+	variation.base_font = font
+	variation.variation_opentype = {0x77676874: 700.0}
+	var expected := {0x77676874: Vector3i(100, 900, 400)}
+	var axes := font.get_supported_variation_list()
+	var nonempty := axes == expected
+	var derived := variation.get_supported_variation_list() == expected
+	var rids := font.get_rids()
+	var generated := false
+	var server_exact := false
+	if not rids.is_empty():
+		server_exact = primary.font_supported_variation_list(rids[0]) == expected
+		generated = server.call("kotlin_variable_font_axes", primary, font, variation, rids[0])
+	print("FONT_STOCK_VARIATION_AXES_SHARED font=", nonempty, " derived=", derived,
+		" server=", server_exact, " generated=", generated)
+	return nonempty and derived and server_exact and generated
 
 
 func _check_font_resources(server: TextServerExtension, primary: TextServer, font: RID, foreign: RID) -> bool:
