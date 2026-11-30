@@ -1263,6 +1263,12 @@ class WrongFontFeatureOverrides : GodotScript() {
     fun keep(features: FontFeatureOverrides) {}
 }
 """, "FontFeatureOverrides requires TextServerExtension's OpenType feature override callbacks", [], 1),
+    ("textserver-open-type-names-outside-virtual", """
+import godot.scripting.FontOpenTypeNames
+class WrongOpenTypeNames : GodotScript() {
+    fun names(): FontOpenTypeNames = FontOpenTypeNames(emptyMap())
+}
+""", "FontOpenTypeNames requires TextServerExtension._font_get_ot_name_strings(font: RID): FontOpenTypeNames", [], 1),
     ("textserver-variation-axes-outside-virtual", """
 import godot.scripting.FontVariationAxes
 class WrongVariationAxes : GodotScript() {
@@ -10104,6 +10110,9 @@ FONT_SUPPORT_OVERRIDES_SHARED_RESULT = (
 )
 
 
+FONT_OPEN_TYPE_NAMES_SHARED_RESULT = (
+    "FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true"
+)
 FONT_VARIATION_AXES_SHARED_RESULT = "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
 FONT_VARIATION_AXES_KOTLIN_RESULT = "FONT_VARIATION_AXES_KOTLIN refused=true maximum=true restored=true"
 FONT_VARIATION_COORDINATES_SHARED_RESULT = (
@@ -10129,7 +10138,7 @@ def verify_font_metrics_text_server():
             or FONT_VARIATION_AXES_SHARED_RESULT not in output or FONT_VARIATION_AXES_KOTLIN_RESULT not in output
             or FONT_VARIATION_COORDINATES_SHARED_RESULT not in output or FONT_VARIATION_COORDINATES_KOTLIN_RESULT not in output
             or FONT_RESOURCE_OPENTYPE_SHARED_RESULT not in output or FONT_RESOURCE_OPENTYPE_KOTLIN_RESULT not in output
-            or FONT_FEATURE_CALLBACKS_SHARED_RESULT not in output
+            or FONT_FEATURE_CALLBACKS_SHARED_RESULT not in output or FONT_OPEN_TYPE_NAMES_SHARED_RESULT not in output
             or FONT_GLYPH_CONTOURS_SHARED_RESULT not in output or FONT_GLYPH_CONTOURS_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")

@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按外层期望函数类型校验 `if` 和 `when` 的结果分支。四种合法引用在未保存缓冲区定位到准确声明，两种签名不兼容的引用拒绝跳转，FIR 回退保持相同行为。[导航验收](../logs/development/beta3-p0-branch-reference-navigation/result.json)
+- 同步 `Sequence` 的 `associate`、`associateBy`、`associateWith` 与 `groupBy` 支持作者源码断点。双选择器按原顺序停点，空输入及延迟回调保留引擎原有边界。[调试验收](../logs/development/beta3-p0-sequence-materializing-callbacks/result.json)
+- 子模块中断后可从可信记录补回一个缺失的普通根文件。独占发布保留其他文件、索引和引用。原始 HEAD 下可在新编辑器会话补齐索引并推进 HEAD。[Git 验收](../logs/development/beta3-p0-submodule-missing-root-file/result.json)
+- `TextServerExtension` 经公开 API 返回按语言和字段组织的 OpenType 名称。Kotlin 与 C# 对照核对嵌套字符串和 Unicode、独立快照、外来 RID 拒绝，以及释放和重开。[官方 C# 对照](../logs/development/beta3-p0-font-open-type-names/result.json)
 - CodeEdit 修复给变量赋值或括号包围的可调用引用误跳。合法赋值定位到准确声明，签名不兼容的引用拒绝。[导航验收](../logs/development/beta3-p0-assignment-reference-navigation/result.json)
 - 调试器覆盖 `Sequence.fold`、`reduce` 和相应带索引、可空终止操作。可查看实时累积值。验收核对空序列、顺序、副作用及延迟序列。23 项用例核对 368 次停点。[调试验收](../logs/development/beta3-p0-sequence-terminal-accumulation/result.json)
 - 目标 HEAD 已发布而实物文件仍匹配原提交时，子模块可先恢复原索引，重启编辑器后恢复分离 HEAD。32 项用例覆盖成功、索引字节不符及原行为回归。[Git 验收](../logs/development/beta3-p0-submodule-index-before-rewind/result.json)

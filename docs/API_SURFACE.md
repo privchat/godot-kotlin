@@ -146,6 +146,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `TextServerExtension` 支持通过公开 TextServer 入口设置、查询、列举和删除字体的语言与文字系统覆盖项。可显式记录 false，列举返回独立的 `PackedStringArray`。外来 RID 不修改状态，释放后重新挂接恢复默认状态。[官方 C# 对照](../logs/development/beta3-p0-font-support-overrides/result.json)
 
+`TextServerExtension._font_get_ot_name_strings(font: RID)` 返回 `FontOpenTypeNames`。它将引擎的语言标记映射到字段名和文本组成的内层字典。公开的 `TextServer.fontGetOtNameStrings(font)` 保留嵌套结构和 Unicode。外来或已释放的 RID 在探针中返回空字典，重新挂接后恢复查询。生成器只允许在此虚方法使用该返回类型。[官方 C# 对照](../logs/development/beta3-p0-font-open-type-names/result.json)
+
 `TextServerExtension._font_supported_variation_list(font: RID)` 可返回 `FontVariationAxes`。公开的 `font_supported_variation_list` 收到未类型化字典，整数键为 OpenType 标签，`Vector3i` 依次为最小值、最大值和默认值。重复标签、默认值越界、倒置区间和超过 256 项时整批返回空字典。该类型用于这一处虚方法。[官方 C# 对照](../logs/development/beta3-p0-font-variation-axes/result.json)
 
 `TextServer.fontSetVariationCoordinates(font, coordinates)` 接受字符串轴名和整数 OpenType 标签，可在同一字典中传递。坐标按原 Variant 类型传递；Kotlin 拒绝非整数且非字符串的键，以及不同 Kotlin 整数类型转换为相同 Godot 标签的字典。生成的坐标读取和可变轴列表也保留整数键。[官方 C# 对照](../logs/development/beta3-p0-font-variation-coordinates/result.json)
