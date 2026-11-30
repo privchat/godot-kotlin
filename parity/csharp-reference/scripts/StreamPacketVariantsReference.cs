@@ -2,6 +2,18 @@ using Godot;
 
 public partial class StreamPacketVariantsReference : Node
 {
+    public bool put_borrowed_keys(Node node, StreamPeerBuffer stream, PacketPeerStream packet, StreamPeerBuffer packetBytes)
+    {
+        using var arrayKey = new Godot.Collections.Array { node, default(Variant) };
+        using var dictionaryKey = new Godot.Collections.Dictionary { [node] = "node" };
+        using var payload = new Godot.Collections.Dictionary { [arrayKey] = "array", [dictionaryKey] = "dictionary" };
+        stream.PutVar(payload);
+        if (packet.PutVar(payload) != Error.Ok || stream.GetPosition() == 0 || packetBytes.GetPosition() == 0)
+            return false;
+        node.Free();
+        return !IsInstanceValid(node);
+    }
+
     public bool copy_variants(
         StreamPeerBuffer streamInput, StreamPeerBuffer streamOutput,
         PacketPeerStream packetInput, PacketPeerStream packetOutput)

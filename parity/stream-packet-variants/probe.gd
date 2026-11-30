@@ -163,7 +163,7 @@ func _probe() -> void:
 		and _matches(packet_output.get_var(), packet_output.get_var()) \
 		and packet_output.get_packet_error() == OK and packet_output.get_available_packet_count() == 0
 
-	var borrowed := not copy.has_method("put_borrowed_keys") or _borrowed_keys(copy)
+	var borrowed := _borrowed_keys(copy)
 	var refs := [weakref(copy), weakref(stream_input), weakref(stream_output),
 		weakref(packet_source), weakref(packet_target), weakref(packet_input), weakref(packet_output)]
 	copy.free()

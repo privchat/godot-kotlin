@@ -3,6 +3,35 @@ using FileAccess = Godot.FileAccess;
 
 public partial class FileDictionaryTypesReference : Node
 {
+    public bool store_borrowed_compound_keys(Node node, string target)
+    {
+        using var arrayKey = new Godot.Collections.Array { node, default(Variant) };
+        using var dictionaryKey = new Godot.Collections.Dictionary { [node] = "borrowed" };
+        using var payload = new Godot.Collections.Dictionary { [arrayKey] = "array", [dictionaryKey] = "dictionary" };
+        using var output = FileAccess.Open(target, FileAccess.ModeFlags.Write);
+        if (output == null || !output.StoreVar(payload))
+            return false;
+        output.Close();
+        node.Free();
+        return !IsInstanceValid(node);
+    }
+
+    public bool copy_borrowed_compound_ids(string source, string target)
+    {
+        using var input = FileAccess.Open(source, FileAccess.ModeFlags.Read);
+        if (input == null)
+            return false;
+        var snapshot = input.GetVar();
+        if (snapshot.VariantType != Variant.Type.Dictionary || input.GetPosition() != input.GetLength())
+            return false;
+        input.Close();
+        using var output = FileAccess.Open(target, FileAccess.ModeFlags.Write);
+        if (output == null || !output.StoreVar(snapshot))
+            return false;
+        output.Close();
+        return true;
+    }
+
     public bool copy_dictionary(string source, string target)
     {
         Variant header;

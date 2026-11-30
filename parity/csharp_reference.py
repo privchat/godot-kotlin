@@ -1495,9 +1495,11 @@ def compare_stream_packet_variants(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "STREAM_PACKET_VARIANTS_"),
+                        "borrowed_keys": prefixed(output, "BORROWED_PEER_KEYS "),
                         "diagnostics": dev.export_log_errors(output), "log": log.name,
                         "passed": code == 0 and dev.stream_packet_variants_passed(output)}
-    result["passed"] = all(trial["passed"] for trial in result.values())
+    expected = ['BORROWED_PEER_KEYS written=true freed=true stream=true packet=true']
+    result["passed"] = all(trial["passed"] and trial["borrowed_keys"] == expected for trial in result.values())
     return result
 
 
@@ -1546,9 +1548,11 @@ def compare_file_dictionary_types(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "FILE_DICTIONARY_TYPES_"),
+                        "borrowed_keys": prefixed(output, "FILE_BORROWED_COMPOUND "),
                         "diagnostics": dev.export_log_errors(output), "log": log.name,
                         "passed": code == 0 and dev.file_dictionary_types_passed(output)}
-    result["passed"] = all(trial["passed"] for trial in result.values())
+    expected = ['FILE_BORROWED_COMPOUND stored=true ids=true freed=true consumed=true cleaned=true readback=true exact=true']
+    result["passed"] = all(trial["passed"] and trial["borrowed_keys"] == expected for trial in result.values())
     return result
 
 

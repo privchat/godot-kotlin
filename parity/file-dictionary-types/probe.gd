@@ -100,7 +100,7 @@ func _borrowed_compound_keys(copy: Node, path: String) -> bool:
 	var exact := copied and FileAccess.get_file_as_bytes(path) == FileAccess.get_file_as_bytes(roundtrip)
 	var cleaned := DirAccess.remove_absolute(path) == OK and DirAccess.remove_absolute(roundtrip) == OK
 	print("FILE_BORROWED_COMPOUND stored=", stored, " ids=", ids, " freed=", freed,
-		" consumed=", consumed, " cleaned=", cleaned, " kotlin_readback=", copied, " exact=", exact)
+		" consumed=", consumed, " cleaned=", cleaned, " readback=", copied, " exact=", exact)
 	return stored and ids and freed and consumed and cleaned and copied and exact
 
 func _probe() -> void:
@@ -181,7 +181,7 @@ func _probe() -> void:
 		reader.close()
 	var trusted := copy.has_method("trusted_metadata") and _trusted_metadata(copy, source, target)
 	print("FILE_METADATA_OBJECTS mode=", "CSharp" if SOURCE.ends_with(".cs") else "Kotlin", " trusted=", trusted)
-	var borrowed := not copy.has_method("store_borrowed_compound_keys") or _borrowed_compound_keys(copy, target + "-borrowed")
+	var borrowed := _borrowed_compound_keys(copy, target + "-borrowed")
 	var source_removed := DirAccess.remove_absolute(source) == OK
 	var target_removed := DirAccess.remove_absolute(target) == OK
 	var reference: WeakRef = weakref(copy)
