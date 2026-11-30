@@ -2314,7 +2314,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (name == null || name.isRoot() || IrUtilsKt.getFileOrNull(callee) != null) return false;
             var namespace = name.parent().asString();
             boolean sequence = namespace.equals("kotlin.sequences");
-            if (!sequence && !namespace.equals("kotlin.collections")) return false;
+            boolean text = namespace.equals("kotlin.text");
+            if (!sequence && !text && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
             // Sequence accumulation is immediate only for these terminals.
             // runningFold/runningReduce/scan retain work for later iteration.
@@ -2354,6 +2355,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     receiver.getArguments().size() != 1 ||
                     !(receiver.getArguments().get(0) instanceof IrTypeProjection item)) return false;
                 element = item.getType();
+            } else if (text) {
+                // Text folds and reductions consume each UTF-16 Char directly,
+                // using the same forward/reverse callback shape as arrays.
+                if (!new FqName("kotlin.CharSequence").equals(receiverClass) ||
+                    !receiver.getArguments().isEmpty() ||
+                    receiver.getNullability() == SimpleTypeNullability.MARKED_NULLABLE) return false;
+                element = context.getIrBuiltIns().getCharType();
             } else {
                 element = synchronousElement(receiver, reverse);
                 if (element == null) return false;

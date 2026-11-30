@@ -3209,6 +3209,54 @@ def text_transforms(source):
     return fixture, expected
 
 
+def text_accumulation(source):
+    function = "kotlin_text_accumulation"
+    body = method_lines(source, function)
+    lanes = (("F", True, False), ("R", True, True), ("N", False, True),
+             ("Q", False, False), ("S", True, False))
+    lines = {tag: next(i for i, line in body if f'("{tag}",' in line) for tag, *_ in lanes}
+    deferred = next(i for i, line in body if 'continuationTextAccumulate("L",' in line)
+    helper = next(i for i, line in method_lines(source, "continuationTextAccumulate")
+                  if 'continuationTrace += "$tag$letter"' in line)
+    outer = next(i for i, line in body if line.endswith("// after text accumulation"))
+    fixture = {
+        "anchors": [*lines.values(), deferred, outer], "step_after": [lines["R"]],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "seed0a1中2b:seed2b1中0a:中:中:[seed, seed0a, seed0a1中, seed0a1中2b]:[seed, seed0a]:"
+            "FaF中FbRbR中RaN1b中N0中aQ1a中Q2中bSaS中SbLa",
+            "seed0a:seed0a:a:a:[seed, seed0a]:[seed, seed0a]:FaRaSaLa",
+            "seed:seed:null:missing:[seed]:[seed]:",
+        ],
+    }
+    snapshots = []
+    for characters in ("a中b", "a", ""):
+        trace = ""
+        for tag, seeded, reverse in lanes:
+            if not characters:
+                continue
+            positions = list(range(len(characters)))
+            if reverse:
+                positions.reverse()
+            accumulated = "seed" if seeded else characters[positions.pop(0)]
+            for position in positions:
+                letter = characters[position]
+                snapshots.append((lines[tag], trace, position, letter, accumulated))
+                if tag == "R":
+                    snapshots.append((helper, trace, None, None, None))
+                if seeded:
+                    trace += f"{tag}{letter}"
+                    accumulated += f"{position}{letter}"
+                else:
+                    trace += f"{tag}{position}{accumulated}{letter}"
+                    accumulated = max(accumulated, letter)
+        snapshots.append((outer, trace + ("La" if characters else ""), None, None, None))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "position": position, "letter": letter, "accumulator": accumulated,
+    }) for line, seen, position, letter, accumulated in snapshots]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3691,6 +3739,7 @@ CASES = {
     "sequence-map-destinations": sequence_map_destinations,
     "text-predicates": text_predicates,
     "text-transforms": text_transforms,
+    "text-accumulation": text_accumulation,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3825,6 +3874,11 @@ def verify(root, engine, log, case):
         outer_line = fixture["anchors"][-1]
         if any({"position", "letter"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Text predicate variables escaped their callback, see {log}")
+    if case == "text-accumulation":
+        outer_line = fixture["anchors"][-1]
+        if any({"position", "letter", "accumulator"} & variables.keys()
+               for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Text accumulation variables escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

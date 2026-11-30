@@ -1,0 +1,22 @@
+call|2
+stop|21|a|seed|0|
+stop|21|中|seed0a|1|Fa
+stop|21|b|seed0a1中|2|FaF中
+stop|24|b|seed|2|FaF中Fb
+stop|24|中|seed2b|1|FaF中FbRb
+stop|24|a|seed2b1中|0|FaF中FbRbR中
+stop|27|中|b|1|FaF中FbRbR中Ra
+stop|27|a|中|0|FaF中FbRbR中RaN1b中
+stop|31|中|a|1|FaF中FbRbR中RaN1b中N0中a
+stop|31|b|中|2|FaF中FbRbR中RaN1b中N0中aQ1a中
+stop|37|a|seed|0|FaF中FbRbR中RaN1b中N0中aQ1a中Q2中b
+stop|37|中|seed0a|1|FaF中FbRbR中RaN1b中N0中aQ1a中Q2中bSa
+stop|37|b|seed0a1中|2|FaF中FbRbR中RaN1b中N0中aQ1a中Q2中bSaS中
+done|seed0a1中2b:seed2b1中0a:中:中:[seed, seed0a, seed0a1中, seed0a1中2b]:[seed, seed0a]:FaF中FbRbR中RaN1b中N0中aQ1a中Q2中bSaS中SbLa
+call|1
+stop|21|a|seed|0|
+stop|24|a|seed|0|Fa
+stop|37|a|seed|0|FaRa
+done|seed0a:seed0a:a:a:[seed, seed0a]:[seed, seed0a]:FaRaSaLa
+call|0
+done|seed:seed:null:missing:[seed]:[seed]:

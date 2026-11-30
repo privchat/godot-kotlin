@@ -7645,6 +7645,48 @@ class BreakStore : GodotScript() {
         return "$mapped:$indexed:$appended:$sparse:$deferred:${appended === seeded}:$continuationTrace" // after text transforms
     }
 
+    private fun continuationTextAccumulate(tag: String, accumulator: String, position: Int, letter: Char): String {
+        continuationTrace += "$tag$letter"
+        return "$accumulator$position$letter"
+    }
+
+    private fun continuationTextReduce(tag: String, position: Int, accumulator: Char, letter: Char): Char {
+        continuationTrace += "$tag$position$accumulator$letter"
+        return maxOf(accumulator, letter)
+    }
+
+    fun kotlin_text_accumulation(mode: Long): String {
+        continuationTrace = ""
+        val text: CharSequence = when (mode) {
+            2L -> "a中b"
+            1L -> "a"
+            else -> ""
+        }
+        val forward = text.foldIndexed("seed") { position, accumulator, letter ->
+            (continuationTextAccumulate("F", accumulator, position, letter))
+        }
+        val reverse = text.foldRightIndexed("seed") { position, letter, accumulator ->
+            (continuationTextAccumulate("R", accumulator, position, letter))
+        }
+        val optional = text.reduceRightIndexedOrNull { position, letter, accumulator ->
+            (continuationTextReduce("N", position, accumulator, letter))
+        }
+        val required = try {
+            text.reduceIndexed { position, accumulator, letter ->
+                (continuationTextReduce("Q", position, accumulator, letter))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "missing"
+        }
+        val scan = text.scanIndexed("seed") { position, accumulator, letter ->
+            (continuationTextAccumulate("S", accumulator, position, letter))
+        }
+        val lazy = text.asSequence().scanIndexed("seed") { position, accumulator, letter ->
+            (continuationTextAccumulate("L", accumulator, position, letter))
+        }.take(2).toList()
+        return "$forward:$reverse:$optional:$required:$scan:$lazy:$continuationTrace" // after text accumulation
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
