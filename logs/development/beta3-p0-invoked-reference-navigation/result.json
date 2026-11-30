@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "f9522d10",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisinvokedreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 64.4,
+    "checks": {
+      "bound": true,
+      "unbound": true,
+      "alias": true,
+      "suspend_call": true,
+      "bound_refused": false,
+      "unbound_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 64.7,
+    "checks": {
+      "bound": true,
+      "unbound": true,
+      "alias": true,
+      "suspend_call": true,
+      "bound_refused": true,
+      "unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.9,
+    "checks": {
+      "bound": true,
+      "unbound": true,
+      "alias": true,
+      "suspend_call": true,
+      "bound_refused": true,
+      "unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisinvokedreference and require its terminal marker with zero standalone selections.",
+  "operator_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 65.1,
+    "checks": {
+      "member": true,
+      "extension": true,
+      "label": true,
+      "nullable_choice": true,
+      "receiver_refused": true,
+      "modifier_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "operator-reference-control.log"
+  },
+  "suspend_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 64.9,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "argument": true,
+      "ordinary_type_refused": true,
+      "mismatched_receiver_call_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "suspend-reference-control.log"
+  },
+  "scope": "The immediately invoked reference must be the exact compiler-selected reflective invoke receiver and every supplied argument must satisfy that invoke signature. FIR includes direct invocation arguments in its diagnostic span. Real CodeEdit covers bound and unbound members, a parenthesized import alias, a suspend reference from a suspend function, and both previously misrouted arguments."
+}

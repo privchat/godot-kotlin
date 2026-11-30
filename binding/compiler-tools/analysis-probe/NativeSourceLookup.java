@@ -450,6 +450,9 @@ public final class NativeSourceLookup {
                                                                      KtCallableReferenceExpression reference) {
         var expected = session.getExpectedType(expression);
         var parent = expression.getParent();
+        if (parent instanceof KtCallExpression invocation && invocation.getCalleeExpression() == expression) {
+            return invokedReferenceContext(session, invocation, expression, reference);
+        }
         if (parent instanceof KtProperty property && property.getInitializer() == expression
                 && property.getTypeReference() != null
                 && property.getTypeReference().getTypeElement() instanceof KtFunctionType) {
@@ -517,6 +520,25 @@ public final class NativeSourceLookup {
             return callableArgumentContext(session, session.resolveCall(call), expression, reference, expected, qualified);
         }
         return null;
+    }
+
+    private static CallableReferenceContext invokedReferenceContext(KaSession session, KtCallExpression invocation,
+                                                                    KtExpression callee, KtCallableReferenceExpression reference) {
+        var referenceType = session.getExpressionType(reference);
+        if (!concreteType(referenceType) || invocation.getValueArguments().size() > ARGUMENT_CEILING || !invocation.getLambdaArguments().isEmpty()
+                || !invocation.getTypeArguments().isEmpty() || !(session.resolveCall(invocation) instanceof KaImplicitInvokeCall invoke)
+                || invoke.getExtensionReceiver() != null
+                || !(invoke.getDispatchReceiver() instanceof KaExplicitReceiverValue receiver) || receiver.getExpression() != callee
+                || receiver.isSafeNavigation() || !(receiver.getType() instanceof KaFunctionType type) || !type.isReflectType()
+                || !concreteType(type) || !session.semanticallyEquals(type, referenceType, KaSubtypingErrorTypePolicy.STRICT)) {
+            return null;
+        }
+        var symbol = invoke.getSignature().getSymbol().getCallableId();
+        if (symbol == null || !type.getClassId().equals(symbol.getClassId())
+                || !symbol.getPackageName().asString().equals("kotlin.reflect")
+                || !symbol.getCallableName().asString().equals("invoke")
+                || !matchesArguments(session, invoke, invocation.getValueArguments())) return null;
+        return new CallableReferenceContext(type, invocation.getTextRange());
     }
 
     private static CallableReferenceContext indexedCallableArgumentContext(KaSession session, KtArrayAccessExpression indexed,
