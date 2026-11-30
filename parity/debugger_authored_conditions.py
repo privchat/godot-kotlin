@@ -2055,6 +2055,27 @@ def do_while_definite_assignment(source):
     return fixture, expected
 
 
+def nonreturning_definite_assignment(source):
+    function = "kotlin_nonreturning_definite_assignment"
+    body = method_lines(source, function)
+    before, after = (next(i for i, line in body if line.rstrip().endswith(f"// {phase} nonreturning assignment"))
+                     for phase in ("before", "after"))
+    fixture = {
+        "anchors": [before, after],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": ["14:1:3:tn", "15:1:3:t", "20:1:7:tcn"],
+    }
+    expected = []
+    for trace, count, resolved in (("tn", 3, 11), ("t", 3, 12), ("tcn", 7, 13)):
+        expected.extend((([STORE, before, function], {
+            "continuationTrace": "", "count": 1, "resolved": None, "pending": None,
+        }), ([STORE, after, function], {
+            "continuationTrace": trace, "count": count, "resolved": resolved, "pending": None,
+        })))
+    return fixture, expected
+
+
 def indexed_update_locals(source):
     setter = "kotlin_indexed_live_setter"
     in_place = "kotlin_indexed_live_in_place"
@@ -3105,6 +3126,7 @@ CASES = {
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,
     "do-while-definite-assignment": do_while_definite_assignment,
+    "nonreturning-definite-assignment": nonreturning_definite_assignment,
     "indexed-update-locals": indexed_update_locals,
 }
 

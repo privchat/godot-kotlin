@@ -14511,6 +14511,10 @@ def main():
                        "--log", str(LOGS / "debugger-do-while-definite-assignment-engine.log")],
                       "debugger-do-while-definite-assignment", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "nonreturning-definite-assignment",
+                       "--log", str(LOGS / "debugger-nonreturning-definite-assignment-engine.log")],
+                      "debugger-nonreturning-definite-assignment", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "indexed-update-locals", "--log", str(LOGS / "debugger-indexed-update-locals-engine.log")],
                       "debugger-indexed-update-locals", timeout=150).strip())
         verify_owner_debug()

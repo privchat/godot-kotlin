@@ -1,0 +1,165 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "4334a286a1cf39c6a76604f4e6e3817a255a8175e857aae72c1e175675fba11d",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "catch-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2195,
+        2200,
+        2174,
+        2195,
+        2200,
+        2179,
+        2185,
+        2190,
+        2195,
+        2200
+      ],
+      "log": "catch-scope.log"
+    },
+    "conditional-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        781,
+        788,
+        797,
+        803,
+        815
+      ],
+      "log": "conditional-assignments.log"
+    },
+    "conditional-loops": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        927,
+        927,
+        931,
+        931,
+        938,
+        938,
+        943,
+        943,
+        953,
+        953,
+        968,
+        968,
+        973,
+        980
+      ],
+      "log": "conditional-loops.log"
+    },
+    "do-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8097,
+        8115,
+        8097,
+        8115,
+        8097,
+        8115
+      ],
+      "log": "do-while-definite-assignment.log"
+    },
+    "finally-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6679,
+        6684,
+        6679,
+        6684
+      ],
+      "log": "finally-definite-assignment.log"
+    },
+    "grouped-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        673,
+        680,
+        691
+      ],
+      "log": "grouped-transfers.log"
+    },
+    "grouped-try-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        718,
+        731,
+        743,
+        753
+      ],
+      "log": "grouped-try-transfers.log"
+    },
+    "late-initialized-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7775,
+        7775,
+        7777,
+        7804,
+        7804,
+        7806
+      ],
+      "log": "late-initialized-tail.log"
+    },
+    "nonreturning-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8132,
+        8150,
+        8132,
+        8150,
+        8132,
+        8150
+      ],
+      "log": "nonreturning-definite-assignment.log"
+    },
+    "nullable-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5872,
+        5864,
+        5868
+      ],
+      "log": "nullable-inline-scope.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "7bdeb86424f2a9d19eb653f675b8b3ff0745da2c",
+    "method": "Compile identical extracted canonical Kotlin with prior and current compiler registrars. Record emitted debug hook reads before assignment and after the try/catch join.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "resolved was omitted at all three post-join expression hooks.",
+    "current": "resolved is absent at all three pre-assignment hooks and has values 11, 12, and 13 after assignment. The potentially uninitialized pending remains absent."
+  },
+  "verified": [
+    "The confirmed nonreturning edge of an authored Nothing call is excluded from normal fallthrough when joining the try branch.",
+    "A reachable catch is independently required to write the local on all normal exits.",
+    "A call returning Nothing? can return null. The corresponding partially initialized local is omitted and the side-effect traces are preserved."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The additional nonreturning proof is limited to resolved calls with exact non-null Nothing result types."
+}

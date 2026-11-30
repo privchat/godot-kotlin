@@ -819,6 +819,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (statement instanceof IrThrow ||
                 statement instanceof IrReturn returned && returned.getReturnTargetSymbol() == scope.getScopeOwnerSymbol())
                 return AssignmentFlow.EXITS;
+            // A resolved non-null Nothing call has no normal return edge, even
+            // when it does the throwing inside an authored helper. Nothing? can
+            // still return null. Leave jumps and other Nothing expressions to
+            // their own control-flow rules.
+            if (statement instanceof IrCall call && call.getType().equals(context.getIrBuiltIns().getNothingType()))
+                return AssignmentFlow.EXITS;
+            if (statement instanceof IrTypeOperatorCall coercion &&
+                coercion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
+                return assignmentFlow(coercion.getArgument(), variable);
             if (statement instanceof IrDoWhileLoop loop) return doWhileAssignmentFlow(loop, variable);
             if (statement instanceof IrBlock block && !(block instanceof IrReturnableBlock)) {
                 var statements = block.getStatements();

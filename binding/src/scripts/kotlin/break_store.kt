@@ -8117,6 +8117,41 @@ class BreakStore : GodotScript() {
         return "$result:$count:$continuationTrace"
     }
 
+    private fun continuationDefiniteAbort(): Nothing = error("handled")
+
+    private fun continuationNullableNoValue(): Nothing? {
+        continuationTrace += "n"
+        return null
+    }
+
+    fun kotlin_nonreturning_definite_assignment(input: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        var resolved: Long
+        val before = listOf(
+            continuationFinallyValue(count), // before nonreturning assignment
+        ).sum()
+        try {
+            continuationTrace += "t"
+            count += 2L
+            when (input) {
+                0L -> resolved = 11L
+                1L -> resolved = 12L
+                else -> continuationDefiniteAbort()
+            }
+        } catch (_: IllegalStateException) {
+            continuationTrace += "c"
+            count += 4L
+            if (input == 2L) resolved = 13L else error("unexpected")
+        }
+        var pending: Long
+        if (input == 1L) pending = 24L else continuationNullableNoValue()
+        val result = listOf(
+            continuationFinallyValue(resolved + count), // after nonreturning assignment
+        ).sum()
+        return "$result:$before:$count:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

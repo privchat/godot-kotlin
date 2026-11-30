@@ -1,0 +1,11 @@
+PROOF_EXIT finally-definite-assignment 0
+PROOF_EXIT nonreturning-definite-assignment 0
+PROOF_EXIT do-while-definite-assignment 0
+PROOF_EXIT catch-scope 0
+PROOF_EXIT grouped-try-transfers 0
+PROOF_EXIT conditional-assignments 0
+PROOF_EXIT late-initialized-tail 0
+PROOF_EXIT conditional-loops 0
+PROOF_EXIT grouped-transfers 0
+PROOF_EXIT nullable-inline-scope 0
+SUMMARY 10 cases 0 failures
