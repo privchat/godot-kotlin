@@ -1293,11 +1293,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 || owner.getTokenType() == KtNodeTypes.SAFE_ACCESS_EXPRESSION)
                 && tree.getEndOffset(owner) == tree.getEndOffset(call)) {
             call = owner;
-            owner = tree.getParent(call);
         }
-        if (owner != null && owner.getTokenType() == KtNodeTypes.PROPERTY_DELEGATE) {
-            var property = tree.getParent(owner);
-            if (property != null && property.getTokenType() == KtNodeTypes.PROPERTY) return property;
+        var value = call;
+        for (int depth = 0; depth <= 8; depth++) {
+            owner = tree.getParent(value);
+            if (owner != null && owner.getTokenType() == KtNodeTypes.PROPERTY_DELEGATE) {
+                var property = tree.getParent(owner);
+                if (property != null && property.getTokenType() == KtNodeTypes.PROPERTY) return property;
+            }
+            var outer = enclosingCallableReferenceValue(tree, value);
+            if (outer == null || outer.getTokenType() == KtNodeTypes.LAMBDA_EXPRESSION) break;
+            value = outer;
         }
         return call;
     }

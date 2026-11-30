@@ -504,13 +504,21 @@ public final class NativeSourceLookup {
                     || expected != null && !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
             var qualified = call.getParent() instanceof KtQualifiedExpression owner && owner.getSelectorExpression() == call
                     ? owner : call;
-            var scope = qualified.getTextRange();
-            if (qualified.getParent() instanceof KtPropertyDelegate delegate && delegate.getExpression() == qualified
-                    && delegate.getParent() instanceof KtProperty property && property.getDelegate() == delegate) {
-                // The compiler can diagnose the getValue contract on the property, outside the factory call.
-                scope = property.getTextRange();
-            }
-            return new CallableReferenceContext(mapped.getReturnType(), scope);
+            var property = delegatedProperty(session, qualified);
+            var scope = property == null ? qualified : property;
+            return new CallableReferenceContext(mapped.getReturnType(), scope.getTextRange());
+        }
+        return null;
+    }
+
+    private static KtProperty delegatedProperty(KaSession session, KtExpression value) {
+        // The getValue contract can fail on the property even when its factory call resolves.
+        for (int depth = 0; depth <= 8; depth++) {
+            if (value.getParent() instanceof KtPropertyDelegate delegate && delegate.getExpression() == value
+                    && delegate.getParent() instanceof KtProperty property && property.getDelegate() == delegate) return property;
+            var outer = enclosingCallableReferenceValue(session, value);
+            if (outer == null || outer instanceof KtLambdaExpression) return null;
+            value = outer;
         }
         return null;
     }

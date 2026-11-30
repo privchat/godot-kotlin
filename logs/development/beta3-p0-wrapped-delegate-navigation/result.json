@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "7c7f4854",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiswrappeddelegatereference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 59.0,
+    "checks": {
+      "parenthesized": true,
+      "conditional": true,
+      "labeled_when": true,
+      "default_delegate": true,
+      "input_refused": true,
+      "result_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.8,
+    "checks": {
+      "parenthesized": true,
+      "conditional": true,
+      "labeled_when": true,
+      "default_delegate": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.8,
+    "checks": {
+      "parenthesized": true,
+      "conditional": true,
+      "labeled_when": true,
+      "default_delegate": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysiswrappeddelegatereference and require its terminal marker with zero standalone selections.",
+  "lazy_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 63.5,
+    "checks": {
+      "property": true,
+      "member_property": true,
+      "initializer_argument": true,
+      "labeled_local": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "lazy-reference-control.log"
+  },
+  "getter_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 62.5,
+    "checks": {
+      "expression_getter": true,
+      "block_return": true,
+      "aliased_member": true,
+      "factory_getter": true,
+      "expression_refused": true,
+      "return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "getter-reference-control.log"
+  },
+  "scope": "Analysis API and FIR carry delegate factory diagnostics through the exact value of parenthesized, conditional, or Elvis expressions to the owning delegated property. Traversal stays bounded and stops at lambda boundaries. Official CodeEdit tests cover four exact dirty-overlay anchors, preservation of the existing input-mismatch refusal, and the repaired incorrect destination for a conditional delegate result with a mismatched callback type."
+}
