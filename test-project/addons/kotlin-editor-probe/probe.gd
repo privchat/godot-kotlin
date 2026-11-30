@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisindexedsetreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "indexed_set_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinvokelambdareference":
 		call_deferred("_kotlin_analysis_typed_lookup", "invoke_lambda_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
@@ -11313,7 +11315,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11657,6 +11659,37 @@ QUERY
 					["fun install(owner: Derived) = (owner::fold).invoke(false)", "fold"],
 					["fun install(owner: Derived) = (Derived::fold)?.invoke(owner, 3)", "fold"],
 				]
+			elif shape == "indexed_set_reference":
+				source = """package test.project
+import audit.inherit.CallbackSlots
+import audit.inherit.SlotWorker
+import audit.inherit.slotTask as task
+QUERY
+"""
+				var slots := """
+class CallbackSlots {
+    operator fun set(index: Int, action: (String) -> String) {}
+    operator fun set(index: Boolean, action: (Int) -> String) {}
+    operator fun set(first: Int, second: Boolean, action: (SlotWorker, String) -> String) {}
+}
+class SlotWorker {
+    fun finish(value: String): String = value
+}
+fun slotTask(value: String): String = value
+fun slotTask(value: Int): String = value.toString()
+"""
+				normal += slots
+				revised += slots
+				cases = [
+					['fun run(slots: CallbackSlots) { slots[0] = ::task }', "task", normal, 'fun slotTask(value: String): String = value'],
+					['fun run(slots: CallbackSlots) { slots[false] = (::task) }', "task", revised, 'fun slotTask(value: Int): String = value.toString()'],
+					['fun run(slots: CallbackSlots) { slots[1, true] = SlotWorker::finish }', "finish", normal, '    fun finish(value: String): String = value'],
+					['fun run(slots: CallbackSlots, worker: SlotWorker) { slots[0] = (worker::finish) }', "finish", revised, '    fun finish(value: String): String = value'],
+				]
+				invalid_cases = [
+					['fun run(slots: CallbackSlots, worker: SlotWorker) { slots[false] = worker::finish }', "finish"],
+					['fun run(slots: CallbackSlots, worker: SlotWorker) { slots["bad"] = worker::finish }', "finish"],
+				]
 			elif shape == "invoke_lambda_reference":
 				source = """package test.project
 import audit.inherit.Transformer
@@ -11808,6 +11841,9 @@ class Single(val value: String)
 			print(marker, " bound=", results[0], " unbound=", results[1], " alias=", results[2],
 				" suspend_call=", results[3], " bound_refused=", refusals[0], " unbound_refused=", refusals[1],
 				" disk=", unchanged)
+		elif shape == "indexed_set_reference":
+			print(marker, " string_slot=", results[0], " integer_slot=", results[1], " unbound=", results[2],
+				" bound=", results[3], " mismatch_refused=", refusals[0], " missing_slot_refused=", refusals[1], " disk=", unchanged)
 		elif shape == "invoke_lambda_reference":
 			print(marker, " implicit=", results[0], " unbound=", results[1], " safe_bound=", results[2],
 				" suspend_call=", results[3], " implicit_refused=", refusals[0], " safe_unbound_refused=", refusals[1],

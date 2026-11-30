@@ -1,0 +1,99 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "baseline_commit": "0026c74e4b6326595b3911b75ec0f8ec8c15161c",
+  "entry_point": "Actual Godot CodeEdit symbol_lookup in an isolated headless editor, with two unsaved source buffers and locked Kotlin 2.4.21 tooling.",
+  "source_sha256": [
+    {
+      "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+      "before_sha256": "f59c682b402e24163f63d2eb7c901b420ab543db1a1f5deee0019b0e2cf5e359",
+      "after_sha256": "9bbc28709a272e1ee92239526bc2362c434d3d04e3f1566fba411c62adba5a63"
+    }
+  ],
+  "fixture_sha256": {
+    "test-project/addons/kotlin-editor-probe/probe.gd": "56396bf4798d569f8298b1864df9313ca7a824a51e444a8214c2238014c3f570",
+    "parity/editor_tooling.py": "04c5dba0b17954fc927262c3cd42f1bc82de2c1c756cb55c2e1d6be4a79f0797"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisindexedsetreference",
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 65.9,
+    "checks": {
+      "string_slot": true,
+      "integer_slot": true,
+      "unbound": true,
+      "bound": true,
+      "mismatch_refused": true,
+      "missing_slot_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330",
+    "log": "baseline.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisindexedsetreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.5,
+    "checks": {
+      "string_slot": true,
+      "integer_slot": true,
+      "unbound": true,
+      "bound": true,
+      "mismatch_refused": true,
+      "missing_slot_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330",
+    "log": "final.log"
+  },
+  "fir_only": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisindexedsetreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.7,
+    "checks": {
+      "string_slot": true,
+      "integer_slot": true,
+      "unbound": true,
+      "bound": true,
+      "mismatch_refused": true,
+      "missing_slot_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330",
+    "log": "fir.log"
+  },
+  "fir_only_setup": "Unset GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR for the isolated editor subprocess and require the same four exact destinations and two rejections with no standalone decisions.",
+  "trailing_lambda_control": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisinvokelambdareference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.3,
+    "checks": {
+      "implicit": true,
+      "unbound": true,
+      "safe_bound": true,
+      "suspend_call": true,
+      "implicit_refused": true,
+      "safe_unbound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "80310b53d852ce62d5cd588759aff65d2954ad10b5131b1c7e093741a6edb330",
+    "log": "trailing-control.log"
+  },
+  "scope": "Analysis API confirms the resolved operator set receiver, exact index and callback argument slots and complete assignment diagnostics. Tested String/Int overloads selected by distinct index types, bound and unbound references and one/two indices. Wrong callback and missing index overloads refuse navigation. Baseline editor reached the same correct results via FIR fallback while its standalone-coverage gate failed."
+}

@@ -665,6 +665,8 @@ def prepare_mirror_depth_fixture(project):
 
 
 ANALYSIS_PROBES = {
+    "kanalysisindexedsetreference": ("KOTLIN_ANALYSIS_INDEXED_SET_REFERENCE_RESULT failures=0",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisinvokelambdareference": ("KOTLIN_ANALYSIS_INVOKE_LAMBDA_REFERENCE_RESULT failures=0",
         "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisexplicitinvokereference": ("KOTLIN_ANALYSIS_EXPLICIT_INVOKE_REFERENCE_RESULT failures=0",
@@ -1787,7 +1789,7 @@ val String.p5244ExternalLength get() = length
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 5 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
-        elif mode in ("kanalysisqualifiedargument", "kanalysiscallbackargument", "kanalysisobjectextlookup", "kanalysisboundreceiverlookup", "kanalysisdatacopycallee", "kanalysisdatacopyargument", "kanalysissuspendlookup", "kanalysissuspendreference", "kanalysisgenericreference", "kanalysisinheritedreference", "kanalysisassignmentreference", "kanalysisbranchreference", "kanalysisblockreference", "kanalysislambdareference", "kanalysisreturnreference", "kanalysistrailingreference", "kanalysiselvisreference", "kanalysisdefaultreference", "kanalysislazyreference", "kanalysisgetterreference", "kanalysiswrappeddelegatereference", "kanalysisinfixreference", "kanalysisindexreference", "kanalysiscompoundindexreference", "kanalysisoperatorreference", "kanalysisinvokedreference", "kanalysisexplicitinvokereference", "kanalysisinvokelambdareference"):
+        elif mode in ("kanalysisqualifiedargument", "kanalysiscallbackargument", "kanalysisobjectextlookup", "kanalysisboundreceiverlookup", "kanalysisdatacopycallee", "kanalysisdatacopyargument", "kanalysissuspendlookup", "kanalysissuspendreference", "kanalysisgenericreference", "kanalysisinheritedreference", "kanalysisassignmentreference", "kanalysisbranchreference", "kanalysisblockreference", "kanalysislambdareference", "kanalysisreturnreference", "kanalysistrailingreference", "kanalysiselvisreference", "kanalysisdefaultreference", "kanalysislazyreference", "kanalysisgetterreference", "kanalysiswrappeddelegatereference", "kanalysisinfixreference", "kanalysisindexreference", "kanalysiscompoundindexreference", "kanalysisoperatorreference", "kanalysisinvokedreference", "kanalysisexplicitinvokereference", "kanalysisinvokelambdareference", "kanalysisindexedsetreference"):
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)

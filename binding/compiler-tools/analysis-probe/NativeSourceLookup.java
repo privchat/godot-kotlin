@@ -496,13 +496,18 @@ public final class NativeSourceLookup {
         }
         if (parent instanceof KtBinaryExpression assignment && assignment.getRight() == expression
                 && assignment.getOperationToken() == KtTokens.EQ
-                && session.resolveToCall(assignment) instanceof KaSuccessCallInfo success
-                && success.getCall() instanceof KaSimpleVariableAccessCall access
-                && access.getSimpleAccess() instanceof KaSimpleVariableAccess.Write write
-                && write.getValue() != null && PsiTreeUtil.isAncestor(expression, write.getValue(), false)) {
-            var type = access.getPartiallyAppliedSymbol().getSignature().getReturnType();
-            if (concreteType(type) && (expected == null || session.semanticallyEquals(type, expected, KaSubtypingErrorTypePolicy.STRICT))) {
-                return new CallableReferenceContext(type, assignment.getTextRange());
+                && session.resolveToCall(assignment) instanceof KaSuccessCallInfo success) {
+            if (assignment.getLeft() instanceof KtArrayAccessExpression indexed
+                    && success.getCall() instanceof KaFunctionCall<?> setter) {
+                return indexedCallableValueContext(session, setter, indexed, assignment, expression, reference, expected);
+            }
+            if (success.getCall() instanceof KaSimpleVariableAccessCall access
+                    && access.getSimpleAccess() instanceof KaSimpleVariableAccess.Write write
+                    && write.getValue() != null && PsiTreeUtil.isAncestor(expression, write.getValue(), false)) {
+                var type = access.getPartiallyAppliedSymbol().getSignature().getReturnType();
+                if (concreteType(type) && (expected == null || session.semanticallyEquals(type, expected, KaSubtypingErrorTypePolicy.STRICT))) {
+                    return new CallableReferenceContext(type, assignment.getTextRange());
+                }
             }
         }
         if (parent != null && parent.getParent() instanceof KtArrayAccessExpression indexed
@@ -582,6 +587,29 @@ public final class NativeSourceLookup {
         if (!(success.getCall() instanceof KaFunctionCall<?> resolved)
                 || !matchesIndexedOperatorReceiver(resolved, indexed, call == indexed ? "get" : "set")) return null;
         return callableArgumentContext(session, resolved, expression, reference, expected, call);
+    }
+
+    private static CallableReferenceContext indexedCallableValueContext(KaSession session, KaFunctionCall<?> setter,
+                                                                        KtArrayAccessExpression indexed, KtBinaryExpression assignment,
+                                                                        KtExpression expression, KtCallableReferenceExpression reference,
+                                                                        KaType expected) {
+        var indices = indexed.getIndexExpressions();
+        var parameters = setter.getSignature().getValueParameters();
+        var mapping = setter.getValueArgumentMapping();
+        if (indices.isEmpty() || indices.size() >= ARGUMENT_CEILING || parameters.size() != indices.size() + 1
+                || mapping.size() != parameters.size() || !matchesIndexedOperatorReceiver(setter, indexed, "set")
+                || parameters.stream().anyMatch(parameter -> parameter.getSymbol().isVararg())) return null;
+        for (int slot = 0; slot < indices.size(); slot++) {
+            var index = indices.get(slot);
+            var argument = mapping.get(index);
+            var actual = session.getExpressionType(index);
+            if (argument == null || !argument.getSymbol().equals(parameters.get(slot).getSymbol())
+                    || !concreteType(actual) || !concreteType(argument.getReturnType())
+                    || !session.isSubtypeOf(actual, argument.getReturnType(), KaSubtypingErrorTypePolicy.STRICT)) return null;
+        }
+        var value = mapping.getOrDefault(expression, mapping.get(reference));
+        if (value == null || !value.getSymbol().equals(parameters.get(indices.size()).getSymbol())) return null;
+        return callableArgumentContext(session, setter, expression, reference, expected, assignment);
     }
 
     private static boolean matchesIndexedOperatorReceiver(KaFunctionCall<?> resolved, KtArrayAccessExpression indexed,
