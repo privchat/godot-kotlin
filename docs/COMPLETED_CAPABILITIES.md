@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 插值字符串实参可由独立 K2 定位正确的 String 重载。四种模板和两项不可见、未解析拒绝通过真实 CodeEdit，原有成员导航回归继续通过。[导航验收](../logs/development/beta3-p0-string-template-argument-navigation/result.json)
+- 调试器可跨返回 `Nothing` 的分支跟踪 `try/catch` 之后的确定赋值。可返回的 `Nothing?` 分支保持安全快照。十组无头调试通过，共核对 61 次停点。[调试验收](../logs/development/beta3-p0-nonreturning-definite-assignment/result.json)
+- 子模块单步写入前中断后，可由用户确认重试，验证记录、当前权限和仓库仍匹配才更新。八项重试及五项恢复记录回归通过。[VCS 验收](../logs/development/beta3-p0-submodule-step-retry/result.json)
+- Kotlin 方法和导出属性支持命名的三维路径分段。真实 Curve3D 验证烘焙与清除，资源保存重载保留类型，错型和超限整次拒绝。[容器验收](../logs/development/beta3-p0-grouped-3d-paths/result.json)
+
 - 下标读取实参可由独立 K2 定位准确重载。官方 CodeEdit 验证列表、原生数组、Map 和自定义双下标，并拒绝错型及未缩窄的可空结果。[导航验收](../logs/development/beta3-p0-index-argument-navigation/result.json)
 - 调试器可读取经过 `do/while` 确定赋值的局部变量。八组官方无头用例核对 57 次停点，覆盖首次写入前、赋值后继续及可能提前退出的作用域。[调试验收](../logs/development/beta3-p0-do-while-definite-assignment/result.json)
 - 本地子模块单步更新可在写入前保存完整性校验记录。真实进程终止后可只读检查更新前、已到达目标或外部修改。五项中断场景及六项更新回归通过。[VCS 验收](../logs/development/beta3-p0-submodule-step-receipt/result.json)
