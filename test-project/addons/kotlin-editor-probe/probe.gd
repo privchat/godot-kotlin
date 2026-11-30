@@ -225,6 +225,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "default_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislazyreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "lazy_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisgetterreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "getter_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11284,7 +11286,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11297,6 +11299,7 @@ QUERY
     fun fold(item: T): T = item
 }
 class Derived : Parent<String>("typed")
+typealias TypedCallback = (Derived, String) -> String
 interface Contract<T> {
     fun write(item: T): T
 }
@@ -11461,6 +11464,23 @@ QUERY
 					["val callback: (Derived, Int) -> String by lazy { Derived::fold }", "fold"],
 					["class Screen { val callback: (Derived, String) -> Int by lazy { return@lazy Derived::fold } }", "fold"],
 				]
+			elif shape == "getter_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.TypedCallback
+// The getter and property publish one callback contract.
+QUERY
+"""
+				cases = [
+					["val callback: (Derived, String) -> String get() = Derived::fold", "fold", normal, "    fun fold(item: T): T = item"],
+					["val callback: (Derived, String) -> String get() { if (true) return Derived::fold; return { _, value -> value } }", "fold", revised, "    fun fold(item: T): T = item"],
+					["class View { val callback: TypedCallback get() = (Derived::fold) }", "fold", normal, "    fun fold(item: T): T = item"],
+					["val factory: () -> TypedCallback get() = { Derived::fold }", "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["val callback: (Derived, Int) -> String get(): (Derived, String) -> String = Derived::fold", "fold"],
+					["val callback: (Derived, Int) -> String get(): (Derived, String) -> String { return Derived::fold }", "fold"],
+				]
 		elif shape == "default_reference":
 			source = """package test.project
 import audit.defaults.Payload as Make
@@ -11557,6 +11577,10 @@ class Single(val value: String)
 		elif shape == "lazy_reference":
 			print(marker, " property=", results[0], " member_property=", results[1], " initializer_argument=", results[2],
 				" labeled_local=", results[3], " input_refused=", refusals[0], " result_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "getter_reference":
+			print(marker, " expression_getter=", results[0], " block_return=", results[1], " aliased_member=", results[2],
+				" factory_getter=", results[3], " expression_refused=", refusals[0], " return_refused=", refusals[1],
 				" disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],

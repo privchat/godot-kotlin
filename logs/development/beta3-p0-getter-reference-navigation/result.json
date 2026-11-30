@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "dde2a812",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisgetterreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 65.2,
+    "checks": {
+      "expression_getter": true,
+      "block_return": true,
+      "aliased_member": true,
+      "factory_getter": true,
+      "expression_refused": false,
+      "return_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 65.8,
+    "checks": {
+      "expression_getter": true,
+      "block_return": true,
+      "aliased_member": true,
+      "factory_getter": true,
+      "expression_refused": true,
+      "return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.6,
+    "checks": {
+      "expression_getter": true,
+      "block_return": true,
+      "aliased_member": true,
+      "factory_getter": true,
+      "expression_refused": true,
+      "return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisgetterreference and require its terminal marker with zero standalone selections.",
+  "lazy_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 64.8,
+    "checks": {
+      "property": true,
+      "member_property": true,
+      "initializer_argument": true,
+      "labeled_local": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "lazy-reference-control.log"
+  },
+  "return_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 65.4,
+    "checks": {
+      "declared_return": true,
+      "explicit_label": true,
+      "argument_label": true,
+      "outer_label": true,
+      "arity_refused": true,
+      "lambda_parameter_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "return-reference-control.log"
+  },
+  "scope": "An expression-bodied getter or an explicit compiler-targeted getter return uses its authored property's expanded callback type. FIR and Analysis API validate the owning property's declaration and getter together, so an incompatible explicit accessor signature cannot send CodeEdit to a recovered function. The probe covers an expression, block return, aliased member getter and lambda factory getter using unsaved overlays."
+}

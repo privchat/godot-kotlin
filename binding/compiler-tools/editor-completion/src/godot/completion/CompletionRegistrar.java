@@ -70,6 +70,7 @@ import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirReassignmentAndI
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
+import org.jetbrains.kotlin.fir.declarations.FirPropertyAccessor;
 import org.jetbrains.kotlin.fir.declarations.FirDeclarationOrigin;
 import org.jetbrains.kotlin.fir.declarations.FirAnonymousFunction;
 import org.jetbrains.kotlin.fir.declarations.FirFile;
@@ -1233,12 +1234,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             expression = outer;
         }
         var parent = tree.getParent(expression);
+        var property = parent != null && parent.getTokenType() == KtNodeTypes.PROPERTY_ACCESSOR ? tree.getParent(parent) : null;
         int start = source.getStartOffset() + tree.getStartOffset(expression) - tree.getStartOffset(reference);
         int end = source.getEndOffset() + tree.getEndOffset(expression) - tree.getEndOffset(reference);
         var argumentScope = callableArgumentDiagnosticScope(tree, expression);
         if (argumentScope != null) {
             start = source.getStartOffset() + tree.getStartOffset(argumentScope) - tree.getStartOffset(reference);
             end = source.getEndOffset() + tree.getEndOffset(argumentScope) - tree.getEndOffset(reference);
+        } else if (property != null && property.getTokenType() == KtNodeTypes.PROPERTY) {
+            start = source.getStartOffset() + tree.getStartOffset(property) - tree.getStartOffset(reference);
+            end = source.getEndOffset() + tree.getEndOffset(property) - tree.getEndOffset(reference);
         } else if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
                 || parent.getTokenType() == KtNodeTypes.VALUE_PARAMETER
                 || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN
@@ -1247,7 +1252,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             // before the resolved reference, while errors in other statements are unrelated.
             start = source.getStartOffset() + tree.getStartOffset(parent) - tree.getStartOffset(reference);
             if (parent.getTokenType() == KtNodeTypes.RETURN) {
-                var target = labeledLambdaReturnSource(context, start, end);
+                var target = callableReturnDiagnosticSource(context, start, end);
                 if (target != null) {
                     var targetTree = target.getTreeStructure();
                     var targetNode = target.getLighterASTNode();
@@ -1297,16 +1302,20 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return call;
     }
 
-    private static KtSourceElement labeledLambdaReturnSource(CheckerContext context, int start, int end) {
+    private static KtSourceElement callableReturnDiagnosticSource(CheckerContext context, int start, int end) {
         for (var element : context.getContainingElements()) {
             if (!(element instanceof FirReturnExpression returned)) continue;
             var source = returned.getSource();
             if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
                     || source.getStartOffset() != start || source.getEndOffset() < end) continue;
             var target = returned.getTarget();
-            if (target.getLabelName() != null && target.getLabeledElement() instanceof FirAnonymousFunction lambda
-                    && lambda.getSource() != null && lambda.getSource().getStartOffset() <= start
-                    && lambda.getSource().getEndOffset() >= end) return lambda.getSource();
+            KtSourceElement scope = null;
+            if (target.getLabeledElement() instanceof FirPropertyAccessor accessor && accessor.isGetter()) {
+                scope = accessor.getPropertySymbol().getFir().getSource();
+            } else if (target.getLabelName() != null && target.getLabeledElement() instanceof FirAnonymousFunction lambda) {
+                scope = lambda.getSource();
+            }
+            if (scope != null && scope.getStartOffset() <= start && scope.getEndOffset() >= end) return scope;
         }
         return null;
     }
