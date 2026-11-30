@@ -2742,6 +2742,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                  isIncrementedBoundedBits(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
                 return true;
             if (isNonzeroBoundedArithmetic(operation, owner)) return true;
+            if (isNamedCall(operation, owner + ".and", 2)) {
+                var left = operation.getArguments().get(0);
+                var right = operation.getArguments().get(1);
+                if (isNonzeroLowestBit(left, right, owner, nonzero) ||
+                    isNonzeroLowestBit(right, left, owner, nonzero)) return true;
+            }
             if (isNamedCall(operation, owner + ".times", 2)) {
                 // Same-width multiplication wraps modulo 2^32 or 2^64. An odd factor
                 // is invertible modulo that power of two, so it cannot map nonzero to zero.
@@ -2758,6 +2764,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isNamedCall(operation, owner + ".or", 2) &&
                 (isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero) ||
                  isNonzeroRangeDivisor(operation.getArguments().get(1), owner, nonzero));
+        }
+
+        private boolean isNonzeroLowestBit(IrExpression direct, IrExpression negated, String owner,
+                                          Set<IrValueSymbol> nonzero) {
+            // At fixed width, x & -x retains just the least significant set
+            // bit, including the sign bit for MIN_VALUE.
+            return direct instanceof IrGetValue read &&
+                negated instanceof IrCall minus && isNamedCall(minus, owner + ".unaryMinus", 1) &&
+                minus.getArguments().get(0) instanceof IrGetValue other && other.getSymbol() == read.getSymbol() &&
+                isNonzeroRangeDivisor(read, owner, nonzero);
         }
 
         private boolean isNonzeroBoundedArithmetic(IrCall operation, String owner) {

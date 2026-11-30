@@ -1,0 +1,239 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "a9e3373a9abf8fd57cf7ad137d26d7880a9034ef7b9cf10d611d3773991fe375",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 10,
+  "recorded_remote_stops": 133,
+  "cases": {
+    "bounded-arithmetic-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062
+      ],
+      "log": "bounded-arithmetic-divisors.log"
+    },
+    "cross-width-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033
+      ],
+      "log": "cross-width-divisors.log"
+    },
+    "forced-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499
+      ],
+      "log": "forced-bit-divisors.log"
+    },
+    "inline-computed-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "lowest-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8443,
+        8450,
+        8457,
+        8460,
+        8443,
+        8450,
+        8457,
+        8460,
+        8443,
+        8450,
+        8457,
+        8460
+      ],
+      "log": "lowest-bit-divisors.log"
+    },
+    "odd-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394
+      ],
+      "log": "odd-divisors.log"
+    },
+    "ordered-guard-argument-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8076,
+        8083,
+        8086,
+        8076,
+        8083,
+        8086,
+        8076,
+        8083,
+        8086
+      ],
+      "log": "ordered-guard-argument-locals.log"
+    },
+    "parity-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448
+      ],
+      "log": "parity-divisors.log"
+    },
+    "signed-bound-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529
+      ],
+      "log": "signed-bound-divisors.log"
+    },
+    "wrap-and-product-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "b680349af76a3b0f595378586c50281d821bf9d4",
+    "method": "Compile identical extracted canonical Kotlin under prior and current compiler registrars. Read the generated continuation hook positions and runtime effects.",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "Both exact low-bit callbacks used plain hooks without live locals.",
+    "current": "Exact Int and Long callbacks use live locals hooks. The distinct-operand control still uses a plain hook. Results and effects match the prior build."
+  },
+  "verified": [
+    "Guarded same-symbol lowest-set-bit projection proves a nonzero divisor in exact Int and Long arithmetic.",
+    "Zero-input fallback, ordinary nonzero inputs, and both signed MIN_VALUE cases produce exact arguments and preserve evaluation order.",
+    "A distinct operand can produce a zero divisor and retains the earlier snapshot. Callback locals leave scope after return."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The proof is restricted to a guarded exact signed read and its same-width primitive negation."
+}

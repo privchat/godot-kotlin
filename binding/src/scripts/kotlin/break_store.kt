@@ -8431,6 +8431,35 @@ class BreakStore : GodotScript() {
         return "${first == control}:${second == Long::class}:$observed:$continuationTrace"
     }
 
+    fun kotlin_lowest_bit_divisor_continuations(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val intBits = if (mode == 2L) Int.MIN_VALUE else if (mode == 1L) 6 else 0
+        val longBits = if (mode == 2L) Long.MIN_VALUE else intBits.toLong()
+        val narrow = continuationModuleLowestIntBit(24, intBits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "i"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // int lowest bit
+            ).sum()
+        }
+        val wide = continuationModuleLowestLongBit(24L, longBits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "l"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // long lowest bit
+            ).sum()
+        }
+        val control = continuationModuleDifferentBitOperands(24L, longBits, 2L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // different bit control
+            ).sum()
+        }
+        return "$narrow:$wide:$control:$calls:$continuationTrace" // after lowest bit calls
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

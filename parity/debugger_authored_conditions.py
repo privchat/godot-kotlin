@@ -222,6 +222,22 @@ def split_class_references(source):
     return fixture, expected
 
 
+def lowest_bit_divisors(source):
+    function = "kotlin_lowest_bit_divisor_continuations"
+    body = method_lines(source, function)
+    markers = ("int lowest bit", "long lowest bit", "different bit control", "after lowest bit calls")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, mode] for mode in range(3)], "integer_arguments": True,
+               "results": ["42:43:44:3:ilc", "32:33:18:3:ilc", "8:9:10:3:ilc"]}
+    expected = []
+    for selected, control in ((17, 17), (12, 4), (0, 0)):
+        rows = (("i", 1, 7, selected), ("il", 2, 7, selected), ("ilc", 2, 2, control), ("ilc", 3, None, None))
+        expected.extend(([STORE, line, function], {
+            "continuationTrace": trace, "calls": calls, "delta": delta, "selected": value,
+        }) for line, (trace, calls, delta, value) in zip(anchors, rows, strict=True))
+    return fixture, expected
+
+
 def grouped_membership(source):
     function = "kotlin_grouped_membership"
     body = method_lines(source, function)
@@ -3197,6 +3213,7 @@ CASES = {
     "cross-width-divisors": cross_width_divisors,
     "bounded-arithmetic-divisors": bounded_arithmetic_divisors,
     "wrap-and-product-divisors": wrap_and_product_divisors,
+    "lowest-bit-divisors": lowest_bit_divisors,
     "inline-fallback-locals": inline_fallback_locals,
     "inline-extrema-locals": inline_extrema_locals,
     "inline-computed-callback-locals": inline_computed_callback_locals,

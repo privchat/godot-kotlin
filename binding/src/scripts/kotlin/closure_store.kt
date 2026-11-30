@@ -1263,3 +1263,13 @@ internal inline fun continuationModuleOrderedGuardArgument(value: Long, divisor:
 internal inline fun continuationModuleUnprovedOrderedGuardArgument(value: Long, divisor: Long, alternate: Long,
                                                                    block: (Long) -> Long): Long =
     block(if (divisor == 0L) 9L else if (alternate > 0L) value / divisor else value / alternate)
+
+internal inline fun continuationModuleLowestIntBit(value: Int, bits: Int, block: (Long) -> Long): Long =
+    block((if (bits == 0) 17 else value / (bits and -bits)).toLong())
+
+internal inline fun continuationModuleLowestLongBit(value: Long, bits: Long, block: (Long) -> Long): Long =
+    block(if (bits == 0L) 17L else value / (-bits and bits))
+
+internal inline fun continuationModuleDifferentBitOperands(value: Long, bits: Long, other: Long,
+                                                          block: (Long) -> Long): Long =
+    block(if (bits == 0L) 17L else value / (bits and -other))

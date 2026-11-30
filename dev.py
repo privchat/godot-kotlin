@@ -14407,6 +14407,9 @@ def main():
                        "--case", "wrap-and-product-divisors", "--log", str(LOGS / "debugger-wrap-and-product-divisors-engine.log")],
                       "debugger-wrap-and-product-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "lowest-bit-divisors", "--log", str(LOGS / "debugger-lowest-bit-divisors-engine.log")],
+                      "debugger-lowest-bit-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "inline-fallback-locals", "--log", str(LOGS / "debugger-inline-fallback-locals-engine.log")],
                       "debugger-inline-fallback-locals", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
