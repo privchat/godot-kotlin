@@ -71,6 +71,12 @@ By default, a missing local target causes refusal. Choose **Include the authoriz
 
 Both modes leave files, indexes, refs and object stores in place. Each subsequent update has its own checks. Applying a group as one recoverable transaction remains pending. [Local preflight evidence](../logs/development/beta3-p0-submodule-group-preflight/result.json) · [Authorized-source evidence](../logs/development/beta3-p0-submodule-authorized-preflight/result.json)
 
+### Inspect the local update plan
+
+Choose **Project > Tools > Inspect Local Git Submodule Update Plan** to list each selected leaf's current and target commit in the entered order. Inspect the same paths again to see whether the plan changed during this editor session. The plan identifies checkouts already at their target alongside pending leaves.
+
+The native `inspect_local_submodule_update_plan(PackedStringArray)` method returns the ordered rows and the inspected repository snapshots. These include resolved HEAD commits, Git metadata SHA-256 values and checkout and administration directory identities, for selected checkouts and their verified ancestors. Each Git metadata file must be an ordinary file up to 16 MiB. A caller can repeat the inspection and compare both reports. This is a read-only observation of eligible local targets. [Plan and reinspection evidence](../logs/development/beta3-p0-submodule-local-plan/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

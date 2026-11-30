@@ -1,0 +1,92 @@
+{
+  "baseline": "adc5217f",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "deployed_library_sha256": "23a3b6fa6ba0b889454e42a7b40e2cd7f795cad8619c74fb74a2798260d62ca6",
+  "sources_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "3654739dfeb832719d59ceafa4669aecc2acc3479283f10bb042aa8d32e60061",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ab3196c85785e4eb5e43ea9e41ec15d5bce799cc7e40975b1cb972207cb8fb0b",
+    "parity/editor_vcs.py": "14e55171c42ebcf88d98a6a6b677d97724b36eb38c4510f8d2aa67c67b1ebe03"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-local-plan-only",
+      "exit_code": 0,
+      "cases": {
+        "managed": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-aligned": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-partial": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "embedded-owner": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dirty-sibling": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "no-switch-grant": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-authorized-preflight-menu-only",
+      "exit_code": 0,
+      "cases": {
+        "managed-fetch": {
+          "exit": 0,
+          "ready": true,
+          "all_repositories_preserved": true
+        },
+        "managed-refuse-fetch": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "remote-hidden": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        },
+        "dialog-cancel": {
+          "exit": 0,
+          "ready": false,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "preflight-regression.log"
+    }
+  ],
+  "earlier_missing_pin": {
+    "driver_exit_code": 1,
+    "log": "intermediate.log"
+  },
+  "observations": [
+    "Repeated typed and Variant calls agreed. Reordered input returned rows in the new order.",
+    "An empty root commit changed the plan and editor status while leaving the same leaf rows.",
+    "A checkout group with one aligned and one pending leaf reported each status individually.",
+    "The test restored its intentional fixture ref edit and verified byte-identical metadata and unchanged refs, files and object inventories."
+  ],
+  "scope": "Read-only inspection of currently eligible local groups. Transaction persistence, mutation, rollback and interruption recovery remain outside this workflow."
+}

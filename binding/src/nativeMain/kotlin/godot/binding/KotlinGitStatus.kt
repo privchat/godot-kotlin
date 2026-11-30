@@ -183,6 +183,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "inspect_local_submodule_update_plan",
+                arguments = listOf("paths" to GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY),
+                returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+                call = staticCFunction(::gitInspectLocalSubmoduleUpdatePlanCall),
+                ptrcall = staticCFunction(::gitInspectLocalSubmoduleUpdatePlanPtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "restore_local_submodule",
                 arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -2142,11 +2150,15 @@ private data class SubmoduleUpdateTarget(
     val parent: String, val parentAdmin: String, val path: String, val name: String, val indexed: String,
 )
 
-private fun submoduleUpdateTarget(project: String, path: String, traverse: Boolean): SubmoduleUpdateTarget? {
+private fun submoduleUpdateTarget(
+    project: String, path: String, traverse: Boolean,
+    verifyAncestor: ((String, String) -> Boolean)? = null,
+): SubmoduleUpdateTarget? {
     var parent = project
     var parentAdmin = "$project/.git"
     var remaining = path
     while (hasTrackedSubmoduleDeclarations(parent, parentAdmin)) {
+        if (verifyAncestor?.invoke(parent, parentAdmin) == false) return null
         val indexed = indexedGitlink(parent, remaining, parentAdmin)
         if (indexed != null) {
             val name = trackedSubmoduleName(parent, remaining, parentAdmin) ?: return null
@@ -2213,6 +2225,8 @@ private fun submoduleTargetAvailable(
 /** Read-only proof for an explicit group of already checked-out leaves using read-only object checks. */
 private fun preflightLocalSubmoduleUpdates(
     instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?, includeAuthorizedBare: Boolean,
+    verifyAncestor: ((String, String) -> Boolean)? = null,
+    capture: ((String, SubmoduleUpdateTarget, String, String, String) -> Boolean)? = null,
 ): Boolean {
     var count = 0
     val paths = walkIndexedWith(value) { item ->
@@ -2230,7 +2244,7 @@ private fun preflightLocalSubmoduleUpdates(
         val checkouts = mutableSetOf<String>()
         val admins = mutableSetOf<String>()
         paths.all { path ->
-            val target = submoduleUpdateTarget(root, path, traverse = true) ?: return@all false
+            val target = submoduleUpdateTarget(root, path, traverse = true, verifyAncestor = verifyAncestor) ?: return@all false
             val (parent, parentAdmin, relative, name) = target
             val checkout = "$parent/$relative"
             val admin = verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) ?: return@all false
@@ -2240,7 +2254,8 @@ private fun preflightLocalSubmoduleUpdates(
                 runGit(checkout, "ls-files", "--stage", gitDirectory = admin)
                     ?.lineSequence()?.none { it.startsWith("160000 ") } == true &&
                 cleanSubmoduleWorktree(checkout, admin, allowAttached = true) &&
-                submoduleTargetAvailable(target, checkout, admin, current, includeAuthorizedBare)
+                submoduleTargetAvailable(target, checkout, admin, current, includeAuthorizedBare) &&
+                (capture?.invoke(path, target, checkout, admin, current) != false)
         }
     }
 }
@@ -2267,14 +2282,10 @@ private fun gitPreflightAuthorizedSubmoduleUpdatesPtrCall(
     args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?,
 ) = preflightSubmoduleUpdatesPtrCall(instance, args, result, includeAuthorizedBare = true)
 
-private fun preflightSubmoduleUpdatesCall(
-    instance: GDExtensionClassInstancePtr?,
-    args: CPointer<GDExtensionConstVariantPtrVar>?,
-    count: GDExtensionInt,
-    result: GDExtensionVariantPtr?,
+private fun submodulePathsArgument(
+    args: CPointer<GDExtensionConstVariantPtrVar>?, count: GDExtensionInt,
     error: CPointer<GDExtensionCallError>?,
-    includeAuthorizedBare: Boolean,
-) {
+): GDExtensionConstVariantPtr? {
     val value = if (count == 1L) args?.get(0) else null
     if (count != 1L || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) {
         error?.pointed?.apply {
@@ -2286,8 +2297,20 @@ private fun preflightSubmoduleUpdatesCall(
             argument = 0
             expected = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toInt()
         }
-        return
+        return null
     }
+    return value
+}
+
+private fun preflightSubmoduleUpdatesCall(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+    includeAuthorizedBare: Boolean,
+) {
+    val value = submodulePathsArgument(args, count, error) ?: return
     variantWriteBool(result, preflightLocalSubmoduleUpdates(instance, value, includeAuthorizedBare))
 }
 
@@ -2304,6 +2327,118 @@ private fun preflightSubmoduleUpdatesPtrCall(
         toVariant.invoke(slot.pointer, value)
         try {
             writeBoolSlot(result, preflightLocalSubmoduleUpdates(instance, slot.pointer, includeAuthorizedBare))
+        } finally {
+            slot.destroy()
+        }
+    }
+}
+
+private data class SubmodulePlanRepository(
+    val checkout: String,
+    val administration: String,
+    val checkoutIdentity: String,
+    val administrationIdentity: String,
+    val commit: String,
+    val snapshots: Map<String, String>,
+) {
+    fun dictionary(): CValue = CValue.Entries(
+        listOf("checkout" to CValue.Text(checkout), "administration" to CValue.Text(administration),
+            "checkout_identity" to CValue.Text(checkoutIdentity), "administration_identity" to CValue.Text(administrationIdentity),
+            "commit" to CValue.Text(commit), "metadata" to CValue.Entries(snapshots.map { (name, digest) -> name to CValue.Text(digest) }))
+    )
+}
+
+private fun submodulePlanDirectoryIdentity(path: String): String? = memScoped {
+    val info = alloc<stat>()
+    if (!isCanonical(path) || lstat(path, info.ptr) != 0 || (info.st_mode.toInt() and S_IFMT) != S_IFDIR) return null
+    "${info.st_dev}:${info.st_ino}"
+}
+
+private fun submodulePlanRepository(checkout: String, admin: String): SubmodulePlanRepository? {
+    val checkoutIdentity = submodulePlanDirectoryIdentity(checkout) ?: return null
+    val adminIdentity = submodulePlanDirectoryIdentity(admin) ?: return null
+    val commit = runGit(checkout, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+        ?.trim()?.takeIf(gitOid::matches) ?: return null
+    val snapshots = mutableMapOf<String, String>()
+    for (name in listOf("HEAD", "index", "config")) {
+        val file = "$admin/$name"
+        val ordinary = memScoped {
+            val info = alloc<stat>()
+            isCanonical(file) && lstat(file, info.ptr) == 0 && (info.st_mode.toInt() and S_IFMT) == S_IFREG &&
+                info.st_size in 1..16_777_216
+        }
+        if (!ordinary) return null
+        val digest = FileAccess.getSha256(file)
+        if (digest.length != 64) return null
+        snapshots[name] = digest
+    }
+    return SubmodulePlanRepository(checkout, admin, checkoutIdentity, adminIdentity, commit, snapshots)
+}
+
+/** Only captures a checkable plan. The report grants no authority to update a checkout. */
+private fun inspectLocalSubmoduleUpdatePlan(
+    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
+): List<Pair<String, CValue>> {
+    val refused = listOf("ok" to CValue.Flag(false))
+    val root = editorProject(instance) ?: return refused
+    val repositories = mutableMapOf<Pair<String, String>, SubmodulePlanRepository>()
+    fun repository(checkout: String, admin: String): SubmodulePlanRepository? {
+        val key = checkout to admin
+        val captured = repositories[key] ?: submodulePlanRepository(checkout, admin) ?: return null
+        repositories[key] = captured
+        return captured
+    }
+    val rows = mutableListOf<CValue>()
+    val ready = preflightLocalSubmoduleUpdates(instance, value, includeAuthorizedBare = false,
+        verifyAncestor = { checkout, admin -> repository(checkout, admin) != null },
+    ) { path, target, checkout, admin, current ->
+        val leaf = repository(checkout, admin) ?: return@preflightLocalSubmoduleUpdates false
+        if (leaf.commit != current) return@preflightLocalSubmoduleUpdates false
+        val parent = repository(target.parent, target.parentAdmin) ?: return@preflightLocalSubmoduleUpdates false
+        rows.add(CValue.Entries(listOf(
+            "path" to CValue.Text(path), "current" to CValue.Text(current), "target" to CValue.Text(target.indexed),
+            "checked_out" to CValue.Flag(current == target.indexed),
+            "checkout" to leaf.dictionary(), "parent" to parent.dictionary(),
+        )))
+    }
+    if (!ready || repositories.values.any { snapshot ->
+            submodulePlanRepository(snapshot.checkout, snapshot.administration) != snapshot
+        }) return refused
+    val rootState = repositories[root to "$root/.git"] ?: return refused
+    return listOf("ok" to CValue.Flag(true), "root" to rootState.dictionary(), "entries" to CValue.Items(rows),
+        "repositories" to CValue.Items(repositories.values.map { it.dictionary() }))
+}
+
+private fun gitInspectLocalSubmoduleUpdatePlanCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?, count: GDExtensionInt,
+    result: GDExtensionVariantPtr?, error: CPointer<GDExtensionCallError>?,
+) {
+    if (result == null) return
+    val value = submodulePathsArgument(args, count, error) ?: return
+    val copy = Gd.variantNewCopy ?: return
+    memScoped {
+        val dictionary = CValue.Entries(inspectLocalSubmoduleUpdatePlan(instance, value)).build(this) ?: return
+        try {
+            copy.invoke(result, dictionary.pointer)
+        } finally {
+            dictionary.destroy()
+        }
+    }
+}
+
+private fun gitInspectLocalSubmoduleUpdatePlanPtrCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?,
+) {
+    if (result == null) return
+    val value = args?.get(0) ?: return
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) ?: return
+    memScoped {
+        val slot = VariantSlot.uninitialized(this)
+        toVariant.invoke(slot.pointer, value)
+        try {
+            fillDictionary(result, inspectLocalSubmoduleUpdatePlan(instance, slot.pointer))
         } finally {
             slot.destroy()
         }

@@ -1,0 +1,3 @@
+First debug build of the new plan API lacked resolved HEAD commits.
+SCRIPT ERROR: Invalid access to property or key 'commit' on a base object of type 'Dictionary'.
+RuntimeError: Headless Godot timed out in nested-submodule-managed

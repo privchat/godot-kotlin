@@ -13,6 +13,7 @@ const EXPORT_MENU_LABEL := "Export Inspected Linked Pull Archive"
 const RETIRE_MENU_LABEL := "Move Settled Linked Pull to History"
 const PENDING_MENU_LABEL := "Recover Inspected Pending Pull"
 const SUBMODULE_PREFLIGHT_MENU_LABEL := "Preflight Local Git Submodule Updates"
+const SUBMODULE_PLAN_MENU_LABEL := "Inspect Local Git Submodule Update Plan"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -43,6 +44,9 @@ var _pending_choice: OptionButton
 var _submodule_dialog: ConfirmationDialog
 var _submodule_paths: TextEdit
 var _submodule_authorized_source: CheckBox
+var _submodule_plan_mode := false
+var _submodule_plan_paths := PackedStringArray()
+var _submodule_plan: Dictionary
 
 
 func _enter_tree() -> void:
@@ -58,6 +62,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(RETIRE_MENU_LABEL, _confirm_archive_retirement)
 	add_tool_menu_item(PENDING_MENU_LABEL, _confirm_pending_recovery)
 	add_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL, _open_submodule_preflight)
+	add_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL, _open_submodule_preflight.bind(true))
 
 
 func _exit_tree() -> void:
@@ -73,6 +78,9 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(RETIRE_MENU_LABEL)
 	remove_tool_menu_item(PENDING_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL)
+	_submodule_plan.clear()
+	_submodule_plan_paths.clear()
 	if is_instance_valid(_submodule_dialog):
 		_submodule_dialog.free()
 		_submodule_dialog = null
@@ -558,13 +566,11 @@ func _recover_pending() -> void:
 	EditorInterface.get_resource_filesystem().scan()
 
 
-func _open_submodule_preflight() -> void:
+func _open_submodule_preflight(inspect_plan: bool = false) -> void:
 	if not is_instance_valid(_submodule_dialog):
 		_submodule_dialog = ConfirmationDialog.new()
 		_submodule_dialog.name = &"KotlinGitSubmodulePreflight"
-		_submodule_dialog.title = SUBMODULE_PREFLIGHT_MENU_LABEL
 		_submodule_dialog.dialog_text = "Enter up to 16 project-relative submodule checkout paths, one per line."
-		_submodule_dialog.ok_button_text = "Preflight"
 		var fields := VBoxContainer.new()
 		_submodule_dialog.add_child(fields)
 		_submodule_paths = TextEdit.new()
@@ -579,7 +585,11 @@ func _open_submodule_preflight() -> void:
 		_submodule_dialog.confirmed.connect(_preflight_submodule_updates)
 		EditorInterface.get_base_control().add_child(_submodule_dialog)
 	_submodule_paths.clear()
+	_submodule_plan_mode = inspect_plan
+	_submodule_dialog.title = SUBMODULE_PLAN_MENU_LABEL if inspect_plan else SUBMODULE_PREFLIGHT_MENU_LABEL
+	_submodule_dialog.ok_button_text = "Inspect Plan" if inspect_plan else "Preflight"
 	_submodule_authorized_source.button_pressed = false
+	_submodule_authorized_source.visible = not inspect_plan
 	_submodule_dialog.popup_centered()
 
 
@@ -596,6 +606,9 @@ func _preflight_submodule_updates() -> void:
 		if path.length() > SUBMODULE_PATH_LIMIT:
 			_show_result("Enter submodule paths of up to 1024 characters each.")
 			return
+	if _submodule_plan_mode:
+		_inspect_submodule_plan(paths)
+		return
 	var include_source := _submodule_authorized_source.button_pressed
 	var method := &"preflight_authorized_submodule_updates" if include_source else &"preflight_local_submodule_updates"
 	var adapter := _git_adapter(method)
@@ -610,6 +623,28 @@ func _preflight_submodule_updates() -> void:
 		if include_source:
 			message = "%d submodule checkouts passed local or authorized-source preflight." % paths.size()
 	_show_result(message + "\n" + "\n".join(paths))
+
+
+func _inspect_submodule_plan(paths: PackedStringArray) -> void:
+	var adapter := _git_adapter(&"inspect_local_submodule_update_plan")
+	if adapter == null:
+		_show_result("Kotlin Git submodule plan inspection is unavailable in this editor.")
+		return
+	var plan: Dictionary = adapter.call(&"inspect_local_submodule_update_plan", paths)
+	adapter.free()
+	if not plan.get("ok", false):
+		_show_result("Git could not verify a local update plan for the selected submodules.")
+		return
+
+	var rows := PackedStringArray(["Local submodule update plan"])
+	if paths == _submodule_plan_paths and not _submodule_plan.is_empty():
+		rows.append("Plan unchanged since the last inspection." if plan == _submodule_plan else "Plan changed since the last inspection.")
+	for entry: Dictionary in plan["entries"]:
+		var steps := str(entry["current"]) + " → " + str(entry["target"])
+		rows.append(str(entry["path"]) + "\n" + steps)
+	_submodule_plan_paths = paths
+	_submodule_plan = plan
+	_show_result("\n".join(rows))
 
 
 func _git_adapter(method: StringName) -> Object:

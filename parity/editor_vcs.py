@@ -2137,8 +2137,104 @@ func _run() -> void:
 '''
 
 
+SUBMODULE_LOCAL_PLAN_PROBE = r'''@tool
+extends EditorPlugin
+
+const ADDON := "kotlin-buffer-diff"
+const ACTION := "Inspect Local Git Submodule Update Plan"
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _menu_plan(paths: PackedStringArray) -> String:
+    var base := EditorInterface.get_base_control()
+    for menu in base.find_children("*", "PopupMenu", true, false):
+        for index in menu.item_count:
+            if menu.get_item_text(index) != ACTION:
+                continue
+            menu.index_pressed.emit(index)
+            var dialog := base.find_child("KotlinGitSubmodulePreflight", true, false) as ConfirmationDialog
+            if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Inspect Plan":
+                return ""
+            var source := dialog.find_child("IncludeAuthorizedLocalBare", true, false) as CheckBox
+            var input := dialog.find_child("SubmodulePaths", true, false) as TextEdit
+            if source == null or source.visible or input == null:
+                return ""
+            input.text = "\n".join(paths)
+            dialog.get_ok_button().pressed.emit()
+            var panel := base.find_child("KotlinGitBufferDiff", true, false) as TextEdit
+            return panel.text if panel != null and not panel.editable else ""
+    return ""
+
+func _replace(path: String, contents: PackedByteArray) -> bool:
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    if file == null:
+        return false
+    file.store_buffer(contents)
+    var ok := file.get_error() == OK
+    file.close()
+    return ok
+
+func _run() -> void:
+    await get_tree().process_frame
+    EditorInterface.set_plugin_enabled(ADDON, true)
+    var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
+    var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
+    if adapter == null:
+        get_tree().quit(1)
+        return
+    var paths := PackedStringArray(plan.paths)
+    var baseline := adapter.inspect_local_submodule_update_plan(paths)
+    var dynamic: Dictionary = adapter.call(&"inspect_local_submodule_update_plan", paths)
+    var ready: bool = baseline.get("ok", false)
+    var ok: bool = ready == plan.expected and baseline == dynamic
+    var changed := false
+    var stable := false
+    var menu := _menu_plan(paths)
+    if ready:
+        var entries: Array = baseline.entries
+        var repos: Array = baseline.repositories
+        stable = entries.size() == 2 and repos.size() == 4 and baseline.root == repos[0] \
+            and baseline.root.get("commit", "") == plan.root_commit
+        for index in entries.size():
+            var entry: Dictionary = entries[index]
+            stable = stable and entry.path == paths[index] and entry.current == plan.currents[index] \
+                and entry.target == plan.target and entry.checked_out == (plan.currents[index] == plan.target)
+        for repository: Dictionary in repos:
+            var metadata: Dictionary = repository.metadata
+            stable = stable and str(repository.get("commit", "")).length() == 40 \
+                and str(repository.checkout_identity).contains(":") and str(repository.administration_identity).contains(":") \
+                and str(metadata.HEAD).length() == 64 and str(metadata.index).length() == 64 and str(metadata.config).length() == 64
+        var reversed := adapter.inspect_local_submodule_update_plan(PackedStringArray([paths[1], paths[0]]))
+        stable = stable and reversed.get("ok", false) and reversed.entries[0].path == paths[1] and reversed != baseline \
+            and _menu_plan(paths).contains("Plan unchanged since the last inspection.")
+        ok = ok and stable and menu.begins_with("Local submodule update plan") and plan.currents[0] in menu \
+            and plan.currents[1] in menu and plan.target in menu
+        if plan.has("alternate_root"):
+            var reference := "res://.git/refs/heads/main"
+            var original := FileAccess.get_file_as_bytes(reference)
+            if _replace(reference, (str(plan.alternate_root) + "\n").to_utf8_buffer()):
+                var updated := adapter.inspect_local_submodule_update_plan(paths)
+                changed = updated.get("ok", false) and updated.entries == baseline.entries \
+                    and updated.root.get("commit", "") == plan.alternate_root and updated != baseline \
+                    and _menu_plan(paths).contains("Plan changed since the last inspection.")
+                ok = _replace(reference, original) and ok and changed
+                var restored := adapter.inspect_local_submodule_update_plan(paths)
+                ok = ok and restored == baseline
+    else:
+        ok = ok and baseline.size() == 1 and "could not verify a local update plan" in menu
+    adapter.free()
+    EditorInterface.set_plugin_enabled(ADDON, false)
+    await get_tree().process_frame
+    var cleanup := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePreflight", true, false) == null
+    print("VCS_SUBMODULE_LOCAL_PLAN case=", plan.case, " ready=", ready, " stable=", stable, " changed=", changed,
+        " cleanup=", cleanup, " ok=", ok)
+    get_tree().quit(int(not ok or not cleanup))
+'''
+
+
 def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
-                                   preflight_menu=False, authorized_preflight=False):
+                                   preflight_menu=False, authorized_preflight=False, local_plan=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2177,7 +2273,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias",
                  "misaligned-owner", "staged-owner", "edited-declaration",
                  "dirty-leaf", "no-switch-grant", "no-write-grant")
-    if authorized_preflight:
+    if local_plan:
+        all_cases = ("managed", "managed-aligned", "managed-partial", "embedded-owner",
+                     "managed-fetch", "dirty-sibling", "no-switch-grant")
+    elif authorized_preflight:
         all_cases = ("managed", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias", "remote-wrong-grant",
                      "remote-hidden", "remote-unadvertised", "remote-alternates", "remote-child-rewrite")
         if preflight_menu:
@@ -2231,13 +2330,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(outer, "config", "submodule.leaf.url", configured_remote.as_uri())
         elif case == "remote-child-rewrite":
             git(child, "config", f"url.{seed.as_uri()}.insteadOf", remote.as_uri())
-        local_checkout = target if case == "managed-aligned" else initial
+        local_checkout = target if case in ("managed-aligned", "managed-partial") else initial
+        sibling_checkout = target if case == "managed-aligned" else initial
         git(child, "switch", "-qc", "keep-leaf-branch", local_checkout)
         objects = lambda: git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
         before_objects = objects()
         assert (selected_target not in before_objects) == fetching, case
         if preflight:
-            git(sibling, "switch", "-qc", "keep-sibling-branch", local_checkout)
+            git(sibling, "switch", "-qc", "keep-sibling-branch", sibling_checkout)
         if not preflight or case == "dirty-sibling":
             (sibling / "asset.txt").write_bytes(b"preserve unselected child\xff")
         if case in ("misaligned-owner", "staged-owner"):
@@ -2251,7 +2351,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 f.write("# preserve user text\n")
         elif case == "dirty-leaf":
             (child / "asset.txt").write_bytes(b"preserve local edit\xff")
-        saw_local = case in ("managed", "embedded-owner", "managed-aligned")
+        saw_local = case in ("managed", "embedded-owner", "managed-aligned", "managed-partial")
         allowed = saw_local or ((not preflight or authorized_preflight) and case == "managed-fetch")
         selected = f"{outer_path}/{leaf_path}"
         payload = {"path": selected, "expected": allowed, "update": True, "detach_attached": True}
@@ -2259,12 +2359,19 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             payload.update(paths=[selected, f"{outer_path}/{sibling_path}"], owner=outer_path, case=case)
         if authorized_preflight:
             payload.update(authorized=True, expected_local=saw_local)
+        if local_plan:
+            root_commit = git(root, "rev-parse", "HEAD").strip()
+            payload.update(currents=[local_checkout, sibling_checkout], target=target, root_commit=root_commit)
+            if case == "managed":
+                tree = git(root, "rev-parse", "HEAD^{tree}").strip()
+                alternate = git(root, *author, "commit-tree", tree, "-p", root_commit, "-m", "Different root commit").strip()
+                payload.update(alternate_root=alternate)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
-        if preflight_menu:
+        if preflight_menu or local_plan:
             addon = "kotlin-buffer-diff"
             shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
-            probe = SUBMODULE_PREFLIGHT_MENU_PROBE
+            probe = SUBMODULE_LOCAL_PLAN_PROBE if local_plan else SUBMODULE_PREFLIGHT_MENU_PROBE
         (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
         admins = [Path(git(repo, "rev-parse", "--absolute-git-dir").strip()) for repo in repositories]
@@ -2295,7 +2402,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         result = run(engine, root, "--editor", write=case != "no-write-grant",
                      remote_root=grant, launch_options=(
             {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
-        ))
+        ), timeout=70 if local_plan else 45)
         flag = str(allowed).lower()
         output = result["output"]
         marker = (f"VCS_SUBMODULE_GROUP_PREFLIGHT ready={flag} variant={flag} invalid_refused=true" if preflight else
@@ -2303,7 +2410,12 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if authorized_preflight:
             marker = f"VCS_SUBMODULE_AUTHORIZED_PREFLIGHT local={str(saw_local).lower()} ready={flag} variant={flag} invalid_refused=true"
         adapter_count = 2
-        if preflight_menu:
+        if local_plan:
+            changed = str(case == "managed").lower()
+            marker = (f"VCS_SUBMODULE_LOCAL_PLAN case={case} ready={flag} stable={flag} changed={changed} "
+                      "cleanup=true ok=true")
+            adapter_count = 5 if case == "managed" else 4 if allowed else 3
+        elif preflight_menu:
             cancelled = str(case == "dialog-cancel").lower()
             marker = (f"VCS_SUBMODULE_PREFLIGHT_MENU case={case} ready={flag} cancelled={cancelled} "
                       "result=true cleanup=true")
@@ -3371,6 +3483,7 @@ def main() -> int:
     parser.add_argument("--submodule-group-preflight-menu-only", action="store_true")
     parser.add_argument("--submodule-authorized-preflight-only", action="store_true")
     parser.add_argument("--submodule-authorized-preflight-menu-only", action="store_true")
+    parser.add_argument("--submodule-local-plan-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3381,9 +3494,10 @@ def main() -> int:
         engine = app / "Contents/MacOS/Godot"
         authorized = args.submodule_authorized_preflight_only or args.submodule_authorized_preflight_menu_only
         menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
-        if args.submodule_group_preflight_only or menu or authorized:
+        if args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only:
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
-                                                     preflight_menu=menu, authorized_preflight=authorized)
+                                                     preflight_menu=menu, authorized_preflight=authorized,
+                                                     local_plan=args.submodule_local_plan_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")
