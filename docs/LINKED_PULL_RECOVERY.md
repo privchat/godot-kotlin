@@ -191,7 +191,7 @@ The detached HEAD and verified index can remain at either recorded side. If both
 
 ### Complete one existing file in a verified mixed checkout
 
-Choose **Project > Tools > Complete Interrupted Submodule Target File** when the original and target have the same ordinary tracked paths, one or two working files still match their original blobs, and at least one other working file matches the target. Every working file must match one recorded side. The detached HEAD and complete index can remain on either recorded side. The confirmation identifies the file to exchange, and unknown contents, absent files and untracked paths cause refusal.
+Choose **Project > Tools > Complete Interrupted Submodule Target File** when one or two ordinary files tracked at the same paths still match their original blobs, and at least one other working file matches the target. Every working file must match one recorded side. The detached HEAD and complete index can remain on either recorded side. The confirmation identifies the file to exchange, and unknown contents, absent files and untracked paths cause refusal.
 
 The helper prepares the target file beside a receipt in a private submodule Git administration directory. It compares both files and their identities immediately before an atomic exchange. The exact former working-file inode stays at the reported `retained` path, so subsequent writes through an open descriptor can still be recovered. The index, refs and other working files stay in place. Once every working file matches the target, use the index and detached checkout completion actions if needed.
 
@@ -199,9 +199,13 @@ If a concurrent writer changes the displaced file between comparison and exchang
 
 ### Restore one existing file in a verified mixed checkout
 
-Choose **Project > Tools > Restore Interrupted Submodule Original File** when the original and target have identical ordinary tracked paths, one or two working files still match their target blobs, and at least one file already matches the original. Every working file must match one recorded side. Either complete verified index and either recorded detached HEAD are supported. The helper exchanges the selected file for the verified original bytes and retains the displaced target inode. The version 2 receipt names the two directions and the recorded destination blob. Edits through an open descriptor remain with the retained inode.
+Choose **Project > Tools > Restore Interrupted Submodule Original File** when one or two ordinary files tracked at the same paths still match their target blobs, and at least one file already matches the original. Every working file must match one recorded side. Either complete verified index and either recorded detached HEAD are supported. The helper exchanges the selected file for the verified original bytes and retains the displaced target inode. The version 2 receipt names the two directions and the recorded destination blob. Edits through an open descriptor remain with the retained inode.
 
 If the index and HEAD remain at the target, use the index and detached HEAD restoration actions after the file exchange. These can run after restarting the editor. The same comparison, custody, checked reverse exchange and non-atomic ancestry boundaries apply as for forward completion. [Beta3 reverse mixed file evidence](../logs/development/beta3-p0-submodule-mixed-file-rewind/result.json)
+
+### Continue after tracked additions and deletions are already in place
+
+The mixed checkout can have different original and target path sets. For forward completion, every target-only path must exist with its recorded bytes and every original-only path must be absent. Reverse recovery uses the opposite working shape. The tool verifies the layout with a private destination index, then exchanges only the displayed file tracked on both sides. The index and refs stay in place. A missing required path, leftover file, untracked content, or overlap between a file and directory prevents the exchange. [Beta3 differing-path mixed recovery evidence](../logs/development/beta3-p0-submodule-mixed-recovery-path-sets/result.json)
 
 ### Continue when two files remain
 

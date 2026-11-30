@@ -1,0 +1,314 @@
+{
+  "baseline": "fc23748d",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "9cc6761c9e78ed11f03bf9953f669c0904a8eac253291fb72792d3313f63d95b",
+  "source_sha256": {
+    "submodule_step_receipt.py": "decd1a4ae6c872c671d1596fa5cd8e4c60cae6719b062d43cac19781f50f07aa",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "64b176a39157eb26ca8324cd77fe3a3a51822c96a01155b0335caf5bb09f9b4e",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "b0bb8ff4881b99de987d6f57b29496428c941d59542fe66f89ef7079492b2b5f",
+    "parity/editor_vcs.py": "d362a30c3df16aeb3c9fed98bc84110d992a6e33b521fe0798c4d5f384db4e4c"
+  },
+  "baseline_reproduction": {
+    "command": "--submodule-step-complete-mixed-path-set-only",
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "product": "fc23748d",
+    "probe": "same parity/editor_vcs.py",
+    "case": "receipt-before-mixed-recovery-paths-forward"
+  },
+  "verification": [
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-mixed-path-set-only --extension-dir /tmp/p0-vcs-mixed-path-set-extension",
+      "exit_code": 0,
+      "log": "editor.log",
+      "cases": {
+        "receipt-before-mixed-recovery-paths-forward": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": true
+        },
+        "receipt-before-mixed-recovery-paths-reverse": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "reverse": true,
+          "target_path_present": "retired/old.txt",
+          "other_path_absent": "fresh/new.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": true
+        },
+        "receipt-before-mixed-recovery-paths-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        },
+        "receipt-before-mixed-recovery-paths-leftover": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        },
+        "receipt-before-mixed-recovery-paths-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        },
+        "receipt-before-mixed-recovery-paths-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-two-mixed-files-only --extension-dir /tmp/p0-vcs-mixed-path-set-extension",
+      "exit_code": 0,
+      "log": "two-file-regression.log",
+      "cases": {
+        "receipt-before-two-mixed-files-forward": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-reverse": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": true,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-limit": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "limit_refused": true,
+          "verified_custody": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-two-mixed-files-edited": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        },
+        "receipt-before-two-mixed-files-untracked": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        }
+      }
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-mixed-files-export-paths-only --extension-dir /tmp/p0-vcs-mixed-path-set-extension",
+      "exit_code": 0,
+      "log": "mixed-archive-regression.log",
+      "cases": {
+        "receipt-before-mixed-export-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "fresh/new.txt": {
+              "side": "target",
+              "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+            },
+            "retired/old.txt": {
+              "side": "target",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-dirty": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-case-spelling": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-late-absence": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    }
+  ],
+  "scope": [
+    "Real forward and reverse editor recovery when Git trees differ by ordinary tracked additions and removals, and the working path shape already matches the chosen direction.",
+    "The new file under an existing directory and the verified absence on the other side survive each exchange. Raw Git index and refs, working file inode/mtime, and displaced inode custody are verified.",
+    "Missing required path, leftover opposite-only tracked contents, unrelated untracked file and hidden index entries require refusal. Existing disjoint named path guard rejects file/directory overlaps.",
+    "Two-file staged recovery and read-only differing-path archive remain green on the same stock engine."
+  ]
+}

@@ -351,12 +351,16 @@ def replacement_index(stack, checkout, admin, commit, expected):
     return index
 
 
-def mixed_worktree_snapshot(stack, checkout, admin, before, after):
+def verify_nonoverlapping_tree_paths(before, after):
     paths = before.keys() | after.keys()
     for path in paths:
         components = path.split(b"/")
         need(not any(b"/".join(components[:i]) in paths for i in range(1, len(components))),
-             "mixed export does not support overlapping file and directory paths")
+             "mixed trees contain overlapping file and directory paths")
+
+
+def mixed_worktree_snapshot(stack, checkout, admin, before, after):
+    verify_nonoverlapping_tree_paths(before, after)
     captured = verify_worktree(stack, checkout, admin, before, alternate=after)
     if before.keys() == after.keys():
         return captured, None
@@ -858,9 +862,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             probe = replacement_index(stack, checkout, admin, destination, files)
             missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
             if completing_file:
-                need(files.keys() == other_tree.keys() and not missing,
-                     "file completion requires the same complete set of working paths")
+                need(not missing, "file completion requires the complete destination working paths")
+                verify_nonoverlapping_tree_paths(other_tree, files)
                 captured = verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files)
+                exclusive = files.keys() ^ other_tree.keys()
+                need(all(captured[path.decode()][0] == "target" for path in exclusive),
+                     "working additions and deletions must already match the destination")
                 unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
@@ -889,7 +896,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 remaining -= len(data[path.decode()])
             reserved = (8 * 1024 * 1024) - remaining
             if completing_file:
-                need(sum(len(content) for path, (_, content, _) in captured.items() if path != recovered_path) + reserved
+                need(sum(len(content) for path, (_, content, _) in captured.items()
+                         if path != recovered_path and content is not None) + reserved
                      <= 8 * 1024 * 1024, "the complete worktree exceeds the recovery byte limit")
             else:
                 verify_worktree(stack, checkout, admin, files, index=probe, missing=missing, reserved=reserved)
