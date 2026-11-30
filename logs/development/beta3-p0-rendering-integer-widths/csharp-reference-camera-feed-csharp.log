@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round59-rendering-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round59-rendering-reference/project --script /private/tmp/godot-round59-rendering-reference/project/camera_feed_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true removed=true released=true
+CAMERA_FEED_RESULT failures=0
+
+[exit 0]

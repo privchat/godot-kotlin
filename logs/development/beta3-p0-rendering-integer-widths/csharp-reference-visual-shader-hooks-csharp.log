@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round59-rendering-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round59-rendering-reference/project --script /private/tmp/godot-round59-rendering-reference/project/visual_shader_hooks_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true
+VISUAL_SHADER_HOOKS_RESULT failures=0
+
+[exit 0]

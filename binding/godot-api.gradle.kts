@@ -1330,10 +1330,10 @@ fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when 
 
 // Audit the entire plain-integer method surface of these classes together.
 private val checkedIntegerClasses = setOf(
-    "AStarGrid2D", "Animation", "ArrayMesh", "CollisionObject2D", "CollisionObject3D", "Curve", "Curve2D",
-    "Curve3D", "Image", "ImporterMesh", "Line2D",
-    "Mesh", "MeshDataTool", "Polygon2D", "SurfaceTool", "TileData", "TileMapLayer", "TileSet",
-    "TileSetAtlasSource", "TileSetScenesCollectionSource", "TileSetSource", "XRInterface",
+    "AStarGrid2D", "Animation", "ArrayMesh", "Camera3D", "CanvasItem", "CollisionObject2D",
+    "CollisionObject3D", "Curve", "Curve2D", "Curve3D", "Image", "ImporterMesh", "Light2D", "Light3D", "Line2D",
+    "Mesh", "MeshDataTool", "Polygon2D", "RenderingServer", "SurfaceTool", "TileData", "TileMapLayer", "TileSet",
+    "TileSetAtlasSource", "TileSetScenesCollectionSource", "TileSetSource", "Viewport", "VisualInstance3D", "XRInterface",
 )
 
 private fun checksIntegerWidths(declaring: String): Boolean =

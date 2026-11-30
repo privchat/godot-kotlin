@@ -1,0 +1,230 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round59-rendering-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 4.0,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round59-rendering-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round59-rendering-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "f82f2c913cb4ee69f4f5c4ddeb780d7342b5901bd0a6cd26c4585e20ff20f823",
+    "log": "native-build-summary.log"
+  },
+  "rendering_integer_widths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "RENDERING_INTEGER_WIDTHS exact_and_refused=true released=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-rendering-integer-widths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "RENDERING_INTEGER_WIDTHS exact_and_refused=true released=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-rendering-integer-widths-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized_exit": 0,
+  "pinned_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "declared_scalar_arguments": {
+    "Camera3D": {
+      "int32": 2,
+      "uint32": 1
+    },
+    "CanvasItem": {
+      "int32": 15,
+      "uint32": 3
+    },
+    "Light2D": {
+      "int32": 6
+    },
+    "Light3D": {
+      "uint32": 2
+    },
+    "RenderingServer": {
+      "int32": 103,
+      "uint32": 13
+    },
+    "Viewport": {
+      "int32": 4,
+      "uint32": 3
+    },
+    "VisualInstance3D": {
+      "int32": 2,
+      "uint32": 1
+    }
+  },
+  "generated_guards_including_properties": {
+    "Camera3D": {
+      "int32": 2,
+      "uint32": 2
+    },
+    "CanvasItem": {
+      "int32": 17,
+      "uint32": 4
+    },
+    "Light2D": {
+      "int32": 12,
+      "uint32": 0
+    },
+    "Light3D": {
+      "int32": 0,
+      "uint32": 4
+    },
+    "RenderingServer": {
+      "int32": 103,
+      "uint32": 13
+    },
+    "Viewport": {
+      "int32": 6,
+      "uint32": 4
+    },
+    "VisualInstance3D": {
+      "int32": 2,
+      "uint32": 2
+    }
+  },
+  "engine_width_control": {
+    "command": [
+      "tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "test-project",
+      "--script",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/logs/development/beta3-p0-rendering-integer-widths/engine-width-baseline.gd"
+    ],
+    "exit": 0,
+    "log": "engine-width-baseline.log"
+  },
+  "related_same_engine_workflows": {
+    "camera_feed": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "workflow": [
+          "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true removed=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-camera-feed-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true removed=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-camera-feed-kotlin.log"
+      },
+      "passed": true
+    },
+    "visual_shader_hooks": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true",
+          "VISUAL_SHADER_HOOKS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-visual-shader-hooks-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true",
+          "VISUAL_SHADER_HOOKS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-visual-shader-hooks-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "visual_shader_code": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "VISUAL_SHADER_CODE_SHARED ports=true generated=true removed=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-visual-shader-code-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "VISUAL_SHADER_CODE_SHARED ports=true generated=true removed=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-visual-shader-code-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "native_debug_library_sha256": "b0d877d8d9b9d878cc29071ed6ba8353cdbd20a90555312537b484c86469565e",
+  "assembly_sha256": "747e656573e1dcdfea9fde1b21cdc83d9781c514ab12be64aed12187a0156829"
+}

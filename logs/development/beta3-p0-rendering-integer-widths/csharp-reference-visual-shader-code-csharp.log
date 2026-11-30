@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round59-rendering-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round59-rendering-reference/project --script /private/tmp/godot-round59-rendering-reference/project/visual_shader_code_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+VISUAL_SHADER_CODE_SHARED ports=true generated=true removed=true released=true
+VISUAL_SHADER_CODE_RESULT failures=0
+
+[exit 0]

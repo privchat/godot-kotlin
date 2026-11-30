@@ -10246,6 +10246,24 @@ CAMERA_FEED_PROBE_RESULT = (
 )
 
 
+RENDERING_INTEGER_WIDTHS_RESULT = "RENDERING_INTEGER_WIDTHS exact_and_refused=true released=true"
+
+
+def rendering_integer_widths_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("RENDERING_INTEGER_WIDTHS ")]
+    return (trace == [RENDERING_INTEGER_WIDTHS_RESULT] and not engine_diagnostic_lines(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_rendering_integer_widths():
+    name = "rendering-integer-widths"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/rendering-integer-widths/probe.gd")], name, timeout=60)
+    if not rendering_integer_widths_passed(output):
+        raise RuntimeError(f"Rendering integer width check failed; see logs/development/{name}.log")
+    print("Rendering integers: engine masks and signed values preserved, out-of-range calls refused, nodes freed")
+
+
 def verify_camera_feed():
     name = "synthetic-camera-feed"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13952,6 +13970,7 @@ def main():
         verify_font_metrics_text_server()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
+        verify_rendering_integer_widths()
         verify_camera_feed()
         verify_double_row_arrays()
         verify_float32_rows()
