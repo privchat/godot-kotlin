@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- K2 可在 CodeEdit 中定位有明确挂起函数类型的引用，覆盖导入别名、绑定与未绑定成员及高阶函数参数。普通函数类型错配和实参类型错配均拒绝。[导航验收](../logs/development/beta3-p0-suspend-reference-navigation/result.json)
+- Kotlin 调试器能停在标准库 `first`、`last`、`single` 的谓词源码并显示实时局部值。顺序、异常、空集合和延迟求值均纳入验收。20 项用例核对 304 次停点。[调试验收](../logs/development/beta3-p0-required-selection-debugger/result.json)
+- 子模块混合工作文件导出支持原提交和目标提交的普通路径新增及删除，清单记录已核实的缺失路径，现存文件按原字节保存。8 项专项与 23 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-mixed-export-paths/result.json)
+- FontVariation、FontFile 与 TextServer 的 OpenType 方法和属性可保留整数标签及字符串轴名。官方 Kotlin 与 C# 对照字段读写、缓存隔离和文本／二进制资源重载，Kotlin 拒绝键冲突与空键。[官方 C# 对照](../logs/development/beta3-p0-font-resource-opentype/result.json)
+
 - CodeEdit 支持合法协程上下文中的 `suspend` 调用与命名形参跳转。经过编译诊断，普通函数及不允许挂起的回调会拒绝跳转。[导航验收](../logs/development/beta3-p0-suspend-call-navigation/result.json)
 - 调试器可用闭区间和半开区间判断证明回调实参除数非零。仍有零路径时保留安全快照。25 项用例核对 268 次停点。[调试验收](../logs/development/beta3-p0-range-guard-divisors/result.json)
 - 同一组普通文件中断后混有原提交和目标提交的完整文件时，可将经核验的工作文件和摘要只读打包。验收覆盖两个分离 HEAD 方向、未知内容、确认后的变更和目标路径拒绝。[Git 验收](../logs/development/beta3-p0-submodule-mixed-files-export/result.json)

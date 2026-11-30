@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖挂起函数引用、`first`／`last`／`single` 谓词调试、路径增删后的子模块混合导出和字体资源 OpenType 属性。[导航验收](../logs/development/beta3-p0-suspend-reference-navigation/result.json) · [调试验收](../logs/development/beta3-p0-required-selection-debugger/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-mixed-export-paths/result.json) · [官方 C# 对照](../logs/development/beta3-p0-font-resource-opentype/result.json)
+
 - 最新专项覆盖 `suspend` 调用导航、整数区间条件调试、子模块混合工作文件导出与可变字体坐标。[导航验收](../logs/development/beta3-p0-suspend-call-navigation/result.json) · [调试验收](../logs/development/beta3-p0-range-guard-divisors/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-mixed-files-export/result.json) · [官方 C# 对照](../logs/development/beta3-p0-font-variation-coordinates/result.json)
 
 - 最新专项覆盖生成的 `copy` 导航、`when` 分组标签的调试除数证明、可核验的子模块混合索引修复及可变字体轴。[导航验收](../logs/development/beta3-p0-generated-copy-callee-navigation/result.json) · [调试验收](../logs/development/beta3-p0-subject-guard-divisors/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-mixed-index/result.json) · [官方 C# 对照](../logs/development/beta3-p0-font-variation-axes/result.json)
