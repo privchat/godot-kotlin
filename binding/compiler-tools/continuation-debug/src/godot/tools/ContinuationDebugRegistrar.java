@@ -2599,28 +2599,40 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject, IrSimpleFunction callee) {
-            var type = subject.getType();
+            if (isNamedCall(guard, "kotlin.Boolean.not", 1) &&
+                guard.getDispatchReceiver() instanceof IrCall negated) guard = negated;
+            var membership = primitiveRangeMembership(guard);
+            return membership != null && membership.subject().getSymbol() == subject.getSymbol() &&
+                isPureRangeMembership(membership, callee.getParameters(), Set.of());
+        }
+
+        private record PrimitiveRangeMembership(IrGetValue subject, IrCall bounds, String owner, boolean halfOpen) {}
+
+        private PrimitiveRangeMembership primitiveRangeMembership(IrCall membership) {
+            if (membership.getArguments().size() != 2 ||
+                !(membership.getArguments().get(1) instanceof IrGetValue read) ||
+                !(membership.getDispatchReceiver() instanceof IrCall bounds)) return null;
+            var type = read.getType();
             var types = context.getIrBuiltIns();
             String kind;
             if (type.equals(types.getLongType())) kind = "Long";
             else if (type.equals(types.getIntType())) kind = "Int";
             else if (type.equals(types.getCharType())) kind = "Char";
-            else return false;
+            else return null;
 
-            IrCall membership = guard;
-            if (isNamedCall(guard, "kotlin.Boolean.not", 1) &&
-                guard.getDispatchReceiver() instanceof IrCall negated) membership = negated;
-            // The proof leaves the range construction and membership evaluation in place.
-            // Any arithmetic in the bounds must resolve to the original primitive operators.
-            if (!isNamedCall(membership, "kotlin.ranges." + kind + "Range.contains", 2) ||
-                !(membership.getArguments().get(1) instanceof IrGetValue read) ||
-                read.getSymbol() != subject.getSymbol() ||
-                !(membership.getDispatchReceiver() instanceof IrCall range)) return false;
             String owner = "kotlin." + kind;
-            if (!isNamedCall(range, owner + ".rangeTo", 2) && !isNamedCall(range, owner + ".rangeUntil", 2))
-                return false;
-            var parameters = callee.getParameters();
-            return range.getArguments().stream().allMatch(endpoint -> isRangeEndpoint(endpoint, type, owner, parameters));
+            boolean halfOpen = isNamedCall(bounds, owner + ".rangeUntil", 2);
+            if (!isNamedCall(membership, "kotlin.ranges." + kind + "Range.contains", 2) ||
+                !halfOpen && !isNamedCall(bounds, owner + ".rangeTo", 2)) return null;
+            return new PrimitiveRangeMembership(read, bounds, owner, halfOpen);
+        }
+
+        private boolean isPureRangeMembership(PrimitiveRangeMembership membership,
+                                              List<? extends IrValueDeclaration> parameters, Set<IrValueSymbol> nonzero) {
+            // The resolved primitive construction and membership remain in source order.
+            // Bound arithmetic must also be safe before evaluating the guard.
+            return membership.bounds().getArguments().stream().allMatch(endpoint ->
+                isRangeEndpoint(endpoint, membership.subject().getType(), membership.owner(), parameters, nonzero));
         }
 
         private boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
@@ -2927,6 +2939,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 collectNonzeroOn(call.getArguments().get(1), taken, facts);
                 return;
             }
+            var membership = primitiveRangeMembership(call);
+            if (membership != null) {
+                collectSignedRangeNonzero(membership, taken, facts);
+                return;
+            }
             if (call.getArguments().size() != 2 || call.getSuperQualifierSymbol() != null) return;
             var types = context.getIrBuiltIns();
             var symbol = call.getSymbol();
@@ -2961,6 +2978,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return;
             }
             if (atZero != taken) facts.add(comparison.binding());
+        }
+
+        private void collectSignedRangeNonzero(PrimitiveRangeMembership membership, boolean taken,
+                                               Set<IrValueSymbol> facts) {
+            var subject = membership.subject();
+            var declaration = subject.getSymbol().getOwner();
+            if (signedIntegerOwner(subject.getType()) == null ||
+                !(declaration instanceof IrValueParameter || declaration instanceof IrVariable local && !local.isVar()))
+                return;
+            var arguments = membership.bounds().getArguments();
+            if (arguments.stream().anyMatch(endpoint -> endpoint == null || !endpoint.getType().equals(subject.getType())))
+                return;
+            var start = signedLiteral(arguments.get(0), membership.owner());
+            var end = signedLiteral(arguments.get(1), membership.owner());
+            if (start == null || end == null) return;
+            // Evaluate membership at zero without computing an exclusive end minus one.
+            boolean zeroMatches = start <= 0 && (membership.halfOpen() ? end > 0 : end >= 0);
+            if (zeroMatches != taken) facts.add(subject.getSymbol());
         }
 
         private record SignedComparison(IrValueSymbol binding, long bound) {}
@@ -3206,6 +3241,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return right != null && acceptsOperand.test(receiver) && acceptsOperand.test(right);
                 }
             }
+            var membership = primitiveRangeMembership(call);
+            if (membership != null)
+                return parameters.contains(membership.subject().getSymbol().getOwner()) &&
+                    isPureRangeMembership(membership, parameters, nonzero);
             return isPrimitiveComparisonGuard(call, parameters, acceptsOperand, nonzero);
         }
 

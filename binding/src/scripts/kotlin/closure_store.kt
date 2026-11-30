@@ -1334,3 +1334,18 @@ internal inline fun continuationModuleSubjectLabelControl(value: Long, divisor: 
         1L -> block(9L)
         else -> block(value / maybeZero)
     }
+
+internal inline fun continuationModuleRangeGuardDivisor(value: Long, divisor: Long, alternate: Long,
+                                                        block: (Long) -> Long): Long =
+    when (val saved = divisor) {
+        in -1L..1L -> block(9L)
+        else -> if (alternate !in 0L..<2L) continuationModuleRelayGuardArgument(value / alternate, block)
+                else block(value / saved)
+    }
+
+internal inline fun continuationModuleRangeGuardControl(value: Long, divisor: Long,
+                                                        block: (Long) -> Long): Long =
+    when (val maybeZero = divisor) {
+        in -2L..<0L, in 1L..2L -> block(9L)
+        else -> block(value / maybeZero)
+    }

@@ -1,0 +1,485 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "build": "binding/gradlew --offline deployDebugMacos --console=plain",
+  "build_exit": 0,
+  "native_debug_library_sha256": "ef6b6419d33afb46e4d4f67a1c556262b5c194347376041a5a21bada8306af85",
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "suite_cases": 25,
+  "recorded_remote_stops": 268,
+  "cases": {
+    "alias-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8142,
+        8149,
+        8152,
+        8142,
+        8149,
+        8152,
+        8142,
+        8149,
+        8152
+      ],
+      "log": "alias-guard-divisors.log"
+    },
+    "bounded-arithmetic-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062,
+        6048,
+        6055,
+        6062
+      ],
+      "log": "bounded-arithmetic-divisors.log"
+    },
+    "branch-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8098,
+        8105,
+        8108,
+        8098,
+        8105,
+        8108,
+        8098,
+        8105,
+        8108
+      ],
+      "log": "branch-guard-divisors.log"
+    },
+    "cross-width-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033,
+        6019,
+        6026,
+        6033
+      ],
+      "log": "cross-width-divisors.log"
+    },
+    "forced-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499,
+        5471,
+        5478,
+        5485,
+        5492,
+        5499
+      ],
+      "log": "forced-bit-divisors.log"
+    },
+    "grouped-membership": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2832,
+        2836,
+        2832,
+        2836,
+        2838
+      ]
+    },
+    "inline-computed-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "lowest-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8553,
+        8560,
+        8567,
+        8570,
+        8553,
+        8560,
+        8567,
+        8570,
+        8553,
+        8560,
+        8567,
+        8570
+      ],
+      "log": "lowest-bit-divisors.log"
+    },
+    "odd-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394,
+        5373,
+        5380,
+        5387,
+        5394
+      ],
+      "log": "odd-divisors.log"
+    },
+    "offset-xor-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8582,
+        8589,
+        8596,
+        8599,
+        8582,
+        8589,
+        8596,
+        8599,
+        8582,
+        8589,
+        8596,
+        8599
+      ],
+      "log": "offset-xor-divisors.log"
+    },
+    "ordered-guard-argument-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8076,
+        8083,
+        8086,
+        8076,
+        8083,
+        8086,
+        8076,
+        8083,
+        8086
+      ],
+      "log": "ordered-guard-argument-locals.log"
+    },
+    "parity-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448,
+        5427,
+        5434,
+        5441,
+        5448
+      ],
+      "log": "parity-divisors.log"
+    },
+    "range-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8186,
+        8193,
+        8196,
+        8186,
+        8193,
+        8196,
+        8186,
+        8193,
+        8196
+      ],
+      "log": "range-guard-divisors.log"
+    },
+    "relay-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8120,
+        8127,
+        8130,
+        8120,
+        8127,
+        8130,
+        8120,
+        8127,
+        8130
+      ],
+      "log": "relay-guard-divisors.log"
+    },
+    "signed-bound-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529,
+        2508,
+        2515,
+        2522,
+        2529
+      ],
+      "log": "signed-bound-divisors.log"
+    },
+    "structured-arithmetic": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2557,
+        2565,
+        2574,
+        2574,
+        2589
+      ]
+    },
+    "structured-elvis-when": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2613,
+        2623,
+        2637,
+        2639,
+        2637,
+        2650,
+        2657,
+        2662
+      ]
+    },
+    "structured-short-circuit": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        2457,
+        2464,
+        2471,
+        2483
+      ]
+    },
+    "subject-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8164,
+        8171,
+        8174,
+        8164,
+        8171,
+        8174,
+        8164,
+        8171,
+        8174
+      ],
+      "log": "subject-guard-divisors.log"
+    },
+    "subject-selected-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8042,
+        8055,
+        8064,
+        8042,
+        8055,
+        8064,
+        8048,
+        8061,
+        8064,
+        8042,
+        8055,
+        8064
+      ],
+      "log": "subject-selected-callback-locals.log"
+    },
+    "when-bound-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7941,
+        7943,
+        7952,
+        7955,
+        7957,
+        7959
+      ]
+    },
+    "when-dynamic-labels": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7876,
+        7883,
+        7884,
+        7876,
+        7877,
+        7883,
+        7876,
+        7877,
+        7878,
+        7883,
+        7884,
+        7876,
+        7877,
+        7878,
+        7879,
+        7883,
+        7884,
+        7876,
+        7877,
+        7878,
+        7879,
+        7883,
+        7884,
+        7900,
+        7900,
+        7901
+      ]
+    },
+    "when-grouped-subject": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7912,
+        7914,
+        7923,
+        7926,
+        7929,
+        7930,
+        7933
+      ]
+    },
+    "when-parameterized-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        8000,
+        8003,
+        8015,
+        8020,
+        8022
+      ]
+    },
+    "wrap-and-product-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089,
+        6075,
+        6082,
+        6089
+      ],
+      "log": "wrap-and-product-divisors.log"
+    }
+  },
+  "native_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "f92b528c9dfe01d322ff96c3ad2e5e89d733da4a",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "prior": "The guarded ranges used plain hooks without live locals.",
+    "current": "The closed and half-open range routes emit live locals hooks, and a grouped range control that leaves zero possible retains plain hooks. Results and effects are identical."
+  },
+  "verified": [
+    "Resolved signed primitive range guards preserve nonzero facts for original reads and exact cached subjects.",
+    "The zero route returns the authored default; both other routes divide by their proven nonzero value, including the taken negated half-open guard.",
+    "An exclusive upper bound of zero does not remove zero from fallthrough and keeps the earlier snapshot. Callback names leave scope after return."
+  ],
+  "scope": "Headless Kotlin/Native debugger. The delegate body is proved independently without assuming the caller guard values."
+}
