@@ -14568,6 +14568,9 @@ def main():
                        "--case", "sequence-terminal-accumulation", "--log", str(LOGS / "debugger-sequence-terminal-accumulation-engine.log")],
                       "debugger-sequence-terminal-accumulation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "sequence-materializing-callbacks", "--log", str(LOGS / "debugger-sequence-materializing-callbacks-engine.log")],
+                      "debugger-sequence-materializing-callbacks", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

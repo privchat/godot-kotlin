@@ -1894,8 +1894,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean knownCollectionAssociation(IrSimpleFunction callee) {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            if (name == null || !name.parent().asString().equals("kotlin.collections") ||
-                IrUtilsKt.getFileOrNull(callee) != null) return false;
+            if (name == null || name.isRoot() || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var namespace = name.parent().asString();
+            boolean sequence = namespace.equals("kotlin.sequences");
+            if (!sequence && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
             boolean mapInput = operation.equals("mapKeys") || operation.equals("mapValues");
             if (!mapInput && !Set.of("associate", "associateBy", "associateWith", "groupBy").contains(operation))
@@ -1918,14 +1920,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // These stdlib operations invoke each selector synchronously while
             // building the map. Match the receiver, callback and result together.
             if (mapInput) {
-                return hasTypeArguments(receiver, "kotlin.collections.Map", first, second) &&
+                return !sequence && hasTypeArguments(receiver, "kotlin.collections.Map", first, second) &&
                     hasTypeArguments(input.getType(), "kotlin.collections.Map.Entry", first, second) &&
                     third.equals(output.getType()) &&
                     (operation.equals("mapKeys")
                         ? hasTypeArguments(result, "kotlin.collections.Map", third, second)
                         : hasTypeArguments(result, "kotlin.collections.Map", first, third));
             }
-            if (!hasTypeArguments(receiver, "kotlin.collections.Iterable", first) ||
+            if (!hasTypeArguments(receiver, sequence ? "kotlin.sequences.Sequence" : "kotlin.collections.Iterable", first) ||
                 !first.equals(input.getType())) return false;
             var mapped = output.getType();
             if (operation.equals("associate"))
@@ -1944,9 +1946,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean knownPairedCallbacks(IrSimpleFunction callee) {
             if (knownGroupingCallbacks(callee, true) || knownResultCallbacks(callee, true)) return true;
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
-            boolean grouped = name.asString().equals("kotlin.collections.groupBy");
-            if (!grouped && !name.asString().equals("kotlin.collections.associateBy")) return false;
+            if (name == null || name.isRoot() || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var namespace = name.parent().asString();
+            boolean sequence = namespace.equals("kotlin.sequences");
+            if (!sequence && !namespace.equals("kotlin.collections")) return false;
+            var operation = name.shortName().asString();
+            boolean grouped = operation.equals("groupBy");
+            if (!grouped && !operation.equals("associateBy")) return false;
             var parameters = callee.getParameters();
             var generics = callee.getTypeParameters();
             if (parameters.size() != 3 || generics.size() != 3 ||
@@ -1957,7 +1963,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var value = IrTypesKt.getDefaultType(generics.get(2));
             // The pinned implementations call keySelector then valueTransform for
             // each element before inserting into the map or the selected group.
-            if (!hasTypeArguments(parameters.get(0).getType(), "kotlin.collections.Iterable", item) ||
+            var source = sequence ? "kotlin.sequences.Sequence" : "kotlin.collections.Iterable";
+            if (!hasTypeArguments(parameters.get(0).getType(), source, item) ||
                 !hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", item, key) ||
                 !hasTypeArguments(parameters.get(2).getType(), "kotlin.Function1", item, value)) return false;
             var result = callee.getReturnType();

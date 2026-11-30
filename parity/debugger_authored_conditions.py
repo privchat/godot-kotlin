@@ -2958,6 +2958,7 @@ def association_results(source):
             if tag == "V":
                 stop(step)
             trace += f"{tag}{key}{value}"
+    stop(sequence, item=3)
     trace += "S3"
     stop(outer)
     trace = ""
@@ -2999,7 +3000,10 @@ def paired_collection_results(source):
             if value_tag == "W":
                 stop(step)
             trace += f"{value_tag}{item}"
-    trace += "L3M3"
+    stop(lines["L"], key=3)
+    trace += "L3"
+    stop(lines["M"], value=3)
+    trace += "M3"
     stop(outer)
     trace = ""
     stop(lines["A"], key=3)
@@ -3009,6 +3013,58 @@ def paired_collection_results(source):
     stop(lines["A"], key=4)
     trace = ""
     stop(outer)
+    return fixture, expected
+
+
+def sequence_materializing_callbacks(source):
+    function = "kotlin_sequence_materializing_callbacks"
+    body = method_lines(source, function)
+    lines = {tag: next(i for i, line in body if f'("{tag}",' in line)
+             for tag in "AVKTGL"}
+    lines["W"] = next(i for i, line in body if "(continuationGroupedValue(valueItem))" in line)
+    outer = next(i for i, line in body if line.endswith("// after sequence materialization"))
+    fixture = {
+        "anchors": [*lines.values(), outer],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "{1=50, 0=40}:{3=30, 4=40, 5=50}:{1=50, 0=40}:{1=[300, null], 0=[400]}:[3]:"
+            "A3A4A5V3V4V5K3T3K4T4K5T5G3W3G4W4G5W5L3",
+            "halt:A3A4A5V3V4V5K3T3K4",
+            "{}:{}:{}:{}:[]:",
+        ],
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+
+        def stop(line, item=None, key=None, value=None):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "item": item, "keyItem": key, "valueItem": value,
+            }))
+
+        if mode:
+            for tag in "AV":
+                for item in (3, 4, 5):
+                    stop(lines[tag], item=item)
+                    trace += f"{tag}{item}"
+            for item in ((3, 4, 5) if mode == 2 else (3, 4)):
+                stop(lines["K"], key=item)
+                trace += f"K{item}"
+                if mode == 1 and item == 4:
+                    break
+                stop(lines["T"], value=item)
+                trace += f"T{item}"
+        if mode == 1:
+            continue
+
+        if mode == 2:
+            for item in (3, 4, 5):
+                stop(lines["G"], key=item)
+                trace += f"G{item}"
+                stop(lines["W"], value=item)
+                trace += f"W{item}"
+            trace += "L3"
+        stop(outer)
     return fixture, expected
 
 
@@ -3489,6 +3545,7 @@ CASES = {
     "collection-lookup-counts": collection_lookup_counts,
     "sequence-terminal-predicates": sequence_terminal_predicates,
     "sequence-terminal-accumulation": sequence_terminal_accumulation,
+    "sequence-materializing-callbacks": sequence_materializing_callbacks,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3609,6 +3666,11 @@ def verify(root, engine, log, case):
         if any({"position", "accumulator", "item"} & variables.keys()
                for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence accumulator locals escaped their callback, see {log}")
+    if case == "sequence-materializing-callbacks":
+        outer_line = fixture["anchors"][-1]
+        if any({"item", "keyItem", "valueItem"} & variables.keys()
+               for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Sequence selector locals escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

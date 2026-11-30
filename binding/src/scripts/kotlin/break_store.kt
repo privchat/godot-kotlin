@@ -7476,6 +7476,39 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_sequence_materializing_callbacks(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 4L, 5L)
+        val sequence = items.asSequence()
+        val paired = sequence.associate { item ->
+            (item % 2L to continuationAssociationElement("A", item))
+        }
+        val valued = sequence.associateWith { item ->
+            (continuationAssociationElement("V", item))
+        }
+        val indexed = sequence.associateBy(
+            keySelector = { keyItem ->
+                (continuationPairedValue("K", keyItem) / 10L % 2L)
+            },
+            valueTransform = { valueItem ->
+                if (mode == 1L && valueItem == 4L) return "halt:$continuationTrace" // sequence association nonlocal exit
+                (continuationPairedValue("T", valueItem))
+            },
+        )
+        val grouped = sequence.groupBy(
+            keySelector = { keyItem ->
+                (continuationPairedValue("G", keyItem) / 10L % 2L)
+            },
+            valueTransform = { valueItem ->
+                (continuationGroupedValue(valueItem))
+            },
+        )
+        val lazy = sequence.onEach { item ->
+            (continuationAssociationElement("L", item))
+        }.take(1).toList()
+        return "$paired:$valued:$indexed:$grouped:$lazy:$continuationTrace" // after sequence materialization
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
