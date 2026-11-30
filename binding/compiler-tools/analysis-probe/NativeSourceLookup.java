@@ -345,7 +345,9 @@ public final class NativeSourceLookup {
                     || session.getIntersectionOverriddenSymbols(function).size() > 1
                     || !(session.getFakeOverrideOriginal(function) instanceof KaNamedFunctionSymbol original)) return "";
             declaration = original.getPsi();
-        } else if (qualified != null || applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null) {
+        } else if ((qualified != null || applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null)
+                && (!(symbol instanceof KaConstructorSymbol constructor)
+                    || !matchesInnerConstructorReceiver(session, file, files, inspected, applied, constructor, callee.getText()))) {
             return "";
         }
 
@@ -437,7 +439,7 @@ public final class NativeSourceLookup {
         if (symbol instanceof KaConstructorSymbol constructor) {
             if (receiver != null || resolved.getDispatchReceiver() != null || resolved.getExtensionReceiver() != null
                     || !withinSignature(constructor) || !constructor.getTypeParameters().isEmpty()) return "";
-            return constructorSourceLocation(file, files, null, constructor, requestedName);
+            return constructorSourceLocation(file, files, null, constructor, requestedName, false);
         }
 
         KtNamedDeclaration declaration;
@@ -991,14 +993,40 @@ public final class NativeSourceLookup {
         // constructor requires the entire authorized source slice.
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || !withinSignature(constructor) || !concreteTypeArguments(resolved, constructor.getTypeParameters())
-                || !matchesArguments(session, resolved, call.getValueArguments())
-                || resolved.getPartiallyAppliedSymbol().getDispatchReceiver() != null
-                || hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified)) return "";
-        return constructorSourceLocation(file, files, qualified, constructor, requestedName);
+                || !matchesArguments(session, resolved, call.getValueArguments())) return "";
+        var inspected = qualified == null ? call : (KtExpression) qualified;
+        if (hasExpressionErrors(session, file, inspected)) return "";
+        var applied = resolved.getPartiallyAppliedSymbol();
+        if (applied.getExtensionReceiver() != null) return "";
+        boolean inner = applied.getDispatchReceiver() != null;
+        if (inner && !matchesInnerConstructorReceiver(session, file, files, inspected, applied, constructor, requestedName)) return "";
+        return constructorSourceLocation(file, files, qualified, constructor, requestedName, inner);
+    }
+
+    private static boolean matchesInnerConstructorReceiver(KaSession session, KtFile file, List<KtFile> files,
+                                                           KtExpression use, KaPartiallyAppliedSymbol<?, ?> applied,
+                                                           KaConstructorSymbol constructor, String requestedName) {
+        var id = constructor.getContainingClassId();
+        var dispatch = applied.getDispatchReceiver();
+        var declaration = constructor.getPsi();
+        var innerClass = declaration instanceof KtConstructor<?> syntax ? syntax.getContainingClassOrObject() : declaration;
+        if (id == null || id.isLocal() || id.getOuterClassId() == null || applied.getExtensionReceiver() != null
+                || dispatch == null || !(dispatch.getType() instanceof KaClassType type) || !concreteType(type)
+                || !(innerClass instanceof KtClass inner) || !inner.isInner()
+                || !id.asSingleFqName().equals(inner.getFqName()) || !requestedName.equals(id.getShortClassName().asString())
+                || !(inner.getParent() instanceof KtClassBody body)
+                || !(body.getParent() instanceof KtClassOrObject outer)
+                || !id.getOuterClassId().asSingleFqName().equals(outer.getFqName())) return false;
+
+        // An inner constructor requires an actual enclosing object, which may have a derived type.
+        // The syntax and receiver still have to agree on safe navigation and lexical ownership.
+        var required = use instanceof KtSafeQualifiedExpression ? session.withNullability(type, false) : type;
+        return session.isSubtypeOf(required, id.getOuterClassId(), KaSubtypingErrorTypePolicy.STRICT)
+                && matchesMemberReceiver(session, file, files, use, applied);
     }
 
     private static String constructorSourceLocation(KtFile file, List<KtFile> files, KtQualifiedExpression qualified,
-                                                    KaConstructorSymbol constructor, String requestedName) {
+                                                    KaConstructorSymbol constructor, String requestedName, boolean inner) {
         var id = constructor.getContainingClassId();
         if (id == null || id.isLocal()) return "";
 
@@ -1017,11 +1045,12 @@ public final class NativeSourceLookup {
         } else {
             return "";
         }
-        if (anchor == null || owner.isInner() || !id.asSingleFqName().equals(owner.getFqName())
+        if (anchor == null || owner.isInner() != inner || !id.asSingleFqName().equals(owner.getFqName())
                 || !(owner.getContainingFile() instanceof KtFile target) || !files.contains(target)
                 || target.getVirtualFile() == null || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)) return "";
 
         var canonicalName = id.getShortClassName().asString();
+        if (inner) return sourceLookupRow(file, target, anchor, requestedName, 1);
         var explicitImports = file.getImportDirectives().stream()
                 .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
         if (qualified != null) {

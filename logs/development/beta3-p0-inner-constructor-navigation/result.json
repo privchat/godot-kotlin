@@ -1,0 +1,39 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisinnerconstructor",
+  "verified": [
+    "An explicit enclosing object opens the selected secondary constructor",
+    "Safe access through a nullable outer and an outer subclass both open the primary constructor",
+    "A named argument selects the exact secondary parameter",
+    "A lexical extension receiver opens the enclosing class's inner constructor",
+    "A classifier without an enclosing instance and a private overload both refuse navigation",
+    "Both live buffers and disk files remain intact"
+  ],
+  "before_explanation": "Native FIR fallback supplied correct destinations. Standalone K2 rejected all inner constructor receivers before checking their identity.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 68.5,
+    "standalone_selections": 0,
+    "standalone_declines": 7,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 63.7,
+    "standalone_selections": 5,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisconstructorlookup",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 82.3,
+    "standalone_selections": 3,
+    "standalone_declines": 3,
+    "log": "existing-constructor-control.log"
+  },
+  "scope": "Complete source scope, compiler-selected outer receiver that matches the authored enclosing class, precise argument mapping and exact primary, secondary or parameter anchor."
+}

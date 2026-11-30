@@ -199,6 +199,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
+		call_deferred("_kotlin_analysis_inner_constructor")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisboundreceiverlookup":
 		call_deferred("_kotlin_analysis_bound_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisobjectextlookup":
@@ -11159,6 +11161,93 @@ fun Fixture.inspect() = BODY
 			"lexical member fixture tabs could not close")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_LEXICAL_MEMBER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_inner_constructor() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
+		"inner constructors require two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var source := """package test.project
+import audit.inner.Outer
+import audit.inner.Child
+QUERY
+"""
+		var declarations := """open class Outer {
+    inner class Widget(val text: String) {
+        constructor(
+            level: Int,
+        ) : this(level.toString())
+        private constructor(other: Boolean) : this(other.toString())
+    }
+}
+class Child : Outer()
+"""
+		var normal := "package audit.inner\n" + declarations
+		var revised := "package audit.inner\n// moved the constructors without saving\n\n" + declarations
+		var cases := [
+			["fun inspect(outer: Outer) = outer.Widget(7)", "Widget", normal, "        constructor("],
+			['fun inspect(outer: Outer?) = outer?.Widget("go")', "Widget", revised, "    inner class Widget(val text: String) {"],
+			['fun inspect(outer: Child) = outer.Widget("go")', "Widget", revised, "    inner class Widget(val text: String) {"],
+			["fun inspect(outer: Outer) = outer.Widget(level = 7)", "level", revised, "            level: Int,"],
+			["fun Outer.inspect() = Widget(7)", "Widget", revised, "        constructor("],
+		]
+		var results: Array[bool] = []
+		for fixture in cases:
+			overlay.text = fixture[2]
+			var row: int = overlay.text.split("\n").find(fixture[3])
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
+			var query := source.replace("QUERY", fixture[0])
+			editor.text = query
+			editor.symbol_lookup.emit(fixture[1], 3, editor.get_line(3).find(fixture[1]) + 1)
+			var exact := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == row
+			, 18000)
+			results.append(row >= 0 and exact and editor.text == query and overlay.text == fixture[2])
+			await _frames(3)
+		_check(results.count(true) == 5, "inner constructor missed its exact authored declaration")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var base := EditorInterface.get_base_control()
+		var refused := true
+		for invalid in ["fun inspect() = Outer.Widget(7)", "fun inspect(outer: Outer) = outer.Widget(true)"]:
+			editor.text = source.replace("QUERY", invalid)
+			refused = await _p5295_lookup_refused(editor, base, "Widget", 3, editor.get_line(3).find("Widget") + 1) and refused
+		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
+		_check(refused and unchanged, "an invalid inner constructor jumped or changed either disk file")
+		print("KOTLIN_ANALYSIS_INNER_CONSTRUCTOR secondary=", results[0], " safe=", results[1], " subtype=", results[2],
+			" parameter=", results[3], " lexical=", results[4], " refused=", refused, " disk=", unchanged)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"inner constructor fixture tabs did not close")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_INNER_CONSTRUCTOR_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
