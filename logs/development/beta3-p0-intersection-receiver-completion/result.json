@@ -1,0 +1,33 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_native": "2.4.21",
+  "command": "python3 parity/editor_tooling.py --compiler --only kintersectioncompletion",
+  "verified": [
+    "Two interface bounds contribute both members and applicable extensions to the same CodeEdit menu",
+    "The same union is available through safe access on a nullable constrained receiver",
+    "Compound Kotlin is checks expose both sides of the compiler-derived smart-cast intersection",
+    "Changing the unsaved constraints or removing the second smart-cast condition removes that type's candidates",
+    "Completing and undoing preserves the original buffer and the disk file stays intact"
+  ],
+  "before_explanation": "The baseline only admitted one class upper bound and could not represent compound smart-cast types.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 51.2,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 13.8,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kboundreceivercompletion",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 24.6,
+    "log": "existing-single-bound-control.log"
+  },
+  "scope": "Complete source scope with up to four resolved class/interface components. Member scope comes from FIR's actual intersection; extension rows are individually compatible with a concrete component."
+}

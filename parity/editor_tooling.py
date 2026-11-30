@@ -813,6 +813,8 @@ def main():
                        "KOTLIN_OBJECT_EXTENSION_COMPLETION_RESULT"))
         probes.append(("kboundreceivercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BOUND_RECEIVER_COMPLETION_RESULT"))
+        probes.append(("kintersectioncompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_INTERSECTION_COMPLETION_RESULT"))
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("ktypeparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -887,7 +889,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
-                    "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion")
+                    "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"

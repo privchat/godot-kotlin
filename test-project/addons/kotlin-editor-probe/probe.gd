@@ -175,6 +175,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
 		call_deferred("_analysis_arity_bounds")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kintersectioncompletion":
+		call_deferred("_kotlin_intersection_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kboundreceivercompletion":
 		call_deferred("_kotlin_bound_receiver_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kobjectextensioncompletion":
@@ -12414,6 +12416,63 @@ class Panel {
 		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_intersection_completion() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		return tab != null and tab.get_base_editor() is CodeEdit
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "intersection completion requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var source := """package test.project
+interface First { val dualFirst: Int }
+interface Second { fun dualSecond(): Int }
+fun First.dualFromFirst(): Int = dualFirst
+fun Second.dualFromSecond(): Int = dualSecond()
+QUERY
+"""
+		var row := source.split("\n").size() - 2
+		var both := ["dualFirst", "dualFromFirst", "dualFromSecond", "dualSecond"]
+		var first := ["dualFirst", "dualFromFirst"]
+		var constraints := source.replace("QUERY", "fun <T> inspect(peer: T) where T : First, T : Second = peer.dual")
+		var constrained := await _await_compiler_options(editor, constraints, row, "peer.dual", both, 14000)
+		if constrained:
+			editor.set_code_completion_selected_index(3)
+			editor.confirm_code_completion(false)
+			constrained = editor.text == constraints.replace("= peer.dual", "= peer.dualSecond")
+			if constrained:
+				editor.undo()
+				constrained = editor.text == constraints
+		var safe := constraints.replace("peer: T)", "peer: T?)").replace("= peer.dual", "= peer?.dual")
+		var safe_constrained := await _await_compiler_options(editor, safe, row, "peer?.dual", both, 14000)
+		var reduced := constraints.replace(", T : Second", "")
+		var removed_bound := await _await_compiler_options(editor, reduced, row, "peer.dual", first, 14000)
+		var smart := source.replace("QUERY", "fun inspect(peer: Any) = if (peer is First && peer is Second) peer.dual else 0")
+		var smart_cast := await _await_compiler_options(editor, smart, row, "peer.dual", both, 14000)
+		var narrowed := smart.replace(" && peer is Second", "")
+		var removed_cast := await _await_compiler_options(editor, narrowed, row, "peer.dual", first, 14000)
+		_check(constrained and safe_constrained and removed_bound and smart_cast and removed_cast and editor.text == narrowed,
+			"intersection completion lost a valid bound or offered a member outside its scope")
+		print("KOTLIN_INTERSECTION_COMPLETION bounds_insert_undo=", constrained, " safe=", safe_constrained,
+			" removed_bound=", removed_bound, " compound_smart_cast=", smart_cast, " removed_cast=", removed_cast)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"intersection completion changed its disk source")
+	await _frames(3)
+	print("KOTLIN_INTERSECTION_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

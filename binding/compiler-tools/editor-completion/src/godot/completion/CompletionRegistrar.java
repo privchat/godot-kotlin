@@ -141,6 +141,7 @@ import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.ConeDefinitelyNotNullType;
+import org.jetbrains.kotlin.fir.types.ConeIntersectionType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.TypeUtilsKt;
@@ -322,17 +323,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var enumClass = qualifiedEnum(context, receiver);
                             if (enumClass != null) reportEnumEntries(context, enumClass);
                             var type = receiver.getConeTypeOrNull();
-                            var klass = type instanceof ConeClassLikeType direct ? direct : concreteUpperBound(context, type);
-                            if (klass != null && !(klass instanceof ConeErrorType)) {
-                                var id = klass.getLookupTag().getClassId();
+                            var bounds = concreteReceiverBounds(context, type);
+                            if (!bounds.isEmpty()) {
+                                var primary = bounds.get(0);
+                                var id = primary.getLookupTag().getClassId();
                                 var companion = enumClass == null ? null : enumClass.getCompanionObjectSymbol();
                                 if (!id.isLocal() && (enumClass == null || companion != null && companion.getClassId().equals(id))) {
                                     boolean nullable = ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type)
-                                            || ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(klass);
+                                            || bounds.stream().allMatch(ConeTypeUtilsKt::isMarkedOrFlexiblyNullable);
                                     reportReceiver(context, id, nullable);
                                     var scope = callScopeAtCall(context, call);
-                                    reportMembers(context, klass, scope, call);
-                                    reportExtensions(context, klass, call, scope);
+                                    // FIR combines inherited members and overrides across constraints.
+                                    reportMembers(context, bounds.size() == 1 ? primary : type, scope, call);
+                                    for (var bound : bounds) reportExtensions(context, bound, call, scope);
                                     return;
                                 }
                             }
@@ -1427,18 +1430,32 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> callable ? callable : null;
     }
 
-    private static ConeClassLikeType concreteUpperBound(CheckerContext context, ConeKotlinType receiver) {
+    private static List<ConeClassLikeType> concreteReceiverBounds(CheckerContext context, ConeKotlinType receiver) {
+        if (receiver instanceof ConeClassLikeType direct && !(direct instanceof ConeErrorType)) return List.of(direct);
+        if (!COMPLETE_SOURCE_SCOPE) return List.of();
         var type = receiver instanceof ConeDefinitelyNotNullType nonnull ? nonnull.getOriginal() : receiver;
-        if (!COMPLETE_SOURCE_SCOPE || !(type instanceof ConeTypeParameterType variable)) return null;
-        var bounds = variable.getLookupTag().getTypeParameterSymbol().getResolvedBounds();
-        if (bounds.size() != 1 || !(bounds.get(0).getConeType() instanceof ConeClassLikeType bound)
-                || bound.getLookupTag().getClassId().equals(StandardClassIds.INSTANCE.getAny())
-                || unresolvedContextType(bound)) return null;
+        List<ConeKotlinType> bounds;
+        if (type instanceof ConeTypeParameterType parameter) {
+            bounds = parameter.getLookupTag().getTypeParameterSymbol().getResolvedBounds().stream()
+                    .<ConeKotlinType>map(ref -> ref.getConeType()).toList();
+        } else if (type instanceof ConeIntersectionType intersection) {
+            bounds = List.copyOf(intersection.getIntersectedTypes());
+        } else {
+            return List.of();
+        }
+        if (bounds.isEmpty() || bounds.size() > 4) return List.of();
 
-        // In a safe call, FIR presents the selected receiver as T & Any. Its
-        // upper bound must likewise be non-null when matching extensions.
-        return receiver instanceof ConeDefinitelyNotNullType ? TypeUtilsKt.withNullabilityOf(bound, receiver,
-                TypeComponentsKt.getTypeContext(context.getSession())) : bound;
+        var result = new ArrayList<ConeClassLikeType>();
+        for (var candidate : bounds) {
+            if (!(candidate instanceof ConeClassLikeType bound) || bound.getLookupTag().getClassId().isLocal()
+                    || unresolvedContextType(bound)) return List.of();
+            if (bound.getLookupTag().getClassId().equals(StandardClassIds.INSTANCE.getAny())) continue;
+            // FIR presents the selected safe-call receiver as T & Any.
+            // Match each extension using the corresponding non-null bound.
+            result.add(receiver instanceof ConeDefinitelyNotNullType ? TypeUtilsKt.withNullabilityOf(bound, receiver,
+                    TypeComponentsKt.getTypeContext(context.getSession())) : bound);
+        }
+        return result;
     }
 
     private static void reportReceiver(CheckerContext context, ClassId id, boolean nullable) {
@@ -1467,7 +1484,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 .forEach(entry -> reportMember(context, entry, entry.getName(), 5));
     }
 
-    private static void reportMembers(CheckerContext context, ConeClassLikeType type, CallScope callScope,
+    private static void reportMembers(CheckerContext context, ConeKotlinType type, CallScope callScope,
                                       FirFunctionCall call) {
         var scope = ScopeUtilsKt.scope(context, type, context.getReturnTypeCalculator().getCallableCopyTypeCalculator(),
                 FirResolvePhase.STATUS);
