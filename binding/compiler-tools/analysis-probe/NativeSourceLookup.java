@@ -11,6 +11,7 @@ import org.jetbrains.kotlin.analysis.api.KaSession;
 import org.jetbrains.kotlin.analysis.api.base.KaConstantValue;
 import org.jetbrains.kotlin.analysis.api.components.KaSubtypingErrorTypePolicy;
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
+import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundArrayAccessCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundAssignOperation;
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundUnaryOperation;
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall;
@@ -517,16 +518,40 @@ public final class NativeSourceLookup {
         if (indexed.getIndexExpressions().size() > ARGUMENT_CEILING) return null;
         KtExpression call = indexed;
         if (indexed.getParent() instanceof KtBinaryExpression assignment && assignment.getLeft() == indexed
-                && assignment.getOperationToken() == KtTokens.EQ) call = assignment;
-        if (!(session.resolveToCall(call) instanceof KaSuccessCallInfo success)
-                || !(success.getCall() instanceof KaFunctionCall<?> resolved)
-                || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol operator)
-                || !operator.isOperator() || !operator.getName().asString().equals(call == indexed ? "get" : "set")) return null;
+                && KtTokens.ALL_ASSIGNMENTS.contains(assignment.getOperationToken())) call = assignment;
+        if (indexed.getParent() instanceof KtUnaryExpression unary && unary.getBaseExpression() == indexed
+                && (unary.getOperationToken() == KtTokens.PLUSPLUS || unary.getOperationToken() == KtTokens.MINUSMINUS)) call = unary;
+        if (!(session.resolveToCall(call) instanceof KaSuccessCallInfo success)) return null;
+        if (success.getCall() instanceof KaCompoundArrayAccessCall compound) {
+            var indices = indexed.getIndexExpressions();
+            var slot = indices.indexOf(expression);
+            var getter = compound.getGetterCall();
+            var setter = compound.getSetterCall();
+            if (slot < 0 || !indices.equals(compound.getIndexArguments())
+                    || !matchesIndexedOperatorReceiver(getter, indexed, "get")
+                    || !matchesIndexedOperatorReceiver(setter, indexed, "set")) return null;
+            var parameters = setter.getSignature().getValueParameters();
+            // The synthesized setter map can associate an index with its final value parameter.
+            // With exact positional arity and no varargs, the substituted setter signature proves the index slot.
+            if (parameters.size() != indices.size() + 1 || parameters.stream().anyMatch(parameter -> parameter.getSymbol().isVararg())) return null;
+            var read = callableArgumentContext(session, getter, expression, reference, expected, call);
+            var writeType = parameters.get(slot).getReturnType();
+            return read != null && concreteType(writeType)
+                    && session.semanticallyEquals(read.expected(), writeType, KaSubtypingErrorTypePolicy.STRICT) ? read : null;
+        }
+        if (!(success.getCall() instanceof KaFunctionCall<?> resolved)
+                || !matchesIndexedOperatorReceiver(resolved, indexed, call == indexed ? "get" : "set")) return null;
+        return callableArgumentContext(session, resolved, expression, reference, expected, call);
+    }
+
+    private static boolean matchesIndexedOperatorReceiver(KaFunctionCall<?> resolved, KtArrayAccessExpression indexed,
+                                                          String name) {
+        if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol operator)
+                || !operator.isOperator() || !operator.getName().asString().equals(name)) return false;
         var applied = resolved.getPartiallyAppliedSymbol();
         var receiver = applied.getExtensionReceiver() == null ? applied.getDispatchReceiver() : applied.getExtensionReceiver();
-        if (!(receiver instanceof KaExplicitReceiverValue explicit) || explicit.getExpression() != indexed.getArrayExpression()
-                || explicit.isSafeNavigation() || !concreteType(explicit.getType())) return null;
-        return callableArgumentContext(session, resolved, expression, reference, expected, call);
+        return receiver instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == indexed.getArrayExpression()
+                && !explicit.isSafeNavigation() && concreteType(explicit.getType());
     }
 
     private static CallableReferenceContext callableArgumentContext(KaSession session, KaFunctionCall<?> resolved,

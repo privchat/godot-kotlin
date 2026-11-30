@@ -1,0 +1,99 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "8dcd1654",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscompoundindexreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 58.6,
+    "checks": {
+      "addition": true,
+      "subtraction": true,
+      "prefix": true,
+      "postfix": true,
+      "operand_refused": false,
+      "increment_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 5,
+    "standalone_declines": 1,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.0,
+    "checks": {
+      "addition": true,
+      "subtraction": true,
+      "prefix": true,
+      "postfix": true,
+      "operand_refused": true,
+      "increment_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 57.4,
+    "checks": {
+      "addition": true,
+      "subtraction": true,
+      "prefix": true,
+      "postfix": true,
+      "operand_refused": true,
+      "increment_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysiscompoundindexreference and require its terminal marker with zero standalone selections.",
+  "index_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.5,
+    "checks": {
+      "direct_index": true,
+      "overload": true,
+      "factory_index": true,
+      "setter_index": true,
+      "sibling_refused": true,
+      "nullable_receiver_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "index-reference-control.log"
+  },
+  "infix_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.7,
+    "checks": {
+      "member": true,
+      "extension": true,
+      "implicit_label": true,
+      "explicit_label": true,
+      "receiver_refused": true,
+      "non_infix_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "infix-reference-control.log"
+  },
+  "pinned_setter_api_observation": {
+    "logical_index": "factory",
+    "synthesized_get_value_argument_mapping_parameter": "value: Int",
+    "substituted_setter_signature": "(tag: String, factory: () -> (Derived, String) -> String, value: Int)",
+    "proof": "Validate exact source index identity, both compiler-selected operator receivers, simple positional setter arity and no varargs. Require the getter map and the corresponding substituted setter parameter to agree."
+  },
+  "scope": "Editor navigation from a callable reference within a compound indexed read-modify-write validates the whole operation, including invalid arithmetic operands and unsupported increments. Prefix and postfix reads use the same compiler-confirmed get/set index proof. Existing simple index and infix reference workflows are regression controls."
+}

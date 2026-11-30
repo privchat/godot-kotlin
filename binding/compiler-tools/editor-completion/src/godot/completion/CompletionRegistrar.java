@@ -1326,8 +1326,20 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 && withSyntaxChildren(tree, assignment, children -> children.stream().anyMatch(child ->
                         child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE
                                 && tree.getStartOffset(child) >= tree.getEndOffset(access)
-                                && "=".contentEquals(tree.toString(child))))) return assignment;
+                                && isIndexedAssignment(tree.toString(child))))) return assignment;
+        if (assignment != null && (assignment.getTokenType() == KtNodeTypes.PREFIX_EXPRESSION
+                || assignment.getTokenType() == KtNodeTypes.POSTFIX_EXPRESSION)
+                && withSyntaxChildren(tree, assignment, children -> children.stream().anyMatch(child ->
+                        child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE
+                                && ("++".contentEquals(tree.toString(child)) || "--".contentEquals(tree.toString(child)))))) return assignment;
         return access;
+    }
+
+    private static boolean isIndexedAssignment(CharSequence operator) {
+        return switch (operator.toString()) {
+            case "=", "+=", "-=", "*=", "/=", "%=" -> true;
+            default -> false;
+        };
     }
 
     private static KtSourceElement callableReturnDiagnosticSource(CheckerContext context, int start, int end) {
