@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可跨未保存的标签页导航到经类型解析的属性链绑定成员引用，匹配 Int、String 重载和属性目标，拒绝不可见成员和可空接收者。[真实入口验收](../logs/development/beta3-p0-chained-bound-member-navigation/result.json)
+- 调试器从回调单步返回调用方时恢复外层同名变量，并清理回调作用域。六组官方 beta3 无头回归核对 69 次停点。[真实单步验收](../logs/development/beta3-p0-immutable-callback-step/result.json)
+- 编辑器可只读查看本地子模块更新计划，按输入顺序展示各子模块的当前及目标提交，区分已对齐和待更新。七项计划验收和四项既有菜单回归覆盖父仓变化、拒绝和仓库状态保全。[VCS 验收](../logs/development/beta3-p0-submodule-local-plan/result.json)
+
 - 调试器在无头轮询中读取 Float、Unicode Char、Byte、Short、String 和实际空值，区分 null 与缺失变量，回调结束后清理局部作用域。六项回归核对了 65 次停点。[标量局部值验收](../logs/development/beta3-p0-typed-scalar-locals/result.json)
 - 官方普通版与 .NET 版实跑确认 MovieWriter 在场景脚本初始化前选择写入器，未注册扩展名被拒绝且没有产物。场景脚本无法负责这一步注册，实际帧输出仍待验。[启动顺序](../logs/development/beta3-p0-movie-writer-startup/result.json)
 - 类名形式的未绑定方法和属性引用可在 CodeEdit 定位另一未保存标签页中的声明。三个正例与两个拒绝通过，完整 callable reference 回归也通过。[未绑定引用导航](../logs/development/beta3-p0-unbound-member-overlay-navigation/result.json)
