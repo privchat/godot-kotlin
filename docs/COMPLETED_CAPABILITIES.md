@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 将预期函数类型传入条件块和 `try`／`catch` 的结果表达式。合法引用跳到准确声明，结果类型不兼容时拒绝跳转，FIR 回退同样通过。[导航验收](../logs/development/beta3-p0-block-reference-navigation/result.json)
+- `Sequence` 同步写入目标集合及查找首个非空结果的回调支持作者源码断点。核对实时变量、下标、目标集合身份和求值顺序。[调试验收](../logs/development/beta3-p0-sequence-destination-transforms/result.json)
+- 子模块中断后可恢复一个缺失的普通嵌套文件，确认时记录各级父目录身份，发布时独占创建该文件。现有父目录和文件保全，父目录缺失或更名后重建时拒绝。[Git 验收](../logs/development/beta3-p0-submodule-missing-nested-file/result.json)
+- 字体支持的 OpenType 特性通过公开 TextServer 和 Font API 返回整数标签及嵌套元数据。自定义 TextServer 可返回可选的 Unicode 标签，官方内置字体在两个语言版本均实际读到整数键。[官方 C# 对照](../logs/development/beta3-p0-font-supported-features/result.json)
 - CodeEdit 按外层期望函数类型校验 `if` 和 `when` 的结果分支。四种合法引用在未保存缓冲区定位到准确声明，两种签名不兼容的引用拒绝跳转，FIR 回退保持相同行为。[导航验收](../logs/development/beta3-p0-branch-reference-navigation/result.json)
 - 同步 `Sequence` 的 `associate`、`associateBy`、`associateWith` 与 `groupBy` 支持作者源码断点。双选择器按原顺序停点，空输入及延迟回调保留引擎原有边界。[调试验收](../logs/development/beta3-p0-sequence-materializing-callbacks/result.json)
 - 子模块中断后可从可信记录补回一个缺失的普通根文件。独占发布保留其他文件、索引和引用。原始 HEAD 下可在新编辑器会话补齐索引并推进 HEAD。[Git 验收](../logs/development/beta3-p0-submodule-missing-root-file/result.json)
