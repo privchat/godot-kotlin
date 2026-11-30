@@ -877,7 +877,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!inlineBodies.isEmpty()) {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
-                    (pairedSelectors || knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
+                    (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
+                     knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
             }
@@ -1249,6 +1250,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!callee.isInline() || callee.isSuspend() || args.size() != parameters.size()) return List.of();
             boolean standardCallback = !pairedSelectors && knownImmediateStdlibCallback(callee);
             var selectors = pairedSelectors ? new ArrayList<IrFunction>(2) : null;
+            var authored = !pairedSelectors && !standardCallback ? new LinkedHashMap<IrValueParameter, IrFunction>() : null;
             for (int index = 0; index < args.size(); index++) {
                 if (!(args.get(index) instanceof IrFunctionExpression lambda) ||
                     IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) continue;
@@ -1270,8 +1272,49 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     : invokesScriptBlockOnce(new InlineCall(call, null), block, new HashSet<>())) {
                     return List.of(lambda.getFunction());
                 }
+                if (authored != null) authored.put(block, lambda.getFunction());
             }
+            if (authored != null && authored.size() == 2 &&
+                selectsOneAuthoredCallback(new InlineCall(call, null), authored.keySet()))
+                return List.copyOf(authored.values());
             return selectors == null ? List.of() : selectors;
+        }
+
+        private boolean selectsOneAuthoredCallback(InlineCall call, Set<IrValueParameter> candidates) {
+            var callee = call.callee();
+            var file = IrUtilsKt.getFileOrNull(callee);
+            if (file == null || !scriptFiles.contains(file)) return false;
+
+            IrExpression value;
+            if (callee.getBody() instanceof IrExpressionBody expression) {
+                value = expression.getExpression();
+            } else if (callee.getBody() instanceof IrBlockBody body) {
+                var statements = body.getStatements();
+                int last = statements.size() - 1;
+                if (last < 0 || !(statements.get(last) instanceof IrReturn returned) ||
+                    returned.getReturnTargetSymbol() != callee.getSymbol() ||
+                    !statements.subList(0, last).stream().allMatch(statement ->
+                        isGeneratedStatementHook(statement, callee, Set.of()))) return false;
+                value = returned.getValue();
+            } else {
+                return false;
+            }
+            if (!(value instanceof IrWhen choice)) return false;
+            var selected = new HashSet<IrValueParameter>();
+            // Each arm must terminate in one direct invocation and cannot
+            // pass the other callback as an argument to the selected one.
+            boolean proven = isPureChoice(choice, guard -> isPureBooleanGuard(guard, call), result -> {
+                if (!(result instanceof IrCall invocation)) return false;
+                if (invocation.getArguments().stream().skip(1).anyMatch(argument ->
+                    argument instanceof IrGetValue read && candidates.contains(read.getSymbol().getOwner()))) return false;
+                for (var candidate : candidates) {
+                    if (!isDirectBlockInvoke(invocation, call, candidate, Set.of())) continue;
+                    selected.add(candidate);
+                    return true;
+                }
+                return false;
+            });
+            return proven && selected.equals(candidates);
         }
 
         private static boolean eligibleScriptInlineBlock(IrValueParameter parameter) {

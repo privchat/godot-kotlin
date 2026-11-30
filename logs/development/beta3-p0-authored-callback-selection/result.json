@@ -1,0 +1,142 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "e6c7ec425bac48b9b7d26654124dbcb7d6a103fd0cfd45abdb128e30c34f62d4",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "selected-authored-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6433,
+        6446,
+        6452,
+        6455,
+        6439,
+        6446,
+        6452,
+        6455
+      ],
+      "log": "selected-authored-callback-locals.log"
+    },
+    "result-selected-callbacks": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6753,
+        6761,
+        6765,
+        6790,
+        6757,
+        6770,
+        6775,
+        6780,
+        6790,
+        6753,
+        6761,
+        6765,
+        6790,
+        6757,
+        6770,
+        6775,
+        6780,
+        6790
+      ],
+      "log": "result-selected-callbacks.log"
+    },
+    "collection-grouping-results": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        7661,
+        7661,
+        7661,
+        7665,
+        7665,
+        7665,
+        7668,
+        7668,
+        7668,
+        7672,
+        7672,
+        7672,
+        7675,
+        7677,
+        7675,
+        7677,
+        7677,
+        7683,
+        7681,
+        7683,
+        7683,
+        7686,
+        7690,
+        7690,
+        7693,
+        7661,
+        7665,
+        7668,
+        7672,
+        7675,
+        7677,
+        7683,
+        7690,
+        7693,
+        7693
+      ],
+      "log": "collection-grouping-results.log"
+    },
+    "earlier-inline": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5513,
+        5522,
+        5530,
+        5539,
+        5547,
+        5547,
+        5556
+      ],
+      "log": "earlier-inline.log"
+    },
+    "inline-try-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6319,
+        6328,
+        6338,
+        6343,
+        6319,
+        6328,
+        6338,
+        6338,
+        6343,
+        6319,
+        6328,
+        6338,
+        6343
+      ],
+      "log": "inline-try-callback-locals.log"
+    },
+    "immutable-callback-step": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6420,
+        6423,
+        6420,
+        6423
+      ],
+      "log": "immutable-callback-step.log"
+    }
+  },
+  "verified": [
+    "An authored inline conditional that directly selects one of two literal callbacks supplies current authored locals for either arm.",
+    "Only the chosen callback runs, original input expressions and observable order are preserved.",
+    "A helper executing both callback arguments retains conservative snapshots and executes in source order.",
+    "Caller locals restore after return."
+  ],
+  "scope": "Focused headless native debugger probes. Only branches with the supported direct invocation proof are admitted."
+}

@@ -6423,6 +6423,38 @@ class BreakStore : GodotScript() {
         return "$wrapped:${prefix + mode}:$continuationTrace" // step out of immutable callback
     }
 
+    fun kotlin_inline_selected_authored_callbacks(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val chosen = continuationModuleChooseAuthored(mode == 0L, 10L, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "a"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // authored selected left
+            ).sum()
+        }, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // authored selected right
+            ).sum()
+        })
+        val both = continuationModuleBothAuthored(17L, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "x"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // authored both left
+            ).sum()
+        }, { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "y"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // authored both right
+            ).sum()
+        })
+        return "$chosen:$both:$calls:$continuationTrace" // after authored selected callbacks
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

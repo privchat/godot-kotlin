@@ -1218,3 +1218,10 @@ internal inline fun continuationModuleNullableWidenRelay(value: Int?, fallback: 
 
 internal inline fun continuationModuleElvisSupplier(value: Long?, fallback: () -> Long, block: (Long) -> Long): Long =
     block(value ?: fallback())
+
+internal inline fun continuationModuleChooseAuthored(chooseLeft: Boolean, value: Long,
+                                                    left: (Long) -> Long, right: (Long) -> Long): Long =
+    if (chooseLeft) left(value + 2L) else right(value - 2L)
+
+internal inline fun continuationModuleBothAuthored(value: Long, left: (Long) -> Long, right: (Long) -> Long): Long =
+    left(value) + right(value + 2L)
