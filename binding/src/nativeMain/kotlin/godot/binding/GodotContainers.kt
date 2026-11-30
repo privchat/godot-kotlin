@@ -495,6 +495,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is PackedFloat64MapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is PackedFloat32GroupsValue, is PackedFloat64GroupsValue,
+                    is PackedInt32GroupsValue, is PackedInt64GroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
@@ -1446,6 +1447,14 @@ internal fun buildPackedFloat32Groups(mem: MemScope, values: Map<String, List<Pa
 internal fun buildPackedFloat64Groups(mem: MemScope, values: Map<String, List<PackedFloat64Array>>): VariantSlot? =
     buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY,
         PackedFloat64Array::values, Double::isFinite, { CValue.Decimal(it) })
+
+internal fun buildPackedInt32Groups(mem: MemScope, values: Map<String, List<PackedInt32Array>>): VariantSlot? =
+    buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        PackedInt32Array::values, { true }, { CValue.Number(it.toLong()) })
+
+internal fun buildPackedInt64Groups(mem: MemScope, values: Map<String, List<PackedInt64Array>>): VariantSlot? =
+    buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
+        PackedInt64Array::values, { true }, { CValue.Number(it) })
 
 internal fun buildPackedVector4Map(mem: MemScope, values: Map<String, PackedVector4Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
@@ -2480,6 +2489,14 @@ internal fun readPackedFloat32Groups(self: GDExtensionConstVariantPtr?): Map<Str
 internal fun readPackedFloat64Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedFloat64Array>>? =
     readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY,
         { cell -> variantReadFloat(cell)?.takeIf(Double::isFinite) }, ::PackedFloat64Array)
+
+internal fun readPackedInt32Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedInt32Array>>? =
+    readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        { cell -> variantReadInt(cell)?.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt() },
+        ::PackedInt32Array)
+
+internal fun readPackedInt64Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedInt64Array>>? =
+    readPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, ::variantReadInt, ::PackedInt64Array)
 
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
