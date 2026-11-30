@@ -96,6 +96,7 @@ import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtValueArgument;
 import org.jetbrains.kotlin.psi.KtValueArgumentList;
 import org.jetbrains.kotlin.psi.KtValueArgumentName;
+import org.jetbrains.kotlin.psi.KtWhenEntry;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
 import org.jetbrains.kotlin.types.Variance;
 
@@ -478,13 +479,24 @@ public final class NativeSourceLookup {
         return null;
     }
 
+    private static KtExpression enclosingCallableReferenceValue(KtExpression expression) {
+        var parent = expression.getParent();
+        if (parent instanceof KtParenthesizedExpression group && group.getExpression() == expression) return group;
+        if (parent instanceof KtWhenEntry entry && entry.getExpression() == expression
+                && entry.getParent() instanceof KtWhenExpression choice) return choice;
+        if (parent != null && parent.getParent() instanceof KtIfExpression choice
+                && (choice.getThen() == expression || choice.getElse() == expression)) return choice;
+        return null;
+    }
+
     private static String callableReferenceLocation(KaSession session, KtFile file, List<KtFile> files,
                                                     KtCallableReferenceExpression expression, String requestedName) {
         KtExpression contextual = expression;
-        int groups = 0;
-        while (contextual.getParent() instanceof KtParenthesizedExpression group && group.getExpression() == contextual) {
-            if (++groups > 8) return "";
-            contextual = group;
+        int encloses = 0;
+        KtExpression outer;
+        while ((outer = enclosingCallableReferenceValue(contextual)) != null) {
+            if (++encloses > 8) return "";
+            contextual = outer;
         }
         var context = callableReferenceContext(session, contextual, expression);
         if (context == null) return "";

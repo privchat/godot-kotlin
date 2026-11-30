@@ -1223,16 +1223,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var tree = source.getTreeStructure();
         var reference = source.getLighterASTNode();
         var expression = reference;
-        var parent = tree.getParent(expression);
-        int groups = 0;
-        while (parent != null && parent.getTokenType() == KtNodeTypes.PARENTHESIZED) {
-            if (++groups > 8) {
+        int encloses = 0;
+        LighterASTNode outer;
+        while ((outer = enclosingCallableReferenceValue(tree, expression)) != null) {
+            if (++encloses > 8) {
                 System.out.println("GODOT_K2_CALL_SPAN -1 -1");
                 return;
             }
-            expression = parent;
-            parent = tree.getParent(expression);
+            expression = outer;
         }
+        var parent = tree.getParent(expression);
         int start = source.getStartOffset() + tree.getStartOffset(expression) - tree.getStartOffset(reference);
         int end = source.getEndOffset() + tree.getEndOffset(expression) - tree.getEndOffset(reference);
         if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
@@ -1243,6 +1243,24 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             start = source.getStartOffset() + tree.getStartOffset(parent) - tree.getStartOffset(reference);
         }
         System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
+    }
+
+    private static LighterASTNode enclosingCallableReferenceValue(FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                                                     LighterASTNode expression) {
+        var parent = tree.getParent(expression);
+        if (parent == null) return null;
+        if (parent.getTokenType() == KtNodeTypes.PARENTHESIZED) return parent;
+        var owner = tree.getParent(parent);
+        if (owner == null) return null;
+        if (owner.getTokenType() == KtNodeTypes.IF
+                && (parent.getTokenType() == KtNodeTypes.THEN || parent.getTokenType() == KtNodeTypes.ELSE)) return owner;
+        if (owner.getTokenType() == KtNodeTypes.WHEN && parent.getTokenType() == KtNodeTypes.WHEN_ENTRY) {
+            int branchStart = tree.getStartOffset(expression);
+            boolean result = withSyntaxChildren(tree, parent, children -> children.stream().anyMatch(child ->
+                    child.getTokenType() == KtTokens.ARROW && tree.getEndOffset(child) <= branchStart));
+            if (result) return owner;
+        }
+        return null;
     }
 
     private static boolean isAssignmentRhs(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode parent,

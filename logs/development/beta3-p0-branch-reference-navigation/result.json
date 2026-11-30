@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "7a1f9c9c",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisbranchreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 64.6,
+    "checks": {
+      "if_then": true,
+      "if_else": true,
+      "when_branch": true,
+      "named_argument": true,
+      "if_refused": false,
+      "when_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.5,
+    "checks": {
+      "if_then": true,
+      "if_else": true,
+      "when_branch": true,
+      "named_argument": true,
+      "if_refused": true,
+      "when_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 57.6,
+    "checks": {
+      "if_then": true,
+      "if_else": true,
+      "when_branch": true,
+      "named_argument": true,
+      "if_refused": true,
+      "when_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisbranchreference and require its terminal marker with zero standalone selections.",
+  "assignment_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.3,
+    "checks": {
+      "local_assignment": true,
+      "member_assignment": true,
+      "initializer": true,
+      "named_argument": true,
+      "assignment_refused": true,
+      "initializer_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "assignment-reference-control.log"
+  },
+  "inherited_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.4,
+    "checks": {
+      "inherited_method": true,
+      "unbound_property": true,
+      "delegated_method": true,
+      "bound_property": true,
+      "incompatible_refused": true,
+      "ambiguous_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "inherited-reference-control.log"
+  },
+  "scope": "K2 follows direct if then/else and when result branches to an authored typed initializer or resolved argument. Native FIR includes that contextual control expression in its diagnostic range and declines recovered candidates with overlapping errors. Conditions, branch patterns and non-terminal block statements are outside this traversal. The test covers exact dirty overlays, two incompatible branch references and preservation of disk files."
+}
