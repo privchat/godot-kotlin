@@ -124,6 +124,9 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 复合键可信模式读取失败时，官方普通版与 .NET 版都可能在返回 NIL 后留下已创建的非 RefCounted 节点。引擎未返回可用于释放的对象句柄。[失败清理证据](../logs/development/beta3-p0-trusted-compound-failure/result.json)
+- 函数类型成员经普通、链式和安全调用均通过 CodeEdit 跳转，子模块只读计划可在编辑器正常退出后恢复。[导航](../logs/development/beta3-p0-member-function-value-navigation/result.json) · [VCS](../logs/development/beta3-p0-submodule-plan-persistence/result.json)
+
 - 最新 CodeEdit、远程调试、子模块进度与 C# 序列化对照分别核对了限定未绑定成员引用、条件回调局部值、会话内计划进度和默认模式复合对象键。[导航](../logs/development/beta3-p0-qualified-member-reference-navigation/result.json) · [断点](../logs/development/beta3-p0-authored-callback-selection/result.json) · [Git](../logs/development/beta3-p0-submodule-plan-progress/result.json) · [C# 对照](../logs/development/beta3-p0-borrowed-compound-csharp/result.json)
 
 - 内置 CodeEdit 在未保存标签间验证重载、隐式接收者及未绑定引用，并检查错误输入、坐标与缓冲区保全。[导航实跑](../logs/development/beta3-p0-unbound-member-overlay-navigation/result.json) · [接收者实跑](../logs/development/beta3-p0-lexical-member-overlay-navigation/result.json)

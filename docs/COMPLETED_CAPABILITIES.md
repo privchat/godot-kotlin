@@ -33,6 +33,12 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 调试器显示自定义内联函数经多分支条件及辅助函数转发后执行的回调局部值。九组无头回归共核对 95 次停点，其中 11 次覆盖分支选择、副作用顺序和返回调用方后的作用域清理。[调试验收](../logs/development/beta3-p0-authored-callback-relay/result.json)
+
+- CodeEdit 对普通成员、属性链和安全调用中的函数类型属性，可定位准确的未保存声明。三条导航和两条拒绝通过，既有函数值导航与命名 invoke 回归继续通过。[导航验收](../logs/development/beta3-p0-member-function-value-navigation/result.json)
+
+- 编辑器正常重启后可恢复本地子模块只读计划，并重新验证当前仓库状态和权限。八项重启专项及六项进度回归覆盖有效恢复、无效记录、无授权及缓存目录别名拒绝。[VCS 验收](../logs/development/beta3-p0-submodule-plan-persistence/result.json)
+
 - CodeEdit 从未保存的标签页解析嵌套类、具体类型别名和完整包限定名的未绑定成员引用。三个正例覆盖两个重载及一个属性，并拒绝私有成员和错误接收者。[CodeEdit 验收](../logs/development/beta3-p0-qualified-member-reference-navigation/result.json)
 - 调试器显示自定义内联函数按条件选中回调的局部值。两个回调都执行时保留安全快照及副作用顺序，返回调用方时清理作用域。六组无头回归核对 85 次停点。[调试验收](../logs/development/beta3-p0-authored-callback-selection/result.json)
 - 编辑器可对照当前会话中保留的本地子模块计划检查进度，报告按序完成、乱序及外部修改。六项进度验收和七项既有回归验证只读检查不修改子仓。[VCS 验收](../logs/development/beta3-p0-submodule-plan-progress/result.json)
