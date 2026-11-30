@@ -887,8 +887,6 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = missing
             else:
                 need(1 <= len(missing) <= 2, "file recovery requires one or two missing files")
-                need(len({Path(path.decode()).parent for path in missing}) == len(missing),
-                     "two missing files must be in distinct existing directories")
                 candidate = min(missing)
                 recovered_path = candidate.decode()
                 candidates = {candidate}
@@ -896,7 +894,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if not completing_file:
                 captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing)
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
-                need(len(pending_exchange) <= (0 if remaining_missing else 1),
+                need(len(pending_exchange) <= 1,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
                     with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):
@@ -953,7 +951,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if completing_file:
                 result["remaining"] = remaining_files
             else:
-                result["pending_exchange"] = bool(pending_exchange)
+                result["pending_exchange"] = bool(pending_exchange) and not remaining_missing
                 result["remaining_missing"] = bool(remaining_missing)
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}

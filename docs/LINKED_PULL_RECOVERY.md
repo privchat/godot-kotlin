@@ -179,11 +179,11 @@ If the index and detached HEAD remain at the target, first restore the original 
 
 Single-file recovery can first restore a missing ordinary file when one other existing file at a common tracked path still has its verified opposite-side bytes. Every other path and byte must match the chosen direction. The confirmation names the missing file and the result names the mixed-file action to run next. It creates only the missing path. After restoration, run the named exchange action, including after restarting the editor, to complete the remaining file with normal custody protection. If the other file has unrecorded edits, untracked files appear, or more than one existing file remains on the opposite side, the missing-file action refuses. [Beta3 missing-and-mixed recovery evidence](../logs/development/beta3-p0-submodule-missing-and-mixed-file/result.json)
 
-### Restore two missing files in distinct directories
+### Restore two missing files
 
-The missing-file action also handles two ordinary files absent under distinct existing directories when all other working paths match the selected side. It verifies both parent paths, both recorded blobs and the complete remaining worktree. Each confirmation restores the first displayed path in sorted order with exclusive publication. It reports the other missing file for a separate confirmation, including after restarting the editor.
+The missing-file action handles two missing ordinary files in the same or different existing directories. It verifies both parent paths, both recorded blobs and all remaining working files. One common tracked file may still match the recorded opposite side. Each confirmation creates the first displayed path in sorted order with exclusive publication and reports what remains. Use a separate confirmation for the second file, including after restarting the editor. If a verified opposite-side file remains, the second result points to the separate exchange action, which retains the displaced file.
 
-The index, refs, and files already present stay in place during both actions. A missing parent, same-directory pair, extra absent path, mixed file content or new untracked file prevents publication. Use the directory recovery action for a wholly missing subtree. [Beta3 scattered missing-file evidence](../logs/development/beta3-p0-submodule-scattered-missing-files/result.json)
+The index, refs, and files already present stay in place during both missing-file actions. A missing parent, third absent file, second opposite-side file, unrecorded edit or new untracked file prevents publication. Use the directory recovery action for a wholly missing subtree. [Beta3 paired missing-and-mixed recovery evidence](../logs/development/beta3-p0-submodule-paired-missing-and-mixed/result.json)
 
 ### Restore one wholly missing target directory
 
