@@ -7352,6 +7352,49 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_sequence_terminal_accumulation(mode: Long): String {
+        continuationTrace = ""
+        val items = when (mode) {
+            2L -> listOf(3L, 4L, 5L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val sequence = items.asSequence()
+        val fold = sequence.fold(1L) { accumulator, item ->
+            (continuationReduceElement("F", 0, accumulator, item))
+        }
+        val indexedFold = sequence.foldIndexed(1L) { position, accumulator, item ->
+            (continuationReduceElement("I", position, accumulator, item))
+        }
+        val reduce = try {
+            sequence.reduce { accumulator, item ->
+                (continuationReduceElement("R", 0, accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val indexedReduce = try {
+            sequence.reduceIndexed { position, accumulator, item ->
+                (continuationReduceElement("Q", position, accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val optional = sequence.reduceOrNull { accumulator, item ->
+            (continuationReduceElement("N", 0, accumulator, item))
+        }
+        val indexedOptional = sequence.reduceIndexedOrNull { position, accumulator, item ->
+            (continuationReduceElement("O", position, accumulator, item))
+        }
+        val scan = sequence.scanIndexed(1L) { position, accumulator, item ->
+            (continuationReduceElement("S", position, accumulator, item))
+        }.take(2).toList()
+        val running = sequence.runningReduceIndexed { position, accumulator, item ->
+            (continuationReduceElement("A", position, accumulator, item))
+        }.take(2).toList()
+        return "$fold:$indexedFold:$reduce:$indexedReduce:$optional:$indexedOptional:$scan:$running:$continuationTrace" // after terminal accumulation
+    }
+
     private fun continuationAssociationElement(tag: String, item: Long): Long {
         continuationTrace += "$tag$item"
         return item * 10L

@@ -2879,6 +2879,48 @@ def reduction_results(source):
     return fixture, expected
 
 
+def sequence_terminal_accumulation(source):
+    function = "kotlin_sequence_terminal_accumulation"
+    body = method_lines(source, function)
+    lanes = (("F", True, False), ("I", True, True), ("R", False, False),
+             ("Q", False, True), ("N", False, False), ("O", False, True))
+    lines = {tag: next(i for i, line in body if f'continuationReduceElement("{tag}",' in line)
+             for tag, *_ in lanes}
+    deferred = [next(i for i, line in body if f'continuationReduceElement("{tag}",' in line)
+                for tag in ("S", "A")]
+    helper = next(i for i, line in method_lines(source, "continuationReduceElement")
+                  if 'continuationTrace += "$tag$item"' in line)
+    outer = next(i for i, line in body if line.endswith("// after terminal accumulation"))
+    fixture = {
+        "anchors": [*lines.values(), *deferred, outer], "step_after": [lines["I"]],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": [
+            "33:37:25:29:25:29:[1, 5]:[3, 11]:F3F4F5I3I4I5R4R5Q4Q5N4N5O4O5S3A4",
+            "5:5:3:3:3:3:[1, 5]:[3]:F3I3S3",
+            "1:1:empty:empty:null:null:[1]:[]:",
+        ],
+    }
+    snapshots = []
+    for items, tail in (([3, 4, 5], "S3A4"), ([3], "S3"), ([], "")):
+        trace = ""
+        for tag, seeded, indexed in lanes:
+            if not items:
+                continue
+            accumulator = 1 if seeded else items[0]
+            for index in range(0 if seeded else 1, len(items)):
+                item = items[index]
+                snapshots.append((lines[tag], trace, index if indexed else None, accumulator, item))
+                if tag == "I":
+                    snapshots.append((helper, trace, None, None, None))
+                trace += f"{tag}{item}"
+                accumulator = accumulator * 2 + item + (index if indexed else 0)
+        snapshots.append((outer, trace + tail, None, None, None))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "position": position, "accumulator": accumulator, "item": item,
+    }) for line, seen, position, accumulator, item in snapshots]
+    return fixture, expected
+
+
 def association_results(source):
     function = "kotlin_association_results"
     body = method_lines(source, function)
@@ -3446,6 +3488,7 @@ CASES = {
     "collection-required-selection": collection_required_selection,
     "collection-lookup-counts": collection_lookup_counts,
     "sequence-terminal-predicates": sequence_terminal_predicates,
+    "sequence-terminal-accumulation": sequence_terminal_accumulation,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -3561,6 +3604,11 @@ def verify(root, engine, log, case):
         outer_line = fixture["anchors"][-1]
         if any({"key", "value"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Selection predicate locals escaped their callback, see {log}")
+    if case == "sequence-terminal-accumulation":
+        outer_line = fixture["anchors"][-1]
+        if any({"position", "accumulator", "item"} & variables.keys()
+               for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Sequence accumulator locals escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

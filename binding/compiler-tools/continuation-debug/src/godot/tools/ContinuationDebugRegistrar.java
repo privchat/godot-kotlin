@@ -2186,9 +2186,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean knownCollectionAccumulation(IrSimpleFunction callee) {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            if (name == null || !name.parent().asString().equals("kotlin.collections") ||
-                IrUtilsKt.getFileOrNull(callee) != null) return false;
+            if (name == null || name.isRoot() || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var namespace = name.parent().asString();
+            boolean sequence = namespace.equals("kotlin.sequences");
+            if (!sequence && !namespace.equals("kotlin.collections")) return false;
             var operation = name.shortName().asString();
+            // Sequence accumulation is immediate only for these terminals.
+            // runningFold/runningReduce/scan retain work for later iteration.
+            if (sequence && switch (operation) {
+                case "fold", "foldIndexed", "reduce", "reduceIndexed", "reduceOrNull", "reduceIndexedOrNull" -> false;
+                default -> true;
+            }) return false;
             boolean seeded = switch (operation) {
                 case "fold", "foldIndexed", "foldRight", "foldRightIndexed",
                      "runningFold", "runningFoldIndexed", "scan", "scanIndexed" -> true;
@@ -2215,8 +2223,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean reverse = operation.contains("Right");
             var receiverClass = IrTypesKt.getClassFqName(receiver);
             if (reverse && new FqName("kotlin.collections.Iterable").equals(receiverClass)) return false;
-            var element = synchronousElement(receiver, reverse);
-            if (element == null) return false;
+            IrType element;
+            if (sequence) {
+                if (!new FqName("kotlin.sequences.Sequence").equals(receiverClass) ||
+                    receiver.getArguments().size() != 1 ||
+                    !(receiver.getArguments().get(0) instanceof IrTypeProjection item)) return false;
+                element = item.getType();
+            } else {
+                element = synchronousElement(receiver, reverse);
+                if (element == null) return false;
+            }
             boolean primitive = receiver.getArguments().isEmpty();
             int genericCount = primitive ? (seeded ? 1 : 0) : 2;
             if (generics.size() != genericCount ||
