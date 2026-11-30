@@ -433,45 +433,67 @@ public final class NativeSourceLookup {
         return sourceLookupRow(file, target, name, encoded, 1);
     }
 
-    private static TextRange callableReferenceContext(KaSession session, KtCallableReferenceExpression expression,
-                                                        KaFunctionType expected) {
+    private record CallableReferenceContext(KaType expected, TextRange scope) {}
+
+    private static CallableReferenceContext callableReferenceContext(KaSession session, KtExpression expression,
+                                                                     KtCallableReferenceExpression reference) {
+        var expected = session.getExpectedType(expression);
         var parent = expression.getParent();
         if (parent instanceof KtProperty property && property.getInitializer() == expression
                 && property.getTypeReference() != null
-                && property.getTypeReference().getTypeElement() instanceof KtFunctionType) return property.getTextRange();
+                && property.getTypeReference().getTypeElement() instanceof KtFunctionType) return new CallableReferenceContext(expected, property.getTextRange());
         if (parent instanceof KtNamedFunction function && function.getBodyExpression() == expression
                 && function.getTypeReference() != null
-                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) return expression.getTextRange();
+                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) return new CallableReferenceContext(expected, function.getTextRange());
         if (parent instanceof KtReturnExpression returned && returned.getReturnedExpression() == expression
                 && returned.getTargetLabel() == null && returned.getParent() instanceof KtBlockExpression body
                 && body.getParent() instanceof KtNamedFunction function && function.getBodyExpression() == body
                 && function.getTypeReference() != null
-                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) return returned.getTextRange();
+                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) return new CallableReferenceContext(expected, returned.getTextRange());
+        if (parent instanceof KtBinaryExpression assignment && assignment.getRight() == expression
+                && assignment.getOperationToken() == KtTokens.EQ
+                && session.resolveToCall(assignment) instanceof KaSuccessCallInfo success
+                && success.getCall() instanceof KaSimpleVariableAccessCall access
+                && access.getSimpleAccess() instanceof KaSimpleVariableAccess.Write write
+                && write.getValue() != null && PsiTreeUtil.isAncestor(expression, write.getValue(), false)) {
+            var type = access.getPartiallyAppliedSymbol().getSignature().getReturnType();
+            if (concreteType(type) && (expected == null || session.semanticallyEquals(type, expected, KaSubtypingErrorTypePolicy.STRICT))) {
+                return new CallableReferenceContext(type, assignment.getTextRange());
+            }
+        }
         if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression
                 && argument.getParent() instanceof KtValueArgumentList arguments
                 && arguments.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == arguments
                 && call.getValueArguments().size() <= ARGUMENT_CEILING) {
             var resolved = session.resolveCall(call);
-            var mapped = resolved == null ? null : resolved.getValueArgumentMapping().get(expression);
+            if (resolved == null) return null;
+            var mapping = resolved.getValueArgumentMapping();
+            var mapped = mapping.getOrDefault(expression, mapping.get(reference));
             if (mapped == null || !concreteType(mapped.getReturnType())
-                    || !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
+                    || expected != null && !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
             var qualified = call.getParent() instanceof KtQualifiedExpression owner && owner.getSelectorExpression() == call
                     ? owner : call;
-            return qualified.getTextRange();
+            return new CallableReferenceContext(mapped.getReturnType(), qualified.getTextRange());
         }
         return null;
     }
 
     private static String callableReferenceLocation(KaSession session, KtFile file, List<KtFile> files,
                                                     KtCallableReferenceExpression expression, String requestedName) {
-        var expectedType = session.getExpectedType(expression);
+        KtExpression contextual = expression;
+        int groups = 0;
+        while (contextual.getParent() instanceof KtParenthesizedExpression group && group.getExpression() == contextual) {
+            if (++groups > 8) return "";
+            contextual = group;
+        }
+        var context = callableReferenceContext(session, contextual, expression);
+        if (context == null) return "";
         var actualType = session.getExpressionType(expression);
-        if (!(expectedType instanceof KaFunctionType expected)
+        if (!(context.expected() instanceof KaFunctionType expected)
                 || expected.getHasReceiver() || expected.getHasContextReceivers()
                 || expected.getArity() > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
                 || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)) return "";
-        var scope = callableReferenceContext(session, expression, expected);
-        if (scope == null || hasExpressionErrors(session, file, scope)) return "";
+        if (hasExpressionErrors(session, file, context.scope())) return "";
         var resolved = session.resolveCall(expression);
         if (resolved == null) return "";
         var symbol = resolved.getSignature().getSymbol();

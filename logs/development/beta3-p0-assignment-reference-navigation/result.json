@@ -1,0 +1,93 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "ab416b4c",
+  "entry_point": "Godot headless editor, actual Kotlin CodeEdit symbol_lookup with two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisassignmentreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 66.7,
+    "checks": {
+      "local_assignment": true,
+      "member_assignment": true,
+      "initializer": true,
+      "named_argument": true,
+      "assignment_refused": false,
+      "initializer_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.3,
+    "checks": {
+      "local_assignment": true,
+      "member_assignment": true,
+      "initializer": true,
+      "named_argument": true,
+      "assignment_refused": true,
+      "initializer_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.6,
+    "checks": {
+      "local_assignment": true,
+      "member_assignment": true,
+      "initializer": true,
+      "named_argument": true,
+      "assignment_refused": true,
+      "initializer_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "log": "fir-only.log"
+  },
+  "fir_only_setup": "In an isolated copy of the probe harness, remove GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR from the engine environment for kanalysisassignmentreference and require its terminal marker with zero standalone selections.",
+  "inherited_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.2,
+    "checks": {
+      "inherited_method": true,
+      "unbound_property": true,
+      "delegated_method": true,
+      "bound_property": true,
+      "incompatible_refused": true,
+      "ambiguous_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "inherited-reference-control.log"
+  },
+  "generic_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.6,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "constructor": true,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "generic-reference-control.log"
+  },
+  "scope": "K2 proves direct local and member assignment targets, authored typed initializers, and resolved argument mappings through transparent parentheses. Native FIR excludes a recovered candidate when an overlapping compiler diagnostic is anchored on the direct assignment or outside the inner parentheses. The test covers exact dirty overlays, refusal for two incompatible references and disk-file preservation."
+}

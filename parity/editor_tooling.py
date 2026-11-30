@@ -665,6 +665,8 @@ def prepare_mirror_depth_fixture(project):
 
 
 ANALYSIS_PROBES = {
+    "kanalysisassignmentreference": ("KOTLIN_ANALYSIS_ASSIGNMENT_REFERENCE_RESULT failures=0",
+                                     "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisinheritedreference": ("KOTLIN_ANALYSIS_INHERITED_REFERENCE_RESULT failures=0",
                                     "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisgenericreference": ("KOTLIN_ANALYSIS_GENERIC_REFERENCE_RESULT failures=0",
@@ -1751,7 +1753,7 @@ val String.p5244ExternalLength get() = length
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 5 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
-        elif mode in ("kanalysisqualifiedargument", "kanalysiscallbackargument", "kanalysisobjectextlookup", "kanalysisboundreceiverlookup", "kanalysisdatacopycallee", "kanalysisdatacopyargument", "kanalysissuspendlookup", "kanalysissuspendreference", "kanalysisgenericreference", "kanalysisinheritedreference"):
+        elif mode in ("kanalysisqualifiedargument", "kanalysiscallbackargument", "kanalysisobjectextlookup", "kanalysisboundreceiverlookup", "kanalysisdatacopycallee", "kanalysisdatacopyargument", "kanalysissuspendlookup", "kanalysissuspendreference", "kanalysisgenericreference", "kanalysisinheritedreference", "kanalysisassignmentreference"):
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)

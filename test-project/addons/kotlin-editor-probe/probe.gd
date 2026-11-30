@@ -207,6 +207,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "generic_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinheritedreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "inherited_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisassignmentreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "assignment_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11266,7 +11268,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape == "inherited_reference":
+		elif shape == "inherited_reference" or shape == "assignment_reference":
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11286,6 +11288,8 @@ class Delegated(impl: Contract<String>) : Contract<String> by impl
 interface Left { val token: String }
 interface Right { val token: String }
 abstract class Ambiguous : Left, Right
+class Holder(var handler: (Derived, String) -> String)
+fun accept(handler: (Derived, String) -> String) = handler
 """
 			normal = "package audit.inherit\n" + declarations
 			revised = "package audit.inherit\n// moved the declarations without saving\n\n" + declarations
@@ -11299,6 +11303,23 @@ abstract class Ambiguous : Left, Right
 				["val chosen: (Derived, Int) -> String = Derived::fold", "fold"],
 				["val chosen: (Ambiguous) -> String = Ambiguous::token", "token"],
 			]
+			if shape == "assignment_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.Holder
+import audit.inherit.accept
+QUERY
+"""
+				cases = [
+					["fun inspect() { var chosen: (Derived, String) -> String = { _, v -> v }; chosen = Derived::fold }", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun inspect(target: Holder) { target.handler = (Derived::fold) }", "fold", revised, "    fun fold(item: T): T = item"],
+					["val chosen: (Derived, String) -> String = ((Derived::fold))", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun inspect() = accept(handler = (Derived::fold))", "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					["fun inspect() { var chosen: (Derived, Int) -> String = { _, v -> v.toString() }; chosen = Derived::fold }", "fold"],
+					["val chosen: (Derived, Int) -> String = ((Derived::fold))", "fold"],
+				]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11320,6 +11341,8 @@ abstract class Ambiguous : Left, Right
 		var base := EditorInterface.get_base_control()
 		var refusals: Array[bool] = []
 		for fixture in invalid_cases:
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
 			editor.text = source.replace("QUERY", fixture[0])
 			refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], 4, editor.get_line(4).rfind(fixture[1]) + 1))
 		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
@@ -11334,6 +11357,10 @@ abstract class Ambiguous : Left, Right
 			print(marker, " inherited_method=", results[0], " unbound_property=", results[1],
 				" delegated_method=", results[2], " bound_property=", results[3],
 				" incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "assignment_reference":
+			print(marker, " local_assignment=", results[0], " member_assignment=", results[1],
+				" initializer=", results[2], " named_argument=", results[3],
+				" assignment_refused=", refusals[0], " initializer_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)

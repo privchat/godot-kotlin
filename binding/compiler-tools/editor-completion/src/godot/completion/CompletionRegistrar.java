@@ -1222,15 +1222,35 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         var tree = source.getTreeStructure();
         var reference = source.getLighterASTNode();
-        var parent = tree.getParent(reference);
-        int start = source.getStartOffset();
+        var expression = reference;
+        var parent = tree.getParent(expression);
+        int groups = 0;
+        while (parent != null && parent.getTokenType() == KtNodeTypes.PARENTHESIZED) {
+            if (++groups > 8) {
+                System.out.println("GODOT_K2_CALL_SPAN -1 -1");
+                return;
+            }
+            expression = parent;
+            parent = tree.getParent(expression);
+        }
+        int start = source.getStartOffset() + tree.getStartOffset(expression) - tree.getStartOffset(reference);
+        int end = source.getEndOffset() + tree.getEndOffset(expression) - tree.getEndOffset(reference);
         if (parent != null && (parent.getTokenType() == KtNodeTypes.PROPERTY
-                || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN)) {
+                || parent.getTokenType() == KtNodeTypes.FUN || parent.getTokenType() == KtNodeTypes.RETURN
+                || isAssignmentRhs(tree, parent, tree.getStartOffset(expression)))) {
             // A contextual mismatch can be located at the assignment or return token,
             // before the resolved reference, while errors in other statements are unrelated.
-            start += tree.getStartOffset(parent) - tree.getStartOffset(reference);
+            start = source.getStartOffset() + tree.getStartOffset(parent) - tree.getStartOffset(reference);
         }
-        System.out.println("GODOT_K2_CALL_SPAN " + start + " " + source.getEndOffset());
+        System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
+    }
+
+    private static boolean isAssignmentRhs(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode parent,
+                                           int rhsStart) {
+        return parent.getTokenType() == KtNodeTypes.BINARY_EXPRESSION
+                && withSyntaxChildren(tree, parent, children -> children.stream().anyMatch(child ->
+                        child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE && tree.getEndOffset(child) <= rhsStart
+                                && tree.toString(child).toString().equals("=")));
     }
 
     private static boolean invalidCallableReferenceArgument(CheckerContext context, FirCallableReferenceAccess access) {
