@@ -156,6 +156,8 @@ StringName 分组覆盖全部十种打包数组。Float32、Float64、Vector2、
 
 `TextServerExtension._shaped_text_get_objects(shaped: RID)` 可返回 `ShapedTextObjectKeys`，生成的 `TextServer.shapedTextGetObjects(shaped)` 保留 StringName、NodePath、字符串与 Int64 的键类型。官方对照验证公开入口、分离数组、外来 RID、释放及内置 TextServer 的内嵌对象查找和区间。[官方 C# 对照](../logs/development/beta3-p0-shaped-text-object-keys/result.json)
 
+`TileMapLayer`、`TileData`、`TileSet`、`TileSetSource`、Atlas 与场景集合源的 174 个原生 Int32 入参、3 个 UInt32 入参和对应的 7 个属性写入按固定 API 元数据检查。Kotlin 继续接收 Long。实跑核对单元格、排序、碰撞掩码、Atlas 编号和场景占位，越界拒绝保留原状态。[官方 C# 对照](../logs/development/beta3-p0-tile-integer-widths/result.json)
+
 `Mesh`、`ArrayMesh`、`ImporterMesh`、`MeshDataTool` 和 `SurfaceTool` 的 75 个原生 Int32 入参及 1 个 UInt32 入参在调用前校验位宽。Kotlin 保留 Long，`SurfaceTool.setSmoothGroup` 接受完整 UInt32。三处 64 位标志参数保持原位宽。[官方 C# 对照](../logs/development/beta3-p0-mesh-integer-widths/result.json)
 
 `Curve`、`Curve2D`、`Curve3D`、`Line2D` 和 `Polygon2D` 的 51 个原生 Int32 方法入参及 6 个属性写入在引擎调用前校验位宽。Kotlin 签名仍接收 Long，合法值由引擎按原有几何规则处理。[官方 C# 对照](../logs/development/beta3-p0-geometry-integer-widths/result.json)

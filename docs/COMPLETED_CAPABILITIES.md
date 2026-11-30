@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按 Kotlin 调用语义定位带尾随 lambda 的函数引用，覆盖立即调用、显式 invoke 和安全调用。[CodeEdit 验收](../logs/development/beta3-p0-trailing-lambda-invoke-navigation/result.json)
+- 远程调试可在独立的嵌套立即 let 中读取首条语句执行前的标量参数，包括实际 null，并在返回后恢复上一层参数。[调试验收](../logs/development/beta3-p0-standalone-inline-formals/result.json)
+- 子模块可在已核验父目录逐次恢复最多 16 个缺失文件，并另行交换最多两个已核验的异侧文件。[Git 恢复验收](../logs/development/beta3-p0-submodule-bounded-missing/result.json)
+- 生成版 TileSet、TileMapLayer 及关联资源在调用前按原生整数位宽校验。[官方 C# 对照](../logs/development/beta3-p0-tile-integer-widths/result.json)
 - CodeEdit 对显式 `.invoke()` 和 `?.invoke()` 校验函数引用的原始接收者及实参，覆盖绑定、未绑定和挂起函数引用。[导航验收](../logs/development/beta3-p0-explicit-invoke-navigation/result.json)
 - 调试器在嵌套立即执行的 `let` 中可读取遮蔽外层参数的标量，包括 null，退出后恢复外层值。[调试验收](../logs/development/beta3-p0-inline-parameter-shadow/result.json)
 - 子模块可逐个恢复两个缺失文件，再单独交换一个已核验的异侧文件。两个路径可同处一个已核验父目录，并保全恢复文件、被替换文件及 Git 状态。[Git 验收](../logs/development/beta3-p0-submodule-paired-missing-and-mixed/result.json)
