@@ -1,0 +1,45 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisindexargument",
+  "verified": [
+    "A list subscript and a primitive-array subscript open their exact String and Int overload declarations",
+    "A map subscript selects the nullable String overload",
+    "An overloaded custom operator get with two indices selects the exact outer Int overload",
+    "An incompatible index and a nullable result in a nonnullable call refuse navigation and preserve the buffer and disk"
+  ],
+  "before_explanation": "Native FIR fallback navigated correctly. The standalone host skipped the call before starting K2 for bracket-first arguments.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 56.7,
+    "standalone_selections": 0,
+    "standalone_declines": 0,
+    "log": "before.log"
+  },
+  "worker_only": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 56.2,
+    "standalone_selections": 0,
+    "standalone_declines": 0,
+    "log": "worker-only-router-skip.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 57.9,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisreadargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.2,
+    "standalone_selections": 3,
+    "standalone_declines": 2,
+    "log": "existing-read-control.log"
+  },
+  "scope": "Complete source scope and bounded indexed reads with up to four supplied index expressions and exact compiler receiver, get, index and result type proofs."
+}

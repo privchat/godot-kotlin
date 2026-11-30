@@ -47,6 +47,7 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.name.FqName;
+import org.jetbrains.kotlin.psi.KtArrayAccessExpression;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
@@ -153,6 +154,7 @@ public final class NativeSourceLookup {
                 && !(argument.getArgumentExpression() instanceof KtLambdaExpression)
                 && nestedArgumentCall(argument.getArgumentExpression()) == null
                 && !isQualifiedPropertyArgument(argument.getArgumentExpression())
+                && !(argument.getArgumentExpression() instanceof KtArrayAccessExpression)
                 && !isComputedArgument(argument.getArgumentExpression()))) return "";
         var hasComputed = arguments.stream().anyMatch(argument -> isComputedArgument(argument.getArgumentExpression()));
         if (hasComputed && !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return "";
@@ -1112,6 +1114,7 @@ public final class NativeSourceLookup {
             var nested = nestedArgumentCall(expression);
             if (nested != null) return matchesNestedCallArgument(session, parameter, expression, nested);
             if (isQualifiedPropertyArgument(expression)) return matchesQualifiedPropertyArgument(session, parameter, expression);
+            if (expression instanceof KtArrayAccessExpression indexed) return matchesIndexedReadArgument(session, parameter, indexed);
         }
         var literal = expression;
         if (expression instanceof KtNameReferenceExpression reference) {
@@ -1163,6 +1166,37 @@ public final class NativeSourceLookup {
         }
         return matchesLiteralType(session, expressionType, literal)
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
+    }
+
+    private static boolean matchesIndexedReadArgument(KaSession session,
+                                                        KaVariableSignature<KaValueParameterSymbol> parameter,
+                                                        KtArrayAccessExpression indexed) {
+        var receiver = indexed.getArrayExpression();
+        var indices = indexed.getIndexExpressions();
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || indexed.getTextLength() > 256 || receiver == null || indices.isEmpty() || indices.size() > 4
+                || !exactReceiverPath(session, receiver)
+                || !(session.resolveToCall(indexed) instanceof KaSuccessCallInfo success)
+                || !(success.getCall() instanceof KaFunctionCall<?> get)
+                || !(get.getSignature().getSymbol() instanceof KaNamedFunctionSymbol operator)
+                || !operator.isOperator() || operator.isSuspend() || !operator.getName().asString().equals("get")
+                || !operator.getContextParameters().isEmpty() || !withinSignature(operator)
+                || !concreteTypeArguments(get, operator.getTypeParameters())) return false;
+        var applied = get.getPartiallyAppliedSymbol();
+        var binding = applied.getExtensionReceiver() != null ? applied.getExtensionReceiver() : applied.getDispatchReceiver();
+        if (!(binding instanceof KaExplicitReceiverValue explicit) || explicit.getExpression() != receiver
+                || explicit.isSafeNavigation() || !concreteType(explicit.getType())) return false;
+
+        var mapping = get.getValueArgumentMapping();
+        if (mapping.size() != indices.size()) return false;
+        for (var index : indices) {
+            var mapped = mapping.get(index);
+            var actual = session.getExpressionType(index);
+            if (mapped == null || mapped.getSymbol().isVararg() || !concreteType(actual)
+                    || !concreteType(mapped.getReturnType())
+                    || !session.isSubtypeOf(actual, mapped.getReturnType(), KaSubtypingErrorTypePolicy.STRICT)) return false;
+        }
+        return matchesReadArgumentType(session, parameter, indexed, get.getSignature().getReturnType());
     }
 
     private static boolean isQualifiedPropertyArgument(KtExpression expression) {
