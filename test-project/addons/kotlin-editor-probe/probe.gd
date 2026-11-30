@@ -235,6 +235,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "index_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscompoundindexreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "compound_index_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisoperatorreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "operator_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11294,7 +11296,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11344,6 +11346,11 @@ class TextIndex {
     operator fun get(tag: String, factory: () -> (Derived, String) -> String): String = ""
     operator fun set(tag: String, factory: () -> (Derived, String) -> String, value: String) {}
 }
+class OperatorScheduler {
+    operator fun plus(factory: () -> (Derived, String) -> String) = factory
+    fun times(factory: () -> (Derived, String) -> String) = factory
+}
+operator fun OperatorScheduler.minus(factory: () -> (Derived, String) -> String) = factory
 """
 			normal = "package audit.inherit\n" + declarations
 			revised = "package audit.inherit\n// moved the declarations without saving\n\n" + declarations
@@ -11578,6 +11585,23 @@ QUERY
 					['fun install(owner: CounterIndex) { owner["tag", { Derived::fold }] += false }', "fold"],
 					['fun install(owner: TextIndex) { ++owner["tag", { Derived::fold }] }', "fold"],
 				]
+			elif shape == "operator_reference":
+				source = """package test.project
+import audit.inherit.Derived
+import audit.inherit.OperatorScheduler
+import audit.inherit.minus
+QUERY
+"""
+				cases = [
+					["fun install(owner: OperatorScheduler) = owner + { Derived::fold }", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun install(owner: OperatorScheduler) = owner - { (Derived::fold) }", "fold", revised, "    fun fold(item: T): T = item"],
+					["fun install(owner: OperatorScheduler) = owner + selected@ { return@selected Derived::fold }", "fold", normal, "    fun fold(item: T): T = item"],
+					["fun install(owner: OperatorScheduler, preferred: OperatorScheduler?) = (preferred ?: owner) + { Derived::fold }", "fold", revised, "    fun fold(item: T): T = item"],
+				]
+				invalid_cases = [
+					['fun install() = "misconfigured" - { Derived::fold }', "fold"],
+					["fun install(owner: OperatorScheduler) = owner * { Derived::fold }", "fold"],
+				]
 		elif shape == "default_reference":
 			source = """package test.project
 import audit.defaults.Payload as Make
@@ -11694,6 +11718,10 @@ class Single(val value: String)
 		elif shape == "compound_index_reference":
 			print(marker, " addition=", results[0], " subtraction=", results[1], " prefix=", results[2],
 				" postfix=", results[3], " operand_refused=", refusals[0], " increment_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "operator_reference":
+			print(marker, " member=", results[0], " extension=", results[1], " label=", results[2],
+				" nullable_choice=", results[3], " receiver_refused=", refusals[0], " modifier_refused=", refusals[1],
 				" disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],

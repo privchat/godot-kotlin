@@ -1282,7 +1282,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         if (wrapper == null) return null;
         LighterASTNode call;
-        if (isBinaryOperatorRhs(tree, wrapper, tree.getStartOffset(expression), name -> IDENTIFIER.matcher(name).matches())) {
+        if (isBinaryOperatorRhs(tree, wrapper, tree.getStartOffset(expression), CompletionRegistrar::isCallableBinaryOperator)) {
             call = wrapper;
         } else if (wrapper.getTokenType() == KtNodeTypes.INDICES) {
             call = indexedArgumentDiagnosticScope(tree, wrapper);
@@ -1406,6 +1406,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
             return false;
         });
+    }
+
+    private static boolean isCallableBinaryOperator(CharSequence operator) {
+        return (operator.length() == 1 && "+-*/%".indexOf(operator.charAt(0)) >= 0)
+                || IDENTIFIER.matcher(operator).matches();
     }
 
     private static boolean isAssignmentRhs(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode parent,

@@ -52,6 +52,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
 import org.jetbrains.kotlin.com.intellij.openapi.util.TextRange;
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
+import org.jetbrains.kotlin.com.intellij.psi.tree.TokenSet;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.name.ClassId;
 import org.jetbrains.kotlin.name.FqName;
@@ -111,6 +112,8 @@ public final class NativeSourceLookup {
     // Bound both the supplied arguments and the declaration. K2 still proves each parameter mapping.
     private static final int ARGUMENT_CEILING = 16;
     private static final int MEMBER_RECEIVER_HOPS = 3;
+    private static final TokenSet CALLABLE_ARITHMETIC_OPERATORS = TokenSet.create(
+            KtTokens.PLUS, KtTokens.MINUS, KtTokens.MUL, KtTokens.DIV, KtTokens.PERC);
     private static final Set<String> NUMERIC_WRITEBACK_OWNERS = Set.of("Byte", "Short", "Int", "Long", "Float", "Double");
     private static final Set<String> NULLABLE_LITERAL_TYPES = Set.of(
             "kotlin.String", "kotlin.Boolean", "kotlin.Char", "kotlin.Byte", "kotlin.Short",
@@ -497,10 +500,14 @@ public final class NativeSourceLookup {
                 && indexed.getIndicesNode() == parent && indexed.getIndexExpressions().contains(expression)) {
             return indexedCallableArgumentContext(session, indexed, expression, reference, expected);
         }
-        if (parent instanceof KtBinaryExpression infix && infix.getRight() == expression
-                && infix.getOperationToken() == KtTokens.IDENTIFIER
-                && session.resolveCall(infix) instanceof KaFunctionCall<?> call) {
-            return callableArgumentContext(session, call, expression, reference, expected, infix);
+        if (parent instanceof KtBinaryExpression binary && binary.getRight() == expression) {
+            var token = binary.getOperationToken();
+            boolean infix = token == KtTokens.IDENTIFIER;
+            if ((infix || CALLABLE_ARITHMETIC_OPERATORS.contains(token))
+                    && session.resolveCall(binary) instanceof KaFunctionCall<?> call
+                    && (infix || call.getSignature().getSymbol() instanceof KaNamedFunctionSymbol operator && operator.isOperator())) {
+                return callableArgumentContext(session, call, expression, reference, expected, binary);
+            }
         }
         if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression) {
             var call = callableArgumentCall(argument);
