@@ -1,0 +1,39 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysiscallreceiver",
+  "verified": [
+    "A top-level factory result selects the exact Int member overload",
+    "A qualified nested constructor result selects the exact String member overload",
+    "A nullable factory return with safe navigation selects the exact String member overload",
+    "A property chain rooted in a constructor opens the exact property declaration",
+    "An incompatible factory argument and an unsafe nullable receiver both refuse navigation",
+    "The live buffer and the original disk file stay intact"
+  ],
+  "before_explanation": "Native FIR fallback supplied valid destinations. The standalone host did not route the producer-call receivers.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 57.5,
+    "standalone_selections": 0,
+    "standalone_declines": 0,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.9,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisqualifiedargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.7,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "existing-qualified-control.log"
+  },
+  "scope": "Complete source scope, a bounded constructor or named producer call with exact argument and receiver proof, and a concrete compiler-verified result. A bounded property chain may continue from that result."
+}

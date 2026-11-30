@@ -60,6 +60,7 @@ CALLABLE_REFERENCE_NATIVE_OPT_INS = (
     "-opt-in=kotlin.experimental.ExperimentalNativeApi",
 )
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
+LOOKUP_CALL_RECEIVER = re.compile(r"\)(?:[ \t]*\??\.[ \t]*[^\W\d]\w*){0,3}[ \t]*(?:\?\.|\.)[ \t]*\Z")
 LOOKUP_TYPED_RECEIVER = re.compile(r"(?<![\w.`@])([^\W\d]\w*)[ \t]*(?:\?\.|\.)[ \t]*\Z")
 LOOKUP_INSTANCE_RECEIVER = re.compile(
     r"(?<![\w.`@])(?:this(?:@[^\W\d]\w*)?(?:[ \t]*(?:\?\.|\.)[ \t]*[^\W\d]\w*){0,3}[ \t]*(?:\?\.|\.)"
@@ -1279,6 +1280,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         (alias or imported) == symbol for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(
             anchor_source_text(before + symbol + after, keep_quoted_identifiers=True)))
     instance_receiver = qualified and LOOKUP_INSTANCE_RECEIVER.search(before) is not None
+    call_receiver = qualified and LOOKUP_CALL_RECEIVER.search(before[-256:]) is not None
     implicit_property = False
     if property_candidate and not (qualified or short_template or imported_property) and IDENTIFIER.fullmatch(symbol):
         masked = preserved_mask(before)
@@ -1288,9 +1290,9 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             scopes is not None and any(header and (CLASS_SCOPE.search(header) or EXTENSION_FUNCTION_SCOPE.search(header))
                                        for header, _ in scopes[0]))
     possible_property = short_template or imported_property or implicit_property or (
-        property_candidate and (possible_member or package is not None or instance_receiver))
+        property_candidate and (possible_member or package is not None or instance_receiver or call_receiver))
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property or named_argument)
-            or qualified and not (package or possible_member or instance_receiver)):
+            or qualified and not (package or possible_member or instance_receiver or call_receiver)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
@@ -1317,7 +1319,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             candidates.update({path.name: path for path in sources[1:]})
         if requires_full_scope and not complete_candidates:
             return ""
-        if package and not (possible_member or instance_receiver):
+        if package and not (possible_member or instance_receiver or call_receiver):
             receiver_source = before + symbol + after if property_candidate or possible_call else None
             if not analysis_source_qualifier(package[1], candidates.values(), receiver_source=receiver_source):
                 return ""

@@ -774,9 +774,9 @@ public final class NativeSourceLookup {
 
     private static boolean exactReceiverPath(KaSession session, KtExpression receiver) {
         int hops = 0;
-        while (receiver instanceof KtQualifiedExpression qualified) {
+        while (receiver instanceof KtQualifiedExpression qualified
+                && qualified.getSelectorExpression() instanceof KtNameReferenceExpression) {
             if (++hops > MEMBER_RECEIVER_HOPS
-                    || !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression)
                     || !(session.resolveToCall(receiver) instanceof KaSuccessCallInfo success)
                     || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
                     || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return false;
@@ -789,7 +789,52 @@ public final class NativeSourceLookup {
                     || !(explicit.getType() instanceof KaClassType type) || !concreteType(type)) return false;
             receiver = qualified.getReceiverExpression();
         }
-        return receiver instanceof KtNameReferenceExpression || receiver instanceof KtThisExpression;
+        return receiver instanceof KtNameReferenceExpression || receiver instanceof KtThisExpression
+                || exactCallReceiver(session, receiver);
+    }
+
+    private static boolean exactCallReceiver(KaSession session, KtExpression receiver) {
+        var call = nestedArgumentCall(receiver);
+        if (call == null || !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || hasExpressionErrors(session, receiver.getContainingKtFile(), receiver)) return false;
+        var resolved = session.resolveCall(call);
+        if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)
+                || !matchesArguments(session, resolved, call.getValueArguments())) return false;
+        var symbol = resolved.getSignature().getSymbol();
+        if (!(symbol instanceof KaConstructorSymbol || symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend())
+                || !(symbol instanceof KaTypeParameterOwnerSymbol generic)
+                || !withinSignature(symbol) || !concreteTypeArguments(resolved, generic.getTypeParameters())
+                || !symbol.getContextParameters().isEmpty()) return false;
+
+        var applied = resolved.getPartiallyAppliedSymbol();
+        var binding = applied.getExtensionReceiver() != null ? applied.getExtensionReceiver() : applied.getDispatchReceiver();
+        var result = resolved.getSignature().getReturnType();
+        if (!concreteType(result)) return false;
+        if (receiver instanceof KtQualifiedExpression qualified) {
+            var qualifier = qualified.getReceiverExpression();
+            var safe = qualified instanceof KtSafeQualifiedExpression;
+            if (binding instanceof KaExplicitReceiverValue explicit) {
+                if (explicit.getExpression() != qualifier || explicit.isSafeNavigation() != safe
+                        || !concreteType(explicit.getType())) return false;
+            } else {
+                if (binding != null || safe) return false;
+                if (symbol instanceof KaConstructorSymbol constructor) {
+                    var owner = constructor.getContainingClassId();
+                    if (owner == null || owner.isLocal()) return false;
+                    var enclosing = owner.getOuterClassId();
+                    if (!(qualifier instanceof KtNameReferenceExpression name
+                            && session.resolveSymbol(name) instanceof KaNamedClassSymbol klass
+                            && klass.getClassId().equals(enclosing))
+                            && !owner.asSingleFqName().parent().asString().equals(qualifier.getText())) return false;
+                } else if (symbol.getCallableId() == null
+                        || !symbol.getCallableId().getPackageName().asString().equals(qualifier.getText())) return false;
+            }
+            if (safe) result = session.withNullability(result, true);
+        } else if (binding != null) {
+            return false;
+        }
+        var actual = session.getExpressionType(receiver);
+        return concreteType(actual) && session.semanticallyEquals(actual, result, KaSubtypingErrorTypePolicy.STRICT);
     }
 
     private static boolean exactLexicalExtensionReceiver(KaSession session, KtFile file, KtExpression use,

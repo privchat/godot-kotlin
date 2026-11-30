@@ -203,6 +203,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_same_buffer_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissmartcastargument":
 		call_deferred("_kotlin_analysis_smart_cast_argument")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallreceiver":
+		call_deferred("_kotlin_analysis_call_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisbranchargument":
 		call_deferred("_kotlin_analysis_branch_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiselvisargument":
@@ -11583,6 +11585,58 @@ fun inspect(palette: Outer.Palette, input: Any?, number: Int?) = BODY
 			"smart-cast argument lookup changed the original project source")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_SMART_CAST_ARGUMENT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_call_receiver() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "call receivers require headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import sdk.editor.members.Outer
+class Provider { fun create(): Outer.Palette? = Outer.Palette() }
+class Holder(val palette: Outer.Palette = Outer.Palette())
+fun create(seed: Int) = Outer.Palette()
+fun inspect(provider: Provider) = BODY
+"""
+		var cases := [
+			["create(7).format(7)", 4, "format"],
+			['Outer.Palette().format("text")', 5, "format"],
+			['provider.create()?.format("text")', 5, "format"],
+			["Holder().palette.title", 12, "title"],
+		]
+		var landed: Array[bool] = []
+		for fixture in cases:
+			var query := source.replace("BODY", fixture[0])
+			landed.append(await _analysis_source_preview(editor, base, query, fixture[1], fixture[2], "AnalysisMembers.kt", 5))
+		_check(landed.count(true) == 4, "call receivers missed the precise authored method or property")
+		var refused := true
+		for invalid in ["create(true).format(7)", "provider.create().format(7)"]:
+			editor.text = source.replace("BODY", invalid)
+			refused = await _p5295_lookup_refused(editor, base, "format", 5, editor.get_line(5).find("format") + 1) and refused
+		var unchanged := FileAccess.get_file_as_string(path) == disk
+		_check(refused and unchanged, "an invalid receiver navigated or changed the disk source")
+		print("KOTLIN_ANALYSIS_CALL_RECEIVER factory=", landed[0], " constructor=", landed[1],
+			" nullable_factory=", landed[2], " property_chain=", landed[3], " refused=", refused, " disk=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close the call receiver tab")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_CALL_RECEIVER_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
