@@ -67,6 +67,7 @@ func _run() -> void:
 	var cleared := _typed_pairs(empty) and empty.is_empty()
 
 	var overrides := _check_support_overrides(server, issued, foreign)
+	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
 	var variations := _check_variation_axes(server, issued, foreign)
 	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var catalog := _check_glyph_catalog(server, issued, foreign)
@@ -125,9 +126,27 @@ func _run() -> void:
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
 		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok and not catalog.has(false) and catalog_reset
 	passed = passed and not overrides.has(false) and overrides_closed and overrides_reopened \
-		and not variations.has(false) and variations_closed and variations_reopened
+		and not variations.has(false) and variations_closed and variations_reopened and coordinate_calls
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _check_variation_coordinates(server: TextServerExtension, primary: TextServer, font: RID, foreign: RID) -> bool:
+	var methods: bool = server.call("kotlin_font_coordinate_calls", primary, font)
+	var coordinates := primary.font_get_variation_coordinates(font)
+	var exact: bool = coordinates.size() == 2 and coordinates.get(0x77676874) is float \
+		and coordinates[0x77676874] == 615.5 and coordinates.get("slant") is int and coordinates["slant"] == -8
+	var refused := true
+	if server.has_method("kotlin_refuse_font_coordinate_keys"):
+		refused = server.call("kotlin_refuse_font_coordinate_keys", primary, font)
+		print("FONT_VARIATION_COORDINATES_KOTLIN refused=", refused)
+	var unchanged := primary.font_get_variation_coordinates(font) == coordinates
+	var isolated := primary.font_get_variation_coordinates(foreign).is_empty()
+	primary.font_set_variation_coordinates(font, {})
+	var cleared := primary.font_get_variation_coordinates(font).is_empty()
+	print("FONT_VARIATION_COORDINATES_SHARED methods=", methods, " exact=", exact,
+		" unchanged=", unchanged, " isolated=", isolated, " cleared=", cleared)
+	return methods and exact and refused and unchanged and isolated and cleared
 
 
 func _exact_variation_axes(axes: Dictionary) -> bool:

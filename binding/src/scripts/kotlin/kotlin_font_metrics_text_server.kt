@@ -1,5 +1,6 @@
 package test.project
 
+import godot.api.TextServer
 import godot.api.TextServerExtension
 import godot.scripting.Color
 import godot.scripting.FontGlyphContours
@@ -15,6 +16,7 @@ import godot.scripting.PackedStringArray
 import godot.scripting.RID
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
+import godot.scripting.Vector3i
 
 class KotlinFontMetricsTextServer : TextServerExtension() {
     private var offered = RID(0L)
@@ -98,6 +100,27 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun _font_get_script_support_overrides(font: RID): PackedStringArray =
         PackedStringArray(if (_has(font)) scriptOverrides.keys.toList() else emptyList())
+
+    fun kotlin_font_coordinate_calls(primary: TextServer, font: RID): Boolean {
+        val weight = 0x77676874L
+        primary.fontSetVariationCoordinates(font, mapOf("slant" to -8L))
+        val named = primary.fontGetVariationCoordinates(font) == mapOf("slant" to -8L)
+        primary.fontSetVariationCoordinates(font, mapOf(weight to 615.5, "slant" to -8L))
+        val mixed = primary.fontGetVariationCoordinates(font)
+        val axes = fontSupportedVariationList(font)
+        return named && mixed == mapOf(weight to 615.5, "slant" to -8L) &&
+            axes[weight] == Vector3i(100, 900, 400) && axes[0x736c6e74L] == Vector3i(-12, 0, 0)
+    }
+
+    fun kotlin_refuse_font_coordinate_keys(primary: TextServer, font: RID): Boolean {
+        val before = primary.fontGetVariationCoordinates(font)
+        val tag = 0x77676874
+        val rejectedKind = runCatching { primary.fontSetVariationCoordinates(font, mapOf(true to 500.0)) }.isFailure
+        val rejectedDuplicate = runCatching {
+            primary.fontSetVariationCoordinates(font, mapOf<Any, Any?>(tag to 500.0, tag.toLong() to 600.0))
+        }.isFailure
+        return rejectedKind && rejectedDuplicate && primary.fontGetVariationCoordinates(font) == before
+    }
 
     fun kotlin_variation_test_mode(mode: Long) {
         variationTestMode = mode

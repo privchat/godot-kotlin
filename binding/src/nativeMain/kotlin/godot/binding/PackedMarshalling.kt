@@ -101,6 +101,19 @@ internal fun meshLodsSArg(values: Map<out Any, Any?>): SArg =
         }
     })
 
+/** A font variation may be addressed by an integer OpenType tag or its display name. */
+internal fun fontVariationCoordinatesSArg(values: Map<out Any, Any?>): SArg {
+    val entries = values.entries.map { (key, value) ->
+        val axis = when (key) {
+            is String -> CValue.Text(key)
+            is Byte, is Short, is Int, is Long -> CValue.Number((key as Number).toLong())
+            else -> error("Font variation keys require an integer tag or String name")
+        }
+        axis to requireNotNull(containerValue(value)) { "Unsupported font variation Dictionary value" }
+    }
+    return SArg.Entries(entries, rejectDuplicateKeys = true)
+}
+
 private fun packedElements(values: List<Any>): List<CValue> = values.map { value ->
     when (value) {
         is Long -> CValue.Number(value)

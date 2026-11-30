@@ -10100,6 +10100,10 @@ FONT_SUPPORT_OVERRIDES_SHARED_RESULT = (
 
 FONT_VARIATION_AXES_SHARED_RESULT = "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
 FONT_VARIATION_AXES_KOTLIN_RESULT = "FONT_VARIATION_AXES_KOTLIN refused=true maximum=true restored=true"
+FONT_VARIATION_COORDINATES_SHARED_RESULT = (
+    "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+)
+FONT_VARIATION_COORDINATES_KOTLIN_RESULT = "FONT_VARIATION_COORDINATES_KOTLIN refused=true"
 
 
 def verify_font_metrics_text_server():
@@ -10110,6 +10114,7 @@ def verify_font_metrics_text_server():
             or FONT_CACHE_INFO_SHARED_RESULT not in output or FONT_CACHE_INFO_KOTLIN_RESULT not in output
             or FONT_GLYPH_CATALOG_SHARED_RESULT not in output or FONT_SUPPORT_OVERRIDES_SHARED_RESULT not in output
             or FONT_VARIATION_AXES_SHARED_RESULT not in output or FONT_VARIATION_AXES_KOTLIN_RESULT not in output
+            or FONT_VARIATION_COORDINATES_SHARED_RESULT not in output or FONT_VARIATION_COORDINATES_KOTLIN_RESULT not in output
             or FONT_GLYPH_CONTOURS_SHARED_RESULT not in output or FONT_GLYPH_CONTOURS_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")

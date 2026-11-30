@@ -422,7 +422,8 @@ internal object EngineCall {
         // handed back a wrapper of a dead id instead of the named refusal.
         var value: Any? = null
         // SyntaxHighlighter returns a dictionary indexed by integer source columns.
-        val allowDictionaryValueKeys = type == "SyntaxHighlighter" && name == "get_line_syntax_highlighting"
+        val allowDictionaryValueKeys = (type == "SyntaxHighlighter" && name == "get_line_syntax_highlighting") ||
+            (type == "TextServer" && (name == "font_get_variation_coordinates" || name == "font_supported_variation_list"))
         val serializedVariant = name == "get_var" && (type == "FileAccess" || type == "StreamPeer" || type == "PacketPeer")
         ContainerNesting.allowing(fileKeys = serializedVariant) {
             NodeAccess.callGenerated(

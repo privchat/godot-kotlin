@@ -94,6 +94,21 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     public override string[] _FontGetScriptSupportOverrides(Rid font) =>
         _Has(font) ? new List<string>(_scriptOverrides.Keys).ToArray() : System.Array.Empty<string>();
 
+    public bool kotlin_font_coordinate_calls(TextServer primary, Rid font)
+    {
+        const int weight = 0x77676874;
+        primary.FontSetVariationCoordinates(font, new Godot.Collections.Dictionary { { "slant", -8 } });
+        using var named = primary.FontGetVariationCoordinates(font);
+        primary.FontSetVariationCoordinates(font, new Godot.Collections.Dictionary { { weight, 615.5 }, { "slant", -8 } });
+        using var mixed = primary.FontGetVariationCoordinates(font);
+        using var axes = FontSupportedVariationList(font);
+        return named.Count == 1 && named["slant"].VariantType == Variant.Type.Int && named["slant"].AsInt64() == -8
+            && mixed.Count == 2 && mixed[weight].VariantType == Variant.Type.Float && mixed[weight].AsDouble() == 615.5
+            && mixed["slant"].VariantType == Variant.Type.Int && mixed["slant"].AsInt64() == -8
+            && axes[weight].AsVector3I() == new Vector3I(100, 900, 400)
+            && axes[0x736c6e74].AsVector3I() == new Vector3I(-12, 0, 0);
+    }
+
     public override Godot.Collections.Dictionary _FontSupportedVariationList(Rid font) =>
         _Has(font) ? new() { { 0x77676874, new Vector3I(100, 900, 400) }, { 0x736c6e74, new Vector3I(-12, 0, 0) } } : new();
 

@@ -1,0 +1,11 @@
+{
+  "kind": "coverage baseline plus real API probe",
+  "exit": 0,
+  "manifests": {
+    "input": "a476b7415eb8a27394e05d22c7e21d127a4ea4e4e325a79e564435e399bdecf7",
+    "generated": "77339ba366e38f475abb8737ea1c9edc09c78b997719876b76da35ae88dc446b",
+    "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+  },
+  "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=77339ba366e38f47",
+  "log": "round35-font-coordinate-api-probe.log"
+}

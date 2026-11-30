@@ -148,6 +148,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `TextServerExtension._font_supported_variation_list(font: RID)` 可返回 `FontVariationAxes`。公开的 `font_supported_variation_list` 收到未类型化字典，整数键为 OpenType 标签，`Vector3i` 依次为最小值、最大值和默认值。重复标签、默认值越界、倒置区间和超过 256 项时整批返回空字典。该类型用于这一处虚方法。[官方 C# 对照](../logs/development/beta3-p0-font-variation-axes/result.json)
 
+`TextServer.fontSetVariationCoordinates(font, coordinates)` 接受字符串轴名和整数 OpenType 标签，可在同一字典中传递。坐标按原 Variant 类型传递；Kotlin 拒绝非整数且非字符串的键，以及不同 Kotlin 整数类型转换为相同 Godot 标签的字典。生成的坐标读取和可变轴列表也保留整数键。[官方 C# 对照](../logs/development/beta3-p0-font-variation-coordinates/result.json)
+
 `TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long)` 可返回 `FontGlyphContours`。引擎收到打包的坐标及曲线标记、每条闭合轮廓的端点索引和填充方向。每个字形最多 256 条轮廓、4096 个点。坐标须能以有限 Float32 表示。拒绝空轮廓、无效三次控制点序列或超出预算时返回带类型的空轮廓。官方 .NET 对照通过公开 TextServer 入口验证直线、二次和三次控制点、多轮廓边界以及空字形。官方原版的内置字体另行通过公开 TextMesh 网格入口生成顶点。
 
 `Mesh._surface_get_blend_shape_arrays(surface: Long)` 可返回 `MeshBlendShapeArrays`。按形状顺序发布带类型的 `Array[Array]`，包括顶点和可选法线、切线。传入同一基准表面的顶点数并保持形状的通道一致。错误尺寸、非有限值和超出预算会拒绝整批。官方 .NET 对照以公开 ImporterMesh 和 SurfaceTool 读取两个形状，并检验 SurfaceTool 保留基准索引。

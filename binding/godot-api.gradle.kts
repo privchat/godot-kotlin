@@ -1344,15 +1344,18 @@ fun generatedMethod(
             ((declaring == "ArrayMesh" && method.name == "add_surface_from_arrays") ||
                 (declaring == "ImporterMesh" && method.name == "add_surface") ||
                 (declaring == "RenderingServer" && method.name == "mesh_add_surface_from_arrays"))
+        val fontVariationCoordinates = declaring == "TextServer" && method.name == "font_set_variation_coordinates" &&
+            index == 1 && argument.type == "Dictionary"
         val kotlinType = when {
             nullableObject -> "${wrapperName(argument.type)}?"
-            meshLods -> "Map<out Any, Any?>"
+            meshLods || fontVariationCoordinates -> "Map<out Any, Any?>"
             nullableCallable -> "godot.scripting.Callable?"
             else -> kotlinParameterType(argument.type, argument.default)
         }
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
         writers.add(when {
             meshLods -> "godot.binding.meshLodsSArg($name)"
+            fontVariationCoordinates -> "godot.binding.fontVariationCoordinatesSArg($name)"
             index == 0 && argument.type == "Variant" &&
                 ((declaring == "FileAccess" && method.name == "store_var") ||
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->
