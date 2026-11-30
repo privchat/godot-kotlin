@@ -47,6 +47,8 @@ MovieWriter 在官方普通版和 .NET 版均暴露 add_writer 与七个虚方�
 
 `SkeletonModification2D` 的初始化和执行在实际骨骼栈运行，调用点为 `scene/resources/2d/skeleton/skeleton_modification_2d.cpp:46,61`。[官方 Kotlin／C# 实跑](../logs/development/beta3-skeleton-modification-2d-reference/README.md)
 
+`AnimationNodeExtension._process_animation_node` 通过实际 AnimationTree 和状态机触发。官方 beta3 C# 与 Kotlin 对照验证 Float64 播放数据、Float32 时间返回值、两种 PackedFloat 宽度，以及从混合树移除节点后的实例销毁。[对照验收](../logs/development/beta3-p0-animation-node-reference/result.json)
+
 glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExtension._export_node`。Kotlin 的 `GltfNodeExport` 提供独立 JSON 快照及暂存的节点 `extras`。回调返回 `OK` 后才一次写回，通过 GLB 重新导入可读到结果。非 `OK`、非有限值、超出容器预算和已结束回调的编辑均无写回。C# 对照通过同一 GLB 探针核对显式暂存后的结果。[无头验证脚本](../parity/gltf-export-node/probe.gd)
 
 | 证据 | 包装方法 | 引擎源码 |
