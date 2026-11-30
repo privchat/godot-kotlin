@@ -245,18 +245,40 @@ def verify_tree_spellings(*trees):
                      "checkout has an ambiguous case or Unicode path spelling")
 
 
-def verify_index(checkout, admin, expected, *, index=None):
+def read_index_entries(checkout, admin, *, index=None):
     stage = git(checkout, admin, "ls-files", "--stage", "-z", limit=64 * 1024, index=index)
     actual = {}
-    for row in stage.rstrip(b"\0").split(b"\0"):
+    for row in stage.split(b"\0")[:-1]:
         entry, path = row.split(b"\t", 1)
         need(path not in actual, "Git index contains unresolved entries")
         actual[path] = entry
-    need(actual == {path: b"100644 " + oid + b" 0" for path, oid in expected.items()},
-         "Git index does not contain the complete expected tree")
     flags = git(checkout, admin, "ls-files", "-v", "-z", limit=64 * 1024, index=index)
-    need(set(flags.rstrip(b"\0").split(b"\0")) == {b"H " + path for path in expected},
+    need(set(flags.split(b"\0")[:-1]) == {b"H " + path for path in actual},
          "Git index contains hidden or skipped entries")
+    return actual
+
+
+def stage_zero(entries):
+    return {path: b"100644 " + oid + b" 0" for path, oid in entries.items()}
+
+
+def verify_index(checkout, admin, expected, *, index=None):
+    need(read_index_entries(checkout, admin, index=index) == stage_zero(expected),
+         "Git index does not contain the complete expected tree")
+
+
+def verify_mixed_index(checkout, admin, before, after):
+    old, new = stage_zero(before), stage_zero(after)
+    actual = read_index_entries(checkout, admin)
+    paths = old.keys() | new.keys()
+    need(actual.keys() <= paths and all(actual.get(path) in (old.get(path), new.get(path)) for path in paths),
+         "Git index contains an entry or absence outside the two recorded trees")
+    need(actual != old and actual != new, "Git index does not need mixed-index recovery")
+    # ls-files -v omits the intent-to-add flag. Check the raw printed entry
+    # flags too before replacing any stage-zero choices.
+    details = git(checkout, admin, "ls-files", "--debug", "-z", limit=128 * 1024)
+    need(details.count(b"\tflags: ") == len(actual) == details.count(b"\tflags: 0\n"),
+         "Git index contains intent-to-add or other extended entry flags")
 
 
 def verify_worktree(stack, checkout, admin, expected, *, index=None):
@@ -371,7 +393,8 @@ def group_rollback(root, observed):
 def recover_partial(root, name, expected=None, *, operation):
     rewind = operation == "rewind"
     finish_index = operation == "finish-index"
-    restage = finish_index or operation == "restore-index"
+    mixed_index = operation == "repair-index"
+    restage = finish_index or mixed_index or operation == "restore-index"
     published_head = rewind or finish_index
     need(DIGEST.fullmatch(name) and (expected is None or DIGEST.fullmatch(expected)), "invalid recovery identifier")
     need(all(os.environ.get(key) == str(root) for key in
@@ -404,6 +427,11 @@ def recover_partial(root, name, expected=None, *, operation):
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
         destination = original if rewind or operation == "restore-index" else target
+        if mixed_index:
+            head = owned_file(admin_fd, "HEAD", limit=1024)[0]
+            need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
+            previous = destination = head.rstrip(b"\n").decode()
+            published_head = previous == target
         previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
@@ -433,14 +461,19 @@ def recover_partial(root, name, expected=None, *, operation):
              "parent index no longer records the target Gitlink")
         _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if published_head:
-            need(index == leaf["metadata"]["index"], "the original index bytes have changed")
-        else:
-            need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
+        if not mixed_index:
+            if published_head:
+                need(index == leaf["metadata"]["index"], "the original index bytes have changed")
+            else:
+                need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
         files = plain_tree(checkout, admin, destination)
-        staged = plain_tree(checkout, admin, original if finish_index else target) if restage else files
+        staged_side = original if finish_index or (mixed_index and published_head) else target
+        staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
-        verify_index(checkout, admin, staged)
+        if mixed_index:
+            verify_mixed_index(checkout, admin, files, staged)
+        else:
+            verify_index(checkout, admin, staged)
         probe_index = None
         if restage:
             need(staged != files, "the recorded index trees have no distinct staging state")
@@ -458,8 +491,13 @@ def recover_partial(root, name, expected=None, *, operation):
         _, names = records(directory)
         need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
              "the latest recovery record changed")
+        if mixed_index:
+            index = hashlib.sha256(f"{index}\n{previous}\n".encode()).hexdigest()
         if expected is None:
-            return {"state": "ready", "index": index}
+            result = {"state": "ready", "index": index}
+            if mixed_index:
+                result["head"] = previous
+            return result
         need(index == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD changed during inspection")
         if published_head:
@@ -468,7 +506,8 @@ def recover_partial(root, name, expected=None, *, operation):
             os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)
             MacFiles.sync(admin_fd)
             transaction.release()
-            return {"state": "index-finished" if finish_index else "index-restored"}
+            state = "index-repaired" if mixed_index else "index-finished" if finish_index else "index-restored"
+            return {"state": state}
         transaction.publish()
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode(),
              "verify the detached checkout after Git publication")
@@ -489,6 +528,8 @@ def main():
     options.add_argument("--restore-index", nargs=2)
     options.add_argument("--inspect-finish-index")
     options.add_argument("--finish-index", nargs=2)
+    options.add_argument("--inspect-repair-index")
+    options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-group-rollback")
     args = parser.parse_args()
     try:
@@ -508,6 +549,10 @@ def main():
             result = recover_partial(args.project, args.inspect_finish_index, operation="finish-index")
         elif args.finish_index:
             result = recover_partial(args.project, *args.finish_index, operation="finish-index")
+        elif args.inspect_repair_index:
+            result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
+        elif args.repair_index:
+            result = recover_partial(args.project, *args.repair_index, operation="repair-index")
         elif args.inspect_group_rollback:
             need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
             observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]

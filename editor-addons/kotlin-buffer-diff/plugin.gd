@@ -27,6 +27,7 @@ const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Chec
 const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Original Files"
 const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index for Original Files"
 const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for Target Files"
+const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
 const SUBMODULE_PARTIAL_ACTIONS := {
 	"finish": {
 		"title": SUBMODULE_FINISH_MENU_LABEL, "state": "finished",
@@ -39,6 +40,12 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 		"prompt": "Restore the recorded original checkout. Only Git HEAD will move back.",
 		"success": "Restored the original detached HEAD: ",
 		"refusal": "Git refused to restore the original detached HEAD. ",
+	},
+	"repair-index": {
+		"title": SUBMODULE_REPAIR_INDEX_MENU_LABEL, "state": "index-repaired",
+		"prompt": "Only the Git index will change.",
+		"success": "Repaired the mixed submodule index: ",
+		"refusal": "Git refused to repair the mixed submodule index. ",
 	},
 	"finish-index": {
 		"title": SUBMODULE_FINISH_INDEX_MENU_LABEL, "state": "index-finished",
@@ -119,6 +126,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind("rewind"))
 	add_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-index"))
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
+	add_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("repair-index"))
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -151,6 +159,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL)
 	_submodule_step.clear()
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
@@ -973,11 +982,23 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		return
 	_submodule_step = {"plan": receipt["plan"], "paths": receipt["paths"], "entry": receipt["entry"],
 		"recovery": receipt["record"], "partial_index": index, "partial_mode": mode}
-	_open_submodule_step_dialog(action["title"], action["prompt"] + "\nRecovery record: " + str(receipt["record"]), mode == "rewind" or mode == "restore-index")
+	var reverse := mode == "rewind" or mode == "restore-index"
+	var prompt: String = action["prompt"]
+	if mode == "repair-index":
+		var head: String = inspected.get("head", "")
+		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:
+			_submodule_step.clear()
+			_show_result(action["refusal"])
+			return
+		reverse = head == receipt["entry"]["current"]
+		prompt = "Repair stage-zero entries for detached HEAD %s.\n%s" % [head, prompt]
+	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"
 	elif mode == "finish-index":
 		_submodule_step_dialog.ok_button_text = "Finish Target Index"
+	elif mode == "repair-index":
+		_submodule_step_dialog.ok_button_text = "Repair Index"
 
 func _confirm_recorded_group_rollback() -> void:
 	_submodule_step.clear()

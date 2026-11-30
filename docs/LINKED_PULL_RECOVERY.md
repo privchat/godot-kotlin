@@ -159,6 +159,12 @@ If detached HEAD and all tracked working files have reached the recorded target 
 
 Ordinary tracked additions and deletions are eligible when the entire target worktree already exists with its exact spelling. A private target index detects leftover old files and missing target files. A changed original index, stale reflog, attached HEAD, edited working files or competing lock prevents completion. [Beta3 differing-path index tests](../logs/development/beta3-p0-submodule-index-paths/result.json) [Beta3 target index evidence](../logs/development/beta3-p0-submodule-index-finish/result.json)
 
+### Repair a mixed stage-zero submodule index
+
+Choose **Project > Tools > Repair Mixed Recorded Submodule Index** when the checkout still has a recorded detached HEAD and its complete corresponding working tree, but the index contains a mixture of original and target entries. The confirmation shows the exact detached HEAD whose stage-zero entries will be installed. For each path, the tool verifies that the staged mode and object ID, or an absent entry, are present in the original or target tree. A private index verifies every working file and detects extra or missing files.
+
+Only the Git index changes. Working files, HEAD, its reflog, named branches and other repositories stay unchanged. Unknown staged contents, unmerged stages, hidden flags such as intent-to-add, mixed working-file bytes, attached HEAD or an unexpected target reflog cause refusal. [Beta3 mixed-index recovery evidence](../logs/development/beta3-p0-submodule-mixed-index/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
