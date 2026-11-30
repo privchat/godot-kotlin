@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 按整个读改写操作校验下标复合赋值及自增、自减中的回调引用。实际运算或目标写入有类型错误时拒绝跳转。[导航验收](../logs/development/beta3-p0-compound-index-navigation/result.json)
+- 调试器在已核验回调的初始化表达式、分支及嵌套参数续行断点显示真实局部值。分支内同名变量遮蔽，退出后恢复外部变量。[调试验收](../logs/development/beta3-p0-callback-branch-locals/result.json)
+- 子模块中断后可先恢复一个缺失文件，再在独立的确认中交换另一个已核验文件。正反向均保留原 inode、索引和引用。[Git 验收](../logs/development/beta3-p0-submodule-missing-and-mixed-file/result.json)
+- 方法和导出属性支持 `Map<StringName, List<PackedVector3Array>>`。官方 C# 和 Kotlin 对照覆盖 Curve3D 烘焙、名称类型、文本与二进制资源往返和释放。[官方 C# 对照](../logs/development/beta3-p0-stringname-grouped-paths/result.json)
 - CodeEdit 按索引运算符的实际调用上下文校验回调工厂中的函数引用，索引参数或接收者错型时拒绝跳转。[导航验收](../logs/development/beta3-p0-index-reference-navigation/result.json)
 - 调试器可在已核验的内联回调中，在带括号的非局部返回或抛出语句求值前查看回调参数。保留标签返回、异常传播和后续副作用。[调试验收](../logs/development/beta3-p0-callback-transfers/result.json)
 - 子模块混合恢复允许两棵树的路径集合不同。选择方向独有的新增与删除项已就位时，可逐份交换仍需恢复的共同路径文件。[Git 验收](../logs/development/beta3-p0-submodule-mixed-recovery-path-sets/result.json)
