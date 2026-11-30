@@ -464,7 +464,7 @@ public final class NativeSourceLookup {
                                                     KtCallableReferenceExpression expression, String requestedName) {
         var expectedType = session.getExpectedType(expression);
         var actualType = session.getExpressionType(expression);
-        if (!(expectedType instanceof KaFunctionType expected) || expected.isSuspend()
+        if (!(expectedType instanceof KaFunctionType expected)
                 || expected.getHasReceiver() || expected.getHasContextReceivers()
                 || expected.getArity() > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
                 || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)) return "";
@@ -476,20 +476,21 @@ public final class NativeSourceLookup {
         if (!symbol.getContextParameters().isEmpty() || !resolved.getContextArguments().isEmpty()) return "";
         var receiver = expression.getReceiverExpression();
         if (symbol instanceof KaConstructorSymbol constructor) {
-            if (receiver != null || resolved.getDispatchReceiver() != null || resolved.getExtensionReceiver() != null
+            if (expected.isSuspend() || receiver != null || resolved.getDispatchReceiver() != null
+                    || resolved.getExtensionReceiver() != null
                     || !withinSignature(constructor) || !constructor.getTypeParameters().isEmpty()) return "";
             return constructorSourceLocation(file, files, null, constructor, requestedName, false);
         }
 
         KtNamedDeclaration declaration;
         int kind;
-        if (symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend()
+        if (symbol instanceof KaNamedFunctionSymbol function && function.isSuspend() == expected.isSuspend()
                 && withinSignature(function) && function.getTypeParameters().isEmpty()
                 && function.getPsi() instanceof KtNamedFunction source) {
             declaration = source;
             kind = 1;
-        } else if (symbol instanceof KaKotlinPropertySymbol property && property.getTypeParameters().isEmpty()
-                && property.getPsi() instanceof KtProperty source) {
+        } else if (!expected.isSuspend() && symbol instanceof KaKotlinPropertySymbol property
+                && property.getTypeParameters().isEmpty() && property.getPsi() instanceof KtProperty source) {
             declaration = source;
             kind = 4;
         } else {
@@ -553,7 +554,8 @@ public final class NativeSourceLookup {
         int arity;
         if (symbol instanceof KaNamedFunctionSymbol function) {
             arity = function.getValueParameters().size() + 1;
-            if (!reflectiveName.equals("kotlin.reflect.KFunction" + arity)) return false;
+            var reflectionFamily = function.isSuspend() ? "kotlin.reflect.KSuspendFunction" : "kotlin.reflect.KFunction";
+            if (!reflectiveName.equals(reflectionFamily + arity)) return false;
         } else {
             arity = 1;
             if (!reflectiveName.equals("kotlin.reflect.KProperty1")

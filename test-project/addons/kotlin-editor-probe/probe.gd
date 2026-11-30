@@ -201,6 +201,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_lexical_member")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissuspendlookup":
 		call_deferred("_kotlin_analysis_suspend_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissuspendreference":
+		call_deferred("_kotlin_analysis_suspend_lookup", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11168,7 +11170,8 @@ fun Fixture.inspect() = BODY
 	get_tree().quit(failures)
 
 
-func _kotlin_analysis_suspend_lookup() -> void:
+func _kotlin_analysis_suspend_lookup(references := false) -> void:
+	var marker := "KOTLIN_ANALYSIS_SUSPEND_REFERENCE" if references else "KOTLIN_ANALYSIS_SUSPEND_LOOKUP"
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -11216,6 +11219,22 @@ class Labels {
 			["suspend fun inspect(labels: Labels?) = labels?.refresh(7)", "refresh", revised, "    suspend fun refresh("],
 			["suspend fun inspect(labels: Labels) = labels.refresh(amount = 7)", "amount", revised, "        amount: Int,"],
 		]
+		var invalid_cases := [
+			["fun inspect() = fetch(7)", "fetch"],
+			["suspend fun inspect(labels: Labels) = ordinary { labels.refresh(amount = 7) }", "amount"],
+		]
+		if references:
+			source = source.replace("fun ordinary(block: () -> Int): Int = block()", "fun consume(block: suspend (String) -> String) = block")
+			cases = [
+				["val selection: suspend (Int) -> Int = ::fetch", "fetch", normal, "suspend fun retrieve(amount: Int): Int = amount"],
+				["fun inspect(labels: Labels): suspend (String) -> String = labels::refresh", "refresh", revised, "    suspend fun refresh(text: String): String = text"],
+				["val selection: suspend (Labels, Int) -> Int = Labels::refresh", "refresh", revised, "    suspend fun refresh("],
+				["fun inspect() = consume(::fetch)", "fetch", revised, "suspend fun retrieve(text: String): String = text"],
+			]
+			invalid_cases = [
+				["val selection: (Int) -> Int = ::fetch", "fetch"],
+				["val selection: suspend (Labels, Double) -> Int = Labels::refresh", "refresh"],
+			]
 		var results: Array[bool] = []
 		for fixture in cases:
 			overlay.text = fixture[2]
@@ -11225,7 +11244,7 @@ class Labels {
 			await _frames(8)
 			var query := source.replace("QUERY", fixture[0])
 			editor.text = query
-			editor.symbol_lookup.emit(fixture[1], 4, editor.get_line(4).find(fixture[1]) + 1)
+			editor.symbol_lookup.emit(fixture[1], 4, editor.get_line(4).rfind(fixture[1]) + 1)
 			var exact := await _until_ms(func():
 				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == row
 			, 18000)
@@ -11236,16 +11255,17 @@ class Labels {
 		await _frames(10)
 		var base := EditorInterface.get_base_control()
 		var refusals: Array[bool] = []
-		for fixture in [
-			["fun inspect() = fetch(7)", "fetch"],
-			["suspend fun inspect(labels: Labels) = ordinary { labels.refresh(amount = 7) }", "amount"],
-		]:
+		for fixture in invalid_cases:
 			editor.text = source.replace("QUERY", fixture[0])
-			refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], 4, editor.get_line(4).find(fixture[1]) + 1))
+			refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], 4, editor.get_line(4).rfind(fixture[1]) + 1))
 		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
 		_check(refusals.count(true) == 2 and unchanged, "an illegal suspend use jumped or changed either disk file")
-		print("KOTLIN_ANALYSIS_SUSPEND_LOOKUP alias=", results[0], " member=", results[1], " safe=", results[2],
-			" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)
+		if references:
+			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " argument=", results[3],
+				" ordinary_type_refused=", refusals[0], " mismatched_receiver_call_refused=", refusals[1], " disk=", unchanged)
+		else:
+			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
+				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)
 		editor.text = active_original
 		editor.tag_saved_version()
 		overlay.text = overlay_original
@@ -11253,7 +11273,7 @@ class Labels {
 		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
 			"suspend lookup fixture tabs did not close")
 	await _frames(3)
-	print("KOTLIN_ANALYSIS_SUSPEND_LOOKUP_RESULT failures=", failures)
+	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

@@ -1,0 +1,116 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "20cafa3c",
+  "entry_point": "Godot headless editor, active Kotlin CodeEdit symbol_lookup in two unsaved buffers",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysissuspendreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 65.3,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "argument": true,
+      "ordinary_type_refused": true,
+      "mismatched_receiver_call_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.5,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "argument": true,
+      "ordinary_type_refused": true,
+      "mismatched_receiver_call_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "analysis_only_baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 119.9,
+    "checks": {
+      "alias": false,
+      "bound": false,
+      "unbound": false,
+      "argument": false,
+      "ordinary_type_refused": true,
+      "mismatched_receiver_call_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "analysis-only-baseline.log"
+  },
+  "analysis_only_updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.5,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "argument": true,
+      "ordinary_type_refused": true,
+      "mismatched_receiver_call_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "analysis-only-updated.log"
+  },
+  "analysis_only_setup": "In isolated before/after copies, the host returns the Analysis API answer immediately after analysis_lookup for lookup requests, so Native FIR cannot supply a destination after a standalone decline.",
+  "suspend_call_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.4,
+    "checks": {
+      "alias": true,
+      "member": true,
+      "safe": true,
+      "parameter": true,
+      "callee_refused": true,
+      "label_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "suspend-call-control.log"
+  },
+  "regular_unbound_member_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.6,
+    "checks": {
+      "initial": true,
+      "revised": true,
+      "property": true,
+      "refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 3,
+    "standalone_declines": 2,
+    "log": "regular-unbound-member-control.log"
+  },
+  "rebuild_note": "An initial suspend-call control used a stale, ignored compiler plugin jar from before the baseline's FIR guard and failed the illegal-label check. The recorded controls use a plugin rebuilt from the committed sources.",
+  "scope": "Explicit type or a resolved argument supplies the expected suspend type. K2 proves type compatibility, overload, source target and exact bound or unbound receiver. This covers authored suspend declarations, with unchanged Native FIR for unproved or adapted forms.",
+  "stale_plugin_control": {
+    "engine_exit": 1,
+    "harness_exit": 1,
+    "engine_seconds": 59.9,
+    "label_refused": false,
+    "log": "stale-plugin-control.log"
+  }
+}
