@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 最新专项覆盖 K2 内部类构造器导航、嵌套分支中的调试除数证明、路径集合不同的子模块索引恢复，以及字体语言与文字系统覆盖项。[导航验收](../logs/development/beta3-p0-inner-constructor-navigation/result.json) · [调试验收](../logs/development/beta3-p0-alias-guard-divisors/result.json) · [Git 验收](../logs/development/beta3-p0-submodule-index-paths/result.json) · [官方 C# 对照](../logs/development/beta3-p0-font-support-overrides/result.json)
+
 - 最新专项覆盖 KLIB 参数化别名导航、委托实参除数证明、脱离状态的目标索引补齐和 TextServer 排版回调。[导航](../logs/development/beta3-p0-parameterized-alias-attachment/result.json) · [调试](../logs/development/beta3-p0-relay-guard-divisors/result.json) · [Git](../logs/development/beta3-p0-submodule-index-finish/result.json) · [排版](../logs/development/beta3-p0-text-server-shaping/result.json)
 
 - 最新专项覆盖 KLIB 附件封闭别名链、条件分支中的除数证明、HTTPS 子模块对象预检。结构化文本公开入口在两版引擎都绕过 TextServerExtension 虚方法，证据记入仍待项。[导航](../logs/development/beta3-p0-attached-closed-alias-chain/result.json) · [调试](../logs/development/beta3-p0-branch-guard-divisors/result.json) · [Git](../logs/development/beta3-p0-submodule-network-https/result.json) · [引擎边界](../logs/development/beta3-p0-text-server-structured-dispatch/result.json)

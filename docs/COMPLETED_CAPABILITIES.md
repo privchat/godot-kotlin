@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- K2 可从真实 CodeEdit 定位 `inner class` 的主次构造器和命名形参。显式外部实例、可空安全调用、派生实例和词法接收者均通过。缺少外部实例或私有构造器时拒绝跳转。[导航验收](../logs/development/beta3-p0-inner-constructor-navigation/result.json)
+- 调试器在嵌套分支中保留纯条件证明，并向不可变别名传播非零事实。仍可能为零的短路路径使用安全快照。14 项无头用例通过，共核对 172 次停点。[调试验收](../logs/development/beta3-p0-alias-guard-divisors/result.json)
+- 子模块中断后，只要物理工作树及索引分别完整对应已记录提交，即可跨普通文件新增和删除，只恢复或补齐索引。拒绝文件缺失、残留、实物拼写不符和确认后改动。14 项新增测试及 37 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-index-paths/result.json)
+- Kotlin 和 C# 在官方引擎通过公开 TextServer API 验证八个字体语言和文字系统覆盖项回调。显式 false、独立列表、外来 RID、删除和重新挂接通过。[官方 C# 对照](../logs/development/beta3-p0-font-support-overrides/result.json)
+
 - CodeEdit 支持实际 KLIB 附件中参数化类型别名的声明定位。三个精确只读落点及错配附件拒绝覆盖列表、嵌套可空 Map 和回调，既有闭合别名链回归保持。[导航验收](../logs/development/beta3-p0-parameterized-alias-attachment/result.json)
 - 调试器可证明委托回调实参求值中的纯条件保护，安全时显示实时局部值。委托函数体独立取证，可能为零的短路路径仍用快照。13 项用例核对 163 次停点。[调试验收](../logs/development/beta3-p0-relay-guard-divisors/result.json)
 - 目标分离 HEAD、完整目标文件和原索引均可核验时，子模块中断恢复可只补目标索引。9 项测试和 22 项回归核对文件、引用及记录保全。[Git 验收](../logs/development/beta3-p0-submodule-index-finish/result.json)
