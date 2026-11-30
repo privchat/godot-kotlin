@@ -314,7 +314,7 @@ public final class NativeSourceLookup {
                                                 KtCallExpression call, KtValueArgument argument, KtValueArgumentName label) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || !(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)
-                || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > ARGUMENT_CEILING
+                || call.getLambdaArguments().size() > 1 || call.getValueArguments().size() > ARGUMENT_CEILING
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
                 ? parent : null;
@@ -327,7 +327,7 @@ public final class NativeSourceLookup {
         var symbol = resolved.getSignature().getSymbol();
         if (!(symbol instanceof KaConstructorSymbol || symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend())
                 || !(symbol instanceof KaTypeParameterOwnerSymbol generic)
-                || !withinSignature(symbol) || !symbol.getContextParameters().isEmpty()
+                || !withinSignature(symbol) || !matchesContextArguments(session, file, applied)
                 || !concreteTypeArguments(resolved, generic.getTypeParameters())
                 || !matchesArguments(session, resolved, call.getValueArguments())
                 || hasExpressionErrors(session, file, inspected)) return "";

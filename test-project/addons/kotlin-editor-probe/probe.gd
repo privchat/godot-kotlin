@@ -189,6 +189,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_reference", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallbackargument":
+		call_deferred("_kotlin_analysis_callback_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedargument":
 		call_deferred("_kotlin_analysis_qualified_argument")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismemberinvoke":
@@ -11074,6 +11076,104 @@ fun Fixture.inspect() = BODY
 			"lexical member fixture tabs could not close")
 	await _frames(3)
 	print("KOTLIN_ANALYSIS_LEXICAL_MEMBER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_callback_argument() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var active_path := "res://scripts/debug_store.kt"
+	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(overlay_path), 1, 0, false)
+	await _frames(10)
+	var overlay_tab := scripts.get_current_editor()
+	var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
+		"named callback argument lookup requires two headless Kotlin tabs")
+	if ready and overlay != null:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var overlay_original := overlay.text
+		var active_original := editor.text
+		var source := """package test.project
+import audit.route.Permit
+import audit.route.Router
+import audit.route.ship as deliver
+context(permit: Permit)
+fun inspect(router: TYPE) = CALL
+"""
+		var declarations := """class Permit
+class Router {
+    fun route(
+        destination: Int, // int
+        block: (Int) -> String,
+    ): String = block(destination)
+    fun route(
+        destination: String, // string
+        block: (String) -> String,
+    ): String = block(destination)
+}
+context(permit: Permit)
+fun Router.ship(
+    destination: Int, // extension
+    block: (Int) -> String,
+): String = block(destination)
+"""
+		var normal := "package audit.route\n" + declarations
+		var revised := "package audit.route\n// shifted parameter locations\n\n" + declarations
+		var cases := [
+			["Router", "router.route(destination = 7) { it.toString() }", normal, "        destination: Int, // int"],
+			["Router", 'router.route(destination = "west") { value: String -> value }', revised, "        destination: String, // string"],
+			["Router?", "router?.route(destination = 7) { it.toString() }", revised, "        destination: Int, // int"],
+			["Router", "router.deliver(destination = 7) { it.toString() }", revised, "    destination: Int, // extension"],
+		]
+		var results: Array[bool] = []
+		for item in cases:
+			overlay.text = item[2]
+			var row: int = overlay.text.split("\n").find(item[3])
+			overlay.set_caret_line(0, false)
+			EditorInterface.edit_script(load(active_path), 1, 0, false)
+			await _frames(8)
+			var query := source.replace("TYPE", item[0]).replace("CALL", item[1])
+			editor.text = query
+			editor.symbol_lookup.emit("destination", 5, editor.get_line(5).find("destination") + 1)
+			var opened := await _until_ms(func():
+				return scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == row
+			, 18000)
+			results.append(row >= 0 and opened and editor.text == query and overlay.text == item[2])
+			await _frames(3)
+		_check(results.count(true) == 4, "named callback call missed its exact dirty parameter declaration")
+		EditorInterface.edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
+		var base := EditorInterface.get_base_control()
+		var refused := true
+		for invalid in [
+			source.replace("CALL", "router.route(destination = 7) { it + 1 }"),
+			source.replace("context(permit: Permit)", "").replace("CALL", "router.deliver(destination = 7) { it.toString() }"),
+		]:
+			editor.text = invalid.replace("TYPE", "Router")
+			refused = await _p5295_lookup_refused(editor, base, "destination", 5, editor.get_line(5).find("destination") + 1) and refused
+		var preserved := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
+		_check(refused and preserved, "an invalid named callback call jumped or changed its source")
+		print("KOTLIN_ANALYSIS_CALLBACK_ARGUMENT member_int=", results[0], " member_string=", results[1],
+			" safe=", results[2], " contextual_alias=", results[3], " refused=", refused, " disk=", preserved)
+		editor.text = active_original
+		editor.tag_saved_version()
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
+			"callback argument fixture tabs could not close")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_CALLBACK_ARGUMENT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

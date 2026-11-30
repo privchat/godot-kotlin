@@ -1,0 +1,38 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysiscallbackargument",
+  "verified": [
+    "A named label preceding an implicit trailing lambda selects the Int member parameter",
+    "A typed trailing lambda with a String argument selects the String member parameter",
+    "A safe member call and an imported contextual extension alias select their exact dirty-buffer parameter lines",
+    "An incompatible lambda body and missing context both refuse navigation",
+    "Both unsaved buffers and their disk sources are preserved"
+  ],
+  "before_explanation": "Native FIR fallback supplied valid destinations. Standalone K2 declined every named label in these trailing callback calls.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 63.1,
+    "standalone_selections": 0,
+    "standalone_declines": 6,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.9,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "after.log"
+  },
+  "control": {
+    "mode": "kanalysisqualifiedargument",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 58.9,
+    "standalone_selections": 4,
+    "standalone_declines": 2,
+    "log": "existing-qualified-control.log"
+  },
+  "scope": "Complete source scope, one trailing lambda, exact compiler argument mapping and lexical context proof."
+}
