@@ -713,6 +713,42 @@ internal class NamedPackedInt64GroupsValue(val value: Map<StringName, List<Packe
         writePropertyContainer(slot) { buildNamedPackedInt64Groups(this, value) }
 }
 
+internal class NamedPackedFloat32GroupsValue(val value: Map<StringName, List<PackedFloat32Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedFloat32Groups(this, value) }
+}
+
+internal class NamedPackedFloat64GroupsValue(val value: Map<StringName, List<PackedFloat64Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedFloat64Groups(this, value) }
+}
+
+internal class NamedPackedVector2GroupsValue(val value: Map<StringName, List<PackedVector2Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedVector2Groups(this, value) }
+}
+
+internal class NamedPackedVector4GroupsValue(val value: Map<StringName, List<PackedVector4Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedVector4Groups(this, value) }
+}
+
+internal class NamedPackedColorGroupsValue(val value: Map<StringName, List<PackedColorArray>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedColorGroups(this, value) }
+}
+
+internal class NamedPackedStringGroupsValue(val value: Map<StringName, List<PackedStringArray>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedStringGroups(this, value) }
+}
+
 internal class NamedPackedVector3GroupsValue(val value: Map<StringName, List<PackedVector3Array>>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1230,6 +1266,18 @@ private fun readDictionaryProperty(
         return readNamedPackedInt32Groups(slot)?.let(::NamedPackedInt32GroupsValue)
     if (property.default is NamedPackedInt64GroupsValue)
         return readNamedPackedInt64Groups(slot)?.let(::NamedPackedInt64GroupsValue)
+    if (property.default is NamedPackedFloat32GroupsValue)
+        return readNamedPackedFloat32Groups(slot)?.let(::NamedPackedFloat32GroupsValue)
+    if (property.default is NamedPackedFloat64GroupsValue)
+        return readNamedPackedFloat64Groups(slot)?.let(::NamedPackedFloat64GroupsValue)
+    if (property.default is NamedPackedVector2GroupsValue)
+        return readNamedPackedVector2Groups(slot)?.let(::NamedPackedVector2GroupsValue)
+    if (property.default is NamedPackedVector4GroupsValue)
+        return readNamedPackedVector4Groups(slot)?.let(::NamedPackedVector4GroupsValue)
+    if (property.default is NamedPackedColorGroupsValue)
+        return readNamedPackedColorGroups(slot)?.let(::NamedPackedColorGroupsValue)
+    if (property.default is NamedPackedStringGroupsValue)
+        return readNamedPackedStringGroups(slot)?.let(::NamedPackedStringGroupsValue)
     if (property.default is NamedPackedVector3GroupsValue)
         return readNamedPackedVector3Groups(slot)?.let(::NamedPackedVector3GroupsValue)
     if (property.default is PackedVector3GroupsValue)

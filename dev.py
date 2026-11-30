@@ -10516,6 +10516,26 @@ NAMED_INTEGRAL_GROUPS_KOTLIN_RESULT = (
 )
 
 
+NAMED_PACKED_RESOURCES_SHARED_RESULT = (
+    "NAMED_PACKED_RESOURCES_SHARED typed=true animation=true outline=true tangents=true gradient=true "
+    "translation=true text=true binary=true precision=true released=true"
+)
+
+
+def verify_named_packed_resources():
+    name = "named-packed-resources"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-packed-resources/probe.gd")], name, timeout=60)
+    required = (NAMED_PACKED_RESOURCES_SHARED_RESULT, "NAMED_PACKED_RESOURCES_KOTLIN exact_limits_and_refusals=true",
+                "NAMED_PACKED_RESOURCES_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 18
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"StringName-keyed packed resources failed; see logs/development/{name}.log")
+    print("StringName-keyed packed resources: animation, geometry, gradient, translation and round trips passed")
+
+
 def verify_named_integral_groups():
     name = "named-integral-groups"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13921,6 +13941,7 @@ def main():
         verify_grouped_3d_paths()
         verify_named_grouped_3d_paths()
         verify_named_integral_groups()
+        verify_named_packed_resources()
         verify_grouped_palettes()
         verify_grouped_geometry()
         verify_grouped_animation_samples()

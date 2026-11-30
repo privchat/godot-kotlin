@@ -497,6 +497,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
                     is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is NamedPackedByteGroupsValue, is NamedPackedInt32GroupsValue, is NamedPackedInt64GroupsValue,
+                    is NamedPackedFloat32GroupsValue, is NamedPackedFloat64GroupsValue, is NamedPackedColorGroupsValue,
+                    is NamedPackedVector2GroupsValue, is NamedPackedVector4GroupsValue, is NamedPackedStringGroupsValue,
                     is PackedFloat32GroupsValue, is PackedFloat64GroupsValue,
                     is PackedInt32GroupsValue, is PackedInt64GroupsValue, is PackedStringGroupsValue, is PackedByteGroupsValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
@@ -1464,6 +1466,32 @@ internal fun buildNamedPackedInt32Groups(mem: MemScope, values: Map<StringName, 
 internal fun buildNamedPackedInt64Groups(mem: MemScope, values: Map<StringName, List<PackedInt64Array>>): VariantSlot? =
     buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
         PackedInt64Array::values, { true }, { CValue.Number(it.toLong()) }, MAX_PACKED_MATH_MAP_VALUES)
+
+internal fun buildNamedPackedFloat32Groups(mem: MemScope, values: Map<StringName, List<PackedFloat32Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY,
+        PackedFloat32Array::values, Float::isFinite, { CValue.Decimal(it.toDouble()) })
+
+internal fun buildNamedPackedFloat64Groups(mem: MemScope, values: Map<StringName, List<PackedFloat64Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY,
+        PackedFloat64Array::values, Double::isFinite, { CValue.Decimal(it) })
+
+internal fun buildNamedPackedVector2Groups(mem: MemScope, values: Map<StringName, List<PackedVector2Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
+        PackedVector2Array::values, Vector2::isFinitePackedPoint, { CValue.Prop(Vector2Value(it)) })
+
+internal fun buildNamedPackedVector4Groups(mem: MemScope, values: Map<StringName, List<PackedVector4Array>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
+        PackedVector4Array::values, Vector4::isFinitePackedPoint, { CValue.Prop(Vector4Value(it)) })
+
+internal fun buildNamedPackedColorGroups(mem: MemScope, values: Map<StringName, List<PackedColorArray>>): VariantSlot? =
+    buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
+        PackedColorArray::values, Color::isFinitePackedColor, { CValue.Prop(ColorValue(it)) })
+
+internal fun buildNamedPackedStringGroups(mem: MemScope, values: Map<StringName, List<PackedStringArray>>): VariantSlot? {
+    val budget = PackedStringMapBudget()
+    return buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY,
+        PackedStringArray::values, budget::accept, { CValue.Text(it) })
+}
 
 internal fun buildPackedVector3Groups(mem: MemScope, values: Map<String, List<PackedVector3Array>>): VariantSlot? =
     buildPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
@@ -2595,6 +2623,32 @@ internal fun readNamedPackedInt32Groups(self: GDExtensionConstVariantPtr?): Map<
 internal fun readNamedPackedInt64Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedInt64Array>>? =
     readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
         ::variantReadInt, ::PackedInt64Array, MAX_PACKED_MATH_MAP_VALUES)
+
+internal fun readNamedPackedFloat32Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedFloat32Array>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY,
+        { variantReadFloat(it)?.toFloat()?.takeIf(Float::isFinite) }, ::PackedFloat32Array)
+
+internal fun readNamedPackedFloat64Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedFloat64Array>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY,
+        { variantReadFloat(it)?.takeIf(Double::isFinite) }, ::PackedFloat64Array)
+
+internal fun readNamedPackedVector2Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedVector2Array>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
+        { readMath(it, MathKind.VECTOR2)?.let { v -> Vector2(v[0], v[1]).takeIf(Vector2::isFinitePackedPoint) } }, ::PackedVector2Array)
+
+internal fun readNamedPackedVector4Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedVector4Array>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
+        { readMath(it, MathKind.VECTOR4)?.let { v -> Vector4(v[0], v[1], v[2], v[3]).takeIf(Vector4::isFinitePackedPoint) } }, ::PackedVector4Array)
+
+internal fun readNamedPackedColorGroups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedColorArray>>? =
+    readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
+        { readMath(it, MathKind.COLOR)?.toColor()?.takeIf(Color::isFinitePackedColor) }, ::PackedColorArray)
+
+internal fun readNamedPackedStringGroups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedStringArray>>? {
+    val budget = PackedStringMapBudget()
+    return readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY,
+        { cell -> cell?.let { readBoundedString(it, MAX_PACKED_STRING_MAP_CELL_POINTS) }?.takeIf(budget::accept) }, ::PackedStringArray)
+}
 
 internal fun readPackedVector3Groups(self: GDExtensionConstVariantPtr?): Map<String, List<PackedVector3Array>>? =
     readPackedMathGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,

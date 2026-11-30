@@ -1,0 +1,248 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round54-named-packed-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round54-named-packed-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round54-named-packed-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "205c5194245bf585493bea77d25016c02236eb57be66981e6c690c3b40b823e5",
+    "log": "native-build-summary.log"
+  },
+  "packed_resources": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NAMED_PACKED_RESOURCES_SHARED typed=true animation=true outline=true tangents=true gradient=true translation=true text=true binary=true precision=true released=true",
+        "NAMED_PACKED_RESOURCES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-packed-resources-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_PACKED_RESOURCES_SHARED typed=true animation=true outline=true tangents=true gradient=true translation=true text=true binary=true precision=true released=true",
+        "NAMED_PACKED_RESOURCES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-packed-resources-kotlin.log"
+    },
+    "passed": true
+  },
+  "integral_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true",
+        "NAMED_INTEGRAL_GROUPS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-integral-groups-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true",
+        "NAMED_INTEGRAL_GROUPS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-integral-groups-kotlin.log"
+    },
+    "passed": true
+  },
+  "vector_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true",
+        "NAMED_GROUPED_3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-grouped-paths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NAMED_GROUPED_3D_SHARED defaults=true metadata=true methods=true detached=true baked=true missing=true cleared=true text=true binary=true released=true",
+        "NAMED_GROUPED_3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-grouped-paths-kotlin.log"
+    },
+    "passed": true
+  },
+  "animation_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_ANIMATION_SAMPLES_SHARED defaults=true methods=true detached=true sampled=true refused=true text=true precise_binary=true released=true",
+        "GROUPED_ANIMATION_SAMPLES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-animation-samples-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_ANIMATION_SAMPLES_SHARED defaults=true methods=true detached=true sampled=true refused=true text=true precise_binary=true released=true",
+        "GROUPED_ANIMATION_SAMPLES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-animation-samples-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "geometry_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GROUPED_GEOMETRY_SHARED defaults=true methods=true detached=true baked=true text=true binary=true released=true",
+        "GROUPED_GEOMETRY_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-geometry-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_GEOMETRY_SHARED defaults=true methods=true detached=true baked=true text=true binary=true released=true",
+        "GROUPED_GEOMETRY_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-geometry-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "palette_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
+        "GROUPED_PALETTES_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-palettes-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "translation_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_TRANSLATION_ROWS_SHARED defaults=true metadata=true exact=true detached=true localized=true contextual=true refused_selection=true removed=true binary=true text=true released=true",
+        "GROUPED_TRANSLATION_ROWS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-translation-rows-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GROUPED_TRANSLATION_ROWS_SHARED defaults=true metadata=true exact=true detached=true localized=true contextual=true refused_selection=true removed=true binary=true text=true released=true",
+        "GROUPED_TRANSLATION_ROWS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-grouped-translation-rows-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "specialized": {
+    "exit": 0,
+    "logs": [
+      "named-packed-resources.log",
+      "grouped-3d-paths.log"
+    ]
+  },
+  "assembly_sha256": "337e1c6258dfbfb2d05677394b6e9f67c2abb036c7fd25d434f5bf6bb310bd0f",
+  "kotlin_native_debug_sha256": "ba0dae6a9fa6a9df68a0c0158ae340fec532db33b675baf2d6462c8122cb35c1",
+  "baseline": {
+    "commit": "f9522d10ef457c3e905bb492b27f169221d7fef8",
+    "exit": 1,
+    "log": "baseline.log",
+    "kotlin_native_debug_sha256": "dc49f522f4b7d71e643456af821b5b226f7c0cb57929964547b2cef0f2fe0ec7"
+  }
+}

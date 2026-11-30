@@ -1624,6 +1624,24 @@ internal class ScriptCallFrame(
     fun namedPackedInt64GroupsArg(index: Int): Map<StringName, List<PackedInt64Array>>? =
         readNamedPackedInt64Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun namedPackedFloat32GroupsArg(index: Int): Map<StringName, List<PackedFloat32Array>>? =
+        readNamedPackedFloat32Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedFloat64GroupsArg(index: Int): Map<StringName, List<PackedFloat64Array>>? =
+        readNamedPackedFloat64Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedVector2GroupsArg(index: Int): Map<StringName, List<PackedVector2Array>>? =
+        readNamedPackedVector2Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedVector4GroupsArg(index: Int): Map<StringName, List<PackedVector4Array>>? =
+        readNamedPackedVector4Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedColorGroupsArg(index: Int): Map<StringName, List<PackedColorArray>>? =
+        readNamedPackedColorGroups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedStringGroupsArg(index: Int): Map<StringName, List<PackedStringArray>>? =
+        readNamedPackedStringGroups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun namedPackedVector3GroupsArg(index: Int): Map<StringName, List<PackedVector3Array>>? =
         readNamedPackedVector3Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2629,6 +2647,24 @@ internal class ScriptCallFrame(
 
     fun returnNamedPackedInt64Groups(value: Map<StringName, List<PackedInt64Array>>) =
         returnContainer { buildNamedPackedInt64Groups(this, value) }
+
+    fun returnNamedPackedFloat32Groups(value: Map<StringName, List<PackedFloat32Array>>) =
+        returnContainer { buildNamedPackedFloat32Groups(this, value) }
+
+    fun returnNamedPackedFloat64Groups(value: Map<StringName, List<PackedFloat64Array>>) =
+        returnContainer { buildNamedPackedFloat64Groups(this, value) }
+
+    fun returnNamedPackedVector2Groups(value: Map<StringName, List<PackedVector2Array>>) =
+        returnContainer { buildNamedPackedVector2Groups(this, value) }
+
+    fun returnNamedPackedVector4Groups(value: Map<StringName, List<PackedVector4Array>>) =
+        returnContainer { buildNamedPackedVector4Groups(this, value) }
+
+    fun returnNamedPackedColorGroups(value: Map<StringName, List<PackedColorArray>>) =
+        returnContainer { buildNamedPackedColorGroups(this, value) }
+
+    fun returnNamedPackedStringGroups(value: Map<StringName, List<PackedStringArray>>) =
+        returnContainer { buildNamedPackedStringGroups(this, value) }
 
     fun returnNamedPackedVector3Groups(value: Map<StringName, List<PackedVector3Array>>) =
         returnContainer { buildNamedPackedVector3Groups(this, value) }
