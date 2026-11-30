@@ -15,6 +15,7 @@ const PENDING_MENU_LABEL := "Recover Inspected Pending Pull"
 const SUBMODULE_PREFLIGHT_MENU_LABEL := "Preflight Local Git Submodule Updates"
 const SUBMODULE_PLAN_MENU_LABEL := "Inspect Local Git Submodule Update Plan"
 const SUBMODULE_PROGRESS_MENU_LABEL := "Check Local Git Submodule Plan Progress"
+const SUBMODULE_STEP_MENU_LABEL := "Apply Next Local Git Submodule Plan Step"
 const SUBMODULE_GROUP_LIMIT := 16
 const SUBMODULE_PATH_LIMIT := 1024
 const LinkedPull := preload("linked_pull.gd")
@@ -49,6 +50,9 @@ var _submodule_authorized_source: CheckBox
 var _submodule_plan_mode := false
 var _submodule_plan_paths := PackedStringArray()
 var _submodule_plan: Dictionary
+var _submodule_plan_inspected := false
+var _submodule_step: Dictionary
+var _submodule_step_dialog: ConfirmationDialog
 
 
 func _enter_tree() -> void:
@@ -66,6 +70,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL, _open_submodule_preflight)
 	add_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL, _open_submodule_preflight.bind(true))
 	add_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL, _check_submodule_plan_progress)
+	add_tool_menu_item(SUBMODULE_STEP_MENU_LABEL, _confirm_submodule_step)
 	_submodule_plan = SubmodulePlan.restore(EditorInterface.get_editor_settings())
 	for entry: Dictionary in _submodule_plan.get("entries", []):
 		_submodule_plan_paths.append(entry["path"])
@@ -86,6 +91,12 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_PREFLIGHT_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_PLAN_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_PROGRESS_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_STEP_MENU_LABEL)
+	_submodule_step.clear()
+	if is_instance_valid(_submodule_step_dialog):
+		_submodule_step_dialog.free()
+		_submodule_step_dialog = null
+	_submodule_plan_inspected = false
 	_submodule_plan.clear()
 	_submodule_plan_paths.clear()
 	if is_instance_valid(_submodule_dialog):
@@ -658,6 +669,7 @@ func _inspect_submodule_plan(paths: PackedStringArray) -> void:
 		rows.append(str(entry["path"]) + "\n" + steps)
 	_submodule_plan_paths = paths
 	_submodule_plan = plan
+	_submodule_plan_inspected = true
 	SubmodulePlan.store(EditorInterface.get_editor_settings(), plan)
 	_show_result("\n".join(rows))
 
@@ -676,6 +688,68 @@ func _check_submodule_plan_progress() -> void:
 			_show_result("Selected submodules reached their targets out of plan order.")
 		_:
 			_show_result("The selected submodule state could not be matched to the inspected plan.")
+
+
+func _confirm_submodule_step() -> void:
+	_submodule_step.clear()
+	if not _submodule_plan_inspected:
+		_show_result("Inspect the local Git submodule update plan in this editor session first.")
+		return
+	var observed := _read_submodule_plan(_submodule_plan_paths)
+	if SubmodulePlan.compare(_submodule_plan, observed)["status"] != "ordered":
+		_show_result("Inspect the submodule plan again before applying another step.")
+		return
+	for entry: Dictionary in observed["entries"]:
+		if entry["checked_out"]:
+			continue
+		_submodule_step = {"plan": observed, "paths": _submodule_plan_paths.duplicate(), "entry": entry}
+		break
+	if _submodule_step.is_empty():
+		_show_result("Every selected submodule already matches its target.")
+		return
+
+	if not is_instance_valid(_submodule_step_dialog):
+		_submodule_step_dialog = ConfirmationDialog.new()
+		_submodule_step_dialog.name = &"KotlinGitSubmodulePlanStep"
+		_submodule_step_dialog.title = SUBMODULE_STEP_MENU_LABEL
+		_submodule_step_dialog.ok_button_text = "Apply One Step"
+		_submodule_step_dialog.confirmed.connect(_apply_submodule_step)
+		_submodule_step_dialog.canceled.connect(func(): _submodule_step.clear())
+		EditorInterface.get_base_control().add_child(_submodule_step_dialog)
+	var entry: Dictionary = _submodule_step["entry"]
+	_submodule_step_dialog.dialog_text = "Update only this local submodule.\n%s\n%s → %s" % [
+		entry["path"], entry["current"], entry["target"],
+	]
+	_submodule_step_dialog.popup_centered()
+
+
+func _apply_submodule_step() -> void:
+	var step := _submodule_step
+	_submodule_step = {}
+	if step.is_empty():
+		return
+	if not _submodule_plan_inspected or step["paths"] != _submodule_plan_paths \
+			or _read_submodule_plan(_submodule_plan_paths) != step["plan"]:
+		_show_result("The submodule plan changed after confirmation opened. Inspect it again.")
+		return
+	var entry: Dictionary = step["entry"]
+	var leaf: Dictionary = entry["checkout"]
+	var metadata: Dictionary = leaf["metadata"]
+	var witness := PackedStringArray([
+		entry["path"], entry["current"], entry["target"], step["plan"]["root"]["commit"],
+		entry["parent"]["metadata"]["index"], leaf["checkout_identity"], leaf["administration_identity"],
+		metadata["HEAD"], metadata["index"], metadata["config"],
+	])
+	var adapter := _git_adapter(&"apply_planned_local_submodule_step")
+	if adapter == null:
+		_show_result("Kotlin Git planned submodule updates are unavailable in this editor.")
+		return
+	var applied: bool = adapter.call(&"apply_planned_local_submodule_step", witness)
+	adapter.free()
+	_show_result(
+		"Updated the planned submodule: " + str(entry["path"]) if applied \
+			else "Git refused the planned submodule update. Inspect the plan again."
+	)
 
 
 func _git_adapter(method: StringName) -> Object:

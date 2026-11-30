@@ -2239,6 +2239,7 @@ extends EditorPlugin
 const ADDON := "kotlin-buffer-diff"
 const INSPECT := "Inspect Local Git Submodule Update Plan"
 const PROGRESS := "Check Local Git Submodule Plan Progress"
+const APPLY := "Apply Next Local Git Submodule Plan Step"
 
 func _enter_tree() -> void:
     _run.call_deferred()
@@ -2281,6 +2282,67 @@ func _replace(path: String, data: PackedByteArray) -> bool:
     file.close()
     return ok
 
+func _confirm_one(path: String, current: String, target: String) -> ConfirmationDialog:
+    if not _menu(APPLY, true):
+        return null
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
+    if dialog != null and dialog.visible and dialog.get_ok_button().text == "Apply One Step" \
+            and path in dialog.dialog_text and current in dialog.dialog_text and target in dialog.dialog_text:
+        return dialog
+    return null
+
+func _apply_plan(plan: Dictionary, paths: PackedStringArray) -> void:
+    var ok := _inspect(paths)
+    var result := ""
+    if plan.case == "apply-bad-witness":
+        var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
+        if adapter == null:
+            get_tree().quit(1)
+            return
+        var inspected := adapter.inspect_local_submodule_update_plan(paths)
+        var entry: Dictionary = inspected.entries[0]
+        var leaf: Dictionary = entry.checkout
+        var witness := PackedStringArray([entry.path, entry.current, entry.target, inspected.root.commit,
+            entry.parent.metadata.index, leaf.checkout_identity, leaf.administration_identity,
+            leaf.metadata.HEAD, leaf.metadata.index, "1".repeat(64)])
+        ok = not adapter.apply_planned_local_submodule_step(witness) and ok
+        witness[9] = leaf.metadata.config
+        witness[3] = "2".repeat(40)
+        ok = not bool(adapter.call(&"apply_planned_local_submodule_step", witness)) and ok
+        adapter.free()
+        result = _progress()
+    else:
+        for index: int in plan.confirm_steps:
+            var dialog := _confirm_one(paths[index], plan.current, plan.target)
+            if dialog == null:
+                get_tree().quit(2)
+                return
+            if plan.case == "apply-cancel":
+                dialog.get_cancel_button().pressed.emit()
+                await get_tree().process_frame
+                ok = not dialog.visible and ok
+            elif plan.case == "apply-dirty-late" or plan.case == "apply-root-late":
+                var file: String = plan.changed_path
+                var saved := FileAccess.get_file_as_bytes(file)
+                ok = _replace(file, str(plan.changed_contents).to_utf8_buffer()) and ok
+                dialog.get_ok_button().pressed.emit()
+                ok = "changed after confirmation opened" in _panel() and ok
+                ok = _replace(file, saved) and ok
+            else:
+                dialog.get_ok_button().pressed.emit()
+                ok = _panel() == "Updated the planned submodule: " + paths[index] and ok
+        result = _progress()
+        if plan.case == "apply-complete":
+            ok = _menu(APPLY, true) and _panel() == "Every selected submodule already matches its target." and ok
+    ok = result == plan.progress and ok
+    EditorInterface.set_plugin_enabled(ADDON, false)
+    await get_tree().process_frame
+    var cleanup := not _menu(APPLY) \
+        and EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) == null
+    print("VCS_SUBMODULE_APPLY_STEP case=", plan.case, " progress=", result, " cleanup=", cleanup, " ok=", ok)
+    get_tree().quit(int(not cleanup or not ok))
+
+
 func _persistence(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := false
     var displayed := ""
@@ -2305,7 +2367,7 @@ func _persistence(plan: Dictionary, paths: PackedStringArray) -> void:
                 encoded = encoded.trim_suffix("}") + ',"schema":"godot-kotlin-submodule-plan-v1"}'
             settings.set_project_metadata("godot_kotlin_vcs", "local_submodule_plan", encoded)
     else:
-        displayed = _progress()
+        displayed = _panel() if plan.case == "persistence-step-no-live" and _menu(APPLY, true) else _progress()
         ok = displayed == plan.expected_progress
     EditorInterface.set_plugin_enabled(ADDON, false)
     await get_tree().process_frame
@@ -2322,6 +2384,9 @@ func _run() -> void:
     var paths := PackedStringArray(plan.paths)
     if plan.has("persistence_phase"):
         await _persistence(plan, paths)
+        return
+    if plan.has("confirm_steps"):
+        await _apply_plan(plan, paths)
         return
     var no_plan := _progress() == "Inspect a local Git submodule update plan first."
     var ok := no_plan
@@ -2389,6 +2454,8 @@ def verify_saved_submodule_plan(engine, root, payload, child, target, git_snapsh
     elif case == "persistence-no-grant":
         options.clear()
         expected = "The selected submodule state could not be matched to the inspected plan."
+    elif case == "persistence-step-no-live":
+        expected = "Inspect the local Git submodule update plan in this editor session first."
     elif case == "persistence-aliased-cache":
         cache = metadata.parent
         fixture_cache = root.parent / "persistence-real-editor-cache"
@@ -2411,7 +2478,7 @@ def verify_saved_submodule_plan(engine, root, payload, child, target, git_snapsh
 
 def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False,
                                    preflight_menu=False, authorized_preflight=False, local_plan=False,
-                                   plan_progress=False, plan_persistence=False):
+                                   plan_progress=False, plan_persistence=False, plan_apply=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2454,10 +2521,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         "progress-prefix": [0], "progress-complete": [0, 1], "progress-out-of-order": [1],
         "progress-foreign-config": [0], "progress-already-aligned": [1], "progress-no-plan": [],
     }
-    if plan_persistence:
+    if plan_apply:
+        progress_steps = {"apply-prefix": [0], "apply-complete": [0, 1], "apply-cancel": [],
+                          "apply-dirty-late": [], "apply-root-late": [], "apply-bad-witness": []}
+        all_cases = tuple(progress_steps)
+    elif plan_persistence:
         all_cases = ("persistence-prefix", "persistence-schema", "persistence-foreign",
                      "persistence-alias", "persistence-oversize", "persistence-duplicate-key",
-                     "persistence-no-grant", "persistence-aliased-cache")
+                     "persistence-no-grant", "persistence-aliased-cache", "persistence-step-no-live")
     elif plan_progress:
         all_cases = tuple(progress_steps)
     elif local_plan:
@@ -2553,7 +2624,18 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 tree = git(root, "rev-parse", "HEAD^{tree}").strip()
                 alternate = git(root, *author, "commit-tree", tree, "-p", root_commit, "-m", "Different root commit").strip()
                 payload.update(alternate_root=alternate)
-        if plan_progress:
+        if plan_apply:
+            steps = progress_steps[case]
+            progress = f"{len(steps)} of 2 pending submodules reached their target in plan order."
+            payload.update(confirm_steps=steps or [0], current=initial, target=target, progress=progress)
+            if case == "apply-dirty-late":
+                payload.update(changed_path="res://" + selected + "/asset.txt", changed_contents="late user edit")
+            elif case == "apply-root-late":
+                current = git(root, "rev-parse", "HEAD").strip()
+                tree = git(root, "rev-parse", "HEAD^{tree}").strip()
+                alternate = git(root, *author, "commit-tree", tree, "-p", current, "-m", "Concurrent root commit").strip()
+                payload.update(changed_path="res://.git/refs/heads/main", changed_contents=alternate + "\n")
+        elif plan_progress:
             steps = progress_steps[case]
             progress = {
                 "progress-prefix": "1 of 2 pending submodules reached their target in plan order.",
@@ -2572,13 +2654,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                            pending_at_start=1 if case == "progress-already-aligned" else 2)
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         probe = SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE
-        if preflight_menu or local_plan or plan_progress or plan_persistence:
+        if preflight_menu or local_plan or plan_progress or plan_persistence or plan_apply:
             addon = "kotlin-buffer-diff"
             shutil.copytree(ROOT / "editor-addons" / addon, root / "addons" / addon)
             probe = SUBMODULE_PREFLIGHT_MENU_PROBE
             if local_plan:
                 probe = SUBMODULE_LOCAL_PLAN_PROBE
-            elif plan_progress or plan_persistence:
+            elif plan_progress or plan_persistence or plan_apply:
                 probe = SUBMODULE_PLAN_PROGRESS_PROBE
         (root / "addons/probe/probe.gd").write_text(probe)
         repositories = (root, outer, child, sibling)
@@ -2619,7 +2701,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         result = run(engine, root, "--editor", write=case != "no-write-grant",
                      remote_root=grant, launch_options=(
             {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
-        ), timeout=100 if local_plan or plan_progress else 45)
+        ), timeout=100 if local_plan or plan_progress or plan_apply else 45)
         flag = str(allowed).lower()
         output = result["output"]
         marker = (f"VCS_SUBMODULE_GROUP_PREFLIGHT ready={flag} variant={flag} invalid_refused=true" if preflight else
@@ -2627,7 +2709,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if authorized_preflight:
             marker = f"VCS_SUBMODULE_AUTHORIZED_PREFLIGHT local={str(saw_local).lower()} ready={flag} variant={flag} invalid_refused=true"
         adapter_count = 2
-        if plan_progress:
+        if plan_apply:
+            marker = f"VCS_SUBMODULE_APPLY_STEP case={case} progress={progress} cleanup=true ok=true"
+        elif plan_progress:
             marker = (f"VCS_SUBMODULE_PLAN_PROGRESS case={case} no_plan=true actual={progress} "
                       "cleanup=true ok=true")
             adapter_count = 1 if case == "progress-no-plan" else 6
@@ -2643,9 +2727,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             if case in ("dialog-empty", "dialog-over-count", "dialog-cancel"):
                 adapter_count = 1
         assert marker in output, (case, output)
-        assert f"KotlinGitStatus factory: allocated={adapter_count} freed={adapter_count} live=0" in output
+        if plan_apply:
+            factory = next(line for line in output.splitlines() if "KotlinGitStatus factory:" in line).split()
+            assert factory[-3].removeprefix("allocated=") == factory[-2].removeprefix("freed=") and factory[-1] == "live=0"
+        else:
+            assert f"KotlinGitStatus factory: allocated={adapter_count} freed={adapter_count} live=0" in output
         assert "ERROR:" not in output, (case, output)
-        if plan_progress:
+        if plan_progress or plan_apply:
             changed_paths = set()
             for index in steps:
                 checkout, administration = repositories[index + 2], admins[index + 2]
@@ -2658,7 +2746,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         else:
             assert snapshot(protected) == before, case
         assert [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories] == refs, case
-        if plan_progress:
+        if plan_progress or plan_apply:
             for index, checkout in enumerate(repositories[2:]):
                 aligned = index in steps or (index == 0 and case == "progress-already-aligned")
                 assert git(checkout, "rev-parse", "HEAD").strip() == (target if aligned else initial), case
@@ -3730,6 +3818,7 @@ def main() -> int:
     parser.add_argument("--submodule-local-plan-only", action="store_true")
     parser.add_argument("--submodule-plan-progress-only", action="store_true")
     parser.add_argument("--submodule-plan-persistence-only", action="store_true")
+    parser.add_argument("--submodule-plan-apply-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3741,12 +3830,13 @@ def main() -> int:
         authorized = args.submodule_authorized_preflight_only or args.submodule_authorized_preflight_menu_only
         menu = args.submodule_group_preflight_menu_only or args.submodule_authorized_preflight_menu_only
         if (args.submodule_group_preflight_only or menu or authorized or args.submodule_local_plan_only or
-                args.submodule_plan_progress_only or args.submodule_plan_persistence_only):
+                args.submodule_plan_progress_only or args.submodule_plan_persistence_only or args.submodule_plan_apply_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
                                                      local_plan=args.submodule_local_plan_only,
                                                      plan_progress=args.submodule_plan_progress_only,
-                                                     plan_persistence=args.submodule_plan_persistence_only)
+                                                     plan_persistence=args.submodule_plan_persistence_only,
+                                                     plan_apply=args.submodule_plan_apply_only)
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

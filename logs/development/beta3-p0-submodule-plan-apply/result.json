@@ -1,0 +1,105 @@
+{
+  "baseline": "d236d712",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "library_sha256": "da22e742150e0c5b173325f164bee709e8b400b751e76ba403e6e312c0a44ac2",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "6310a5d7bc9e66046f28dac13259c43445c0f38d374239c1c2d89b1f4da99aca",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "1cfa6e533272109e3edd8ae01aca325389d077a0db7e4f5ac2cad8fccdb15387",
+    "parity/editor_vcs.py": "f300ac8ed2e38a99664d41d30c4a0ee65536d748bd5a345f56bff9964ee82800"
+  },
+  "verification": [
+    {
+      "command": "python3 parity/editor_vcs.py --submodule-plan-apply-only",
+      "exit_code": 0,
+      "cases": {
+        "apply-prefix": {
+          "exit": 0,
+          "comparison": "1 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-complete": {
+          "exit": 0,
+          "comparison": "2 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [
+            0,
+            1
+          ],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-cancel": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-dirty-late": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-root-late": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        },
+        "apply-bad-witness": {
+          "exit": 0,
+          "comparison": "0 of 2 pending submodules reached their target in plan order.",
+          "fixture_updates": [],
+          "refs_objects_and_unselected_state_preserved": true
+        }
+      },
+      "log": "editor.log"
+    },
+    {
+      "command": "parity.editor_vcs.verify_nested_submodule_update: persistence-step-no-live, persistence-prefix",
+      "exit_code": 0,
+      "cases": {
+        "persistence-step-no-live": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "Inspect the local Git submodule update plan in this editor session first.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        },
+        "persistence-prefix": {
+          "store_exit": 0,
+          "reload_exit": 0,
+          "displayed": "1 of 2 pending submodules reached their target in plan order.",
+          "metadata_flushed_on_exit": true,
+          "all_repositories_preserved": true
+        }
+      },
+      "log": "restart.log"
+    },
+    {
+      "command": "parity.editor_vcs.verify_nested_submodule_update: managed, managed-fetch, dirty-leaf",
+      "exit_code": 0,
+      "cases": {
+        "managed": {
+          "exit": 0,
+          "updated": true,
+          "ancestors_sibling_and_refs_preserved": true
+        },
+        "managed-fetch": {
+          "exit": 0,
+          "updated": true,
+          "ancestors_sibling_and_refs_preserved": true
+        },
+        "dirty-leaf": {
+          "exit": 0,
+          "updated": false,
+          "ancestors_sibling_and_refs_preserved": true
+        }
+      },
+      "log": "regression.log"
+    }
+  ],
+  "preservation": "Confirmed steps advanced only their selected local leaf. Named branches, parent and sibling state and object inventories matched the snapshots. Refusals and cancellation preserved all Git state after the fixture's deliberate concurrent edit was reverted.",
+  "scope": "One explicitly confirmed local detached checkout per step from a fresh editor plan. Group-atomic updates, transaction journaling, crash recovery and rollback remain pending."
+}

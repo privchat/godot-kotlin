@@ -83,6 +83,12 @@ After inspecting a local submodule update plan, choose **Project > Tools > Check
 
 The comparison reports observed state. A successful inspection replaces the previous plan. Godot saves the plan in the project's ordinary `.godot/editor` metadata on normal shutdown. The editor can restore it on restart and rechecks the current Git state and grants before reporting progress. A saved plan is limited to 16 selected leaves, 128 repositories and 256 KiB. Records for a different project, invalid records and metadata path aliases are refused. Transaction ownership, automatic replay and rollback require a separate journal. [Progress evidence](../logs/development/beta3-p0-submodule-plan-progress/result.json) · [Restart evidence](../logs/development/beta3-p0-submodule-plan-persistence/result.json)
 
+### Apply the next local step
+
+Inspect a local plan in the current editor session and choose **Project > Tools > Apply Next Local Git Submodule Plan Step**. The confirmation names the first pending path and both commits. The addon rechecks the entire group on confirmation. The native writer then verifies the old and target commits, the root commit, the parent index, and the selected checkout's identity and Git metadata before performing the existing non-forcing detached checkout.
+
+The action applies one locally available leaf at a time. It preserves named branches and lets you review progress before confirming another step. A restored plan remains available for progress inspection. A fresh inspection is required before applying a step. Whole-group transaction ownership and automatic recovery remain pending. [Confirmed step evidence](../logs/development/beta3-p0-submodule-plan-apply/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

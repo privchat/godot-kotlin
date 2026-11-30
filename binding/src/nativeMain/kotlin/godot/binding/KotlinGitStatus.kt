@@ -191,6 +191,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "apply_planned_local_submodule_step",
+                arguments = listOf("witness" to GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitApplyPlannedLocalSubmoduleStepCall),
+                ptrcall = staticCFunction(::gitApplyPlannedLocalSubmoduleStepPtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "restore_local_submodule",
                 arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -2445,9 +2453,79 @@ private fun gitInspectLocalSubmoduleUpdatePlanPtrCall(
     }
 }
 
+private data class PlannedSubmoduleStep(
+    val path: String,
+    val current: String,
+    val target: String,
+    val rootCommit: String,
+    val parentIndex: String,
+    val checkoutIdentity: String,
+    val administrationIdentity: String,
+    val leafMetadata: Map<String, String>,
+) {
+    fun matches(root: String, update: SubmoduleUpdateTarget, checkout: String, admin: String, actual: String): Boolean {
+        if (actual != current || update.indexed != target ||
+            runGit(root, "rev-parse", "--verify", "HEAD^{commit}")?.trim() != rootCommit ||
+            listOf("$root/.git", update.parentAdmin, admin).any { directory ->
+                listOf("index.lock", "HEAD.lock", "config.lock").any { !missingGitPath("$directory/$it") }
+            }) return false
+        val leaf = submodulePlanRepository(checkout, admin) ?: return false
+        val parent = submodulePlanRepository(update.parent, update.parentAdmin) ?: return false
+        return leaf.commit == current && leaf.checkoutIdentity == checkoutIdentity &&
+            leaf.administrationIdentity == administrationIdentity && leaf.snapshots == leafMetadata &&
+            parent.snapshots["index"] == parentIndex
+    }
+}
+
+private fun applyPlannedLocalSubmoduleStep(
+    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
+): Boolean {
+    var count = 0
+    val fields = walkIndexedWith(value) { item -> if (++count <= 10) strictGitString(item) else null } ?: return false
+    if (fields.size != 10 || !isProjectPath(fields[0]) || fields[0].length > 1024 ||
+        fields[0].count { it == '/' } > 32 || fields[1] == fields[2] ||
+        !fields.subList(1, 4).all(gitOid::matches)) return false
+    val digest = Regex("[0-9a-f]{64}")
+    if (!listOf(4, 7, 8, 9).all { digest.matches(fields[it]) }) return false
+    val identity = Regex("-?[0-9]{1,20}:[0-9]{1,20}")
+    if (!identity.matches(fields[5]) || !identity.matches(fields[6])) return false
+    val step = PlannedSubmoduleStep(
+        fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], fields[6],
+        mapOf("HEAD" to fields[7], "index" to fields[8], "config" to fields[9]),
+    )
+    return updateLocalSubmodule(instance, step.path, detachAttached = true, plan = step)
+}
+
+private fun gitApplyPlannedLocalSubmoduleStepCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?, count: GDExtensionInt,
+    result: GDExtensionVariantPtr?, error: CPointer<GDExtensionCallError>?,
+) {
+    val value = submodulePathsArgument(args, count, error) ?: return
+    variantWriteBool(result, applyPlannedLocalSubmoduleStep(instance, value))
+}
+
+private fun gitApplyPlannedLocalSubmoduleStepPtrCall(
+    methodUserdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?,
+) {
+    val value = args?.get(0) ?: return
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) ?: return
+    memScoped {
+        val slot = VariantSlot.uninitialized(this)
+        toVariant.invoke(slot.pointer, value)
+        try {
+            writeBoolSlot(result, applyPlannedLocalSubmoduleStep(instance, slot.pointer))
+        } finally {
+            slot.destroy()
+        }
+    }
+}
+
 /** Update a clean child to its indexed descendant. The explicit attached entry keeps the local branch. */
 private fun updateLocalSubmodule(
     instance: GDExtensionClassInstancePtr?, path: String?, detachAttached: Boolean = false,
+    plan: PlannedSubmoduleStep? = null,
 ): Boolean {
     val project = editorProject(instance) ?: return false
     if (path == null || !isProjectPath(path)) return false
@@ -2468,17 +2546,20 @@ private fun updateLocalSubmodule(
             headReference() ?: return@gitWrite false
         } else null
         val current = verifiedHead() ?: return@gitWrite false
-        if (!cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)) return@gitWrite false
+        fun expectedStepMatches(): Boolean = plan == null || plan.matches(it, target, checkout, admin, current)
+        if (!expectedStepMatches() || !cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached))
+            return@gitWrite false
         if (current == indexed) return@gitWrite true
         fun checkoutStillMatches(): Boolean =
             editorAllowsWorktreeRewrite() && submoduleUpdateTarget(it, path, detachAttached) == target &&
                 (!detachAttached || (verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) == admin &&
                     headReference() == originalHead)) &&
-                verifiedHead() == current && cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)
+                verifiedHead() == current && cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached) &&
+                expectedStepMatches()
 
         val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
         if (indexedType == null) {
-            if (!fetchLocalSubmoduleRevision(parent, checkout, admin, name, current, indexed, parentAdmin) ||
+            if (plan != null || !fetchLocalSubmoduleRevision(parent, checkout, admin, name, current, indexed, parentAdmin) ||
                 !checkoutStillMatches()) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (!localSubmoduleAdvanceReady(checkout, admin, current, indexed)) return@gitWrite false
