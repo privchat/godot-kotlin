@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 支持合法协程上下文中的 `suspend` 调用与命名形参跳转。经过编译诊断，普通函数及不允许挂起的回调会拒绝跳转。[导航验收](../logs/development/beta3-p0-suspend-call-navigation/result.json)
+- 调试器可用闭区间和半开区间判断证明回调实参除数非零。仍有零路径时保留安全快照。25 项用例核对 268 次停点。[调试验收](../logs/development/beta3-p0-range-guard-divisors/result.json)
+- 同一组普通文件中断后混有原提交和目标提交的完整文件时，可将经核验的工作文件和摘要只读打包。验收覆盖两个分离 HEAD 方向、未知内容、确认后的变更和目标路径拒绝。[Git 验收](../logs/development/beta3-p0-submodule-mixed-files-export/result.json)
+- Kotlin 的生成 TextServer API 可读写含整数 OpenType 标签的可变字体坐标，并能读取自定义 TextServer 的可变轴列表。官方 C# 对照验证浮点／整数原值及字体间隔离，Kotlin 拒绝重复及不支持的键。[官方 C# 对照](../logs/development/beta3-p0-font-variation-coordinates/result.json)
+
 - CodeEdit 可把数据类生成的 `copy` 定位到数据类声明，并将手写重载定位到函数声明。可空安全调用、泛型实例、命名形参及错型拒绝均经无头验证。[导航验收](../logs/development/beta3-p0-generated-copy-callee-navigation/result.json)
 - 调试器可用 `when` 的分组零标签和嵌套主题值证明除数安全。在能证明非零时展示实时局部值，其余路径使用安全快照。16 项用例核对 193 次停点。[调试验收](../logs/development/beta3-p0-subject-guard-divisors/result.json)
 - 子模块索引内容可逐条证明来自已记录原提交或目标提交，且工作文件完整匹配当前分离 HEAD 时，编辑器可修复混合索引。未记录、未合并、隐藏、仅标记添加及确认后改动的索引均拒绝。18 项新增测试与 14 项回归通过。[Git 验收](../logs/development/beta3-p0-submodule-mixed-index/result.json)
