@@ -1,0 +1,16 @@
+call|2
+line|19|
+line|19|a3;
+line|19|a3;中8;
+stop|27|null|15|null|a3;中8;b15;
+stop|27|null|18|null|a3;中8;b15;I3
+stop|27|null|23|null|a3;中8;b15;I3I5
+done|30:a3;中8;b15;I3I5I7
+call|1
+line|19|
+line|19|a3;
+line|19|a3;中8;
+stop|27|null|15|null|a3;中8;b15;
+done|halt:18:a3;中8;b15;I3
+call|0
+done|0:

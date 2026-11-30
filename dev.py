@@ -14685,6 +14685,9 @@ def main():
                        "--case", "sequence-actions", "--log", str(LOGS / "debugger-sequence-actions-engine.log")],
                       "debugger-sequence-actions", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "collection-unit-actions", "--log", str(LOGS / "debugger-collection-unit-actions-engine.log")],
+                      "debugger-collection-unit-actions", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "collection-nullable-transforms", "--log", str(LOGS / "debugger-collection-nullable-engine.log")],
                       "debugger-collection-nullable", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

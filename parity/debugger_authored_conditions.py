@@ -3395,6 +3395,41 @@ def sequence_actions(source):
     return fixture, expected
 
 
+def collection_unit_actions(source):
+    function = "kotlin_collection_unit_actions"
+    body = method_lines(source, function)
+    map_line = next(i for i, line in body if line.endswith("// map action argument"))
+    array_line = next(i for i, line in body if line.endswith("// primitive array action argument"))
+    outer = next(i for i, line in body if line.endswith("// after collection Unit actions"))
+    fixture = {
+        "anchors": [map_line, array_line, outer],
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["30:a3;中8;b15;I3I5I7", "halt:18:a3;中8;b15;I3", "0:"],
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+        total = 0
+        if mode:
+            for key, item in (("a", 3), ("中", 5), ("b", 7)):
+                expected.append(([STORE, map_line, function], {
+                    "continuationTrace": trace, "key": key, "item": item, "position": None, "total": total,
+                }))
+                trace += f"{key}{item + total};"
+                total += item
+            for position, item in enumerate((3, 5, 7) if mode == 2 else (3,)):
+                expected.append(([STORE, array_line, function], {
+                    "continuationTrace": trace, "key": None, "item": item, "position": position, "total": total,
+                }))
+                trace += f"I{item}"
+                total += item
+        if mode != 1:
+            expected.append(([STORE, outer, function], {
+                "continuationTrace": trace, "key": None, "item": None, "position": None, "total": total,
+            }))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -3882,6 +3917,7 @@ CASES = {
     "text-extrema": text_extrema,
     "text-actions": text_actions,
     "sequence-actions": sequence_actions,
+    "collection-unit-actions": collection_unit_actions,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4030,6 +4066,10 @@ def verify(root, engine, log, case):
         outer_line = fixture["anchors"][-1]
         if any({"item", "position"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Sequence action locals escaped their callback, see {log}")
+    if case == "collection-unit-actions":
+        outer_line = fixture["anchors"][-1]
+        if any({"key", "item", "position"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
+            raise RuntimeError(f"Collection action locals escaped their callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

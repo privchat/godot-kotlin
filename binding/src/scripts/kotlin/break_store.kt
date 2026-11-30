@@ -7812,6 +7812,27 @@ class BreakStore : GodotScript() {
         return "$total:$lazy:$continuationTrace" // after sequence actions
     }
 
+    fun kotlin_collection_unit_actions(mode: Long): String {
+        continuationTrace = ""
+        val entries = if (mode == 0L) emptyMap() else linkedMapOf("a" to 3L, "中" to 5L, "b" to 7L)
+        var total = 0L
+        entries.forEach { (key, item) ->
+            listOf(0L,
+                continuationIterationValue(key, item + total), // map action argument
+            ).sum()
+            total += item
+        }
+        val items = entries.values.toLongArray()
+        items.forEachIndexed { position, item ->
+            if (mode == 1L && position == 1) return "halt:$total:$continuationTrace"
+            listOf(0L,
+                continuationReduceElement("I", position, total, item), // primitive array action argument
+            ).sum()
+            total += item
+        }
+        return "$total:$continuationTrace" // after collection Unit actions
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

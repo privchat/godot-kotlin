@@ -610,11 +610,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static IrBlock destructuredUnitBody(IrFunction function, IrBlockBody body) {
             var statements = body.getStatements();
             int last = statements.size() - 1;
-            if (last < 1 || !(statements.get(last) instanceof IrTypeOperatorCall coercion) ||
-                coercion.getOperator() != IrTypeOperator.IMPLICIT_COERCION_TO_UNIT ||
-                !(coercion.getArgument() instanceof IrBlock block) || block.getOrigin() != null) return null;
-            // FIR keeps the verified callback's destructuring declarations
-            // before a single block of authored statements coerced to Unit.
+            if (last < 1) return null;
+            var terminal = statements.get(last);
+            if (terminal instanceof IrTypeOperatorCall coercion &&
+                coercion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) {
+                terminal = coercion.getArgument();
+            } else if (!hasTypeArguments(function.getReturnType(), "kotlin.Unit")) {
+                return null;
+            }
+            if (!(terminal instanceof IrBlock block) || block.getOrigin() != null) return null;
+            // FIR groups a destructured Unit callback's authored statements
+            // after its parameter declarations, with or without a separate coercion.
             for (int index = 0; index < last; index++) {
                 if (!(statements.get(index) instanceof IrVariable variable) ||
                     !isDestructuredLambdaComponent(variable, function)) return null;
@@ -987,6 +993,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (callee instanceof IrSimpleFunction simple &&
                     (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
                      knownSequenceTerminalPredicate(simple) || knownSequenceAction(simple) || knownTextCallback(simple) ||
+                     knownCollectionAction(simple) ||
                      knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
@@ -1503,7 +1510,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     parameters.get(0).getType().equals(callee.getReturnType()) &&
                     new FqName("kotlin.Result").equals(IrTypesKt.getClassFqName(callee.getReturnType()));
                 case "kotlin.collections.forEach", "kotlin.collections.forEachIndexed" ->
-                    knownCollectionAction(callee, name.shortName().asString().equals("forEachIndexed"));
+                    knownCollectionAction(callee);
                 case "kotlin.sequences.forEach", "kotlin.sequences.forEachIndexed" -> knownSequenceAction(callee);
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
@@ -1566,7 +1573,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean knownCollectionAction(IrSimpleFunction callee, boolean indexed) {
+        private boolean knownCollectionAction(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null) return false;
+            boolean indexed = name.asString().equals("kotlin.collections.forEachIndexed");
+            if (!indexed && !name.asString().equals("kotlin.collections.forEach")) return false;
             var parameters = callee.getParameters();
             var unit = context.getIrBuiltIns().getUnitType();
             if (IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
