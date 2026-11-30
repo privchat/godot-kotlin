@@ -200,9 +200,11 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislexicalmember":
 		call_deferred("_kotlin_analysis_lexical_member")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissuspendlookup":
-		call_deferred("_kotlin_analysis_suspend_lookup")
+		call_deferred("_kotlin_analysis_typed_lookup", "suspend_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysissuspendreference":
-		call_deferred("_kotlin_analysis_suspend_lookup", true)
+		call_deferred("_kotlin_analysis_typed_lookup", "suspend_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisgenericreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "generic_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kanalysisdatacopycallee", "kanalysisdatacopyargument"]:
 		call_deferred("_kotlin_analysis_data_copy")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisinnerconstructor":
@@ -11170,8 +11172,8 @@ fun Fixture.inspect() = BODY
 	get_tree().quit(failures)
 
 
-func _kotlin_analysis_suspend_lookup(references := false) -> void:
-	var marker := "KOTLIN_ANALYSIS_SUSPEND_REFERENCE" if references else "KOTLIN_ANALYSIS_SUSPEND_LOOKUP"
+func _kotlin_analysis_typed_lookup(shape: String) -> void:
+	var marker := "KOTLIN_ANALYSIS_" + shape.to_upper()
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -11191,7 +11193,7 @@ func _kotlin_analysis_suspend_lookup(references := false) -> void:
 		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
 	, 2500)
 	_check(ready and overlay != null and DisplayServer.get_name() == "headless",
-		"suspend lookup requires two headless Kotlin tabs")
+		"typed lookup requires two headless Kotlin tabs")
 	if ready and overlay != null:
 		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
 		var overlay_original := overlay.text
@@ -11223,7 +11225,7 @@ class Labels {
 			["fun inspect() = fetch(7)", "fetch"],
 			["suspend fun inspect(labels: Labels) = ordinary { labels.refresh(amount = 7) }", "amount"],
 		]
-		if references:
+		if shape == "suspend_reference":
 			source = source.replace("fun ordinary(block: () -> Int): Int = block()", "fun consume(block: suspend (String) -> String) = block")
 			cases = [
 				["val selection: suspend (Int) -> Int = ::fetch", "fetch", normal, "suspend fun retrieve(amount: Int): Int = amount"],
@@ -11234,6 +11236,33 @@ class Labels {
 			invalid_cases = [
 				["val selection: (Int) -> Int = ::fetch", "fetch"],
 				["val selection: suspend (Labels, Double) -> Int = Labels::refresh", "refresh"],
+			]
+		elif shape == "generic_reference":
+			source = """package test.project
+import audit.generic.Worker
+import audit.generic.preserve as select
+import audit.generic.Parcel as Wrap
+QUERY
+"""
+			declarations = """fun <T : Number> preserve(item: T): T = item
+fun preserve(item: String): String = item
+class Worker {
+    fun <T : CharSequence> fold(item: T): T = item
+    fun fold(item: Int): Int = item
+}
+class Parcel<T : CharSequence>(val item: T)
+"""
+			normal = "package audit.generic\n" + declarations
+			revised = "package audit.generic\n// moved the overloads without saving\n\n" + declarations
+			cases = [
+				["val selection: (Int) -> Int = ::select", "select", normal, "fun <T : Number> preserve(item: T): T = item"],
+				["fun inspect(worker: Worker): (String) -> String = worker::fold", "fold", revised, "    fun <T : CharSequence> fold(item: T): T = item"],
+				["val selection: (Worker, String) -> String = Worker::fold", "fold", normal, "    fun <T : CharSequence> fold(item: T): T = item"],
+				["val selection: (String) -> Wrap<String> = ::Wrap", "Wrap", revised, "class Parcel<T : CharSequence>(val item: T)"],
+			]
+			invalid_cases = [
+				["val selection: (Boolean) -> Boolean = ::select", "select"],
+				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
 		var results: Array[bool] = []
 		for fixture in cases:
@@ -11250,7 +11279,7 @@ class Labels {
 			, 18000)
 			results.append(row >= 0 and exact and editor.text == query and overlay.text == fixture[2])
 			await _frames(3)
-		_check(results.count(true) == 4, "suspend lookup missed the exact authored declaration")
+		_check(results.count(true) == 4, "typed lookup missed the exact authored declaration")
 		EditorInterface.edit_script(load(active_path), 1, 0, false)
 		await _frames(10)
 		var base := EditorInterface.get_base_control()
@@ -11259,10 +11288,13 @@ class Labels {
 			editor.text = source.replace("QUERY", fixture[0])
 			refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], 4, editor.get_line(4).rfind(fixture[1]) + 1))
 		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
-		_check(refusals.count(true) == 2 and unchanged, "an illegal suspend use jumped or changed either disk file")
-		if references:
+		_check(refusals.count(true) == 2 and unchanged, "an invalid typed reference or call jumped or changed either disk file")
+		if shape == "suspend_reference":
 			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " argument=", results[3],
 				" ordinary_type_refused=", refusals[0], " mismatched_receiver_call_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "generic_reference":
+			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " constructor=", results[3],
+				" alias_bound_refused=", refusals[0], " member_bound_refused=", refusals[1], " disk=", unchanged)
 		else:
 			print(marker, " alias=", results[0], " member=", results[1], " safe=", results[2],
 				" parameter=", results[3], " callee_refused=", refusals[0], " label_refused=", refusals[1], " disk=", unchanged)
@@ -11271,7 +11303,7 @@ class Labels {
 		overlay.text = overlay_original
 		overlay.tag_saved_version()
 		_check(scripts.close_file(active_path) == OK and scripts.close_file(overlay_path) == OK,
-			"suspend lookup fixture tabs did not close")
+			"typed lookup fixture tabs did not close")
 	await _frames(3)
 	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)

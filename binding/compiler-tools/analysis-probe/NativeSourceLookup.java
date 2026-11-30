@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaPartiallyAppliedSymbol;
 import org.jetbrains.kotlin.analysis.api.resolution.KaReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccess;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccessCall;
+import org.jetbrains.kotlin.analysis.api.resolution.KaSingleCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSmartCastedReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
@@ -478,14 +479,15 @@ public final class NativeSourceLookup {
         if (symbol instanceof KaConstructorSymbol constructor) {
             if (expected.isSuspend() || receiver != null || resolved.getDispatchReceiver() != null
                     || resolved.getExtensionReceiver() != null
-                    || !withinSignature(constructor) || !constructor.getTypeParameters().isEmpty()) return "";
+                    || !withinSignature(constructor)
+                    || !concreteTypeArguments(resolved, constructor.getTypeParameters())) return "";
             return constructorSourceLocation(file, files, null, constructor, requestedName, false);
         }
 
         KtNamedDeclaration declaration;
         int kind;
         if (symbol instanceof KaNamedFunctionSymbol function && function.isSuspend() == expected.isSuspend()
-                && withinSignature(function) && function.getTypeParameters().isEmpty()
+                && withinSignature(function) && concreteTypeArguments(resolved, function.getTypeParameters())
                 && function.getPsi() instanceof KtNamedFunction source) {
             declaration = source;
             kind = 1;
@@ -1151,7 +1153,7 @@ public final class NativeSourceLookup {
         return true;
     }
 
-    private static boolean concreteTypeArguments(KaFunctionCall<?> call, List<KaTypeParameterSymbol> parameters) {
+    private static boolean concreteTypeArguments(KaSingleCall<?, ?> call, List<KaTypeParameterSymbol> parameters) {
         var inferred = call.getTypeArgumentsMapping();
         return inferred.size() == parameters.size() && parameters.stream()
                 .allMatch(parameter -> concreteType(inferred.get(parameter)));

@@ -1,0 +1,108 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "ff19d1f6",
+  "entry_point": "Godot headless editor, Kotlin CodeEdit symbol_lookup from one unsaved buffer to another",
+  "reproduce": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisgenericreference",
+  "baseline": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 64.7,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "constructor": true,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "baseline.log"
+  },
+  "updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.9,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "constructor": true,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "updated.log"
+  },
+  "analysis_only_baseline": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 120.0,
+    "checks": {
+      "alias": false,
+      "bound": false,
+      "unbound": false,
+      "constructor": false,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "log": "analysis-only-baseline.log"
+  },
+  "analysis_only_updated": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.6,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "constructor": true,
+      "alias_bound_refused": true,
+      "member_bound_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "analysis-only-updated.log"
+  },
+  "analysis_only_setup": "In isolated before/after copies, return the Analysis API answer immediately after analysis_lookup for lookup requests, so Native FIR cannot supply a destination after a standalone decline.",
+  "suspend_reference_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.6,
+    "checks": {
+      "alias": true,
+      "bound": true,
+      "unbound": true,
+      "argument": true,
+      "ordinary_type_refused": true,
+      "mismatched_receiver_call_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "log": "suspend-reference-control.log"
+  },
+  "regular_unbound_member_control": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 57.0,
+    "checks": {
+      "initial": true,
+      "revised": true,
+      "property": true,
+      "refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 3,
+    "standalone_declines": 2,
+    "log": "regular-unbound-member-control.log"
+  },
+  "scope": "The expected function type resolves a top-level aliased generic overload, a bound and unbound generic member, or a generic constructor through a source import alias. Standalone requires concrete type arguments for all callable parameters and retains the contextual diagnostic and receiver checks. This probe does not add explicit type argument syntax to callable references."
+}
