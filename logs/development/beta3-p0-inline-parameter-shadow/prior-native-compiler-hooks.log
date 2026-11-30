@@ -1,0 +1,18 @@
+call|2
+stop|15|null|null|0|false|
+stop|19|3|null|0|true|i0=13;
+stop|21|3|null|0|true|i0=13;o0=3;
+stop|15|null|null|1|false|i0=13;o0=3;
+stop|19|5|null|1|true|i0=13;o0=3;i1=-1;
+stop|21|5|null|1|true|i0=13;o0=3;i1=-1;o1=5;
+done|[16, 6]:i0=13;o0=3;i1=-1;o1=5;
+call|1
+stop|15|null|null|0|false|
+stop|19|3|null|0|true|i0=13;
+stop|21|3|null|0|true|i0=13;o0=3;
+stop|15|null|null|1|false|i0=13;o0=3;
+stop|19|5|null|1|true|i0=13;o0=3;i1=15;
+stop|21|5|null|1|true|i0=13;o0=3;i1=15;o1=5;
+done|[16, 22]:i0=13;o0=3;i1=15;o1=5;
+call|0
+done|[]:

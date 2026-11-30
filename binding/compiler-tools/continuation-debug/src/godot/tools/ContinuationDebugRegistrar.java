@@ -575,9 +575,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 for (var parameter : function.getParameters()) captures.remove(parameter.getName());
                 if (!enclosingComponents.isEmpty()) {
                     // A proven immediate nested callback can read its enclosing
-                    // selector's bindings unless its own parameter shadows one.
+                    // selector's bindings. A declared parameter replaces an
+                    // inherited one immediately, including an actual null.
                     var inherited = new LinkedHashMap<>(enclosingComponents);
-                    for (var parameter : function.getParameters()) inherited.remove(parameter.getName());
+                    for (var parameter : function.getParameters()) {
+                        var name = parameter.getName();
+                        inherited.remove(name);
+                        if (parameter.getKind() == IrParameterKind.Regular && !name.isSpecial() &&
+                            isDebuggerScalar(parameter.getType())) {
+                            inherited.put(name, parameter);
+                        }
+                    }
                     collectionComponents = inherited;
                 }
                 if (!catchBindings.isEmpty()) {

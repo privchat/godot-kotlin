@@ -3555,6 +3555,35 @@ def nested_callback_bindings(source):
     return fixture, expected
 
 
+def inline_parameter_shadow(source):
+    function = "kotlin_inline_parameter_shadow"
+    body = method_lines(source, function)
+    markers = ("inline formal shadow operand", "original formal restored", "after inline formal scope")
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    inner, restored, outer = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {inner: ["position", "item"]},
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["[16, 6]:i0=13;o0=3;i1=-1;o1=5;", "[16, 22]:i0=13;o0=3;i1=15;o1=5;", "[]:"],
+    }
+    expected = []
+    for shifted in ((13, None), (13, 15), ()):
+        trace = ""
+        for position, (original, replacement) in enumerate(zip((3, 5), shifted)):
+            expected.append(([STORE, inner, function], {
+                "continuationTrace": trace, "position": position, "item": replacement,
+            }))
+            trace += f"i{position}={replacement if replacement is not None else -1};"
+            expected.append(([STORE, restored, function], {
+                "continuationTrace": trace, "position": position, "item": original,
+            }))
+            trace += f"o{position}={original};"
+        expected.append(([STORE, outer, function], {
+            "continuationTrace": trace, "position": None, "item": None,
+        }))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4047,6 +4076,7 @@ CASES = {
     "callback-branch-locals": callback_branch_locals,
     "callback-operands": callback_operands,
     "nested-callback-bindings": nested_callback_bindings,
+    "inline-parameter-shadow": inline_parameter_shadow,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4203,7 +4233,7 @@ def verify(root, engine, log, case):
         ended = set(fixture["anchors"][-2:])
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] in ended):
             raise RuntimeError(f"Transfer operand locals escaped their callback, see {log}")
-    if case in {"callback-branch-locals", "callback-operands", "nested-callback-bindings"}:
+    if case in {"callback-branch-locals", "callback-operands", "nested-callback-bindings", "inline-parameter-shadow"}:
         outer_line = fixture["anchors"][-1]
         if any({"position", "item"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):
             raise RuntimeError(f"Branch callback locals escaped their callback, see {log}")

@@ -7944,6 +7944,24 @@ class BreakStore : GodotScript() {
         return "$values:$continuationTrace" // after nested callback bindings
     }
 
+    fun kotlin_inline_parameter_shadow(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 5L)
+        val values = items.mapIndexed { position, item ->
+            val transformed = if (mode == 2L && position == 1) null else item + 10L
+            val shadowed = transformed.let { item ->
+                listOf(0L,
+                    continuationBranchItem("i", position, item ?: -1L), // inline formal shadow operand
+                ).sum()
+            }
+            val original = listOf(0L,
+                continuationBranchItem("o", position, item), // original formal restored
+            ).sum()
+            shadowed + original
+        }
+        return "$values:$continuationTrace" // after inline formal scope
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
