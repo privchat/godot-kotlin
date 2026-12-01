@@ -1,0 +1,230 @@
+{
+  "rewrite-tmp_accepted_ownership_rewrite.kt-18": {
+    "marker": "@Export var pack",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-22": {
+    "marker": "private var alias =",
+    "compiled": "private var alias = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-24": {
+    "marker": "private var tableAlias",
+    "compiled": "private var tableAlias: MutableMap<String, RefCounted> = godot.binding.OwnedContainers.mapOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-27": {
+    "marker": "pack = kotlin.collections.mutableListOf",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(27, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-28": {
+    "marker": "styles = kotlin.collections.mutableMapOf",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(28, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); styles = godot.binding.OwnedContainers.mapOf<String, RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-33": {
+    "marker": "pack = makeList",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(33, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-39": {
+    "marker": "pack = alias",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(39, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = alias"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-44": {
+    "marker": "pack = tmpReadOnly()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(44, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = tmpReadOnly()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-45": {
+    "marker": "val maker = ::tmpReadOnly",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(45, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); val maker = ::tmpReadOnly"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-13": {
+    "marker": "fun tmpNumbers(): ArrayList<Long> = arrayListOf()",
+    "compiled": "fun tmpNumbers(): ArrayList<Long> = arrayListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-15": {
+    "marker": "fun tmpTable(): HashMap<String, Long> = HashMap(4)",
+    "compiled": "fun tmpTable(): HashMap<String, Long> = HashMap(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-50": {
+    "marker": "val numbers: ArrayList<Long> = arrayListOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(50, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); val numbers: ArrayList<Long> = arrayListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-51": {
+    "marker": "val names = ArrayList<String>(4)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(51, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers)); val names = ArrayList<String>(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-52": {
+    "marker": "val counts: HashMap<String, Long> = HashMap(4)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(52, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names)); val counts: HashMap<String, Long> = HashMap(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-53": {
+    "marker": "val more: MutableList<Long> = mutableListOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(53, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names, \"counts\", counts)); val more: MutableList<Long> = mutableListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-54": {
+    "marker": "val text = listOf(1L).toMutableList()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(54, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names, \"counts\", counts, \"more\", more)); val text = listOf(1L).toMutableList()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-55": {
+    "marker": "val cells: MutableMap<String, Long> = mutableMapOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(55, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names, \"counts\", counts, \"more\", more, \"text\", text)); val cells: MutableMap<String, Long> = mutableMapOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-11": {
+    "marker": "fun tmpReadOnly(): List<RefCounted> = listOf()",
+    "compiled": "fun tmpReadOnly(): List<RefCounted> = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-9": {
+    "marker": "private fun <T> tmpAppendRaw(xs: List<T>, value: T)",
+    "compiled": "private fun <T> tmpAppendRaw(xs: List<T>, value: T) {"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-10": {
+    "marker": "(xs as MutableList<T>).add(value)",
+    "compiled": "(xs as MutableList<T>).add(value)"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-13": {
+    "marker": "private fun <T> tmpRawFactory(): MutableList<T>",
+    "compiled": "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-45": {
+    "marker": "fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>()",
+    "compiled": "fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>().size.toLong()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-16": {
+    "marker": "fun listOf(): List<RefCounted> = kotlin.collections.listOf",
+    "compiled": "fun listOf(): List<RefCounted> = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-18": {
+    "marker": "fun mapOf(): Map<String, RefCounted> = kotlin.collections.mapOf",
+    "compiled": "fun mapOf(): Map<String, RefCounted> = godot.binding.OwnedContainers.mapOf<String, RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-21": {
+    "marker": "val tmpTopLevel: List<RefCounted> = listOf()",
+    "compiled": "val tmpTopLevel: List<RefCounted> = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-29": {
+    "marker": "pack = mutableListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(29, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-35": {
+    "marker": "pack = TmpOwnedFake.listOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(35, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); pack = TmpOwnedFake.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-36": {
+    "marker": "styles = TmpOwnedFake.mapOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(36, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); styles = TmpOwnedFake.mapOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-41": {
+    "marker": "pack = tmpTopLevel",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(41, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); pack = tmpTopLevel"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-17": {
+    "marker": "@Export var pack: List<RefCounted> = listOf()",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-20": {
+    "marker": "pack = stdListOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(20, \"res://scripts/tmp_accepted_shadow_scope.kt\"); pack = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-13": {
+    "marker": "fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()",
+    "compiled": "fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-10": {
+    "marker": "private fun <T> tmpRawShadow(): MutableList<T>",
+    "compiled": "private fun <T> tmpRawShadow(): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-24": {
+    "marker": "pack = mutableListOf<RefCounted>().also { tmpAppendTail(it,",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(24, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-29": {
+    "marker": "pack = arrayListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(29, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-35": {
+    "marker": "pack = kotlin.collections.mutableListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(35, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-17": {
+    "marker": "private fun tmpTailedRemedy(host: GodotScript): List<RefCounted> =",
+    "compiled": "private fun tmpTailedRemedy(host: GodotScript): List<RefCounted> ="
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-18": {
+    "marker": "    mutableListOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", host)) }",
+    "compiled": "godot.binding.OwnedContainers.listOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", host)) }"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-46": {
+    "marker": "val staged = mutableListOf<RefCounted>().also { tmpAppendTail(it,",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(46, \"res://scripts/tmp_accepted_expression_tail.kt\"); val staged = godot.binding.OwnedContainers.listOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-47": {
+    "marker": "pack = staged",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(47, \"res://scripts/tmp_accepted_expression_tail.kt\", arrayOf<Any?>(\"staged\", staged)); pack = staged"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-41": {
+    "marker": "pack = tmpTailedRemedy(this)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(41, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = tmpTailedRemedy(this)"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-12": {
+    "marker": "(xs as MutableList<T>).add(value)",
+    "compiled": "(xs as MutableList<T>).add(value)"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-15": {
+    "marker": "private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>)",
+    "compiled": "private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-52": {
+    "marker": "val numbers = listOf(1L) + listOf(2L)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(52, \"res://scripts/tmp_accepted_expression_tail.kt\"); val numbers = listOf(1L) + listOf(2L)"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-53": {
+    "marker": "val text = listOf(1L).toMutableList()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(53, \"res://scripts/tmp_accepted_expression_tail.kt\", arrayOf<Any?>(\"numbers\", numbers)); val text = listOf(1L).toMutableList()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-54": {
+    "marker": "val merged = mutableListOf(1L) tmpMergedWith listOf(2L)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(54, \"res://scripts/tmp_accepted_expression_tail.kt\", arrayOf<Any?>(\"numbers\", numbers, \"text\", text)); val merged = mutableListOf(1L) tmpMergedWith listOf(2L)"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-18": {
+    "marker": "@Export var pack: List<RefCounted> = listOf()",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-21": {
+    "marker": "pack = mutableListOf<RefCounted>().also { if (pack.isEmpty()) return@also }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(21, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also { if (pack.isEmpty()) return@also }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-26": {
+    "marker": "pack = mutableListOf<RefCounted>().also { xs ->",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(26, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also { xs ->"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-34": {
+    "marker": "pack = arrayListOf<RefCounted>().also {",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(34, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also {"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-43": {
+    "marker": "val staged = mutableListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(43, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); val staged = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-45": {
+    "marker": "pack = staged",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(45, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\", arrayOf<Any?>(\"staged\", staged)); pack = staged"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-11": {
+    "marker": "private fun <T> tmpFillLocal(xs: MutableList<T>, value: T): Int {",
+    "compiled": "private fun <T> tmpFillLocal(xs: MutableList<T>, value: T): Int {"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-12": {
+    "marker": "xs.forEach { return 0 }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(12, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); xs.forEach { return 0 }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-27": {
+    "marker": "listOf(1, 2).forEach { if (it == 1) return@forEach }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(27, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\", arrayOf<Any?>(\"xs\", xs)); listOf(1, 2).forEach { if (it == 1) return@forEach }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-35": {
+    "marker": "fun counted(): Int { return 1 }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(35, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\", arrayOf<Any?>(\"it\", it)); fun counted(): Int { return 1 }"
+  },
+  "full-build-syntax-highlighting-outside-virtual": {
+    "exit": 1,
+    "phrase": "SyntaxHighlighting requires _get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, or on a @Tool EditorSyntaxHighlighter"
+  }
+}

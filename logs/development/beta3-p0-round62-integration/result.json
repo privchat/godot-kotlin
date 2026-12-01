@@ -1,0 +1,88 @@
+{
+  "implementation_sha": "76d80e99eed1a479466aa87e9a3854e705e6c5a4",
+  "native_sha256": "a21ca28b84325cac8523e5cb44d3d45c4026233a1bf7329e9d2c3082d598e4f8",
+  "generator_script_sha256": "f30f34f926ca8b13c8836815ddc5c378f403b7717e2a02469c8c44ef202aa471",
+  "engine_api_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "generator": {
+    "0": {
+      "exit": 0,
+      "cases": 96,
+      "evidence": "generator-0.json",
+      "log": "generator-0.log",
+      "source_log_sha256": "756162871b203752002a67bf62d76e962d03ee2e572b609091a1f3fa74a1975d"
+    },
+    "1": {
+      "exit": 0,
+      "cases": 96,
+      "evidence": "generator-1.json",
+      "log": "generator-1.log",
+      "source_log_sha256": "b54741e23b2e2bacb11b9bfe5159ed3308422429c1ffa2ee72ff4db4e8b89d7e"
+    },
+    "2": {
+      "exit": 0,
+      "cases": 96,
+      "evidence": "generator-2.json",
+      "log": "generator-2.log",
+      "source_log_sha256": "d7988f2ee63d1253747d74178e31868973a15bcb19722f75fa0aa3be561ea344"
+    },
+    "positive": {
+      "exit": 0,
+      "cases": [
+        "generator-accepted-shapes",
+        "generator-accepted-chain",
+        "generator-accepted-defaults",
+        "generator-accepted-varargs",
+        "generator-accepted-nullable",
+        "generator-accepted-accessors",
+        "generator-accepted-global-class",
+        "generator-accepted-rpc",
+        "generator-accepted-engine-base",
+        "generator-accepted-highlighter",
+        "generator-accepted-code-completion",
+        "generator-accepted-animation-node-parameters",
+        "generator-accepted-animation-node-children",
+        "generator-accepted-wrapped-params",
+        "generator-accepted-generic-helpers",
+        "generator-accepted-math",
+        "generator-accepted-inherited-defaults",
+        "generator-accepted-exact-int64-inspector",
+        "generator-accepted-boolean-row-map-inspector",
+        "generator-accepted-string-row-map-inspector",
+        "generator-accepted-chain-windows",
+        "generator-accepted-implicit-open",
+        "generator-accepted-final-override",
+        "generator-accepted-ownership-rewrite",
+        "generator-accepted-generic-helper-ownership",
+        "generator-accepted-shadow-scope",
+        "generator-accepted-expression-tail",
+        "generator-accepted-nonlocal-return-local"
+      ],
+      "evidence": "generator-positive-evidence.json",
+      "log": "generator-positive.log",
+      "source_log_sha256": "bdacb015190cdf414c4fc06039a2aa573750d7b72183bc133ab0e744865718d7"
+    }
+  },
+  "coverage": {
+    "exit": 0,
+    "evidence": "coverage-evidence.json",
+    "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=5cdd040f9e12ab71",
+    "log": "verify-coverage.log",
+    "source_log_sha256": "b04abab73fe3cdad7e2d7c3ad50a6a2e7421fc48f181d5d514ab30a1a68c5049"
+  },
+  "final_debugger": {
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "log": "final-property-driver.log",
+    "source_log_sha256": "2f26d59d44a0fb5945a32f6010c0711526dd085a3b098eec255f158eb9a7a4e4",
+    "engine_log": {
+      "log": "final-property-engine.log",
+      "source_log_sha256": "8d6d60cc6c0a33626051c64988958c131eb0db031224cf90ae434026f718066f"
+    }
+  },
+  "generator_gate": {
+    "logic": "dev.py verify_generator",
+    "distribution": "Run the unchanged full case definitions across 3 disjoint refusal lanes and one positive lane.",
+    "refusal_cases": 288
+  },
+  "scope": "Focused integration and generator checks. The formal clean-copy release suite and its export artifacts are tracked separately."
+}

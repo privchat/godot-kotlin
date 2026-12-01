@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可解析两个区间运算符右侧的函数引用。即使错误诊断落在接收者，仍拒绝整条表达式有错误的跳转。[CodeEdit 验收](../logs/development/beta3-p0-range-reference-navigation/result.json)
+- 分行属性复合赋值的 RHS 支持作者断点，保留接收者、getter、运算和 setter 的顺序及可证明的局部值。[调试验收](../logs/development/beta3-p0-grouped-property-compound/result.json)
+- 子模块恢复导出允许同一路径在两棵记录树中分别为文件和目录。分别保全工作文件与暂存内容并拒绝不完整子树和确认后的变化。[Git 恢复验收](../logs/development/beta3-p0-submodule-structural-export/result.json)
+- 媒体播放回调拒绝超出原生 Int32 的循环次数与视频通道数，防止截断后的值激活混音。[媒体回调 C# 对照](../logs/development/beta3-p0-media-callback-integer-widths/result.json)
 - CodeEdit 可通过 Kotlin Analysis API 直接解析复合赋值右侧的函数引用，核对实际运算符参数映射和整条表达式诊断。[CodeEdit 验收](../logs/development/beta3-p0-compound-assignment-reference-navigation/result.json)
 - 立即回调内局部变量遮蔽在赋值右侧的续行断点隐藏外层同名值。赋值完成后能读取实际 null 或标量，退出时恢复调用者。[调试验收](../logs/development/beta3-p0-inline-assignment-visibility/result.json)
 - 单条子模块恢复记录可在总量限制内逐个处理最多 16 个已核验的异侧文件。验收覆盖同路径交换、独有路径归档、重启及超额拒绝。[Git 恢复验收](../logs/development/beta3-p0-submodule-bounded-opposite-files/result.json)

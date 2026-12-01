@@ -1,0 +1,7 @@
+generator-accepted-ownership-rewrite: TmpAcceptedOwnershipRewrite(6 methods, 2 properties); 18 compiled line(s) asserted against the author's bytes
+generator-accepted-generic-helper-ownership: TmpAcceptedGenericHelperOwnership(4 methods, 2 properties); 11 compiled line(s) asserted against the author's bytes
+generator-accepted-shadow-scope: TmpAcceptedShadowScope(2 methods, 1 properties); 4 compiled line(s) asserted against the author's bytes
+generator-accepted-expression-tail: TmpAcceptedExpressionTail(6 methods, 1 properties); 13 compiled line(s) asserted against the author's bytes
+generator-accepted-nonlocal-return-local: TmpAcceptedNonlocalReturnLocal(4 methods, 1 properties); 10 compiled line(s) asserted against the author's bytes
+generator-full-build: deploy refused, library and sources byte-identical to the last good build
+Build and deployment verified: 59b254c9328cbb20

@@ -1,0 +1,97 @@
+generator-syntax-highlighting-argument: refused at tmp_syntax_highlighting_argument.kt:10; deployed artifacts unchanged
+generator-code-completion-options-parameter: refused at tmp_code_completion_options_parameter.kt:11; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-textserver-font-glyph-contours-wrong-result: refused at tmp_textserver_font_glyph_contours_wrong_result.kt:11; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-xr-system-info-outside-virtual: refused at tmp_xr_system_info_outside_virtual.kt:10; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-textserver-open-type-names-outside-virtual: refused at tmp_textserver_open_type_names_outside_virtual.kt:10; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-textserver-font-kerning-list-wrong-result: refused at tmp_textserver_font_kerning_list_wrong_result.kt:11; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-visual-shader-global-wrong-mode: refused at tmp_visual_shader_global_wrong_mode.kt:10; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-gltf-export-post-convert-wrong-root: refused at tmp_gltf_export_post_convert_wrong_root.kt:13; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-gltf-import-post-parse-wrong-result: refused at tmp_gltf_import_post_parse_wrong_result.kt:11; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-animation-node-parameters-on-audio-stream: refused at tmp_animation_node_parameters_on_audio_stream.kt:11; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-animation-node-children-on-blend-tree: refused at tmp_animation_node_children_on_blend_tree.kt:11; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-default-object-type: refused at tmp_default_object_type.kt:8; deployed artifacts unchanged
+generator-default-expression: refused at tmp_default_expression.kt:8; deployed artifacts unchanged
+generator-export-collection-default-unsigned-overflow: refused at tmp_export_collection_default_unsigned_overflow.kt:8; deployed artifacts unchanged
+generator-export-collection-default-narrow-overflow: refused at tmp_export_collection_default_narrow_overflow.kt:8; deployed artifacts unchanged
+generator-nullable-ulong-list-default-overflow: refused at tmp_nullable_ulong_list_default_overflow.kt:8; deployed artifacts unchanged
+generator-nullable-short-collection-default-overflow: refused at tmp_nullable_short_collection_default_overflow.kt:8; deployed artifacts unchanged
+generator-nullable-ushort-collection-default-overflow: refused at tmp_nullable_ushort_collection_default_overflow.kt:8; deployed artifacts unchanged
+generator-nullable-string-name-collection-default-interpolated: refused at tmp_nullable_string_name_collection_default_interpolated.kt:9; deployed artifacts unchanged
+generator-nullable-vector2i-collection-default-computed: refused at tmp_nullable_vector2i_collection_default_computed.kt:9; deployed artifacts unchanged
+generator-nullable-double-int-key-collection-default-integer: refused at tmp_nullable_double_int_key_collection_default_integer.kt:8; deployed artifacts unchanged
+generator-engine-enum-collection-export-int-key-text: refused at tmp_engine_enum_collection_export_int_key_text.kt:8; deployed artifacts unchanged
+generator-engine-bitfield-export-or-wrong-owner: refused at tmp_engine_bitfield_export_or_wrong_owner.kt:8; deployed artifacts unchanged
+generator-engine-bitfield-default-wrong-owner: refused at tmp_engine_bitfield_default_wrong_owner.kt:8; deployed artifacts unchanged
+generator-engine-bitfield-collection-default-ungrouped-pair: refused at tmp_engine_bitfield_collection_default_ungrouped_pair.kt:8; deployed artifacts unchanged
+generator-default-int-as-double: refused at tmp_default_int_as_double.kt:8; deployed artifacts unchanged
+generator-overload-same-arity: refused at tmp_overload_same_arity.kt:9; deployed artifacts unchanged
+generator-override-restates-default: refused at tmp_override_restates_default.kt:8; deployed artifacts unchanged
+generator-annotation-typo: refused at tmp_annotation_typo.kt:8; deployed artifacts unchanged
+generator-second-script-class: refused at tmp_second_script_class.kt:11; deployed artifacts unchanged
+generator-chain-cycle: refused at tmp_chain_cycle_b.kt:7; deployed artifacts unchanged
+generator-chain-override-final-implicit: refused at tmp_chain_override_final_implicit.kt:8; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-chain-export-override-final: refused at tmp_chain_export_override_final.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-wrong-type: refused at tmp_exact_int64_inspector_wrong_type.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-wrong-map-value: refused at tmp_exact_int64_inspector_wrong_map_value.kt:8; deployed artifacts unchanged
+generator-nonnull-int64-row-map-inspector-read-only: refused at tmp_nonnull_int64_row_map_inspector_read_only.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-nonnullable-key-enum-map: refused at tmp_exact_int64_inspector_nonnullable_key_enum_map.kt:8; deployed artifacts unchanged
+generator-packed-string-rows-too-many-cells: refused at tmp_packed_string_rows_too_many_cells.kt:8; deployed artifacts unchanged
+generator-generated-string-row-map-wrong-key: refused at tmp_generated_string_row_map_wrong_key.kt:8; deployed artifacts unchanged
+generator-generated-enum-key-map-wrong-value-owner: refused at tmp_generated_enum_key_map_wrong_value_owner.kt:8; deployed artifacts unchanged
+generator-nested-enum-row-map-too-many-cells: refused at tmp_nested_enum_row_map_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nullable-enum-row-map-inspector-read-only: refused at tmp_nullable_enum_row_map_inspector_read_only.kt:8; deployed artifacts unchanged
+generator-value-rows-inspector-wrong-type: refused at tmp_value_rows_inspector_wrong_type.kt:8; deployed artifacts unchanged
+generator-audio-stream-parameters-argument: refused at tmp_audio_stream_parameters_argument.kt:8; deployed artifacts unchanged
+generator-gltf-node-json-parse-texture-wrong-order: refused at tmp_gltf_node_json_parse_texture_wrong_order.kt:8; deployed artifacts unchanged
+generator-gltf-node-export-nonnullable-node: refused at tmp_gltf_node_export_nonnullable_node.kt:8; deployed artifacts unchanged
+generator-nested-int64-group-map-wrong-outer-key: refused at tmp_nested_int64_group_map_wrong_outer_key.kt:8; deployed artifacts unchanged
+generator-nested-ulong-index-map-signed-key: refused at tmp_nested_ulong_index_map_signed_key.kt:8; deployed artifacts unchanged
+generator-float-array-row-overflow-default: refused at tmp_float_array_row_overflow_default.kt:8; deployed artifacts unchanged
+generator-int8-row-key-out-of-range-default: refused at tmp_int8_row_key_out_of_range_default.kt:8; deployed artifacts unchanged
+generator-uint16-row-key-out-of-range-default: refused at tmp_uint16_row_key_out_of_range_default.kt:8; deployed artifacts unchanged
+generator-uint32-row-map-out-of-range-default: refused at tmp_uint32_row_map_out_of_range_default.kt:8; deployed artifacts unchanged
+generator-nested-boolean-row-map-export-null-cell: refused at tmp_nested_boolean_row_map_export_null_cell.kt:8; deployed artifacts unchanged
+generator-nested-string-row-map-inspector-read-only: refused at tmp_nested_string_row_map_inspector_read_only.kt:8; deployed artifacts unchanged
+generator-nested-boolean-row-map-inspector-wrong-cell: refused at tmp_nested_boolean_row_map_inspector_wrong_cell.kt:8; deployed artifacts unchanged
+generator-nested-int-key-long-row-map-export-wrong-key: refused at tmp_nested_int_key_long_row_map_export_wrong_key.kt:8; deployed artifacts unchanged
+generator-nested-int-key-nullable-long-row-map-export-computed-key: refused at tmp_nested_int_key_nullable_long_row_map_export_computed_key.kt:9; deployed artifacts unchanged
+generator-nested-int-key-nullable-long-row-map-export-too-many-cells: refused at tmp_nested_int_key_nullable_long_row_map_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nested-nullable-long-row-map-export-too-many-cells: refused at tmp_nested_nullable_long_row_map_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nested-long-row-map-export-too-many-cells: refused at tmp_nested_long_row_map_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nested-nullable-long-rows-export-too-many-cells: refused at tmp_nested_nullable_long_rows_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nested-nullable-string-rows-export-too-many-cells: refused at tmp_nested_nullable_string_rows_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nested-nullable-boolean-rows-export-too-many-cells: refused at tmp_nested_nullable_boolean_rows_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-nested-long-rows-export-too-many-cells: refused at tmp_nested_long_rows_export_too_many_cells.kt:8; deployed artifacts unchanged
+generator-callable-export-not-nullable: refused at tmp_callable_export_not_nullable.kt:8; deployed artifacts unchanged
+generator-short-parameter-default-out-of-range: refused at tmp_short_parameter_default_out_of_range.kt:8; deployed artifacts unchanged
+generator-vararg-not-last: refused at tmp_vararg_not_last.kt:8; deployed artifacts unchanged
+generator-nullable-object-container-parameter: refused at tmp_nullable_object_container_parameter.kt:9; deployed artifacts unchanged
+generator-accessor-private-set: refused at tmp_accessor_private_set.kt:9; deployed artifacts unchanged
+generator-accessor-on-refcounted-expression: refused at tmp_accessor_on_refcounted_expression.kt:8; deployed artifacts unchanged
+generator-globalclass-with-args: refused at tmp_globalclass_with_args.kt:7; deployed artifacts unchanged
+generator-tool-on-member: refused at tmp_tool_on_member.kt:8; deployed artifacts unchanged
+generator-export-wrapped-object: refused at tmp_export_wrapped_object.kt:9; deployed artifacts unchanged
+generator-export-wrapped-not-null: refused at tmp_export_wrapped_not_null.kt:9; deployed artifacts unchanged
+generator-export-script-container-not-global: refused at tmp_export_script_container_not_global.kt:8; deployed artifacts unchanged
+generator-enum-export-bare-entry: refused at tmp_enum_export_bare_entry.kt:9; deployed artifacts unchanged
+generator-wrapped-singleton-parameter: refused at tmp_wrapped_singleton_parameter.kt:9; deployed artifacts unchanged
+generator-rpc-unknown-argument: refused at tmp_rpc_unknown_argument.kt:8; deployed artifacts unchanged
+generator-rpc-on-private: refused at tmp_rpc_on_private.kt:8; deployed artifacts unchanged
+generator-where-clause-script: refused at tmp_where_clause_script.kt:7; deployed artifacts unchanged
+generator-math-default-wrong-type: refused at tmp_math_default_wrong_type.kt:8; deployed artifacts unchanged
+generator-math-default-int-kind-decimal: refused at tmp_math_default_int_kind_decimal.kt:8; deployed artifacts unchanged
+generator-rid-export: refused at tmp_rid_export.kt:8; deployed artifacts unchanged
+generator-icon-computed: refused at tmp_icon_computed.kt:7; deployed artifacts unchanged
+generator-init-block: refused at tmp_init_block.kt:8; deployed artifacts unchanged
+generator-interpolated-export-default: refused at tmp_interpolated_export_default.kt:10; deployed artifacts unchanged
+generator-refused-factory-callable-reference: refused at tmp_refused_factory_callable_reference.kt:9; deployed artifacts unchanged
+generator-refused-raw-list-constructor: refused at tmp_refused_raw_list_constructor.kt:9; deployed artifacts unchanged
+generator-refused-widened-factory: refused at tmp_refused_widened_factory.kt:9; deployed artifacts unchanged
+generator-refused-view-of-alias: refused at tmp_refused_view_of_alias.kt:12; deployed artifacts unchanged
+generator-refused-qualified-own-listof: refused at tmp_refused_qualified_own_listof.kt:21; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-generic-helper-answer: refused at tmp_refused_generic_helper_answer.kt:13; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-expression-tail-minus: refused at tmp_refused_expression_tail_minus.kt:15; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-expression-tail-local: refused at tmp_refused_expression_tail_local.kt:16; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-nonlocal-return-apply: refused at tmp_refused_nonlocal_return_apply.kt:19; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-nonlocal-return-at-write: refused at tmp_refused_nonlocal_return_at_write.kt:13; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+GENERATOR_LANE checked=96 passed=96 failures=0
