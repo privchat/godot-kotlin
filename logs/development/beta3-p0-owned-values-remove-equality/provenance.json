@@ -1,0 +1,17 @@
+{
+  "base": "2d72fbaaca531854bd29bfd446fc7e3ab264c9d6",
+  "compiled_workspace": "/tmp/godot-r101-collections.sQvipX/repo",
+  "sources": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "f41f38adcfb19839f56411add50c110a22ca145c9f87fa36685242c0ca425049",
+    "binding/src/scripts/kotlin/export_holder.kt": "b7362dc063aee5f480dad0a8e4c5d4ff4aae65594d13913df0473fef3451676c",
+    "parity/owned-values-remove-equality/probe.gd": "693d9fc6cabab0e136ed1e53107bac90e0918a20a14972476e9e75bc8c740e09",
+    "parity/owned-values-remove-equality/run.py": "e996f043c6af2b34df781bbc931653335f077ec4038af5374f62015f43e27140"
+  },
+  "deployed_fixture_sha256": "b7362dc063aee5f480dad0a8e4c5d4ff4aae65594d13913df0473fef3451676c",
+  "before_library_sha256": "f7f67050246c961ad5fba2d5fcf33fde7a46b4e2d10211c793e3c4e63ab58ab2",
+  "after_library_sha256": "6dad28bd893937fb4104a57156df48b1708b0622404c653cd1c91b7cc3bcb086",
+  "after_build_log": "/tmp/godot-r101-collections.sQvipX/repo/logs/development/build.log",
+  "after_build_log_sha256": "8cc70e87280074650f04d8e593099602ad75d6b306c63d9e4a50bca8c8c0c2af",
+  "launch": "direct CLI --headless --disable-crash-handler",
+  "scope": "Only map values cases; combined debugger candidate evidence excluded. The actual binaries include both lanes. Both builds used this same single-factory authored fixture."
+}

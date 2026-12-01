@@ -1003,6 +1003,59 @@ class ExportHolder : Node2D() {
     }
 
 
+    fun kotlin_values_remove_equality(one: RefCounted, two: RefCounted, mode: Long): String {
+        var comparisons = 0
+        class EqualRef(id: Long) : RefCounted() {
+            init { instanceId = id }
+            override fun equals(other: Any?): Boolean {
+                comparisons++
+                if (mode == 2L || mode == 8L) stylesAlias["b"] = two
+                if (mode == 3L) styles = mapOf()
+                if (mode == 4L) throw IllegalStateException("equality-failed")
+                if (mode == 7L) stylesAlias["extra"] = two
+                return mode != 8L && other is EqualRef
+            }
+            override fun hashCode(): Int = 31
+        }
+        val stored: RefCounted = EqualRef(one.instanceId)
+        stylesAlias = mutableMapOf("a" to one, "b" to stored, "c" to two)
+        if (mode == 1L) stylesAlias["d"] = stored
+        styles = stylesAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        val originalOne = if (mode == 1L) 3 else 2
+        val query: RefCounted = when (mode) {
+            5L -> RefCounted()
+            6L -> two
+            else -> EqualRef(two.instanceId)
+        }
+        var removed = false
+        var failure = "none"
+        try { removed = stylesAlias.values.remove(query) }
+        catch (problem: IllegalStateException) {
+            if (problem.message != "equality-failed") throw problem
+            failure = "equality"
+        }
+        val protocol = removed == (mode !in listOf(4L, 5L, 8L)) &&
+            comparisons == (if (mode == 6L) 0 else 1) &&
+            failure == (if (mode == 4L) "equality" else "none")
+        val shape = stylesAlias.keys.joinToString("")
+        val contents = shape == when (mode) {
+            1L, 4L, 5L, 8L -> "abc"
+            6L -> "ab"
+            7L -> "acextra"
+            else -> "ac"
+        } && (mode != 8L || stylesAlias.getValue("b").instanceId == two.instanceId)
+        val active = mode != 3L
+        val balanced = one.referenceCount == initialOne - originalOne + (if (active) stylesAlias.values.count { it.instanceId == one.instanceId } else 0) &&
+            two.referenceCount == initialTwo - 1 + (if (active) stylesAlias.values.count { it.instanceId == two.instanceId } else 0)
+        stylesAlias.clear()
+        val safe = one.referenceCount == initialOne - originalOne && two.referenceCount == initialTwo - 1
+        styles = mapOf()
+        val released = one.referenceCount == initialOne - originalOne && two.referenceCount == initialTwo - 1
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released comparisons=$comparisons mode=$mode keys=$shape failure=$failure"
+    }
+
     fun kotlin_list_remove_equality(one: RefCounted, two: RefCounted, mode: Long): String {
         var comparisons = 0
         class EqualRef(id: Long) : RefCounted() {

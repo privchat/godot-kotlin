@@ -720,10 +720,16 @@ internal class OwnedValues<K, V>(
         bulkOwnedView(iterator(), elements, retain = true)
 
     override fun remove(element: V): Boolean {
-        val held = claims.snapshot()
-        val removed = backing.remove(element)
-        if (removed) ContainerRefs.give(held, element)
-        return removed
+        // Native HashMap values.remove searches in reverse insertion order.
+        // Copy keys rather than EntryRefs: equality may replace a live value or
+        // detach this map, and the released object must be the actual removal.
+        for (key in map.keys.toList().asReversed()) {
+            if (!map.containsKey(key) || map[key] != element) continue
+            val removed = map.remove(key)
+            ContainerRefs.give(claims.snapshot(), removed)
+            return true
+        }
+        return false
     }
 
     override fun clear() {
