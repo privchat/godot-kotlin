@@ -1,0 +1,9 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file-no-witness phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file-no-witness preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file-late phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file-late preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=2 failures=0

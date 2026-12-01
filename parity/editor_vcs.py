@@ -3706,12 +3706,13 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     opposite = "-opposite-" in kind
     partial_pair = "-partial-pair-opposite-" in kind
     whole_partial = "-whole-partial-pair-opposite-" in kind
+    mixed_partial_ordinary = "-partial-pair-opposite-mixed-ordinary-dir-" in kind
     partial_opposite = "-partial-opposite-" in kind or partial_pair
     ordinary_directory = "-ordinary-dir-" in kind
     ordinary_directory_after_file = "-file-ordinary-dir-" in kind
     multiple_opposite = "-multi-opposite-" in kind
     multiple_missing = "-multi-missing-" in kind
-    trusted_leaf = "-trusted-ordinary-" in kind or ordinary_directory_after_file
+    trusted_leaf = "-trusted-ordinary-" in kind or ordinary_directory_after_file or mixed_partial_ordinary
     trusted_batch = "-trusted-ordinary-batch-" in kind
     parent_chain = "-parent-chain-" in kind
     chain_review = "-parent-chain-review-" in kind
@@ -3826,6 +3827,10 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             first_target.unlink()
             first_parent = first_target.parent.stat()
             first_parent_identity = first_parent.st_dev, first_parent.st_ino
+        elif mixed_partial_ordinary:
+            first_partial = next_missing
+            first_target = second_target
+            first_parent_identity = second_parent_identity
     if ordinary_directory:
         next_missing = "records/notes"
         next_is_file = False
@@ -3918,6 +3923,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
                               if trusted_batch else f"1 verified missing file remains under an existing parent. Run {next_label}.")
             if whole_partial:
                 follow_up = f"2 verified missing files remain under existing parents. Run Recover Missing Submodule {title} File."
+            elif mixed_partial_ordinary:
+                follow_up = file_follow_up
             elif ordinary_directory_after_file:
                 follow_up = f"1 verified missing directory remains. Run Recover Missing Submodule {title} Directory to review the next subtree."
             elif ordinary_directory:
@@ -4014,12 +4021,13 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             result["ordinary_files_published_with_structure"] = sorted(
                 path for path in expected if "/notes/" in path
             ) if is_positive else []
-    if whole_partial:
+    if whole_partial or mixed_partial_ordinary:
         parent = first_target.parent.stat()
         assert (parent.st_dev, parent.st_ino) == first_parent_identity and not first_target.exists(), case
         if is_positive:
-            payload.update(missing_file=first_partial, follow_up_recovery=
-                           f"1 verified missing file remains under an existing parent. Run Recover Missing Submodule {title} File.")
+            follow_up = (f"1 verified missing directory remains. Run Recover Missing Submodule {title} Directory to review the next subtree."
+                         if mixed_partial_ordinary else file_follow_up)
+            payload.update(missing_file=first_partial, follow_up_recovery=follow_up)
             (root / "submodule-checkout.json").write_text(json.dumps(payload))
             resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
             assert f"case={case} phase={phase} cleanup=true ok=true" in resumed["output"], case
@@ -6248,7 +6256,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                                                    ("-interior-large", 32))
                           if any(marker in case for case in cases or ())), 1)
     neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
-    trusted_leaf_fixture = any("-trusted-ordinary-" in case or "-file-ordinary-dir-" in case for case in cases or ())
+    trusted_leaf_fixture = any("-trusted-ordinary-" in case or "-file-ordinary-dir-" in case or
+                               "-partial-pair-opposite-mixed-ordinary-dir-" in case for case in cases or ())
     trusted_batch_fixture = any("-trusted-ordinary-batch-" in case for case in cases or ())
     prerequisite_structural_fixture = any("-prerequisite-directory" in case for case in cases or ())
     multiple_opposite_fixture = any("-multi-opposite-" in case for case in cases or ())
@@ -8172,7 +8181,8 @@ def main() -> int:
                                  "partial-opposite", "partial-opposite-refusals",
                                  "ordinary-dir", "ordinary-dir-refusals", "ordinary-dir-one-sided",
                                  "file-ordinary-dir", "file-ordinary-dir-refusals", "partial-pair", "partial-pair-refusals",
-                                 "partial-whole-pair", "partial-whole-pair-refusals"))
+                                 "partial-whole-pair", "partial-whole-pair-refusals", "partial-mixed-ordinary",
+                                 "partial-mixed-ordinary-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -8293,6 +8303,10 @@ def main() -> int:
                 "ordinary-dir-refusals": ("forward-ordinary-dir-opposite-directory-no-witness",
                                            "reverse-ordinary-dir-opposite-directory-late"),
                 "ordinary-dir-one-sided": ("forward-ordinary-dir-opposite-directory-one-sided",),
+                "partial-mixed-ordinary": ("forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file",
+                                           "reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file"),
+                "partial-mixed-ordinary-refusals": ("forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file-no-witness",
+                                                    "reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file-late"),
                 "partial-whole-pair": ("forward-whole-partial-pair-opposite-file", "reverse-whole-partial-pair-opposite-file"),
                 "partial-whole-pair-refusals": ("forward-whole-partial-pair-opposite-file-destination-extra",
                                                 "reverse-whole-partial-pair-opposite-file-late"),

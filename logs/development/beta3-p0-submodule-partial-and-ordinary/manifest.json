@@ -1,0 +1,75 @@
+{
+  "base_commit": "008e1a040ca267a43e028721b20d47604b89fae1",
+  "source_sha256": {
+    "submodule_step_receipt.py": "c7f78bcc547ca3a425fc60c32fa816ad89743165820c737488445705e13aff28",
+    "parity/editor_vcs.py": "cbd2de08f568ed4f88efc2441c272f34636b7ea637b29ebd0376fde83ba78787",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "68f0619ac05c1f78c9e711270f761802442ceffabf80d3c0dcf0ad8357a13822"
+  },
+  "patch_sha256": "b3730baf4f92c3edc80e1a71ac814a96c23a790c6adae4dc81b3795ebceff5f7",
+  "stock_helper_sha256": "82020dec8d5fb116e8679ddc5056cacf3bdf530231807d52756105f5c123c32c",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "b4c104f80b0eb0803798d69de6b35566a5b18a5b6d13eadcd493b15d8b2683ed",
+    "prior_system_trust_check": "../beta3-p0-round93-integrated/result.json"
+  },
+  "runs": {
+    "stock-exact": {
+      "argument": "--submodule-structural-neighbor-only partial-mixed-ordinary",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "41144b248bdaae87982e9ed32ecbaa57a5da73d08f251ddd6637f985167429a6",
+      "log_excerpt": "stock-exact.log"
+    },
+    "fixed-exact": {
+      "argument": "--submodule-structural-neighbor-only partial-mixed-ordinary",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 10,
+      "probe_result": "fixed-exact.json",
+      "raw_log_sha256": "f89d985d63dd523f341e5820e4f37cc964e292f30af381f7def9af2f90b4d182",
+      "log_excerpt": "fixed-exact.log"
+    },
+    "refusals-exact": {
+      "argument": "--submodule-structural-neighbor-only partial-mixed-ordinary-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 2,
+      "probe_result": "refusals-exact.json",
+      "raw_log_sha256": "e07abaaa970e29d56c6bca199029842c114da96532ca248377b3dd3ffb954d60",
+      "log_excerpt": "refusals-exact.log"
+    },
+    "prior-whole": {
+      "argument": "--submodule-structural-neighbor-only partial-whole-pair",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 8,
+      "probe_result": "prior-whole.json",
+      "raw_log_sha256": "93dcb68b25c85b16a53f3154c492a65519ad61490cf680decb90825bbb765dc8",
+      "log_excerpt": "prior-whole.log"
+    },
+    "prior-file-directory": {
+      "argument": "--submodule-structural-neighbor-only file-ordinary-dir",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 8,
+      "probe_result": "prior-file-directory.json",
+      "raw_log_sha256": "32422e4580fe6afc2648a5eb2c58eed03d67107300808c22f8db53fea2340a32",
+      "log_excerpt": "prior-file-directory.log"
+    }
+  },
+  "guards": {
+    "proof": "partition independently witnessed already-present structural destinations and ordinary absent leaves/subtrees, restore structural leaves first, and retain all other witnesses for separate exclusive publication",
+    "count": "existing max 32 missing files",
+    "contents": "existing 1 MiB per file and 8 MiB complete capture",
+    "publication": "the existing exclusive restore plus one later confirmed structural swap; mixed staging, detached HEAD/reflog, and receipt stay in place"
+  }
+}

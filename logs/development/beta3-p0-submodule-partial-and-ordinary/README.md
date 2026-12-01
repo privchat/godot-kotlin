@@ -1,0 +1,7 @@
+# Official beta3 combined recovery of partial structural and ordinary paths
+
+From a verified mixed-staging checkout, the actual editor menu restores each of two missing leaves in separate still-present structural destinations. The ordinary directory and loose file remain absent until those two structural prerequisites are complete. A directory action then restores the independent missing ordinary tree, a file action restores the loose file under its own witnessed parent, and a separate confirmation exchanges the retained opposite layout.
+
+Every structural destination has a surviving tracked file. The independent absent directory has the same complete relative path set in both recorded trees with a witnessed existing parent, and the loose file has its own tracked sibling. The existing count and byte limits and exclusive publication operations apply. The probe checks all restored bytes, surviving parent identities and unaffected file inodes and bytes, index, refs, reflog, original receipt and displaced archive. The workflow refuses a missing witness and preserves a user's directory and data appearing after preview.
+
+Run `python3 parity/editor_vcs.py --submodule-structural-neighbor-only partial-mixed-ordinary` and `partial-mixed-ordinary-refusals` with the pinned official editor and a compatible Debug extension. See the manifest for exact stock and previous prerequisite regressions.

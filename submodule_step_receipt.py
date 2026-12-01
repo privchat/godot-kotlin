@@ -1473,11 +1473,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
                         whole_file_first = not recover_directory and recovered_raw in absent_roots
-                        if (not absent_roots or whole_file_first) and uncovered and uncovered <= structural_paths:
-                            by_destination = {raw_root: descendants & uncovered
+                        partial_candidates = uncovered & structural_paths
+                        if (not absent_roots or whole_file_first) and partial_candidates and (
+                                not recover_directory or partial_candidates == uncovered):
+                            by_destination = {raw_root: descendants & partial_candidates
                                               for raw_root, descendants in structural_roots.items()
-                                              if raw_root not in files and raw_root not in absent_roots and descendants & uncovered}
-                            if (set().union(*by_destination.values()) == uncovered and
+                                              if raw_root not in files and raw_root not in absent_roots and
+                                              descendants & partial_candidates}
+                            if (set().union(*by_destination.values()) == partial_candidates and
                                     (whole_file_first or any(candidates <= group for group in by_destination.values()))):
                                 # Each missing file belongs to a witnessed, already present
                                 # destination directory. The menu still restores one slot at a time.
@@ -1487,8 +1490,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                              for path in structural_roots[raw_root]),
                                          "a destination structural directory has no verified remaining file")
                                 verify_captured_slots(captured, layout_parents, partial_destination_roots)
-                                partial_missing = uncovered
-                                uncovered = set()
+                                partial_missing = partial_candidates
+                                uncovered -= partial_missing
                         if uncovered and structural_paths.isdisjoint(uncovered):
                             # Each ordinary missing leaf needs a surviving tracked file
                             # from the same existing parent in the verified capture.
@@ -1630,10 +1633,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
                 elif opposite_roots and remaining_missing:
                     next_roots = set(absent_roots) - candidates
-                    next_names = structural_anchors(next_roots) | ordinary_directories.keys()
-                    remaining_files = sum(path.encode() in files for path in next_names)
-                    result.update(remaining_directories=len(next_names) - remaining_files,
-                                  remaining_loose_files=remaining_files + len((ordinary_missing | partial_missing) & remaining_missing))
+                    remaining_partial = partial_missing & remaining_missing
+                    if remaining_partial and not next_roots and ordinary_directories:
+                        # An ordinary directory does not precede a verified structural leaf.
+                        result.update(remaining_directories=0, remaining_loose_files=len(remaining_partial))
+                    else:
+                        next_names = structural_anchors(next_roots) | ordinary_directories.keys()
+                        remaining_files = sum(path.encode() in files for path in next_names)
+                        result.update(remaining_directories=len(next_names) - remaining_files,
+                                      remaining_loose_files=remaining_files + len((ordinary_missing | partial_missing) & remaining_missing))
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 
