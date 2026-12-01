@@ -164,6 +164,7 @@ class ExportHolder : Node2D() {
     // the read did the work.
     private var packAlias: MutableList<RefCounted> = mutableListOf()
     private var stylesAlias: MutableMap<String, RefCounted> = mutableMapOf()
+    private var putAllIncomingAlias: MutableMap<String, RefCounted> = mutableMapOf()
     private var entryReplacementAlias: MutableMap<String, RefCounted> = mutableMapOf()
 
     fun kotlin_pack_begin(): Long {
@@ -999,6 +1000,99 @@ class ExportHolder : Node2D() {
         styles = mapOf()
         val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
         return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released removed=$removed failure=$failure mode=$mode keys=$keys"
+    }
+
+    fun kotlin_map_putall_producer(one: RefCounted, two: RefCounted, mode: Long): String {
+        stylesAlias = mutableMapOf("a" to one, "b" to one)
+        styles = stylesAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        putAllIncomingAlias = mutableMapOf("a" to two, "b" to two)
+        entryReplacementAlias = mutableMapOf("kept" to one)
+        var traversals = 0
+        var reads = 0
+        var first = two
+        var second = two
+        var switched = false
+        val producer = object : AbstractMap<String, RefCounted>() {
+            override val entries: Set<Map.Entry<String, RefCounted>> =
+                object : AbstractSet<Map.Entry<String, RefCounted>>() {
+                    override val size: Int get() = 2
+                    override fun iterator(): Iterator<Map.Entry<String, RefCounted>> {
+                        traversals++
+                        val pass = traversals
+                        var index = 0
+                        return object : Iterator<Map.Entry<String, RefCounted>> {
+                            override fun hasNext(): Boolean {
+                                if (mode == 12L && index == 1 && !switched) {
+                                    switched = true
+                                    styles = entryReplacementAlias
+                                }
+                                return index < 2
+                            }
+                            override fun next(): Map.Entry<String, RefCounted> {
+                                if (!hasNext()) throw NoSuchElementException()
+                                if (index == 1 && (mode == 1L && pass == 2 || mode == 2L))
+                                    throw IllegalStateException("source-failed")
+                                val position = index++
+                                return object : MutableMap.MutableEntry<String, RefCounted> {
+                                    override val key: String get() {
+                                        if (mode == 11L && position == 0) styles = entryReplacementAlias
+                                        return if (position == 0) "a" else "b"
+                                    }
+                                    override val value: RefCounted get() {
+                                        reads++
+                                        if (mode == 3L && position == 1) throw IllegalStateException("source-failed")
+                                        if (position == 0 && (mode == 5L || mode == 6L)) styles = entryReplacementAlias
+                                        if (mode == 6L) throw IllegalStateException("source-failed")
+                                        if (mode == 7L && position == 0) stylesAlias["a"] = one
+                                        if (mode == 9L && position == 0) {
+                                            styles = entryReplacementAlias
+                                            setValue(one)
+                                        }
+                                        if (mode == 10L && position == 0 && reads > 2) setValue(one)
+                                        return if (position == 0) first else second
+                                    }
+                                    override fun setValue(newValue: RefCounted): RefCounted {
+                                        val previous = if (position == 0) first else second
+                                        if (position == 0) first = newValue else second = newValue
+                                        putAllIncomingAlias[if (position == 0) "a" else "b"] = newValue
+                                        return previous
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+        }
+        if (mode == 8L) putAllIncomingAlias.clear()
+        val incoming: Map<String, RefCounted> = when (mode) {
+            0L, 8L -> putAllIncomingAlias
+            4L -> stylesAlias
+            else -> producer
+        }
+        var failure = "none"
+        try { stylesAlias.putAll(incoming) }
+        catch (problem: IllegalStateException) {
+            if (problem.message != "source-failed") throw problem
+            failure = "source"
+        }
+        val sourceUsed = mode !in listOf(0L, 4L, 8L)
+        val expectedFailure = if (mode == 2L || mode == 3L || mode == 6L) "source" else "none"
+        val protocol = failure == expectedFailure && (!sourceUsed || traversals == 1)
+        val expectedFirst = if (mode == 4L || mode == 6L || mode == 8L || mode == 9L) one.instanceId else two.instanceId
+        val expectedSecond = if (mode in listOf(2L, 3L, 4L, 6L, 8L)) one.instanceId else two.instanceId
+        val contents = stylesAlias.size == 2 && stylesAlias.getValue("a").instanceId == expectedFirst &&
+            stylesAlias.getValue("b").instanceId == expectedSecond
+        val active = if (mode in listOf(5L, 6L, 9L, 11L, 12L)) entryReplacementAlias else stylesAlias
+        val balanced = one.referenceCount == initialOne - 2 + active.values.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo + active.values.count { it.instanceId == two.instanceId }
+        stylesAlias.clear()
+        val safe = one.referenceCount == initialOne - 2 + active.values.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo + active.values.count { it.instanceId == two.instanceId }
+        styles = mapOf()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released passes=$traversals reads=$reads failure=$failure mode=$mode"
     }
 }
 

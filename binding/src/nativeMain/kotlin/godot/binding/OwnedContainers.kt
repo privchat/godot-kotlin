@@ -514,20 +514,11 @@ internal class OwnedMap<K, V>(
     }
 
     override fun putAll(from: Map<out K, V>) {
-        val held = claims.snapshot()
-        val taken = ArrayList<ContainerRefs.Taken>(from.size)
-        val replaced = ArrayList<V?>(from.size)
-        try {
-            for ((key, value) in from) {
-                replaced.add(backing[key])
-                taken.addAll(ContainerRefs.take(held, value))
-            }
-            backing.putAll(from)
-        } catch (failure: Throwable) {
-            ContainerRefs.giveBack(taken)
-            throw failure
-        }
-        replaced.forEach { ContainerRefs.give(held, it) }
+        if (from.isEmpty()) return
+        // Source entries may run author code or fail during traversal. Commit each
+        // entry through the owning write exactly once, like Native MutableMap.putAll.
+        // This retains completed writes on failure and never rolls their tickets back.
+        for ((key, value) in from) put(key, value)
     }
 
     override fun equals(other: Any?): Boolean = backing == if (other is OwnedMap<*, *>) other.backing else other

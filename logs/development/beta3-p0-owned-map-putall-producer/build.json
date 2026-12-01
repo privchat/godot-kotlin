@@ -1,0 +1,10 @@
+{
+  "task": "nice -n 10 deployDebugMacos --no-daemon",
+  "passed": true,
+  "full_log_path": "/tmp/godot-putall-after-build.log",
+  "full_log_sha256": "8240727898aa39bbbd76b567a32d60f6b5410dfea693af9bd90df2bf56bb7370",
+  "native_only_gate": [
+    "> Task :verifyNativeOnly",
+    "verifyNativeOnly: 2616 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM"
+  ]
+}

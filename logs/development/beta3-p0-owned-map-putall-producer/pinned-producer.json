@@ -1,0 +1,8 @@
+{
+  "compiler": "2.4.21",
+  "archive_path": "/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/sources/kotlin-stdlib-native-sources.zip",
+  "archive_sha256": "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
+  "entry": "nativeWasmMain/kotlin/collections/HashMap.kt",
+  "entry_sha256": "9c0f7c31ab894a0391dde2b81d83e7296f5ebdb51c87f84ba56df7fdd11fd626",
+  "finding": "Native putAllEntries iterates the source once. putEntry can evaluate value twice for changed existing entries. OwnedMap previously prepended a separate ownership traversal."
+}
