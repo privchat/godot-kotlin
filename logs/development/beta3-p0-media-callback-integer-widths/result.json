@@ -1,0 +1,65 @@
+{
+  "baseline": "kotlin-baseline-artifact.json",
+  "candidate": "kotlin-final-artifact.json",
+  "csharp": "csharp-artifact.json",
+  "fixture": "parity/media-callback-integer-widths/probe.gd",
+  "width_reference": [
+    "scene/resources/audio/audio_stream.h",
+    "scene/resources/audio/audio_stream.cpp:52",
+    "scene/resources/video_stream.cpp:129",
+    "scene/gui/video_stream_player.cpp:303"
+  ],
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 1.3,
+      "trace": [
+        "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
+        "VIDEO_PLAYBACK_AUDIO_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-video-playback-audio-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
+        "VIDEO_PLAYBACK_AUDIO_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-video-playback-audio-kotlin.log",
+      "passed": true
+    },
+    "passed": true,
+    "media_callback_integer_widths": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 0, 0]",
+          "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]",
+          "MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-media-callback-integer-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 0, 0]",
+          "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]",
+          "MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-media-callback-integer-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "passed": true
+}

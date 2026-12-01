@@ -1,0 +1,41 @@
+{
+  "command": [
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot",
+    "--headless",
+    "--disable-crash-handler",
+    "--path",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/test-project",
+    "--script",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/media-callback-integer-widths/probe.gd"
+  ],
+  "exit": 1,
+  "seconds": 0.8,
+  "trace": [
+    "MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 1, 1]",
+    "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, true, true]",
+    "MEDIA_CALLBACK_WIDTH_RESULT loops=false video=false"
+  ],
+  "log": "kotlin-baseline.log",
+  "diagnostics": [],
+  "fixture_sha256": "00dade0aec8a91dc75215e9c5af6fd385d2dfdec1c03f0da33e2da74a152aa86",
+  "native_sha256": "70ef29a1558592d6d215d39c427f6d92a8994d65a65c7f8539f902e685fae1de",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "build_log_sha256": "e6449d044a98aa9a193749d7189c916b501ad4565021a6b92d6404795977b7c7",
+  "build_log_summary": "native-baseline-build.log",
+  "engine_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "fixture_sources": {
+    "kotlin_probe_audio_playback.kt": "1da4596da87b623d905042574293060cc8093af0417a379c704e1f0b8292d839",
+    "kotlin_probe_video_playback.kt": "92617474ac12b94e348d53622469d7a17f80c1070f2f7b33f6abff43459887af",
+    "kotlin_probe_video_stream.kt": "31e4e8f090ff7332713f946f6e8aa164df12892cb4267dc398571fd73477837c"
+  },
+  "build_command": [
+    "binding/gradlew",
+    "-p",
+    "binding",
+    "--offline",
+    "--no-daemon",
+    "--max-workers=2",
+    "--console=plain",
+    "deployDebugMacos"
+  ]
+}

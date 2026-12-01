@@ -1,0 +1,8 @@
+$ /private/tmp/godot-round62-media-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round62-media-reference/project --script /private/tmp/godot-round62-media-reference/project/media_callback_integer_widths_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 0, 0]
+MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]
+MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true
+
+[exit 0]

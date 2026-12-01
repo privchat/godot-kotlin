@@ -7,7 +7,7 @@ import godot.scripting.PackedFloat32Array
 import godot.scripting.mixAudio
 
 class KotlinProbeVideoPlayback : VideoStreamPlayback() {
-    private var audioEnabled = false
+    private var audioChannels = 0L
     private var mixRateRequests = 0L
     private var textureId = 0L
     private var audioTrack = -1L
@@ -24,7 +24,11 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
     private var laterDeltasPositive = true
 
     fun kotlin_enable_audio() {
-        audioEnabled = true
+        audioChannels = 1L
+    }
+
+    fun kotlin_set_audio_channels(value: Long) {
+        audioChannels = value
     }
 
     fun kotlin_mix_rate_requests(): Long = mixRateRequests
@@ -91,7 +95,7 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
 
     fun _get_channels(): Long {
         channelRequests++
-        return if (audioEnabled) 1L else 0L
+        return audioChannels
     }
 
     fun _get_mix_rate(): Long {

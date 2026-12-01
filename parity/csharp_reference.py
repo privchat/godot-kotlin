@@ -1510,28 +1510,41 @@ def compare_xr_interface_extension(binary, project, env, dev):
 
 
 def compare_video_playback_audio(binary, project, env, dev):
-    driver = ROOT / "parity/video-playback-audio/probe.gd"
-    reference = project / "video_playback_audio_probe.gd"
+    audio = compare_media_playback_probe(
+        "video-playback-audio", "VIDEO_PLAYBACK_AUDIO_", [
+            "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
+            "VIDEO_PLAYBACK_AUDIO_RESULT failures=0",
+        ], binary, project, env, dev)
+    widths = compare_media_playback_probe(
+        "media-callback-integer-widths", "MEDIA_CALLBACK_WIDTH_", [
+            "MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 0, 0]",
+            "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]",
+            "MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true",
+        ], binary, project, env, dev)
+    audio["media_callback_integer_widths"] = widths
+    audio["passed"] = audio["passed"] and widths["passed"]
+    return audio
+
+
+def compare_media_playback_probe(name, prefix, expected, binary, project, env, dev):
+    driver = ROOT / "parity" / name / "probe.gd"
+    reference = project / f"{name.replace('-', '_')}_probe.gd"
     reference.write_text(driver.read_text()
+        .replace("kotlin_probe_audio_playback.kt", "KotlinProbeAudioPlayback.cs")
         .replace("kotlin_probe_video_playback.kt", "KotlinProbeVideoPlayback.cs")
         .replace("kotlin_probe_video_stream.kt", "KotlinProbeVideoStream.cs"))
-    expected = [
-        "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
-        "VIDEO_PLAYBACK_AUDIO_RESULT failures=0",
-    ]
     result = {}
     for lang, engine, workspace, probe in (
             ("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
-        log = LOGS / f"csharp-reference-video-playback-audio-{lang}.log"
+        log = LOGS / f"csharp-reference-{name}-{lang}.log"
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
-        trace = prefixed(output, "VIDEO_PLAYBACK_AUDIO_")
+        trace = prefixed(output, prefix)
         diagnostics = dev.export_log_errors(output)
         result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics,
                         "log": log.name, "passed": code == 0 and trace == expected and not diagnostics}
     result["passed"] = all(trial["passed"] for trial in result.values())
     return result
-
 
 def compare_callable_result_value(binary, project, env, dev):
     driver = ROOT / "parity/callable-result/probe.gd"

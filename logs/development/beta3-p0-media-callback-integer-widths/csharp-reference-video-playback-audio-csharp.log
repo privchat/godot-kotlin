@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round62-media-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round62-media-reference/project --script /private/tmp/godot-round62-media-reference/project/video_playback_audio_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true
+VIDEO_PLAYBACK_AUDIO_RESULT failures=0
+
+[exit 0]

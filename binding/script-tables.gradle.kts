@@ -9252,6 +9252,19 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 val minimum = if (signed) "Int.MIN_VALUE.toLong()" else "0L"
                 line("    frame.returnLong($call.toLong().takeIf { it in $minimum..$maximum.toLong() } ?: $fallback)")
             }
+        } else if (method.arguments.isEmpty() &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
+            ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
+                (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")))
+        ) {
+            // These engine receivers narrow the Variant directly to signed int32. A video
+            // channel count that truncates to a positive value also installs the audio callback.
+            // Use the engine's zero default when the original value cannot fit the slot.
+            val inRange = if (method.returnType == "ULong") "it <= Int.MAX_VALUE.toULong()"
+                else "it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
+            val result = if (method.returnType == "ULong") "$call.takeIf { $inRange }?.toLong()"
+                else "$call.toLong().takeIf { $inRange }"
+            line("    frame.returnLong($result ?: 0L)")
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {
