@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r98-nav.BVMVw4/red/parity/editor_tooling.py", line 2118, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r98-nav.BVMVw4/red/parity/editor_tooling.py", line 1987, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpackagehopsreference (KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r98-nav.BVMVw4/red/logs/development/kbudgetpackagehopsreference.log

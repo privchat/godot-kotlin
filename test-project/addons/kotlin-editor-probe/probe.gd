@@ -196,6 +196,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenerichopsreference":
 		call_deferred("_kotlin_budget_callable_reference", "generic_hops")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpackagehopsreference":
+		call_deferred("_kotlin_budget_callable_reference", "package_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19695,7 +19697,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var bound := constructed or mode == "bound"
 	var local := bound or mode == "local"
 	var alias := mode == "alias"
-	var generic := mode in ["generic", "generic_hops"]
+	var package_hops := mode == "package_hops"
+	var generic := package_hops or mode in ["generic", "generic_hops"]
 	var external := generic or mode in ["external", "chain", "hops"]
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -19711,7 +19714,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		get_tree().quit(failures)
 		return
 	var base := get_editor_interface().get_base_control()
-	var header := "package test.project\nimport proof.reference.*\n"
+	var header := "package proof.reference\n" if package_hops else "package test.project\nimport proof.reference.*\n"
 	if inferred:
 		header += "import proof.reference.ExtensionReceiver\n"
 	var local_header := header + "fun inspectReference() {\n    "
@@ -19734,7 +19737,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		row += 1
 	if inferred:
 		row += 1
-	if external:
+	if package_hops:
+		row = 1
+	elif external:
 		prefix = header + "import proof.reference.ExternalInt\n"
 	var marker := "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE" if local else "KOTLIN_BUDGET_CALLABLE_REFERENCE"
 	if alias:
@@ -19749,6 +19754,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE"
 	if mode == "generic_hops":
 		marker = "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE"
+	if package_hops:
+		marker = "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
@@ -19791,7 +19798,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		positives.append(found and editor.text == source and editor.get_caret_line() == 0)
 	var refusals: Array[bool] = []
 	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
-	editor.text = prefix + "val chosen = " + receiver + "::referencePick" + ending
+	var first_choice := "val chosen: PrivateInt<Int> = " if package_hops else "val chosen = "
+	editor.text = prefix + first_choice + receiver + "::referencePick" + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var refusal := "val chosen: (Int) -> Int = ::referencePick" if local else "val chosen: (Int) -> String = ::referencePick"
 	if alias:
@@ -19841,7 +19849,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " external_alias_refused="
 	if external:
 		boundary = " omitted_alias_refused="
-	if mode in ["hops", "generic_hops"]:
+	if mode in ["hops", "generic_hops", "package_hops"]:
 		boundary = " omitted_intermediate_refused="
 	if bound:
 		boundary = " preceding_statement_refused="
@@ -19851,8 +19859,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " factory_receiver_refused="
 	if classifier:
 		boundary = " computed_receiver_refused="
+	var first_boundary := " private_alias_refused=" if package_hops else " untyped_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],
-		" untyped_refused=", refusals[0], boundary, refusals[1],
+		first_boundary, refusals[0], boundary, refusals[1],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)
 	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and over_budget,
 		"partial index lost an exact callable reference or accepted a refused one")

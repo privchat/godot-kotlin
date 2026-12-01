@@ -1006,6 +1006,7 @@ def main():
         "kbudgetchaincallablereference": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE_RESULT",
         "kbudgethopsreference": "KOTLIN_BUDGET_HOPS_REFERENCE_RESULT",
         "kbudgetgenerichopsreference": "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE_RESULT",
+        "kbudgetpackagehopsreference": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1120,22 +1121,29 @@ def main():
                         (sources / "Alias.kt").write_text("package proof.reference\n" + aliases)
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
-                    if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference"):
-                        generic_hops = mode == "kbudgetgenerichopsreference"
+                    if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
+                                "kbudgetpackagehopsreference"):
+                        package_hops = mode == "kbudgetpackagehopsreference"
+                        generic_hops = mode != "kbudgethopsreference"
+                        hop_package = "proof.reference" if package_hops else "proof.middle"
+                        hop_imports = ("" if package_hops else
+                                       "import proof.middle.IntHop\nimport proof.middle.StringHop\n")
+                        late_import = "" if package_hops else "import proof.middle.LateHop\n"
+                        private_alias = "private typealias PrivateInt<T> = IntHop<T>\n" if package_hops else ""
                         single = "<T>" if generic_hops else ""
                         pair = "<T, R>" if generic_hops else ""
                         single_input = "T" if generic_hops else "Int"
                         pair_input = "T" if generic_hops else "String"
                         pair_output = "R" if generic_hops else "Int"
                         (sources / "Alias.kt").write_text(
-                            "package proof.reference\nimport proof.middle.IntHop\nimport proof.middle.StringHop\n"
+                            f"package proof.reference\n{hop_imports}"
                             f"typealias ExternalInt{single} = IntHop{single}\n"
-                            f"typealias ExternalString{pair} = StringHop{pair}\n")
+                            f"typealias ExternalString{pair} = StringHop{pair}\n{private_alias}")
                         (sources / "ZZLateRootAlias.kt").write_text(
-                            "package proof.reference\nimport proof.middle.LateHop\n"
+                            f"package proof.reference\n{late_import}"
                             f"typealias ExternalLate{single} = LateHop{single}\n")
                         (sources / "Hops.kt").write_text(
-                            "package proof.middle\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
+                            f"package {hop_package}\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
                             f"typealias IntHop{single} = IntRoot{single}\n"
                             f"typealias StringHop{pair} = StringRoot{pair}\n")
                         (sources / "Roots.kt").write_text(
@@ -1143,7 +1151,7 @@ def main():
                             f"typealias IntRoot{single} = ({single_input}) -> Int\n"
                             f"typealias StringRoot{pair} = ({pair_input}) -> {pair_output}\n")
                         (sources / "ZZOmittedAlias.kt").write_text(
-                            "package proof.middle\nimport proof.target.IntRoot\n// " + "x" * 16_384
+                            f"package {hop_package}\nimport proof.target.IntRoot\n// " + "x" * 16_384
                             + f"\ntypealias LateHop{single} = IntRoot{single}\n")
                     receiver = ""
                     if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference", "kbudgetinferredreceiver"):

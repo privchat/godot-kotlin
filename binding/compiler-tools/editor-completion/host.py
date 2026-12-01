@@ -2282,6 +2282,7 @@ class SourceHeader:
     qualified: set[tuple[str, ...]]
     escaped: bool = False
     unparsed_fun: bool = False
+    unparsed_package: bool = False
 
 
 def source_header(content, *, complete_references=False, complete_names=False):
@@ -2321,8 +2322,11 @@ def source_header(content, *, complete_references=False, complete_names=False):
     imports = set(IMPORT.findall(declarations))
     escaped = ("`" in references and ("`" in re.sub(INDEX_QUOTED_NAME, "", references)
                                     or INDEX_QUOTED_DIRECTIVE.search(references) is not None))
-    return SourceHeader(package.group(1) if package else "", imports, names, set(INDEX_IDENTIFIER.findall(references)),
-                        qualified, escaped, unparsed_fun)
+    package_name = package[1] if package else ""
+    unparsed_package = (REFERENCE_PACKAGE_HEAD.search(declarations) is not None
+                        and reference_package(declarations) != package_name)
+    return SourceHeader(package_name, imports, names, set(INDEX_IDENTIFIER.findall(references)),
+                        qualified, escaped, unparsed_fun, unparsed_package)
 
 
 @dataclass
@@ -2810,6 +2814,11 @@ REFERENCE_ALIAS_FORWARD = re.compile(
     r"(" + IDENTIFIER.pattern + r")[ \t]*<[ \t]*(" + IDENTIFIER.pattern
     + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>"
 )
+REFERENCE_PACKAGE_HEAD = re.compile(r"(?m)^[\ufeff \t]*package\b")
+REFERENCE_PACKAGE = re.compile(
+    r"(?m)^[ \t]*package[ \t]+(" + IDENTIFIER.pattern + r"(?:\." + IDENTIFIER.pattern
+    + r")*)[ \t]*;?[ \t]*(?=\r?$)"
+)
 REFERENCE_ALIAS_CHAIN_LIMIT = 8
 REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
 REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
@@ -2843,6 +2852,13 @@ def readable_reference_imports(masked):
     return IMPORT.findall(masked)
 
 
+def reference_package(masked):
+    directive = REFERENCE_PACKAGE.search(masked)
+    if directive is None or masked.startswith(".", skip_whitespace(masked, directive.end())):
+        return None
+    return directive[1]
+
+
 def reference_alias_head(spelling):
     """Read a bare alias or an application with up to four explicit, concrete type arguments."""
     name = IDENTIFIER.match(spelling)
@@ -2863,7 +2879,7 @@ def reference_alias_head(spelling):
     return name[0], len(arguments)
 
 
-def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_import=None,
+def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,
                                  remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
     """Prove a bounded chain ending in an ordinary function type."""
     declarations = defaultdict(list)
@@ -2878,8 +2894,11 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         aliases = declarations.get(name, ())
         if name in visited or name in explicit_imports or len(aliases) != 1:
             return None
-        visited.add(name)
         alias = aliases[0]
+        # A file-private alias cannot witness a declaration used by another file.
+        if external_package is not None and not visited and alias[0].lstrip().split(maxsplit=1)[0] == "private":
+            return None
+        visited.add(name)
         parameters = IDENTIFIER.findall(alias[2] or "")
         if len(parameters) != arity or len(set(parameters)) != arity or KOTLIN_HARD_KEYWORDS.intersection(parameters):
             return None
@@ -2902,13 +2921,15 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
             if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
                 return None
         if hop is not None:
-            if hop in explicit_imports:
-                packages = explicit_imports[hop]
-                if (follow_import is None or len(packages) != 1 or not packages[0]
+            packages = explicit_imports.get(hop)
+            if packages is None and external_package and hop not in declarations:
+                packages = [external_package]
+            if packages is not None:
+                if (follow_link is None or len(packages) != 1 or not packages[0]
                         or hop in declarations):
                     return None
-                imported = follow_import((packages[0], hop), remaining - len(visited), arity)
-                return None if imported is None else visited | imported
+                linked = follow_link((packages[0], hop), remaining - len(visited), arity)
+                return None if linked is None else visited | linked
             name = hop
             continue
         if not spelling.startswith("("):
@@ -2960,7 +2981,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
         return None
     spelling = head[declaration.end():expected[1]].strip()
     dependencies = set(INDEX_IDENTIFIER.findall(spelling))
-    imported_alias = None
+    external_alias = None
     if not (spelling.startswith("(") and REFERENCE_FUNCTION_TYPE.fullmatch(expected[0])):
         alias_head = reference_alias_head(spelling)
         imports = readable_reference_imports(masked)
@@ -2971,12 +2992,18 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
         if targets:
             if len(targets) != 1 or not targets[0]:
                 return None
-            imported_alias = (targets[0], alias_name, arity)
+            external_alias = (targets[0], alias_name, arity)
         else:
             alias_dependencies = reference_alias_dependencies(masked, offset, alias_name, imports, arity)
-            if alias_dependencies is None:
-                return None
-            dependencies.update(alias_dependencies)
+            if alias_dependencies is not None:
+                dependencies.update(alias_dependencies)
+            else:
+                # A same-package alias in another file is usable without an import.
+                # The inventory must still prove one visible, selected declaration.
+                package = reference_package(masked)
+                if package is None:
+                    return None
+                external_alias = (package, alias_name, arity)
     end = REFERENCE_END.match(masked, stop)
     if end is None:
         return None
@@ -2990,7 +3017,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
         classifier = reference_classifier_target(masked, receiver, spelling)
         if classifier is None:
             return None
-    return dependencies, imported_alias, receiver, classifier
+    return dependencies, external_alias, receiver, classifier
 
 
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
@@ -3030,7 +3057,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         return False
     scopes, terminal_guard = scope
     reference = masked[:offset].rstrip().endswith("::")
-    imported_alias = None
+    external_alias = None
     classifier = None
     local_reference_receiver = False
     if reference:
@@ -3044,7 +3071,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         expected = explicit_reference_types(masked, offset, stop, local=bool(scopes))
         if expected is None:
             return False
-        arguments, imported_alias, receiver, classifier = expected
+        arguments, external_alias, receiver, classifier = expected
         if receiver and classifier is None:
             imports = readable_reference_imports(masked)
             if not scopes or imports is None:
@@ -3218,19 +3245,22 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             return None
         followed_aliases.add(key)
         index, alias_text = witness
-        _, alias_name = key
+        alias_package, alias_name = key
         imports = readable_reference_imports(alias_text)
-        if imports is None:
+        if imports is None or reference_package(alias_text) != alias_package:
             return None
         additional_imports.extend(imports)
         alias_scope = visible_packages(entries[index][0])
         return reference_alias_dependencies(
             alias_text, len(alias_text), alias_name, imports, arity,
-            follow_import=lambda next_key, budget, next_arity: follow_alias(next_key, alias_scope, budget, next_arity),
-            remaining=remaining)
+            follow_link=lambda next_key, budget, next_arity: follow_alias(next_key, alias_scope, budget, next_arity),
+            external_package=alias_package, remaining=remaining)
 
-    if imported_alias is not None:
-        alias_package, alias_name, arity = imported_alias
+    if external_alias is not None:
+        # An unparsed package can hide another declaration from the same-package census.
+        if any(view.unparsed_package for view, _, _ in entries):
+            return False
+        alias_package, alias_name, arity = external_alias
         if follow_alias((alias_package, alias_name), call_scope, REFERENCE_ALIAS_CHAIN_LIMIT, arity) is None:
             return False
 
@@ -3269,7 +3299,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An identifier/package pair with no declaration in that census cannot spend a proof slot.
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
-    if imported_alias is not None or (reference and receiver):
+    if external_alias is not None or (reference and receiver):
         # An imported nested type can depend on its containing classifier, which is
         # declared outside the import's immediate package. Keep each possible owner.
         for imported in [*additional_imports, *IMPORT.findall(masked)]:

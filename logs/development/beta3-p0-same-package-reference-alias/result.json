@@ -1,0 +1,42 @@
+{
+  "baseline": "486278ffc989bd09bdf1588f5bfe7c6e85a6b509",
+  "native_artifact_source": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "command": "python3 parity/editor_tooling.py --only kbudgetpackagehopsreference",
+  "identical_inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "editor_compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "debug_library": "8fb0d5209be507357b94c1655f05c65ccb2902219a8ccc26d1f9f6eca30b3c6e",
+    "fixture": "22c260c1159aad3fa700535c1c78147e232d21ff540e78dd39397666059978f7",
+    "harness": "fcbea8fcbcad8a75297de711414b7bab21f25e0a41715bb599aa1c44d6cfe824"
+  },
+  "source_host_sha256": {
+    "before": "f66db036f7c54f85863de493d8bf315b0168fc9e4eb618dec00c49acc8f22a00",
+    "after": "a1ae520586a8b10e64bd811389183d232422a8cbf061b0e890142b1a11881111"
+  },
+  "engine_results": {
+    "before": {
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_s": 112.6,
+      "marker": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE int=false string=false private_alias_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "a2eda08e8154d0d25f0556ec98cd48abf780b6cbb347963b013e8b069052045f"
+    },
+    "after": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_s": 76.9,
+      "marker": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE int=true string=true private_alias_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "a4416e2bb8286b14b01a1d79d25fe335ebccae9a42f6714ba628e5d0c87b79ea"
+    }
+  },
+  "explicit_generic_chain_control": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetgenerichopsreference",
+    "engine_exit": 0,
+    "runner_exit": 0,
+    "engine_s": 73.4,
+    "marker": "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE int=true string=true untyped_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+    "raw_log_sha256": "d04007876d6cfe5d10e12f6bf4c2942a716bbb53e0f32c0af8ecd4819113ec9c"
+  }
+}

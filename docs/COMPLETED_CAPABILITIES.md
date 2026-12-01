@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 有明确包声明的同包跨文件函数类型别名可衔接后续显式导入。真实 CodeEdit 在 256 文件预算下区分 Int 和 String 重载，跨文件私有别名、缺中间别名和缺精确重载均拒绝。上一版显式泛型导入链同步通过。[实跑](../logs/development/beta3-p0-same-package-reference-alias/result.json)
+
 - 引用字典 `putAll` 单次读取来源并逐条提交引用所有权。来源抛错时保全已提交的前缀，字段被用户代码换掉时按当前字典的凭证归属处理。13 个真实导出属性及独立字典场景通过，45 张凭证全部释放。[实跑](../logs/development/beta3-p0-owned-map-putall-producer/after/result.json)
 
 - 子模块已写入目标工作树、detached HEAD 仍在原提交时，先补齐目标索引并保留活动分片，再从原生工具菜单单独推进 HEAD。复验保留索引字节和身份，复验分片或索引替换、用户持锁时拒绝写引用。[实跑](../logs/development/beta3-p0-submodule-forward-split-continuation/manifest.json)
