@@ -1,0 +1,183 @@
+{
+  "baseline": "45ec38e957509438f1e2a33f673da63763d265a5",
+  "platform": "macOS arm64 headless",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "stock_library_sha256": "0a2638c5685162ae8a96b1b8403350fbd11affdc0fb188f72655f49ba38a7cc5",
+  "candidate_library_sha256": "5e1deb4c49887c44486fbb3068099604f5ecf32eea985280888302abc10b1eb2",
+  "harness_exits": {
+    "drained-baseline": 1,
+    "drained-property-scalar-collection-setter-arguments": 0,
+    "drained-property-packed-setter-arguments": 0,
+    "drained-property-node-setter-arguments": 0
+  },
+  "layer_exits": {
+    "drained-baseline": {
+      "game": 0,
+      "receiver": 0
+    },
+    "drained-property-scalar-collection-setter-arguments": {
+      "game": 0,
+      "receiver": 0
+    },
+    "drained-property-packed-setter-arguments": {
+      "game": 0,
+      "receiver": 0
+    },
+    "drained-property-node-setter-arguments": {
+      "game": 0,
+      "receiver": 0
+    }
+  },
+  "setter_packet_rows": [
+    [
+      10075,
+      "listInput",
+      "Array",
+      "[7, null]",
+      true
+    ],
+    [
+      10077,
+      "listInput",
+      "Array",
+      "[7, null]",
+      true
+    ],
+    [
+      10083,
+      "mapInput",
+      "Dictionary",
+      "{\n\"first\": \"初\",\n\"optional\": null\n}",
+      true
+    ],
+    [
+      10085,
+      "mapInput",
+      "Dictionary",
+      "{\n\"first\": \"初\",\n\"optional\": null\n}",
+      true
+    ],
+    [
+      10075,
+      "listInput",
+      "Array",
+      "[]",
+      true
+    ],
+    [
+      10077,
+      "listInput",
+      "Array",
+      "[]",
+      true
+    ],
+    [
+      10075,
+      "listInput",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      10077,
+      "listInput",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      10075,
+      "listInput",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      10077,
+      "listInput",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      10075,
+      "listInput",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      10077,
+      "listInput",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      10083,
+      "mapInput",
+      "Dictionary",
+      "{}",
+      true
+    ],
+    [
+      10085,
+      "mapInput",
+      "Dictionary",
+      "{}",
+      true
+    ],
+    [
+      10083,
+      "mapInput",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      10085,
+      "mapInput",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      10083,
+      "mapInput",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      10085,
+      "mapInput",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ]
+  ],
+  "custom_collection_reads_at_setter_scope": 0,
+  "extra_ordinary_caller_observation_reads": 7,
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "0a6542a007af514b967c95123ccdf49638cb2179aa4dfc47bcd74a434ca97145",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "72a77b374bbaafc2b3af88aa32718b23e3a0292fc9eb59d857aa3fce529eae8a",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "d9f6c254a013c535fca3a6a5ea0d77b84f457aae6016dbd3c4661cd1e9dcf5ce",
+    "binding/src/scripts/kotlin/break_store.kt": "c8dd5b0c88792e6bc05b99dd2598624bf2ad708db8b682a3673b7030a3a99282",
+    "parity/debugger_authored_conditions.py": "563a373a6dc0dc287d3ad21c1f787187519a4287f281d594fbcd980b291cad44"
+  },
+  "artifact_sha256": {
+    "drained-baseline.log": "27f54bf5ceb6b3e24ae260aebeece5f74481e2cae7223d939565ef9169551909",
+    "drained-baseline-engine.log": "1ff0d682f3b6ab9a0effaf56b07e7214ed1838448befdd5c9db241bc88556ccd",
+    "drained-property-scalar-collection-setter-arguments.log": "579f9c3b9844ab3b2a4433f0067a532a9f24665ebe3a303e02f3902548451494",
+    "drained-property-scalar-collection-setter-arguments-engine.log": "5fe541f3d2f47800f950ba06961eeba0a32514714e21c6d678923eee7b949ed9",
+    "drained-property-packed-setter-arguments.log": "1cb1669332a2d8ddedd7f5527309b4be4a76434fe165ba284dda3e7d3a4ddedc",
+    "drained-property-packed-setter-arguments-engine.log": "5992c9d27c6c1655ded0084581d3d446eba6196fec48218efb1c80a111f97088",
+    "drained-property-node-setter-arguments.log": "388609467e57711bcfc057656fce64cdd46d5312b9bb19f715edd3f397e169a9",
+    "drained-property-node-setter-arguments-engine.log": "014170403eea97e399fc1287ee08f6facd13896e34be4376aeeaac45e68f407c",
+    "drained-baseline-build.log": "8e44177b75413a87f302b3ef41f9c1f62d4accbadcfac9993248362dc7c18570",
+    "after-build.log": "5a025c77160a18e1578a669034656d159a5b7078b267792ce7f9442baf9a6ecb",
+    "debugger-diagnostic-engine.log": "fd2659a72f3998e1ec189deac18aa8c40fe899c5ca9645796c54cdc42de8e3ce",
+    "extra-caller-observation-engine.log": "facd1e75789b401a957770c2f04d42c43993e9080c3b2f64bc3600e79d63f013"
+  }
+}

@@ -253,7 +253,7 @@ internal class ScriptStackFrame(
  * Throwable so inspecting a catch parameter does not invoke its overridable toString.
  */
 internal fun debugValue(value: Any?): CValue {
-    if (value is CValue.Packed) return value
+    if (value is CValue) return value
     if (value is BorrowedDebugObject) {
         val id = value.instanceId
         return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil

@@ -10065,6 +10065,59 @@ class BreakStore : GodotScript() {
         return "$nodeSetterState:$node2DSetterState:$nameAfterStop$referenceSetterTrace:$engineSetterObserved:$allReleased:$nodeInput$objectSetterTrace" // node setter caller
     }
 
+    private var scalarContainerSteps = 0
+    private var customDebugContainerReads = 0
+    private var mutateDebugContainer = false
+
+    private var scalarListFixture: List<Int?>?
+        get() = null
+        set(listInput) {
+            scalarContainerSteps++ // collection setter list before
+            if (mutateDebugContainer) (listInput as MutableList<Int?>)[0] = 91
+            scalarContainerSteps++ // collection setter list after
+        }
+
+    private var scalarMapFixture: Map<String, String?>?
+        get() = null
+        set(mapInput) {
+            scalarContainerSteps++ // collection setter map before
+            if (mutateDebugContainer) (mapInput as MutableMap<String, String?>)["first"] = "after"
+            scalarContainerSteps++ // collection setter map after
+        }
+
+    private var nestedListFixture: List<List<Int>>?
+        get() = null
+        set(nestedInput) {
+            scalarContainerSteps += if (nestedInput == null) 0 else 1 // collection setter nested
+        }
+
+    fun kotlin_debug_scalar_collection_setter_arguments(): String {
+        val list = arrayListOf(7, null)
+        val map = linkedMapOf("first" to "初", "optional" to null)
+        mutateDebugContainer = true
+        scalarListFixture = list // collection setter call list live
+        scalarMapFixture = map // collection setter call map live
+        mutateDebugContainer = false
+        check(list == listOf(91, null) && map["first"] == "after")
+        scalarListFixture = emptyList() // collection setter call list empty
+        scalarListFixture = null // collection setter call list nil
+        scalarListFixture = ArrayList(List(65) { it }) // collection setter call list many
+        val customList = object : AbstractList<Int?>() {
+            override val size: Int get() { customDebugContainerReads++; return 1 }
+            override fun get(index: Int): Int? { customDebugContainerReads++; return 5 }
+        }
+        scalarListFixture = customList // collection setter call list custom
+        scalarMapFixture = emptyMap() // collection setter call map empty
+        scalarMapFixture = linkedMapOf("x".repeat(4097) to "value") // collection setter call map long
+        val customMap = object : AbstractMap<String, String?>() {
+            override val entries: Set<Map.Entry<String, String?>>
+                get() { customDebugContainerReads++; return emptySet() }
+        }
+        scalarMapFixture = customMap // collection setter call map custom
+        nestedListFixture = listOf(listOf(5)) // collection setter call nested
+        return "$scalarContainerSteps:$customDebugContainerReads" // collection setter caller
+    }
+
     private var packedSetterCount = 0
 
     private var packedByteFixture: godot.scripting.PackedByteArray?

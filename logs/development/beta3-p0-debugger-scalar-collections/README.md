@@ -1,0 +1,5 @@
+# Scalar collection setter frames
+
+The official beta3 remote debugger checks main-thread setters with declared Kotlin scalar lists and String-keyed scalar maps. It receives snapshots of the original Array and Dictionary values before and after mutation, and preserves nil and empty forms. The 65-element and 4,097-code-unit inputs return a bounded description. Custom collection implementations return an unavailable description without inspecting their entries, and the nested-list formal stays hidden. The ordinary caller, PackedArray and borrowed-object controls are recorded separately.
+
+The first diagnostic receiver wrote over 64 KiB to an undrained pipe before the game returned. Both engine deadlines are retained. The harness now writes receiver output directly to a temporary file. The corrected fixture also scopes the breakpoints to the setters. An extra ordinary caller stop showed an independent existing behavior: inspecting live custom collection locals ran seven getter reads. The setter-only run and its stock comparison both return zero custom getter reads. The ordinary caller behavior remains open.

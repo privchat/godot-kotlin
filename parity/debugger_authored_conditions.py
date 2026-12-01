@@ -1622,6 +1622,53 @@ def property_node_setter_arguments(source):
     ]
 
 
+def property_scalar_collection_setter_arguments(source):
+    function = "kotlin_debug_scalar_collection_setter_arguments"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// collection setter " + label))
+
+    too_large = '"<collection exceeds debug limit>"'
+    unavailable = '"<collection unavailable>"'
+    inputs = [
+        ("list", "live", "[7, null]", "Array"),
+        ("map", "live", '{"first": "初", "optional": null}', "Dictionary"),
+        ("list", "empty", "[]", "Array"),
+        ("list", "nil", "null", "Nil"),
+        ("list", "many", too_large, "String"),
+        ("list", "custom", unavailable, "String"),
+        ("map", "empty", "{}", "Dictionary"),
+        ("map", "long", too_large, "String"),
+        ("map", "custom", unavailable, "String"),
+    ]
+    frames = [(marked(f"{kind} {point}"), marked(f"call {kind} {label}"),
+               f"set scalar{kind.title()}Fixture", kind + "Input", literal, variant)
+              for kind, label, literal, variant in inputs for point in ("before", "after")]
+    nested = (marked("nested"), marked("call nested"), "set nestedListFixture")
+    values = {}
+    for _, _, _, name, literal, _ in frames:
+        values.setdefault(name, []).append(literal)
+    return {
+        "anchors": sorted({nested[0], *(line for line, *_ in frames)}),
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": [*values, "nestedInput"],
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoked, function] for line, invoked, setter, *_ in frames),
+            [6, STORE, nested[0], nested[2], STORE, nested[1], function],
+        ],
+        "present_locals": {line: [name] for line, _, _, name, _, _ in frames},
+        "absent_locals": {nested[0]: ["nestedInput"]},
+        "variant_values": values,
+        "expected_variants": [[line, name, variant] for line, _, _, name, _, variant in frames],
+        "results": ["19:0"],
+    }, [
+        *[([STORE, line, setter], {}) for line, _, setter, *_ in frames],
+        ([STORE, nested[0], nested[2]], {}),
+    ]
+
+
 def property_packed_setter_arguments(source):
     function = "kotlin_debug_packed_setter_arguments"
 
@@ -5351,6 +5398,7 @@ CASES = {
     "property-signal-setter-arguments": property_signal_setter_arguments,
     "property-callable-setter-arguments": property_callable_setter_arguments,
     "property-packed-setter-arguments": property_packed_setter_arguments,
+    "property-scalar-collection-setter-arguments": property_scalar_collection_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,
@@ -5508,28 +5556,33 @@ def verify(root, engine, log, case):
         for project in (receiver, game):
             (project / "project.godot").write_text(PROJECT)
             (project / "fixture.json").write_text(json.dumps(fixture))
-        host = subprocess.Popen([str(engine), "--headless", "--disable-crash-handler", "--path", str(receiver), "--script", "res://receiver.gd"],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        receiver_output = tmp / "receiver.log"
+        # The receiver can report more than a pipe buffer while the game waits
+        # for its next debugger command. Write its output directly to a file.
+        with receiver_output.open("w") as stream:
+            host = subprocess.Popen([str(engine), "--headless", "--disable-crash-handler", "--path", str(receiver),
+                                     "--script", "res://receiver.gd"], stdout=stream, stderr=subprocess.STDOUT)
         try:
             port = receiver / "port"
             for _ in range(200):
                 if port.exists() and (address := port.read_text().strip()):
                     break
                 if host.poll() is not None:
-                    raise RuntimeError(host.communicate()[0])
+                    raise RuntimeError(receiver_output.read_text())
                 time.sleep(0.05)
             else:
                 raise RuntimeError("headless debugger receiver never listened")
             result = subprocess.run([str(engine), "--headless", "--disable-crash-handler", "--path", str(game),
                                      "--remote-debug", f"tcp://127.0.0.1:{address}", "--script", "res://game.gd"],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=25)
-            output = host.communicate(timeout=8)[0]
+            host.wait(timeout=8)
+            output = receiver_output.read_text()
             log.write_text(f"game_exit={result.returncode}\n{result.stdout}\n"
                            f"receiver_exit={host.returncode}\n{output}")
         finally:
             if host.poll() is None:
                 host.kill()
-                host.communicate()
+                host.wait()
     combined = output + result.stdout
     if result.returncode or host.returncode or engine_marker not in combined or "ERROR:" in combined:
         raise RuntimeError(f"Engine or remote receiver failed, see {log}")

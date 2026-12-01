@@ -14921,6 +14921,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-packed-setter-arguments-engine.log")],
                       "debugger-property-packed-setter-arguments", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-scalar-collection-setter-arguments",
+                       "--log", str(LOGS / "debugger-property-scalar-collection-setter-arguments-engine.log")],
+                      "debugger-property-scalar-collection-setter-arguments", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-member-extension-accessors",
                        "--log", str(LOGS / "debugger-property-member-extension-accessors-engine.log")],
                       "debugger-property-member-extension-accessors", timeout=150).strip())

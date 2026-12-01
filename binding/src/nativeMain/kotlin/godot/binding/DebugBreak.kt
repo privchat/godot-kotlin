@@ -69,12 +69,70 @@ private fun snapshotAccessorArgument(value: Any?): Any? {
         is PackedColorArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY) { it }
         else -> null
     }?.let { return it }
+    if (value is List<*> || value is Map<*, *>) {
+        if (!godot.api.Thread.isMainThread()) return ACCESSOR_COLLECTION_UNAVAILABLE
+        return try {
+            if (value is List<*>) scalarAccessorList(value) else scalarAccessorMap(value as Map<*, *>)
+        } catch (_: ConcurrentModificationException) {
+            ACCESSOR_COLLECTION_UNAVAILABLE
+        } catch (_: IndexOutOfBoundsException) {
+            ACCESSOR_COLLECTION_UNAVAILABLE
+        }
+    }
     if (value !is Callable) return value
     // Godot's debugger packets discard Callable targets. Keep only an entry-time description.
     if (value.isHandout) return "Callable(handout)"
     val kind = if (value.isRetained) "retained" else "borrowed"
     return if (CallableBridge.isIncomingRegistered(value.incomingId)) "Callable($kind)"
     else "Callable($kind, unavailable)"
+}
+
+private const val MAX_ACCESSOR_COLLECTION_ITEMS = 64
+private const val MAX_ACCESSOR_COLLECTION_TEXT = 4096L
+private const val ACCESSOR_COLLECTION_UNAVAILABLE = "<collection unavailable>"
+private const val ACCESSOR_COLLECTION_TOO_LARGE = "<collection exceeds debug limit>"
+
+private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
+    null -> CValue.Nil
+    is Byte, is Short, is Int, is Long -> CValue.Number((value as Number).toLong())
+    is Float, is Double -> CValue.Decimal((value as Number).toDouble())
+    is Boolean -> CValue.Flag(value)
+    is Char -> CValue.Text(value.toString())
+    is String -> CValue.Text(value)
+    else -> null
+}
+
+private fun scalarAccessorList(value: List<*>): Any {
+    if (value === emptyList<Any?>()) return CValue.Items(emptyList())
+    // Only inspect standard storage. Even size and iteration on an arbitrary implementation can run user code.
+    if (value::class != ArrayList::class) return ACCESSOR_COLLECTION_UNAVAILABLE
+    if (value.size > MAX_ACCESSOR_COLLECTION_ITEMS) return ACCESSOR_COLLECTION_TOO_LARGE
+    var textRemaining = MAX_ACCESSOR_COLLECTION_TEXT
+    val items = ArrayList<CValue>(value.size)
+    for (element in value) {
+        val item = scalarAccessorItem(element) ?: return ACCESSOR_COLLECTION_UNAVAILABLE
+        if (item is CValue.Text) textRemaining -= item.value.length
+        if (textRemaining < 0) return ACCESSOR_COLLECTION_TOO_LARGE
+        items.add(item)
+    }
+    return CValue.Items(items)
+}
+
+private fun scalarAccessorMap(value: Map<*, *>): Any {
+    if (value === emptyMap<String, Any?>()) return CValue.Entries(emptyList())
+    if (value::class != LinkedHashMap::class && value::class != HashMap::class) return ACCESSOR_COLLECTION_UNAVAILABLE
+    if (value.size > MAX_ACCESSOR_COLLECTION_ITEMS) return ACCESSOR_COLLECTION_TOO_LARGE
+    var textRemaining = MAX_ACCESSOR_COLLECTION_TEXT
+    val entries = ArrayList<Pair<String, CValue>>(value.size)
+    for ((key, valueAtKey) in value) {
+        if (key !is String) return ACCESSOR_COLLECTION_UNAVAILABLE
+        val item = scalarAccessorItem(valueAtKey) ?: return ACCESSOR_COLLECTION_UNAVAILABLE
+        textRemaining -= key.length
+        if (item is CValue.Text) textRemaining -= item.value.length
+        if (textRemaining < 0) return ACCESSOR_COLLECTION_TOO_LARGE
+        entries.add(key to item)
+    }
+    return CValue.Entries(entries)
 }
 
 private fun <E> packedAccessorValue(
@@ -84,7 +142,8 @@ private fun <E> packedAccessorValue(
 ): Any {
     // Each accepted wrapper copies a list of primitive, string or final math values.
     // Bound the paused frame before constructing a detached, typed payload.
-    if (items.size > 64 || items.sumOf { (it as? String)?.length?.toLong() ?: 0L } > 4096L) {
+    if (items.size > MAX_ACCESSOR_COLLECTION_ITEMS ||
+        items.sumOf { (it as? String)?.length?.toLong() ?: 0L } > MAX_ACCESSOR_COLLECTION_TEXT) {
         return "<packed array exceeds debug limit>"
     }
     return PackedArray.snapshot(type, items.map(widen)).containerValue()

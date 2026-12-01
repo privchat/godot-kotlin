@@ -792,6 +792,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
             if (ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
+            if (isAccessorScalarContainer(type, name)) return true;
             if (!name.parent().asString().equals("godot.api")) return false;
 
             // Generated wrapper subclasses carry the same borrowed instance ID as GodotObject.
@@ -808,6 +809,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 pending.addAll(symbol.getOwner().getSuperTypes());
             }
             return false;
+        }
+
+        private boolean isAccessorScalarContainer(IrType type, FqName name) {
+            if (!(type instanceof IrSimpleType simple)) return false;
+            var arguments = simple.getArguments();
+            return switch (name.asString()) {
+                case "kotlin.collections.List", "kotlin.collections.MutableList" ->
+                    arguments.size() == 1 && arguments.get(0) instanceof IrTypeProjection element &&
+                    isDebuggerScalar(element.getType());
+                case "kotlin.collections.Map", "kotlin.collections.MutableMap" ->
+                    arguments.size() == 2 && arguments.get(0) instanceof IrTypeProjection key &&
+                    key.getType().equals(context.getIrBuiltIns().getStringType()) &&
+                    arguments.get(1) instanceof IrTypeProjection value && isDebuggerScalar(value.getType());
+                default -> false;
+            };
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {
