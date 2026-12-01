@@ -825,6 +825,9 @@ def main():
                      "    chosen.memberPick()\n}\n")
         generic_files = [(name, text + "class GenericLeaf<T> { fun memberPick() = 2 }\n"
                           if name == "Leaf.kt" else text) for name, text in chain_files]
+        where_body = (f"package {PACKAGE}\nfun <T> inspect(chosen: T?): List<Int> "
+                      "where T : GenericLeaf<Map<String, List<Int>?>> {\n"
+                      "    chosen?.memberPick()\n    return emptyList()\n}\n")
         for label, base, body, name, call, proven in (
                 ("present", chain_files, member_body, "memberPick", "    chosen.memberPick(", True),
                 ("closure_dropped", long_chain, long_body, "memberPick", "    chosen.memberPick(", False),
@@ -908,6 +911,15 @@ def main():
                     "x" * 16_384 + "\nclass ZLateType\n")], parameter_body.replace("Leaf?,",
                     "GenericLeaf<Map<String, List<ZLateType>>>?,"),
                  "memberPick", "    chosen?.memberPick(", False),
+                ("parameter_where_applied", generic_files, where_body,
+                 "memberPick", "    chosen?.memberPick(", True),
+                ("parameter_where_bad_return", generic_files, where_body.replace(": List<Int> where", ": List<Int where"),
+                 "memberPick", "    chosen?.memberPick(", False),
+                ("parameter_where_foreign", generic_files, where_body.replace("where T :", "where U :"),
+                 "memberPick", "    chosen?.memberPick(", False),
+                ("parameter_where_dropped", [*generic_files, ("ZLateType.kt", f"package {PACKAGE}\n// " +
+                    "x" * 16_384 + "\nclass ZLateType\n")], where_body.replace("List<Int>?", "List<ZLateType>?"),
+                 "memberPick", "    chosen?.memberPick(", False),
                 ("parameter_template_default", chain_files, parameter_body.replace("count: Int,",
                     """label: String = "parcel", message: String = "$label","""),
                  "memberPick", "    chosen?.memberPick(", False),
@@ -956,7 +968,7 @@ def main():
                     check(case, "receiver_closure_selected",
                           all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))
-            if label == "parameter_applied_type_dropped":
+            if label in ("parameter_applied_type_dropped", "parameter_where_dropped"):
                 check(case, "type_argument_excluded", "res://scripts/ZLateType.kt" not in resources(selected))
             cases[case].update(files=len(base), selected=len(selected), jump_scope=scope)
 

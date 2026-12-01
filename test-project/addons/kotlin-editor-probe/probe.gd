@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_grouped_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetwherereceiver":
+		call_deferred("_kotlin_budget_grouped_receiver", false, false, true, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundedreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -19416,7 +19418,7 @@ func _kotlin_native_highlighter() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false, generic: bool = false) -> void:
+func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false, generic: bool = false, parameterized_where: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19442,6 +19444,10 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 			+ "subject: ZGroupedBudgetGeneric<Map<String, List<ZGroupedBudgetPayload>>>, "
 			+ "optional: ZGroupedBudgetGeneric<Map<String, List<ZGroupedBudgetPayload>?>>?, "
 			+ "value: Map<String, List<ZGroupedBudgetPayload>?>) {\n")
+	if parameterized_where:
+		prefix = ("package test.project\nimport proof.grouped.*\nfun <T> inspect(subject: T, optional: T?, "
+			+ "value: Map<String, List<ZGroupedBudgetPayload>?>): List<Int> "
+			+ "where T : ZGroupedBudgetGeneric<Map<String, List<ZGroupedBudgetPayload>?>> {\n")
 	var cases := [
 		[plain_prefix, "subject.budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
 		[prefix, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
@@ -19464,10 +19470,11 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 			"threshold: Double = 1.25e-2, mask: UInt = 0xAB_CDu")
 		cases.append([literals, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"])
 		cases.append([numbers, "(optional)?.budgetPick(\"one\")", "input: String", "ZGroupedBudgetPick.kt"])
+	var ending := "\n    return emptyList()\n}\n" if parameterized_where else "\n}\n"
 	var matches: Array[bool] = []
 	for fixture in cases:
 		var query := "    val result = " + str(fixture[1])
-		var source := str(fixture[0]) + query + "\n}\n"
+		var source := str(fixture[0]) + query + (ending if fixture[0] == prefix else "\n}\n")
 		editor.text = source
 		editor.set_caret_line(0)
 		editor.symbol_lookup.emit("budgetPick", 3, query.find("budgetPick") + 1)
@@ -19487,7 +19494,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	var factory := "genericFactory" if generic else "budgetFactory"
 	for call in ["((subject)).budgetPick(true)", factory + "(subject).budgetPick(1)"]:
 		var query := "    val result = " + str(call)
-		editor.text = prefix + query + "\n}\n"
+		editor.text = prefix + query + ending
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	if defaulted:
 		var query := "    val result = ((subject)).budgetPick(1)"
@@ -19501,12 +19508,12 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	if bounded:
 		var query := "    val result = ((subject)).budgetPick(1)"
-		var unproved_header := where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, T : List<String> {")
+		var unproved_header := where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, U : List<String> {")
 		editor.text = unproved_header + query + "\n}\n"
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	if generic:
 		var query := "    val result = ((optional))?.budgetPick(value)"
-		editor.text = prefix.replace("ZGroupedBudgetPayload", "ZLateType") + query + "\n}\n"
+		editor.text = prefix.replace("ZGroupedBudgetPayload", "ZLateType") + query + ending
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	var expected_refusals := [true, true, true, true] if defaulted else (
 		[true, true, true] if bounded or generic else [true, true])
@@ -19515,6 +19522,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		marker = "KOTLIN_BUDGET_DEFAULTED_RECEIVER"
 	elif bounded:
 		marker = "KOTLIN_BUDGET_BOUNDED_RECEIVER"
+	elif parameterized_where:
+		marker = "KOTLIN_BUDGET_WHERE_RECEIVER"
 	elif generic:
 		marker = "KOTLIN_BUDGET_GENERIC_RECEIVER"
 	_check(not matches.has(false) and refusals == expected_refusals and unchanged and indexed,
@@ -19524,7 +19533,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 			" quoted_defaults=", matches[3], " numeric_defaults=", matches[4])
 	elif bounded:
 		print(marker, " where_bound=", matches[3], " where_intersection=", matches[4],
-			" parameterized_bound_refused=", refusals[2])
+			" undeclared_bound_refused=", refusals[2])
 	elif generic:
 		print(marker, " excluded_type_refused=", refusals[2])
 	print(marker, " direct=", matches[0], " grouped=", matches[1],

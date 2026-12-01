@@ -2382,14 +2382,11 @@ PLAIN_STRING_LITERAL = re.compile(r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r')*"')
 PLAIN_CHAR_LITERAL = re.compile(r"'(?:[^'\\\r\n]|" + LITERAL_ESCAPE + r")'")
 PLAIN_PARAMETER = re.compile(r"(" + IDENTIFIER.pattern + r")\s*:\s*")
 PARAMETER_END = re.compile(r"(?:=\s*" + PLAIN_PARAMETER_DEFAULT + r"\s*)?(?:,\s*|$)")
-# Only plain named bounds enter the lexical proof. scope_types includes both
-# inline and where-clause bounds in the required source closure.
-PLAIN_TYPE_BOUND = IDENTIFIER.pattern + r"\s*:\s*" + PLAIN_PARAMETER_TYPE
+# scope_types includes inline and where-clause bounds in the required source closure.
 PLAIN_TYPE_PARAMETER = r"\s*(" + IDENTIFIER.pattern + r")(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*"
 PLAIN_FUNCTION_HEADER = re.compile(
     FUNCTION_SCOPE.pattern + r"\s+(?:<(?P<type_parameters>[^<>]*)>\s*)?" + IDENTIFIER.pattern
-    + r"\s*\((?P<parameters>[^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?"
-    + r"(?:\s+where\s+(?P<constraints>" + PLAIN_TYPE_BOUND + r"(?:\s*,\s*" + PLAIN_TYPE_BOUND + r")*))?\s*"
+    + r"\s*\((?P<parameters>[^()]*)\)(?P<tail>[^()]*)"
 )
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
                              + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
@@ -2561,18 +2558,37 @@ def has_plain_function_parameter(header, name):
     function = PLAIN_FUNCTION_HEADER.fullmatch(header)
     if function is None:
         return False
+    type_names = set()
     if function["type_parameters"] is not None:
-        type_names = set()
         for part in function["type_parameters"].strip().removesuffix(",").split(","):
             parameter = re.fullmatch(PLAIN_TYPE_PARAMETER, part)
             if parameter is None or parameter[1] in type_names or parameter[1] in KOTLIN_HARD_KEYWORDS:
                 return False
             type_names.add(parameter[1])
-        for constraint in (function["constraints"] or "").split(","):
-            if constraint and constraint.split(":", 1)[0].strip() not in type_names:
+    tail = function["tail"].strip()
+    if tail.startswith(":"):
+        result = anchor_type(tail, skip_whitespace(tail, 1), apply_anchor_arguments)
+        if result is None or result[0] is None:
+            return False
+        tail = tail[result[1]:]
+    if tail:
+        where = re.match(r"where\s+", tail)
+        if where is None:
+            return False
+        cursor = where.end()
+        while True:
+            constraint = PLAIN_PARAMETER.match(tail, cursor)
+            if constraint is None or constraint[1] not in type_names:
                 return False
-    elif function["constraints"] is not None:
-        return False
+            bound = anchor_type(tail, constraint.end(), apply_anchor_arguments)
+            if bound is None or bound[0] is None:
+                return False
+            cursor = bound[1]
+            if cursor == len(tail):
+                break
+            if tail[cursor] != ",":
+                return False
+            cursor = skip_whitespace(tail, cursor + 1)
     names = set()
     parameters = function["parameters"]
     cursor = skip_whitespace(parameters, 0)

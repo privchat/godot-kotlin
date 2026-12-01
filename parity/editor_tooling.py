@@ -978,6 +978,8 @@ def main():
                    "KOTLIN_BUDGET_BOUNDED_RECEIVER_RESULT"))
     probes.append(("kbudgetgenericreceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                    "KOTLIN_BUDGET_GENERIC_RECEIVER_RESULT"))
+    probes.append(("kbudgetwherereceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                   "KOTLIN_BUDGET_WHERE_RECEIVER_RESULT"))
     if args.analysis_api_dir is not None:
         probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
                       for mode, markers in ANALYSIS_PROBES.items())
@@ -991,7 +993,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1012,7 +1014,7 @@ def main():
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
                 if mode in ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver",
-                            "kbudgetgenericreceiver"):
+                            "kbudgetgenericreceiver", "kbudgetwherereceiver"):
                     budget = project / "scripts"
                     for index in range(260):
                         (budget / f"BudgetFiller{index:03}.kt").write_text(
@@ -1024,10 +1026,10 @@ def main():
                         "    fun budgetPick(input: String): Int = input.length\n"
                         "}\n"
                         "fun budgetFactory(value: ZGroupedBudgetPick) = value\n")
-                    if mode == "kbudgetgenericreceiver":
+                    if mode in ("kbudgetgenericreceiver", "kbudgetwherereceiver"):
                         (budget / "ZGroupedBudgetGeneric.kt").write_text(
                             "package proof.grouped\n"
-                            "class ZGroupedBudgetGeneric<T> {\n"
+                            "open class ZGroupedBudgetGeneric<T> {\n"
                             "    fun budgetPick(input: Int): Int = input\n"
                             "    fun budgetPick(input: T): Int = 7\n"
                             "}\n"
