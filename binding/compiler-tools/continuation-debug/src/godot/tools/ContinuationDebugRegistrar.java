@@ -761,7 +761,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))))
                 return null;
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
-            if (inlineAccessor || firstHook < 0 || firstHook > end.line()) {
+            boolean statementBody = firstHook >= 0 && firstHook <= end.line();
+            if (!statementBody || (inlineAccessor && !authoredAccessorHeader(accessor, start, getter, false))) {
                 start = authoredAccessorOperand(accessor, block, getter);
                 if (start == null || end.line() < start.line()) return null;
             }
@@ -787,24 +788,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return null;
             }
-            var declaration = site(accessor.getStartOffset());
             var operand = site(value.getStartOffset());
-            if (declaration == null || operand == null || operand.offset() <= declaration.offset()) return null;
+            return authoredAccessorHeader(accessor, operand, getter, true) ? operand : null;
+        }
 
-            // Require the authored expression header so generated field accessors and
-            // delegated or block-bodied shapes cannot acquire synthetic source stops.
+        // Match the source header before admitting an expression operand or an inline statement block.
+        private boolean authoredAccessorHeader(IrSimpleFunction accessor, Site boundary, boolean getter,
+                                               boolean expressionBody) {
+            var declaration = site(accessor.getStartOffset());
+            if (declaration == null || boundary == null || boundary.offset() <= declaration.offset()) return false;
             var header = new StringBuilder();
-            for (int line = declaration.line(); line <= operand.line(); line++) {
+            for (int line = declaration.line(); line <= boundary.line(); line++) {
                 if (line != declaration.line()) header.append('\n');
                 var row = lines.get(line);
                 int from = line == declaration.line() ? entry.getColumnNumber(declaration.offset()) : 0;
-                int to = line == operand.line() ? entry.getColumnNumber(operand.offset()) : row.length();
+                int to = line == boundary.line() ? entry.getColumnNumber(boundary.offset()) : row.length();
+                if (line == boundary.line() && !expressionBody) {
+                    if (to >= row.length() || row.charAt(to) != '{') return false;
+                    to++;
+                }
                 header.append(row, from, to);
             }
             var lexer = new KotlinLexer();
             lexer.start(header.toString());
-            var signature = getter ? List.of(KtTokens.LPAR, KtTokens.RPAR, KtTokens.EQ) :
-                List.of(KtTokens.LPAR, KtTokens.IDENTIFIER, KtTokens.RPAR, KtTokens.EQ);
+            var terminator = expressionBody ? KtTokens.EQ : KtTokens.LBRACE;
+            var signature = getter ? List.of(KtTokens.LPAR, KtTokens.RPAR, terminator) :
+                List.of(KtTokens.LPAR, KtTokens.IDENTIFIER, KtTokens.RPAR, terminator);
             int matched = 0;
             boolean inlineModifier = false;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
@@ -817,11 +826,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 boolean expected = matched == 0
                     ? (inlineModifier || lexer.getTokenStart() == 0) &&
                         (getter ? "get" : "set").equals(lexer.getTokenText())
-                    : token == (matched <= signature.size() ? signature.get(matched - 1) : KtTokens.LPAR);
-                if (!expected) return null;
+                    : (matched <= signature.size() ? token == signature.get(matched - 1) :
+                        expressionBody && token == KtTokens.LPAR);
+                if (!expected) return false;
                 matched++;
             }
-            return matched > signature.size() ? operand : null;
+            return matched > signature.size();
         }
 
         private void setAccessorIdentity(IrCall call, AccessorFrame frame, int first) {

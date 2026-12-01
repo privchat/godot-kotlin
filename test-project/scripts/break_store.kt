@@ -5760,6 +5760,43 @@ class BreakStore : GodotScript() {
         return "$declaredInlineSetterRaw:$foreignResult:$caught:$objectControl:$assigned" // declared inline setter caller
     }
 
+    private var declaredInlineBlockRaw = 5L
+    private var declaredInlineBlockThrows = false
+
+    private var declaredInlineBlockFixture: Long
+        inline get() {
+            val getterLocal = declaredInlineBlockRaw + 1L
+            if (declaredInlineBlockThrows) throw IllegalStateException("inline block getter fixture") // declared inline block getter
+            return getterLocal
+        }
+        inline set(assigned) {
+            val setterLocal = assigned + 2L
+            if (declaredInlineBlockThrows) throw IllegalStateException("inline block setter fixture") // declared inline block setter
+            declaredInlineBlockRaw = setterLocal
+        }
+
+    fun kotlin_debug_declared_inline_block(throwing: Boolean): String {
+        val assigned = 81L
+        val foreign = BreakStore()
+        foreign.declaredInlineBlockFixture = 17L
+        val foreignResult = foreign.declaredInlineBlockFixture
+        declaredInlineBlockRaw = 5L
+        declaredInlineBlockThrows = throwing
+        try {
+            declaredInlineBlockFixture = 31L // declared inline block assign
+        } catch (_: IllegalStateException) {
+            check(throwing)
+        }
+        val result = try {
+            declaredInlineBlockFixture // declared inline block read
+        } catch (_: IllegalStateException) {
+            -1L
+        } finally {
+            declaredInlineBlockThrows = false
+        }
+        return "$result:$foreignResult:$declaredInlineBlockRaw:$assigned" // declared inline block caller
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

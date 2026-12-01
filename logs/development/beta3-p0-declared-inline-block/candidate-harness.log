@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10239, 10234, 10262, 10239, 10234, 10262] log=/private/tmp/godot-r86-debug-after.log case=property-declared-inline-block

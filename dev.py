@@ -14859,6 +14859,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-declared-inline-setter-engine.log")],
                       "debugger-property-declared-inline-setter", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-declared-inline-block",
+                       "--log", str(LOGS / "debugger-property-declared-inline-block-engine.log")],
+                      "debugger-property-declared-inline-block", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "foreign-returning-lambda-snapshot",
                        "--log", str(LOGS / "debugger-foreign-returning-lambda-snapshot-engine.log")],
                       "debugger-foreign-returning-lambda-snapshot", timeout=150).strip())

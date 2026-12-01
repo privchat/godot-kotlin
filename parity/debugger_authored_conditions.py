@@ -1747,6 +1747,49 @@ def property_declared_inline_setter(source):
     }, expected
 
 
+def property_declared_inline_block(source):
+    function = "kotlin_debug_declared_inline_block"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// declared inline block " + label))
+
+    setter, getter, assign, read, caller = [
+        marked(label) for label in ("setter", "getter", "assign", "read", "caller")
+    ]
+    frames = [
+        [6, STORE, setter, "set declaredInlineBlockFixture", STORE, assign, function],
+        [6, STORE, getter, "get declaredInlineBlockFixture", STORE, read, function],
+        [3, STORE, caller, function],
+    ]
+    names = {"assigned", "setterLocal", "getterLocal", "result", "foreignResult"}
+    expected = []
+    for throwing in (False, True):
+        for frame, values in zip(frames, (
+            {"assigned": 31, "setterLocal": 33},
+            {"getterLocal": 6 if throwing else 34},
+            {"assigned": 81, "result": -1 if throwing else 34, "foreignResult": 20},
+        )):
+            expected.append((frame[1:4], {name: values.get(name) for name in sorted(names)}))
+    return {
+        "anchors": [setter, getter, caller],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "expected_full_stacks": [*frames, *frames],
+        "unique_locals": sorted(names),
+        "present_locals": {
+            setter: ["assigned", "setterLocal"], getter: ["getterLocal"],
+            caller: ["assigned", "foreignResult", "result"],
+        },
+        "absent_locals": {
+            setter: ["getterLocal", "foreignResult", "result"],
+            getter: ["assigned", "setterLocal", "foreignResult", "result"],
+            caller: ["setterLocal", "getterLocal"],
+        },
+        "results": ["34:20:33:81", "-1:20:5:81"],
+    }, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4981,6 +5024,7 @@ CASES = {
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,
+    "property-declared-inline-block": property_declared_inline_block,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
