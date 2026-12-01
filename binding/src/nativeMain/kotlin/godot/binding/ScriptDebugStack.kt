@@ -60,6 +60,7 @@ internal class ScriptStackFrame(
     val storedCallbackInvocation: Boolean = false,
     // Authored setter/callback parameters do not borrow an engine Variant slot.
     private val authoredArguments: List<Pair<String, Any?>> = emptyList(),
+    private val snapshotObjectLocals: Boolean = false,
 ) {
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
@@ -76,6 +77,11 @@ internal class ScriptStackFrame(
      * (`val`/`var` declarations already completed in the enclosing blocks). Shown after the parameters.
      */
     var bodyLocals: List<Pair<String, Any?>> = emptyList()
+        set(locals) {
+            field = if (snapshotObjectLocals) locals.map { (name, value) ->
+                name to snapshotObjectCallbackLocal(value)
+            } else locals
+        }
     var maskedLocalNames: Set<String> = emptySet()
 
     var continuationLinesBlocked: Boolean = false

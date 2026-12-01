@@ -85,6 +85,7 @@ var locals := {}
 var step_after: Array[int] = []
 var unique_locals: Array = []
 var variant_values: Dictionary = {}
+var variant_frame_prefix := "set "
 var seen_locals := {}
 var record_full_stack := false
 
@@ -128,6 +129,7 @@ func receive() -> void:
                 var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
                 unique_locals = fixture.get("unique_locals", [])
                 variant_values = fixture.get("variant_values", {})
+                variant_frame_prefix = fixture.get("variant_frame_prefix", "set ")
                 record_full_stack = fixture.get("record_full_stack", false)
                 for line in fixture.get("step_after", []):
                     step_after.append(int(line))
@@ -156,7 +158,7 @@ func receive() -> void:
                         quit(1)
                         return
                     seen_locals[data[0]] = true
-                if data.size() == 5 and int(data[1]) == 0 and data[0] in variant_values and str(frame[2]).begins_with("set "):
+                if data.size() == 5 and int(data[1]) == 0 and data[0] in variant_values and str(frame[2]).begins_with(variant_frame_prefix):
                     var pending: Array = variant_values[data[0]]
                     var literal: Variant = pending.pop_front() if not pending.is_empty() else null
                     var value: Variant = data[3]
@@ -1907,6 +1909,77 @@ def detached_multi_scalar_callback_frame(source):
         (outer[1:4], {**caller, "answer": 52}),
         (inner[1:4], without_text), (outer[1:4], {**caller, "answer": -1}),
     ]
+
+
+def detached_object_callback_frame(source):
+    store = "kotlin_debug_store_object_callback"
+    invoke = "kotlin_debug_invoke_object_callback"
+    clear = "kotlin_debug_clear_object_callback"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// detached object " + label))
+
+    before, after, call, resumed = [marked(label) for label in ("before", "after", "invoke", "resumes")]
+    declaration = next(line for line, text in method_lines(source, store)
+                       if "detachedObjectCallback = {" in text)
+    callback = "lambda in " + store
+    entry_stack = [6, STORE, declaration, callback, STORE, call, invoke]
+    before_stack = [6, STORE, before, callback, STORE, call, invoke]
+    after_stack = [6, STORE, after, callback, STORE, call, invoke]
+    outer = [3, STORE, resumed, invoke]
+    storing = [3, STORE, declaration, store]
+    formals = ["node", "resource"]
+    aliases = ["nodeAlias", "resourceAlias", "unsafeAlias"]
+    object_locals = [*formals, *aliases]
+    names = ["value", "callbackLocal", "callerLocal", "result", *object_locals]
+    callback_locals = {"value": 7, "callerLocal": None, "result": None}
+    caller = {"value": None, "callbackLocal": None, "callerLocal": 73}
+    unstored = {name: None for name in ("value", "callbackLocal", "callerLocal", "result")}
+    stacks = [storing]
+    expected = [(storing[1:4], unstored)]
+    variant_values = {name: [] for name in object_locals}
+    expected_variants = []
+    for result, has_objects, foreign in ((12, True, False), (7, False, False),
+                                         (12, True, True), (-1, True, False)):
+        if result == -1:
+            stacks.append(storing)
+            expected.append((storing[1:4], unstored))
+        if not foreign:
+            current = {**callback_locals, "callbackLocal": 12 if has_objects else 7}
+            for stack, live, locals_at_stop in (
+                    (entry_stack, has_objects, formals), (before_stack, has_objects, object_locals),
+                    (after_stack, False, object_locals)):
+                stacks.append(stack)
+                expected.append((stack[1:4], {**current, "callbackLocal": None}
+                                 if stack is entry_stack else current))
+                for name in locals_at_stop:
+                    borrowed = live and name != "unsafeAlias"
+                    variant_values[name].append("<borrowed-object>" if borrowed else "null")
+                    expected_variants.append([stack[2], name, "EncodedObjectAsID" if borrowed else "Nil"])
+        stacks.append(outer)
+        expected.append((outer[1:4], {**caller, "result": result}))
+    return {
+        "anchors": [declaration, before, after, resumed],
+        "calls": [[store, False], [invoke, True], [invoke, False], [invoke, True],
+                  [store, True], [invoke, True], [clear]],
+        "alternate_call_indices": [3],
+        "record_full_stack": True,
+        "expected_full_stacks": stacks,
+        "unique_locals": names,
+        "present_locals": {before: ["value", "callbackLocal", *object_locals],
+                           after: ["value", "callbackLocal", *object_locals],
+                           resumed: ["callerLocal", "result"]},
+        "absent_locals": {declaration: ["callerLocal", "result", "callbackLocal", *aliases],
+                          before: ["callerLocal", "result"], after: ["callerLocal", "result"],
+                          resumed: ["value", "callbackLocal", *aliases]},
+        "variant_frame_prefix": callback,
+        "variant_values": variant_values,
+        "expected_variants": expected_variants,
+        "verify_borrowed_callback_objects": True,
+        "results": ["stored-objects", "12:73", "7:73", "12:73",
+                    "stored-objects", "-1:73", "cleared-objects"],
+    }, expected
 
 
 def property_accessor_invocation(source):
@@ -5147,6 +5220,7 @@ CASES = {
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
+    "detached-object-callback-frame": detached_object_callback_frame,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
@@ -5369,6 +5443,15 @@ def verify(root, engine, log, case):
         if (len(sole) != 1 or len(retained) != 1 or sole == retained or ids("SOLE_DEAD") != sole
                 or ids("RETAINED_DEAD") != retained or observed != sole + retained * 2):
             raise RuntimeError(f"Borrowed reference identity or cleanup changed: {sole}, {retained}, {observed}, see {log}")
+    if fixture.get("verify_borrowed_callback_objects"):
+        for kind, argument in (("NODE", "node"), ("RESOURCE", "resource")):
+            ids = re.findall(rf"^AUTHORED_CONDITIONS_CALLBACK_{kind} (-?\d+)$", result.stdout, re.M)
+            observed = [row[3] for row in actual_variants if row[2] == "EncodedObjectAsID"
+                        and row[1] in {argument, argument + "Alias"}]
+            if (len(ids) != 4 or ids[1] != "0" or len(set(ids)) != 4
+                    or any((int(ids[i]) < 0) != (kind == "RESOURCE") for i in (0, 2, 3))
+                    or observed != [ids[0]] * 3 + [ids[3]] * 3):
+                raise RuntimeError(f"Callback object identity changed for {kind}: {ids}, {observed}, see {log}")
     required_locals = fixture.get("present_locals", {})
     excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:

@@ -1,0 +1,727 @@
+{
+  "base_sha": "4a01d49f6a6d02e174e5f40bdec4233a791143e3",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "mode": "two headless Godot processes over a local debugger peer",
+  "fixture": "detached-object-callback-frame",
+  "scope": "Separately authored synchronous stored lambda with explicit Long, nullable Node and nullable RefCounted formals. Later ordinary registered call on the same main-thread script enters a separate frame. Header and body expose live formal/alias IDs only. Nil input, released aliases, container refusal, foreign script, and exceptional return are checked.",
+  "remaining": "Other declared object types, live containers, generic or inferred formal names, suspendable callbacks, and other lexical/owner shapes are outside this evidence.",
+  "source_sha256": {
+    "binding/src/scripts/kotlin/break_store.kt": "8c28a49198efd5a6451abaa8aa021732535864a4ec0c0c8c04dac24c2e1477e9",
+    "parity/debugger_authored_conditions.py": "374373703f9066c59e68dcf18864d67333e7df26e88714e265cddf4898aa4fa7",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "410aea4baee6380b785a255ff44dab788c3967810b75f4b038e6589bcbf77af2",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "d112493c26a418a34ebeb70e7f973db62fa438bbaf8bd3157d7b67ea45f006fe",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "dffee7c223a69df8777a61d33a44192cc8c28fa1432219496f77fc1fa94c61bf"
+  },
+  "baseline_runtime_source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "ae5d8ca810dac261a06fb68b95fb3c9dd4210f6191f0ca07f7a05c1cbc483134",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "9dae29465a35ccef921d7296904594a161b618081aacd4fe54621a20cbf30a55",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "e6f0cacd7d76adb91e0486478523a450f2b636c928eb203e9478cec926b16169"
+  },
+  "commands": [
+    "./gradlew --offline --no-daemon --max-workers=2 deployDebugMacos",
+    "python3 parity/debugger_authored_conditions.py --case detached-object-callback-frame --log <path>"
+  ],
+  "baseline": {
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "stops": 6,
+    "stacks": [
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10371,
+        "kotlin_debug_store_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10371,
+        "kotlin_debug_store_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ]
+    ],
+    "objects": [],
+    "node_source_ids": [
+      "27900511753",
+      "0",
+      "27934066186",
+      "27967620617"
+    ],
+    "resource_source_ids": [
+      "-9223372008937486838",
+      "0",
+      "-9223372008903932407",
+      "-9223372008870377974"
+    ],
+    "probe_exit": 1,
+    "library_sha256": "a35c288fa75da6c172401f1382eba686ae1bb64b43c2281b870f05ffd8acee6f",
+    "raw_log": {
+      "path": "baseline.log",
+      "sha256": "5b4af7fff662a6d7a9489bde27e7546acfe04d58372cb46a2abe3c0b174d50f7"
+    },
+    "harness_log": {
+      "path": "baseline-harness.log",
+      "sha256": "9495687bd4318045e11e0aebe4f80ff992828f23be45e2110612b1ffbcc58b8b"
+    },
+    "build": "BUILD SUCCESSFUL in 2m 33s",
+    "native_gate": "verifyNativeOnly: 2569 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "probe_results": [
+      "stored-objects",
+      "12:73",
+      "7:73",
+      "12:73",
+      "stored-objects",
+      "-1:73",
+      "cleared-objects"
+    ]
+  },
+  "candidate": {
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "stops": 15,
+    "stacks": [
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10371,
+        "kotlin_debug_store_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10371,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10377,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10380,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10371,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10377,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10380,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10371,
+        "kotlin_debug_store_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10371,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10377,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10380,
+        "lambda in kotlin_debug_store_object_callback",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_invoke_object_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10401,
+        "kotlin_debug_invoke_object_callback"
+      ]
+    ],
+    "objects": [
+      [
+        10371,
+        "node",
+        "EncodedObjectAsID",
+        "27917288969",
+        true
+      ],
+      [
+        10371,
+        "resource",
+        "EncodedObjectAsID",
+        "-9223372008920709622",
+        true
+      ],
+      [
+        10377,
+        "node",
+        "EncodedObjectAsID",
+        "27917288969",
+        true
+      ],
+      [
+        10377,
+        "resource",
+        "EncodedObjectAsID",
+        "-9223372008920709622",
+        true
+      ],
+      [
+        10377,
+        "nodeAlias",
+        "EncodedObjectAsID",
+        "27917288969",
+        true
+      ],
+      [
+        10377,
+        "resourceAlias",
+        "EncodedObjectAsID",
+        "-9223372008920709622",
+        true
+      ],
+      [
+        10377,
+        "unsafeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "node",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "resource",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "nodeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "resourceAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "unsafeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10371,
+        "node",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10371,
+        "resource",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10377,
+        "node",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10377,
+        "resource",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10377,
+        "nodeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10377,
+        "resourceAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10377,
+        "unsafeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "node",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "resource",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "nodeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "resourceAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "unsafeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10371,
+        "node",
+        "EncodedObjectAsID",
+        "28085061129",
+        true
+      ],
+      [
+        10371,
+        "resource",
+        "EncodedObjectAsID",
+        "-9223372008752937462",
+        true
+      ],
+      [
+        10377,
+        "node",
+        "EncodedObjectAsID",
+        "28085061129",
+        true
+      ],
+      [
+        10377,
+        "resource",
+        "EncodedObjectAsID",
+        "-9223372008752937462",
+        true
+      ],
+      [
+        10377,
+        "nodeAlias",
+        "EncodedObjectAsID",
+        "28085061129",
+        true
+      ],
+      [
+        10377,
+        "resourceAlias",
+        "EncodedObjectAsID",
+        "-9223372008752937462",
+        true
+      ],
+      [
+        10377,
+        "unsafeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "node",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "resource",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "nodeAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "resourceAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10380,
+        "unsafeAlias",
+        "Nil",
+        "null",
+        true
+      ]
+    ],
+    "node_source_ids": [
+      "27917288969",
+      "0",
+      "28051506698",
+      "28085061129"
+    ],
+    "resource_source_ids": [
+      "-9223372008920709622",
+      "0",
+      "-9223372008786491895",
+      "-9223372008752937462"
+    ],
+    "probe_exit": 0,
+    "library_sha256": "ef78dc42f34fe57426ecd372b9aadff4bd575b5c70ea3fe351ac44cb157d4a2e",
+    "raw_log": {
+      "path": "candidate.log",
+      "sha256": "5c5c02a181289e439f5fe8776240161814e26d703fbfc9b9e63060228426dead"
+    },
+    "harness_log": {
+      "path": "candidate-harness.log",
+      "sha256": "4b5213d934f566ac4c12b17bb9eae35d401be3348d74943e882ec39c4628a4d4"
+    },
+    "build": "BUILD SUCCESSFUL in 2m 25s",
+    "native_gate": "verifyNativeOnly: 2606 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "probe_results": [
+      "stored-objects",
+      "12:73",
+      "7:73",
+      "12:73",
+      "stored-objects",
+      "-1:73",
+      "cleared-objects"
+    ]
+  },
+  "regressions": {
+    "detached-multi-scalar-callback-frame": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 7,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "detached-multi-scalar-callback-frame.log",
+        "sha256": "e1520eee77de7c2b23af00d11d3ab907a00946416030d07bae4da00566d4f366"
+      }
+    },
+    "detached-stored-lambda-frame": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 5,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "detached-stored-lambda-frame.log",
+        "sha256": "a25424f4b7fd256cf7353ee6c3e7fd9974b0ec83a1091ae0c43988e8e4d50775"
+      }
+    },
+    "stored-lambda-snapshot": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 4,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "stored-lambda-snapshot.log",
+        "sha256": "14f64fa00573e184fb5690a257b03655bee9851d91bebad5f58ca19eb2bf3def"
+      }
+    },
+    "foreign-stored-lambda-snapshot": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 4,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "foreign-stored-lambda-snapshot.log",
+        "sha256": "3c3750d64ba4c91baf684375451c54732f8473aeccb88c09d66c6ec62352b62b"
+      }
+    },
+    "foreign-returning-lambda-snapshot": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 6,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "foreign-returning-lambda-snapshot.log",
+        "sha256": "fa10fc736678589057555adc6bee04a0b3ab40edf99708583230307717c3cb25"
+      }
+    },
+    "property-inline-member-extension-accessors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 5,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-inline-member-extension-accessors.log",
+        "sha256": "07cc0c5086c31fe512a9674c86a35cc8239f7891e41bd63cc850864cbff1c031"
+      }
+    },
+    "property-declared-inline-block": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 6,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-declared-inline-block.log",
+        "sha256": "a767a9414406ca82af39ec16f7d7cf1b6060547e00e6502251983c6fd2ae735c"
+      }
+    },
+    "property-declared-inline-setter": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 4,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-declared-inline-setter.log",
+        "sha256": "dcae467c01d1e673b3623a5e6ce942af57a8a1847ded7bb10ebd2533c40a2a74"
+      }
+    },
+    "property-declared-inline-getter": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 4,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-declared-inline-getter.log",
+        "sha256": "6d152af675682eabdf8c3fbe88ec2620113038110be6ef0a799d83f836fef27b"
+      }
+    },
+    "property-member-extension-accessors": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 5,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-member-extension-accessors.log",
+        "sha256": "c56ed30ffd3d38fda71688314a717ccdf0f258ab7948b469f5b7cdd267252f96"
+      }
+    },
+    "property-resource-setter-arguments": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 7,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-resource-setter-arguments.log",
+        "sha256": "a70e90c20c772936899cde9a484e177616bf6133ef006c9266afc25f32b61972"
+      }
+    },
+    "property-node-setter-arguments": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 8,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-node-setter-arguments.log",
+        "sha256": "2ffe1914679c64d52ca9b03b3327d22c369de29562ae8692f50428334f6f574d"
+      }
+    },
+    "property-handle-setter-arguments": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 6,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-handle-setter-arguments.log",
+        "sha256": "cf1cdc60185790c71305e1d59465349898ec9c44b427935a06fe2c21b517d4c2"
+      }
+    },
+    "property-math-setter-arguments": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 18,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-math-setter-arguments.log",
+        "sha256": "47de03167c676c55033828bb754b5ceae0ecafd224566e367ad4d739f2083141"
+      }
+    },
+    "property-setter-arguments": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 7,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-setter-arguments.log",
+        "sha256": "a0f8438f1c9b096b4a90aec9fe8533ab071700eb902d55e50a8133119515fcc6"
+      }
+    },
+    "property-expression-setter": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 3,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-expression-setter.log",
+        "sha256": "4dbed671fcabb015733fcf68e8b72cfcb71c54cd34a45cb0ce875621ca4cc4d4"
+      }
+    },
+    "property-expression-getter": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 3,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-expression-getter.log",
+        "sha256": "6322990f1b4889bd7ee853319e2e1d5b7ae9f2c5be6af088b02a9e0f413dd91f"
+      }
+    },
+    "property-accessor-inline-continuations": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 4,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-accessor-inline-continuations.log",
+        "sha256": "a8d4368bb4d055adaa7038883e6e154ac1d5e912a79a1f64601d8c7b6aa5e131"
+      }
+    },
+    "property-accessor-transfer-continuations": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 6,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-accessor-transfer-continuations.log",
+        "sha256": "9bfdc68e50e853431a2f33c9548c58aebec017ec29a44b847e953ef4a9641aeb"
+      }
+    },
+    "property-public-accessor-independent-frame": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 8,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-public-accessor-independent-frame.log",
+        "sha256": "ba4da913471244738468d5d1ae22443827f4dd19e5ccc0b63cde9edb2057f15c"
+      }
+    },
+    "property-accessor-independent-frame": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": 6,
+      "probe_exit": 0,
+      "raw_log": {
+        "path": "property-accessor-independent-frame.log",
+        "sha256": "fffe4764ffa1a12be7ae351cb67ef6fe5da95f1f441f6a9b3ac61a2a33fdbb33"
+      }
+    }
+  },
+  "passed": true
+}

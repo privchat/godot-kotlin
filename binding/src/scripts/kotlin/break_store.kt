@@ -12,6 +12,7 @@ import godot.scripting.GodotScript
 private var detachedDebugCallback: ((Long) -> Long)? = null
 
 private var detachedMultiCallback: ((Long, String?, Boolean) -> Long)? = null
+private var detachedObjectCallback: ((Long, godot.scripting.Node?, godot.scripting.RefCounted?) -> Long)? = null
 
 class BreakStore : GodotScript() {
     @Export var label: String = "breakstore"
@@ -10364,6 +10365,49 @@ class BreakStore : GodotScript() {
     fun kotlin_debug_clear_multi_callback(): String {
         detachedMultiCallback = null
         return "cleared-multi"
+    }
+
+    fun kotlin_debug_store_object_callback(throwing: Boolean): String {
+        detachedObjectCallback = { value, node, resource ->
+            val nodeAlias = node
+            val resourceAlias = resource
+            val unsafeAlias = listOf(node, resource)
+            val callbackLocal = value + (if (node?.isAlive == true) 2L else 0L) +
+                (if (resource?.isAlive == true) 3L else 0L)
+            check(unsafeAlias.size == 2 && (resource == null || resource.referenceCount == 1L)) // detached object before
+            node?.free()
+            if (resource != null) check(resource.release())
+            check(nodeAlias?.isAlive != true && resourceAlias?.isAlive != true) // detached object after
+            if (throwing) throw IllegalStateException("detached object fixture")
+            callbackLocal
+        }
+        return "stored-objects"
+    }
+
+    fun kotlin_debug_invoke_object_callback(useObjects: Boolean): String {
+        val callerLocal = 73L
+        val action = checkNotNull(detachedObjectCallback)
+        val node = if (useObjects) godot.scripting.Godot.instantiate("Node") else null
+        val resource = if (useObjects) godot.scripting.Godot.instantiateRef("RefCounted", this) else null
+        try {
+            println("AUTHORED_CONDITIONS_CALLBACK_NODE ${node?.instanceId ?: 0L}")
+            println("AUTHORED_CONDITIONS_CALLBACK_RESOURCE ${resource?.instanceId ?: 0L}")
+            val result = try {
+                action(7L, node, resource) // detached object invoke
+            } catch (_: IllegalStateException) {
+                -1L
+            }
+            check(node?.isAlive != true && resource?.isAlive != true)
+            return "$result:$callerLocal" // detached object resumes
+        } finally {
+            if (node?.isAlive == true) node.free()
+            resource?.release()
+        }
+    }
+
+    fun kotlin_debug_clear_object_callback(): String {
+        detachedObjectCallback = null
+        return "cleared-objects"
     }
 
     private var accessorFixtureRaw = 10L

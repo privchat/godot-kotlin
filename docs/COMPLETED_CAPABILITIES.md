@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 主线程同实例存储回调可给明确声明的 Node 和 RefCounted 形参及已验证别名显示只读 ObjectID。空值、释放后访问和未经证明的容器显示 Nil，异常和异实例保持原调用方状态。官方 beta3 验证 15 个专项停点、36 条类型记录和 126 个回归停点。[验收](../logs/development/beta3-p0-detached-object-callback-frame/result.json)
+
 - 真实 VisualShader 图的标量和变换端口连接结果与官方 C# 一致。Kotlin 验证 8 个越界拒绝、恢复及资源释放，既有生成代码和端口数量回调通过。[验收](../logs/development/beta3-p0-visual-shader-port-types/result.json)
 
 - 部分索引下，直接泛型函数类型别名可在具备明确类型实参及完整候选闭包时导航。本地和显式导入形态均经编译器核对，真实 CodeEdit 的 Int／String 重载、遗漏拒绝和非泛型链回归通过。[验收](../logs/development/beta3-p0-generic-callable-reference/result.json)

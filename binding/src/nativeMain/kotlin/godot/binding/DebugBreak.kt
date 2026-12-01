@@ -3,6 +3,8 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.Node
+import godot.scripting.RefCounted
 import kotlinx.cinterop.*
 
 /** Called by the compiler-host IR pass immediately before a continuation expression evaluates. */
@@ -27,18 +29,7 @@ internal fun beginDebugAccessor(
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
-        authoredArguments = listOfNotNull(argumentName?.let {
-            // Keep no Kotlin wrapper or native pointer in the debugger frame.
-            val id = when (argumentValue) {
-                is godot.scripting.Node -> argumentValue.instanceId
-                is godot.scripting.RefCounted -> argumentValue.instanceId
-                else -> null
-            }
-            // The admitted Kotlin wrappers supply only an ID. Never cast, retain or dereference the target.
-            val snapshot = if (id == null) argumentValue else
-                BorrowedDebugObject(if (godot.api.Thread.isMainThread() && NodeAccess.isAlive(id)) id else 0L)
-            it to snapshot
-        }),
+        authoredArguments = listOfNotNull(argumentName?.let { it to snapshotAuthoredObject(argumentValue) }),
     )
     ScriptDebugStack.push(frame)
     try {
@@ -48,6 +39,23 @@ internal fun beginDebugAccessor(
         throw failure
     }
     return frame
+}
+
+private fun snapshotAuthoredObject(value: Any?): Any? {
+    val id = when (value) {
+        is Node -> value.instanceId
+        is RefCounted -> value.instanceId
+        else -> return value
+    }
+    // Record only an ID. The paused frame does not keep the wrapper, cast the target or acquire a reference.
+    return BorrowedDebugObject(if (godot.api.Thread.isMainThread() && NodeAccess.isAlive(id)) id else 0L)
+}
+
+internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
+    is BorrowedDebugObject -> value
+    is Node, is RefCounted -> snapshotAuthoredObject(value)
+    // Containers can hold live objects too. Keep the local name without serializing their contents.
+    else -> value.takeIf(::mapComponentScalar)
 }
 
 internal fun endDebugAccessor(frame: ScriptStackFrame?) {
@@ -133,6 +141,7 @@ internal fun beginStoredDebugCallback(
     source: String,
     name: String,
     line: Int,
+    hasObjectArguments: Boolean,
     vararg formals: Any?,
 ): DebugContinuationScope? {
     if (!ScriptBreaks.on) return null
@@ -150,8 +159,10 @@ internal fun beginStoredDebugCallback(
     val callback = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         storedCallbackInvocation = true,
+        snapshotObjectLocals = hasObjectArguments,
         authoredArguments = (formals.indices step 2).map { index ->
-            (formals[index] as String) to formals[index + 1]
+            val value = formals[index + 1]
+            (formals[index] as String) to if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
         },
     )
     val scope = DebugContinuationScope(caller, callbackFrame = callback)

@@ -610,6 +610,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
             new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
 
+        // These detached formals use a frame whose locals store opaque IDs for live objects.
+        private static final Set<FqName> DETACHED_OBJECT_ARGUMENT_TYPES = Set.of(
+            new FqName("godot.scripting.Node"), new FqName("godot.scripting.RefCounted"));
+
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
                                      IrValueParameter setterArgument) {}
@@ -932,6 +936,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 returned.getReturnTargetSymbol() == function.getSymbol();
         }
 
+        private boolean isDetachedObjectArgument(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            return name != null && DETACHED_OBJECT_ARGUMENT_TYPES.contains(name);
+        }
+
         private record DetachedCallback(Site declaration, List<IrValueParameter> arguments) {}
 
         private DetachedCallback detachedCallback(IrSimpleFunction function, int firstHook) {
@@ -939,7 +948,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var arguments = function.getParameters();
             if (arguments.isEmpty() || arguments.stream().anyMatch(argument ->
                 argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
-                    !isDebuggerScalar(argument.getType()))) return null;
+                    !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType())))) return null;
             var declaration = site(function.getStartOffset());
             if (declaration == null || firstHook <= declaration.line()) return null;
 
@@ -997,6 +1006,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         "lambda in " + ownerFunction.getName().asString()));
                     save.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
                         IrConstKind.Int.INSTANCE, detached.declaration().line() + 1));
+                    boolean hasObjectArguments = detached.arguments().stream().anyMatch(
+                        argument -> isDetachedObjectArgument(argument.getType()));
+                    save.getArguments().set(4, BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(),
+                        IrConstKind.Boolean.INSTANCE, hasObjectArguments));
                     var fields = new ArrayList<IrVarargElement>();
                     for (var argument : detached.arguments()) {
                         fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
@@ -1005,8 +1018,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                             IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(),
                             BuildersKt.IrGetValueImpl(offset, offset, argument.getSymbol(), null)));
                     }
-                    var arrayType = beginStoredCallback.getOwner().getParameters().get(4).getType();
-                    save.getArguments().set(4,
+                    var arrayType = beginStoredCallback.getOwner().getParameters().get(5).getType();
+                    save.getArguments().set(5,
                         BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), fields));
                 }
             } else {

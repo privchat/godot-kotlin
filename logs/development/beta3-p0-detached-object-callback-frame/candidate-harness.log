@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10371, 10371, 10377, 10380, 10401, 10371, 10377, 10380, 10401, 10401, 10371, 10371, 10377, 10380, 10401] log=/private/tmp/godot-r90-debug-after.log case=detached-object-callback-frame
