@@ -2851,12 +2851,14 @@ func _export_retained_exchange(plan: Dictionary) -> bool:
         return dialog == null and _panel() == "The verified recovery history has no displaced file to export."
     if exact and plan.case.ends_with("-other"):
         return dialog == null and _panel() == "The selected recovery receipt has no displaced file to export."
+    if plan.get("retained_structural_prepared", false):
+        return dialog == null and _panel() == "The verified recovery history has no displaced file to export."
     if plan.case.ends_with("-ancestor"):
         var refusal := "Retained submodule export refused." if exact else "Git could not read a verified submodule recovery record."
         return dialog == null and _panel().begins_with(refusal)
-    if plan.case.ends_with("-foreign") or plan.case.ends_with("-tampered"):
+    if plan.get("retained_structural_refusal", false) or plan.case.ends_with("-foreign") or plan.case.ends_with("-tampered"):
         return dialog == null and _panel().begins_with("Retained submodule export refused.")
-    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Export File Copy":
+    if dialog == null or not dialog.visible:
         return false
     var choices := dialog.find_child("RetainedExchangeArchive", true, false) as OptionButton
     var destination := dialog.find_child("RetainedExchangeOutput", true, false) as LineEdit
@@ -2871,10 +2873,15 @@ func _export_retained_exchange(plan: Dictionary) -> bool:
     if selected_index == -1:
         return false
     choices.select(selected_index)
+    choices.item_selected.emit(selected_index)
+    var directory: bool = plan.get("retained_directory", false)
+    if dialog.get_ok_button().text != ("Export ZIP Copy" if directory else "Export File Copy"):
+        return false
     var selected: Dictionary = choices.get_item_metadata(selected_index)
     if selected.get("archive") != plan.archive or selected.get("side") != plan.retained_side \
         or selected.get("receipt") != plan.source_checkpoint or selected.get("submodule") != plan.paths[0] \
-        or selected.get("path") != plan.get("retained_relative_path", "asset.txt") or not selected.get("edited", false):
+        or selected.get("path") != plan.get("retained_relative_path", "asset.txt") \
+        or selected.get("directory", false) != directory or selected.get("edited", false) != plan.get("retained_edited", true):
         return false
     destination.text = plan.output
     if plan.case.ends_with("-forged"):
@@ -2895,7 +2902,12 @@ func _export_retained_exchange(plan: Dictionary) -> bool:
         return "outside the verified recovery chain" in _panel()
     if plan.case.ends_with("-existing") or plan.case.ends_with("-inside"):
         return _panel().begins_with("Retained submodule export refused.")
-    return _panel().begins_with("Retained submodule file exported.") and plan.archive + ".bin" in _panel()
+    var kind := "directory" if directory else "file"
+    var suffix := ".zip" if directory else ".bin"
+    var exported: bool = _panel().begins_with("Retained submodule %s exported." % kind) and plan.archive + suffix in _panel()
+    if exported and plan.get("retained_structural", false):
+        print("VCS_RETAINED_STRUCTURAL ", _panel().replace("\n", " "))
+    return exported
 
 
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
@@ -3472,10 +3484,11 @@ STRUCTURAL_TARGET = {
 }
 
 
-def verify_structural_submodule_completion(engine, root, payload, child, admin, git_snapshot, options, receipt):
+def verify_structural_submodule_completion(engine, root, payload, child, admin, git_snapshot, options, receipt, *, export_retained=False):
     case = payload["case"]
-    kind = case.removeprefix("receipt-before-structural-completion-")
-    reverse = kind == "reverse"
+    prefix = "receipt-before-structural-retained-" if export_retained else "receipt-before-structural-completion-"
+    kind = case.removeprefix(prefix)
+    reverse = kind in ("reverse", "file")
     old, new = payload["current"], payload["target"]
     if reverse:
         git(child, "read-tree", "--reset", "-u", new)
@@ -3591,6 +3604,9 @@ MacFiles.rename = _rename_after_verified_shape
         completed.append({"path": name, "structural": is_structural, "editor_exit": result["exit"],
                           "retained_original_inode": retained.stat().st_ino, "installed_inode": (child / name).stat().st_ino,
                           "late_edit_retained": kind == "swap-boundary"})
+        if export_retained:
+            return verify_retained_structural_export(engine, root, payload, child, admin, git_snapshot,
+                                                     options, receipt, archive, kind, reverse, custody, leaves)
     if kind == "locked":
         assert (admin / "index.lock").read_bytes() == b"existing user lock", case
     if kind in ("forward", "reverse"):
@@ -3603,6 +3619,104 @@ MacFiles.rename = _rename_after_verified_shape
             "refused": kind not in ("forward", "reverse"), "exchanges": completed,
             "protected_index_sha256": hashlib.sha256(stage_bytes).hexdigest(), "receipt_preserved": True,
             "unchanged_siblings_index_and_refs": True}
+
+
+def verify_retained_structural_export(engine, root, payload, child, admin, git_snapshot,
+                                      options, receipt, archive, kind, reverse, custody, leaves):
+    from zipfile import ZipFile
+
+    case = payload["case"]
+    retained = archive / "retained"
+    witness = archive / "record.json"
+    if kind == "foreign":
+        parked = root.parent / (root.name + "-retained-foreign")
+        retained.rename(parked)
+        shutil.copytree(parked, retained)
+    elif kind == "foreign-child":
+        item = retained / "deep/first.bin"
+        replacement = item.with_name("copy.bin")
+        replacement.write_bytes(item.read_bytes())
+        replacement.replace(item)
+    elif kind == "added":
+        (retained / "untracked.txt").write_bytes(b"other saved bytes")
+    elif kind in ("removed", "symlink"):
+        item = retained / "deep/first.bin"
+        item.unlink()
+        if kind == "symlink":
+            external = root.parent / (root.name + "-retained-symlink")
+            external.write_bytes(b"unrelated bytes outside the archive")
+            item.symlink_to(external)
+    elif kind == "prepared":
+        temporary = archive / "fixture-unswapped"
+        retained.rename(temporary)
+        (child / "flatten").rename(retained)
+        temporary.rename(child / "flatten")
+    elif kind == "tampered":
+        data = json.loads(witness.read_text())
+        data["prepared_files"]["flatten"][-1] = "e" * 64
+        witness.write_text(json.dumps(data))
+
+    output = (root if kind == "inside" else root.parent) / (root.name + "-retained-structural-output")
+    output.mkdir(mode=0o700)
+    bundle = output / (archive.name + (".bin" if reverse else ".zip"))
+    if kind == "existing":
+        bundle.write_bytes(b"existing user destination")
+    current = leaves(retained, "flatten")
+    retained_child = retained if reverse else retained / "deep/first.bin"
+    refused_by_archive = kind in ("foreign", "foreign-child", "added", "removed", "symlink", "tampered")
+    payload.update(receipt_phase="export-retained", retained_directory=not reverse, exact_receipt=kind == "exact",
+                   retained_edited=kind == "swap-boundary", archive=archive.name, retained_path=str(retained_child),
+                   retained_side="target" if reverse else "original", retained_relative_path="flatten",
+                   output=str(output), source_checkpoint=receipt.name, selected_receipt=receipt.name,
+                   retained_structural=True, retained_structural_refusal=refused_by_archive,
+                   retained_structural_prepared=kind == "prepared")
+    (root / "submodule-checkout.json").write_text(json.dumps(payload))
+    before_git = git_snapshot()
+    before_worktree = custody(child)
+    before_archive = custody(archive)
+    before_receipt = receipt.read_bytes()
+    before_head = (admin / "HEAD").read_bytes()
+    before_index = (admin / "index").read_bytes()
+    read_only = dict(options)
+    read_only.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
+    exported = run(engine, root, "--editor", launch_options=read_only, timeout=90)
+    assert f"case={case} phase=export-retained cleanup=true ok=true" in exported["output"], case
+    assert "ERROR:" not in exported["output"], case
+    assert git_snapshot() == before_git and custody(child) == before_worktree, case
+    assert receipt.read_bytes() == before_receipt and (admin / "HEAD").read_bytes() == before_head and \
+        (admin / "index").read_bytes() == before_index, case
+    if kind == "stale":
+        assert leaves(retained, "flatten") == {**current, "flatten/deep/first.bin": b"late archived save"}
+        assert retained_child.stat().st_ino == before_archive[3]["retained"][3]["deep"][3]["first.bin"][1]
+        assert witness.read_bytes() == before_archive[3]["record.json"][3]
+    else:
+        assert custody(archive) == before_archive, case
+    copied = kind in ("directory", "file", "exact", "swap-boundary")
+    rows = {}
+    if copied:
+        assert bundle.stat().st_mode & 0o777 == 0o600
+        if reverse:
+            assert bundle.read_bytes() == current["flatten"]
+        else:
+            with ZipFile(bundle) as source:
+                assert set(source.namelist()) == {"manifest.json", *("files/" + name for name in current)}
+                manifest = json.loads(source.read("manifest.json"))
+                assert manifest["schema"] == "godot-kotlin-retained-submodule-directory-v1"
+                assert (manifest["receipt"], manifest["archive"], manifest["path"], manifest["side"]) == (
+                    receipt.name, archive.name, "flatten", "original")
+                rows = {name: {"size": len(content), "sha256": hashlib.sha256(content).hexdigest(),
+                               "edited": kind == "swap-boundary" and name == "flatten/deep/first.bin"}
+                        for name, content in current.items()}
+                assert manifest["files"] == rows and all(source.read("files/" + name) == content
+                                                        for name, content in current.items()), case
+        assert hashlib.sha256(bundle.read_bytes()).hexdigest() in exported["output"], case
+    elif kind == "existing":
+        assert bundle.read_bytes() == b"existing user destination", case
+    else:
+        assert not list(output.iterdir()), case
+    return {"editor_exit": exported["exit"], "raw_copy" if reverse else "zip_copy": copied,
+            "contents": rows, "retained_original_inode": retained.stat().st_ino, "protected_state_preserved": True,
+            "read_only_without_write_or_switch_grants": True}
 
 
 def verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, receipt):
@@ -4912,8 +5026,9 @@ MacFiles.rename = _rename_after_comparison
     if restage in ("recover-file", "recover-nested-file", "recover-original-file"):
         return verify_missing_submodule_target(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                original_file=restage == "recover-original-file")
-    if restage == "complete-mixed-structural":
-        return verify_structural_submodule_completion(engine, root, payload, child, admins[2], git_snapshot, options, saved[0])
+    if restage in ("complete-mixed-structural", "export-retained-structural"):
+        return verify_structural_submodule_completion(engine, root, payload, child, admins[2], git_snapshot, options,
+                                                      saved[0], export_retained=restage == "export-retained-structural")
     if restage == "export-mixed-structural":
         return verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0])
     if restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged"):
@@ -5179,7 +5294,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     mixed_fixture = step_restage in ("repair-original", "repair-target")
     structural_completion_fixture = step_restage == "complete-mixed-structural"
     structural_export_fixture = step_restage == "export-mixed-structural"
-    structural_fixture = structural_completion_fixture or structural_export_fixture
+    structural_retained_fixture = step_restage == "export-retained-structural"
+    structural_fixture = structural_completion_fixture or structural_export_fixture or structural_retained_fixture
     mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
     staged_export_fixture = step_restage == "export-mixed-staged"
@@ -5369,6 +5485,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         elif recovery_file_fixture:
             all_cases = tuple("receipt-before-missing-target-" + suffix for suffix in
                               ("original", "target", "too-many", "edited", "hidden", "alias", "late", "locked"))
+        elif structural_retained_fixture:
+            all_cases = tuple("receipt-before-structural-retained-" + kind for kind in
+                              ("directory", "file", "exact", "swap-boundary", "stale", "foreign", "foreign-child",
+                               "added", "removed", "symlink", "prepared", "tampered", "inside", "existing"))
         elif structural_completion_fixture:
             all_cases = tuple("receipt-before-structural-completion-" + kind for kind in
                               ("forward", "reverse", "partial", "untracked", "edited", "late-preview", "late-parent",
@@ -6988,6 +7108,7 @@ def main() -> int:
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
     parser.add_argument("--submodule-structural-completion-only", action="store_true")
+    parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
@@ -7026,6 +7147,7 @@ def main() -> int:
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
                 args.submodule_mixed_files_export_structural_only or args.submodule_structural_completion_only or
+                args.submodule_structural_retained_export_only or
                 args.submodule_staged_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
@@ -7058,6 +7180,7 @@ def main() -> int:
                                                                    "recover-directory" if args.submodule_step_recover_missing_target_directory_only else
                                                                    "recover-nested-file" if args.submodule_step_recover_missing_nested_target_only else
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else
+                                                                   "export-retained-structural" if args.submodule_structural_retained_export_only else
                                                                    "complete-mixed-structural" if args.submodule_structural_completion_only else
                                                                    "export-mixed-structural" if args.submodule_mixed_files_export_structural_only else
                                                                    "export-mixed-staged" if args.submodule_staged_files_export_only else

@@ -1,0 +1,55 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-original phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-original phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-original preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-target phase=complete-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-target phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-target preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-v1 phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-v1 phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-v1 preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-existing phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-existing phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-existing preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-inside phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-inside phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-inside preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-foreign phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-foreign phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-foreign preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-tampered phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-tampered phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-tampered preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-stale phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-stale phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-stale preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-mixed-file-race phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-retained-exchange-mixed-file-race phase=export-retained cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-retained-exchange-mixed-file-race preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=9 failures=0

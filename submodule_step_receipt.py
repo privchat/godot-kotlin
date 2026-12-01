@@ -17,7 +17,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from zipfile import ZIP_STORED, ZipFile
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL, RENAME_SWAP, absent, new_file, stage_directory_tree
 from linked_pull_recovery import (
@@ -36,6 +36,11 @@ CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
 EXCHANGE_DIRECTORY = "kotlin-submodule-exchange-"
 EXCHANGE_NAME = re.compile(EXCHANGE_DIRECTORY + r"[0-9a-f]{32}")
+STRUCTURE_DIRECTORY = "kotlin-submodule-structure-"
+STRUCTURE_NAME = re.compile(STRUCTURE_DIRECTORY + r"[0-9a-f]{32}")
+STRUCTURE_SCHEMA = "godot-kotlin-submodule-structural-swap-v1"
+STRUCTURE_WITNESS_LIMIT = 512 * 1024
+STRUCTURE_CONTENT_LIMIT = 8 * 1024 * 1024
 
 
 def unique_keys(pairs):
@@ -733,9 +738,125 @@ def inspect_exchange_archive(stack, checkout, admin, admin_fd, name, receipt, tr
             "edited": current[-1] != previous[-1], "sha256": current[-1], "snapshot": token}, content
 
 
+def retained_archive_name(name):
+    return EXCHANGE_NAME.fullmatch(name) or STRUCTURE_NAME.fullmatch(name)
+
+
+def structural_recorded_slot(checkout, admin, paths, stem, tree, files, parents, device):
+    expected = {path.decode() for path in paths & tree.keys()}
+    expected_parents = {name for name in required_parents(expected) if name == stem or name.startswith(stem + "/")}
+    need(isinstance(files, dict) and files.keys() == expected and
+         isinstance(parents, dict) and parents.keys() == expected_parents,
+         "retained structural witness paths differ from the recorded Git layout")
+    remaining = STRUCTURE_CONTENT_LIMIT
+    identities = set()
+    for name, row in parents.items():
+        need(isinstance(row, list) and len(row) == 4 and all(type(value) is int and value >= 0 for value in row)
+             and row[0] == device and row[2] == os.getuid() and stat.S_ISDIR(row[3]) and row[3] & 0o022 == 0,
+             f"invalid recorded directory identity for {name}")
+        need(tuple(row[:2]) not in identities, "retained structural identities overlap")
+        identities.add(tuple(row[:2]))
+    for name, row in files.items():
+        exchange_fingerprint(row)
+        need(row[0] == device and tuple(row[:2]) not in identities, "retained structural identities overlap")
+        identities.add(tuple(row[:2]))
+        need(row[4] <= remaining, "recorded retained structural content exceeds the byte budget")
+        content = read_git_blob(checkout, admin, tree[name.encode()], row[4])
+        need(len(content) == row[4] and hashlib.sha256(content).hexdigest() == row[5],
+             "the retained structural witness does not match a recorded Git blob")
+        remaining -= len(content)
+    return identities
+
+
+def read_retained_structure(directory, stem, files, parents):
+    if not parents:
+        content, current = owned_file(directory, "retained", limit=1_048_576)
+        need(current[:4] == files[stem][:4], "the displaced structural file inode is unknown")
+        return {stem: content}, {stem: current}
+
+    manifest = {"parents": parents}
+    check_directory_tree(directory, "retained", manifest, stem, names=tuple(files))
+    descriptor = os.open("retained", DIR_FLAGS, dir_fd=directory)
+    try:
+        need(identity(os.fstat(descriptor)) == parents[stem], "the displaced structural directory inode is unknown")
+        contents, fingerprints = {}, {}
+        prefix = len(stem) + 1
+        relative_parents = {name[prefix:]: row for name, row in parents.items() if name != stem}
+        remaining = STRUCTURE_CONTENT_LIMIT
+        for path, previous in files.items():
+            with worktree_target(descriptor, path[prefix:], relative_parents) as (parent, leaf):
+                content, current = owned_file(parent, leaf, limit=min(1_048_576, remaining))
+                need(current[:4] == previous[:4], "a retained structural file has changed identity")
+                contents[path], fingerprints[path] = content, current
+                remaining -= len(content)
+        for path, prior in fingerprints.items():
+            with worktree_target(descriptor, path[prefix:], relative_parents) as (parent, leaf):
+                need(owned_file(parent, leaf, limit=prior[4])[1] == prior,
+                     "retained structural bytes changed during inspection")
+    finally:
+        os.close(descriptor)
+    check_directory_tree(directory, "retained", manifest, stem, names=tuple(files))
+    return contents, fingerprints
+
+
+def inspect_structural_archive(stack, checkout, admin, admin_fd, name, receipt, trees):
+    directory = owned_directory(stack, admin / name, private=True)
+    need(exact_spelling(os.listdir(admin_fd), name) and set(os.listdir(directory)) == {"record.json", "retained"},
+         "retained structural archive contents differ")
+    raw, witness = owned_file(directory, "record.json", limit=STRUCTURE_WITNESS_LIMIT)
+    need(stat.S_IMODE(witness[3]) == 0o600, "retained archive witness permissions differ")
+    data = json.loads(raw, object_pairs_hook=unique_keys)
+    need(isinstance(data, dict) and data.get("schema") == STRUCTURE_SCHEMA and
+         set(data) == {"schema", "receipt", "path", "destination", "retained_files", "retained_directories",
+                       "prepared_files", "prepared_directories"}, "invalid retained structural witness")
+    if data["receipt"] != receipt:
+        return None
+    stem, destination = data["path"], data["destination"]
+    need(isinstance(stem, str) and destination in ("original", "target"), "invalid retained structural direction or path")
+    source = "target" if destination == "original" else "original"
+    roots = overlapping_tree_paths(trees[source], trees[destination])
+    raw_path = stem.encode()
+    need(raw_path in roots and not (roots[raw_path] & roots.keys()), "retained structural path is outside the recorded layout")
+    paths = {raw_path, *roots[raw_path]}
+    old_files, old_dirs = data["retained_files"], data["retained_directories"]
+    new_files, new_dirs = data["prepared_files"], data["prepared_directories"]
+    device = os.fstat(admin_fd).st_dev
+    old_ids = structural_recorded_slot(checkout, admin, paths, stem, trees[source], old_files, old_dirs, device)
+    new_ids = structural_recorded_slot(checkout, admin, paths, stem, trees[destination], new_files, new_dirs, device)
+    need(not (old_ids & new_ids), "displaced and prepared structural identities overlap")
+    current_root = identity(os.stat("retained", dir_fd=directory, follow_symlinks=False))
+    if current_root == (new_dirs[stem] if new_dirs else new_files[stem][:4]):
+        return None
+    need(current_root == (old_dirs[stem] if old_dirs else old_files[stem][:4]),
+         "the displaced structural inode is unknown")
+    contents, files = read_retained_structure(directory, stem, old_files, old_dirs)
+    need(owned_file(directory, "record.json", limit=STRUCTURE_WITNESS_LIMIT)[1] == witness and
+         set(os.listdir(directory)) == {"record.json", "retained"} and
+         os.path.samestat(os.fstat(directory), os.stat(name, dir_fd=admin_fd, follow_symlinks=False)),
+         "retained structural archive changed during inspection")
+    token = hashlib.sha256(json.dumps([receipt, name, witness, old_dirs, files], sort_keys=True).encode()).hexdigest()
+    if old_dirs:
+        manifest = {"schema": "godot-kotlin-retained-submodule-directory-v1", "receipt": receipt,
+                    "archive": name, "path": stem, "side": source,
+                    "files": {path: {"size": row[4], "sha256": row[5], "edited": row != old_files[path]}
+                              for path, row in files.items()}}
+        payload = io.BytesIO()
+        with ZipFile(payload, "w", compression=ZIP_STORED, allowZip64=False) as bundle:
+            # A fixed timestamp makes identical retained bytes produce the same ZIP digest on a later confirmation.
+            bundle.writestr(ZipInfo("manifest.json"), json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+            for path, content in sorted(contents.items()):
+                bundle.writestr(ZipInfo(f"files/{path}"), content)
+        content = payload.getvalue()
+    else:
+        content = contents[stem]
+    return {"archive": name, "path": stem, "side": source, "size": sum(row[4] for row in files.values()),
+            "edited": files != old_files, "sha256": hashlib.sha256(content).hexdigest(), "snapshot": token,
+            "directory": bool(old_dirs)}, content
+
+
 def retained_exchange_files(root, receipt, selected=None, expected=None, output=None, *, source_receipt=None, exact=False):
     need(DIGEST.fullmatch(receipt) and
-         (selected is None or EXCHANGE_NAME.fullmatch(selected) and DIGEST.fullmatch(expected)) and
+         (selected is None or retained_archive_name(selected) and DIGEST.fullmatch(expected)) and
          (source_receipt is None or not exact and selected is not None and DIGEST.fullmatch(source_receipt)),
          "invalid retained archive selection")
     with ExitStack() as stack:
@@ -763,7 +884,7 @@ def retained_exchange_files(root, receipt, selected=None, expected=None, output=
                 need(exact_spelling(os.listdir(admin_fd), selected), "the requested retained archive is missing or aliased")
                 names = [selected]
             else:
-                names = sorted(name for name in os.listdir(admin_fd) if EXCHANGE_NAME.fullmatch(name))
+                names = sorted(name for name in os.listdir(admin_fd) if retained_archive_name(name))
                 remaining -= len(names)
                 need(remaining >= 0, "retained archive list exceeds the inspection bound")
             if not names:
@@ -773,7 +894,8 @@ def retained_exchange_files(root, receipt, selected=None, expected=None, output=
             verify_tree_spellings(*trees.values())
             for name in names:
                 with ExitStack() as archive_stack:
-                    item = inspect_exchange_archive(archive_stack, checkout, admin, admin_fd, name, identifier, trees)
+                    inspect = inspect_structural_archive if STRUCTURE_NAME.fullmatch(name) else inspect_exchange_archive
+                    item = inspect(archive_stack, checkout, admin, admin_fd, name, identifier, trees)
                     if item is None:
                         continue
                     report, data = item
@@ -790,8 +912,10 @@ def retained_exchange_files(root, receipt, selected=None, expected=None, output=
         if selected is None:
             return {"state": "ready", "archives": archives}
         need(len(archives) == 1, "no displaced file is available in the retained archive")
-        bundle = archive_copy(stack, root, checkout, Path(output), data, name=f"{selected}.bin")
-        return {"state": "exported", "bundle": bundle, "sha256": archives[0]["sha256"]}
+        directory = archives[0].get("directory", False)
+        extension = "zip" if directory else "bin"
+        bundle = archive_copy(stack, root, checkout, Path(output), data, name=f"{selected}.{extension}")
+        return {"state": "exported", "bundle": bundle, "sha256": archives[0]["sha256"], "directory": directory}
 
 
 def archived_stage_files(checkout, admin, before, after, index):
@@ -864,7 +988,7 @@ def verify_structural_slot(stem, directory, leaf, files, parents, fs):
 
 
 def prepare_structural_slot(stack, admin, admin_fd, stem, incoming, witness, fs):
-    folder = "kotlin-submodule-structure-" + secrets.token_hex(16)
+    folder = STRUCTURE_DIRECTORY + secrets.token_hex(16)
     os.mkdir(folder, mode=0o700, dir_fd=admin_fd)
     archive = admin / folder
     directory = owned_directory(stack, archive, private=True)
@@ -915,7 +1039,7 @@ def complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, befo
     old_files = structural_fingerprints(stem, {name: fingerprint for name, (_, _, fingerprint) in captured.items()
                                               if fingerprint is not None})
     old_dirs = structural_fingerprints(stem, parents)
-    witness = {"schema": "godot-kotlin-submodule-structural-swap-v1", "receipt": context["receipt"],
+    witness = {"schema": STRUCTURE_SCHEMA, "receipt": context["receipt"],
                "path": stem, "destination": context["destination"], "retained_files": old_files,
                "retained_directories": old_dirs}
     snapshot = [context, witness, parents, {name: fingerprint for name, (_, _, fingerprint) in captured.items()}]

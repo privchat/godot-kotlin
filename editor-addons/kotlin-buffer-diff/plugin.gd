@@ -1236,6 +1236,7 @@ func _show_submodule_retained_exchange(record: String, exact: bool) -> void:
 		_submodule_retained_dialog.add_child(controls)
 		_submodule_retained_choice = OptionButton.new()
 		_submodule_retained_choice.name = &"RetainedExchangeArchive"
+		_submodule_retained_choice.item_selected.connect(func(_index: int) -> void: _update_submodule_retained_export())
 		controls.add_child(_submodule_retained_choice)
 		_submodule_retained_directory = LineEdit.new()
 		_submodule_retained_directory.name = &"RetainedExchangeOutput"
@@ -1249,15 +1250,23 @@ func _show_submodule_retained_exchange(record: String, exact: bool) -> void:
 	for entry: Dictionary in archives:
 		var end := " · edited" if entry["edited"] else ""
 		var archive: String = entry["archive"]
-		var label := "%s/%s (%s, %d bytes)%s · %s" % [entry["submodule"], entry["path"], entry["side"], entry["size"], end, archive.right(12)]
+		var kind := " · ZIP directory" if entry.get("directory", false) else ""
+		var label := "%s/%s (%s, %d bytes)%s%s · %s" % [entry["submodule"], entry["path"], entry["side"], entry["size"], end, kind, archive.right(12)]
 		_submodule_retained_choice.add_item(label)
 		_submodule_retained_choice.set_item_metadata(_submodule_retained_choice.item_count - 1, entry)
 	_submodule_retained_choice.select(0)
 	_submodule_retained_receipt = record
 	_submodule_retained_exact = exact
 	_submodule_retained_directory.clear()
-	_submodule_retained_dialog.dialog_text = "Copy a verified retained file. The submodule and archive stay in place."
+	_update_submodule_retained_export()
 	_submodule_retained_dialog.popup_centered()
+
+
+func _update_submodule_retained_export() -> void:
+	var entry: Dictionary = _submodule_retained_choice.get_selected_metadata()
+	var directory: bool = entry.get("directory", false)
+	_submodule_retained_dialog.ok_button_text = "Export ZIP Copy" if directory else "Export File Copy"
+	_submodule_retained_dialog.dialog_text = "Export a verified retained directory as a ZIP." if directory else "Copy a verified retained file."
 
 
 func _export_submodule_retained_exchange() -> void:
@@ -1276,7 +1285,8 @@ func _export_submodule_retained_exchange() -> void:
 	if result.get("state") != "exported":
 		_show_result("Retained submodule export refused. " + str(result.get("reason", "")))
 		return
-	_show_result("Retained submodule file exported.\n%s\nSHA-256 %s" % [result.get("bundle", ""), result.get("sha256", "")])
+	var kind := "directory" if result.get("directory", false) else "file"
+	_show_result("Retained submodule %s exported.\n%s\nSHA-256 %s" % [kind, result.get("bundle", ""), result.get("sha256", "")])
 
 
 func _open_submodule_mixed_export() -> void:
