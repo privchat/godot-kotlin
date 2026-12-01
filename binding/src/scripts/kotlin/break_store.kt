@@ -14,6 +14,20 @@ private var detachedDebugCallback: ((Long) -> Long)? = null
 private var detachedMultiCallback: ((Long, String?, Boolean) -> Long)? = null
 private var detachedObjectCallback: ((Long, godot.scripting.Node?, godot.scripting.RefCounted?) -> Long)? = null
 
+private var BreakStore.topLevelExtensionFixture: Long
+    get() =
+        readTopLevelExtensionFixture() // top-level extension getter
+    set(newValue) =
+        writeTopLevelExtensionFixture(newValue) // top-level extension setter
+
+private val BreakStore?.nullableTopLevelExtensionFixture: Long
+    get() =
+        this?.readTopLevelExtensionFixture() ?: 19L // top-level extension forbidden nullable
+
+private val Long.scalarTopLevelExtensionFixture: Long
+    get() =
+        this + 3L // top-level extension forbidden scalar
+
 class BreakStore : GodotScript() {
     @Export var label: String = "breakstore"
 
@@ -10354,6 +10368,29 @@ class BreakStore : GodotScript() {
         check(released)
         println("AUTHORED_CONDITIONS_REFERENCE_RETAINED_DEAD $retainedId")
         return "$soleSetterReleased:$retainedSetterName:$ownerWasReleased:$released:$refInput" // ref setter caller
+    }
+
+    private var topLevelExtensionRaw = 0L
+
+    fun readTopLevelExtensionFixture(): Long = topLevelExtensionRaw * 10L
+
+    fun writeTopLevelExtensionFixture(value: Long) {
+        topLevelExtensionRaw = value
+    }
+
+    fun kotlin_debug_top_level_extension_accessors(): String {
+        val callerLocal = 71L
+        val foreign = BreakStore()
+        foreign.topLevelExtensionFixture = 2L
+        val foreignResult = foreign.topLevelExtensionFixture
+        topLevelExtensionFixture = 7L // top-level extension call setter
+        val result = topLevelExtensionFixture // top-level extension call getter
+        val nullable: BreakStore? = this
+        val nullableResult = nullable.nullableTopLevelExtensionFixture
+        val none: BreakStore? = null
+        val missing = none.nullableTopLevelExtensionFixture
+        val scalar = 9L.scalarTopLevelExtensionFixture
+        return "$result:$foreignResult:$nullableResult:$missing:$scalar:$callerLocal" // top-level extension caller
     }
 
     private var memberExtensionDigits = 0L

@@ -757,15 +757,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 accessor.getCorrespondingPropertySymbol() == null || !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(accessor, block)) return null;
             var property = accessor.getCorrespondingPropertySymbol().getOwner();
-            if (property.isDelegated() || accessor.getParameters().stream()
-                .anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver && !isDebuggerScalar(it.getType())))
-                return null;
-            // A member extension adds a scalar value parameter; it does not change the script that owns the frame.
+            if (property.isDelegated()) return null;
+            var extension = accessor.getParameters().stream()
+                .filter(it -> it.getKind() == IrParameterKind.ExtensionReceiver).findFirst().orElse(null);
             var receiver = accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.DispatchReceiver).findFirst().orElse(null);
+            if (receiver != null) {
+                // A scalar member extension still belongs to its dispatch receiver.
+                if (extension != null && !isDebuggerScalar(extension.getType())) return null;
+            } else {
+                // A top-level extension can belong only to the actual running script receiver.
+                // The runtime checks identity against that script before creating a frame.
+                if (!(property.getParent() instanceof IrFile) || extension == null || accessor.isInline() ||
+                    accessor.isSuspend() || !extension.getType().equals(IrTypesKt.makeNotNull(extension.getType())) ||
+                    !isClassOrDerivedFrom(extension.getType(), "godot.scripting.GodotScript")) return null;
+                receiver = extension;
+            }
             var start = site(body.getStartOffset());
             var end = site(body.getEndOffset());
-            if (receiver == null || start == null || end == null || end.line() < start.line()) return null;
+            if (start == null || end == null || end.line() < start.line()) return null;
             boolean getter = property.getGetter() == accessor;
             var argument = property.getSetter() != accessor ? null : accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.Regular && !it.getName().isSpecial() &&
@@ -793,9 +803,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (name == null) return false;
             if (ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
             if (isAccessorScalarContainer(type, name)) return true;
-            if (!name.parent().asString().equals("godot.api")) return false;
-
             // Generated wrapper subclasses carry the same borrowed instance ID as GodotObject.
+            return name.parent().asString().equals("godot.api") && isClassOrDerivedFrom(type, "godot.scripting.GodotObject");
+        }
+
+        private boolean isClassOrDerivedFrom(IrType type, String baseName) {
             var pending = new ArrayDeque<IrType>();
             var visited = new HashSet<IrClassSymbol>();
             pending.add(type);
@@ -805,7 +817,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !(simple.getClassifier() instanceof IrClassSymbol symbol) ||
                     !symbol.isBound() || !visited.add(symbol)) continue;
                 var owner = IrTypesKt.getClassFqName(next);
-                if (owner != null && owner.asString().equals("godot.scripting.GodotObject")) return true;
+                if (owner != null && owner.asString().equals(baseName)) return true;
                 pending.addAll(symbol.getOwner().getSuperTypes());
             }
             return false;

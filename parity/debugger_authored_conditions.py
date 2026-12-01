@@ -1863,6 +1863,40 @@ def property_resource_setter_arguments(source):
     ]
 
 
+def property_top_level_extension_accessors(source):
+    function = "kotlin_debug_top_level_extension_accessors"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// top-level extension " + label))
+
+    setter, getter, caller = [marked(label) for label in ("setter", "getter", "caller")]
+    accessors = [
+        (setter, "set topLevelExtensionFixture", marked("call setter")),
+        (getter, "get topLevelExtensionFixture", marked("call getter")),
+    ]
+    anchors = [setter, getter, caller, marked("forbidden nullable"), marked("forbidden scalar")]
+    return {
+        "anchors": sorted(anchors),
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": ["newValue", "callerLocal"],
+        "expected_full_stacks": [
+            *([6, STORE, line, accessor, STORE, invoked, function]
+              for line, accessor, invoked in accessors),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {setter: ["newValue"], caller: ["callerLocal"]},
+        "absent_locals": {setter: ["callerLocal"], getter: ["callerLocal", "newValue"], caller: ["newValue"]},
+        "variant_values": {"newValue": ["7"]},
+        "expected_variants": [[setter, "newValue", "int"]],
+        "results": ["70:20:70:19:12:71"],
+    }, [
+        *[([STORE, line, accessor], {"callerLocal": None}) for line, accessor, _ in accessors],
+        ([STORE, caller, function], {"callerLocal": 71}),
+    ]
+
+
 def property_member_extension_accessors(source):
     function = "kotlin_debug_member_extension_accessors"
 
@@ -5428,6 +5462,7 @@ CASES = {
     "ordinary-debugger-collection-inspection": ordinary_debugger_collection_inspection,
     "property-scalar-collection-setter-arguments": property_scalar_collection_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
+    "property-top-level-extension-accessors": property_top_level_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,

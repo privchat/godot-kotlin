@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9997, 9999, 9997, 9999, 10005, 10012, 10012, 10012, 10018, 10018, 10018, 10024, 10079] log=/private/tmp/godot-r77.jTr85R/round102-debug-and-bulk/debugger-concrete-control-engine.log case=property-node-setter-arguments

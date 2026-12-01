@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 顶层同步扩展属性在非空接收者与当前运行脚本身份相同时，可进入独立 getter／setter 调试帧。实际 beta3 远程调试验证两个作者停点、setter 形参和调用方局部值恢复；异实例、可空和标量接收者保持拒绝，既有成员与对象对照通过。[实跑](../logs/development/beta3-p0-top-level-debug-accessors/result.json)
+
 - 泛型别名导航识别唯一已选中的全限定自定义集合别名，其定义须直接转发到标准集合。超预算真实 CodeEdit 精确打开 `List<String>` 及可空 Int；缺失包装、重载或未限定包装均保持拒绝，标准集合对照通过。[实跑](../logs/development/beta3-p0-custom-wrapper-reference-alias/result.json)
 
 - 带已核验父目录见证的子模块可逐个恢复 33–64 个普通散文件。官方 Tools 从缺失 40 文件开始验证正反向连续恢复及显示剩余数；真实 Git 完整恢复 33 个文件并核对父目录替换、预览后占位与引用保全。[实跑](../logs/development/beta3-p0-grouped-missing-ordinary-files/manifest.json)
