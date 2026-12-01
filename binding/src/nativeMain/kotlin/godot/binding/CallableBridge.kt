@@ -382,6 +382,9 @@ internal object CallableBridge {
     var elementCopyDrops = 0L
         private set
 
+    /** Debugger metadata uses registration only, without retaining or reading the native Variant. */
+    fun isIncomingRegistered(id: Long): Boolean = withBindingLock { incoming.containsKey(id) }
+
     /** The Variant address an incoming id points at, or null once it has expired. */
     fun incomingSource(id: Long): COpaquePointer? = withBindingLock {
         val entry = incoming[id] ?: return@withBindingLock null

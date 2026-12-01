@@ -595,7 +595,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         // Admit exact engine value types. RID, Signal and the admitted object wrappers use non-owning identities.
-        // Mutable containers and Callable carriers need their own debugger representation.
+        // Callable arguments are described as text and mutable containers remain outside this set.
         private static final Set<FqName> ACCESSOR_ARGUMENT_TYPES = Set.of(
             new FqName("godot.scripting.Vector2"), new FqName("godot.scripting.Vector2i"),
             new FqName("godot.scripting.Vector3"), new FqName("godot.scripting.Vector3i"),
@@ -607,6 +607,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.Transform3D"), new FqName("godot.scripting.Projection"),
             new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
             new FqName("godot.scripting.RID"), new FqName("godot.scripting.GodotSignal"),
+            new FqName("godot.scripting.Callable"),
             new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
             new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
 

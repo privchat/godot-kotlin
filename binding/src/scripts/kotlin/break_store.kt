@@ -10043,6 +10043,47 @@ class BreakStore : GodotScript() {
         return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput" // node setter caller
     }
 
+    private var callableSetterTrace = ""
+    private var releaseCallableAfterStop = false
+
+    private var callableSetterFixture: Callable?
+        get() = null
+        set(callableInput) {
+            callableSetterTrace += ":${callableInput?.isValid() == true}" // callable setter before
+            if (releaseCallableAfterStop) check(callableInput?.release() == true)
+            callableSetterTrace += ":${callableInput?.isValid() == true}" // callable setter after
+        }
+
+    fun kotlin_debug_callable_probe_target(value: Long) {
+        hits += value
+    }
+
+    fun kotlin_debug_callable_setter_arguments(incoming: Callable): String {
+        val callableInput = 89L
+        val foreign = BreakStore()
+        foreign.callableSetterFixture = null
+        callableSetterFixture = null // callable setter call nil
+        callableSetterFixture = incoming // callable setter call borrowed
+        check(incoming.isValid())
+        val retained = incoming.retainFor(this)
+        val handed = godot.scripting.Godot.makeCallable(this, "debug setter") { hits++ }
+        try {
+            releaseCallableAfterStop = true
+            callableSetterFixture = retained // callable setter call retained
+            check(!retained.isValid() && incoming.isValid())
+            releaseCallableAfterStop = false
+            callableSetterFixture = retained // callable setter call stale
+            releaseCallableAfterStop = true
+            callableSetterFixture = handed // callable setter call handout
+            check(!handed.isValid())
+        } finally {
+            releaseCallableAfterStop = false
+            retained.release()
+            handed.release()
+        }
+        return "$callableSetterTrace:$callableInput:$hits" // callable setter caller
+    }
+
     private var signalSetterOwner: godot.scripting.RefCounted? = null
     private var signalSetterTrace = ""
 

@@ -1614,6 +1614,43 @@ def property_node_setter_arguments(source):
     ]
 
 
+def property_callable_setter_arguments(source):
+    function = "kotlin_debug_callable_setter_arguments"
+    setter = "set callableSetterFixture"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// callable setter " + label))
+
+    before, after, caller = [marked(label) for label in ("before", "after", "caller")]
+    cases = [
+        ("nil", "null", "Nil"),
+        ("borrowed", '"Callable(borrowed)"', "String"),
+        ("retained", '"Callable(retained)"', "String"),
+        ("stale", '"Callable(retained, unavailable)"', "String"),
+        ("handout", '"Callable(handout)"', "String"),
+    ]
+    frames = [(line, marked("call " + label), literal, variant)
+              for label, literal, variant in cases for line in (before, after)]
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[function]],
+        "engine_callbacks": {function: "kotlin_debug_callable_probe_target"},
+        "record_full_stack": True,
+        "unique_locals": ["callableInput"],
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoke, function] for line, invoke, _, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {before: ["callableInput"], after: ["callableInput"], caller: ["callableInput"]},
+        "variant_values": {"callableInput": [literal for _, _, literal, _ in frames]},
+        "expected_variants": [[line, "callableInput", variant] for line, _, _, variant in frames],
+        "results": [":false:false:true:true:true:false:false:false:true:false:89:0"],
+    }, [
+        *[([STORE, line, setter], {}) for line, _, _, _ in frames],
+        ([STORE, caller, function], {}),
+    ]
+
+
 def property_signal_setter_arguments(source):
     function = "kotlin_debug_signal_setter_arguments"
     setter = "set signalSetterFixture"
@@ -5255,6 +5292,7 @@ CASES = {
     "property-node-setter-arguments": property_node_setter_arguments,
     "property-resource-setter-arguments": property_resource_setter_arguments,
     "property-signal-setter-arguments": property_signal_setter_arguments,
+    "property-callable-setter-arguments": property_callable_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,

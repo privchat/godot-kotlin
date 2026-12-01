@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.Callable
 import godot.scripting.Node
 import godot.scripting.RefCounted
 import kotlinx.cinterop.*
@@ -29,7 +30,7 @@ internal fun beginDebugAccessor(
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
-        authoredArguments = listOfNotNull(argumentName?.let { it to snapshotAuthoredObject(argumentValue) }),
+        authoredArguments = listOfNotNull(argumentName?.let { it to snapshotAccessorArgument(argumentValue) }),
     )
     ScriptDebugStack.push(frame)
     try {
@@ -39,6 +40,15 @@ internal fun beginDebugAccessor(
         throw failure
     }
     return frame
+}
+
+private fun snapshotAccessorArgument(value: Any?): Any? {
+    if (value !is Callable) return snapshotAuthoredObject(value)
+    // Godot's debugger packets discard Callable targets. Keep only an entry-time description.
+    if (value.isHandout) return "Callable(handout)"
+    val kind = if (value.isRetained) "retained" else "borrowed"
+    return if (CallableBridge.isIncomingRegistered(value.incomingId)) "Callable($kind)"
+    else "Callable($kind, unavailable)"
 }
 
 private fun snapshotAuthoredObject(value: Any?): Any? {

@@ -1,0 +1,48 @@
+{
+  "baseline": "23b4f73fa87d7a7609a1e10fa9afd33d626f0b83",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "property-callable-setter-arguments": 0,
+    "property-signal-setter-arguments": 0,
+    "property-public-accessor-independent-frame": 0
+  },
+  "authored_frames": 11,
+  "debugger_formals": [
+    "null",
+    "null",
+    "\"Callable(borrowed)\"",
+    "\"Callable(borrowed)\"",
+    "\"Callable(retained)\"",
+    "\"Callable(retained)\"",
+    "\"Callable(retained, unavailable)\"",
+    "\"Callable(retained, unavailable)\"",
+    "\"Callable(handout)\"",
+    "\"Callable(handout)\""
+  ],
+  "callable_invocations": 0,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "stock_native_sha256": "571aa6f8a98fbdb880c67413602201c00a774bf12567f2795a285a102e5f1ea7",
+  "candidate_native_sha256": "bba9891aa7398d2b7fb6717345e83eb73282a4583aa2f1aef195d3feec0d5da7",
+  "tested_source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "cbd68f59a9b8a64866cd4379015e8e86e6f51d771a8772d05ba215232e49ebd3",
+    "binding/src/nativeMain/kotlin/godot/binding/CallableBridge.kt": "649c3824f5679e5dcad655165ea5bb5dbf9915b652b4206355aea1cac141a7b8",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "572cc2b39f660ed9eaacbface285f0f9a698505d2d806ce62be52ec4fd1383c2",
+    "binding/src/scripts/kotlin/break_store.kt": "2a3dceb1731c19819262b942d1240cda36c420793341f7d74214497f6f97d9fb",
+    "parity/debugger_authored_conditions.py": "2b5fa5a83807e134da71f3a9aaf46d004b1e396dcb51e4f28ac2e4b14db39e2e"
+  },
+  "file_sha256": {
+    "after-build.log": "79859a60d0fa6c4f2b74490a9d245b5b822fd803503ffe8eb3503f612af7c126",
+    "before-build.log": "e312e00066961013f771c9597881ac5062898d6648195259905cfe415811cd85",
+    "before-engine.log": "28efae1d2023c63c15cd39464ba61ccddce8a94bb8018820665020d5db27fa82",
+    "before.log": "41d1d1e3536622126cb1ec7281ff3ebaf54f16826122a328232b44e9c1bfb99f",
+    "property-callable-setter-arguments-engine.log": "5027bb491f6f81905457248b04613944d27492efa1a72ac0f6652511b4ed8949",
+    "property-callable-setter-arguments.log": "3cae2efbb92e48d8a2b9aa3a544ec2a7b080d1efd7f7b3d5b7a5905528d62ce2",
+    "property-public-accessor-independent-frame-engine.log": "5f2f43573284016eaebbc09fdea3d10dcb3e8f72ebef202523cc4adbc81f8d35",
+    "property-public-accessor-independent-frame.log": "4a58688c9c82b3b8f04f31a582440d68d6f320e8de9d1e7f8e28e9873242973e",
+    "property-signal-setter-arguments-engine.log": "392d5a5d34f59e4c7054f771ffb6e785b6a7461a7d60d4f15d7fcc3e83226d29",
+    "property-signal-setter-arguments.log": "221fdb777a9319c5d05f171ede949f3e0e8cfcec3dd12547dde6ba56c88a5480"
+  }
+}
