@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 子模块已写入目标工作树、detached HEAD 仍在原提交时，先补齐目标索引并保留活动分片，再从原生工具菜单单独推进 HEAD。复验保留索引字节和身份，复验分片或索引替换、用户持锁时拒绝写引用。[实跑](../logs/development/beta3-p0-submodule-forward-split-continuation/manifest.json)
+
 - 显式导入的跨文件函数类型别名可原位转发最多四个有序泛型参数。超过索引文件预算时，CodeEdit 在八段证明范围内正确区分 Int 与 String 重载，缺中间别名、精确重载未入选和无预期类型时拒绝跳转。磁盘和光标位置通过保全检查。[实跑](../logs/development/beta3-p0-generic-reference-alias-hops/result.json)
 
 - 私有属性的 `GodotObject?` setter 可在独立调试帧显示通用对象形参。真实远程调试验证存活 Node2D 显示只读对象 ID、销毁后的同一对象和空参数显示 NIL，现有 Resource 与 Callable 对照通过。[实跑](../logs/development/beta3-p0-debugger-generic-object-setter/result.json)

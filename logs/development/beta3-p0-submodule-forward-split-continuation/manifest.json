@@ -1,0 +1,57 @@
+{
+  "base": "486278ffc989bd09bdf1588f5bfe7c6e85a6b509",
+  "scope": "Complete the exact target index while HEAD is still original, then advance detached HEAD without publishing the index again.",
+  "native_git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "verification": "Native Git helper plus pinned official beta3 Mac arm64 headless Tools menu. The existing extension was reused without compiling. Runtime player was outside this editor-only verification.",
+  "verdict": {
+    "stock": "Both actions exit 0 in native helper but index flattened by first action.",
+    "candidate": "Both actions exit 0; active shard path, inode, and byte custody; exact staged entries and worktree after repair; only HEAD and reflog move on second action.",
+    "candidate_refusals": [
+      "late identity change of shared index",
+      "late identity change of main index",
+      "late caller-held index.lock"
+    ],
+    "full_index_control": "Both actions exit 0 with conventional index."
+  },
+  "source_sha256": {
+    "submodule_step_receipt.py": "ac5e467848df21b0c37d7065d2c170756f9da561ea84bbe8ad0ba9b25364bbf1",
+    "parity/editor_vcs.py": "f18b16dcf3067cc3788f475e685fa1ab1c191bde32e8fb4e6b72127d5deccec1"
+  },
+  "patch_sha256": "9462be7a370cc53622187e40cd4828e8d96b57dafaeabb25d158d002cc036671",
+  "artifact_sha256": {
+    "candidate.log": "a44292de13ae480325cc4b12598bdadf6be774cd55f9f475f3a38d102779b4b6",
+    "menu-candidate.json": "18e926a3410c33d90c6f7b59f29a0d29e3920f36b072265dfe593f0652568399",
+    "menu-candidate.log": "370f02339e91e528f92fa39ce19882b36186d3a7678fea95cac13c4393f64ffe",
+    "menu-stock.log": "a506044699d90708e8ca901b454a4769c9658abf5fd42ff2524849a988e669ef",
+    "reproduce.py": "e514f0665878a6597953ebb170d7f72dd51ea0d0c5b4d01b13130bd9e0065dbb",
+    "stock.log": "e02faf9123dede795c7868c4abdc77118e4a277cdc4f16dfde4e689826a51d8f"
+  },
+  "reverse_boundary": "The reverse reference move still requires the recorded or exact rebuilt original full index. A newly rebuilt split delta requires independent evidence carried across both reverse actions and is unchanged.",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_locked_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81"
+  },
+  "menu_runs": {
+    "menu-stock": {
+      "exit": 1,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "1ef881273c39018884cefcb1a7fa36cc7aa7aa4ce572bbc7c72e38437a5b5909"
+    },
+    "menu-candidate": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "efefd3ef2a13382e462f5a4c212205a05652a0e2611a71c7ae3ccf43884a5e23"
+    }
+  }
+}

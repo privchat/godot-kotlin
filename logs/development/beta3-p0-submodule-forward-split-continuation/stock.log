@@ -1,0 +1,6 @@
+positive --stage 0 {'record': '548b581a74c0f5117c7afe759e76173080165ed65b5c616c7ac2dcfef814c06f'}
+positive --inspect-finish-index 0 {'state': 'ready', 'index': '28c61d6da4f3938afdf5535aa00c008260122db2679bb097930c0f16fe214c29', 'head': 'a946d83b71b52b83052caa89625e060972c11d99', 'split_index_preserved': False}
+positive --finish-index 0 {'state': 'index-finished', 'split_index_preserved': False}
+positive --inspect-partial 0 {'state': 'ready', 'index': 'ca70f2b09fbfe974a76be75fd49a981c9ecf43233c6840eb731bdf1c7d8ea3f6'}
+positive --finish-partial 0 {'state': 'finished'}
+R98_DIRECT_HELPER_COMPLETE True

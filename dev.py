@@ -14532,6 +14532,9 @@ def main():
                            "--only", "kbudgethopsreference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-generic-alias-hops", 180,
                            "--only", "kbudgetgenerichopsreference").strip())
+        print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
+                           "--submodule-step-finish-index-before-head-only",
+                           "--submodule-step-preserve-split-index", "complete").strip())
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
                                "--submodule-structural-neighbor-only", case).strip())

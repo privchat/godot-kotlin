@@ -628,6 +628,8 @@ The mixed-index repair menu can use Git to generate a new split delta against th
 
 The target-index completion and original-index restoration actions also reuse the existing checked shard when detached HEAD and the full working tree already match the recovery destination. Each publishes the verified main index and preserves the shared shard's name, bytes and inode. [Headless menu evidence](../logs/development/beta3-p0-submodule-complete-split-index/manifest.json)
 
+If the working tree already matches the target and detached HEAD still points to the original commit, **Finish Target Index** also preserves the active split shard. **Finish Checkout** can then advance detached HEAD and its reflog, verifying the existing index and shard. Shard and index replacement after preview, and a caller-held index lock, prevent the ref update. Rewinding after a split-index rebuild still requires a recorded original index that the rewind can verify. [Headless menu evidence](../logs/development/beta3-p0-submodule-forward-split-continuation/manifest.json)
+
 ### 恢复完全缺失的结构祖先
 
 目标目录路径可以包含缺失的上层目录。目录恢复先锁定最近已存在的祖先，验证待建目录内所需的每个路径都来自已记录的结构替换，并按整棵子树提交。随后从菜单继续交换仍保留旧布局的独立路径。回滚可以按同样步骤执行。确认后出现的新目录、陌生内容、无法核验的无关路径以及尝试单独恢复缺失祖先下的文件都会被拒绝。[菜单验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)

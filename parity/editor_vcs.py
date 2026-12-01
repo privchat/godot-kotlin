@@ -5881,7 +5881,7 @@ MacFiles.rename = _rename_after_comparison
     if case != "receipt-no-tool":
         options.update(GODOT_KOTLIN_LINKED_PULL_PYTHON=str(Path(sys.executable).resolve()),
                        GODOT_KOTLIN_LINKED_PULL_TOOL=str(tool_home / "linked_pull_apply.py"))
-    if split_case and restage == "finish":
+    if split_case and restage in ("finish", "finish-before-head"):
         git(child, "update-index", "--split-index")
     before = git_snapshot()
     original_stage = git(child, "ls-files", "--stage")
@@ -6235,8 +6235,16 @@ MacFiles.rename = _rename_after_comparison
                            refusal_reason="the index is neither the recorded nor the rebuilt original")
         input_file.write_text(json.dumps(payload))
         assert git_snapshot() == after_inspection, case
+        continued_index = index_path.lstat().st_ino, index_path.read_bytes()
         complete = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
         assert f"case={payload['case']} phase=inspect cleanup=true ok=true" in complete["output"] and "ERROR:" not in complete["output"], case
+        if split_case:
+            active = git(child, "rev-parse", "--shared-index-path").strip()
+            assert active and (child / active).resolve() == shared_path, case
+            assert (shared_path.lstat().st_ino, shared_path.read_bytes()) == split_witness[shared_path][::2], case
+            assert (index_path.lstat().st_ino, index_path.read_bytes()) == continued_index, case
+            assert set(admins[2].glob("sharedindex.*")) == shared_paths, case
+            print("VCS_SUBMODULE_SPLIT_HEAD_CONTINUATION same_shard=true index_unchanged=true", flush=True)
         after_head = git_snapshot()
         assert after_head[1:] == after_inspection[1:], case
         reflog = admins[2] / "logs/HEAD"
@@ -8238,9 +8246,12 @@ def main() -> int:
     if args.submodule_step_repair_split_index and (
             args.submodule_step_repair_original_index_only == args.submodule_step_repair_target_index_only):
         parser.error("--submodule-step-repair-split-index requires one index repair direction")
-    if args.submodule_step_preserve_split_index and (
-            args.submodule_step_restore_index_only == args.submodule_step_finish_index_only):
-        parser.error("--submodule-step-preserve-split-index requires one index completion direction")
+    if args.submodule_step_preserve_split_index:
+        modes = (args.submodule_step_restore_index_only, args.submodule_step_finish_index_only,
+                 args.submodule_step_finish_index_before_head_only)
+        if sum(modes) != 1 or (args.submodule_step_finish_index_before_head_only and
+                              args.submodule_step_preserve_split_index != "complete"):
+            parser.error("--submodule-step-preserve-split-index requires one supported index completion mode")
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
         (scratch / "home").mkdir()

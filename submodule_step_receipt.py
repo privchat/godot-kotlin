@@ -1716,7 +1716,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
         split_repair, split_replacement = {}, None
-        if mixed_index or (restage and previous == destination):
+        if mixed_index or finish_index or (restage and previous == destination):
             actual, split_repair, split_replacement = verify_file_recovery_index(
                 stack, checkout, admin, admin_fd, files, staged, index_bytes, len(previous), replacement=files)
             if mixed_index:
@@ -1727,16 +1727,20 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         elif restore_index:
             actual = verify_mixed_index(checkout, admin, files, staged, require_mixed=False)
             need(actual == stage_zero(staged), "Git index does not contain the complete target tree")
+        elif not rewind:
+            actual, split_repair, _ = verify_file_recovery_index(
+                stack, checkout, admin, admin_fd, files, files, index_bytes, len(previous))
+            need(actual == stage_zero(files), "Git index does not contain the complete expected tree")
         else:
             verify_index(checkout, admin, staged)
         if rewind and index != leaf["metadata"]["index"]:
             restored = replacement_index(stack, checkout, admin, original, files)
             _, rebuilt = owned_file(owned_directory(stack, restored.parent), restored.name, limit=16_777_216)
             need(index == rebuilt[-1], "the index is neither the recorded nor the rebuilt original")
-        probe_index = None
         if restage:
             need(staged != files, "the recorded index trees have no distinct staging state")
-            probe_index = replacement_index(stack, checkout, admin, destination, files)
+        # Inspect the complete tree without resolving the live split index again.
+        probe_index = replacement_index(stack, checkout, admin, destination, files) if restage or split_repair else None
         verify_worktree(stack, checkout, admin, files, index=probe_index)
         if restage and expected is not None:
             prepared_index = split_replacement
@@ -1788,9 +1792,21 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             transaction.release()
             state = "index-repaired" if mixed_index else "index-finished" if finish_index else "index-restored"
             return {"state": state, "split_index_preserved": bool(split_repair)}
+        if split_repair:
+            # The ref-only continuation must still use the split layout accepted
+            # at preview. Standard Git writers honor the held index and HEAD locks.
+            need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                 all(owned_file(admin_fd, name, limit=16_777_216)[1] == identity
+                     for name, identity in split_repair.items()) and owns_lock(),
+                 "the staged state, shared index or index lock changed before publishing HEAD")
         transaction.publish()
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode(),
              "verify the detached checkout after Git publication")
+        if split_repair:
+            need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                 all(owned_file(admin_fd, name, limit=16_777_216)[1] == identity
+                     for name, identity in split_repair.items()),
+                 "HEAD was published, but the split index changed; inspect the detached checkout")
         return {"state": "rewound" if rewind else "finished"}
 
 
