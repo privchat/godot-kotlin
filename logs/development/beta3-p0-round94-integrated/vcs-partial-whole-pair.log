@@ -1,0 +1,11 @@
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-whole-partial-pair-opposite-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-whole-partial-pair-opposite-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-whole-partial-pair-opposite-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-whole-partial-pair-opposite-file phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-whole-partial-pair-opposite-file preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-whole-partial-pair-opposite-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-whole-partial-pair-opposite-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-whole-partial-pair-opposite-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-whole-partial-pair-opposite-file phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-whole-partial-pair-opposite-file preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=2 failures=0

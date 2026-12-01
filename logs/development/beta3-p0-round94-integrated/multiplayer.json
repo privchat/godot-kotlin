@@ -1,0 +1,29 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.2,
+    "workflow": [
+      "MULTIPLAYER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true refused=true released=true"
+    ],
+    "refusals": [
+      "MULTIPLAYER_COMMAND_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-command-errors-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "MULTIPLAYER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true refused=true released=true"
+    ],
+    "refusals": [
+      "MULTIPLAYER_COMMAND_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-command-errors-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true
+}

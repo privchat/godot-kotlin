@@ -629,7 +629,7 @@ internal class OwnedKeySet<K, V>(
     private val claims: ContainerClaims,
 ) : MutableSet<K> by backing {
 
-    override fun iterator(): MutableIterator<K> = OwnedKeyIterator(backing.iterator(), map, claims)
+    override fun iterator(): MutableIterator<K> = OwnedKeyIterator(map.entries.iterator(), claims)
 
     override fun remove(element: K): Boolean {
         val held = claims.snapshot()
@@ -654,30 +654,27 @@ internal class OwnedKeySet<K, V>(
 }
 
 internal class OwnedKeyIterator<K, V>(
-    private val backing: MutableIterator<K>,
-    private val map: MutableMap<K, V>,
+    private val backing: MutableIterator<MutableMap.MutableEntry<K, V>>,
     private val claims: ContainerClaims,
 ) : MutableIterator<K> {
-    // The value is remembered at `next()` rather than looked up at `remove()`: a `MutableIterator<K>` has no way to
-    // ask which key it last answered without keeping it, and keeping the key would need a cast back to `K`.
-    private var last: V? = null
-    private var hasLast = false
+    private var last: MutableMap.MutableEntry<K, V>? = null
 
     override fun hasNext(): Boolean = backing.hasNext()
 
     override fun next(): K {
-        val key = backing.next()
-        last = map[key]
-        hasLast = true
-        return key
+        val entry = backing.next()
+        last = entry
+        return entry.key
     }
 
     override fun remove() {
-        val value = last
-        val had = hasLast
+        // An existing key can receive a new value without invalidating the iterator.
+        // EntryRef reads the current slot and retains the backing map's fail-fast check.
+        val entry = last
+        val value = entry?.value
         backing.remove()
-        hasLast = false
-        if (had) ContainerRefs.give(claims.snapshot(), value)
+        last = null
+        if (entry != null) ContainerRefs.give(claims.snapshot(), value)
     }
 }
 
@@ -688,7 +685,7 @@ internal class OwnedValues<K, V>(
     private val claims: ContainerClaims,
 ) : MutableCollection<V> by backing {
 
-    override fun iterator(): MutableIterator<V> = OwnedValueIterator(backing.iterator(), claims)
+    override fun iterator(): MutableIterator<V> = OwnedValueIterator(map.entries.iterator(), claims)
 
     override fun remove(element: V): Boolean {
         val held = claims.snapshot()
@@ -711,27 +708,25 @@ internal class OwnedValues<K, V>(
     override fun toString(): String = backing.toString()
 }
 
-internal class OwnedValueIterator<V>(
-    private val backing: MutableIterator<V>,
+internal class OwnedValueIterator<K, V>(
+    private val backing: MutableIterator<MutableMap.MutableEntry<K, V>>,
     private val claims: ContainerClaims,
 ) : MutableIterator<V> {
-    private var last: V? = null
-    private var hasLast = false
+    private var last: MutableMap.MutableEntry<K, V>? = null
 
     override fun hasNext(): Boolean = backing.hasNext()
 
     override fun next(): V {
-        val value = backing.next()
-        last = value
-        hasLast = true
-        return value
+        val entry = backing.next()
+        last = entry
+        return entry.value
     }
 
     override fun remove() {
-        val value = last
-        val had = hasLast
+        val entry = last
+        val value = entry?.value
         backing.remove()
-        hasLast = false
-        if (had) ContainerRefs.give(claims.snapshot(), value)
+        last = null
+        if (entry != null) ContainerRefs.give(claims.snapshot(), value)
     }
 }

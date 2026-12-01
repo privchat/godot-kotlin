@@ -1,0 +1,10 @@
+{
+  "task": "deployDebugMacos",
+  "passed": true,
+  "full_log_path": "/tmp/godot-p004-map-after-build.log",
+  "full_log_sha256": "c248f2cabce0a378e7b2d9384d34f56e4ae715755c7786346678d95b119614f8",
+  "native_only_gate": [
+    "> Task :verifyNativeOnly",
+    "verifyNativeOnly: 2611 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM"
+  ]
+}

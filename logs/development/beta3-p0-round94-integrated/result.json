@@ -1,0 +1,43 @@
+{
+  "built_on_commit": "958c83c2",
+  "platform": "macOS arm64 headless",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "exits": {
+    "build": 0,
+    "native-suite": 0,
+    "codeedit": 0,
+    "vcs-partial-whole-pair": 0,
+    "vcs-partial-whole-pair-refusals": 0
+  },
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "fa8cb0563365ba4611022a28dace580ea853ed981d20cc2c3ceedbd4a967fc09",
+    "binding/src/scripts/kotlin/export_holder.kt": "592441efd149efa6b6d7691304a20a08520893b56a8e931eff594da5acd01479",
+    "binding/script-tables.gradle.kts": "8eeee68cf3fb6b3b512c33f343db5e3e8df53fb6d284b8361ab4dbd60be966b3",
+    "binding/compiler-tools/editor-completion/host.py": "4773df931b9f90d9ce7c4209466b9147c63227626b9dff20a231689ac7b94cfc",
+    "submodule_step_receipt.py": "82020dec8d5fb116e8679ddc5056cacf3bdf530231807d52756105f5c123c32c",
+    "dev.py": "9f8f037c57539e796c4be5e8c9471b233989a49efd5982d20422f83ac354d282",
+    "parity/csharp_reference.py": "e9aa61f5b23c8f24964707700644e3eeeab5a7472020c1fec481f8766ff24478",
+    "parity/editor_tooling.py": "b37381147af05925144bcfeeaec12e417fd47200a7a2e68b17e554117ef0afcc",
+    "parity/editor_vcs.py": "fe359a376ca94d85abdfeb786723038408b2b49fc87df01f35315201fed3069a",
+    "parity/owned-map-view-current/run.py": "b3235d325baa60184cb82bd1424b4d01aecf5458b97aea8075de31b07a8abacc",
+    "parity/owned-map-view-current/probe.gd": "c9d43c22f68e6ca4032e181d0d43ed0769f9fc89a5da24fd77eef21962f550ee"
+  },
+  "native_sha256": "b4c104f80b0eb0803798d69de6b35566a5b18a5b6d13eadcd493b15d8b2683ed",
+  "raw_vcs_log_sha256": {
+    "vcs-partial-whole-pair.log": "3d9ac5daef05624e0bd1e2bd702c599d67f612df013aee27d0c33e92a7816a96",
+    "vcs-partial-whole-pair-refusals.log": "4a94c4a9838cce65ca9c5fa27f08509883e6800688dc095d2237c3b50d3baff3"
+  },
+  "file_sha256": {
+    "build.log": "686f5a8741c0c31b3095af5506948444ec9700761f7a707ff1f07ddd36a83a4d",
+    "codeedit-engine.log": "e4f66d26a420daff2440c1f58fb47d374542b6c7d6fa5e923b013f1ae85de030",
+    "csharp-reference-multiplayer-command-errors-widths-csharp.log": "e3120894d58da3749a12960374c4046d6b4c78bb79e65957ad7d79300ad98c5e",
+    "csharp-reference-multiplayer-command-errors-widths-kotlin.log": "75304fc6dd92e066a8e64c9bb6c49c2d8843224ff3597a74bccb762b25e7c3b1",
+    "list.json": "aac18c0ff1d95d53cc24cfd8dbc2910ea96cd95345a0a414f25b72996f800c6a",
+    "list.log": "fa616b0a25ba1f2b53df13fcacf53127172fe5e62a6897e4ecd7c19ce761a6b9",
+    "map.json": "8d9e12685e8ab8efe53bcde131167660039c800d8d7b125829d508701c2fa512",
+    "map.log": "5e413b98db3917a9eb6531a24e3c7776179311f9634e8fdae00b6826accc9701",
+    "multiplayer.json": "39acf574332ae630e9859c864dbb9e63990d1ddffcb2ce525c4706b7f585c9d7",
+    "vcs-partial-whole-pair-refusals.log": "709e402a8e70e0428f4e4a21812fddfc1723377be7eb5aebb6a4e9dd74b4327f",
+    "vcs-partial-whole-pair.log": "2658bf027fe9a341ecb87ed579a8e5952caa269126711c485dcf8d8e8f95ce93"
+  }
+}

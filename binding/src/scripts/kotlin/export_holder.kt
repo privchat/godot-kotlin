@@ -843,6 +843,55 @@ class ExportHolder : Node2D() {
         val failFast = mode != 5L || failures == 2
         return "balanced=$balanced released=$released fail_fast=$failFast mode=$mode"
     }
+
+    fun kotlin_map_view_current_value(one: RefCounted, two: RefCounted, mode: Long): String {
+        stylesAlias = mutableMapOf("a" to one, "b" to one)
+        styles = stylesAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        var failedFast = false
+        when (mode) {
+            0L, 3L, 6L, 8L, 10L -> {
+                val cursor = stylesAlias.keys.iterator()
+                if (mode != 8L) {
+                    val key = cursor.next()
+                    if (mode == 3L) stylesAlias["extra"] = two
+                    else if (mode == 6L) stylesAlias.entries.first { it.key == key }.setValue(two)
+                    else if (mode != 10L) stylesAlias[key] = two
+                    if (mode == 10L) cursor.remove()
+                }
+                try { cursor.remove() }
+                catch (failure: ConcurrentModificationException) { failedFast = mode == 3L }
+                catch (failure: IllegalStateException) { failedFast = mode == 8L || mode == 10L }
+            }
+            1L, 4L, 7L, 9L, 11L -> {
+                val cursor = stylesAlias.values.iterator()
+                if (mode != 9L) {
+                    cursor.next()
+                    if (mode == 4L) stylesAlias["extra"] = two
+                    else if (mode == 7L) stylesAlias.entries.first { it.key == "a" }.setValue(two)
+                    else if (mode != 11L) stylesAlias["a"] = two
+                    if (mode == 11L) cursor.remove()
+                }
+                try { cursor.remove() }
+                catch (failure: ConcurrentModificationException) { failedFast = mode == 4L }
+                catch (failure: IllegalStateException) { failedFast = mode == 9L || mode == 11L }
+            }
+            else -> {
+                val cursor = stylesAlias.entries.iterator()
+                val entry = cursor.next()
+                if (mode == 5L) stylesAlias["extra"] = two else stylesAlias[entry.key] = two
+                try { cursor.remove() }
+                catch (failure: ConcurrentModificationException) { failedFast = mode == 5L }
+            }
+        }
+        val balanced = one.referenceCount == initialOne - 2 + stylesAlias.values.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo + stylesAlias.values.count { it.instanceId == two.instanceId }
+        val refused = mode !in listOf(3L, 4L, 5L, 8L, 9L, 10L, 11L) || failedFast
+        stylesAlias.clear()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo
+        return "balanced=$balanced released=$released refused=$refused mode=$mode"
+    }
 }
 
 /**
