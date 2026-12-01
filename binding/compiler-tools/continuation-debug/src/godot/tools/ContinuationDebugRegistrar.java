@@ -4949,16 +4949,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private Site bracedTemplateOperand(IrExpression argument, Site template) {
-            // Literal text shares source offsets with interpolation boundaries. Instrument only
-            // an actual nonconstant operand at the start of a braced continuation.
-            var operand = argument instanceof IrConst ? null : expressionSite(argument);
-            if (operand != null && operand.line() > template.line() && operand.prefix().isEmpty() &&
-                lines.get(operand.line() - 1).stripTrailing().endsWith("$" + "{")) return operand;
-            return structuredTemplateOperand(argument, template);
+            // Literal text shares offsets with interpolation boundaries. Match only a
+            // nonconstant IR operand with the lexer's first token in a long template entry.
+            if (argument instanceof IrConst) return null;
+            var location = templateOperandLocation(expressionSite(argument), template);
+            return location != null ? location : templateOperandLocation(structuredValueStart(argument), template);
         }
 
-        private Site structuredTemplateOperand(IrExpression operand, Site template) {
-            var start = structuredValueStart(operand);
+        private Site templateOperandLocation(Site start, Site template) {
             if (start == null || start.line() <= template.line()) return null;
             var position = new SourcePosition(start.line(), entry.getColumnNumber(start.offset()));
             var opening = splitOperators.templateOperands().get(position);

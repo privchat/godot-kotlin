@@ -865,18 +865,24 @@ def structured_template_operands(source):
     body = method_lines(source, function)
     markers = ("grouped conditional interpolation", "grouped Elvis interpolation",
                "first raw safe interpolation", "second raw conditional interpolation",
-               "ordinary interpolation control", "unopened interpolation")
+               "ordinary interpolation control", "unopened interpolation", "trivia interpolation operand",
+               "grouped ordinary interpolation operand", "raw interpolation after entry trivia",
+               "local interpolation operand")
     anchors = [next(i for i, line in body if marker in line) for marker in markers]
     trace = "kotlin_structured_template_operands_trace"
     fixture = {
         "anchors": anchors,
-        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "calls": [call for mode in range(9) for call in ([function, mode], [trace])],
         "integer_arguments": True,
         "results": ["none", "z", "first:value", "ab", "second:fallback", "cd",
-                    "raw:chosen:second", "efgh", "ordinary:control", "i", "none", "jz"],
+                    "raw:chosen:second", "efgh", "ordinary:control", "i", "none", "jz",
+                    "comment:value", "k", "raw:group:next", "lm", "scalar:188", ""],
     }
-    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": count})
-                for line, prefix, count in zip(anchors[:5], ("", "", "", "ef", ""), (181, 182, 183, 184, 184), strict=True)]
+    positions = (0, 1, 2, 3, 4, 6, 7, 8, 9)
+    prefixes = ("", "", "", "ef", "", "", "", "l", "")
+    observed = (181, 182, 183, 184, 184, 186, 187, 187, 188)
+    expected = [([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": value})
+                for index, prefix, value in zip(positions, prefixes, observed, strict=True)]
     return fixture, expected
 
 

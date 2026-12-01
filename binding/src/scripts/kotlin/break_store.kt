@@ -1916,6 +1916,30 @@ class BreakStore : GodotScript() {
                 (/* unopened interpolation */ nullable("n") ?: text("n", "wrong"))
             }"
         }
+        if (mode == 6L) {
+            observed += 6L
+            return "comment:${ // interpolation entry trivia
+                /* gap before first operand */
+                text("k", "value") // trivia interpolation operand
+            }"
+        }
+        if (mode == 7L) {
+            observed += 7L
+            return """raw:${
+                (
+                    text("l", "group") // grouped ordinary interpolation operand
+                )
+            }:${ /* another interpolation entry */
+                text("m", "next") // raw interpolation after entry trivia
+            }"""
+        }
+        if (mode == 8L) {
+            observed += 8L
+            return "scalar:${
+                // trivia before a read of an authored local
+                observed // local interpolation operand
+            }"
+        }
         return text("z", "none")
     }
 
