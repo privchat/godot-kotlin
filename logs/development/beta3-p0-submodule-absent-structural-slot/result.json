@@ -1,0 +1,114 @@
+{
+  "base_commit": "324939d1e34864522b439246d4ff048acb2a1956",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+  "native_scope": "Same official headless input library in all lanes; no native sources changed.",
+  "old_helper_sha256": "1df22a166bd00c2a9b800e7fc9935b6e6fd12ecbda03742f4a8c82563d42e53a",
+  "sources_sha256": {
+    "submodule_step_receipt.py": "780108b4619e234a93dd8f9b373a0ccb59b33f2966eb26bdd61abe083fbd662a",
+    "parity/editor_vcs.py": "50810ce28d3f70d16afecc270fda8ef07636a50fa782a5b488f9e0d340bc07fb",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "5bad43d6ce322d97ce702839040c05a1e732df501c1418acb51a779d8dc4e055"
+  },
+  "entry": "Project > Tools: Recover Missing Submodule Target/Original File/Directory",
+  "baseline": {
+    "harness_exit": 1,
+    "focused_editor_exit": 1,
+    "log": "baseline.log",
+    "log_sha256": "698b736c20af16a2a182e138ab08ffc9a41e395c0f05f2ffb46b98308e22c1ab"
+  },
+  "candidate": {
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-directory": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape/deep/first.bin",
+          "reshape/second.bin"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-directory": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten/deep/first.bin",
+          "flatten/second.bin"
+        ]
+      },
+      "receipt-before-absent-structural-forward-file": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-file": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape"
+        ]
+      },
+      "receipt-before-absent-structural-forward-partial": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-other-shape": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-hidden": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-untracked": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-late": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "log": "candidate.log",
+    "log_sha256": "0696fc8eaffbe03faf7f3304c6ca13b590fe4665c832eef1362aa323f920caa2"
+  },
+  "structural_completion_regression": {
+    "harness_exit": 0,
+    "cases": 17,
+    "log": "regression.log",
+    "log_sha256": "e9c53bd541adbca446cd425f25418cf0b9774efe4b001124a61d76819d7cf062",
+    "scope": "Pre-final broad lane; final checks are confined to the missing-path branch."
+  },
+  "limits": [
+    "Only wholly absent replacement slots; no partial layout reconstruction.",
+    "Every surviving structural slot must already be the desired shape.",
+    "Publication is one exclusive create with sibling/HEAD/index/ref/receipt proofs.",
+    "Nested roots, foreign edits and unsupported index layouts stay refused."
+  ]
+}

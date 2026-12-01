@@ -1,0 +1,27 @@
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/reshape
+Recovery record: 3fee95b2de17b2e0a51d71223d99a23b613f97a5807084eb2b07672a18bb0706
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-directory phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-directory preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/flatten
+Recovery record: f89a82376ddc6aecae9dc36978f4890f9fe655b842d6027ea04ab0760a4dcd57
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-directory phase=recover-original-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-directory preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/flatten
+Recovery record: a3ae41bb149df32a878354678f5e7b1d458a6bef5962d98cda88e378b2575f0c
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-file preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/reshape
+Recovery record: 38678a2553e0b0a53123f89ea537a9b61ce838497d97c308f4c446785d39c543
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-file preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-partial preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-other-shape phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-other-shape preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-hidden phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-hidden preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-untracked phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-untracked preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-late phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-late preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=9 failures=0

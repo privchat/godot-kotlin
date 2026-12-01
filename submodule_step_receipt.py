@@ -300,7 +300,7 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
 
 
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
-                    structural_roots=None, parent_identities=None):
+                    structural_roots=None, parent_identities=None, absent_structural=()):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
     if index is not None or paths == expected.keys() and (alternate is None or paths == alternate.keys()):
         need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
@@ -315,7 +315,12 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
             names[directory] = os.listdir(parents[directory])
         return exact_spelling(names[directory], name)
 
+    hidden_slots = set(absent_structural) | {path for root in absent_structural for path in structural_roots[root]}
+    for root in absent_structural:
+        need(not os.path.lexists(checkout / root.decode()), "a missing structural slot now exists")
     for raw_path in sorted(paths):
+        if raw_path in hidden_slots:
+            continue
         oid = expected.get(raw_path)
         other = alternate.get(raw_path) if alternate is not None else oid
         relative = Path(raw_path.decode())
@@ -356,9 +361,11 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
         remaining -= len(data)
     if structural_roots:
         for root, descendants in structural_roots.items():
+            if root in absent_structural:
+                continue
             file_present = captured[root.decode()][1] is not None
             need(root in directories or file_present, "a recorded file or directory is absent")
-            need(all((captured[path.decode()][1] is not None) == (root in directories) for path in descendants),
+            need(all((captured.get(path.decode(), (None, None))[1] is not None) == (root in directories) for path in descendants),
                  "a recorded file or directory is incomplete")
     if parent_identities is not None:
         for path, descriptor in parents.items():
@@ -413,11 +420,11 @@ def capture_mixed_recovery_paths(stack, checkout, admin, before, after, probe, *
 
 
 def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=(), structural_roots=None,
-                            parent_identities=None):
+                            parent_identities=None, absent_structural=()):
     if structural_roots is None:
         verify_nonoverlapping_tree_paths(before, after)
     captured = verify_worktree(stack, checkout, admin, before, alternate=after, missing=missing,
-                               structural_roots=structural_roots, parent_identities=parent_identities)
+                               structural_roots=structural_roots, parent_identities=parent_identities, absent_structural=absent_structural)
     if before.keys() == after.keys():
         return captured, None
     index = new_probe_index(stack)
@@ -432,7 +439,8 @@ def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=()
     verify_index(checkout, admin, observed, index=index)
     checked_parents = {} if parent_identities is not None else None
     need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after, missing=missing,
-                         structural_roots=structural_roots, parent_identities=checked_parents) == captured
+                         structural_roots=structural_roots, parent_identities=checked_parents,
+                         absent_structural=absent_structural) == captured
          and checked_parents == parent_identities,
          "the observed mixed files changed while building an isolated index")
     return captured, index
@@ -1227,11 +1235,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             other_tree = plain_tree(checkout, admin, target if recover_original else original)
             verify_tree_spellings(other_tree, files)
             staged = verify_mixed_index(checkout, admin, other_tree, files, require_mixed=False)
-            roots = overlapping_tree_paths(other_tree, files)
+            structural_roots = overlapping_tree_paths(other_tree, files)
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
             if mixed_staging:
-                need(completing_file or not roots,
-                     "stage either complete recorded tree before recovery")
                 # Only accept a single coherent path namespace, even when its
                 # independent stage-zero choices come from both recorded trees.
                 verify_nonoverlapping_tree_paths(staged, {})
@@ -1254,13 +1260,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(receipts and max(receipts)[1] == name and read_chain(directory, name, root) == chain,
                      "the latest recovery record changed")
 
-            if completing_file and roots:
+            if completing_file and structural_roots:
                 context = {"receipt": name, "head": previous, "index": index,
                            "destination": "original" if recover_original else "target"}
                 if mixed_staging:
                     context["mixed_index"] = fingerprint
                 result = complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, other_tree, files,
-                                                  roots=roots, context=context, expected=expected,
+                                                  roots=structural_roots, context=context, expected=expected,
                                                   verify_metadata=verify_completion_metadata)
                 if result is not None:
                     if expected is not None:
@@ -1269,14 +1275,40 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             probe = replacement_index(stack, checkout, admin, destination, files)
 
             def capture_completion():
-                if not roots:
+                if not structural_roots:
                     return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe), {}
                 layouts = {}
-                captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files, structural_roots=roots,
+                captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files, structural_roots=structural_roots,
                                                       parent_identities=layouts)
-                need(all(captured[path.decode()][0] == "target" for path in roots),
+                need(all(captured[path.decode()][0] == "target" for path in structural_roots),
                      "all structural replacements must be completed before exchanging ordinary files")
                 return captured, layouts
+
+            def capture_missing(missing_files):
+                if not structural_roots:
+                    return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe,
+                                                        missing=missing_files), {}, ()
+                absent_roots = tuple(sorted(root for root in structural_roots if not os.path.lexists(checkout / root.decode())))
+                need(all(not descendants & structural_roots.keys() for descendants in structural_roots.values()),
+                     "nested structural replacement roots are unsupported")
+                need(all((({root} | structural_roots[root]) & files.keys()) <= missing_files for root in absent_roots),
+                     "an absent structural slot is not fully accounted for")
+                absent_names = tuple(root.decode() for root in absent_roots)
+                absent_parents = capture_parents(checkout_fd, absent_names, missing=absent_names)
+                verify_absent_directory_roots(checkout_fd, absent_names, absent_parents)
+                parents = {}
+                captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files, missing=missing_files,
+                    structural_roots=structural_roots, parent_identities=parents, absent_structural=absent_roots)
+                need(all(parents.get(path, known) == known for path, known in absent_parents.items()),
+                     "a structural slot parent changed identity")
+                parents.update(absent_parents)
+                need(all(captured[root.decode()][0] == "target" for root in structural_roots if root not in absent_roots),
+                     "complete present structural replacements before recovering missing paths")
+                structural_names = set(structural_roots) | {path for paths in structural_roots.values() for path in paths}
+                need(all(captured[path.decode()][0] == "target" for path in (files.keys() ^ other_tree.keys()) -
+                         structural_names - missing_files),
+                     "working additions or deletions changed outside the recovery plan")
+                return captured, parents, absent_roots
 
             missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
             retiring = False
@@ -1307,7 +1339,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = {candidate}
             remaining_missing = missing - candidates
             if not completing_file:
-                captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing)
+                if not recover_directory:
+                    # Do not publish a single descendant of a wholly missing structural directory.
+                    need(not any(candidate in descendants and not os.path.lexists(checkout / root.decode())
+                                 for root, descendants in structural_roots.items()),
+                         "use the directory recovery action for a missing structural directory")
+                captured, layout_parents, absent_roots = capture_missing(missing)
+                need(not structural_roots or recovered_path.encode() in absent_roots,
+                     "only a wholly missing structural slot can be recovered in this layout")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
                      "the remaining files do not match the verified missing-path recovery shape")
@@ -1342,8 +1381,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             missing_blobs = {path.decode(): files[path].decode() for path in sorted(missing)}
             snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities, missing_blobs]
             snapshot.append({path: fingerprint for path, (_, _, fingerprint) in captured.items()})
-            if completing_file and layout_parents:
+            if layout_parents:
                 snapshot.append(layout_parents)
+            if not completing_file and structural_roots:
+                snapshot.append([root.decode() for root in absent_roots])
             if mixed_staging:
                 snapshot.append(fingerprint)
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
@@ -1363,7 +1404,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     prepared, inode = prepare_missing_file(stack, admin_fd, data[recovered_path])
                     source = admin_fd
                 if not completing_file:
-                    need(capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=missing) == captured,
+                    need(capture_missing(missing) == (captured, layout_parents, absent_roots),
                          "the checkout changed during missing-path recovery preparation")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
@@ -1435,7 +1476,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if recover_directory:
                 verify_absent_directory_roots(checkout_fd, (root for root in roots if root != recovered_path),
                                               parent_identities)
-            observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe, missing=remaining_missing)
+            observed, observed_parents, observed_absent = capture_missing(remaining_missing)
+            need(all(observed_parents.get(path) == identity for path, identity in layout_parents.items()) and
+                 observed_absent == tuple(root for root in absent_roots if root.decode() != recovered_path),
+                 "a structural slot or verified directory changed after publication")
             need(all(observed[path][1] == content for path, content in data.items()) and
                  all(observed[path] == original_state for path, original_state in captured.items()),
                  "the worktree changed after publishing the recovered path")

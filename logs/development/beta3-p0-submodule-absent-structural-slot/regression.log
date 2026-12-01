@@ -1,0 +1,46 @@
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-forward preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-reverse preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-restore-repair phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-restore-repair phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-restore-repair phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-restore-repair phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-restore-repair preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-foreign phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-foreign preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-hidden phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-hidden preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-split phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-split preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-late phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-mixed-stage-late preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-forward preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-reverse preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-partial phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-partial preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-untracked phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-untracked preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-edited phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-edited preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-late-preview phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-late-preview preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-late-parent phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-late-parent preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-no-grant phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-no-grant preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-locked phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-locked preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-swap-boundary phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-completion-swap-boundary preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=17 failures=0
