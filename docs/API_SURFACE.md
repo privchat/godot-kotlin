@@ -82,6 +82,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<Long, List<ULong>>` 和 `Map<Long, List<ULong?>>` 将有符号 Int64 键与全宽 ULong 单元分开处理。Inspector 以有符号十进制显示键，以无符号十进制显示单元，例如 `-1: [18446744073709551615]`。仅可空单元允许 NIL。方法、属性和默认值使用同样的位表示，验证失败时保留原值。官方 beta3 的 C# 二进制资源重载保留键和值，但公开读回的非空内层数组不再带类型；Kotlin Getter 仍返回 `Array[int]`。
 
+`Map<StringName, Map<Long, Double>>` 和 `Map<StringName, Map<Long, Double?>>` 可用作方法参数、返回值和导出属性。内层使用完整 Int64 键，有效单元必须为有限 FLOAT，可空形式也接收 NIL。精确 Inspector 支持可撤销的编辑。官方 beta3 对照用实际 AStar2D 应用权重，验证超过 2⁵³ 的相邻节点 ID、错型整次拒绝和两种资源格式。 [无头验收](../logs/development/beta3-p0-named-weight-profiles/result.json)
+
 `Map<ULong, List<Float>>` 和 `Map<ULong, List<Float?>>` 使用 Variant INT 的原始 64 位表示保存键。Inspector 用无符号十进制编辑键，按 Float32 精确规则转换有限单元。可空行允许 NIL。非零下溢、溢出、非法键与重复键拒绝整次写入。
 
 `Map<ULong, List<Double>>` 和 `Map<ULong, List<Double?>>` 使用同样的全宽无符号键。有限单元保留 Float64 精度，例如 `1.0000000000000002`。可空单元保留 NIL，Inspector 拒绝非法键、重复键和非有限值。需要保留原始位和值的资源可使用二进制 `.res`。

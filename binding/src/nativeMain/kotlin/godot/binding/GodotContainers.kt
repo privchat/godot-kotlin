@@ -540,7 +540,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NestedInt64MapValue,
                     is IntKeyNestedNullableInt64MapValue,
                     is IntKeyNestedInt64MapValue, is NameKeyNestedInt64MapValue, is NameKeyNestedNullableInt64MapValue,
-                    is NestedNullableInt64MapValue -> CValue.Prop(default)
+                    is NestedNullableInt64MapValue, is NameKeyNestedDoubleMapValue,
+                    is NameKeyNestedNullableDoubleMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
@@ -2313,9 +2314,57 @@ internal fun buildIntKeyNestedNullableInt64Map(mem: MemScope, groups: Map<Long, 
 internal fun buildIntKeyNestedInt64Map(mem: MemScope, groups: Map<Long, Map<Long, Long>>): VariantSlot? =
     buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, ::dictAssign)
 
+private fun readDoubleGroup(group: GDExtensionConstVariantPtr): Map<Long, Double>? {
+    if (!boundedRowMap(group)) return null
+    return readDictionaryValues(group, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, read = ::readDoubleRowCell)
+}
+
+private fun readNullableDoubleGroup(group: GDExtensionConstVariantPtr): Map<Long, Double?>? {
+    if (!boundedRowMap(group)) return null
+    val cells = readDictionaryValues(group, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey) { cell ->
+        if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_NIL) CValue.Nil
+        else readDoubleRowCell(cell)?.let { CValue.Decimal(it) }
+    } ?: return null
+    return cells.mapValues { (_, cell) -> (cell as? CValue.Decimal)?.value }
+}
+
+internal fun readNameKeyNestedDoubleMap(self: GDExtensionConstVariantPtr?): Map<StringName, Map<Long, Double>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey, ::readDoubleGroup)
+
+internal fun readNameKeyNestedNullableDoubleMap(self: GDExtensionConstVariantPtr?): Map<StringName, Map<Long, Double?>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey, ::readNullableDoubleGroup)
+
+internal fun buildNameKeyNestedDoubleMap(mem: MemScope, groups: Map<StringName, Map<Long, Double>>): VariantSlot? =
+    buildNameKeyDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_FLOAT)
+
+internal fun buildNameKeyNestedNullableDoubleMap(mem: MemScope, groups: Map<StringName, Map<Long, Double?>>): VariantSlot? =
+    buildNameKeyDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_NIL)
+
+private fun buildNameKeyDoubleGroupMap(
+    mem: MemScope, groups: Map<StringName, Map<Long, Double?>>, cellType: GDExtensionVariantType,
+): VariantSlot? {
+    if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { group ->
+            group.size > MAX_VALUE_ROW_SIZE || group.values.any { it != null && !it.isFinite() }
+        }) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return buildNestedGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::dictAssign) { scope, group ->
+        buildIntKeyScalarDictionary(scope, group, cellType) { CValue.Decimal(it) }
+    }
+}
+
 private fun <K : Any> buildInt64GroupMap(
     mem: MemScope, groups: Map<K, Map<Long, Long?>>, keyType: GDExtensionVariantType,
     cellType: GDExtensionVariantType, assign: (VariantSlot, K, VariantSlot) -> Boolean,
+): VariantSlot? = buildNestedGroupMap(mem, groups, keyType, assign) { scope, group ->
+    buildIntKeyLongDictionary(scope, group, cellType)
+}
+
+private fun <K : Any, V> buildNestedGroupMap(
+    mem: MemScope, groups: Map<K, Map<Long, V>>, keyType: GDExtensionVariantType,
+    assign: (VariantSlot, K, VariantSlot) -> Boolean,
+    buildGroup: (MemScope, Map<Long, V>) -> VariantSlot?,
 ): VariantSlot? {
     if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { it.size > MAX_VALUE_ROW_SIZE } ||
         groups.keys.any { it is String && '\u0000' in it || it is StringName && !validPackedMapKey(it.text) }) {
@@ -2326,7 +2375,7 @@ private fun <K : Any> buildInt64GroupMap(
         keyBuiltin = keyType.toLong()) ?: return null
     for ((key, group) in groups) {
         val written = memScoped {
-            val inner = buildIntKeyLongDictionary(this, group, cellType) ?: return@memScoped false
+            val inner = buildGroup(this, group) ?: return@memScoped false
             try {
                 assign(outer, key, inner)
             } finally {

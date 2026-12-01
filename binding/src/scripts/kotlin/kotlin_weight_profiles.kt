@@ -1,0 +1,29 @@
+package test.project
+
+import godot.api.AStar2D
+import godot.api.Resource
+import godot.scripting.Export
+import godot.scripting.StringName
+
+class KotlinWeightProfiles : Resource() {
+    @Export(exactInt64Inspector = true)
+    var weights: Map<StringName, Map<Long, Double>> =
+        mapOf(StringName("默认🎮") to mapOf(9007199254740993L to 0.5))
+
+    @Export(exactInt64Inspector = true)
+    var optionalWeights: Map<StringName, Map<Long, Double?>> = mapOf()
+
+    fun echo_weights(rows: Map<StringName, Map<Long, Double>>): Map<StringName, Map<Long, Double>> = rows
+    fun echo_optional_weights(rows: Map<StringName, Map<Long, Double?>>): Map<StringName, Map<Long, Double?>> = rows
+
+    fun apply_weights(graph: AStar2D, name: StringName): Boolean {
+        val profile = optionalWeights[name] ?: return false
+        if (profile.any { (id, weight) ->
+                !graph.hasPoint(id) || (weight != null && (weight < 0 || !weight.toFloat().isFinite()))
+            }) return false
+        for ((id, weight) in profile) {
+            if (weight != null) graph.setPointWeightScale(id, weight)
+        }
+        return true
+    }
+}

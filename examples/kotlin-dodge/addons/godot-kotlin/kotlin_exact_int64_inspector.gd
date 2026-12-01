@@ -189,12 +189,13 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and hint.begins_with("godot_kotlin:group_"):
 			var shape := hint.trim_prefix("godot_kotlin:group_").split("_")
 			if shape.size() == 4 and shape[0] in ["string", "stringname", "long", "ulong"] and shape[1] in ["long", "ulong"] \
-				and shape[2] in ["long", "ulong"] and shape[3] in ["nullable", "nonnull"]:
+				and shape[2] in ["long", "ulong", "double"] and shape[3] in ["nullable", "nonnull"]:
 				var outer_width := IntegerCellRange.UINT64 if shape[0] == "ulong" else IntegerCellRange.INT64
 				var key_width := IntegerCellRange.UINT64 if shape[1] == "ulong" else IntegerCellRange.INT64
 				var cell_width := IntegerCellRange.UINT64 if shape[2] == "ulong" else IntegerCellRange.INT64
+				var cell_type := TYPE_FLOAT if shape[2] == "double" else TYPE_INT
 				add_property_editor(info.name, ExactIntegerMap.new(shape[0] in ["long", "ulong"], false, shape[3] == "nullable",
-					TYPE_INT, false, true, cell_width, outer_width, false, key_width, shape[0] == "stringname"), false, label)
+					cell_type, false, true, cell_width, outer_width, false, key_width, shape[0] == "stringname"), false, label)
 		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(hint):
 			var group_shape: Array = INT64_GROUP_MAP_HINTS[hint]
 			var group_range: int = group_shape[2] if group_shape.size() > 2 else IntegerCellRange.INT64
@@ -745,6 +746,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			var second_key := "2" if _integer_keys else '"unset"'
 			placeholder = "%s: {1: 0, 2: %s}\n%s: {}" % [first_key, "null" if _nullable_cells else "-1", second_key]
 			var value_kind := _range_description(_cell_range) + (" integers or null" if _nullable_cells else " integers")
+			if _cell_type == TYPE_FLOAT:
+				placeholder = '%s: {1: 0.25, 2: %s}\n%s: {}' % [first_key, "null" if _nullable_cells else "1.5", second_key]
+				value_kind = "finite decimals" + (" or null" if _nullable_cells else "")
 			tooltip = "Enter %s group key and a map of %s integer keys to %s per line." % [key_description, _range_description(_group_key_range), value_kind]
 		elif _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
@@ -926,12 +930,18 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		var entries := PackedStringArray()
 		for key in value:
 			var cell: Variant = value[key]
-			if typeof(key) != TYPE_INT or (typeof(cell) != TYPE_INT and (cell != null or not _nullable_cells)):
+			if typeof(key) != TYPE_INT or (typeof(cell) != _cell_type and (cell != null or not _nullable_cells)):
 				return ""
 			var key_text := String.num_uint64(key) if _group_key_range == IntegerCellRange.UINT64 else str(key)
 			var cell_text := "null"
 			if cell != null:
-				cell_text = String.num_uint64(cell) if _cell_range == IntegerCellRange.UINT64 else str(cell)
+				if _cell_type == TYPE_FLOAT:
+					var row := _format_double_row([cell], false)
+					if row.is_empty():
+						return ""
+					cell_text = row.substr(1, row.length() - 2)
+				else:
+					cell_text = String.num_uint64(cell) if _cell_range == IntegerCellRange.UINT64 else str(cell)
 			entries.append("%s: %s" % [key_text, cell_text])
 		return "{" + ", ".join(entries) + "}"
 
@@ -941,7 +951,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			return null
 		var nullable_values: Dictionary[int, Variant] = {}
 		var integer_values: Dictionary[int, int] = {}
-		var result: Dictionary = nullable_values if _nullable_cells else integer_values
+		var float_values: Dictionary[int, float] = {}
+		var result: Dictionary = nullable_values if _nullable_cells else (float_values if _cell_type == TYPE_FLOAT else integer_values)
 		var body := text.substr(1, text.length() - 2).strip_edges()
 		if body.is_empty():
 			return result
@@ -961,6 +972,12 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				return null
 			var token := entry.substr(colon + 1).strip_edges()
 			var value: Variant = null
+			if _cell_type == TYPE_FLOAT:
+				var row: Variant = _parse_double_row("[" + token + "]", "Line %d" % line, _nullable_cells)
+				if row == null or row.size() != 1:
+					return null
+				result[key] = row[0]
+				continue
 			if token != "null":
 				value = _uint64_bits(token) if unsigned else _int64(token)
 			if value == null and (token != "null" or not _nullable_cells):

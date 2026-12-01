@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- `StringName` 分组下的 Int64 键支持 Double 和可空 Double。实际 AStar2D 权重保留相邻大整数 ID，与官方 C# 的方法和资源往返一致。Kotlin Inspector 验证精确值、撤销、重做和清理。 [无头验收](../logs/development/beta3-p0-named-weight-profiles/result.json)
+
 - 主线 `d25215b3` 在同一构建通过 Kotlin/Native 构建门禁、实际提示框、远程 inline getter 和部分索引 CodeEdit 回归。 [合入后验收](../logs/development/beta3-p0-round83-integrated/result.json)
 
 - 私有表达式体 inline getter 可在作者源码行建立独立调试帧。标准返回和异常传播均恢复调用方，外部实例未产生停点。4 个专项及 85 个回归停点通过。 [调试验收](../logs/development/beta3-p0-declared-inline-getter/result.json)

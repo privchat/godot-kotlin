@@ -508,6 +508,10 @@ val engineTypes = mapOf(
         "intKeyNestedInt64MapArg", "returnIntKeyNestedInt64Map", true),
     "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NestedNullableInt64MapValue",
         "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", true),
+    "Map<StringName, Map<Long, Double>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NameKeyNestedDoubleMapValue",
+        "nameKeyNestedDoubleMapArg", "returnNameKeyNestedDoubleMap", true),
+    "Map<StringName, Map<Long, Double?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NameKeyNestedNullableDoubleMapValue",
+        "nameKeyNestedNullableDoubleMapArg", "returnNameKeyNestedNullableDoubleMap", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
@@ -914,7 +918,7 @@ fun isVarargElement(type: String): Boolean =
         (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
-            !isInt64GroupMap(type) &&
+            !isNumericGroupMap(type) &&
             type != "EditorImportOutput" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
@@ -1942,13 +1946,18 @@ class UnsignedGroupMap(val outerKey: String, val innerKey: String, val cellType:
 
 fun unsignedGroupMap(type: String): UnsignedGroupMap? = UnsignedGroupMap.byType[type]
 
-fun isInt64GroupMap(type: String): Boolean = when (type) {
+fun isNamedDoubleGroupMap(type: String): Boolean =
+    type == "Map<StringName, Map<Long, Double>>" || type == "Map<StringName, Map<Long, Double?>>"
+
+fun isNumericGroupMap(type: String): Boolean = when (type) {
     "Map<String, Map<Long, Long?>>", "Map<String, Map<Long, Long>>",
     "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>" -> true
-    else -> unsignedGroupMap(type) != null
+    else -> unsignedGroupMap(type) != null || isNamedDoubleGroupMap(type)
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
+    "Map<StringName, Map<Long, Double>>" -> "group_stringname_long_double_nonnull"
+    "Map<StringName, Map<Long, Double?>>" -> "group_stringname_long_double_nullable"
     "Map<String, Map<ULong, ULong>>" -> "nonnull_ulong_group_map"
     "Map<String, Map<ULong, ULong?>>" -> "nullable_ulong_group_map"
     "Map<Long, Map<ULong, ULong>>" -> "nonnull_ulong_signed_key_group_map"
@@ -2060,10 +2069,10 @@ class ExportShape(
 val emptyValueExports = setOf("Callable", "GodotSignal")
 
 fun exportShape(type: String): ExportShape? = when {
-    isInt64GroupMap(type) -> ExportShape(
+    isNumericGroupMap(type) -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "${when {
             hasIntegerDictionaryKeys(type) -> "int"
-            unsignedGroupMap(type)?.outerKey == "StringName" -> "StringName"
+            unsignedGroupMap(type)?.outerKey == "StringName" || isNamedDoubleGroupMap(type) -> "StringName"
             else -> "String"
         }};Dictionary",
         "", "GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()", "",
@@ -7195,7 +7204,7 @@ fun readExportCollectionLiteral(
         }
         val value = when {
             maxEntries != null && (element.startsWith("Map<Long, ") || element.startsWith("Map<ULong, ")) &&
-                containerElementType(element).removeSuffix("?") in setOf("Long", "ULong") -> {
+                containerElementType(element).removeSuffix("?") in setOf("Long", "ULong", "Double") -> {
                 val innerKey = element.substringAfter("<").substringBefore(",")
                 val cell = containerElementType(element)
                 readExportCollectionLiteral(c, cell, name, list = false, intKeys = true,
@@ -7212,7 +7221,7 @@ fun readExportCollectionLiteral(
             unsignedRowCells -> readUnsignedRowLiteral(c, what, "cell") ?: return null
             else -> readExportValue(c, element.removeSuffix("?"), name, inMapPair = key != null) ?: return null
         }
-        if (list && maxEntries != null && element.removeSuffix("?") == "Double" && value != "null" &&
+        if (maxEntries != null && element.removeSuffix("?") == "Double" && value != "null" &&
             value.replace("_", "").toDoubleOrNull()?.isFinite() != true
         ) {
             c.fail("$what requires finite Double row cells")
@@ -7368,11 +7377,11 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c.pos++
             spelled
         }
-        !negative && isInt64GroupMap(type) -> return readExportCollectionLiteral(
+        !negative && isNumericGroupMap(type) -> return readExportCollectionLiteral(
             c, type.substringAfter(", ").removeSuffix(">"), name,
             list = false, intKeys = hasIntegerDictionaryKeys(type), maxEntries = 256,
             intKeyType = unsignedGroupMap(type)?.outerKey ?: "Long",
-            nameKeys = unsignedGroupMap(type)?.outerKey == "StringName",
+            nameKeys = unsignedGroupMap(type)?.outerKey == "StringName" || isNamedDoubleGroupMap(type),
         )
         !negative && (isInt32Rows(type) || isDoubleRows(type) || isValueRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
@@ -9564,7 +9573,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
             property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>" ||
-            isInt64GroupMap(property.type))
+            isNumericGroupMap(property.type))
             "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"

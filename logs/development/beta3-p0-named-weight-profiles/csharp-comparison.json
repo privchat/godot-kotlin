@@ -1,0 +1,30 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.4,
+    "trace": [
+      "WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-named-weight-profiles-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.2,
+    "trace": [
+      "WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true"
+    ],
+    "diagnostics": [
+      "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+      "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary."
+    ],
+    "log": "csharp-reference-named-weight-profiles-kotlin.log",
+    "passed": true
+  },
+  "passed": true
+}

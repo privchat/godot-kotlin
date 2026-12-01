@@ -1,0 +1,64 @@
+{
+  "baseline": "ee8020ee18901f40fd2f2fd932c39d8a9eb5124c",
+  "suite": "P0-04 / P0-07 named AStar2D weight profiles",
+  "engine": {
+    "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "standard_archive_lock_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "standard_binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "standard_trace": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+    "dotnet_binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "dotnet_trace": "Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org",
+    "mono_app_codesign_verify_exit": 0,
+    "dotnet_sdk": "10.0.403"
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "c17840a887ce07d132dbaa49870a6ea3175bb69a23ebf9366d36e1b0460bbbb1",
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "e44946799bb2d24faff1a3974d43e6223c228c48f8387045c9c97dae74c0213d",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt": "ec3d26ca539813adfbac87ebfdf2bfd2b97e93d4a508e67c1f8288a330db6250",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptProperties.kt": "557d4f381c8426de949def88fe459042aa9082d46eb97d333b8490da4a58293f",
+    "binding/src/scripts/kotlin/kotlin_weight_profiles.kt": "4ea90fd9570e33fd7f8915726e222e645d4a5e1095c8caa8887f059d7dc6a5a3",
+    "dev.py": "c96030dab95aa41d9577e38a0657bf80fe56be91f8150ce594571e34dd05c110",
+    "examples/kotlin-dodge/addons/godot-kotlin/kotlin_exact_int64_inspector.gd": "5145898a30dc8fcc1b06a098bd1a14dae142b7f2be66b48129f959de747aaf37",
+    "parity/csharp-reference/scripts/NamedWeightProfilesReference.cs": "a377c4b9c62a5ff1f3cba8be45516d477244d60e82b0dc52dd80d026b4f45449",
+    "parity/csharp_reference.py": "5ebcde76fe3e5ca05c7df45b41cc13eff9ebae2d711e986d5da9d611f1b92f14",
+    "parity/named-weight-profiles/probe.gd": "80e5408a9dfeeaccb8ff04804619941d8603a15a6f36d71d2149ca4649eebed3",
+    "test-project/addons/godot-kotlin/kotlin_exact_int64_inspector.gd": "5145898a30dc8fcc1b06a098bd1a14dae142b7f2be66b48129f959de747aaf37",
+    "test-project/addons/kotlin-editor-probe/named_weight_profiles.gd": "8519c52b5b5a8026e5e224dc1d87bca09e23f1c50b8616134088113dc6e5f7b8",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "bfd419a37d3427b4c2b57d673e9d9bbb238f8a428db689049dd28dd3f8ca0271"
+  },
+  "patch_sha256": "2d4babd6f75f3e2e033fb0192855ad906f5955873b02a450fe2c49291d6fda6b",
+  "native_debug_dylib_sha256": "09dec04fc62e160e6a4086ade289397e4f73905f1e819f1f0e219c8c6e7472cd",
+  "exits": {
+    "stock-generator": 1,
+    "kotlin-build": 0,
+    "kotlin-import": 0,
+    "kotlin-run-final": 0,
+    "csharp-build-final": 0,
+    "csharp-run-final": 0,
+    "targeted-final": 0,
+    "integer-run": 0,
+    "integer-inspector": 0
+  },
+  "inspector": {
+    "exit": 0,
+    "marker": "EDITOR_NAMED_WEIGHT_PROFILES cases=2 exact=true undo=true redo=true persisted=true cleaned=true",
+    "previous_integer_marker": "EDITOR_NAME_KEYED_GROUPS cases=8 exact=true persisted=true cleaned=true"
+  },
+  "runtime": {
+    "marker": "WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true",
+    "kotlin_only": "WEIGHT_PROFILES_KOTLIN typed=true property_detached=true property_rejected=true defaults=true",
+    "kotlin_six_expected_invalid_method_inputs": true,
+    "kotlin_no_live_script_instances_on_exit": true,
+    "official_csharp_actual_api_and_storage_equal": true
+  },
+  "scope": [
+    "Map<StringName, Map<Long, Double>>",
+    "Map<StringName, Map<Long, Double?>>"
+  ],
+  "pending_integration": "Full unified release regression and both exports remain open.",
+  "composed_dispatcher_sha256": {
+    "dev.py": "2b712055d195a2a2c6cc272d2e3cb7e994ab2b2281a7bde486cff2d1b2b5ff67",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "f127c68413267fd263c954363fe0499bd24f6fee8c24d7aaa631582413a9f13e"
+  },
+  "composition_note": "These dispatchers also contain the independently verified callable-reference and inline-getter fixtures. The weight-profile commands and fixture functions are unchanged."
+}

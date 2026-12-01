@@ -11655,6 +11655,37 @@ def verify_name_keyed_groups():
     print("StringName integer groups: all eight width combinations and Inspector edits passed")
 
 
+NAMED_WEIGHT_PROFILES_SHARED_RESULT = (
+    "WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true"
+)
+NAMED_WEIGHT_PROFILES_KOTLIN_RESULT = (
+    "WEIGHT_PROFILES_KOTLIN typed=true property_detached=true property_rejected=true defaults=true"
+)
+
+
+def named_weight_profiles_refusal_diagnostics(diagnostics):
+    return len(diagnostics) == 6 and all(
+        "Cannot convert argument 1 from Dictionary to Dictionary" in line for line in diagnostics
+    )
+
+
+def verify_named_weight_profiles():
+    name = "named-weight-profiles"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-weight-profiles/probe.gd"),
+                      "--", "res://scripts/kotlin_weight_profiles.kt"], name, timeout=60)
+    if (NAMED_WEIGHT_PROFILES_SHARED_RESULT not in output or NAMED_WEIGHT_PROFILES_KOTLIN_RESULT not in output
+            or not named_weight_profiles_refusal_diagnostics(engine_diagnostic_lines(output))):
+        raise RuntimeError(f"Named weight profiles failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamedweightprofiles"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+                     "editor-named-weight-profiles", env=env, timeout=95)
+    expected = "EDITOR_NAMED_WEIGHT_PROFILES cases=2 exact=true undo=true redo=true persisted=true cleaned=true"
+    if expected not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("Named weight profile Inspector verification failed")
+
+
 def verify_nested_int64_map_inspector():
     env = editor_environment()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "knestedint64inspector"
@@ -14150,6 +14181,7 @@ def main():
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()
         verify_name_keyed_groups()
+        verify_named_weight_profiles()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

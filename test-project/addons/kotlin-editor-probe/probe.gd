@@ -54,6 +54,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_nested_int64_map_inspector")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamekeyedgroups":
 		_verify_name_keyed_groups.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedweightprofiles":
+		_verify_named_weight_profiles.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32rowkeys":
 		_verify_narrow_row_keys_inspector.call_deferred("int32")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint32rowkeys":
@@ -1957,6 +1959,15 @@ func _verify_name_keyed_groups() -> void:
 	var driver_script := load("res://addons/kotlin-editor-probe/name_keyed_groups.gd") as Script
 	if driver_script == null:
 		_check(false, "StringName integer group Inspector fixture is missing")
+		get_tree().quit(failures)
+		return
+	var driver = driver_script.new()
+	await driver.run(self)
+
+func _verify_named_weight_profiles() -> void:
+	var driver_script := load("res://addons/kotlin-editor-probe/named_weight_profiles.gd") as Script
+	if driver_script == null:
+		_check(false, "StringName weight profile Inspector fixture is missing")
 		get_tree().quit(failures)
 		return
 	var driver = driver_script.new()
