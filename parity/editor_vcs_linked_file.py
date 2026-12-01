@@ -76,6 +76,9 @@ func _run() -> void:
 	var script: Script
 	var json_asset: JSON
 	var json_old_text := ""
+	var targeted_json := mode.begins_with("tab-json-local-")
+	var original_target_id := 0
+	var reader_version := 0
 	var live_script: Node
 	var attached_script: Script
 	var attached_original := ""
@@ -137,6 +140,39 @@ func _run() -> void:
 		if target == null:
 			get_tree().quit(8)
 			return
+		if targeted_json:
+			if json_asset == null or target.has_undo() or target.has_redo():
+				get_tree().quit(24)
+				return
+			original_target_id = target.get_instance_id()
+			target.set_caret_column(3)
+			if mode == "tab-json-local-target-history":
+				target.text = '{"version":0}\n'
+				target.text = json_old_text
+				target.tag_saved_version()
+			reader = _open_text("unrelated.txt")
+			if reader == null or reader == target:
+				get_tree().quit(25)
+				return
+			reader_original = reader.text
+			reader.text = "older saved text\n"
+			reader.text = reader_original
+			reader.tag_saved_version()
+			reader.set_caret_column(4)
+			reader.insert_text_at_caret("older draft")
+			reader.undo()
+			if reader.text != reader_original or not reader.has_undo() or not reader.has_redo():
+				get_tree().quit(26)
+				return
+			reader_version = reader.get_version()
+			# A global scan of this same-byte retime loses the unrelated redo branch.
+			var same_text := FileAccess.open("res://unrelated.txt", FileAccess.WRITE)
+			same_text.store_string(reader_original)
+			same_text.close()
+			EditorInterface.edit_resource(json_asset)
+			if EditorInterface.get_script_editor().get_current_editor().get_base_editor() != target:
+				get_tree().quit(27)
+				return
 		if mode.begins_with("tab-reader-"):
 			reader = _open_text("unrelated.txt")
 			if reader == null or reader == target:
@@ -311,7 +347,9 @@ func _run() -> void:
 				file.close()
 			if mode == "tab-json-late-data":
 				json_asset.data["version"] = 99
-			if mode == "tab-reader-late-edit":
+			if mode == "tab-json-local-late-target":
+				target.insert_text_at_caret("unsaved JSON draft")
+			if mode in ["tab-reader-late-edit", "tab-json-local-late-reader"]:
 				reader.insert_text_at_caret("late draft")
 			if mode == "tab-cs-late-external":
 				EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 1)
@@ -347,6 +385,50 @@ func _run() -> void:
 		outcome = outcome and target.text == "original notes\n" and target.has_redo()
 	elif mode == "tab-redo":
 		outcome = outcome and target.has_redo() and target.text == "original notes\n"
+	if targeted_json:
+		var editor := EditorInterface.get_script_editor()
+		var active := editor.get_current_editor()
+		var shown := active.get_base_editor() as CodeEdit if active != null else null
+		var source := FileAccess.get_file_as_string("res://" + leaf)
+		var incoming := mode == "tab-json-local-redo-reader"
+		var correct_text := shown != null and shown.text == source and shown.get_version() == shown.get_saved_version()
+		if mode == "tab-json-local-late-target":
+			correct_text = (shown != null and shown.text.contains("unsaved JSON draft")
+				and shown.get_version() != shown.get_saved_version() and shown.has_undo())
+		var refreshed: bool = (correct_text and json_asset == ResourceLoader.get_cached_ref("res://" + leaf)
+			and json_asset.get_parsed_text() == source and json_asset.data["version"] == (2 if incoming else 1)
+			and not "Verify the open text tab" in panel.text)
+		if incoming:
+			refreshed = (refreshed and shown.get_instance_id() != original_target_id and shown.get_caret_column() == 3
+				and not shown.has_undo() and not shown.has_redo() and source.sha256_text() == facts.incoming_sha)
+		else:
+			refreshed = refreshed and shown.get_instance_id() == original_target_id and source == json_old_text
+			if mode == "tab-json-local-target-history":
+				var original_history := shown.has_undo()
+				shown.undo()
+				original_history = original_history and shown.text == '{"version":0}\n' and shown.has_redo()
+				shown.redo()
+				refreshed = refreshed and original_history and shown.text == json_old_text
+			elif mode == "tab-json-local-late-target":
+				shown.undo()
+				refreshed = refreshed and shown.text == json_old_text and shown.has_redo()
+		var kept_history := (reader.text == reader_original and reader.has_undo() and reader.has_redo()
+			and reader.get_version() == reader_version)
+		if mode == "tab-json-local-late-reader":
+			kept_history = reader.text.contains("late draft") and reader.has_undo()
+			reader.undo()
+			kept_history = kept_history and reader.text == reader_original
+		else:
+			reader.redo()
+			kept_history = kept_history and reader.text.contains("older draft")
+			reader.undo()
+			kept_history = kept_history and reader.text == reader_original and reader.has_redo()
+			reader.undo()
+			kept_history = kept_history and reader.text == "older saved text\n"
+			reader.redo()
+			kept_history = kept_history and reader.text == reader_original and reader.get_version() == reader_version
+		print("VCS_LINKED_JSON_LOCAL case=", mode, " refreshed=", refreshed, " preserved_reader_history=", kept_history)
+		outcome = outcome and refreshed and kept_history
 	if mode == "tab-json-undo":
 		var incoming := FileAccess.get_file_as_string("res://" + leaf)
 		outcome = outcome and incoming.sha256_text() == facts.incoming_sha and target.text == incoming \
@@ -500,7 +582,7 @@ func _run() -> void:
 
 CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external")
 
-CASES = ("tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -509,16 +591,19 @@ CASES = ("tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-json-local-late-reader": "after verification",
+    "tab-json-local-late-target": "after verification",
+    "tab-json-local-target-history": "Close the affected file",
     "tab-reader-redo": "Close the affected file",
     "tab-reader-undo": "Close the affected file",
     "tab-reader-late-edit": "after verification",
@@ -733,7 +818,7 @@ def check(case, engine, extension_dir):
                 f'[ext_resource type="Script" path="res://{attached_path}" id="2"]\n'
                 '[node name="Scope" type="Node"]\nscript = ExtResource("1")\n'
                 '[node name="Independent" type="Node" parent="."]\nscript = ExtResource("2")\n')
-        if case in ("tab-unrelated", "tab-global-redo-boundary") or case.startswith("tab-reader-"):
+        if case in ("tab-unrelated", "tab-global-redo-boundary") or case.startswith(("tab-reader-", "tab-json-local-")):
             (primary / "unrelated.txt").write_text("unrelated text\n")
         (primary / "unrelated.gd").write_text("extends Node\n# original unrelated\n")
         git(primary, "add", "-A")
@@ -812,7 +897,7 @@ def check(case, engine, extension_dir):
                 os.utime(linked / path, (stamp, stamp))
             if case.startswith("tab-gd-scene"):
                 os.utime(linked / attached_path, (stamp, stamp))
-            if case == "tab-global-redo-boundary" or case.startswith("tab-reader-"):
+            if case == "tab-global-redo-boundary" or case.startswith(("tab-reader-", "tab-json-local-")):
                 os.utime(linked / "unrelated.txt", (stamp, stamp))
         refs = git(primary, "show-ref")
         primary_index = (primary / ".git/index").read_bytes()

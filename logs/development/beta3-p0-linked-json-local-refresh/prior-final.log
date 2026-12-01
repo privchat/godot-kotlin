@@ -1,0 +1,20 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE case=tab-json-undo outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE case=tab-json-late-data outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE case=tab-json-redo outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE case=tab-reader-redo outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_READER_RETIME target=60ed77e9c45946c8353484a1e2b23ddf672d73682690861edf08320879ec9644 caret=4 undo=false redo=false panel=Applied verified linked Pull to 1 file(s). The original files are retained in the recovery archive.
+VCS_LINKED_FILE case=tab-reader-retime outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE case=tab-kt-mismatch outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+VCS_LINKED_FILE_RESULT cases=6 failures=0

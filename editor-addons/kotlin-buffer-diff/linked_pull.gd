@@ -148,7 +148,8 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 			if not directory_notice.is_empty():
 				directory_notice += "\n"
 			directory_notice += "Create directory: " + parent + " (retained if rolled back)"
-	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "readers": open_plan.readers, "operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
+	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "readers": open_plan.readers,
+		"history_readers": open_plan.get("history_readers", {}), "operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
 		"snapshot": snapshot.duplicate(), "file_set": file_set}
 
 
@@ -157,7 +158,8 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	if tools.is_empty() or tools != confirmation["tools"]:
 		return {"reason": "The linked Pull tool configuration changed. Verify the update again."}
 	var current := _open_file_plan(confirmation["paths"], confirmation["replacements"])
-	if not current.has("tabs") or current.tabs != confirmation.tabs or current.readers != confirmation.readers:
+	if not current.has("tabs") or current.tabs != confirmation.tabs or current.readers != confirmation.readers \
+			or current.get("history_readers", {}) != confirmation.history_readers:
 		return {"reason": "The affected file or a text tab opened after verification. Close it and verify again."}
 	var snapshot: PackedStringArray = confirmation["snapshot"]
 	var result := _run(tools, snapshot, confirmation["file_set"], "--expect-plan", confirmation["digest"])
@@ -169,6 +171,15 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 					return {"applied": true, "refresh_warning": "Git published the update. The file changed again before editor refresh: " + path}
 			if not _readers_match(current.readers):
 				return {"applied": true, "refresh_warning": "Git published the update. An unrelated text tab changed before refresh."}
+			if not confirmation.history_readers.is_empty():
+				var path: String = current.tabs.keys()[0]
+				var digest: String = confirmation.replacements[path.trim_prefix("res://")]
+				if not _history_readers_match(confirmation.history_readers) \
+						or not _refresh_pristine_json(path, digest, current.tabs[path]) \
+						or not _history_readers_match(confirmation.history_readers) \
+						or not _readers_match(current.readers):
+					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + path}
+				return {"applied": true}
 			EditorInterface.get_script_editor().reload_open_files()
 			if not _readers_match(current.readers, true):
 				return {"applied": true, "refresh_warning": "Git published the update. Verify the unrelated text tabs after refresh."}
@@ -402,19 +413,74 @@ static func _csharp_uses_builtin_editor() -> bool:
 		and settings.get_setting("text_editor/external/use_external_editor") == false
 
 
-# A plain reader may be revisited by the pinned editor's global reload. Its
-# exact on-disk text must already be displayed, with no undo or redo to lose.
-static func _reader_text(path: String, code: CodeEdit, document: Resource, after_reload: bool = false) -> Dictionary:
+static func _refresh_pristine_json(path: String, digest: String, tab: Dictionary) -> bool:
+	var editor := EditorInterface.get_script_editor()
+	var active := editor.get_current_editor()
+	var code := instance_from_id(tab.editor) as CodeEdit
+	var document := ResourceLoader.get_cached_ref(path) as JSON
+	if active == null or code == null or active.get_base_editor() != code or document == null \
+			or document.get_instance_id() != tab.resource or not _pristine_caret(code) \
+			or not _json_matches_text(document, code.text):
+		return false
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() > MAX_JSON_PREVIEW_BYTES:
+		return false
+	var bytes := file.get_buffer(file.get_length())
+	var incoming := bytes.get_string_from_utf8()
+	if bytes != incoming.to_utf8_buffer() or incoming.sha256_text() != digest or JSON.new().parse(incoming) != OK:
+		return false
+	var caret := Vector2i(code.get_caret_column(), code.get_caret_line())
+	# Reopening this resource sets the editor's own per-tab modification time.
+	# No other tab is refreshed or asked to save.
+	if editor.close_file(path) != OK or document.parse(incoming, true) != OK:
+		return false
+	EditorInterface.edit_resource(document)
+	active = editor.get_current_editor()
+	var updated := active.get_base_editor() as CodeEdit if active != null else null
+	if updated == null or updated.text != incoming or ResourceLoader.get_cached_ref(path) != document \
+			or not _json_matches_text(document, incoming) or not _pristine_caret(updated) \
+			or FileAccess.get_sha256(path) != digest:
+		return false
+	updated.set_caret_line(mini(caret.y, updated.get_line_count() - 1), false)
+	updated.set_caret_column(mini(caret.x, updated.get_line(updated.get_caret_line()).length()), false)
+	return true
+
+
+static func _pristine_caret(code: CodeEdit) -> bool:
+	return not code.has_undo() and not code.has_redo() and code.get_version() == code.get_saved_version() \
+		and code.get_caret_count() == 1 and not code.has_selection()
+
+
+# The global reload requires exact disk text and no history to lose.
+# The local JSON refresh checks the separate history versions without visiting these tabs.
+static func _reader_text(path: String, code: CodeEdit, document: Resource, after_reload: bool = false,
+		allow_history: bool = false) -> Dictionary:
 	if code == null or document == null or document.get_class() != "TextFile" or document.get_script() != null \
 			or not path.begins_with("res://") or not path.get_extension().to_lower() in ["txt", "md"] \
 			or document.resource_path != path or ResourceLoader.get_cached_ref(path) != document \
-			or (not after_reload and code.has_undo()) or code.has_redo() or code.get_version() != code.get_saved_version() \
+			or (not allow_history and ((not after_reload and code.has_undo()) or code.has_redo())) \
+			or code.get_version() != code.get_saved_version() \
 			or code.text.length() > 1048576:
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > 1048576 or file.get_buffer(file.get_length()) != code.text.to_utf8_buffer():
 		return {}
 	return {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "sha256": code.text.sha256_text()}
+
+
+static func _history_reader(path: String, code: CodeEdit, document: Resource) -> Dictionary:
+	var reader := _reader_text(path, code, document, false, true)
+	if not reader.is_empty():
+		reader["history"] = [code.get_version(), code.get_saved_version(), code.has_undo(), code.has_redo()]
+	return reader
+
+
+static func _history_readers_match(readers: Dictionary) -> bool:
+	for path: String in readers:
+		var code := instance_from_id(readers[path].editor) as CodeEdit
+		if _history_reader(path, code, ResourceLoader.get_cached_ref(path)) != readers[path]:
+			return false
+	return true
 
 
 static func _readers_match(readers: Dictionary, after_reload: bool = false) -> bool:
@@ -444,6 +510,7 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 		return {}
 	var tabs := {}
 	var readers := {}
+	var history_readers := {}
 	var unrelated_external := false
 	var lists := editor.find_children("*", "ItemList", true, false)
 	for tab in editor.get_open_script_editors():
@@ -480,17 +547,32 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 			affected = true
 		if not affected and not document.is_built_in():
 			var reader := _reader_text(resource_path, code, document) if tab.get_class() == "TextEditor" else {}
-			if reader.is_empty() or readers.has(resource_path):
-				unrelated_external = true
-			else:
+			if not reader.is_empty() and not readers.has(resource_path) and not history_readers.has(resource_path):
 				readers[resource_path] = reader
+			elif tab.get_class() == "TextEditor" and not readers.has(resource_path) and not history_readers.has(resource_path):
+				var historical := _history_reader(resource_path, code, document)
+				if historical.is_empty():
+					unrelated_external = true
+				else:
+					history_readers[resource_path] = historical
+			else:
+				unrelated_external = true
 	for path in paths:
 		if ResourceLoader.has_cached("res://" + path) and not tabs.has("res://" + path):
 			return {}
 	if not tabs.is_empty() and (unrelated_external or _scene_external_reload_possible() \
 		or not EditorInterface.get_editor_settings().get_setting("text_editor/behavior/files/auto_reload_scripts_on_external_change")):
 		return {}
-	return {"tabs": tabs, "readers": readers if not tabs.is_empty() else {}}
+	if not tabs.is_empty() and not history_readers.is_empty():
+		if tabs.size() != 1 or EditorInterface.get_editor_settings().get_setting("text_editor/external/use_external_editor") != false:
+			return {}
+		var target: Dictionary = tabs.values()[0]
+		var active := editor.get_current_editor()
+		var code := instance_from_id(target.editor) as CodeEdit
+		if not target.json or code == null or active == null or active.get_base_editor() != code or not _pristine_caret(code):
+			return {}
+	return {"tabs": tabs, "readers": readers if not tabs.is_empty() else {},
+		"history_readers": history_readers if not tabs.is_empty() else {}}
 
 
 static func _can_change(paths: PackedStringArray) -> bool:

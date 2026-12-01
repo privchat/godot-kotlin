@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 关联工作树 Pull 可单独刷新当前无编辑历史的原生 JSON 标签，保留缓存资源、光标及其他已保存文本标签的撤销和重做。官方菜单实测预览后出现的新草稿及已有历史被保护。[验收](../logs/development/beta3-p0-linked-json-local-refresh/manifest.json)
+
 - XR 跟踪状态与活动区域模式在引擎转换前检查完整整数。官方 beta3 的 Kotlin 和 C# 经 XRServer 注册后核对 30 种合法组合、默认值、恢复及注销释放。Kotlin 额外拒绝 11 种超宽值或未定义值，既有 XRInterfaceExtension 探针通过。[验收](../logs/development/beta3-p0-xr-status-enums/result.json)
 
 - 部分索引下，显式普通导入的跨文件非泛型函数类型别名可用于未绑定引用的重载选择。官方 CodeEdit 验证 Int、String 两个准确落点，以及别名或精确候选缺失时的拒绝。同文件别名和 790 项索引断言通过。[验收](../logs/development/beta3-p0-cross-file-callable-reference/result.json)

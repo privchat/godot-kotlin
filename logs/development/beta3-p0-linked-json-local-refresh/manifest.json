@@ -1,0 +1,70 @@
+{
+  "base_commit": "73b3bb95318546aa662fc7489c356e5b90c23631",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "46f0e63060b6756c544471f7f22826fa81bedaa2ad4269dd473064f77b505972",
+    "parity/editor_vcs_linked_file.py": "108f178c9d9210c309b4ded2ca766a40227b7a1202e1dda7462864d60daa48e5"
+  },
+  "patch_sha256": "6ab7c128cafece62ba148b8e2e5c4dcd8d34150947e01b0d6e5e86a3ba87dd89",
+  "stock_helper_sha256": "b0bb8ff4881b99de987d6f57b29496428c941d59542fe66f89ef7079492b2b5f",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "23be9fec59953d5e836eea73bc7fcb5f13167fa5b9866f811a8cc448515377e6"
+  },
+  "runs": {
+    "stock-final": {
+      "arguments": [
+        "--case tab-json-local-redo-reader"
+      ],
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "raw_log_sha256": "4e9884822b6ebd491e19c780ef419bb007d1202ed2b70d496971de8b050dd3f4",
+      "log_excerpt": "stock-final.log"
+    },
+    "fixed-final": {
+      "arguments": [
+        "--case tab-json-local-redo-reader"
+      ],
+      "harness_exit": 0,
+      "cases_confirmed": 1,
+      "raw_log_sha256": "6297a538ffd8ab70348e533f551ab10408abd75143cfc01fcf1019bb22183298",
+      "log_excerpt": "fixed-final.log"
+    },
+    "refusals-final": {
+      "arguments": [
+        "--case tab-json-local-late-reader",
+        "--case tab-json-local-late-target",
+        "--case tab-json-local-target-history"
+      ],
+      "harness_exit": 0,
+      "cases_confirmed": 3,
+      "raw_log_sha256": "0a69819d4d494d4a967f2816ae537ef80908edb043aedae2db80b71bdaea80ab",
+      "log_excerpt": "refusals-final.log"
+    },
+    "prior-final": {
+      "arguments": [
+        "--case tab-json-undo",
+        "--case tab-json-late-data",
+        "--case tab-json-redo",
+        "--case tab-reader-redo",
+        "--case tab-reader-retime",
+        "--case tab-kt-mismatch"
+      ],
+      "harness_exit": 0,
+      "cases_confirmed": 6,
+      "raw_log_sha256": "1598587015be0a70b656fc62b36925cf0158b53b5eb94d43e4182248f61d7efe",
+      "log_excerpt": "prior-final.log"
+    }
+  },
+  "guards": {
+    "target": "one active saved JSON tab with no editing history or selection, preverified bounded incoming content, same cached resource and established preview receipt",
+    "readers": "unchanged saved plain-text readers remain untouched even with undo or redo history",
+    "publication": "existing linked Pull verification, original checkout and retained preimage"
+  }
+}
