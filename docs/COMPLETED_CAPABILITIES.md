@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 全限定集合别名链允许用标准 Kotlin 容器嵌套可空类型实参。超预算的真实 CodeEdit 精确跳转到 `Map<Int, List<String?>>` 重载，文件私有包装、内层缺失和精确候选缺失都拒绝。[实跑](../logs/development/beta3-p0-nested-collection-alias-arguments/result.json)
+
 - MultiplayerPeer 的公开发包入口保留合法错误码，同时拒绝脚本虚方法的超宽或未定义返回。普通版和 .NET 同一夹具核对原始字节、回调次数、恢复和释放。[实跑](../logs/development/beta3-p0-multiplayer-packet-errors/manifest.json)
 
 - 引用列表移除时，若自定义比较重入且让原匹配项移位，删除会停止，保全比较已执行的变更。原槽仍保有同一对象时可继续，例如在尾部追加。11 个真实导出属性用例中 37 张凭证全部释放，8 个重叠子视图对照通过。[实跑](../logs/development/beta3-p0-list-remove-reentrant-slots/manifest.json)

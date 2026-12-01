@@ -2880,12 +2880,8 @@ def reference_alias_head(spelling):
     return name[0], len(arguments)
 
 
-def reference_alias_forward(spelling, formals, prove_wrapper=None):
-    """Read a fixed or parameter-dependent type argument without assuming a classifier binding."""
-    target = IDENTIFIER.match(spelling)
-    if target is None or target[0] in formals:
-        return None
-    start = skip_whitespace(spelling, target.end())
+def reference_alias_arguments(spelling, start, formals, prove_wrapper=None):
+    """Count arguments whose complete type dependencies are provable."""
     if spelling[start:start + 1] != "<" or REFERENCE_ALIAS_ARGUMENT_TEXT.fullmatch(spelling, start) is None:
         return None
     used = set()
@@ -2911,7 +2907,17 @@ def reference_alias_forward(spelling, formals, prove_wrapper=None):
     if (stop != len(spelling) or len(arguments) > 4 or used != formals
             or any(argument is None or any(mark in argument for mark in "*+-") for argument in arguments)):
         return None
-    return target[0], len(arguments)
+    return len(arguments)
+
+
+def reference_alias_forward(spelling, formals, prove_wrapper=None):
+    """Read a fixed or parameter-dependent type argument without assuming a classifier binding."""
+    target = IDENTIFIER.match(spelling)
+    if target is None or target[0] in formals:
+        return None
+    start = skip_whitespace(spelling, target.end())
+    arity = reference_alias_arguments(spelling, start, formals, prove_wrapper)
+    return None if arity is None else (target[0], arity)
 
 
 def reference_container_alias(masked, name, arity):
@@ -2940,17 +2946,10 @@ def reference_container_alias(masked, name, arity):
     if "." not in qualified_target:
         return None
     start = skip_whitespace(spelling, target.end())
-    if spelling[start:start + 1] != "<":
-        return None
-    parsed = anchor_type_arguments(spelling, start, apply_anchor_arguments, 0)
-    if parsed is None:
-        return None
-    arguments, stop = parsed
-    # The compiler resolves actual types and overloads. The source proof only needs
-    # to close the dependencies of every argument beyond the alias's formals.
-    if stop != len(spelling) or len(arguments) > 4 or set(arguments) - REFERENCE_ALIAS_FIXED_TYPES != set(parameters):
-        return None
-    return qualified_target, len(arguments)
+    # Close the arguments over the formals and standard Kotlin types. The outer
+    # qualified name is proved separately, without admitting other nested aliases.
+    target_arity = reference_alias_arguments(spelling, start, set(parameters))
+    return None if target_arity is None else (qualified_target, target_arity)
 
 
 def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,

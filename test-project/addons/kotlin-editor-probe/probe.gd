@@ -208,6 +208,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "custom_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetmappedhopsreference":
 		call_deferred("_kotlin_budget_callable_reference", "mapped_hops")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnestedhopsreference":
+		call_deferred("_kotlin_budget_callable_reference", "nested_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19710,7 +19712,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var package_hops := mode == "package_hops"
 	var permuted_hops := mode == "permuted_hops"
 	var fixed_hops := mode == "fixed_hops"
-	var mapped_hops := mode == "mapped_hops"
+	var nested_hops := mode == "nested_hops"
+	var mapped_hops := nested_hops or mode == "mapped_hops"
 	var custom_hops := mapped_hops or mode == "custom_hops"
 	var wrapped_hops := custom_hops or mode == "wrapped_hops"
 	var single_argument := fixed_hops or wrapped_hops
@@ -19782,6 +19785,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE"
 	if mapped_hops:
 		marker = "KOTLIN_BUDGET_MAPPED_HOPS_REFERENCE"
+	if nested_hops:
+		marker = "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
@@ -19814,6 +19819,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			target_type = "Int?" if kind == "Int" else "kotlin.collections.List<String>"
 			if mapped_hops and kind == "String":
 				target_type = "kotlin.collections.Map<Int, String>"
+			if nested_hops and kind == "String":
+				target_type = "kotlin.collections.Map<Int, kotlin.collections.List<String?>>"
 		if (bound or classifier) and kind == "String":
 			source = source.replace("ExtensionReceiver", "MemberReceiver")
 			target_file = "Receivers.kt"

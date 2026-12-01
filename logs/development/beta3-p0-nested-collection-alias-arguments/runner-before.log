@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r105-nav.m7tmtw/red/parity/editor_tooling.py", line 2186, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r105-nav.m7tmtw/red/parity/editor_tooling.py", line 2055, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetnestedhopsreference (KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r105-nav.m7tmtw/red/logs/development/kbudgetnestedhopsreference.log

@@ -1012,6 +1012,7 @@ def main():
         "kbudgetwrappedhopsreference": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE_RESULT",
         "kbudgetcustomhopsreference": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE_RESULT",
         "kbudgetmappedhopsreference": "KOTLIN_BUDGET_MAPPED_HOPS_REFERENCE_RESULT",
+        "kbudgetnestedhopsreference": "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1103,7 +1104,8 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
-                    mapped_hops = mode == "kbudgetmappedhopsreference"
+                    nested_hops = mode == "kbudgetnestedhopsreference"
+                    mapped_hops = nested_hops or mode == "kbudgetmappedhopsreference"
                     custom_hops = mapped_hops or mode == "kbudgetcustomhopsreference"
                     wrapped_hops = custom_hops or mode == "kbudgetwrappedhopsreference"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
@@ -1132,7 +1134,8 @@ def main():
                     if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
                                 "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
                                 "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference",
-                                "kbudgetcustomhopsreference", "kbudgetmappedhopsreference"):
+                                "kbudgetcustomhopsreference", "kbudgetmappedhopsreference",
+                                "kbudgetnestedhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"
@@ -1177,10 +1180,16 @@ def main():
                                 "package proof.inner\n// " + "x" * 16_384
                                 + "\ntypealias OmittedList<T> = kotlin.collections.List<T>\n")
                         if mapped_hops:
+                            value_type = "kotlin.collections.List<T?>" if nested_hops else "T"
                             (sources / "ProjectList.kt").write_text(
-                                "package proof.wrapper\ntypealias ProjectList<T> = proof.inner.InnerMap<T, kotlin.Int>\n")
+                                "package proof.wrapper\n"
+                                f"typealias ProjectList<T> = proof.inner.InnerMap<{value_type}, kotlin.Int>\n")
                             (sources / "InnerList.kt").write_text(
                                 "package proof.inner\ntypealias InnerMap<Value, Key> = kotlin.collections.Map<Key, Value>\n")
+                        if nested_hops:
+                            extra_hops = (
+                                "private typealias CustomList<T> = kotlin.collections.Map<kotlin.Int, kotlin.collections.List<T?>>\n"
+                                "typealias CustomHop<T> = StringRoot<proof.middle.CustomList<T>, kotlin.Int>\n")
                         single_input = "T" if generic_hops else "Int"
                         single_output = "R" if expanded_roots else "Int"
                         pair_input = "T" if generic_hops else "String"
@@ -1223,9 +1232,12 @@ def main():
                     overloads = (("AAny", "Any", "2"), ("ZInt", "Int", "value"),
                                  ("ZString", "String", "value.length"))
                     if wrapped_hops:
+                        type_name = "kotlin.collections.List<String>"
+                        if mapped_hops:
+                            value_type = "kotlin.collections.List<String?>" if nested_hops else "String"
+                            type_name = f"kotlin.collections.Map<Int, {value_type}>"
                         overloads = (("AAny", "Any?", "2"), ("ZInt", "Int?", "value ?: 0"),
-                                     ("ZString", "kotlin.collections.Map<Int, String>" if mapped_hops else
-                                      "kotlin.collections.List<String>", "value.size"))
+                                     ("ZString", type_name, "value.size"))
                     for file, kind, result in overloads:
                         (sources / f"{file}.kt").write_text(
                             f"package proof.reference\nfun {receiver}referencePick(value: {kind}): Int = {result}\n")
