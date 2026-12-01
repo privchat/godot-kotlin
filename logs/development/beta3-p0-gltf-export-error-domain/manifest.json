@@ -1,0 +1,383 @@
+{
+  "base": "4e2aa72a51d20a0859b3bd21ab24773d77ddfb23",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt": "fb8e4a983d71945c430e140b7687db4c35f1a9c3cb91166dd23193abca62cf83",
+    "binding/src/scripts/kotlin/kotlin_gltf_extension.kt": "50ccb0c26285829a0c052f886eb95c1d0051ad77667e806bafa26a66ffe1a291",
+    "binding/src/scripts/kotlin/kotlin_gltf_image_export.kt": "e71bcb61fe54777121aabb6924a032e926831e1a433af8416333d2f6ef066fa1",
+    "parity/gltf-export-errors/probe.gd": "2c327bb193f162ea44d500eddbbab2d3e97ab7641093bcc21de011c24619b901"
+  },
+  "library_sha256": {
+    "before": "5500237b271ff07c564e03c1188d8bc0cd3ced247b23e6f363a442bc66857fc2",
+    "after": "979e75f72ca1c0c5648281b078244be1d4565c1936613c249eb28fde53200561"
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "control_exits": {
+    "node": 0,
+    "image": 0,
+    "editor_import": 0
+  },
+  "before": {
+    "exit": 1,
+    "node": [
+      [
+        0,
+        true,
+        true
+      ],
+      [
+        30,
+        true,
+        true
+      ],
+      [
+        48,
+        true,
+        true
+      ],
+      [
+        4294967296,
+        true,
+        true
+      ],
+      [
+        -4294967296,
+        true,
+        true
+      ],
+      [
+        4294967300,
+        true,
+        true
+      ],
+      [
+        -4294967292,
+        true,
+        true
+      ],
+      [
+        -1,
+        true,
+        true
+      ],
+      [
+        49,
+        true,
+        true
+      ]
+    ],
+    "texture": [
+      [
+        0,
+        true,
+        511,
+        0,
+        0,
+        512,
+        0
+      ],
+      [
+        30,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        48,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        4294967296,
+        true,
+        499,
+        -1,
+        0,
+        500,
+        -1
+      ],
+      [
+        -4294967296,
+        true,
+        499,
+        -1,
+        0,
+        500,
+        -1
+      ],
+      [
+        4294967300,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        -4294967292,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        -1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        49,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        0,
+        true,
+        511,
+        0,
+        0,
+        512,
+        0
+      ]
+    ],
+    "expected_engine_diagnostics": [
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err"
+    ],
+    "marker": "GLTF_EXPORT_ERROR_RESULT failures=1 released=true"
+  },
+  "after": {
+    "exit": 0,
+    "node": [
+      [
+        0,
+        true,
+        true
+      ],
+      [
+        30,
+        true,
+        true
+      ],
+      [
+        48,
+        true,
+        true
+      ],
+      [
+        1,
+        true,
+        true
+      ],
+      [
+        1,
+        true,
+        true
+      ],
+      [
+        1,
+        true,
+        true
+      ],
+      [
+        1,
+        true,
+        true
+      ],
+      [
+        1,
+        true,
+        true
+      ],
+      [
+        1,
+        true,
+        true
+      ]
+    ],
+    "texture": [
+      [
+        0,
+        true,
+        511,
+        0,
+        0,
+        512,
+        0
+      ],
+      [
+        30,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        48,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        1,
+        true,
+        0,
+        -1,
+        1,
+        0,
+        -1
+      ],
+      [
+        0,
+        true,
+        511,
+        0,
+        0,
+        512,
+        0
+      ]
+    ],
+    "expected_engine_diagnostics": [
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Continuing.",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: err",
+      "ERROR: Condition \"err != OK\" is true. Returning: PackedByteArray()",
+      "ERROR: Condition \"err != OK\" is true. Returning: err"
+    ],
+    "marker": "GLTF_EXPORT_ERROR_RESULT failures=0 released=true"
+  },
+  "artifact_sha256": {
+    "README.md": "89a7378f4f358c375cef093079c81135bc1281f2359b3b7f45169600e0eaa2f0",
+    "after.log": "aa4b2bc7a7aa9a0d708126d20fc591c5ff4a037f7909e8aa7fd8d808176a4991",
+    "before.log": "ef05c160c1563fbf8d7c730e174cd33fd5a31e9f5e67dc1dde8831155ff3e6f8",
+    "build-after.log": "440d75aea7644cc1831074d5a222030d9fe47e0e3caff7d79bf14d2116eb7477",
+    "build-before.log": "27a69e81a460d03d152992d3e127dab60b912566f4e4ee458392d7cbf789cc1b",
+    "editor-import-control.log": "baf3d20eaf892f8165bef082e76af9fb7dfa375b9dcebf910020fee47664da9e",
+    "image-control.log": "1cae8f2926c915101dc6051f1d9b5699ae3baf0b9ce24430d6c395acb62e7d8b",
+    "node-control.log": "afce7f7f994b0212fce3d7a1cf0a0b4bf3a7e0ea11658b26bc7326e0c5136772",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

@@ -26,6 +26,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 切换到外部 Kotlin 编辑器时取消活动分析，内置模式恢复后真实 CodeEdit 可重新跳转。真实 Inspector 两个 Container 尺寸标志虚方法与官方 C# 在两轮中行为一致。[实跑证据](../logs/development/beta3-editor-mode/README.md)
 
+官方 beta3 补验 glTF 纹理回调的无效错误拒绝、真实 GLB 产物及节点暂存数据保全。[实跑](../logs/development/beta3-p0-gltf-export-error-domain/manifest.json)
+
 官方 beta3 Git 补验暂保完整异侧结构槽时的普通文件分组恢复及后续交换。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)
 
 官方 beta3 CodeEdit 补验引用预期类型使用全限定别名时的精确重载及拒绝边界。[实跑](../logs/development/beta3-p0-qualified-expected-reference-alias/result.json)

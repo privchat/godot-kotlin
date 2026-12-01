@@ -14132,6 +14132,11 @@ def main():
         verify_gltf_animation_pointer()
         verify_gltf_image_decoder()
         verify_gltf_image_export()
+        gltf_errors = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                               "--script", str(ROOT / "parity/gltf-export-errors/probe.gd")],
+                              "gltf-export-errors", timeout=90)
+        if "GLTF_EXPORT_ERROR_RESULT failures=0 released=true" not in gltf_errors:
+            raise RuntimeError("glTF export error probe failed; see logs/development/gltf-export-errors.log")
         verify_game_control_tooltip()
         verify_gltf_scene_node()
         verify_gltf_import_policy()

@@ -1102,8 +1102,7 @@ internal class ScriptCallFrame(
             fileValues = files.finish()
         }
         // Validate the full callback value before the engine narrows it to Error.
-        val code = result.value.takeIf { it in godot.api.GodotError.OK.value..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value }
-            ?: godot.api.GodotError.FAILED.value
+        val code = validatedGodotErrorCode(result)
         if (code == godot.api.GodotError.OK.value &&
             (platformValues == null || fileValues == null || !writeEditorImportOutputs(
                 args?.get(3L), args?.get(4L), platforms.initial, platformValues, fileValues,
@@ -1115,6 +1114,10 @@ internal class ScriptCallFrame(
             returnLong(code)
         }
     }
+
+    private fun validatedGodotErrorCode(result: godot.api.GodotError): Long =
+        result.value.takeIf { it in godot.api.GodotError.OK.value..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value }
+            ?: godot.api.GodotError.FAILED.value
 
     fun gltfNodeJsonArg(index: Int): godot.scripting.GltfNodeJson? {
         val arguments = args ?: return null
@@ -1136,12 +1139,13 @@ internal class ScriptCallFrame(
         } finally {
             edits = value.finish()
         }
-        if (result == godot.api.GodotError.OK &&
+        val code = validatedGodotErrorCode(result)
+        if (code == godot.api.GodotError.OK.value &&
             (edits == null || !writeGltfNodeExport(args?.get(index.toLong()), value.json, edits))) {
             KotlinScriptType.count("container_fail")
             returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
         } else {
-            returnLong(result.value)
+            returnLong(code)
         }
     }
 
@@ -1199,14 +1203,15 @@ internal class ScriptCallFrame(
         } finally {
             staged = metadata.finish()
         }
-        if (result == godot.api.GodotError.OK &&
+        val code = validatedGodotErrorCode(result)
+        if (code == godot.api.GodotError.OK.value &&
             (staged == null || staged < 0L || staged != source ||
                 !writeGltfExportField(args?.get(index.toLong()), "source", CValue.Number(staged)))
         ) {
             KotlinScriptType.count("container_fail")
             returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
         } else {
-            returnLong(result.value)
+            returnLong(code)
         }
     }
 

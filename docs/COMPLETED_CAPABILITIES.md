@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- glTF 纹理回调六种非法错误码均拒绝，真实 GLB 缓冲与文件均未生成。成功和恢复时产物包含正确的纹理来源。节点回调仍按引擎规则继续并保全原数据。[实跑](../logs/development/beta3-p0-gltf-export-error-domain/manifest.json)
+
 - 独立结构槽仍完整保留在另一侧时，可先分组恢复其余普通文件，再按原有步骤交换结构槽。官方 beta3 Tools 正反向六次确认通过，真实 Git 五种布局各恢复 51 个文件并保全分离索引、引用和交换前 inode。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)
 
 - 可调用引用的预期类型直接写全限定别名时，超预算 CodeEdit 也能从已核验声明找到精确重载。真实编辑器验证不需显式导入别名，且拒绝私有别名、缺失的嵌套依赖与缺失的精确候选。[实跑](../logs/development/beta3-p0-qualified-expected-reference-alias/result.json)
