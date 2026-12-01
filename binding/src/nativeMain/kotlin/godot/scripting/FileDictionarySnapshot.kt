@@ -3,6 +3,7 @@ package godot.scripting
 import godot.api.VariantType
 import godot.binding.DictionaryClasses
 import godot.binding.MathKind
+import godot.binding.MAX_CONTAINER_NESTING
 import godot.binding.mathComponents
 
 /** A read-only serialized Dictionary whose supported builtin type tags survive Variant round trips. */
@@ -57,8 +58,7 @@ class FileDictionarySnapshot internal constructor(
         if (text != null) return snapshot.values.any { it.asStringLike() == text }
         // Packed variants are Lists in Kotlin, but Godot compares only matching packed tags.
         if (value is PackedArray) return snapshot.values.any { it is PackedArray && it.matchesPackedValue(value) }
-        // Preserve ordinary List lookup while excluding packed arrays with identical elements.
-        if (value is List<*>) return snapshot.values.any { it !is PackedArray && value == it }
+        if (value is List<*>) return snapshot.values.any { it is List<*> && it.matchesArrayValue(value, 0) }
         // Scalar FLOAT keeps its double precision, but Godot does not distinguish the signs of zero.
         if (value is Double && value == 0.0) return snapshot.values.any { it is Double && it == 0.0 }
         // Compare compound reals at the beta3 engine width, without changing the decoded values.
@@ -70,6 +70,26 @@ class FileDictionarySnapshot internal constructor(
         is String -> this
         is StringName -> text
         else -> null
+    }
+
+    private fun List<*>.matchesArrayValue(other: List<*>, depth: Int): Boolean {
+        if (this is PackedArray || other is PackedArray) {
+            return this is PackedArray && other is PackedArray && matchesPackedValue(other)
+        }
+        if (this === other) return true
+        if (depth >= MAX_CONTAINER_NESTING || size != other.size) return false
+        return indices.all { index ->
+            val stored = this[index]
+            val query = other[index]
+            when {
+                stored is List<*> || query is List<*> ->
+                    stored is List<*> && query is List<*> && stored.matchesArrayValue(query, depth + 1)
+                stored is GodotObject && query is GodotObject -> stored.instanceId == query.instanceId
+                // Within an Array, Godot uses strict Variant tags and scalar NaN is not equal.
+                stored is Double && query is Double -> stored == query
+                else -> mathLookupKey(stored)?.let { it == mathLookupKey(query) } ?: (stored == query)
+            }
+        }
     }
 
     private fun PackedArray.matchesPackedValue(other: PackedArray): Boolean {

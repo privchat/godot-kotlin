@@ -9255,16 +9255,20 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         } else if (method.arguments.isEmpty() &&
             method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
-                (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")))
+                (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
+                (method.name in setOf("_get_unique_id", "_get_remote_sender_id") &&
+                    engineDerives(script.baseType, "MultiplayerAPIExtension")))
         ) {
             // These engine receivers narrow the Variant directly to signed int32. A video
             // channel count that truncates to a positive value also installs the audio callback.
-            // Use the engine's zero default when the original value cannot fit the slot.
+            // A multiplayer ID that truncates to another valid ID names the wrong peer.
+            // Use the native no-override default when the value cannot fit the slot.
             val inRange = if (method.returnType == "ULong") "it <= Int.MAX_VALUE.toULong()"
                 else "it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
             val result = if (method.returnType == "ULong") "$call.takeIf { $inRange }?.toLong()"
                 else "$call.toLong().takeIf { $inRange }"
-            line("    frame.returnLong($result ?: 0L)")
+            val fallback = if (method.name == "_get_unique_id") "1L" else "0L"
+            line("    frame.returnLong($result ?: $fallback)")
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {

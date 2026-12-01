@@ -12,12 +12,19 @@ import godot.scripting.PackedInt32Array
 class KotlinMultiplayerApi : MultiplayerAPIExtension() {
     private var peerReference: RefCounted? = null
     private var configuredObject = 0L
+    private var uniqueId = 42L
+    private var remoteSenderId = 314L
 
     fun _poll(): GodotError = GodotError.ERR_BUSY
 
-    fun _get_unique_id(): Long = 42L
+    fun _get_unique_id(): Long = uniqueId
 
-    fun _get_remote_sender_id(): Long = 314L
+    fun _get_remote_sender_id(): Long = remoteSenderId
+
+    fun kotlin_set_fixture_ids(unique: Long, remote: Long) {
+        uniqueId = unique
+        remoteSenderId = remote
+    }
 
     fun _set_multiplayer_peer(peer: MultiplayerPeer?) {
         val replacement = peer?.retainFor(this)

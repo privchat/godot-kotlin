@@ -47,7 +47,12 @@ class KotlinFileDictionaryIdentity : Node() {
         val stringLike = packed.containsValue(StringName("石🧪")) && packed.values.contains("wire") &&
             packed.containsValue(StringName("")) && !packed.containsValue(StringName("missing")) &&
             !packed.containsValue(NodePath("wire")) && !packed.containsKey(StringName("name"))
-        return "string_like=$stringLike packed_width=$packedWidth packed_types=$packedTypes packed_vectors=$packedVectors zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
+        val nestedArray = packed.values.contains(listOf(listOf(-0.0, Vector2(0.1, 0.0), PackedArray.int32(listOf(11L))))) &&
+            !packed.containsValue(listOf(listOf(-0.0, Vector2(0.1, 0.0), PackedArray.int64(listOf(11L))))) &&
+            !packed.containsValue(listOf(listOf(-0.0, Vector2(0.1, 0.0), listOf(11L)))) &&
+            packed.containsValue(listOf(StringName("strict"))) && !packed.containsValue(listOf("strict")) &&
+            !packed.containsValue(listOf(Double.NaN))
+        return "nested_array=$nestedArray string_like=$stringLike packed_width=$packedWidth packed_types=$packedTypes packed_vectors=$packedVectors zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
     }
 
     fun verify_values(path: String, unrelated: Node): String {

@@ -1,0 +1,75 @@
+{
+  "baseline_commit": "ef84b68eee7f21332ab95caf5b2e34e571f13318",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "native_width_evidence": {
+    "log": "stock-width.log",
+    "exit": 0,
+    "scope": "Stock GDScript exercises the engine Variant narrowing directly; not an older Kotlin binary."
+  },
+  "kotlin_scratch": {
+    "log": "kotlin.log",
+    "exit": 0
+  },
+  "paired_reference": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "MULTIPLAYER_CALLBACK_ID 42:314",
+        "MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648",
+        "MULTIPLAYER_CALLBACK_ID -2147483648:2147483647"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-callback-ids-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "MULTIPLAYER_CALLBACK_ID 42:314",
+        "MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648",
+        "MULTIPLAYER_CALLBACK_ID -2147483648:2147483647",
+        "MULTIPLAYER_CALLBACK_ID 1:0",
+        "MULTIPLAYER_CALLBACK_ID 1:0",
+        "MULTIPLAYER_CALLBACK_ID 1:314",
+        "MULTIPLAYER_CALLBACK_ID 42:0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-callback-ids-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "engine_source": [
+    "scene/main/multiplayer_api.h:105,108",
+    "scene/main/multiplayer_api.cpp:331,356"
+  ],
+  "dotnet_archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "dotnet_codesign": {
+    "exit": 0,
+    "log": "dotnet-codesign.log"
+  },
+  "sha256": {
+    "generator": "471286f71b0592c564ee2c4593bf6d5ebc9cf01becd64f678379d15c82405ed7",
+    "fixture_kotlin": "d0fc4df54accb59c181709cf17a69d9cd6097fecde7069c5fcc122cd068d4d9f",
+    "fixture_csharp": "33188d2f7806bf9c5a3b7130fa8e9297f4bb5ebb16e07c7bd94475256230d059",
+    "probe": "2eb8dba9a5c2c15fccd58a350415c77c4e9b8900860696379d14e0e27553bcde",
+    "native": "7dea1efab36f77bd9efbcb324425214b054bcb6f9715a65d7e0ad9574cf68fab",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "dotnet_fixture_assembly": "6cb943619b19e166f645bd3c5455ce7c4c5c75df675b4aa25c7a199fb507796d",
+    "lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  }
+}

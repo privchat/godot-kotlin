@@ -104,7 +104,22 @@ public partial class KotlinFileDictionaryIdentity : Node
         // Key lookup has an independent rule; verify strict tags on the decoded key itself.
         using var nameKeyOnDisk = Variant.From("name");
         stringLike = stringLike && nameKeyVariant.VariantType != nameKeyOnDisk.VariantType;
-        return $"string_like={Flag(stringLike)} packed_width={Flag(packedWidth)} packed_types={Flag(packedTypes)} packed_vectors={Flag(packedVectors)} zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
+        using var nestedExact = new Array { -0.0, new Vector2(0.1f, 0.0f), Variant.From(new int[] { 11 }) };
+        using var nestedWrongPacked = new Array { -0.0, new Vector2(0.1f, 0.0f), Variant.From(new long[] { 11 }) };
+        using var nestedOrdinaryInner = new Array { 11L };
+        using var nestedOrdinary = new Array { -0.0, new Vector2(0.1f, 0.0f), Variant.From(nestedOrdinaryInner) };
+        using var exactGroup = new Array { Variant.From(nestedExact) };
+        using var wrongPackedGroup = new Array { Variant.From(nestedWrongPacked) };
+        using var ordinaryGroup = new Array { Variant.From(nestedOrdinary) };
+        using var strictName = new StringName("strict");
+        using var strictNames = new Array { Variant.From(strictName) };
+        using var looseText = new Array { "strict" };
+        using var scalarNan = new Array { double.NaN };
+        var nestedArray = Contains(packedValues, Variant.From(exactGroup)) &&
+            !Contains(packedValues, Variant.From(wrongPackedGroup)) && !Contains(packedValues, Variant.From(ordinaryGroup)) &&
+            Contains(packedValues, Variant.From(strictNames)) && !Contains(packedValues, Variant.From(looseText)) &&
+            !Contains(packedValues, Variant.From(scalarNan));
+        return $"nested_array={Flag(nestedArray)} string_like={Flag(stringLike)} packed_width={Flag(packedWidth)} packed_types={Flag(packedTypes)} packed_vectors={Flag(packedVectors)} zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
     }
 
     private static bool Contains(Array values, Variant candidate)

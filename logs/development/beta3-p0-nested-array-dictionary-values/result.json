@@ -1,0 +1,12 @@
+{
+  "base_commit": "ef84b68eee7f21332ab95caf5b2e34e571f13318",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native": "candidate-artifact.json",
+  "csharp": "csharp-artifact.json",
+  "paired_regressions": "serialization-results.json",
+  "native_gate": "native-build.log",
+  "matches": [
+    "DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+  ],
+  "scope": "Bounded ordinary Array values, including nested Arrays and packed array operands. No change to Dictionary comparisons or top-level scalar NaN semantics."
+}

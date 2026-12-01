@@ -23,6 +23,9 @@ func _probe() -> void:
 		"text": "石🧪",
 		"name": &"wire",
 		"empty": "",
+		"nested": [[0.0, Vector2(0.1, -0.0), PackedInt32Array([11])]],
+		"nested_name": [&"strict"],
+		"nested_nan": [NAN],
 		"vector2": PackedVector2Array([Vector2(0.1, -0.0)]),
 	}
 	writer.store_var(packed)
@@ -38,4 +41,4 @@ func _probe() -> void:
 	probe.free()
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("DICTIONARY_NUMERIC_VALUES ", trace, " fixture_removed=", cleaned)
-	quit(0 if cleaned and trace == "string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true" else 1)
+	quit(0 if cleaned and trace == "nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true" else 1)

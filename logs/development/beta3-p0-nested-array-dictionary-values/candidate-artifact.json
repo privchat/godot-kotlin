@@ -1,0 +1,25 @@
+{
+  "command": [
+    "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/tools/Godot.app/Contents/MacOS/Godot",
+    "--headless",
+    "--disable-crash-handler",
+    "--path",
+    "/private/tmp/godot-round68-dictionary-candidate",
+    "--script",
+    "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/file-dictionary-numeric-values/probe.gd"
+  ],
+  "exit": 0,
+  "seconds": 0.9,
+  "trace": [
+    "DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+  ],
+  "diagnostics": [],
+  "sha256": {
+    "fixture": "4815ed1fe6cc5bae54cc6b556dd67553dd1480d3c1026f4b7d62239961797369",
+    "kotlin_fixture": "3a3b7577d82ff824ce249dea8ec034397c8e547c76798e8f536dd772b1c35c02",
+    "csharp_fixture": "39f7fb646d63cd776c399372d94cfebf65ac9595f014049a72324ee74857ee51",
+    "native": "7dea1efab36f77bd9efbcb324425214b054bcb6f9715a65d7e0ad9574cf68fab",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+  },
+  "log": "candidate.log"
+}

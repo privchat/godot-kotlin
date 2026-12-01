@@ -1,0 +1,6 @@
+$ /private/tmp/godot-round68-dictionary-mono/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round68-dictionary-mono/project --script /private/tmp/godot-round68-dictionary-mono/project/file_dictionary_numeric_values_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true
+
+[exit 0]
