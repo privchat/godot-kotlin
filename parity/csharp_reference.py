@@ -2509,7 +2509,12 @@ def compare_multiplayer_admission(binary, project, env, dev):
             and enums == [f"MULTIPLAYER_PEER_ENUMS exact=true recovered=true refusals={expected_enums}"]
             and prefixed(output, "MULTIPLAYER_PEER_WIDTHS_RESULT ") == ["MULTIPLAYER_PEER_WIDTHS_RESULT failures=0"],
         }
-    result["passed"] = result["passed"] and all(item["passed"] for item in result["widths"].values())
+    result["packet_errors"] = compare_native_extension_widths(
+        "multiplayer-packet-errors", "MULTIPLAYER_PACKET_ERRORS", {},
+        "valid=true payload=true recovered=true calls=true released=true", 6, binary, project, env, dev,
+    )
+    result["passed"] = (result["passed"] and all(item["passed"] for item in result["widths"].values())
+                        and result["packet_errors"]["passed"])
     return result
 
 

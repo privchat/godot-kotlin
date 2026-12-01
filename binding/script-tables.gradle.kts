@@ -9341,6 +9341,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 "_load_image" -> engineDerives(script.baseType, "ImageFormatLoaderExtension") &&
                     method.arguments.map { it.type } ==
                         listOf("Image", "FileAccess", "godot.api.ImageFormatLoader.LoaderFlags", "Double")
+                "_put_packet_script" -> engineDerives(script.baseType, "MultiplayerPeerExtension") &&
+                    method.arguments.singleOrNull()?.type == "PackedByteArray"
                 else -> false
             }
         ) {

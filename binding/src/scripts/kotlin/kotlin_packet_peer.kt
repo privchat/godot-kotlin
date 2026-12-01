@@ -57,9 +57,21 @@ class KotlinPacketPeer : MultiplayerPeerExtension() {
 
     fun kotlin_commands(): Long = commands
 
+    private var packetError = GodotError.OK.value
+    private var putCalls = 0L
+
+    fun kotlin_set_packet_error(value: Long) {
+        packetError = value
+    }
+
+    fun kotlin_packet_calls(): Long = putCalls
+
+    fun kotlin_last_packet(): PackedByteArray = PackedByteArray(packet)
+
     fun _put_packet_script(buffer: PackedByteArray): Long {
         packet = buffer.values
-        return GodotError.OK.value
+        putCalls++
+        return packetError
     }
 
     fun _get_packet_script(): PackedByteArray = PackedByteArray(packet.reversed())

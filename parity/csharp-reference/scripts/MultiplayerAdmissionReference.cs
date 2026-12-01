@@ -52,4 +52,19 @@ public partial class MultiplayerAdmissionReference : MultiplayerPeerExtension
     public override bool _IsServerRelaySupported() => !_refusing;
 
     public long kotlin_commands() => _commands;
+
+    private Error _packetError;
+    private byte[] _lastPacket = [];
+    private long _putCalls;
+
+    public void kotlin_set_packet_error(int value) => _packetError = (Error)value;
+    public long kotlin_packet_calls() => _putCalls;
+    public byte[] kotlin_last_packet() => _lastPacket;
+
+    public override Error _PutPacketScript(byte[] buffer)
+    {
+        _lastPacket = buffer;
+        _putCalls++;
+        return _packetError;
+    }
 }

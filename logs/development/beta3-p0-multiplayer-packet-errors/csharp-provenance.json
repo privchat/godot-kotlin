@@ -1,0 +1,45 @@
+{
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "dotnet_sdk": "10.0.403",
+  "steps": {
+    "build": {
+      "exit": 0,
+      "seconds": 2.6
+    },
+    "import": {
+      "exit": 0,
+      "seconds": 2.8
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.4,
+      "markers": [
+        "MULTIPLAYER_PACKET_ERRORS_SHARED valid=true payload=true recovered=true calls=true released=true",
+        "MULTIPLAYER_PACKET_ERRORS_INVALID []",
+        "MULTIPLAYER_PACKET_ERRORS_RESULT failures=0"
+      ]
+    }
+  }
+}

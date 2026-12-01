@@ -14140,6 +14140,11 @@ def main():
         verify_file_name_path_keys()
         verify_file_integral_keys()
         verify_stream_packet_variants()
+        packet_errors = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                                 "--script", str(ROOT / "parity/multiplayer-packet-errors-extension-widths/probe.gd")],
+                                "multiplayer-packet-errors", timeout=60)
+        if "MULTIPLAYER_PACKET_ERRORS_RESULT failures=0" not in packet_errors or engine_diagnostic_lines(packet_errors):
+            raise RuntimeError("Multiplayer packet error probe failed; see logs/development/multiplayer-packet-errors.log")
         verify_owned_metadata()
         verify_callable_result_value()
         verify_animation_track_values()

@@ -1,0 +1,23 @@
+{
+  "frozen_commit": "1489f7370dc526c82195c504128f28ecc718e93a",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "setup_exit": 0,
+  "build_exit": 0,
+  "debugger_exit": 0,
+  "list_exit": 0,
+  "library_sha256": "cccdb1cf7e3a40a24841399cb5efb6465c72711efc8e0281ab428d82d5c95c9d",
+  "sources": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "c8c025ca27f97aef7b244736fffe039181eef46404dbd9fc2deaae1dfb606e20",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "252708eb232badc8f87704fde7c816d245e7202ad794c974ad674e6bacc28bcb"
+  },
+  "artifact_sha256": {
+    "build.log": "e59c7ab861db2ebab654cc24cddffa0b82a1411397662397e95d754a4cbee6b0",
+    "debugger-engine.log": "8754096a23e3482863fa946eeccddd593d3bfc3d6fa3bf49418fe98312f4d12a",
+    "debugger.log": "da2904cb95d2c97d996697c512ba7c13a759aa8940f990e703f283b8107adfe3",
+    "probe.log": "7f7f1f9823a7399c3f65a8b24e245ac86649b9e1be8090f8a2f97ebf6e3b167b",
+    "result.json": "15bc2f46ef14f6be83a1331af9c9dbe147783deeec8655e46cf30d1d42e4ee69",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

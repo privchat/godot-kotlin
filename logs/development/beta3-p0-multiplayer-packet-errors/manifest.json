@@ -1,0 +1,49 @@
+{
+  "base": "1489f7370dc526c82195c504128f28ecc718e93a",
+  "headless": true,
+  "ordinary_engine": "4.8.beta3.official.c51ff06e8",
+  "native_build_exit_before": 0,
+  "native_build_exit_after": 0,
+  "native_stock_exit": 1,
+  "native_candidate_exit": 0,
+  "csharp_candidate_exit": 0,
+  "native_width_control_exit": 0,
+  "native_admission_control_exit": 0,
+  "native_before_library_sha256": "47dff43faa2e15f6c316b669b17f262c75deed96ad71c0a2f3265deb2eb71dde",
+  "native_after_library_sha256": "a4c3e2d23b3dd9456cd0e8c47353b6acb220830707bf7dd8c1c0a5ba4f0a5f1c",
+  "csharp_assembly_sha256": "6c12fc30eddb3b54d7719e1b778ac7713cfd2441e25855b9da615287e37b0cb7",
+  "before_invalid_returns": [
+    0,
+    0,
+    4,
+    4,
+    4294967295,
+    49
+  ],
+  "after_invalid_returns": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "sources": {
+    "binding/script-tables.gradle.kts": "667fbd0018f7444c33d28ccb4299969b20338a4d8ab75adce567a311a488d9d4",
+    "binding/src/scripts/kotlin/kotlin_packet_peer.kt": "1852f12e260724cb6915d12b18da6a2e2b54eafa4d97f01459b6d4c2555b4599",
+    "parity/csharp_reference.py": "73767eb8461dee06d74b9c0c8044db6aac93dcd5fc6a31b86f7e026357f31d0c",
+    "parity/csharp-reference/scripts/MultiplayerAdmissionReference.cs": "71ed3ffe36e08d8b83fec7dc1f94db59a059ac453e01ef858d5d4ef1961b1fb1",
+    "parity/multiplayer-packet-errors-extension-widths/probe.gd": "f0267a002eec8dbbca3a30a2f07f0e48ea1b9e8cde7e4a1f8037752d6a860ea8",
+    "dev.py": "1dbfc34187132f9c4e0c81af30ed4226030d199d8dff74bd69e5e7498919e1eb",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "artifact_sha256": {
+    "admission-control.log": "5df24932abd1a12f4063c88892986bdba247bdf354685890a299426031d1620f",
+    "before-final-driver.log": "589693dbcee90adcfff24a2f47832f32bc795d24fc987531c2c98a8b9ad6f855",
+    "csharp-provenance.json": "650555bfa7eedf25f7eadb35e883c072d77077ba77bfa558ab15e6fde33f735d",
+    "csharp-reference-multiplayer-packet-errors-widths-csharp.log": "c677253e0a75db9dd90e890331d494eda61e3f825f685dd6eec94cd1012ffb1b",
+    "csharp-reference-multiplayer-packet-errors-widths-kotlin.log": "ef331c3cbe90845ff4ee394da008b68bba1efb87dbf47ddeeb6cbd4e5489d685",
+    "paired-result.json": "12a0520948f4cab79bd1ab08fc64255192b274d769d936f751cb5d999f3d5c8c",
+    "peer-width-control.log": "cf3d4c5d8a8a00fd06850c5cb4fce213c80a60776a25311d741e36d716117e73"
+  }
+}

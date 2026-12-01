@@ -1,0 +1,29 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "MULTIPLAYER_PACKET_ERRORS_SHARED valid=true payload=true recovered=true calls=true released=true"
+    ],
+    "refusals": [
+      "MULTIPLAYER_PACKET_ERRORS_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-packet-errors-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "MULTIPLAYER_PACKET_ERRORS_SHARED valid=true payload=true recovered=true calls=true released=true"
+    ],
+    "refusals": [
+      "MULTIPLAYER_PACKET_ERRORS_REFUSALS [true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-packet-errors-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true
+}

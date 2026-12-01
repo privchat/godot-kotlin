@@ -1,0 +1,9 @@
+$ /private/tmp/godot-r77.jTr85R/round104-packet-error/csharp-canonical/csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /private/tmp/godot-r77.jTr85R/round104-packet-error/csharp-canonical/csharp-work/project --quit-after 600 --script /private/tmp/godot-r77.jTr85R/round104-packet-error/csharp-canonical/csharp-work/project/multiplayer_packet_errors_extension_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MULTIPLAYER_PACKET_ERRORS_SHARED valid=true payload=true recovered=true calls=true released=true
+MULTIPLAYER_PACKET_ERRORS_INVALID []
+MULTIPLAYER_PACKET_ERRORS_REFUSALS typed
+MULTIPLAYER_PACKET_ERRORS_RESULT failures=0
+
+[exit 0]
