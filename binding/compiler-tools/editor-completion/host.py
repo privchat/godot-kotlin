@@ -1860,6 +1860,13 @@ def errors_allow_fir_call(source, lookup, output, diagnostics):
     return True
 
 
+def callable_reference_lookup(source, lookup):
+    text = source.read_bytes().decode("utf-8")
+    start = int(lookup.partition(":")[0])
+    offset = len(text.encode("utf-16-le")[:start * 2].decode("utf-16-le"))
+    return preserved_mask(text)[:offset].rstrip().endswith("::")
+
+
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *, standalone_scope=False):
     source = sources[0]
     build = compiler_build_directory(env)
@@ -1951,6 +1958,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
         if exit_code != 0:
+            if not complete_scope and callable_reference_lookup(source, lookup):
+                # A partial reference must verify its written expected type as well as the target.
+                return ""
             exact_values = {"GODOT_K2_IMPORT_CANDIDATE", "GODOT_K2_SINGLETON_VALUE_CANDIDATE",
                             "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE", "GODOT_K2_ANNOTATION_ALIAS_CANDIDATE",
                             "GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE", "GODOT_K2_DELEGATED_ARGUMENT_CANDIDATE",
@@ -2783,6 +2793,35 @@ def qualified_declarations(header):
             package += "." + selector
 
 
+REFERENCE_VALUE = re.compile(r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+"
+                             + IDENTIFIER.pattern + r"[ \t]*:[ \t]*")
+REFERENCE_END = re.compile(r"[ \t]*(?:(?:;[ \t]*)?(?:\r?\n|\Z)|;)")
+REFERENCE_FOLLOWING_DECLARATION = re.compile(
+    r"(?:(?:public|private|internal|protected|open|abstract|final|sealed|data|inline|suspend)\s+)*"
+    r"(?:val|var|fun|class|interface|object|typealias)\b"
+)
+
+
+def explicit_reference_types(masked, offset, stop):
+    """Dependencies of an unbound reference that is the full initializer of a typed val."""
+    head = masked[masked.rfind("\n", 0, offset) + 1:offset]
+    declaration = REFERENCE_VALUE.match(head)
+    if declaration is None or head[declaration.end():declaration.end() + 1] != "(":
+        return None
+    expected = anchor_type(head, declaration.end(), apply_anchor_arguments)
+    if expected is None or expected[0] is None or re.fullmatch(r"kotlin\.Function\d+<.+>", expected[0]) is None:
+        return None
+    if re.fullmatch(r"=[ \t]*::[ \t]*", head[expected[1]:]) is None:
+        return None
+    end = REFERENCE_END.match(masked, stop)
+    if end is None:
+        return None
+    following = skip_whitespace(masked, end.end())
+    if following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
+        return None
+    return set(INDEX_IDENTIFIER.findall(head[declaration.end():expected[1]]))
+
+
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     """Whether the corpus alone decides the caret's call, so a unique FIR answer is a real coordinate.
 
@@ -2812,17 +2851,19 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         return False
     aliases, masked, scope_text = alias_scope
     qualifier = call_receiver(masked, offset)
-    if (DESTRUCTURED.search(masked) or qualifier is None
-            or masked[:offset].rstrip().endswith("::")):
-        # Callable references also need their expected type. The partial-index proof below
-        # accounts for call arguments and receiver types, but not that expected type.
+    if DESTRUCTURED.search(masked) or qualifier is None:
         return False
     receiver, safe_call, grouped_receiver = qualifier
     scope = enclosing_scopes(masked, scope_text, offset, receiver)
-    arguments = call_arguments(masked, stop)
-    if scope is None or arguments is None:
+    if scope is None:
         return False
     scopes, terminal_guard = scope
+    reference = masked[:offset].rstrip().endswith("::")
+    if reference and scopes:
+        return False
+    arguments = explicit_reference_types(masked, offset, stop) if reference else call_arguments(masked, stop)
+    if arguments is None:
+        return False
     declaration_headers = [header for header, _ in scopes if header is not None]
     guard_openings = [opening for header, opening in scopes if header is None]
     if terminal_guard is not None:
@@ -2981,8 +3022,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if safe_call or guarded_receiver or parameter_receiver or grouped_receiver:
-        # A smart cast can depend on a type test elsewhere in the active buffer.
+    if reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver:
+        # The expected type can depend on a local typealias. A smart cast can depend on a type test.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
     seen = set()

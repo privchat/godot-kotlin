@@ -1,0 +1,14 @@
+3043     return True
+ {'name': 'referencePick', 'arguments': "{'Int'}", 'scope': '([], None)', 'reference': 'True', 'receiver': ''}
+complete=False proof=True indexed=256 exact_present=True fallback_present=True
+compiler exit record (0, 'GODOT_K2_CALL_SPAN 46 88\nGODOT_K2_MEMBER 1 referencePick indexed-1.kt 2\n')
+compiler diagnostics ['']
+infer result LOOKUP false false
+1 referencePick indexed-1.kt 2
+3040                 return False
+ {'name': 'referencePick', 'arguments': "{'Int'}", 'scope': '([], None)', 'reference': 'True', 'receiver': ''}
+complete=False proof=False indexed=256 exact_present=False fallback_present=True
+compiler exit record (0, 'GODOT_K2_CALL_SPAN 46 88\nGODOT_K2_MEMBER 1 referencePick indexed-0.kt 2\n')
+compiler diagnostics ['']
+infer result LOOKUP false false
+1 referencePick indexed-0.kt 2

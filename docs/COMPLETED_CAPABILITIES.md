@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引下，带明确函数类型的顶层只读变量可精确跳转未绑定的重载函数引用。真实 CodeEdit 保全未保存缓冲区。未指定类型、返回类型不匹配或最佳候选漏出预算都继续拒绝。 [复验](../logs/development/beta3-p0-typed-callable-reference-budget/README.md)
+
 - 控件提示框的自动翻译回调校验实际枚举。超宽值和未定义值恢复控件配置。真实 SubViewport 验证显示字符计数、重复触发和节点释放，正常行为与 C# 一致。 [官方无头证据](../logs/development/beta3-p0-tooltip-translation-enum/result.json)
 
 - 同步标量成员扩展属性可在自己的 getter 或 setter 中建立调试栈帧。实际远程调试验证 Long、可空 String、setter 实参、调用方恢复和接收者隔离。5 个专项及 80 个既有停点通过。 [调试验收](../logs/development/beta3-p0-member-extension-accessors/result.json)

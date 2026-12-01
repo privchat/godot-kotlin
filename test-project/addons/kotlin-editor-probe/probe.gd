@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_grouped_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallablereference":
+		call_deferred("_kotlin_budget_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
@@ -19645,4 +19647,71 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	_check(scripts.close_file(path) == OK, "failed to close grouped budget probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_callable_reference() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "budget callable CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var header := "package test.project\nimport proof.reference.*\n"
+	var original := editor.text
+	var positives: Array[bool] = []
+	for kind in ["Int", "String"]:
+		var source: String = header + "val chosen: (" + kind + ") -> Int = ::referencePick\n"
+		editor.text = source
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit("referencePick", 2, editor.get_line(2).find("referencePick") + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/Z" + kind + ".kt"):
+				return false
+			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("value: " + kind)
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		positives.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var refusals: Array[bool] = []
+	for declaration in ["val chosen = ::referencePick", "val chosen: (Int) -> String = ::referencePick"]:
+		editor.text = header + declaration + "\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", 2, editor.get_line(2).find("referencePick") + 1))
+	var winner := "res://scripts/ZInt.kt"
+	var winner_text := FileAccess.get_file_as_string(winner)
+	var tail := FileAccess.open(winner, FileAccess.WRITE)
+	_check(tail != null, "missing nested budget callable winner")
+	if tail != null:
+		tail.store_string(winner_text.replace("fun referencePick", "// " + "x".repeat(16384) + "\nfun referencePick"))
+		tail.close()
+	editor.text = header + "val chosen: (Int) -> Int = ::referencePick\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", 2, editor.get_line(2).find("referencePick") + 1)
+	var restored := FileAccess.open(winner, FileAccess.WRITE)
+	_check(restored != null, "could not restore the callable fixture")
+	if restored != null:
+		restored.store_string(winner_text)
+		restored.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(winner) == winner_text
+	var over_budget := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_CALLABLE_REFERENCE int=", positives[0], " string=", positives[1],
+		" untyped_refused=", refusals[0], " incompatible_refused=", refusals[1],
+		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)
+	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and over_budget,
+		"partial index lost an exact callable reference or accepted a refused one")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close budget callable reference probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_CALLABLE_REFERENCE_RESULT failures=", failures)
 	get_tree().quit(failures)

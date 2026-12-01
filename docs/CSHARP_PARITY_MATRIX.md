@@ -493,6 +493,8 @@ Godot beta3 的后台载入进度由 [loadThreadedProgress](API_SURFACE.md) 补�
 
 ## P5-205 之后的本地验收增量
 
+- 官方 beta3 的真实 CodeEdit 验证部分索引下 Int 和 String 的函数引用重载、错误拒绝和未保存缓冲区保全。 [复验](../logs/development/beta3-p0-typed-callable-reference-budget/README.md)
+
 - 官方 beta3 的真实远程调试通过同步标量成员扩展访问器的独立栈帧、调用方恢复及 80 个既有停点。 [凭证](../logs/development/beta3-p0-member-extension-accessors/result.json)
 - 实际 Git 菜单可以恢复已记录结构槽位的整个缺失祖先。6 组正反向流程、4 组拒绝及 9 组回归运行通过。 [凭证](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
 - 实际控件提示框的翻译枚举通过 Kotlin 正例、拒绝和清理，正常行为与官方 C# 一致。 [官方无头证据](../logs/development/beta3-p0-tooltip-translation-enum/result.json)
