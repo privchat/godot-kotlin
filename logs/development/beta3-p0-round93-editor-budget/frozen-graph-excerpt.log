@@ -1,0 +1,4 @@
+KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=true lookup=true files=1116 dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=12 dirty_competing_references=800 dirty_visible=true
+KOTLIN_COMPILER_COMPLETION_RESULT failures=0
+[exit 0]
+[session KOTLIN_COMPILER_COMPLETION_RESULT: 705.1s]

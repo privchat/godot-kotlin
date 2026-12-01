@@ -14491,10 +14491,12 @@ def main():
         def editor_suite(script, name, timeout, *arguments):
             return execute([sys.executable, script, *arguments], name, timeout=timeout)
 
-        # Keep the graph and remaining editor probes independent of the context
-        # matrix. The editor harness still enforces each session's 1080 s deadline.
-        print(editor_suite("parity/editor_tooling.py", "editor-completion", 2760,
-                           "--compiler", "--skip-compiler-context").strip())
+        # The large graph used 705 seconds on its own in the frozen beta3 run.
+        # Give it a separate process budget while keeping per-session limits and every mode.
+        print(editor_suite("parity/editor_tooling.py", "editor-compiler-graph", 1320,
+                           "--compiler", "--skip-compiler-context", "--only", "kcompilercompletion").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-completion", 3600,
+                           "--compiler", "--skip-compiler-context", "--skip-compiler-graph").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-compiler-context", 2760,
                            "--compiler", "--compiler-context").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-callable-reference", 180,
@@ -14511,6 +14513,8 @@ def main():
                            "--only", "kbudgetgenericcallablereference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-bound-callable-reference", 180,
                            "--only", "kbudgetboundcallablereference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-local-bound-reference", 180,
+                           "--only", "kbudgetlocalboundreference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-alias-hops", 180,
                            "--only", "kbudgethopsreference").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:

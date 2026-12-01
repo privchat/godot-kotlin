@@ -1,0 +1,24 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-z1rexgcx/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-z1rexgcx/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-ntddu2xd/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-ntddu2xd/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-08xsyex0/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-08xsyex0/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-m7so4_i3/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-m7so4_i3/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^

@@ -886,7 +886,11 @@ def main():
                                    help="run just the Native K2 editor context completion sessions")
     compiler_sessions.add_argument("--skip-compiler-context", action="store_true",
                                    help="run the remaining editor probes when context is checked separately")
+    parser.add_argument("--skip-compiler-graph", action="store_true",
+                        help="omit the large Native K2 graph when it is checked separately")
     args = parser.parse_args()
+    if args.skip_compiler_graph and (not args.skip_compiler_context or args.only):
+        parser.error("--skip-compiler-graph requires --skip-compiler-context and the full editor suite")
     if args.compiler_context:
         if not args.compiler or args.only not in (None, "kcompilercompletion") or args.analysis_api_dir is not None:
             parser.error("--compiler-context requires --compiler and only supports kcompilercompletion")
@@ -1026,6 +1030,8 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
+    if args.skip_compiler_graph:
+        probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
     source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
