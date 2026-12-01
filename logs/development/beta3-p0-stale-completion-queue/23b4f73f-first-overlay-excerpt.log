@@ -1,0 +1,10 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta3.official
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+KOTLIN_COMPILER_OVERLAYS inferred=true revised=true disk_unchanged=true
+KOTLIN_COMPILER_COMPLETION_RESULT failures=0
+[godot-kotlin] save res://scripts/chain_base.kt result=13
+ERROR: Parent node is busy setting up children, `add_child()` failed. Consider using `add_child.call_deferred(child)` instead.
+ERROR: Condition "!is_inside_tree()" is true.
+[exit 0]
+[session KOTLIN_COMPILER_COMPLETION_RESULT: 47.6s]
+[engine 47.6s, total 114.9s]

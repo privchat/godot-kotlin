@@ -1,0 +1,101 @@
+diff --git a/binding/compiler-tools/editor-completion/host.py b/binding/compiler-tools/editor-completion/host.py
+index df1f6e2e..5a63ba2d 100755
+--- a/binding/compiler-tools/editor-completion/host.py
++++ b/binding/compiler-tools/editor-completion/host.py
+@@ -1952,6 +1952,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
+     # can echo arbitrary source text that must never be interpreted as a destination.
+     diagnostics = []
+     exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup else None)
++    diagnostic_event("compiler", source, exit_code=exit_code, stdout=stdout.splitlines()[:16])
+     members = sorted(set(MEMBER.findall(stdout)))
+     if lookup:
+         # These exact results require clean compilation of the directive or surrounding value,
+@@ -3833,7 +3834,9 @@ def verify_navigation(stamp_name=None):
+         project = project.resolve()
+         if not source.is_file():
+             return
++        diagnostic_event("verify-start", source)
+         scope = verify_input_snapshots(answer, project, digest, os.environ, source, identities)
++        diagnostic_event("verify-result", source, accepted=scope is not None)
+         if scope is None:
+             return
+         if stamp_name is not None:
+@@ -3893,6 +3896,20 @@ def verify_delivery_stamps():
+         pass
+ 
+ 
++def diagnostic_event(stage, source, **fields):
++    path = os.environ.get("GODOT_KOTLIN_OVERLAY_TRACE", "")
++    if not path:
++        return
++    overlays = sorted(source.parent.glob("overlay-*.kt"))
++    try:
++        with Path(path).open("a") as log:
++            log.write(json.dumps(dict(stage=stage, pid=os.getpid(), at=time.monotonic(), source=source.parent.name,
++                                     overlays=[next((line.strip() for line in item.read_text().splitlines()
++                                                     if "liveOverlay()" in line), "unrelated") for item in overlays], **fields)) + "\n")
++    except OSError:
++        pass
++
++
+ def main():
+     if sys.argv[1:2] == ["--verify-inputs"]:
+         mode = sys.argv[7:]
+@@ -3935,6 +3952,7 @@ def main():
+                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
+                     env["GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"] = "1"
+                     caret = caret_names(source, lookup)
++                diagnostic_event("received", source, prefix=prefix, lookup=lookup, paths=paths)
+                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
+                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
+                 indexed, complete, jump_scope = {}, False, project is None
+@@ -3973,9 +3991,11 @@ def main():
+                     model = gradle_attachment_manifest(build, project, roots)
+                     attachments, attachment_receipt = load_attachments(
+                         env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), scratch, build, model, attachment_drops)
++                    diagnostic_event("indexed", source, files=len(indexed), complete=complete, coverage=coverage)
+                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
+                                    complete and root_model_complete, attachment_drops, attachments, prefix,
+                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof))
++                    diagnostic_event("inferred", source, result=result.splitlines()[:20])
+                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):
+                         # A declaration's own file can stay unchanged while a separate type
+                         # dependency changes the inferred receiver or a checked candidate.
+@@ -3994,6 +4014,7 @@ def main():
+                         result = (result or "- false false") + "\nINDEX\tpartial"
+     except (OSError, AttributeError, UnicodeError, ValueError):
+         pass
++    diagnostic_event("delivery", source, available=source.is_file(), result=result.splitlines()[:9])
+     partial = response.with_suffix(".partial")
+     try:
+         if source.is_file():
+diff --git a/test-project/addons/kotlin-editor-probe/probe.gd b/test-project/addons/kotlin-editor-probe/probe.gd
+index 316a8528..6576211c 100644
+--- a/test-project/addons/kotlin-editor-probe/probe.gd
++++ b/test-project/addons/kotlin-editor-probe/probe.gd
+@@ -16172,6 +16172,25 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
+ 			_check(revised_ok, "K2 retained the previous type after another tab changed")
+ 			_check(FileAccess.get_file_as_string(overlay_path) == overlay_disk, "compiler overlay wrote to the project source")
+ 			print("KOTLIN_COMPILER_OVERLAYS inferred=", overlay_ok, " revised=", revised_ok, " disk_unchanged=", FileAccess.get_file_as_string(overlay_path) == overlay_disk)
++			if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_overlay_probe":
++				overlay.text = overlay_original
++				overlay.tag_saved_version()
++				_check(script_editor.close_file(overlay_path) == OK, "failed to close overlay diagnostic tab")
++				editor.text = original
++				editor.tag_saved_version()
++				_check(script_editor.close_file(path) == OK, "failed to close overlay diagnostic active tab")
++				if inherited_lookup:
++					_check(script_editor.close_file("res://scripts/chain_base.kt") == OK, "failed to close compiler lookup target")
++				var restored := FileAccess.open(index_path, FileAccess.WRITE)
++				_check(restored != null, "failed to restore the overlay diagnostic source")
++				if restored != null:
++					restored.store_string(index_original)
++					restored.close()
++				await _frames(3)
++				print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
++				get_tree().quit(failures)
++				return
++
+ 			var library_source := overlay_source.replace("ChainChild().liveOverlay()", "listOf(1, 2)").replace("chosen.base_", "chosen.lastIndexO")
+ 			var library_ok := await _await_compiler_options(editor, library_source, row, "lastIndexO", ["lastIndexOf"])
+ 			_check(library_ok, "FIR did not list the public Kotlin List member")

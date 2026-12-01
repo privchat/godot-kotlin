@@ -640,6 +640,17 @@ internal object CompilerCompletion {
         // Completion must be observed within the monotonic deadline. A host may exit after the budget
         // while the editor is busy, so process completion alone cannot make its answer timely.
         val verification = job.verification
+        pending?.takeIf { it.lookup == null }?.let { queued ->
+            // The caret or prefix may have moved again while this answer was in flight.
+            // An obsolete menu must not displace verification of the current one.
+            val editor = EditorInterface.getScriptEditor()?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
+            val target = editor?.takeIf { it.instanceId == queued.editorId }?.let {
+                completionTarget(it.getTextForCodeCompletion())
+            }
+            if (target == null || target.compilerSource != queued.source || target.prefix != queued.prefix) {
+                pending = null
+            }
+        }
         val receiver = if (active && !runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
             if (verification != null) {
                 val receiptName = if (verification.checkingDelivery) "verified-delivery" else "verified"

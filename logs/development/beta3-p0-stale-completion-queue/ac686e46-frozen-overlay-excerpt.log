@@ -1,0 +1,10 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta3.official
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=base_ row=6 expected=["base_only", "base_tagged"] actual=[]
+EDITOR_PLACEHOLDER_FAIL: K2 did not resolve an extension in the unsaved second tab
+KOTLIN_COMPILER_OVERLAYS inferred=false revised=true disk_unchanged=true
+KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=true lookup=true files=1116 dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=12 dirty_competing_references=800 dirty_visible=true
+KOTLIN_COMPILER_COMPLETION_RESULT failures=1
+[exit 1]
+[session KOTLIN_COMPILER_COMPLETION_RESULT: 716.5s]
+[engine 716.5s, total 778.3s]

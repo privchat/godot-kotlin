@@ -1,0 +1,8 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta3.official
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+KOTLIN_COMPILER_OVERLAY_QUEUE held=true stale_launched=true actual=[]
+KOTLIN_COMPILER_OVERLAYS inferred=false revised=true disk_unchanged=true
+KOTLIN_COMPILER_COMPLETION_RESULT failures=1
+[exit 1]
+[session KOTLIN_COMPILER_COMPLETION_RESULT: 43.5s]
+[engine 43.5s, total 104.3s]
