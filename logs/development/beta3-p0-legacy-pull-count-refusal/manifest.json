@@ -1,0 +1,71 @@
+{
+  "candidate_base": "11620f0f6ab33460c05775eb93499252818b3b66",
+  "frozen_ci_failure": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "focus": "Legacy ordinary 128 and 65 change count refusal with custody and 64 change application",
+  "failure_measurement": {
+    "command_args": [
+      "ls-files",
+      "-v",
+      "-z"
+    ],
+    "git_exit": 0,
+    "stdout_bytes": 17027,
+    "index_probe_limit_bytes": 16384
+  },
+  "patch_sha256": "31b982db41d8403338afeddd105053e9749700c5d81caa4d81c63bc89e53b2ce",
+  "source_sha256": {
+    "linked_pull_apply.py": "ebdc4d5300d760e66508887129114c1064330b5234d3f04f990c754122b99f6b",
+    "linked_pull_recovery.py": "59f6ea689078d5a38fb0b685069ef7bada74bf9699a5e569334116af6681897e",
+    "parity/editor_vcs_linked_file.py": "6d0f043ea6ec1e6c00b8ff890f01dc0e2fcfd3c79580c5ebab20ce12c66bf343"
+  },
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "reused_native_sha256": "13594f2104b13e2d7ef9e274451d84ec034aac629fdfeacb33fd2604209b4683"
+  },
+  "runs": {
+    "stock-instrumented": {
+      "exit": 1,
+      "markers": [
+        "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+        "VCS_LINKED_FILE_OUTPUT Git did not confirm the recovery layout or ref: ('ls-files', '-v', '-z') code=0 bytes=17027 limit=16384",
+        "VCS_LINKED_FILE case=expanded-legacy-limit outcome=false undo=true cleanup=true ok=false",
+        "RuntimeError: Unexpected Godot run result (1)"
+      ],
+      "raw_log_sha256": "3153541acf0b073cb5b9de19e86027c3d69cc888a41cc98186130fc0a81f9ca8"
+    },
+    "candidate-expanded-legacy-limit": {
+      "exit": 0,
+      "markers": [
+        "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+        "VCS_LINKED_FILE case=expanded-legacy-limit outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE_RESULT cases=1 failures=0"
+      ],
+      "raw_log_sha256": "008c811d3369f82eb109c3f594469fe4c8dec1dee706a7d4f858b156fc336eb9"
+    },
+    "candidate-over-limit": {
+      "exit": 0,
+      "markers": [
+        "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+        "VCS_LINKED_FILE case=over-limit outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE_RESULT cases=1 failures=0"
+      ],
+      "raw_log_sha256": "b4a580626a7b830b8a5bf5b97768e6bbf51f96832dd880ce321c21363c944f21"
+    },
+    "candidate-full-root-set": {
+      "exit": 0,
+      "markers": [
+        "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+        "VCS_LINKED_FILE case=full-root-set outcome=true undo=true cleanup=true ok=true",
+        "VCS_LINKED_FILE_RESULT cases=1 failures=0"
+      ],
+      "raw_log_sha256": "9c17027a259a63a9b71923ed9b1a1c812bfea579bf3584456f3631375a0b6532"
+    }
+  },
+  "artifact_sha256": {
+    "stock-instrumented.log": "6901c6032c4c88db416960edf021345775f373734571f74e23240eb65d986cb5",
+    "candidate-expanded-legacy-limit.log": "9707fdb93e2a5fbcdd79e9cfb19dc4615ab0ce0c242a56b61ec4a95bc1e0a14e",
+    "candidate-over-limit.log": "2690b33c9d24c37abd2724e0fdc03104dd52eaab191e94752daa1286f6f6caf1",
+    "candidate-full-root-set.log": "dc400f4e7e147feb3d97176971ea0923c737e586ad11c92e26b750c4eaa7eb9b"
+  }
+}

@@ -1,0 +1,4 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_FILE_OUTPUT Git did not confirm the recovery layout or ref: ('ls-files', '-v', '-z') code=0 bytes=17027 limit=16384
+VCS_LINKED_FILE case=expanded-legacy-limit outcome=false undo=true cleanup=true ok=false
+RuntimeError: Unexpected Godot run result (1)

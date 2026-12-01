@@ -874,11 +874,10 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
         verify_branch_owner(root, admin, manifest, old)
         if preview and not absent(entries, OWNER):
             open_recovery_owner(stack, entries)
-        index = owned_file(entries, "index")[1]
-        safe_index(root, admin, entries, old, schema)
-        diff_schema = LARGE_SCHEMA if auto_file_set else schema
-        rows = changed_rows(root, admin, old, new, limit=manifest_size_limit(diff_schema))
         if auto_file_set:
+            # Classify the bounded commit diff before inspecting the index. An
+            # unsupported change set may already exceed the legacy listing cap.
+            rows = changed_rows(root, admin, old, new, limit=manifest_size_limit(LARGE_SCHEMA))
             supported = (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA, EXTENDED_SCHEMA, LARGE_SCHEMA)
             schema = next((item for item in supported if len(rows) in FILE_COUNTS[item]), None)
             need(schema is not None, "automatic Pull requires one to 64 changed files")
@@ -895,6 +894,10 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                 need(all(b"/" not in path and header.endswith(b" M") for header, path in rows),
                      "more than 32 changed files require ordinary root replacements")
             manifest["schema"] = schema
+        index = owned_file(entries, "index")[1]
+        safe_index(root, admin, entries, old, SCHEMA if auto_file_set else schema)
+        if not auto_file_set:
+            rows = changed_rows(root, admin, old, new, limit=manifest_size_limit(schema))
         incoming = changed_files(root, admin, old, new, schema, rows, allow_mode_change=allow_mode_change,
                                  allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names,
                                  allow_nested_paths=allow_nested_paths,
