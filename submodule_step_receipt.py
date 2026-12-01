@@ -1430,8 +1430,6 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 opposite_roots = tuple(sorted(root for root in structural_roots if root not in absent_roots and
                                               captured[root.decode()][0] == "original"))
                 if grouped_ordinary:
-                    need(all(outer_missing_parent(checkout, root.decode()) is None for root in absent_roots),
-                         "grouped recovery requires each missing structural slot under an existing parent")
                     absent_paths = set(absent_roots).union(*(structural_roots[root] for root in absent_roots))
                     need(missing_files & structural_paths <= absent_paths,
                          "restore incomplete structural slots before grouped ordinary recovery")
@@ -1506,18 +1504,34 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 captured, layout_parents, absent_roots, opposite_roots = capture_missing(missing)
                 if grouped_ordinary:
                     grouped_absent = absent_roots
-                    if absent_roots:
-                        stem = recovered_path.encode()
-                        need(stem in absent_roots and candidates == ({stem} | structural_roots[stem]) & files.keys(),
-                             "restore a whole missing structural slot before grouped ordinary recovery")
                     exclusive = (files.keys() ^ other_tree.keys()) - structural_paths
-                    need(all(captured[path.decode()][0] == "target" for path in exclusive),
+                    need(all(captured.get(path.decode(), (None,))[0] == "target" for path in exclusive),
                          "finish all recorded additions and retirements before grouped recovery")
                     witnessed = {path.rpartition("/")[0] for path, (side, content, _) in captured.items()
                                  if side == "shared" and content is not None}
+                    if absent_roots:
+                        anchors = structural_anchors(absent_roots)
+                        need(recovered_path in anchors,
+                             "restore a whole missing structural slot before grouped ordinary recovery")
+                        for anchor in anchors:
+                            stem = anchor.encode()
+                            if stem in absent_roots:
+                                expected_slot = ({stem} | structural_roots[stem]) & files.keys()
+                            else:
+                                prefix = stem + b"/"
+                                expected_slot = {path for path in files if path.startswith(prefix)}
+                                need(len(expected_slot) <= MAX_MISSING_FILES,
+                                     f"a missing structural ancestor exceeds {MAX_MISSING_FILES} files")
+                                original_ordinary = {path for path in other_tree if path.startswith(prefix)} - structural_paths
+                                need(anchor.rpartition("/")[0] in witnessed and
+                                     expected_slot - structural_paths == original_ordinary,
+                                     "each missing structural ancestor needs matching ordinary paths and an unchanged tracked witness")
+                            if anchor == recovered_path:
+                                need(candidates == expected_slot,
+                                     "restore the complete structural slot or its missing ancestor")
                     if recover_directory or grouped_absent:
                         directories, loose_paths = missing_directory_plan(
-                            checkout, grouped_paths, files, allow_no_directories=True, grouped=True)
+                            checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True, grouped=True)
                         prefixes = tuple(root.encode() + b"/" for root in directories)
                         need(not any(path.startswith(prefixes) for path in exclusive),
                              "a grouped missing directory contains a recorded addition or retirement")
@@ -1547,7 +1561,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     absent_children = {path for stem in absent_roots for path in structural_roots[stem]}
                     absent_anchors = structural_anchors(absent_roots)
                     whole_slot = recovered_raw in absent_roots or (
-                        recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
+                        recover_directory and recovered_path in absent_anchors and
+                        (candidates <= structural_paths or bool(grouped_absent)))
                     if opposite_roots and not grouped_absent:
                         uncovered = missing - set(absent_roots) - absent_children
                         partial_candidates = uncovered & structural_paths
@@ -1706,9 +1721,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     result["pending_structural_exchanges"] = [root.decode() for root in opposite_roots]
                 result["remaining_missing"] = len(remaining_missing)
                 result["mixed_staging"] = mixed_staging
-                pending_absent = tuple(stem for stem in grouped_absent if stem.decode() != recovered_path)
+                pending_absent = structural_anchors(grouped_absent) - {recovered_path}
                 if pending_absent:
-                    pending_files = sum(stem in files for stem in pending_absent)
+                    pending_files = sum(path.encode() in files for path in pending_absent)
                     result.update(remaining_directories=len(pending_absent) - pending_files,
                                   remaining_loose_files=pending_files)
                 elif recover_directory:

@@ -39,6 +39,8 @@
 
 - glTF 纹理回调六种非法错误码均拒绝，真实 GLB 缓冲与文件均未生成。成功和恢复时产物包含正确的纹理来源。节点回调仍按引擎规则继续并保全原数据。[实跑](../logs/development/beta3-p0-gltf-export-error-domain/manifest.json)
 
+- 关联工作树的缺失祖先目录可同时恢复多个结构槽和普通文件，前提是普通路径在两侧一致且现存父目录有可信见证。官方 beta3 Tools 正反向通过，真实 Git 各恢复 37 个文件，保全索引、引用及后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
+
 - 多处独立文件或目录结构整体缺失，且各自父目录可核验时，可在 64 个目标文件的上限内先逐处恢复结构，再恢复普通文件。官方 beta3 Tools 正反向通过，真实 Git 两组各恢复 39 个文件并保全后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-multiple-absent-structure/manifest.json)
 
 - 一处独立的文件或目录结构整体缺失、与普通文件合计不超过 64 项且父目录可核验时，可先恢复完整结构，再分组恢复普通文件。官方 beta3 Tools 正反向通过，真实 Git 五种布局完成恢复与后续交换。 [实跑](../logs/development/beta3-p0-grouped-missing-absent-structure/manifest.json)
