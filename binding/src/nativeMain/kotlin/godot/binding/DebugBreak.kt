@@ -37,10 +37,11 @@ internal fun endDebugAccessor(frame: ScriptStackFrame?) {
     }
 }
 
-internal fun inDebugAccessor(source: String, name: String, declarationLine: Int): Boolean {
+internal fun inDebugAccessor(receiver: Any, source: String, name: String, declarationLine: Int): Boolean {
     val frame = ScriptDebugStack.frameAt(0) ?: return false
-    return frame.accessorInvocation && frame.source == source && frame.function == name &&
-        frame.method.line == declarationLine && !ScriptDebugStack.inspecting() &&
+    return frame.accessorInvocation && receiver === frame.state.scriptUser &&
+        frame.source == source && frame.function == name && frame.method.line == declarationLine &&
+        !ScriptDebugStack.inspecting() &&
         !withBindingLock { ScriptBreaks.reason != null }
 }
 

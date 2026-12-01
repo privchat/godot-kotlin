@@ -664,13 +664,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 liveScalars = captures;
             } else {
-                frameFunction = function.getName().isSpecial() ? null : function;
+                frameFunction = directAccessorFrame == null && function.getName().isSpecial() ? null : function;
                 liveScalars = Map.of();
                 catchBindings = Map.of();
             }
             // The saved runtime state belongs to this synchronous call's stack frame.
             // A suspendable callback may yield without executing finally.
-            boolean scopedStoredLambda = !inlineFrameBodies.contains(function) &&
+            boolean scopedStoredLambda = !insidePropertyAccessor && !inlineFrameBodies.contains(function) &&
                 enclosingScope != null && enclosingFrame != null && function instanceof IrSimpleFunction local &&
                 !local.isSuspend() && local.getVisibility() == DescriptorVisibilities.LOCAL &&
                 local.getOrigin() == IrDeclarationOrigin.Companion.getLOCAL_FUNCTION_FOR_LAMBDA() &&
@@ -689,11 +689,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (ownerIdentity != null) block.getStatements().add(0, ownerIdentity);
                 } else {
                     body.transformChildren(this, null);
-                    if (directAccessorFrame != null && body instanceof IrBlockBody block)
-                        wrapAccessor(block, directAccessorFrame);
                     if (scopedStoredLambda && body instanceof IrBlockBody block)
                         isolateStatementSnapshot(block, enclosingFrame, true);
                 }
+                if (directAccessorFrame != null && body instanceof IrBlockBody block)
+                    wrapAccessor(block, directAccessorFrame);
             } finally {
                 scopedCallbackBlock = enclosingResult;
                 collectionComponents = enclosingComponents;
@@ -855,6 +855,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void setFrameIdentityArguments(IrCall call, IrFunction ownerFunction, Site owner) {
+            if (directAccessorFrame != null && ownerFunction == frameFunction) {
+                setAccessorIdentity(call, directAccessorFrame, 0);
+                return;
+            }
             int offset = call.getStartOffset();
             var types = context.getIrBuiltIns();
             call.getArguments().set(0, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
@@ -1217,18 +1221,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
             if (insidePropertyAccessor && expression instanceof IrCall call) {
                 var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
-                // The injected statement hook has no separate engine frame for Kotlin
-                // property dispatch. Do not pollute the invoking method's line or locals.
-                // Only remove the hook itself; called user functions retain their hooks.
+                // A statement stop belongs to its proven accessor frame.
+                // Called user functions retain their own hooks.
                 if (name != null && name.asString().equals("godot.binding.ScriptBreaks.line")) {
-                    var types = context.getIrBuiltIns();
-                    int o = call.getStartOffset();
-                    if (directAccessorFrame == null)
-                        return BuildersKt.IrBlockImpl(o, call.getEndOffset(), types.getUnitType(), null, List.of());
-                    var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), inAccessor, 0, null, null);
-                    setAccessorIdentity(active, directAccessorFrame, 0);
-                    return BuildersKt.IrWhenImpl(o, call.getEndOffset(), types.getUnitType(),
-                        IrStatementOrigin.Companion.getIF(), List.of(BuildersKt.IrBranchImpl(o, o, active, call)));
+                    return onlyInAccessor(call);
                 }
             }
             if (namedLocalBody != null && expression instanceof IrCall statement) {
@@ -5485,10 +5481,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), localsHook, 0, null, null);
             setLineArguments(call, site);
-            call.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
-                frameFunction.getName().asString()));
-            call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
-                declaration.line() + 1));
+            if (directAccessorFrame != null) {
+                setAccessorIdentity(call, directAccessorFrame, 1);
+            } else {
+                call.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                    frameFunction.getName().asString()));
+                call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
+                    declaration.line() + 1));
+            }
             var fields = new ArrayList<IrVarargElement>();
             Map<Name, ? extends IrValueDeclaration> reads = liveScalars;
             if (!components.isEmpty() || !catchBindings.isEmpty()) {
@@ -5546,15 +5546,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             call.getArguments().set(4, BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), fields));
             var active = BuildersKt.IrCallImpl(offset, offset, types.getBooleanType(), activeHook, 0, null, null);
             return BuildersKt.IrWhenImpl(offset, offset, types.getUnitType(), IrStatementOrigin.Companion.getIF(),
-                List.of(BuildersKt.IrBranchImpl(offset, offset, active, call)));
+                List.of(BuildersKt.IrBranchImpl(offset, offset, active, onlyInAccessor(call))));
         }
 
-        private IrCall lineCall(Site site) {
+        // Accessor stops, including computed continuation operands, belong to the
+        // active receiver's accessor frame. A foreign or debugger-driven read must
+        // leave the caller snapshot alone even on the same source line.
+        private IrExpression onlyInAccessor(IrCall call) {
+            if (!insidePropertyAccessor) return call;
+            var types = context.getIrBuiltIns();
+            int o = call.getStartOffset();
+            if (directAccessorFrame == null)
+                return BuildersKt.IrBlockImpl(o, call.getEndOffset(), types.getUnitType(), null, List.of());
+            var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), inAccessor, 0, null, null);
+            var receiver = BuildersKt.IrGetValueImpl(o, o, directAccessorFrame.receiver().getSymbol(), null);
+            active.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyType(),
+                IrTypeOperator.IMPLICIT_CAST, types.getAnyType(), receiver));
+            setAccessorIdentity(active, directAccessorFrame, 1);
+            return BuildersKt.IrWhenImpl(o, call.getEndOffset(), types.getUnitType(),
+                IrStatementOrigin.Companion.getIF(), List.of(BuildersKt.IrBranchImpl(o, o, active, call)));
+        }
+
+        private IrExpression lineCall(Site site) {
             int offset = site.offset();
             var types = context.getIrBuiltIns();
             var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), hook, 0, null, null);
             setLineArguments(call, site);
-            return call;
+            return onlyInAccessor(call);
         }
 
         private void setLineArguments(IrCall call, Site site) {

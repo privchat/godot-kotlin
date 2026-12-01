@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r74-debug/parity/debugger_authored_conditions.py", line 4816, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r74-debug/parity/debugger_authored_conditions.py", line 4810, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r74-debug/parity/debugger_authored_conditions.py", line 4677, in verify
+    raise RuntimeError(f"Engine or remote receiver failed, see {log}")
+RuntimeError: Engine or remote receiver failed, see /private/tmp/godot-r74-debug-before.log

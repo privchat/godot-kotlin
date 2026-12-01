@@ -1,0 +1,5 @@
+# Godot beta3 Kotlin accessor continuation frames
+
+The locked official macOS arm64 engine uses its real remote debugger and a registered Kotlin script instance. The getter has grouped `return` and `throw` operands. Calling the getter on another receiver first exercises frame ownership. The original native binding reports that receiver's line as the registered caller's only stack frame. Variable requests repeatedly report the incorrect stack and then time out. [Baseline engine and receiver](baseline.log)
+
+The candidate binds both statement and continuation hooks to the active accessor receiver, source and declaration. Six expected stops show the getter and its local before each operand, then the caller and its local after return or caught throw. Variable requests continue to evaluate the getter once per stop according to the existing inspection contract. Their expected effects appear in the fixture trace without extra debug stops. Both processes exit 0 and the fixture reports zero live script instances. Five existing public and private getter, setter and grouped-transfer probes also exit 0. [Candidate, build identity and regression evidence](result.json)

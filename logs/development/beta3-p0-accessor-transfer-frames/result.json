@@ -1,0 +1,451 @@
+{
+  "base_commit": "6fa549ed59a8af8281a69d46e59bc2665af6293b",
+  "engine": "Godot 4.8-beta3 official c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "fixture": "property-accessor-transfer-continuations",
+  "build_command": "binding/gradlew --offline --no-daemon --max-workers=2 deployDebugMacos, from binding/",
+  "baseline_defect": "A foreign Kotlin getter continuation was reported as its calling registered script method. Requesting variables repeated the incorrect stack until the remote debugger timed out.",
+  "fixture_source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "0f0c1399e27391382609d49b4d1434c9c3c4e2d7577c3b30f308c21958ef19c6",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "95e204fdccd1ef6d0cd398400f2b0d437da505722ea2fd34058eca7d6ee208ab",
+    "binding/src/scripts/kotlin/break_store.kt": "b78aae1b16bbb067f002a46940ca72c79ebf09999d3dcd257effe6ab47b7fb9f",
+    "dev.py": "2514639be8c171c8c626a43c73c52c6155d1922d8aba68d3d22f43ed8e7c8b47",
+    "parity/debugger_authored_conditions.py": "bdbccf52788ed672fb2d6e3c08c6d3458b58218be1bfaa0278c2b3f445417fb6",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "runs": {
+    "baseline": {
+      "game_exit": 1,
+      "receiver_exit": 1,
+      "stops": [],
+      "distinct_stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9671,
+          "kotlin_debug_accessor_transfers"
+        ]
+      ],
+      "stack_reports": 360,
+      "results": [],
+      "log": "baseline.log",
+      "log_sha256": "8c5b5a982db14745b626d105509ed1738a558c2e73e48823159a9ab6863fbf92",
+      "command": "python3 parity/debugger_authored_conditions.py --case property-accessor-transfer-continuations --log baseline.log",
+      "probe_exit": 1,
+      "harness_log": "baseline-harness.log",
+      "native_sha256": "2488135aeee45114b8211e5d843b788e7255d9776107f21283c6abeed673c2c4",
+      "native_gate": "verifyNativeOnly: 2521 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "build": "BUILD SUCCESSFUL in 2m 45s"
+    },
+    "candidate": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9661,
+          "get transferAccessor"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9671,
+          "get transferAccessor"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9688,
+          "kotlin_debug_accessor_transfers"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9661,
+          "get transferAccessor"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9664,
+          "get transferAccessor"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9688,
+          "kotlin_debug_accessor_transfers"
+        ]
+      ],
+      "distinct_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9661,
+          "get transferAccessor",
+          "res://scripts/break_store.kt",
+          9684,
+          "kotlin_debug_accessor_transfers"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9671,
+          "get transferAccessor",
+          "res://scripts/break_store.kt",
+          9684,
+          "kotlin_debug_accessor_transfers"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9688,
+          "kotlin_debug_accessor_transfers"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9664,
+          "get transferAccessor",
+          "res://scripts/break_store.kt",
+          9684,
+          "kotlin_debug_accessor_transfers"
+        ]
+      ],
+      "stack_reports": 6,
+      "results": [
+        [
+          [
+            "33:7:33:agaaggagr",
+            "-1:7:33:ataattatr"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "candidate.log",
+      "log_sha256": "ea70f37ae7ce22e89f856aa53a3b5d1eaa7f4a5c822d0fcbabff3a86907789ca",
+      "command": "python3 parity/debugger_authored_conditions.py --case property-accessor-transfer-continuations --log candidate.log",
+      "probe_exit": 0,
+      "harness_log": "candidate-harness.log",
+      "native_sha256": "a0433d19aa169af39d88f7a87cab42f82a884537328d92ec23e49dd50288d383",
+      "native_gate": "verifyNativeOnly: 2546 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "build": "BUILD SUCCESSFUL in 2m 33s"
+    }
+  },
+  "regressions": {
+    "property-public-accessor-independent-frame": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9634,
+          "set debugPublicPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9635,
+          "set debugPublicPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9629,
+          "get debugPublicPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9651,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9634,
+          "set debugPublicPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9635,
+          "set debugPublicPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9629,
+          "get debugPublicPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9651,
+          "kotlin_debug_public_property_frame"
+        ]
+      ],
+      "distinct_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9634,
+          "set debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          9645,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9635,
+          "set debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          9645,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9629,
+          "get debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          9647,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9651,
+          "kotlin_debug_public_property_frame"
+        ]
+      ],
+      "stack_reports": 8,
+      "results": [
+        [
+          [
+            "27:7:47:sr",
+            "-1:7:47:sr"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "property-public-accessor-independent-frame.log",
+      "log_sha256": "699928adb17b5864874b5c2e25fb6a396f9dc45c56adc958c12a628269cc6968",
+      "probe_exit": 0,
+      "command": "python3 parity/debugger_authored_conditions.py --case property-public-accessor-independent-frame --log property-public-accessor-independent-frame.log"
+    },
+    "property-accessor-independent-frame": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9702,
+          "set debugPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9697,
+          "get debugPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9716,
+          "kotlin_debug_property_frame"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9702,
+          "set debugPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9697,
+          "get debugPropertyFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9716,
+          "kotlin_debug_property_frame"
+        ]
+      ],
+      "distinct_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9702,
+          "set debugPropertyFixture",
+          "res://scripts/break_store.kt",
+          9710,
+          "kotlin_debug_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9697,
+          "get debugPropertyFixture",
+          "res://scripts/break_store.kt",
+          9712,
+          "kotlin_debug_property_frame"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9716,
+          "kotlin_debug_property_frame"
+        ]
+      ],
+      "stack_reports": 6,
+      "results": [
+        [
+          [
+            "27:7:sr",
+            "-1:7:sr"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "property-accessor-independent-frame.log",
+      "log_sha256": "b4ebee655319d40950a398368b0b0d00437eaad4cfec93352c1e5809e76f7e21",
+      "probe_exit": 0,
+      "command": "python3 parity/debugger_authored_conditions.py --case property-accessor-independent-frame --log property-accessor-independent-frame.log"
+    },
+    "property-accessor-invocation": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          2937,
+          "kotlin_custom_property_updates"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2940,
+          "kotlin_custom_property_updates"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2933,
+          "kotlin_custom_property_updates"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2934,
+          "kotlin_custom_property_updates"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2937,
+          "kotlin_custom_property_updates"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2940,
+          "kotlin_custom_property_updates"
+        ]
+      ],
+      "distinct_stacks": [],
+      "stack_reports": 0,
+      "results": [
+        [
+          [
+            "11:11:10:abgisgcgds",
+            "15:15:14:agrpsbgisgcgds"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "property-accessor-invocation.log",
+      "log_sha256": "9ada1530ca56df2ee8bde9cd7c00179e92601fb363e96ebcbedef1574e3ffd1d",
+      "probe_exit": 0,
+      "command": "python3 parity/debugger_authored_conditions.py --case property-accessor-invocation --log property-accessor-invocation.log"
+    },
+    "grouped-transfers": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          711,
+          "kotlin_grouped_transfer"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          718,
+          "kotlin_grouped_transfer"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          729,
+          "kotlin_grouped_transfer"
+        ]
+      ],
+      "distinct_stacks": [],
+      "stack_reports": 0,
+      "results": [
+        [
+          [
+            "default",
+            "ez",
+            "return",
+            "az",
+            "label",
+            "bcez",
+            "error",
+            "dfz"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "grouped-transfers.log",
+      "log_sha256": "5610e35da6d8fbf5513de17dfa904b968ee40d47ddb8b121df8dd571a46d213a",
+      "probe_exit": 0,
+      "command": "python3 parity/debugger_authored_conditions.py --case grouped-transfers --log grouped-transfers.log"
+    },
+    "grouped-try-transfers": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          756,
+          "kotlin_grouped_try_transfer"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          769,
+          "kotlin_grouped_try_transfer"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          781,
+          "kotlin_grouped_try_transfer"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          791,
+          "kotlin_grouped_try_transfer"
+        ]
+      ],
+      "distinct_stacks": [],
+      "stack_reports": 0,
+      "results": [
+        [
+          [
+            "default",
+            "xz",
+            "direct",
+            "abcz",
+            "label",
+            "dexz",
+            "error",
+            "fgyz",
+            "plain",
+            "hiz"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "grouped-try-transfers.log",
+      "log_sha256": "e9ba4351a8539ac5d4a9cd0ec824304907138c24f58ce5406643ed39d015098c",
+      "probe_exit": 0,
+      "command": "python3 parity/debugger_authored_conditions.py --case grouped-try-transfers --log grouped-try-transfers.log"
+    }
+  }
+}

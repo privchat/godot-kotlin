@@ -9652,6 +9652,43 @@ class BreakStore : GodotScript() {
         return "$value:$callerLocal:$elsewhere:$publicAccessorTrace"
     }
 
+    private var transferAccessorThrows = false
+    private var transferAccessorTrace = ""
+
+    private val transferAccessor: Long
+        get() {
+            val getterLocal = 31L
+            transferAccessorTrace += "a" // accessor transfer entry
+            if (transferAccessorThrows) {
+                throw (
+                    (/* accessor throw operand */ if (getterLocal == 31L) {
+                        transferAccessorTrace += "t"
+                        IllegalStateException("accessor fixture")
+                    } else IllegalStateException("unexpected input"))
+                )
+            }
+            return (
+                (/* accessor return operand */ if (getterLocal == 31L) {
+                    transferAccessorTrace += "g"
+                    getterLocal + 2L
+                } else 0L)
+            )
+        }
+
+    fun kotlin_debug_accessor_transfers(throwing: Boolean): String {
+        transferAccessorThrows = throwing
+        transferAccessorTrace = ""
+        val callerLocal = 7L
+        val foreign = BreakStore().transferAccessor
+        val result = try {
+            transferAccessor // accessor transfer invocation
+        } catch (_: IllegalStateException) {
+            -1L
+        }
+        transferAccessorTrace += "r" // accessor transfer caller resumes
+        return "$result:$callerLocal:$foreign:$transferAccessorTrace"
+    }
+
     private var accessorFixtureRaw = 10L
     private var accessorFixtureThrows = false
     private var debugPropertyFixture: Long

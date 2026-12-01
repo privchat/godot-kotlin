@@ -1246,6 +1246,40 @@ def property_public_accessor_independent_frame(source):
     return fixture, expected
 
 
+def property_accessor_transfer_continuations(source):
+    function = "kotlin_debug_accessor_transfers"
+    getter_name = "get transferAccessor"
+    entry, returned, thrown, invocation, resumed = [
+        next(line for line, text in enumerate(source, 1) if marker in text)
+        for marker in ("// accessor transfer entry", "/* accessor return operand */",
+                       "/* accessor throw operand */", "// accessor transfer invocation",
+                       "// accessor transfer caller resumes")
+    ]
+    fixture = {
+        "anchors": [entry, returned, thrown, resumed],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, anchor, getter_name, STORE, invocation, function]
+            if anchor != resumed else [3, STORE, resumed, function]
+            for anchor in (entry, returned, resumed, entry, thrown, resumed)
+        ],
+        "present_locals": {entry: ["getterLocal"], returned: ["getterLocal"],
+                           thrown: ["getterLocal"], resumed: ["callerLocal"]},
+        # Godot requests members at each stop. Reading this getter once while
+        # inspecting adds "ag" or "at", without taking another breakpoint.
+        "results": ["33:7:33:agaaggagr", "-1:7:33:ataattatr"],
+    }
+    expected = [
+        ([STORE, line, function if line == resumed else getter_name],
+         {"transferAccessorTrace": trace, "getterLocal": None if line == resumed else 31,
+          "callerLocal": 7 if line == resumed else None})
+        for line, trace in ((entry, ""), (returned, "aga"), (resumed, "agaagg"),
+                            (entry, ""), (thrown, "ata"), (resumed, "ataatt"))
+    ]
+    return fixture, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4468,6 +4502,7 @@ CASES = {
     "property-accessor-invocation": property_accessor_invocation,
     "property-accessor-independent-frame": property_accessor_independent_frame,
     "property-public-accessor-independent-frame": property_public_accessor_independent_frame,
+    "property-accessor-transfer-continuations": property_accessor_transfer_continuations,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
