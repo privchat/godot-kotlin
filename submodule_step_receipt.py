@@ -299,6 +299,49 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     return actual
 
 
+def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, index_bytes, oid_length):
+    """Resolve any shared index in private Git storage without refreshing its live mtime."""
+    shared_names = [name for name in os.listdir(admin_fd)
+                    if re.fullmatch(rf"sharedindex\.[0-9a-f]{{{oid_length}}}", name)]
+    if not shared_names:
+        return verify_mixed_index(checkout, admin, before, after, require_mixed=False), {}
+    probe_admin = new_probe_index(stack).parent
+    algorithm = "sha1" if oid_length == 40 else "sha256"
+    git(checkout, None, "init", "--quiet", "--bare", "--template=", f"--object-format={algorithm}", str(probe_admin))
+    (probe_admin / "index").write_bytes(index_bytes)
+    try:
+        shared_path = git(checkout, probe_admin, "rev-parse", "--shared-index-path").strip()
+    except Refused:
+        # Git cannot resolve a split index until its shared base is copied.
+        pass
+    else:
+        need(not shared_path, "Git used a shared index outside the recovery copy")
+        return verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False), {}
+    need(len(shared_names) <= 8, "too many possible shared indexes for file recovery")
+    fingerprints = {}
+    remaining = 16_777_216
+    for name in shared_names:
+        data, fingerprints[name] = owned_file(admin_fd, name, limit=remaining)
+        remaining -= len(data)
+        (probe_admin / name).write_bytes(data)
+    active_path = git(checkout, probe_admin, "rev-parse", "--shared-index-path").strip()
+    need(active_path, "Git did not identify the shared index for file recovery")
+    active = (checkout / os.fsdecode(active_path)).resolve()
+    need(active.parent == probe_admin and active.name in fingerprints, "Git reported an unknown shared index")
+    contents = active.read_bytes()
+    width = oid_length // 2
+    need(contents[-width:].hex() == active.name.removeprefix("sharedindex.") and
+         hashlib.new(algorithm, contents[:-width]).digest() == contents[-width:],
+         "shared index name or bytes do not match its Git checksum")
+    entries = read_index_entries(checkout, probe_admin)
+    # Git may show split-base bookkeeping flags until its private copy is
+    # materialized. Verify the full index using the same entry and flag guards.
+    git(checkout, probe_admin, "-c", "core.splitIndex=false", "update-index", "--no-split-index")
+    staged = verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False)
+    need(staged == entries, "materializing the shared index changed its stage-zero entries")
+    return staged, {active.name: fingerprints[active.name]}
+
+
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
                     structural_roots=None, parent_identities=None, absent_structural=(), partial_structural=False):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
@@ -1183,7 +1226,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD moved")
         need(git(parent, parent_admin, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", relative) == link,
              "parent index no longer records the target Gitlink")
-        _, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
+        index_bytes, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
         if not mixed_index and not exporting and not restore_worktree:
             if finish_index:
@@ -1238,7 +1281,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         if restore_worktree:
             other_tree = plain_tree(checkout, admin, target if recover_original else original)
             verify_tree_spellings(other_tree, files)
-            staged = verify_mixed_index(checkout, admin, other_tree, files, require_mixed=False)
+            staged, shared_index = verify_file_recovery_index(stack, checkout, admin, admin_fd, other_tree, files,
+                                                             index_bytes, len(previous))
             structural_roots = overlapping_tree_paths(other_tree, files)
             structural_paths = set(structural_roots).union(*structural_roots.values())
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
@@ -1246,8 +1290,6 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 # Only accept a single coherent path namespace, even when its
                 # independent stage-zero choices come from both recorded trees.
                 verify_nonoverlapping_tree_paths(staged, {})
-                need(not git(checkout, admin, "rev-parse", "--shared-index-path").strip(),
-                     "mixed-staging file recovery does not support a split Git index")
             checkout_fd = owned_directory(stack, checkout)
             checkout_info = os.fstat(checkout_fd)
             need(f"{checkout_info.st_dev}:{checkout_info.st_ino}" == leaf["checkout_identity"],
@@ -1256,6 +1298,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(os.path.samestat(checkout_info, checkout.lstat()) and
                      owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                      owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                     all(owned_file(admin_fd, name, limit=16_777_216)[1] == expected_index
+                         for name, expected_index in shared_index.items()) and
                      (expected is None or owns_lock()), "recorded checkout metadata or lock changed")
                 if published_head:
                     need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history,
@@ -1270,13 +1314,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                            "destination": "original" if recover_original else "target"}
                 if mixed_staging:
                     context["mixed_index"] = fingerprint
+                if shared_index:
+                    context["shared_index"] = shared_index
                 result = complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, other_tree, files,
                                                   roots=structural_roots, context=context, expected=expected,
                                                   verify_metadata=verify_completion_metadata)
                 if result is not None:
                     if expected is not None:
                         transaction.release()
-                    return {**result, "mixed_staging": mixed_staging}
+                    return {**result, "mixed_staging": mixed_staging, "split_index_preserved": bool(shared_index)}
             probe = replacement_index(stack, checkout, admin, destination, files)
 
             def capture_completion():
@@ -1451,6 +1497,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 snapshot.append([root.decode() for root in absent_roots])
             if mixed_staging:
                 snapshot.append(fingerprint)
+            if shared_index:
+                snapshot.append(shared_index)
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
@@ -1471,7 +1519,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     need(capture_missing(missing) == (captured, layout_parents, absent_roots, opposite_roots),
                          "the checkout changed during missing-path recovery preparation")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
-                 owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
+                 owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                 all(owned_file(admin_fd, name, limit=16_777_216)[1] == expected_index
+                     for name, expected_index in shared_index.items()),
                  "the recorded checkout metadata changed during file recovery")
             if published_head:
                 need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
@@ -1479,7 +1529,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             _, names = records(directory)
             need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
                  "the latest recovery record changed")
-            result = {"file": recovered_path, "files": len(data)}
+            result = {"file": recovered_path, "files": len(data), "split_index_preserved": bool(shared_index)}
             if completing_file:
                 result.update(remaining=remaining_files, retire=retiring, mixed_staging=mixed_staging)
             else:
@@ -1501,11 +1551,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if completing_file:
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()),
                      f"the recorded checkout changed; see {archive}")
-                if mixed_staging:
+                if mixed_staging or shared_index:
                     verify_completion_metadata()
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
-                    if mixed_staging:
+                    if mixed_staging or shared_index:
                         verify_completion_metadata()
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
                     observed, observed_layout = capture_completion()
@@ -1528,7 +1578,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     need(actual == content and known[:2] == [inode.st_dev, inode.st_ino], "the recovery file changed")
 
             verify_prepared(source, prepared)
-            if mixed_staging:
+            if mixed_staging or shared_index:
                 verify_completion_metadata()
             need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
                  "a recovery parent changed identity")
@@ -1555,7 +1605,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(all(observed[path][1] == content for path, content in data.items()) and
                  all(observed[path] == original_state for path, original_state in captured.items()),
                  "the worktree changed after publishing the recovered path")
-            if mixed_staging:
+            if mixed_staging or shared_index:
                 # An outside writer that ignores the index lock can still race the rename.
                 # The published file stays available for inspection if verification fails.
                 try:

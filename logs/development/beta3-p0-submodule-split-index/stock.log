@@ -1,0 +1,4 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_STRUCTURAL_COMPLETION_PREVIEW Git refused to complete the interrupted target file. mixed-staging file recovery does not support a split Git index
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-completion-mixed-stage-split phase=complete-target-file cleanup=true ok=false

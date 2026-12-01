@@ -1,0 +1,68 @@
+{
+  "base_commit": "30042ef2cdfd0fc63c6748fd705073aaa056d2d8",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "ab17c44547333650fb01e013aff84bda5f600305597eeb7ae43f1201d577ad74"
+  },
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "bfd119e85021f0cec35544002a91995aefd6c9f8962cd2e592023df5048e5572",
+    "parity/editor_vcs.py": "322c2283239ea9b4423f3a31a234a580e2a171210524b655dc0bcd2bed1d3e2c",
+    "submodule_step_receipt.py": "407d8b3b7db9be480e405b03f24724389cf60f06ab50d845705123e6a338d8f7"
+  },
+  "runs": {
+    "stock": {
+      "argument": "--submodule-structural-split-only",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "fd332876dc5a4e29633ce6ec7629bc0a7c8070b5484ae9a6397c313f8ecce8f8",
+      "log_excerpt": "stock.log"
+    },
+    "final-source": {
+      "argument": "--submodule-structural-split-only",
+      "harness_exit": 0,
+      "cases_confirmed": 4,
+      "menu_actions": 8,
+      "probe_result": "fixed-final.json",
+      "raw_log_sha256": "5c003c9b5bd105cbea843bc8163b9496cdf9667a9cd4cba2cab28abe1aa32164",
+      "log_excerpt": "final-source.log"
+    },
+    "prior-final-source": {
+      "argument": "--submodule-ordinary-mixed-staging-only",
+      "harness_exit": 0,
+      "cases_confirmed": 7,
+      "menu_actions": 8,
+      "probe_result": "prior.json",
+      "raw_log_sha256": "8b9de7a29dc2d0f5a2931e8d586add7aa4806d245c2b41f14df14b367fe81e09",
+      "log_excerpt": "prior-final-source.log"
+    }
+  },
+  "scope": [
+    "Review and complete mixed-staged structural layouts while preserving a split Git index.",
+    "Resolve the active shared index bytes, confirm their Git checksum, and verify stage and flags on a private full index.",
+    "The shared file read is bounded to eight candidates and 16 MiB total; unrelated split repair or restaging is outside this action.",
+    "Reject active index inode changes after preview or a mismatch between shared file name and checksum."
+  ],
+  "targeted_reload_boundary": {
+    "editor_exit": 0,
+    "fixture": "targeted-reload-probe.gd",
+    "fixture_sha256": "0793745b1a231dc6fbf16da5012b8cafd98039c86a4a84df8479679d77854a02",
+    "raw_log_sha256": "1989dbded622a779f907de41a0ca77942f776f3ec4d000a9e6053282e2961973",
+    "log_excerpt": "targeted-reload.log",
+    "engine_source": [
+      "c51ff06e8 editor/script/script_editor_plugin.cpp:2479 DocumentEditorContainer::edit returns without reload for existing tab",
+      "c51ff06e8 editor/script/script_editor_plugin.cpp:2697 reload_open_files scans all open tabs and external-editor scripts",
+      "c51ff06e8 editor/script/script_editor_base.cpp:97 tag_saved_version updates private modification time; not bound"
+    ],
+    "observed": "The public targeted edit leaves the Kotlin buffer stale while preserving unrelated redo. The global reload updates the Kotlin buffer and drops redo from the unrelated same-bytes retimed file."
+  },
+  "git_index_guards": "git-index-guards.json"
+}

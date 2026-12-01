@@ -1,0 +1,114 @@
+{
+  "group_preflight": {
+    "receipt-before-structural-completion-mixed-stage-split": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 163923750,
+          "installed_inode": 163924236,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 163923754,
+          "installed_inode": 163924302,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 163923755,
+          "installed_inode": 163924385,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "4adcef77399aa6cbf2e60ed65db5324a3af778e8466836c4970ae01dad9a186b",
+      "protected_shared_index_sha256": "d7634b45f0de9a2f1de5415541aad05c4dbcec20bd80745aaea4e6f868dca5fb",
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-split-reverse": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "original",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 163925129,
+          "installed_inode": 163925191,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 163925130,
+          "installed_inode": 163925264,
+          "late_edit_retained": false
+        },
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 163925128,
+          "installed_inode": 163925671,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "d0538bcaec5913d5f957bf57b079fa52570db546d292b536d00ebca8d0f5df04",
+      "protected_shared_index_sha256": "af841eb6a3d5d28254da2dc5848beab5ede59940bde2cb8faa2e7af1bb4475ab",
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-split-late": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "8f484bd06e99d513f977c97f4b7c5a3a11513616041d9c8b4e49083e9fd723bf",
+      "protected_shared_index_sha256": "d5f7a5cf181a63a8423e8a0b2476cb33ec30a00f4e270bed36f934b46a730c45",
+      "shared_index_identity_changed_by_fixture_only": true,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-split-corrupt": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "3e77f597425502b356c0b4d2f3f2cbe2c5258bf4b85be468112a9e5defee8859",
+      "protected_shared_index_sha256": "4c63e5446d0cd10d42a478abcd613d04b2654a28c3bb9450e8fd50c2ff2e2bc2",
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    }
+  }
+}

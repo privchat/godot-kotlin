@@ -2850,6 +2850,8 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
         return false
     if ("Verified mixed staging stays unchanged." in dialog.dialog_text) != bool(plan.get("mixed_stage_preserved", false)):
         return false
+    if ("Verified split staging stays unchanged." in dialog.dialog_text) != bool(plan.get("split_stage_preserved", false)):
+        return false
     if plan.has("late_stage_file"):
         var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
         var writer := "import os, sys; os.replace(sys.argv[1], sys.argv[2])"
@@ -2903,6 +2905,7 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
         success = "Restored the recorded original layout in " if reversing else "Completed the recorded target layout in "
     return _panel().begins_with(success + paths[0] + "/" + selected) and retained in _panel() \
         and (remaining in _panel() if expected_remaining > 0 else "Run this action again to review it." not in _panel()) \
+        and (not plan.get("split_stage_preserved", false) or "Verified split staging stayed unchanged." in _panel()) \
         and (not plan.get("structure_then_regular", false) or "review the next verified ordinary file" in _panel())
 
 
@@ -3907,8 +3910,9 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
               "receipt-before-structural-retained-" if export_retained else "receipt-before-structural-completion-")
     kind = case.removeprefix(prefix)
     repair_after_restore = kind == "mixed-stage-restore-repair"
-    reverse = kind in ("reverse", "file", "mixed-stage-reverse") or repair_after_restore
-    run_series = kind in ("forward", "reverse", "mixed-stage-forward", "mixed-stage-reverse") or repair_after_restore
+    reverse = kind in ("reverse", "file", "mixed-stage-reverse", "mixed-stage-split-reverse") or repair_after_restore
+    run_series = kind in ("forward", "reverse", "mixed-stage-forward", "mixed-stage-reverse", "mixed-stage-split",
+                          "mixed-stage-split-reverse") or repair_after_restore
     old, new = payload["current"], payload["target"]
     if reverse:
         git(child, "read-tree", "--reset", "-u", new)
@@ -3921,6 +3925,9 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
         git(child, "restore", f"--source={new}", "--worktree", "--", "asset.txt")
     mixed_staging = kind.startswith("mixed-stage-")
     late_stage_bytes = None
+    shared = None
+    late_shared = kind == "mixed-stage-split-late"
+    corrupt_shared = kind == "mixed-stage-split-corrupt"
     if mixed_staging:
         stage = admin / "index"
         starting_index = git(child, "ls-files", "--stage")
@@ -3942,9 +3949,20 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
             git(child, "update-index", "--cacheinfo", "100644", oid, "asset.txt")
         elif kind == "mixed-stage-hidden":
             git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
-        elif kind == "mixed-stage-split":
+        elif kind.startswith("mixed-stage-split"):
             git(child, "update-index", "--split-index")
-            assert git(child, "rev-parse", "--shared-index-path").strip(), case
+            shared_name = git(child, "rev-parse", "--shared-index-path").strip()
+            assert shared_name, case
+            shared = (child / shared_name).resolve()
+            if corrupt_shared:
+                shared.write_bytes(shared.read_bytes()[:-1] + bytes([shared.read_bytes()[-1] ^ 0xff]))
+            shared_bytes = shared.read_bytes()
+            shared_inode = shared.stat().st_ino
+            shared_mtime = shared.stat().st_mtime_ns
+            if late_shared:
+                late_stage = admin / "fixture-prepared-late-shared-index"
+                late_stage.write_bytes(shared_bytes)
+                payload.update(late_stage_file=str(late_stage), live_stage_file=str(shared))
         elif kind == "mixed-stage-late":
             original = stage.read_bytes()
             git(child, "restore", "--staged", f"--source={new}", "--", "variant.txt" if ordinary else "asset.txt")
@@ -4006,7 +4024,7 @@ MacFiles.rename = _rename_after_verified_shape
     stage_inode = (admin / "index").stat().st_ino
     receipt_bytes = receipt.read_bytes()
     refused_at_preview = kind in ("no-grant", "partial", "untracked", "edited", "mixed-stage-foreign",
-                                  "mixed-stage-hidden", "mixed-stage-split")
+                                  "mixed-stage-hidden", "mixed-stage-split-corrupt")
     completed = []
     exchanges = (regular,) if ordinary else ("flatten", "reshape", regular) if run_series else ("flatten",)
     for index, name in enumerate(exchanges):
@@ -4021,7 +4039,8 @@ MacFiles.rename = _rename_after_verified_shape
         payload.update(receipt_phase="complete-original-file" if reverse else "complete-target-file",
                        reverse_mixed_file=reverse, mixed_next_file=name, structural_recovery=is_structural,
                        mixed_remaining=int(is_structural and index == 0), recovery_refused_at_preview=refused_at_preview,
-                       mixed_stage_preserved=mixed_staging, structure_then_regular=run_series and index == 1,
+                       mixed_stage_preserved=mixed_staging, split_stage_preserved=shared is not None,
+                       structure_then_regular=run_series and index == 1,
                        structure_late_path="flatten/deep/first.bin", record_name=receipt.name, expected_receipt="",
                        structure_parked_root=str(root.parent / (root.name + "-parked-structural-root")))
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
@@ -4030,6 +4049,11 @@ MacFiles.rename = _rename_after_verified_shape
         assert "ERROR:" not in result["output"], case
         assert (admin / "index").read_bytes() == (late_stage_bytes if late_stage_bytes is not None else stage_bytes), case
         assert ((admin / "index").stat().st_ino == stage_inode) == (late_stage_bytes is None), case
+        if shared is not None:
+            assert shared.read_bytes() == shared_bytes, case
+            assert (shared.stat().st_ino == shared_inode) == (not late_shared), case
+            if not late_shared:
+                assert shared.stat().st_mtime_ns == shared_mtime, case
         assert receipt.read_bytes() == receipt_bytes, case
         after_git = git_snapshot()
         assert after_git[1:] == before_git[1:], case
@@ -4037,9 +4061,9 @@ MacFiles.rename = _rename_after_verified_shape
         assert changed == ({admin / "index"} if late_stage_bytes is not None
                            else set() if is_structural or refused_at_preview else {child / regular}), (case, changed)
         assert all(custody(child / field) == state for field, state in before.items() if field != name), case
-        if refused_at_preview or kind in ("late-preview", "late-parent", "locked", "mixed-stage-late"):
+        if refused_at_preview or kind in ("late-preview", "late-parent", "locked", "mixed-stage-late", "mixed-stage-split-late"):
             assert set(admin.glob(prefix)) == archives, case
-            if kind == "mixed-stage-late":
+            if kind in ("mixed-stage-late", "mixed-stage-split-late"):
                 assert custody(child / name) == before[name] and not late_stage.exists(), case
             elif kind == "late-preview":
                 assert (child / "flatten/deep/first.bin").read_bytes() == b"late structural preview edit", case
@@ -4100,6 +4124,8 @@ MacFiles.rename = _rename_after_verified_shape
     return {"editor_exit": result["exit"], "interrupted_exit": -9, "direction": "original" if reverse else "target",
             "refused": not run_series, "exchanges": completed, "mixed_stage_zero": mixed_staging, "separate_repair": repair,
             "protected_index_sha256": hashlib.sha256(late_stage_bytes if late_stage_bytes is not None else stage_bytes).hexdigest(),
+            "protected_shared_index_sha256": hashlib.sha256(shared_bytes).hexdigest() if shared is not None else None,
+            "shared_index_identity_changed_by_fixture_only": late_shared,
             "index_changed_by_fixture_only": late_stage_bytes is not None, "receipt_preserved": True,
             "unchanged_siblings_index_and_refs": True}
 
@@ -7763,6 +7789,7 @@ def main() -> int:
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
     parser.add_argument("--submodule-structural-completion-only", action="store_true")
+    parser.add_argument("--submodule-structural-split-only", action="store_true")
     parser.add_argument("--submodule-absent-structural-only", action="store_true")
     parser.add_argument("--submodule-partial-structural-only", action="store_true")
     parser.add_argument("--submodule-interior-structural-only", action="store_true")
@@ -7817,7 +7844,7 @@ def main() -> int:
                 args.submodule_step_complete_original_mixed_file_only or args.submodule_step_export_retained_exchange_only or args.submodule_step_export_retained_history_only or args.submodule_step_export_retained_exact_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
-                args.submodule_mixed_files_export_structural_only or args.submodule_structural_completion_only or
+                args.submodule_mixed_files_export_structural_only or args.submodule_structural_completion_only or args.submodule_structural_split_only or
                 args.submodule_absent_structural_only or args.submodule_partial_structural_only or args.submodule_interior_structural_only or args.submodule_large_interior_only or
                 args.submodule_structural_neighbor_only or args.submodule_ordinary_mixed_staging_only or args.submodule_step_recover_missing_with_mixed_staging_only or
                 args.submodule_structural_retained_export_only or
@@ -7872,6 +7899,9 @@ def main() -> int:
                                          scattered_interior_cases if args.submodule_large_interior_only == "scattered" else
                                          neighbor_cases.get(args.submodule_structural_neighbor_only, ()))
             cases = tuple("receipt-before-absent-structural-" + kind for kind in selected_structural_cases) or None
+            if args.submodule_structural_split_only:
+                cases = tuple("receipt-before-structural-completion-mixed-stage-split" + suffix
+                              for suffix in ("", "-reverse", "-late", "-corrupt"))
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:
@@ -7914,7 +7944,7 @@ def main() -> int:
                                                                    "export-retained-structural" if args.submodule_structural_retained_export_only else
                                                                    "complete-mixed-ordinary" if args.submodule_ordinary_mixed_staging_only else
                                                                    "recover-absent-structural" if selected_structural_cases or args.submodule_absent_structural_only else
-                                                                   "complete-mixed-structural" if args.submodule_structural_completion_only else
+                                                                   "complete-mixed-structural" if args.submodule_structural_completion_only or args.submodule_structural_split_only else
                                                                    "export-mixed-structural" if args.submodule_mixed_files_export_structural_only else
                                                                    "export-mixed-staged" if args.submodule_staged_files_export_only else
                                                                    "export-mixed-paths" if args.submodule_mixed_files_export_paths_only else

@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 混合暂存的分离索引可正反向执行已核验的子模块结构恢复。只在私有 Git 副本解析共享分片，现场索引和分片保全。损坏分片及确认期间换入同字节分片均拒绝。[菜单实测](../logs/development/beta3-p0-submodule-split-index/manifest.json)
+
 - 部分索引能解析内联泛型上界中的嵌套接收者类型，真实 CodeEdit 验证括号接收者与可空安全调用。错误实参、计算式接收者和被预算排除的类型依然拒绝。[专项验收](../logs/development/beta3-p0-inline-receiver-bounds/result.json)
 
 - RenderSceneData 的视图数量和 TextServer 的运行段字体大小按原生 UInt32、Int32 校验。官方 C# 对照验证有效边界、64 位索引、RID 和生命周期。Kotlin 七个超宽返回均按引擎默认值处理。[专项验收](../logs/development/beta3-p0-render-text-extension-widths/result.json)

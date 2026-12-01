@@ -1,0 +1,149 @@
+{
+  "group_preflight": {
+    "receipt-before-ordinary-completion-mixed-stage-forward": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 163928084,
+          "installed_inode": 163929083,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "f3edb533ddda7903dd6f84fa150cb1d2cf323b2994885aefe4bfc8dabd1e90ac",
+      "protected_shared_index_sha256": null,
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-ordinary-completion-mixed-stage-reverse": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "original",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 163929570,
+          "installed_inode": 163929903,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "b5541ce5ffc58d1d124b20f8e402f6deb9c2ec64dd2ba96ba7bc57251d57579a",
+      "protected_shared_index_sha256": null,
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-ordinary-completion-mixed-stage-restore-repair": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "original",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 163930474,
+          "installed_inode": 163930547,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": {
+        "editor_exit": 0,
+        "only_index_changed": true,
+        "index_sha256": "f2edb99cf686d9e5b1934aca29cec95276995d8df64124801b7371f157fab42a"
+      },
+      "protected_index_sha256": "cdf973feb8d96fd38dba42a778d2cf95f9339985f957e2f005c056db48661d17",
+      "protected_shared_index_sha256": null,
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-ordinary-completion-mixed-stage-foreign": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "9e96a582ec815d50804db8fc68c80aab5c3f3aa13bb7bc6d54fbcf018f842281",
+      "protected_shared_index_sha256": null,
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-ordinary-completion-mixed-stage-hidden": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "bc450bf9f9c2cec095b3d631a3a17b5e11aa81cc28343feb86817dea6b1fec5f",
+      "protected_shared_index_sha256": null,
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-ordinary-completion-mixed-stage-split": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 163934248,
+          "installed_inode": 163934675,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "0f7f402f035528d75f22473a6a22a66536e9ac3c3e73758495dafd7afd9b07e4",
+      "protected_shared_index_sha256": "e1c46d1ce11ab9b9eaaa46b373f503c6a4bdcebfb96cce1633cfdb760bd79ffc",
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-ordinary-completion-mixed-stage-late": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "00d84f8eb1e90a8b80ba84dcb7dd81d3ba7b7cf6a7a65db334b0bb84086608ac",
+      "protected_shared_index_sha256": null,
+      "shared_index_identity_changed_by_fixture_only": false,
+      "index_changed_by_fixture_only": true,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    }
+  }
+}

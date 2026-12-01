@@ -952,6 +952,8 @@ func _apply_submodule_step() -> void:
 					detail += "\nOne verified file still needs exchanging." if exchange_count == 1 else "\n%d verified files still need exchanging." % exchange_count
 					detail += " Run " + next + "."
 				detail += _missing_structural_follow_up(result, mode)
+				if result.get("split_index_preserved", false):
+					detail += "\nVerified split staging stayed unchanged."
 				var success: String = action["success"]
 				if result.get("structural", false):
 					success = "Restored the recorded original layout in " if mode == "complete-original-file" else "Completed the recorded target layout in "
@@ -1188,6 +1190,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		if exchange_count > 0:
 			prompt += "\nVerified files still needing exchange afterward: %d." % exchange_count
 		prompt += _missing_structural_follow_up(inspected, mode)
+		if inspected.get("split_index_preserved", false):
+			prompt += "\nVerified split staging stays unchanged."
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"
