@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 的官方 beta3 无头流程中，可选 Analysis API 能解析带限定接收者的扩展函数引用。四个明确落点和三个拒绝用例与默认 FIR 一致，文件内容未改写。[扩展引用导航验收](../logs/development/beta3-p0-bound-extension-reference-navigation/result.json)
+- 已存储的 `Unit` 回调如果在另一个或后续引擎调用帧执行，不会把该帧误标成定义回调的方法。正常与异常均保留调用者的局部变量，嵌套引擎方法仍可真实停驻。[回调帧归属验收](../logs/development/beta3-p0-foreign-stored-lambda-frame/result.json)
+- 已记录的子模块文件与目录互换可在核验过的混合暂存下继续，工作文件恢复后可单独修复索引。验收核对正反向恢复、索引字节与 inode 保全，以及拒绝未知内容和确认后的变动。[混合暂存验收](../logs/development/beta3-p0-submodule-structural-mixed-staging/result.json)
+- 类型化文件字典的数值和数学结构值按官方 beta3 比较：标量保留双精度，向量和颜色按引擎分量位宽比较，NaN 和正负零与官方 C# 一致，不把不同 Variant 类型合为一项。[数值字典与 C# 对照](../logs/development/beta3-p0-file-dictionary-numeric-values/result.json)
 - CodeEdit 可在带接收者的函数类型中准确解析重载引用，通过错误接收者、参数和结果类型的拒绝用例。[CodeEdit 验收](../logs/development/beta3-p0-receiver-function-reference-navigation/result.json)
 - 成员扩展运算符的分行表达式支持作者断点。实际远程调试覆盖直接运算、局部、属性、索引和原地赋值的值与副作用。[远程调试验收](../logs/development/beta3-p0-member-extension-compounds/result.json)
 - 已存储的 `Unit` lambda 在匹配的引擎调用帧中保留自己的局部参数，并在正常返回或抛出异常后恢复调用者的快照。[回调作用域验收](../logs/development/beta3-p0-stored-lambda-snapshots/result.json)

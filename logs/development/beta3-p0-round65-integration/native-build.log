@@ -1,0 +1,6 @@
+verifyEngineApi: 59 hand-written method hashes match the pinned 4.8-beta3 dump
+verifyNativeOnly: 2546 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+> Task :deployDebugMacos
+BUILD SUCCESSFUL in 2m 18s
+Exit: 0
+Native SHA-256: 3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59

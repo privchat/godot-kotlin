@@ -1,0 +1,363 @@
+{
+  "group_preflight": {
+    "receipt-before-structural-completion-mixed-stage-forward": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158180688,
+          "installed_inode": 158180802,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158180692,
+          "installed_inode": 158180831,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 158180693,
+          "installed_inode": 158180868,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "e194a055082789a090659baeea65cc58f5a8cc193cd9e58e19e5486f874a798b",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-reverse": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "original",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158181291,
+          "installed_inode": 158181313,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158181292,
+          "installed_inode": 158181341,
+          "late_edit_retained": false
+        },
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 158181290,
+          "installed_inode": 158181375,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "b2b985b7ad3074b5f4929a24f85319b088ef2470a9d13cb955ddfa09a31d7db2",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-restore-repair": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "original",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158181796,
+          "installed_inode": 158181817,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158181797,
+          "installed_inode": 158181844,
+          "late_edit_retained": false
+        },
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 158181795,
+          "installed_inode": 158181898,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": true,
+      "separate_repair": {
+        "editor_exit": 0,
+        "only_index_changed": true,
+        "index_sha256": "651c679d65a7e444a467ac0184dd43ca747c9fb154598fd3cfaa9921e0ced61c"
+      },
+      "protected_index_sha256": "59950d1065c7c46f7b58751db42926fe784ef0a267f1f1bade2d13155f0c151c",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-foreign": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "6a45cf47648e154b9a02d8c30f7a1f96d405c11f75e0f38b63e046369df0262a",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-hidden": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "e2f2e6020d6cab60b4fc9b8d25c9953d610ccd51e877168f85b1d7e6782f364f",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-split": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "70a97438bfd566675c5fa2f9ed6e38c9a734469d2cc2f61de4f662ce5093bda9",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-mixed-stage-late": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": true,
+      "separate_repair": null,
+      "protected_index_sha256": "2e75a3b8b7f82acce7df329855453b6f09d395cfb0bca66b81864abd6b3f07d3",
+      "index_changed_by_fixture_only": true,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-forward": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158183969,
+          "installed_inode": 158184035,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158183973,
+          "installed_inode": 158184059,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 158183974,
+          "installed_inode": 158184096,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "d02009526b3b4a563642185c99e5059b38b5fc5088b789b879acf16fb0218426",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-reverse": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "original",
+      "refused": false,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158184517,
+          "installed_inode": 158184571,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158184518,
+          "installed_inode": 158184602,
+          "late_edit_retained": false
+        },
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 158184516,
+          "installed_inode": 158184638,
+          "late_edit_retained": false
+        }
+      ],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "3a1982930cad517d1e6721be68aa069dd40b8084c9d8c958912538941f5af9a8",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-partial": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "caa8958b64521d7679138636a6051f53e8e350579924e39623a20a5291015fdb",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-untracked": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "8d2f6fad32c2b7bcfe2aac1be8e725eabbf40a272c870a9e98bccc0a8aedd237",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-edited": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "742f6bb2bb74a84ed92cf17dafdcce1627257bbb00913d5d9d3590e2f7d6d46c",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-late-preview": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "abc85f48713d2ebae743063828a0e944174ebc874994f7b15438b05416ddab04",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-late-parent": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "b398366c933305d40dad5b7203b3e515f4fff91d3661cebec0c04945cf1a7da5",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-no-grant": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "f24015f883e3a6408f1e67fa623f933e91431cf602d6358f5bbd5c342df1b46f",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-locked": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "5a72019fc950fe3c71f84aa705bb37edbb7d19c074cf30081b33e7f597c1f6f2",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    },
+    "receipt-before-structural-completion-swap-boundary": {
+      "editor_exit": 0,
+      "interrupted_exit": -9,
+      "direction": "target",
+      "refused": true,
+      "exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 158188337,
+          "installed_inode": 158188417,
+          "late_edit_retained": true
+        }
+      ],
+      "mixed_stage_zero": false,
+      "separate_repair": null,
+      "protected_index_sha256": "4809adc96b34d4e4b45094e98ec0a4619b78c35d5b2dcd7cfbdcef408770a86b",
+      "index_changed_by_fixture_only": false,
+      "receipt_preserved": true,
+      "unchanged_siblings_index_and_refs": true
+    }
+  }
+}

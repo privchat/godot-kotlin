@@ -1,0 +1,44 @@
+{
+  "previous_main": "369d388f9974fa789e7e7e084247477a966b397c",
+  "implementation_commit": "fc3a3a024a9438360220272fb5f9b20009ff7b46",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_debug_sha256": "3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59",
+  "build": {
+    "command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+    "exit": 0,
+    "log": "native-build.log"
+  },
+  "navigation": {
+    "exit": 0,
+    "marker": "KOTLIN_ANALYSIS_BOUND_EXTENSION_RECEIVERS member_chain=true labelled_this=true call_receiver=true package_classifier=true wrong_input_refused=true nullable_receiver_refused=true private_extension_refused=true disk=true",
+    "standalone_selections": 4,
+    "log": "navigation-final.log"
+  },
+  "debugger": {
+    "exact_remote_cases": 5,
+    "exact_remote_failures": 0,
+    "manifest": "../beta3-p0-foreign-stored-lambda-frame/result.json",
+    "broader_suite_note": "The debugger manifest records the exact target and terminal checks separately from its earlier full remote suite."
+  },
+  "vcs": {
+    "exit": 0,
+    "structural_cases": 17,
+    "marker_log": "vcs-final.log",
+    "editor_evidence": "vcs-final.json"
+  },
+  "serialization": {
+    "exit": 0,
+    "reference_cases": 6,
+    "report": "serialization-results.json",
+    "final_kotlin_artifact": "candidate-artifact.json"
+  },
+  "specialized_manifest_sha256": {
+    "../beta3-p0-bound-extension-reference-navigation/result.json": "b493b46241d7733e7636575fdfc1c19749bf237a302754484b4c7c79f487b7ea",
+    "../beta3-p0-foreign-stored-lambda-frame/result.json": "c39e6866085e5a642e8a9a502023d3252d7ff0a63ddb8f96b4c1d758a44f27e5",
+    "../beta3-p0-submodule-structural-mixed-staging/result.json": "65c9a9ec8e1a3b215b1707a5a33c34e3e2ba1e6f68430c36d980a92a1577f3ce",
+    "../beta3-p0-file-dictionary-numeric-values/result.json": "5b373946ed6440f80014b83e8d0db1de1359f3a494c28165b8563f67bb222bba"
+  },
+  "scope": "Official macOS beta3 headless build and targeted integration evidence for this batch. Full repository CI, Debug/Release exports, GUI/GPU, signing and other open P0 scopes are not certified by this record."
+}
