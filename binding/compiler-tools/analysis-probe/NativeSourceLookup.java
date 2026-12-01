@@ -127,6 +127,8 @@ public final class NativeSourceLookup {
             KtTokens.DIVEQ, "divAssign", KtTokens.PERCEQ, "remAssign");
     private static final TokenSet CALLABLE_COMPARISON_OPERATORS = TokenSet.create(
             KtTokens.LT, KtTokens.LTEQ, KtTokens.GT, KtTokens.GTEQ);
+    private static final Map<IElementType, String> CALLABLE_RANGE_OPERATORS = Map.of(
+            KtTokens.RANGE, "rangeTo", KtTokens.RANGE_UNTIL, "rangeUntil");
     private static final Set<String> NUMERIC_WRITEBACK_OWNERS = Set.of("Byte", "Short", "Int", "Long", "Float", "Double");
     private static final Set<String> NULLABLE_LITERAL_TYPES = Set.of(
             "kotlin.String", "kotlin.Boolean", "kotlin.Char", "kotlin.Byte", "kotlin.Short",
@@ -535,6 +537,12 @@ public final class NativeSourceLookup {
         }
         if (parent instanceof KtBinaryExpression binary && binary.getRight() == expression) {
             var token = binary.getOperationToken();
+            var rangeOperator = CALLABLE_RANGE_OPERATORS.get(token);
+            if (rangeOperator != null
+                    && session.resolveCall(binary) instanceof KaFunctionCall<?> range
+                    && matchesSingleArgumentOperator(range, binary.getLeft(), rangeOperator)) {
+                return callableArgumentContext(session, range, expression, reference, expected, binary);
+            }
             if (CALLABLE_COMPARISON_OPERATORS.contains(token)
                     && session.resolveCall(binary) instanceof KaFunctionCall<?> compare
                     && matchesSingleArgumentOperator(compare, binary.getLeft(), "compareTo")) {

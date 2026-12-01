@@ -1444,6 +1444,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return (operator.length() == 1 && "+-*/%<>".indexOf(operator.charAt(0)) >= 0)
                 || (operator.length() == 2 && operator.charAt(1) == '=' && "+-*/%".indexOf(operator.charAt(0)) >= 0)
                 || "<=".contentEquals(operator) || ">=".contentEquals(operator)
+                || "..".contentEquals(operator) || "..<".contentEquals(operator)
                 || IDENTIFIER.matcher(operator).matches();
     }
 

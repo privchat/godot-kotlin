@@ -1,0 +1,36 @@
+FIR baseline exit=0 jar_sha256=7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335 query='fun check(start: StringRangeStart) = start .. (::route)'
+GODOT_K2_CALL_SPAN 131 140
+GODOT_K2_MEMBER 1 route indexed-0.kt 21
+
+FIR updated exit=0 jar_sha256=2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f query='fun check(start: StringRangeStart) = start .. (::route)'
+GODOT_K2_CALL_SPAN 122 140
+GODOT_K2_MEMBER 1 route indexed-0.kt 21
+
+FIR baseline exit=0 jar_sha256=7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335 query='fun check(start: IntRangeStart) = start ..< (::route)'
+GODOT_K2_CALL_SPAN 129 138
+GODOT_K2_MEMBER 1 route indexed-0.kt 22
+
+FIR updated exit=0 jar_sha256=2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f query='fun check(start: IntRangeStart) = start ..< (::route)'
+GODOT_K2_CALL_SPAN 119 138
+GODOT_K2_MEMBER 1 route indexed-0.kt 22
+
+FIR baseline exit=1 jar_sha256=7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335 query='fun check(start: WorkerRangeStart?, worker: RangeWorker) = start .. (worker::send)'
+
+/tmp/godot-r62-nav-fir-direct/buffer.kt:4:66: error: operator call is prohibited on a nullable receiver of type 'WorkerRangeStart?'. Use '?.'-qualified call instead.
+fun check(start: WorkerRangeStart?, worker: RangeWorker) = start .. (worker::send)
+                                                                 ^^
+FIR updated exit=1 jar_sha256=2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f query='fun check(start: WorkerRangeStart?, worker: RangeWorker) = start .. (worker::send)'
+
+/tmp/godot-r62-nav-fir-direct/buffer.kt:4:66: error: operator call is prohibited on a nullable receiver of type 'WorkerRangeStart?'. Use '?.'-qualified call instead.
+fun check(start: WorkerRangeStart?, worker: RangeWorker) = start .. (worker::send)
+                                                                 ^^
+FIR baseline exit=1 jar_sha256=7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335 query='fun check(start: PlainRangeStart, worker: RangeWorker) = start ..< (worker::send)'
+
+/tmp/godot-r62-nav-fir-direct/buffer.kt:4:64: error: 'operator' modifier is required on 'fun rangeUntil(value: (String) -> String): Int' defined in 'audit.inherit.PlainRangeStart'.
+fun check(start: PlainRangeStart, worker: RangeWorker) = start ..< (worker::send)
+                                                               ^^^
+FIR updated exit=1 jar_sha256=2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f query='fun check(start: PlainRangeStart, worker: RangeWorker) = start ..< (worker::send)'
+
+/tmp/godot-r62-nav-fir-direct/buffer.kt:4:64: error: 'operator' modifier is required on 'fun rangeUntil(value: (String) -> String): Int' defined in 'audit.inherit.PlainRangeStart'.
+fun check(start: PlainRangeStart, worker: RangeWorker) = start ..< (worker::send)
+                                                               ^^^

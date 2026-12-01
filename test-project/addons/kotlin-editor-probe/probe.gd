@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisrangereference":
+		call_deferred("_kotlin_analysis_typed_lookup", "range_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscompoundassignreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "compound_assign_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscomparisonreference":
@@ -11323,7 +11325,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference", "comparison_reference", "compound_assign_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference", "comparison_reference", "compound_assign_reference", "range_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11667,6 +11669,49 @@ QUERY
 					["fun install(owner: Derived) = (owner::fold).invoke(false)", "fold"],
 					["fun install(owner: Derived) = (Derived::fold)?.invoke(owner, 3)", "fold"],
 				]
+			elif shape == "range_reference":
+				source = """package test.project
+import audit.inherit.*
+
+import audit.inherit.rangeRoute as route
+QUERY
+"""
+				var ranges := """
+class StringRangeStart {
+    operator fun rangeTo(value: (String) -> String): Int = 0
+}
+class IntRangeStart {
+    operator fun rangeUntil(value: (Int) -> String): Int = 0
+}
+class WorkerRangeStart {
+    operator fun rangeTo(value: (String) -> String): Int = 0
+}
+class UnboundRangeStart {
+    operator fun rangeUntil(value: (RangeWorker, String) -> String): Int = 0
+}
+class PlainRangeStart {
+    fun rangeUntil(value: (String) -> String): Int = 0
+}
+class RangeWorker {
+    fun send(value: String): String = value
+}
+fun rangeRoute(value: String): String = value
+fun rangeRoute(value: Int): String = value.toString()
+"""
+				normal += ranges
+				revised += ranges
+				cases = [
+					['fun check(start: StringRangeStart) = start .. (::route)', "route", normal, 'fun rangeRoute(value: String): String = value'],
+					['fun check(start: IntRangeStart) = start ..< (::route)', "route", revised, 'fun rangeRoute(value: Int): String = value.toString()'],
+					['fun check(start: WorkerRangeStart, worker: RangeWorker) = start .. (worker::send)', "send", normal, '    fun send(value: String): String = value'],
+					['fun check(start: UnboundRangeStart) = start ..< (RangeWorker::send)', "send", revised, '    fun send(value: String): String = value'],
+				]
+				invalid_cases = [
+					['fun check(start: WorkerRangeStart?, worker: RangeWorker) = start .. (worker::send)', "send"],
+					['fun check(start: PlainRangeStart, worker: RangeWorker) = start ..< (worker::send)', "send"],
+					['fun check(start: WorkerRangeStart, worker: RangeWorker): String = start .. (worker::send)', "send"],
+					['fun check(start: IntRangeStart): String = start ..< (::route)', "route"],
+				]
 			elif shape == "compound_assign_reference":
 				source = """package test.project
 import audit.inherit.*
@@ -11918,7 +11963,8 @@ class Single(val value: String)
 			editor.text = source.replace("QUERY", fixture[0])
 			refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], 4, editor.get_line(4).rfind(fixture[1]) + 1))
 		var unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
-		_check(refusals.count(true) == 2 and unchanged, "an invalid typed reference or call jumped or changed either disk file")
+		_check(not invalid_cases.is_empty() and refusals.count(true) == invalid_cases.size() and unchanged,
+			"an invalid typed reference or call jumped or changed either disk file")
 		if shape == "suspend_reference":
 			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " argument=", results[3],
 				" ordinary_type_refused=", refusals[0], " mismatched_receiver_call_refused=", refusals[1], " disk=", unchanged)
@@ -11992,6 +12038,10 @@ class Single(val value: String)
 			print(marker, " bound=", results[0], " unbound=", results[1], " alias=", results[2],
 				" suspend_call=", results[3], " bound_refused=", refusals[0], " unbound_refused=", refusals[1],
 				" disk=", unchanged)
+		elif shape == "range_reference":
+			print(marker, " string_range_to=", results[0], " int_range_until=", results[1], " bound_range_to=", results[2],
+				" unbound_range_until=", results[3], " nullable_receiver_refused=", refusals[0], " plain_range_refused=", refusals[1],
+				" range_to_type_mismatch_refused=", refusals[2], " range_until_type_mismatch_refused=", refusals[3], " disk=", unchanged)
 		elif shape == "compound_assign_reference":
 			print(marker, " string_plus=", results[0], " int_minus=", results[1], " bound_times=", results[2],
 				" unbound_div=", results[3], " wrong_rem_refused=", refusals[0], " plain_plus_refused=", refusals[1],

@@ -1,0 +1,129 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "69dc89379c0295490df64d5b57dd6e8a507495e2",
+  "entry_point": "Actual Godot headless CodeEdit symbol_lookup, with a query and a destination both edited in memory.",
+  "source_sha256": [
+    {
+      "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+      "before_sha256": "12fa58333f3159dc2595e1d55d3291b7a3163c487218b9c133170c8e362846f3",
+      "after_sha256": "cc2861eca6bd5eb0f33233ef3f9b27681f07cb8f603a999990156c493b8bc8e0"
+    },
+    {
+      "file": "binding/compiler-tools/editor-completion/src/godot/completion/CompletionRegistrar.java",
+      "before_sha256": "8eaaaa4b4df2542e21de7ba49c59fb3129b04638b654703a03b6a67295129f41",
+      "after_sha256": "663b2f137cbd9ca372a72695d678344c07d1bf7e5e692d0088d1cd64de4e1e0e"
+    }
+  ],
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "5a1c50642a9ac9f3a2d859688c5177cccc946be4168e500877e2371c3daa6820",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "1218fa79370cde4757e871f3bc579c79a5dfd79dedae5d730470c5633e53443a"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisrangereference",
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 112.0,
+    "checks": {
+      "string_range_to": true,
+      "int_range_until": true,
+      "bound_range_to": true,
+      "unbound_range_until": true,
+      "nullable_receiver_refused": true,
+      "plain_range_refused": true,
+      "range_to_type_mismatch_refused": false,
+      "range_until_type_mismatch_refused": false,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 8,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_jar_sha256": "7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335",
+    "log": "baseline.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisrangereference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 105.5,
+    "checks": {
+      "string_range_to": true,
+      "int_range_until": true,
+      "bound_range_to": true,
+      "unbound_range_until": true,
+      "nullable_receiver_refused": true,
+      "plain_range_refused": true,
+      "range_to_type_mismatch_refused": true,
+      "range_until_type_mismatch_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 4,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_jar_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisrangereference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 102.5,
+    "checks": {
+      "string_range_to": true,
+      "int_range_until": true,
+      "bound_range_to": true,
+      "unbound_range_until": true,
+      "nullable_receiver_refused": true,
+      "plain_range_refused": true,
+      "range_to_type_mismatch_refused": true,
+      "range_until_type_mismatch_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_jar_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "forced-fir.log"
+  },
+  "compound_assignment_control": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscompoundassignreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 65.4,
+    "checks": {
+      "string_plus": true,
+      "int_minus": true,
+      "bound_times": true,
+      "unbound_div": true,
+      "wrong_rem_refused": true,
+      "plain_plus_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_jar_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "compound-assignment-control.log"
+  },
+  "fir_only_setup": "Unset GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR in the isolated editor subprocess and require the same exact destinations and refusals with no standalone decisions.",
+  "scope": "For closed and open-ended ranges, the Analysis API verifies the corresponding operator rangeTo or rangeUntil, the explicit receiver, its single mapped non-vararg parameter and diagnostics of the whole range. The FIR fallback validates compiler errors over the entire range and rejects receiver-anchored return-type mismatches. The pre-change FIR emitted a valid destination for the reference alone while rejecting the expression in the compiler. Marker counts include preserving both disk files.",
+  "analysis_direct": {
+    "log": "analysis-direct.log",
+    "raw_sha256": "65bf5fa6dfd6d624b99f959e1ee7a7a1077f951d8f0c7e08a645229be87261ef",
+    "scope": "Analysis API also selects the Int overload through a rangeUntil extension even with an unrelated error. It declines both range return-type mismatches."
+  },
+  "fir_direct": {
+    "log": "fir-direct.log",
+    "raw_sha256": "1d8f413ef6a351d72eaf86ce1a73b3fa716016384515fc986a4383dd6a8cb57f",
+    "scope": "The compiler accepts the positive closed and open-ended ranges and reports the stronger span while preserving the exact destinations. Nullable receivers and non-operator functions fail compilation."
+  },
+  "fir_readback": {
+    "log": "fir-readback.log",
+    "raw_sha256": "c1625a528ad44047929a303b59174b8fa7807daca7e768f7108a83918297b080",
+    "scope": "Both compilers emit the same proposed destination with exit 1 for each return-type mismatch. The existing host diagnostic gate admits the baseline record and rejects the updated record because the span now covers the diagnostic."
+  },
+  "direct_log_normalization": "Only trailing horizontal whitespace removed before archiving. Diagnostic tokens are unchanged."
+}
