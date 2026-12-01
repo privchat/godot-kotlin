@@ -1,0 +1,30 @@
+{
+  "frozen_commit": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "scope": "Compiler context child stage of dev.py check --headless",
+  "wrapper_exit": 0,
+  "engine_sessions": {
+    "dispatch": {
+      "exit": 0,
+      "seconds": 198.2
+    },
+    "scope": {
+      "exit": 0,
+      "seconds": 294.9
+    },
+    "arguments": {
+      "exit": 0,
+      "seconds": 182.7
+    },
+    "budget": {
+      "exit": 0,
+      "seconds": 157.0
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "log_sha256": {
+    "kcompilercompletion-context.log": "b93ba69f05685f2181dfa6c2d6de39d8a6aa06fb5353d3ac166ea5f2eb04918c",
+    "editor-compiler-context.log": "93bef80acf009db85f992a208747ba1332c3dabf09b149aa7539ca98030a46f5"
+  }
+}

@@ -1,0 +1,5 @@
+forward --stage 0 {'record': '2c78e6fe93c042ffbfe0ec9ea9153e0d22c67d73af761b990bfd0fe70b1ef3d6'}
+forward --inspect-missing-target-file 1 {'reason': 'file recovery requires between 1 and 32 missing files'}
+reverse --stage 0 {'record': 'ce1505516e1bbdc34e666626142dbbdecf2ed176a30890c605c6c042d7a4e85d'}
+reverse --inspect-missing-original-file 1 {'reason': 'file recovery requires between 1 and 32 missing files'}
+R102_DIRECT_HELPER_COMPLETE True

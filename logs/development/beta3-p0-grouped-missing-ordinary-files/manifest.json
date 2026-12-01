@@ -1,0 +1,84 @@
+{
+  "base": "1463a76d4e120a2bd1894e1153be9d37b62d49a8",
+  "scope": "Existing verified ordinary loose file parents, same path set in both trees, 33\u201364 aggregate and up to 32 missing files in each parent. Restarting the editor is safe between confirmations.",
+  "native_git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "verification": "Real native Git and exact production helper plus official beta3 macOS arm64 native headless Tools menus. Reused native extension. No build or player run.",
+  "verdict": {
+    "stock": "Forward and reverse first 33-file preview exited 1",
+    "candidate": [
+      "33 sequential forward confirmations exited 0 and exact final tree",
+      "three reverse confirmations exited 0 across old cap",
+      "three confirmations from 64 missing exited 0"
+    ],
+    "refusals": [
+      "missing parent or witness",
+      "single parent over 32",
+      "aggregate exceeds 64",
+      "root-level loose file",
+      "aggregate byte ceiling",
+      "late user file",
+      "late replacement of other parent with unchanged witness bytes"
+    ],
+    "protects": [
+      "both known parent identities",
+      "original working files and committed data",
+      "child and enclosing indices and refs",
+      "receipt",
+      "user file data",
+      "bound locks and staging cleanup"
+    ]
+  },
+  "source_sha256": {
+    "submodule_step_receipt.py": "097190c7cfd278471610192eb0305c53debfee8ca5a7c6714aa3bd3133f3ea73",
+    "parity/editor_vcs.py": "c70b798c9a98e5c1222aa467923e5374e169851dc4f95e94223aa0f765f6d487"
+  },
+  "stock_helper_sha256": "10dcc31f40ccf1ec99ef272c623b6f6ba88cf0c1b028c7e10002e6e205dddd2f",
+  "patch_sha256": "e9c65c7bffe3e825ff9d588dd6cb6e8ea5bbc9f70fedb9f2901e86748f7c0c8c",
+  "artifact_sha256": {
+    "candidate.log": "080a5abf9a87d71181e9a0f9bafddfe6d5e8f1dbf4a058a58fd677372315e43e",
+    "directory-control.log": "71bb4f80787bafa1a9d89e5e81f54e085a5be2edc5ccdda1522b1e0fe3cfca54",
+    "forward.log": "1850b554d42278bd083037cac3549a17bac7b27ab6f4ed1e8fd7994c0f876616",
+    "menu-candidate.json": "24acf5071085ee46fecaa0c9d9c00657e2a5bde7b4ba7cbac87edfe4afbf06a4",
+    "menu-candidate.log": "b5d9856b724538c95eef456f7270da585ec8275f957b95fabffe0cb2681b9248",
+    "menu-late.json": "9c10059499684c4adf57da335ec175acad3f793f197617611878bb0cae009f06",
+    "menu-late.log": "eab2fb4a17d97666c051c77cac61e0a080bdb1338cd4453ab950bb40a0da8d07",
+    "menu-stock.log": "220ae1f549e28c5a78ff65e1660cb515fa65ff60306e0a68596cc0384513395c",
+    "reproduce.py": "47dfbf1e72ca5128f5a7a0f3fb2729eaea2a967173fa67cf27ee194d723e652c",
+    "stock.log": "d359dafe4aaf857d5e2886623ef1dd748f1d04ddf77ccecdc340279f462a5f5f"
+  },
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_locked_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81"
+  },
+  "menu_runs": {
+    "menu-stock": {
+      "exit": 1,
+      "confirmed_editor_phases": [],
+      "raw_log_sha256": "2da634b0fb07a8827731a5781d09c61d545be23a0c7dfbfa40181eb02e3179ae"
+    },
+    "menu-candidate": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-file-target-direction phase=recover-target-file cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-file-target-direction phase=recover-target-file cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-file-original-direction phase=recover-original-file cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-file-original-direction phase=recover-original-file cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "131ba1b4c2ce9613bec1f134ac51fa2895ced8020d8fdc3bfa6c16cb8376ee76"
+    },
+    "menu-late": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-file-original-direction-late phase=recover-original-file cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "bd88e3b852c3a601ea0d38f69b2a3b5aacbbe03093f2ff10dd05af99090c0865"
+    }
+  },
+  "prior_directory_group_control": "Existing 40-file both directions and 64 aggregate assessed by R101 native Git fixture."
+}

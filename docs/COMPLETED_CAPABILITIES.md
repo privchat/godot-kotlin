@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 带已核验父目录见证的子模块可逐个恢复 33–64 个普通散文件。官方 Tools 从缺失 40 文件开始验证正反向连续恢复及显示剩余数；真实 Git 完整恢复 33 个文件并核对父目录替换、预览后占位与引用保全。[实跑](../logs/development/beta3-p0-grouped-missing-ordinary-files/manifest.json)
+
 - 字典 `values.remove` 按 Kotlin/Native 逆序匹配，释放实际删除值使用的引用。真实属性覆盖相等的不同资源、重复匹配、重入替槽与属性移交。9 项全部退出 0，31 张凭证完整释放。[实跑](../logs/development/beta3-p0-owned-values-remove-equality/after/result.json)
 
 - 超预算函数别名链可核对可空形参和已知全限定 Kotlin 容器形状。真实 CodeEdit 准确选择可空 Int 与 `List<String>` 重载，缺失依赖和自定义包装保留拒绝，固定和重复形参回归通过。嵌套 Map/List 已通过索引证明。[实跑](../logs/development/beta3-p0-wrapped-reference-alias/result.json)

@@ -1,0 +1,33 @@
+reverse --stage 0 {'record': '65fe09d3c357b6a3086d0fce15f8a3c9081349364e537c0fedaa9c28bc1012be'}
+reverse --inspect-missing-original-file 0 {'state': 'ready', 'index': 'e88a4010e71fd9c630083c7bbfd73fc647a94581e3c262689758ae8b96dfa2f9', 'head': 'aff220ecaef31b6eaf5baae9c7c1db6244ad1cc9', 'file': 'group0/missing/00.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 32, 'mixed_staging': False}
+reverse --recover-original-file 0 {'state': 'original-file-recovered', 'file': 'group0/missing/00.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 32, 'mixed_staging': False}
+reverse --inspect-missing-original-file 0 {'state': 'ready', 'index': '3af5604beed9bf93343ff6a044f65858ef8127ab611a38f59bed4856cb9529b2', 'head': 'aff220ecaef31b6eaf5baae9c7c1db6244ad1cc9', 'file': 'group0/missing/01.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 31, 'mixed_staging': False}
+reverse --recover-original-file 0 {'state': 'original-file-recovered', 'file': 'group0/missing/01.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 31, 'mixed_staging': False}
+reverse --inspect-missing-original-file 0 {'state': 'ready', 'index': 'e2d82788b8f0a6ad22cb975a7405b13477d545db060c504b0a7ce4554cc779a1', 'head': 'aff220ecaef31b6eaf5baae9c7c1db6244ad1cc9', 'file': 'group0/missing/02.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 30, 'mixed_staging': False}
+reverse --recover-original-file 0 {'state': 'original-file-recovered', 'file': 'group0/missing/02.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 30, 'mixed_staging': False}
+max --stage 0 {'record': '38a877f0154b5eef02021ff3e462523ef530776aa638f256e5422f4c6202c065'}
+max --inspect-missing-target-file 0 {'state': 'ready', 'index': '458d8057725abcb4549e16beb1805e8a504964f87db857fafde5a52e71935f10', 'head': '745e7a2e9588c1254bd579113db6eff668b4e7eb', 'file': 'group0/missing/00.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 63, 'mixed_staging': False}
+max --recover-target-file 0 {'state': 'target-file-recovered', 'file': 'group0/missing/00.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 63, 'mixed_staging': False}
+max --inspect-missing-target-file 0 {'state': 'ready', 'index': 'b62e3b6493cfe78eac33199bce8b3837c0f430a8460b4c74e24ef4d3662fbb98', 'head': '745e7a2e9588c1254bd579113db6eff668b4e7eb', 'file': 'group0/missing/01.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 62, 'mixed_staging': False}
+max --recover-target-file 0 {'state': 'target-file-recovered', 'file': 'group0/missing/01.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 62, 'mixed_staging': False}
+max --inspect-missing-target-file 0 {'state': 'ready', 'index': 'b4872688f700e4729a97b92871f953fc74ad363679d8b06e174cdb39614a5899', 'head': '745e7a2e9588c1254bd579113db6eff668b4e7eb', 'file': 'group0/missing/02.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 61, 'mixed_staging': False}
+max --recover-target-file 0 {'state': 'target-file-recovered', 'file': 'group0/missing/02.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 61, 'mixed_staging': False}
+unwitnessed --stage 0 {'record': '691872408dc1e86c2d60b4c729d771dda41a9aa38292fc201fed932a009986ff'}
+unwitnessed --inspect-missing-target-file 1 {'reason': 'each existing parent of grouped missing files needs an unchanged tracked witness'}
+single-oversized --stage 0 {'record': 'dd3ec72a9afb5e0a3fbe89ce5f783f6b9a15599bd4afd65218ddc0e177c8adbc'}
+single-oversized --inspect-missing-target-file 1 {'reason': 'grouped file recovery requires multiple existing parents with at most 32 missing files each'}
+too-many --stage 0 {'record': 'f6bbf6a440880c51e139ca6d41db1d702570ddf0f68caa4f24911753e1d2e4e5'}
+too-many --inspect-missing-target-file 1 {'reason': 'file recovery requires between 1 and 64 missing files'}
+root-loose --stage 0 {'record': '05abd345fbead24f1ddb0a75167412da7a7273f92a59a7852ef236b6851daf6a'}
+root-loose --inspect-missing-target-file 1 {'reason': 'grouped file recovery requires multiple existing parents with at most 32 missing files each'}
+oversized-bytes --stage 0 {'record': 'cf2d239614a7d6b424392862ecbe33b909678aaa6a1576b8734f96cbda071cd1'}
+oversized-bytes --inspect-missing-target-file 1 {'reason': 'the complete worktree exceeds the recovery byte limit'}
+missing-parent --stage 0 {'record': 'df9b4ecc324185d09627664a3e818045807bab11fd3218024a1feedc683a7680'}
+missing-parent --inspect-missing-target-file 1 {'reason': 'each existing parent of grouped missing files needs an unchanged tracked witness'}
+late --stage 0 {'record': 'a82badaa7a42ee14f881e9a94e08eb5d235f24ab34ad61d0686abaa7fe74ceaf'}
+late --inspect-missing-original-file 0 {'state': 'ready', 'index': 'd563374afdea1cf070de3db11998105dd8c8819cde5fa0e01f6e3ff9a7d269a4', 'head': 'f9b0792b3b5fc198a709474a5905074407e88edf', 'file': 'group0/missing/00.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 32, 'mixed_staging': False}
+late --recover-original-file 1 {'reason': 'submodule file bytes differ from the recorded trees'}
+parent-replaced --stage 0 {'record': '073d89936373adf5f4bc8086cfbd68f08959b7c89326266ff8722381c1dd94be'}
+parent-replaced --inspect-missing-original-file 0 {'state': 'ready', 'index': '308ea01443bf193da2cfce9a243a4fbebc23ccf9d40998bfd8f9ef1f9e6d7349', 'head': 'e6c85a99efbd3fb184054344fb43cfce6033742d', 'file': 'group0/missing/00.bin', 'files': 1, 'split_index_preserved': False, 'pending_exchange': 0, 'remaining_missing': 32, 'mixed_staging': False}
+parent-replaced --recover-original-file 1 {'reason': 'working path, staging or detached HEAD changed after confirmation opened'}
+R102_DIRECT_HELPER_COMPLETE False

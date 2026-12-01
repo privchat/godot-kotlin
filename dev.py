@@ -14565,6 +14565,9 @@ def main():
         for mode in ("complete", "late"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-directory-" + mode, 180,
                                "--grouped-missing-directory-case", mode).strip())
+        for mode in ("complete", "late"):
+            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-file-" + mode, 180,
+                               "--grouped-missing-file-case", mode).strip())
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
                                "--submodule-structural-neighbor-only", case).strip())

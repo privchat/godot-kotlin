@@ -1,0 +1,13 @@
+{
+  "group_preflight": {
+    "receipt-before-missing-grouped-file-original-direction-late": {
+      "requested_files": 40,
+      "restored": {},
+      "editor_exits": [
+        0
+      ],
+      "protected_git_state_preserved": true,
+      "late_other_file_refused": true
+    }
+  }
+}
