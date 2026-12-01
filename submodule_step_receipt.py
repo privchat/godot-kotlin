@@ -1271,34 +1271,50 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             old_tree = plain_tree(checkout, admin, original)
             target_tree = plain_tree(checkout, admin, target)
             verify_tree_spellings(old_tree, target_tree)
-            staged_entries = verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False)
+            staged_entries, shared_index, _ = verify_file_recovery_index(
+                stack, checkout, admin, admin_fd, old_tree, target_tree, index_bytes, len(previous))
             verify_nonoverlapping_tree_paths(staged_entries, {})
             structural_roots = overlapping_tree_paths(old_tree, target_tree)
-            parent_identities = {} if structural_roots else None
-            captured, observed_index = mixed_worktree_snapshot(
-                stack, checkout, admin, old_tree, target_tree, structural_roots=structural_roots,
-                parent_identities=parent_identities,
-            )
+            parent_identities = {} if structural_roots or shared_index else None
+            if shared_index and old_tree.keys() == target_tree.keys():
+                # Equal paths need a private index only to check for untracked files.
+                # A live Git command would refresh the shared shard timestamp.
+                observed_index = replacement_index(stack, checkout, admin, original, old_tree)
+                captured = verify_worktree(stack, checkout, admin, old_tree, index=observed_index,
+                                           alternate=target_tree, parent_identities=parent_identities)
+            else:
+                captured, observed_index = mixed_worktree_snapshot(
+                    stack, checkout, admin, old_tree, target_tree, structural_roots=structural_roots,
+                    parent_identities=parent_identities,
+                )
             files_mixed = {side for side, _, _ in captured.values()} >= {"original", "target"}
             staged_mixed = staged_entries not in (stage_zero(old_tree), stage_zero(target_tree))
             need(files_mixed or staged_mixed, "the working files and index contain no mixed original and target state")
             staged, staged_bytes = archived_stage_files(checkout, admin, old_tree, target_tree, staged_entries)
             manifest = mixed_file_manifest(name, entry, previous, index, captured, staged)
             witness = manifest
-            if structural_roots:
+            if parent_identities is not None:
                 witness = {"manifest": manifest, "parents": parent_identities,
                            "files": {path: fingerprint for path, (_, _, fingerprint) in captured.items()}}
+            if shared_index:
+                manifest["shared_index_sha256"] = {shard: identity[-1] for shard, identity in shared_index.items()}
+                witness.update(primary_index=fingerprint, shared_index=shared_index)
             token = hashlib.sha256(json.dumps(witness, sort_keys=True).encode()).hexdigest()
             if expected is not None:
-                checked_parents = {} if structural_roots else None
+                checked_parents = {} if parent_identities is not None else None
                 need(token == expected and verify_worktree(
                     stack, checkout, admin, old_tree, index=observed_index, alternate=target_tree,
                     structural_roots=structural_roots, parent_identities=checked_parents,
                 ) == captured and checked_parents == parent_identities,
                      "mixed submodule snapshot changed after confirmation opened")
+            current_bytes, current_index = owned_file(admin_fd, "index", limit=16_777_216)
+            current_stage, current_shared, _ = verify_file_recovery_index(
+                stack, checkout, admin, admin_fd, old_tree, target_tree, current_bytes, len(previous))
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
+                 current_index == fingerprint and current_stage == staged_entries and current_shared == shared_index and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
-                 verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False) == staged_entries,
+                 all(owned_file(admin_fd, shard, limit=16_777_216)[1] == identity
+                     for shard, identity in shared_index.items()),
                  "the recorded checkout metadata changed during export")
             if published_head:
                 need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during export")

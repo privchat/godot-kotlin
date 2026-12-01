@@ -1,0 +1,112 @@
+{
+  "group_preflight": {
+    "receipt-before-mixed-export-staged-split-original": {
+      "interrupted_exit": -9,
+      "editor_exit": 0,
+      "exported": true,
+      "files": {
+        "asset.txt": {
+          "side": "original",
+          "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+        },
+        "variant.txt": {
+          "side": "original",
+          "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+        },
+        "retired/old.txt": {
+          "side": "original",
+          "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+        },
+        "fresh/new.txt": {
+          "side": "original",
+          "sha256": null,
+          "present": false
+        }
+      },
+      "staged": {
+        "fresh/new.txt": {
+          "side": "original",
+          "sha256": null,
+          "present": false
+        },
+        "asset.txt": {
+          "side": "target",
+          "mode": "100644",
+          "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+          "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+        },
+        "retired/old.txt": {
+          "side": "original",
+          "mode": "100644",
+          "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+          "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+        },
+        "variant.txt": {
+          "side": "original",
+          "mode": "100644",
+          "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+          "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+        }
+      },
+      "git_checkout_preserved": true,
+      "write_grant_required": false,
+      "archive_sha256": "65506ef479632a2fb8796130205a6dabe8108aac8a20bd9447c7832995429d6a",
+      "same_split_shard_bytes": true,
+      "late_shard_replaced_by_fixture": false
+    },
+    "receipt-before-mixed-export-staged-split-target": {
+      "interrupted_exit": -9,
+      "editor_exit": 0,
+      "exported": true,
+      "files": {
+        "asset.txt": {
+          "side": "target",
+          "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+        },
+        "variant.txt": {
+          "side": "target",
+          "sha256": "dcfa7da95e32ed98d93558fd617b18513045d6d7827b77aaded30128f16574f5"
+        },
+        "fresh/new.txt": {
+          "side": "target",
+          "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+        },
+        "retired/old.txt": {
+          "side": "target",
+          "sha256": null,
+          "present": false
+        }
+      },
+      "staged": {
+        "fresh/new.txt": {
+          "side": "original",
+          "sha256": null,
+          "present": false
+        },
+        "asset.txt": {
+          "side": "target",
+          "mode": "100644",
+          "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+          "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+        },
+        "retired/old.txt": {
+          "side": "original",
+          "mode": "100644",
+          "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+          "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+        },
+        "variant.txt": {
+          "side": "original",
+          "mode": "100644",
+          "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+          "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+        }
+      },
+      "git_checkout_preserved": true,
+      "write_grant_required": false,
+      "archive_sha256": "520e1eb54f2db1d0c8e811f39df5862b7d44794806f368fd578c71631da844bc",
+      "same_split_shard_bytes": true,
+      "late_shard_replaced_by_fixture": false
+    }
+  }
+}

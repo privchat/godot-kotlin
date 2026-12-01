@@ -620,6 +620,8 @@ Each confirmation checks the retained slots again. If one ordinary file is missi
 
 ### Recover files while preserving a split index
 
+The **Export Mixed Recorded Submodule Files** action can inspect the primary and its active split shard in private Git storage. The confirmation token uses the index and shard identities, and the ZIP manifest records the shard digest. An index or shard replaced after preview, even with identical bytes, prevents publishing the archive. Hidden and foreign staged entries also prevent export. The underlying worktree, index and references retain their bytes. [Native Tools evidence](../logs/development/beta3-p0-submodule-split-snapshot-export/manifest.json)
+
 The bounded submodule file and structural actions can read a split index. The current index and its active shared shard are resolved in a private Git directory. Before applying a confirmed action, the tool verifies the live files against the reviewed identities and checksums. A damaged or replaced shard causes refusal. Confirmed file recovery preserves both index files. [Headless menu evidence](../logs/development/beta3-p0-submodule-split-index/manifest.json)
 
 ### Repair verified mixed staging against the current shared shard

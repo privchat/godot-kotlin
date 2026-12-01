@@ -1,0 +1,40 @@
+{
+  "group_preflight": {
+    "receipt-before-mixed-export-staged-split-late": {
+      "interrupted_exit": -9,
+      "editor_exit": 0,
+      "exported": false,
+      "files": {},
+      "staged": {},
+      "git_checkout_preserved": true,
+      "write_grant_required": false,
+      "archive_sha256": null,
+      "same_split_shard_bytes": true,
+      "late_shard_replaced_by_fixture": true
+    },
+    "receipt-before-mixed-export-staged-split-hidden": {
+      "interrupted_exit": -9,
+      "editor_exit": 0,
+      "exported": false,
+      "files": {},
+      "staged": {},
+      "git_checkout_preserved": true,
+      "write_grant_required": false,
+      "archive_sha256": null,
+      "same_split_shard_bytes": true,
+      "late_shard_replaced_by_fixture": false
+    },
+    "receipt-before-mixed-export-staged-split-foreign": {
+      "interrupted_exit": -9,
+      "editor_exit": 0,
+      "exported": false,
+      "files": {},
+      "staged": {},
+      "git_checkout_preserved": true,
+      "write_grant_required": false,
+      "archive_sha256": null,
+      "same_split_shard_bytes": true,
+      "late_shard_replaced_by_fixture": false
+    }
+  }
+}

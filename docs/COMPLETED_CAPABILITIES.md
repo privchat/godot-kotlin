@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 原生 Tools 可导出带分离索引的混合子模块快照，ZIP 清单记录活动分片摘要。两个已记录 HEAD 下的归档与逐文件内容通过，预览后替换分片、隐藏条目和陌生暂存均拒绝。[实跑](../logs/development/beta3-p0-submodule-split-snapshot-export/manifest.json)
+
 - 引用列表的 `addAll` 对来源只取一次快照，再按当前导出字段归属更新引用。索引插入自己或重叠子视图时保持预期顺序；来源半途抛错、索引越界及空输入经过对照。12 个真实无头用例通过，37 张凭证全部释放。[实跑](../logs/development/beta3-p0-owned-list-addall-snapshot/after/result.json)
 
 - 生成的 `godot.api` 对象包装类在编译期核对 `GodotObject` 继承关系后，可在独立 setter 调试帧显示不持有原对象的 ID。真实远程调试验证 `LabelSettings?` 存活、释放、空值与 `MainLoop?` 借用。Resource 和 PackedArray 对照通过。[实跑](../logs/development/beta3-p0-debugger-concrete-object-setters/result.json)

@@ -2604,10 +2604,12 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
         return dialog == null and _panel().begins_with("Mixed submodule export refused.")
     if plan.case in ["receipt-before-mixed-export-dirty", "receipt-before-mixed-export-untracked",
         "receipt-before-mixed-export-pure", "receipt-before-mixed-export-missing", "receipt-before-mixed-export-case-spelling",
-        "receipt-before-mixed-export-staged-foreign", "receipt-before-mixed-export-staged-hidden"]:
+        "receipt-before-mixed-export-staged-foreign", "receipt-before-mixed-export-staged-hidden",
+        "receipt-before-mixed-export-staged-split-foreign", "receipt-before-mixed-export-staged-split-hidden"]:
         return dialog == null and _panel().begins_with("Mixed submodule export refused.")
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Export ZIP Copy" \
         or plan.record_name not in dialog.dialog_text or paths[0] not in dialog.dialog_text:
+        print("VCS_MIXED_EXPORT_PREVIEW ", _panel())
         return false
     var location := dialog.find_child("SubmoduleExportDirectory", true, false) as LineEdit
     if location == null:
@@ -2617,6 +2619,14 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
         return false
     if "and 3 staged files" not in dialog.dialog_text and plan.get("staged_fixture", false):
         return false
+    if plan.has("late_export_shard"):
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var writer := "import os, sys; os.replace(sys.argv[1], sys.argv[2])"
+        if OS.execute(python, ["-I", "-S", "-c", writer, plan.late_export_shard, plan.live_export_shard]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        print("VCS_MIXED_EXPORT_LATE_SHARD ", _panel())
+        return "mixed submodule snapshot changed after confirmation opened" in _panel()
     if plan.case == "receipt-before-mixed-export-staged-late":
         var index_path: String = plan.late_index_path
         var original_index := FileAccess.get_file_as_bytes(index_path)
@@ -3514,7 +3524,8 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
 
     case = payload["case"]
     old, new = payload["current"], payload["target"]
-    staged_target = case.endswith("-staged-target")
+    split_fixture = "-export-staged-split-" in case
+    staged_target = staged_fixture and case.endswith("-target")
     new_shape = (differing_paths and case != "receipt-before-mixed-export-target") or staged_target
     working_paths = ("asset.txt", "fresh/new.txt", "retired/old.txt") if new_shape else ("asset.txt",)
     late_index = ""
@@ -3529,7 +3540,7 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
             git(child, "update-index", "--cacheinfo", "100644", unrelated, "asset.txt")
         elif case.endswith("-hidden"):
             git(child, "update-index", "--skip-worktree", "asset.txt")
-        elif case.endswith("-late"):
+        elif case.endswith("-late") and not split_fixture:
             saved_index = index_path.read_bytes()
             git(child, "restore", f"--source={old}", "--staged", "--", "asset.txt")
             git(child, "restore", f"--source={new}", "--staged", "--", "variant.txt")
@@ -3559,6 +3570,18 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
     output = destination / "godot-kotlin-mixed-submodule-files.zip"
     if case == "receipt-before-mixed-export-existing":
         output.write_bytes(b"existing user's archive")
+    if split_fixture:
+        git(child, "update-index", "--split-index")
+        name = git(child, "rev-parse", "--shared-index-path").strip()
+        assert name, case
+        shard = (child / name).resolve()
+        shard_identity = shard.stat().st_ino
+        shard_bytes = shard.read_bytes()
+        shards = set(admins[2].glob("sharedindex.*"))
+        if case.endswith("-late"):
+            incoming = admins[2] / "late-shard-fixture"
+            incoming.write_bytes(shard_bytes)
+            payload.update(late_export_shard=str(incoming), live_export_shard=str(shard))
     before = git_snapshot()
     old_receipt = receipt.read_bytes()
     env = dict(options)
@@ -3571,10 +3594,13 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
     checked = run(engine, root, "--editor", launch_options=env, timeout=90)
     assert f"case={case} phase=export-mixed cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
     assert git_snapshot() == before and receipt.read_bytes() == old_receipt, case
-    exported = case in ("receipt-before-mixed-export-original", "receipt-before-mixed-export-target",
-                        "receipt-before-mixed-export-staged-original", "receipt-before-mixed-export-staged-target")
+    if split_fixture:
+        assert shard.read_bytes() == shard_bytes and set(admins[2].glob("sharedindex.*")) == shards, case
+        assert (shard.stat().st_ino != shard_identity) == case.endswith("-late"), case
+    exported = case.endswith(("-original", "-target"))
     files = {}
     staged = {}
+    archive_sha256 = None
     if exported:
         with ZipFile(output) as archive:
             expected_members = ["files/asset.txt", "files/variant.txt", "manifest.json"]
@@ -3591,6 +3617,10 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["schema"] == "godot-kotlin-mixed-submodule-files-v2", case
             assert manifest["receipt"] == receipt.name and manifest["index_sha256"] == hashlib.sha256(index_path.read_bytes()).hexdigest()
+            if split_fixture:
+                assert manifest["shared_index_sha256"] == {shard.name: hashlib.sha256(shard_bytes).hexdigest()}, case
+            else:
+                assert "shared_index_sha256" not in manifest, case
             assert manifest["submodule"] == payload["paths"][0] and manifest["original"] == old and manifest["target"] == new
             assert manifest["head"] == (new if case.endswith("-target") else old)
             expected_files = [("asset.txt", "target"), ("variant.txt", "original")]
@@ -3615,6 +3645,9 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
             assert manifest["staged"] == staged, case
             assert manifest["files"] == files
         assert list(destination.iterdir()) == [output], case
+        archive_sha256 = hashlib.sha256(output.read_bytes()).hexdigest()
+        if split_fixture:
+            print(f"VCS_MIXED_EXPORT_SPLIT_ARCHIVE case={case} sha256={archive_sha256}", flush=True)
     elif case == "receipt-before-mixed-export-existing":
         assert output.read_bytes() == b"existing user's archive" and list(destination.iterdir()) == [output], case
     else:
@@ -3622,7 +3655,8 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
     if case == "receipt-before-mixed-export-untracked":
         assert (child / "extra.txt").read_bytes() == b"user untracked edit", case
     return {"interrupted_exit": -9, "editor_exit": checked["exit"], "exported": exported, "files": files, "staged": staged,
-            "git_checkout_preserved": True, "write_grant_required": False}
+            "git_checkout_preserved": True, "write_grant_required": False, "archive_sha256": archive_sha256,
+            "same_split_shard_bytes": split_fixture, "late_shard_replaced_by_fixture": split_fixture and case.endswith("-late")}
 
 
 STRUCTURAL_ORIGINAL = {
@@ -8233,6 +8267,7 @@ def main() -> int:
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
+    parser.add_argument("--submodule-staged-files-export-split", choices=("complete", "refusals"))
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
@@ -8243,6 +8278,8 @@ def main() -> int:
     if args.wide_missing_directory_case and not (
             args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_directory_only):
         parser.error("--wide-missing-directory-case requires a missing-directory action")
+    if args.submodule_staged_files_export_split and not args.submodule_staged_files_export_only:
+        parser.error("--submodule-staged-files-export-split requires --submodule-staged-files-export-only")
     if args.submodule_step_repair_split_index and (
             args.submodule_step_repair_original_index_only == args.submodule_step_repair_target_index_only):
         parser.error("--submodule-step-repair-split-index requires one index repair direction")
@@ -8388,6 +8425,10 @@ def main() -> int:
             if args.submodule_structural_split_only:
                 cases = tuple("receipt-before-structural-completion-mixed-stage-split" + suffix
                               for suffix in ("", "-reverse", "-late", "-corrupt"))
+            if args.submodule_staged_files_export_split:
+                suffixes = (("original", "target") if args.submodule_staged_files_export_split == "complete"
+                            else ("late", "hidden", "foreign"))
+                cases = tuple("receipt-before-mixed-export-staged-split-" + suffix for suffix in suffixes)
             if args.submodule_step_repair_split_index:
                 cases = tuple("receipt-before-partial-split-" + suffix
                               for suffix in ("complete", "late-shard", "late-primary", "locked", "foreign"))

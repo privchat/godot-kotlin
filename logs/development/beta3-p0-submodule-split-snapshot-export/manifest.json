@@ -1,0 +1,72 @@
+{
+  "base": "45ec38e957509438f1e2a33f673da63763d265a5",
+  "scope": "Read-only native Tools export of materialized worktree files and recorded staged blobs from a verified active split index.",
+  "native_git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "source_sha256": {
+    "submodule_step_receipt.py": "fdb0fd5ae0008b5e89710608df0b482a306aeef43917cdded3e7aa7b2b16b600",
+    "parity/editor_vcs.py": "cf01a6d6463b3c5ef9086b55410b7e0557e9e480d236381c346809f99202bcb1"
+  },
+  "stock_helper_sha256": "a02227305923d279e238b85eadfc8e945e9205b19a41507775ab5aa05c7abb50",
+  "patch_sha256": "c51fa22f4f467e620c5ae6db2add50e4b079845349dcab53dcd8f6d9f5da4d2a",
+  "verification": "Native Git fixture and official beta3 Mac arm64 headless Tools menu. Reused extension, no compile and no runtime player run.",
+  "protected_scope": [
+    "all related HEAD and reflog bytes",
+    "user worktree",
+    "main and shared index",
+    "output destination",
+    "existing receipt and enclosing refs",
+    "exact staged and worktree hashes in archive"
+  ],
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_locked_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81"
+  },
+  "menu_runs": {
+    "menu-stock": {
+      "exit": 1,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-original phase=export-mixed cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "2f6c09e1b3a72d6620c9ef168343414b4ade1e6024c0a5372e73d25d48626022"
+    },
+    "menu-stock-late": {
+      "exit": 1,
+      "confirmed_editor_phases": [],
+      "raw_log_sha256": "d99ad7ae3ad4d5b16ca4c0d3ca2ba2c5c46b3c1e28401ef4ba1388080557389e"
+    },
+    "menu-candidate": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-original phase=export-mixed cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-target phase=export-mixed cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "a3abb8ee4e4884aef2a61dc99c93e824bb00481de6bb0bb1e3a8154085ad5dd4"
+    },
+    "menu-refusal": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-late phase=export-mixed cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-hidden phase=export-mixed cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-foreign phase=export-mixed cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "75557ba6ed7c9c79a9561a348cb8d339969e85debeec9cbc95e56b6721438817"
+    }
+  },
+  "artifact_sha256": {
+    "direct-candidate.log": "45e32c3089f0aa614d6c583e47bdf2e8518e9c98a7e86e95416fc83c5f4f967e",
+    "direct-stock.log": "6559a2f581da391743259fc91c1c1f6ac89e397f7ea3aebd82e9d47531514b50",
+    "menu-candidate.json": "76e674c6684d404162c89f69cf7506c98336fac7495b8e046fb12f6700655701",
+    "menu-candidate.log": "32a2fd84f3f7bb108c60f96cc58f99f5d39b4470e38c83570d3b6bf5a286955d",
+    "menu-refusal.json": "2c4975344f8732d06b8a2efc657cdbf42172b2b6940f548b9d40bd4df2966bd1",
+    "menu-refusal.log": "716cd3614f5de2a174c74fac91d8914bc52439b94c2d57e685f476c904897a56",
+    "menu-stock-late.log": "f4e87123f369ff82b8116cfabe8946d1d77112c139598bb8e0d746192dfc5b68",
+    "menu-stock.log": "0327515da9c89eaa25bbea38e369b125cba3df0ff8d5f00ef19711e9087f6d41",
+    "reproduce.py": "e6a1960c5320d80c46f2dc5d46305dcf530fc040aedf49b93652e4b513cf47d9"
+  }
+}

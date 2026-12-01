@@ -1,0 +1,11 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-original phase=export-mixed cleanup=true ok=true
+VCS_MIXED_EXPORT_SPLIT_ARCHIVE case=receipt-before-mixed-export-staged-split-original sha256=65506ef479632a2fb8796130205a6dabe8108aac8a20bd9447c7832995429d6a
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-staged-split-original preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-staged-split-target phase=export-mixed cleanup=true ok=true
+VCS_MIXED_EXPORT_SPLIT_ARCHIVE case=receipt-before-mixed-export-staged-split-target sha256=520e1eb54f2db1d0c8e811f39df5862b7d44794806f368fd578c71631da844bc
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-staged-split-target preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=2 failures=0

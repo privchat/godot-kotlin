@@ -14548,6 +14548,10 @@ def main():
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-rewind-continuation", 180,
                            "--submodule-step-restore-index-before-rewind-only",
                            "--submodule-step-preserve-split-index", "complete").strip())
+        for mode in ("complete", "refusals"):
+            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-export-" + mode, 180,
+                               "--submodule-staged-files-export-only",
+                               "--submodule-staged-files-export-split", mode).strip())
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
                                "--submodule-structural-neighbor-only", case).strip())
