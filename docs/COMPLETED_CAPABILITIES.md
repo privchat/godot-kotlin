@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 同步实例 setter 在独立调试帧保留 16 种 Godot 按值数学形参和可空 Color。实际远程调试检查原生 Variant 类型、分量和调用方恢复，通过 18 个专项及 41 个回归停点。[调试验收](../logs/development/beta3-p0-math-setter-argument-snapshots/result.json)
+
 - 同步实例 setter 的独立帧可保留作者命名的标量形参。表达式体和块体停点实测形参空值、同名局部值恢复及非标量范围拒绝，七项既有调试回归通过。[调试验收](../logs/development/beta3-p0-setter-argument-snapshots/result.json)
 
 - FileAccess 混合快照的字典值比较支持换序、数组中的字典和多层嵌套，核对标签、缺键和 NaN。官方 Kotlin 与 C# 七项结果一致，数值快照回归通过。[官方对照](../logs/development/beta3-p0-file-dictionary-mixed-values/result.json)

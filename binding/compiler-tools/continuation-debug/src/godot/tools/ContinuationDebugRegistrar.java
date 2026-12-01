@@ -591,6 +591,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             splitOperators = SplitOperators.read(lines);
         }
 
+        // These final Kotlin value classes use the debugger's existing by-value
+        // math Variant codec. Match class identity, not a property or alias spelling.
+        private static final Set<FqName> ACCESSOR_MATH_TYPES = Set.of(
+            new FqName("godot.scripting.Vector2"), new FqName("godot.scripting.Vector2i"),
+            new FqName("godot.scripting.Vector3"), new FqName("godot.scripting.Vector3i"),
+            new FqName("godot.scripting.Vector4"), new FqName("godot.scripting.Vector4i"),
+            new FqName("godot.scripting.Rect2"), new FqName("godot.scripting.Rect2i"),
+            new FqName("godot.scripting.Color"), new FqName("godot.scripting.Quaternion"),
+            new FqName("godot.scripting.Plane"), new FqName("godot.scripting.AABB"),
+            new FqName("godot.scripting.Transform2D"), new FqName("godot.scripting.Basis"),
+            new FqName("godot.scripting.Transform3D"), new FqName("godot.scripting.Projection"));
+
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
                                      IrValueParameter setterArgument) {}
@@ -740,9 +752,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             String prefix = getter ? "get " : "set ";
             var argument = property.getSetter() != accessor ? null : accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.Regular && !it.getName().isSpecial() &&
-                    it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isDebuggerScalar(it.getType()))
+                    it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isAccessorArgumentType(it.getType()))
                 .findFirst().orElse(null);
             return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument);
+        }
+
+        private boolean isAccessorArgumentType(IrType type) {
+            if (isDebuggerScalar(type)) return true;
+            var name = IrTypesKt.getClassFqName(type);
+            return name != null && ACCESSOR_MATH_TYPES.contains(name);
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {

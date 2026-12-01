@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9802, 9807, 9812, 9817, 9822, 9827, 9832, 9837, 9843, 9843, 9849, 9854, 9859, 9864, 9869, 9874, 9879, 9909] log=/private/tmp/godot-r79-debug-after.log case=property-math-setter-arguments

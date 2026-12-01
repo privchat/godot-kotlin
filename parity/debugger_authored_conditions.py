@@ -75,6 +75,7 @@ var remaining := 0
 var locals := {}
 var step_after: Array[int] = []
 var unique_locals: Array = []
+var variant_values: Dictionary = {}
 var seen_locals := {}
 var record_full_stack := false
 
@@ -117,6 +118,7 @@ func receive() -> void:
                 thread = int(msg[1])
                 var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
                 unique_locals = fixture.get("unique_locals", [])
+                variant_values = fixture.get("variant_values", {})
                 record_full_stack = fixture.get("record_full_stack", false)
                 for line in fixture.get("step_after", []):
                     step_after.append(int(line))
@@ -145,6 +147,14 @@ func receive() -> void:
                         quit(1)
                         return
                     seen_locals[data[0]] = true
+                if data.size() == 5 and int(data[1]) == 0 and data[0] in variant_values and str(frame[2]).begins_with("set "):
+                    var pending: Array = variant_values[data[0]]
+                    var literal: Variant = pending.pop_front() if not pending.is_empty() else null
+                    var value: Variant = data[3]
+                    var expected: Variant = str_to_var(literal) if literal is String else null
+                    var matches: bool = literal is String and typeof(value) == typeof(expected) and value == expected
+                    print("AUTHORED_CONDITIONS_REMOTE_VARIANT ", JSON.stringify(
+                        [frame[1], data[0], type_string(typeof(value)), var_to_str(value), matches]))
                 if data.size() == 5 and (int(data[1]) == 0 or (int(data[1]) == 1 and not locals.has(data[0]))):
                     locals[data[0]] = data[3]
                 remaining -= 1
@@ -1413,6 +1423,68 @@ def property_setter_arguments(source):
         ([STORE, line, name], {key: values.get(key) for key in sorted(names)})
         for line, name, _, values in frames
     ]
+
+
+def property_math_setter_arguments(source):
+    function = "kotlin_debug_math_setter_arguments"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// math setter " + label))
+
+    cases = [
+        ("Vector2", "vector2Input", "Vector2", "Vector2(1.25, -2.5)"),
+        ("Vector2i", "vector2iInput", "Vector2i", "Vector2i(-21, 22)"),
+        ("Vector3", "vector3Input", "Vector3", "Vector3(3.25, 4.5, 5.75)"),
+        ("Vector3i", "vector3iInput", "Vector3i", "Vector3i(32, -33, 34)"),
+        ("Vector4", "vector4Input", "Vector4", "Vector4(4.5, 5.75, 6.25, 7.5)"),
+        ("Vector4i", "vector4iInput", "Vector4i", "Vector4i(44, 45, -46, 47)"),
+        ("Rect2", "rect2Input", "Rect2", "Rect2(1.0, 2.0, 5.0, 6.0)"),
+        ("Rect2i", "rect2iInput", "Rect2i", "Rect2i(-1, 3, 2, 4)"),
+        ("Color", "colorInput", "Nil", "null"),
+        ("Color", "colorInput", "Color", "Color(0.25, 0.5, 0.75, 1.0)"),
+        ("Quaternion", "quaternionInput", "Quaternion", "Quaternion(1.0, 2.0, 3.0, 4.0)"),
+        ("Plane", "planeInput", "Plane", "Plane(0.0, 1.0, 0.0, 3.0)"),
+        ("AABB", "aabbInput", "AABB", "AABB(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)"),
+        ("Transform2D", "transform2dInput", "Transform2D", "Transform2D(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)"),
+        ("Basis", "basisInput", "Basis", "Basis(1.0, 2.0, 3.0, 2.0, 5.0, 6.0, 3.0, 6.0, 9.0)"),
+        ("Transform3D", "transform3dInput", "Transform3D", "Transform3D(1.0, 2.0, 3.0, 2.0, 5.0, 6.0, 3.0, 6.0, 9.0, 10.0, 11.0, 12.0)"),
+        ("Projection", "projectionInput", "Projection", "Projection(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0)"),
+    ]
+    caller = marked("caller resumes")
+    names = {name for _, name, _, _ in cases}
+    variant_values = {}
+    expected_variants = []
+    expected = []
+    expected_full_stacks = []
+    present = {}
+    absent = {}
+    anchors = []
+    for kind, name, variant, literal in cases:
+        line = marked("stop " + kind)
+        called = marked("call " + ("nil" if variant == "Nil" else kind))
+        setter = "set mathSetter" + kind
+        anchors.append(line)
+        variant_values.setdefault(name, []).append(literal)
+        expected_variants.append([line, name, variant])
+        expected_full_stacks.append([6, STORE, line, setter, STORE, called, function])
+        expected.append(([STORE, line, setter], {"foreignTotal": None}))
+        present[line] = [name]
+        absent[line] = sorted((names - {name}) | {"foreignTotal"})
+    # The remote Variant check owns the vector value assertion. Keep the
+    # ordinary locals matcher focused on the scalar at the resumed caller.
+    expected.append(([STORE, caller, function], {"foreignTotal": 21}))
+    return {
+        "anchors": list(dict.fromkeys(anchors + [caller])),
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": expected_full_stacks + [[3, STORE, caller, function]],
+        "present_locals": {**present, caller: ["vector2Input", "foreignTotal"]},
+        "absent_locals": {**absent, caller: sorted(names - {"vector2Input"})},
+        "variant_values": variant_values,
+        "expected_variants": expected_variants,
+        "results": ["17:-3:80:21"],
+    }, expected
 
 
 def property_accessor_invocation(source):
@@ -4642,6 +4714,7 @@ CASES = {
     "property-expression-getter": property_expression_getter,
     "property-expression-setter": property_expression_setter,
     "property-setter-arguments": property_setter_arguments,
+    "property-math-setter-arguments": property_math_setter_arguments,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
@@ -4827,6 +4900,12 @@ def verify(root, engine, log, case):
         full_stacks = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]
         if full_stacks != fixture["expected_full_stacks"]:
             raise RuntimeError(f"Wrong callback stack ownership or caller position: {full_stacks}, see {log}")
+    if "expected_variants" in fixture:
+        key = "AUTHORED_CONDITIONS_REMOTE_VARIANT "
+        actual_variants = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]
+        if ([row[:3] for row in actual_variants] != fixture["expected_variants"]
+                or any(row[4] is not True for row in actual_variants)):
+            raise RuntimeError(f"Wrong typed debugger variables: {actual_variants}, see {log}")
     required_locals = fixture.get("present_locals", {})
     excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:

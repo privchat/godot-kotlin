@@ -9793,6 +9793,122 @@ class BreakStore : GodotScript() {
         return "$setterArgumentTrace:$newAmount:$foreignResult" // setter argument caller resumes
     }
 
+    private var mathSetterCalls = 0L
+    private var mathSetterTotal = 0L
+
+    private var mathSetterVector2: godot.scripting.Vector2
+        get() = godot.scripting.Vector2(1.25, -2.5)
+        set(vector2Input) =
+            recordMathSetter(vector2Input.x.toLong()) // math setter stop Vector2
+
+    private var mathSetterVector2i: godot.scripting.Vector2i
+        get() = godot.scripting.Vector2i(-21, 22)
+        set(vector2iInput) =
+            recordMathSetter(vector2iInput.x.toLong()) // math setter stop Vector2i
+
+    private var mathSetterVector3: godot.scripting.Vector3
+        get() = godot.scripting.Vector3(3.25, 4.5, 5.75)
+        set(vector3Input) =
+            recordMathSetter(vector3Input.x.toLong()) // math setter stop Vector3
+
+    private var mathSetterVector3i: godot.scripting.Vector3i
+        get() = godot.scripting.Vector3i(32, -33, 34)
+        set(vector3iInput) =
+            recordMathSetter(vector3iInput.y.toLong()) // math setter stop Vector3i
+
+    private var mathSetterVector4: godot.scripting.Vector4
+        get() = godot.scripting.Vector4(4.5, 5.75, 6.25, 7.5)
+        set(vector4Input) =
+            recordMathSetter(vector4Input.w.toLong()) // math setter stop Vector4
+
+    private var mathSetterVector4i: godot.scripting.Vector4i
+        get() = godot.scripting.Vector4i(44, 45, -46, 47)
+        set(vector4iInput) =
+            recordMathSetter(vector4iInput.z.toLong()) // math setter stop Vector4i
+
+    private var mathSetterRect2: godot.scripting.Rect2
+        get() = godot.scripting.Rect2(1.0, 2.0, 5.0, 6.0)
+        set(rect2Input) =
+            recordMathSetter(rect2Input.size.x.toLong()) // math setter stop Rect2
+
+    private var mathSetterRect2i: godot.scripting.Rect2i
+        get() = godot.scripting.Rect2i(-1, 3, 2, 4)
+        set(rect2iInput) =
+            recordMathSetter(rect2iInput.size.x.toLong()) // math setter stop Rect2i
+
+    private var mathSetterColor: godot.scripting.Color?
+        get() = null
+        set(colorInput) {
+            val blue = colorInput?.b ?: -0.5
+            recordMathSetter((blue * 100.0).toLong()) // math setter stop Color
+        }
+
+    private var mathSetterQuaternion: godot.scripting.Quaternion
+        get() = godot.scripting.Quaternion(1.0, 2.0, 3.0, 4.0)
+        set(quaternionInput) =
+            recordMathSetter(quaternionInput.w.toLong()) // math setter stop Quaternion
+
+    private var mathSetterPlane: godot.scripting.Plane
+        get() = godot.scripting.Plane(0.0, 1.0, 0.0, 3.0)
+        set(planeInput) =
+            recordMathSetter(planeInput.d.toLong()) // math setter stop Plane
+
+    private var mathSetterAABB: godot.scripting.AABB
+        get() = godot.scripting.AABB(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+        set(aabbInput) =
+            recordMathSetter(aabbInput.size.y.toLong()) // math setter stop AABB
+
+    private var mathSetterTransform2D: godot.scripting.Transform2D
+        get() = godot.scripting.Transform2D(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+        set(transform2dInput) =
+            recordMathSetter(transform2dInput.origin.x.toLong()) // math setter stop Transform2D
+
+    private var mathSetterBasis: godot.scripting.Basis
+        get() = godot.scripting.Basis(1.0, 2.0, 3.0, 2.0, 5.0, 6.0, 3.0, 6.0, 9.0)
+        set(basisInput) =
+            recordMathSetter(basisInput.z.z.toLong()) // math setter stop Basis
+
+    private var mathSetterTransform3D: godot.scripting.Transform3D
+        get() = godot.scripting.Transform3D(1.0, 2.0, 3.0, 2.0, 5.0, 6.0, 3.0, 6.0, 9.0, 10.0, 11.0, 12.0)
+        set(transform3dInput) =
+            recordMathSetter(transform3dInput.origin.z.toLong()) // math setter stop Transform3D
+
+    private var mathSetterProjection: godot.scripting.Projection
+        get() = godot.scripting.Projection(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0)
+        set(projectionInput) =
+            recordMathSetter(projectionInput.w.w.toLong()) // math setter stop Projection
+
+    private fun recordMathSetter(value: Long) {
+        mathSetterCalls++
+        mathSetterTotal += value
+    }
+
+    fun kotlin_debug_math_setter_arguments(): String {
+        val vector2Input = 80L
+        val foreign = BreakStore()
+        foreign.mathSetterVector2 = godot.scripting.Vector2(20.0, 30.0)
+        foreign.mathSetterColor = godot.scripting.Color(0.25, 0.0, 0.015625)
+        mathSetterVector2 = godot.scripting.Vector2(1.25, -2.5) // math setter call Vector2
+        mathSetterVector2i = godot.scripting.Vector2i(-21, 22) // math setter call Vector2i
+        mathSetterVector3 = godot.scripting.Vector3(3.25, 4.5, 5.75) // math setter call Vector3
+        mathSetterVector3i = godot.scripting.Vector3i(32, -33, 34) // math setter call Vector3i
+        mathSetterVector4 = godot.scripting.Vector4(4.5, 5.75, 6.25, 7.5) // math setter call Vector4
+        mathSetterVector4i = godot.scripting.Vector4i(44, 45, -46, 47) // math setter call Vector4i
+        mathSetterRect2 = godot.scripting.Rect2(1.0, 2.0, 5.0, 6.0) // math setter call Rect2
+        mathSetterRect2i = godot.scripting.Rect2i(-1, 3, 2, 4) // math setter call Rect2i
+        mathSetterColor = null // math setter call nil
+        mathSetterColor = godot.scripting.Color(0.25, 0.5, 0.75, 1.0) // math setter call Color
+        mathSetterQuaternion = godot.scripting.Quaternion(1.0, 2.0, 3.0, 4.0) // math setter call Quaternion
+        mathSetterPlane = godot.scripting.Plane(0.0, 1.0, 0.0, 3.0) // math setter call Plane
+        mathSetterAABB = godot.scripting.AABB(1.0, 2.0, 3.0, 4.0, 5.0, 6.0) // math setter call AABB
+        mathSetterTransform2D = godot.scripting.Transform2D(1.0, 2.0, 3.0, 4.0, 5.0, 6.0) // math setter call Transform2D
+        mathSetterBasis = godot.scripting.Basis(1.0, 2.0, 3.0, 2.0, 5.0, 6.0, 3.0, 6.0, 9.0) // math setter call Basis
+        mathSetterTransform3D = godot.scripting.Transform3D(1.0, 2.0, 3.0, 2.0, 5.0, 6.0, 3.0, 6.0, 9.0, 10.0, 11.0, 12.0) // math setter call Transform3D
+        mathSetterProjection = godot.scripting.Projection(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0) // math setter call Projection
+        val foreignTotal = foreign.mathSetterTotal
+        return "$mathSetterCalls:$mathSetterTotal:$vector2Input:$foreignTotal" // math setter caller resumes
+    }
+
     private var accessorFixtureRaw = 10L
     private var accessorFixtureThrows = false
     private var debugPropertyFixture: Long
