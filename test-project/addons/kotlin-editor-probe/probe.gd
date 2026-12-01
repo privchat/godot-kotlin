@@ -174,6 +174,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultedreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundedreceiver":
+		call_deferred("_kotlin_budget_grouped_receiver", false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
 			call_deferred("_p5295_caret_index_budget_focus")
@@ -19412,7 +19414,7 @@ func _kotlin_native_highlighter() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_grouped_receiver(defaulted: bool = false) -> void:
+func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19431,6 +19433,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false) -> void:
 	var plain_prefix := prefix
 	if defaulted:
 		prefix = "package test.project\nimport proof.grouped.*\nfun inspect(subject: ZGroupedBudgetPick, optional: ZGroupedBudgetPick? = null, flag: Boolean = true, count: Long = -1L) {\n"
+	if bounded:
+		prefix = "package test.project\nimport proof.grouped.*\nfun <T : ZGroupedBudgetPick> inspect(subject: T, optional: T?) {\n"
 	var matches: Array[bool] = []
 	for fixture in [
 		["subject.budgetPick(1)", "input: Int"],
@@ -19465,12 +19469,23 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false) -> void:
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
-	var expected_refusals := [true, true, true] if defaulted else [true, true]
-	var marker := "KOTLIN_BUDGET_DEFAULTED_RECEIVER" if defaulted else "KOTLIN_BUDGET_GROUPED_RECEIVER"
+	if bounded:
+		var query := "    val result = ((subject)).budgetPick(1)"
+		var unproved_header := prefix.replace("<T : ZGroupedBudgetPick>", "<T>").replace("optional: T?) {", "optional: T?) where T : ZGroupedBudgetPick {")
+		editor.text = unproved_header + query + "\n}\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+	var expected_refusals := [true, true, true] if defaulted or bounded else [true, true]
+	var marker := "KOTLIN_BUDGET_GROUPED_RECEIVER"
+	if defaulted:
+		marker = "KOTLIN_BUDGET_DEFAULTED_RECEIVER"
+	elif bounded:
+		marker = "KOTLIN_BUDGET_BOUNDED_RECEIVER"
 	_check(matches == [true, true, true] and refusals == expected_refusals and unchanged and indexed,
 		"over-budget grouped receiver missed an exact target or bypassed refusal")
 	if defaulted:
 		print(marker, " computed_default_refused=", refusals[2])
+	elif bounded:
+		print(marker, " where_bound_refused=", refusals[2])
 	print(marker, " direct=", matches[0], " grouped=", matches[1],
 		" safe=", matches[2], " wrong_argument_refused=", refusals[0], " computed_refused=", refusals[1],
 		" disk=", unchanged, " over_budget=", indexed)

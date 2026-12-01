@@ -1,0 +1,73 @@
+{
+  "base_sha": "5e9dee55ff3a3e59ae986e54770f215a958e66c7",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "entry": "Godot ScriptEditor CodeEdit.symbol_lookup with default Kotlin/Native FIR, unsaved script overlay, read-only source preview",
+  "qualified_symbol": "budgetPick",
+  "isolated_closure_control": {
+    "indexed_files": 261,
+    "selected_files": 256,
+    "complete": false
+  },
+  "analysis_api_enabled": false,
+  "controls": "Same Native, compiler JAR, driver, and harness. Only the host proof pattern differs. Digests bind the exact inputs of the pair; this lane is independent of concurrent changes to the full editor workflow.",
+  "scope": "A plain named function can have type parameters each with one named upper bound. Separate where clauses, parameterized bounds, and incomplete closures still refuse; overload choice remains with FIR.",
+  "lanes": {
+    "baseline": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetboundedreceiver"
+      ],
+      "engine_exit": 1,
+      "harness_exit": 1,
+      "host_sha256": "2ef63e7a709afa27c32b32637399b1d13c04f79b9bb5a882ed5b48d749a5b1a9",
+      "harness_sha256": "0a70664e53b0335420f89be27da81ff5047ae55c6b16f5e2cd0004da80d90a07",
+      "fixture_sha256": "93b9758d54d12024346ba3092d33b797593ea373c990d931041f94ef07c9723c",
+      "native_debug_sha256": "51914f553839075e36f71a9b85640ffae7adf0f41a5c3b44549d26dd50ce5f41",
+      "fir_plugin_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "seconds": 110.8,
+      "checks": {
+        "where_bound_refused": true,
+        "direct": true,
+        "grouped": false,
+        "safe": false,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "godot_log": "baseline.log",
+      "closure_log": "closure-baseline.log"
+    },
+    "candidate": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetboundedreceiver"
+      ],
+      "engine_exit": 0,
+      "harness_exit": 0,
+      "host_sha256": "8c5f8832d4212b5365a2d1d811abe3aefe3129e6365a2a34eeff2f3756e26e23",
+      "harness_sha256": "0a70664e53b0335420f89be27da81ff5047ae55c6b16f5e2cd0004da80d90a07",
+      "fixture_sha256": "93b9758d54d12024346ba3092d33b797593ea373c990d931041f94ef07c9723c",
+      "native_debug_sha256": "51914f553839075e36f71a9b85640ffae7adf0f41a5c3b44549d26dd50ce5f41",
+      "fir_plugin_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "seconds": 79.0,
+      "checks": {
+        "where_bound_refused": true,
+        "direct": true,
+        "grouped": true,
+        "safe": true,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "godot_log": "candidate.log",
+      "closure_log": "closure-candidate.log"
+    }
+  }
+}

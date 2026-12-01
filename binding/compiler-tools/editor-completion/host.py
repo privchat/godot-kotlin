@@ -2369,7 +2369,11 @@ PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern 
 PLAIN_PARAMETER_DEFAULT = r"(?:[+-]?[0-9]+(?:[lL]|[uU][lL]?)?|true|false|null)"
 PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE
                              + r"(?:\s*=\s*" + PLAIN_PARAMETER_DEFAULT + r")?\s*")
-PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.pattern
+# Unqualified, non-reified type parameters with one plain upper bound have no hidden
+# dependency: scope_types already adds the bound to the required source closure.
+PLAIN_TYPE_PARAMETER = IDENTIFIER.pattern + r"\s*:\s*" + PLAIN_PARAMETER_TYPE
+PLAIN_TYPE_PARAMETERS = r"<\s*" + PLAIN_TYPE_PARAMETER + r"(?:\s*,\s*" + PLAIN_TYPE_PARAMETER + r")*\s*,?\s*>"
+PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+(?:" + PLAIN_TYPE_PARAMETERS + r"\s*)?" + IDENTIFIER.pattern
                                    + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
                              + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
