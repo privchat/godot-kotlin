@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 引用列表移除时，若自定义比较重入且让原匹配项移位，删除会停止，保全比较已执行的变更。原槽仍保有同一对象时可继续，例如在尾部追加。11 个真实导出属性用例中 37 张凭证全部释放，8 个重叠子视图对照通过。[实跑](../logs/development/beta3-p0-list-remove-reentrant-slots/manifest.json)
+
 - 拼接两个字符串模板的多行返回式可在实际续行停下。远程调试依次命中四个访问器和两条返回行，两条返回行均显示调用者局部值 71，脚本输出及两个对照保持一致。[实跑](../logs/development/beta3-p0-split-template-return/result.json)
 
 - 已完成的独立增删与所选提交相符时，子模块可分组恢复双方仍跟踪的 33–64 个缺失文件。官方 beta3 Tools 实测正反向，真实 Git 在正向、反向、分离索引和纯散文件布局中各完整恢复 51 个文件，六种拒绝保全原状态。[实跑](../logs/development/beta3-p0-grouped-missing-completed-path-set/manifest.json)

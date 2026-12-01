@@ -11,7 +11,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--out', type=Path, required=True)
-p.add_argument('--modes', default=','.join(str(i) for i in range(8)))
+p.add_argument('--modes', default=','.join(str(i) for i in range(11)))
 a = p.parse_args()
 modes = [int(i) for i in a.modes.split(',')]
 a.out.mkdir(parents=True, exist_ok=True)

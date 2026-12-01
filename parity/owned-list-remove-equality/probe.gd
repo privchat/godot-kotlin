@@ -4,7 +4,7 @@ func _initialize() -> void:
 func _probe() -> void:
 	var passed := true
 	var arguments := OS.get_cmdline_user_args()
-	var cases = range(8) if arguments.is_empty() else [int(arguments[0])]
+	var cases = range(11) if arguments.is_empty() else [int(arguments[0])]
 	for mode in cases:
 		var holder = load("res://scripts/export_holder.kt").new()
 		var one := RefCounted.new()

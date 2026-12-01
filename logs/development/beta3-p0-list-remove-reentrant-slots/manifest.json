@@ -1,0 +1,31 @@
+{
+  "base": "6de226f5c97a41251b7509383a200c3eec430470",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "commands": [
+    "python3 dev.py build",
+    "python3 parity/owned-list-remove-equality/run.py --out <evidence>",
+    "python3 parity/owned-list-owning-bulk/run.py --aliased --out <evidence>"
+  ],
+  "build_exit_before": 0,
+  "build_exit_after": 0,
+  "runner_exit_before": 1,
+  "runner_exit_after": 0,
+  "alias_control_exit": 0,
+  "before_library_sha256": "5f54dda4a0b4ec83a3a7fb8f0747001b8f54e9c153873c51ed79ce1810181696",
+  "after_library_sha256": "9f1ece7eef6a9f2ee676aaba09c59191dc02dbaaf9995934734f0e5e6e308e09",
+  "candidate_sources": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "c8c025ca27f97aef7b244736fffe039181eef46404dbd9fc2deaae1dfb606e20",
+    "binding/src/scripts/kotlin/export_holder.kt": "a20127dddb9382ea76da84d7409870a503d3dca98ed8f76b947f73ca02b725d9",
+    "parity/owned-list-remove-equality/run.py": "51db42f45b88935bd37be61fc868075d45265fd3264779f262ca8ea99b5db3ca",
+    "parity/owned-list-remove-equality/probe.gd": "43ba03f24e1bbe633574f54fdbb319123ef255848f2bddfd920154b8ce6105f6"
+  },
+  "artifact_sha256": {
+    "after/probe.log": "7f7f1f9823a7399c3f65a8b24e245ac86649b9e1be8090f8a2f97ebf6e3b167b",
+    "after/result.json": "37d3dabb2964d0cfe178584196dade883786ca4312033783e951819cea531965",
+    "alias-control/probe.log": "c765d1551b68b365923f41cde768d6c2d60d8cb8141f9031a4dd5727123b700e",
+    "alias-control/result.json": "fae14ac0ab83b8ecc4c4795e262cb50ef2419a5a6a335b2e768ddd368937a38c",
+    "before/probe.log": "fd5a91a3f4d7966ae557578ee8077a0e02590ab8530e6701f64eee9c940a3cbb",
+    "before/result.json": "20f9591b82c8ce7535ccc348cada8431b0ca0406dcd16a1ba1c254c68097cdac"
+  }
+}

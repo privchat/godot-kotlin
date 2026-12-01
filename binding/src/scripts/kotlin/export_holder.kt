@@ -1169,6 +1169,12 @@ class ExportHolder : Node2D() {
                 if (mode == 3L) pack = listOf()
                 if (mode == 4L) throw IllegalStateException("equality-failed")
                 if (mode == 7L) packAlias.add(two)
+                if (mode == 8L) packAlias.add(0, two)
+                if (mode == 9L) {
+                    packAlias.removeAt(0)
+                    packAlias.add(two)
+                }
+                if (mode == 10L) packAlias.subList(0, 1).clear()
                 return mode != 6L && other is EqualRef
             }
             override fun hashCode(): Int = 31
@@ -1186,17 +1192,24 @@ class ExportHolder : Node2D() {
         var removed = false
         var failure = "none"
         try { removed = packAlias.remove(query) }
-        catch (problem: IllegalStateException) {
+        catch (_: ConcurrentModificationException) {
+            failure = "shifted"
+        } catch (problem: IllegalStateException) {
             if (problem.message != "equality-failed") throw problem
             failure = "equality"
         }
-        val protocol = removed == (mode != 4L && mode != 5L) && comparisons == 1 &&
-            failure == (if (mode == 4L) "equality" else "none")
+        val protocol = removed == (mode !in listOf(4L, 5L, 8L, 9L, 10L)) && comparisons == 1 &&
+            failure == when (mode) {
+                4L -> "equality"
+                8L, 9L, 10L -> "shifted"
+                else -> "none"
+            }
         val shape = packAlias.joinToString("") { if (it.instanceId == one.instanceId) "a" else "b" }
         val contents = shape == when (mode) {
             4L, 5L -> "aab"
             6L -> "aa"
-            7L -> "abb"
+            7L, 9L -> "abb"
+            8L -> "baab"
             else -> "ab"
         }
         val active = mode != 3L

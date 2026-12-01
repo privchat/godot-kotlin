@@ -311,14 +311,23 @@ internal class OwnedList<E>(
     }
 
     override fun remove(element: E): Boolean {
-        // Equality may identify a different wrapper/engine object, or run author
-        // code that replaces the slot or exported property. Retire the actual
-        // matched slot and settle the claims that still name this storage.
-        val index = backing.indexOf(element)
-        if (index < 0) return false
-        val removed = backing.removeAt(index)
-        ContainerRefs.give(claims.snapshot(), removed)
-        return true
+        val cursor = listIterator()
+        while (cursor.hasNext()) {
+            val at = cursor.nextIndex()
+            val candidate = cursor.next()
+            if (candidate != element) continue
+            try {
+                cursor.remove()
+            } catch (shifted: ConcurrentModificationException) {
+                // A structural mutation during equality can move the match.
+                // Only continue if the same object is still at the selected slot,
+                // as when equality appends an unrelated element after that slot.
+                if (at !in backing.indices || backing[at] !== candidate) throw shifted
+                removeAt(at)
+            }
+            return true
+        }
+        return false
     }
 
     override fun removeAt(index: Int): E {
