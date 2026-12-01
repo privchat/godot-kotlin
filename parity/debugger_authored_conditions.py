@@ -1202,6 +1202,50 @@ def property_accessor_independent_frame(source):
     return fixture, expected
 
 
+def property_public_accessor_independent_frame(source):
+    function = "kotlin_debug_public_property_frame"
+    getter = next(i for i, text in enumerate(source, 1) if "// public accessor getter" in text)
+    setter = next(i for i, text in enumerate(source, 1) if "// public accessor setter" in text)
+    setter_next = setter + 1
+    assert source[setter_next - 1].strip() == "publicAccessorRaw = setterLocal"
+    body = method_lines(source, function)
+    set_call, get_call, resume = [
+        next(i for i, text in body if marker in text) for marker in
+        ("// public accessor caller set", "// public accessor caller get", "// public accessor caller resumes")
+    ]
+    set_name = "set debugPublicPropertyFixture"
+    get_name = "get debugPublicPropertyFixture"
+    fixture = {
+        "anchors": [setter, getter, resume],
+        "calls": [[function, False], [function, True]],
+        "step_after": [setter],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, setter, set_name, STORE, set_call, function],
+            [6, STORE, setter_next, set_name, STORE, set_call, function],
+            [6, STORE, getter, get_name, STORE, get_call, function],
+            [3, STORE, resume, function],
+        ] * 2,
+        "present_locals": {setter: ["setterLocal"], setter_next: ["setterLocal"], getter: ["getterLocal"], resume: ["callerLocal", "elsewhere", "other"]},
+        "absent_locals": {setter: ["callerLocal", "getterLocal", "elsewhere"],
+                          setter_next: ["callerLocal", "getterLocal", "elsewhere"],
+                          getter: ["callerLocal", "setterLocal", "elsewhere"],
+                          resume: ["getterLocal", "setterLocal"]},
+        "results": ["27:7:47:sr", "-1:7:47:sr"],
+    }
+    expected = [
+        ([STORE, setter, set_name], {"publicAccessorTrace": "", "setterLocal": 22, "getterLocal": None,
+                                    "callerLocal": None, "elsewhere": None, "other": None}),
+        ([STORE, setter_next, set_name], {"publicAccessorTrace": "s", "setterLocal": 22, "getterLocal": None,
+                                         "callerLocal": None, "elsewhere": None, "other": None}),
+        ([STORE, getter, get_name], {"publicAccessorTrace": "s", "setterLocal": None, "getterLocal": 27,
+                                    "callerLocal": None, "elsewhere": None, "other": None}),
+        ([STORE, resume, function], {"publicAccessorTrace": "s", "setterLocal": None, "getterLocal": None,
+                                     "callerLocal": 7, "elsewhere": 47, "other": None}),
+    ] * 2
+    return fixture, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4423,6 +4467,7 @@ CASES = {
     "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
     "property-accessor-invocation": property_accessor_invocation,
     "property-accessor-independent-frame": property_accessor_independent_frame,
+    "property-public-accessor-independent-frame": property_public_accessor_independent_frame,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

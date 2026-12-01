@@ -244,7 +244,9 @@ internal fun debugValue(value: Any?): CValue = when (val arg = signalArgument(va
     is SArg.Flag -> CValue.Flag(arg.value)
     is SArg.Text -> CValue.Text(arg.value)
     is SArg.Name -> CValue.Name(arg.value)
-    is SArg.Object -> CValue.Instance(arg.instanceId)
+    // An unattached Kotlin script or a freed engine object has no Variant instance.
+    // Keep its debugger row as NIL so it cannot discard the other local values.
+    is SArg.Object -> if (NodeAccess.isAlive(arg.instanceId)) CValue.Instance(arg.instanceId) else CValue.Nil
     is SArg.Items -> CValue.Items(arg.values)
     is SArg.Entries -> CValue.Entries(arg.values.map { (key, item) -> ((key as? CValue.Text)?.value ?: key.toString()) to item })
     is SArg.Math -> CValue.Prop(mathPropOf(arg.mathKind, arg.components))

@@ -14769,6 +14769,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-accessor-independent-frame-engine.log")],
                       "debugger-property-accessor-independent-frame", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-public-accessor-independent-frame",
+                       "--log", str(LOGS / "debugger-property-public-accessor-independent-frame-engine.log")],
+                      "debugger-property-public-accessor-independent-frame", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "foreign-returning-lambda-snapshot",
                        "--log", str(LOGS / "debugger-foreign-returning-lambda-snapshot-engine.log")],
                       "debugger-foreign-returning-lambda-snapshot", timeout=150).strip())

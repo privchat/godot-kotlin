@@ -9619,6 +9619,39 @@ class BreakStore : GodotScript() {
         return "${result.number}:$invokerLocal:$continuationTrace"
     }
 
+    private var publicAccessorRaw = 10L
+    private var publicAccessorTrace = ""
+    private var publicAccessorThrows = false
+
+    var debugPublicPropertyFixture: Long
+        get() {
+            val getterLocal = publicAccessorRaw + 5L
+            if (publicAccessorThrows) throw IllegalStateException("public accessor fixture") // public accessor getter
+            return getterLocal
+        }
+        set(value) {
+            val setterLocal = value + 2L
+            publicAccessorTrace += "s" // public accessor setter
+            publicAccessorRaw = setterLocal
+        }
+
+    fun kotlin_debug_public_property_frame(throwing: Boolean): String {
+        publicAccessorTrace = ""
+        publicAccessorThrows = throwing
+        val callerLocal = 7L
+        val other = BreakStore()
+        other.debugPublicPropertyFixture = 40L
+        val elsewhere = other.debugPublicPropertyFixture
+        debugPublicPropertyFixture = 20L // public accessor caller set
+        val value = try {
+            debugPublicPropertyFixture // public accessor caller get
+        } catch (_: IllegalStateException) {
+            -1L
+        }
+        publicAccessorTrace += "r" // public accessor caller resumes
+        return "$value:$callerLocal:$elsewhere:$publicAccessorTrace"
+    }
+
     private var accessorFixtureRaw = 10L
     private var accessorFixtureThrows = false
     private var debugPropertyFixture: Long

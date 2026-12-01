@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9634, 9635, 9629, 9651, 9634, 9635, 9629, 9651] log=/private/tmp/godot-r73-debug-after.log case=property-public-accessor-independent-frame

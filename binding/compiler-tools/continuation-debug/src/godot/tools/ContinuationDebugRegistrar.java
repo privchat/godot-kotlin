@@ -709,14 +709,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return function;
         }
 
-        // Only lexically authored instance accessors with statement hooks. Extension,
-        // inline, delegated and fake accessors keep their existing refusal behavior.
+        // The runtime verifies the active script receiver and suppresses debugger reads
+        // before pushing a new frame. Visibility does not affect either check.
         private AccessorFrame accessorFrame(IrFunction function, IrBody body) {
             if (!(function instanceof IrSimpleFunction accessor) || accessor.isInline() ||
                 accessor.getCorrespondingPropertySymbol() == null || !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(accessor, block)) return null;
             var property = accessor.getCorrespondingPropertySymbol().getOwner();
-            if (property.isDelegated() || property.getVisibility() != DescriptorVisibilities.PRIVATE ||
+            if (property.isDelegated() ||
                 accessor.getParameters().stream().anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver))
                 return null;
             var receiver = accessor.getParameters().stream()
