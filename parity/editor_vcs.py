@@ -2576,6 +2576,8 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
     if not _menu(EXPORT_MIXED, true):
         return false
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) as ConfirmationDialog
+    if plan.get("structural_refusal", false):
+        return dialog == null and _panel().begins_with("Mixed submodule export refused.")
     if plan.case in ["receipt-before-mixed-export-dirty", "receipt-before-mixed-export-untracked",
         "receipt-before-mixed-export-pure", "receipt-before-mixed-export-missing", "receipt-before-mixed-export-case-spelling",
         "receipt-before-mixed-export-staged-foreign", "receipt-before-mixed-export-staged-hidden"]:
@@ -2609,6 +2611,36 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
         dialog.get_cancel_button().pressed.emit()
         await get_tree().process_frame
         return not dialog.visible
+    if plan.get("structural_parent_replaced", false):
+        var source := ProjectSettings.globalize_path("res://" + paths[0] + "/reshape")
+        var parked: String = plan.parked_directory
+        if DirAccess.rename_absolute(source, parked) != OK or DirAccess.make_dir_absolute(source) != OK:
+            return false
+        var moved := true
+        for entry in ["deep", "second.bin"]:
+            moved = (DirAccess.rename_absolute(parked.path_join(entry), source.path_join(entry)) == OK) and moved
+        if moved:
+            dialog.get_ok_button().pressed.emit()
+        var refused := moved and "mixed submodule snapshot changed after confirmation opened" in _panel()
+        var restored := true
+        for entry in ["deep", "second.bin"]:
+            restored = (DirAccess.rename_absolute(source.path_join(entry), parked.path_join(entry)) == OK) and restored
+        var removed := DirAccess.remove_absolute(source) == OK
+        return (DirAccess.rename_absolute(parked, source) == OK) and restored and removed and refused
+    if plan.get("structural_late", false):
+        var source := ProjectSettings.globalize_path("res://" + paths[0] + "/reshape")
+        var parked: String = plan.parked_directory
+        if DirAccess.rename_absolute(source, parked) != OK:
+            return false
+        var data := Marshalls.base64_to_raw(plan.structural_blob)
+        var replaced := _replace(source, data)
+        if replaced:
+            dialog.get_ok_button().pressed.emit()
+        var refused := replaced and FileAccess.get_file_as_bytes(source) == data \
+            and "mixed submodule snapshot changed after confirmation opened" in _panel()
+        var removed := DirAccess.remove_absolute(source) == OK
+        var restored := DirAccess.rename_absolute(parked, source) == OK
+        return refused and removed and restored
     if plan.case == "receipt-before-mixed-export-late":
         var path := "res://" + paths[0] + "/"
         var asset := FileAccess.get_file_as_bytes(path + "asset.txt")
@@ -3399,6 +3431,134 @@ def verify_mixed_submodule_export(engine, root, payload, child, admins, git_snap
         assert (child / "extra.txt").read_bytes() == b"user untracked edit", case
     return {"interrupted_exit": -9, "editor_exit": checked["exit"], "exported": exported, "files": files, "staged": staged,
             "git_checkout_preserved": True, "write_grant_required": False}
+
+
+STRUCTURAL_ORIGINAL = {
+    "reshape": b"original shape file\x00",
+    "flatten/deep/first.bin": b"original nested leaf\x00",
+    "flatten/second.bin": b"original second leaf\x00",
+}
+STRUCTURAL_TARGET = {
+    "reshape/deep/first.bin": b"target nested leaf\x00",
+    "reshape/second.bin": b"target second leaf\x00",
+    "flatten": b"target flattened file\x00",
+}
+
+
+def verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, receipt):
+    import base64
+    from zipfile import ZipFile
+
+    case = payload["case"]
+    kind = case.removeprefix("receipt-before-structural-export-")
+    old, new = payload["current"], payload["target"]
+    working_target = kind != "original-shape"
+    index = admins[2] / "index"
+    if working_target:
+        probe = root.parent / (root.name + "-materialize")
+        probe.write_bytes(index.read_bytes())
+        subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", new],
+                       env=dict(os.environ, GIT_INDEX_FILE=str(probe)), timeout=10, check=True)
+        probe.unlink()
+        git(child, "restore", f"--source={old}", "--worktree", "--", "variant.txt")
+        git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
+        git(child, "restore", f"--source={new}", "--staged", "--", "asset.txt")
+    else:
+        git(child, "restore", f"--source={new}", "--worktree", "--", "asset.txt")
+        git(child, "read-tree", new)
+        git(child, "restore", f"--source={old}", "--staged", "--", "variant.txt")
+    leaf = child / "reshape/deep/first.bin"
+    if kind == "edited":
+        leaf.write_bytes(b"user content outside both trees\x00")
+    elif kind == "partial":
+        leaf.unlink()
+    elif kind == "untracked":
+        (child / "reshape/deep/untracked.bin").write_bytes(b"user untracked content\x00")
+    elif kind in ("empty", "symlink"):
+        shutil.rmtree(child / "reshape")
+        if kind == "empty":
+            (child / "reshape").mkdir()
+        else:
+            outside = root.parent / f"{root.name}-outside"
+            (outside / "deep").mkdir(parents=True)
+            for path, content in STRUCTURAL_TARGET.items():
+                if path.startswith("reshape/"):
+                    (outside / path.removeprefix("reshape/")).write_bytes(content)
+            (child / "reshape").symlink_to(outside, target_is_directory=True)
+
+    def custody():
+        state = {}
+        for base, dirs, files in os.walk(child, followlinks=False):
+            for name in (*dirs, *files):
+                path = Path(base) / name
+                info = path.lstat()
+                payload = (os.readlink(path) if path.is_symlink() else
+                           path.read_bytes() if path.is_file() else None)
+                state[path.relative_to(child).as_posix()] = (info.st_dev, info.st_ino, info.st_mode, payload)
+        return state
+
+    before = git_snapshot()
+    custody_before = custody()
+    receipt_before = receipt.read_bytes()
+    index_sha = hashlib.sha256(index.read_bytes()).hexdigest()
+    location = root.parent / (root.name + "-output")
+    location.mkdir(mode=0o700)
+    output = location / "godot-kotlin-mixed-submodule-files.zip"
+    archived = kind in ("target-shape", "original-shape")
+    options = {key: value for key, value in options.items() if key != "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"}
+    payload.update(receipt_phase="export-mixed", record_name=receipt.name, export_path=str(location),
+                   expected_receipt="", structural_refusal=not archived and kind not in ("late", "late-parent"),
+                   structural_late=kind == "late", structural_parent_replaced=kind == "late-parent",
+                   parked_directory=str(root.parent / (root.name + "-parked")),
+                   structural_blob=base64.b64encode(STRUCTURAL_ORIGINAL["reshape"]).decode())
+    (root / "submodule-checkout.json").write_text(json.dumps(payload))
+    result = run(engine, root, "--editor", launch_options=options, timeout=90)
+    assert f"case={case} phase=export-mixed cleanup=true ok=true" in result["output"] and "ERROR:" not in result["output"], case
+    assert git_snapshot() == before and receipt.read_bytes() == receipt_before and custody() == custody_before, case
+    manifest = {}
+    archive_sha = None
+    if archived:
+        historical_paths = STRUCTURAL_ORIGINAL.keys() | STRUCTURAL_TARGET.keys()
+        present_worktree = (STRUCTURAL_TARGET if working_target else STRUCTURAL_ORIGINAL) | {
+            "asset.txt": b"after\x00", "variant.txt": b"original second side\x00",
+        }
+        present_index = (STRUCTURAL_ORIGINAL if working_target else STRUCTURAL_TARGET) | {
+            "asset.txt": b"after\x00", "variant.txt": b"original second side\x00",
+        }
+        working_side, index_side = ("target", "original") if working_target else ("original", "target")
+        def sides(path, favored):
+            return "target" if path == "asset.txt" else "original" if path == "variant.txt" else favored
+
+        stage = {}
+        for row in git(child, "ls-files", "--stage").splitlines():
+            fields, path = row.split("\t", 1)
+            stage[path] = fields.split()[1]
+        with ZipFile(output) as archive:
+            expected_names = {"manifest.json", *("files/" + path for path in present_worktree),
+                              *("staged/" + path for path in present_index)}
+            assert len(archive.namelist()) == len(expected_names) and set(archive.namelist()) == expected_names, case
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["schema"] == "godot-kotlin-mixed-submodule-files-v2" and manifest["receipt"] == receipt.name, case
+            assert (manifest["head"], manifest["original"], manifest["target"]) == (new if working_target else old, old, new), case
+            assert manifest["index_sha256"] == index_sha, case
+            for label, content, side in (("files", present_worktree, working_side), ("staged", present_index, index_side)):
+                assert set(manifest[label]) == historical_paths | content.keys(), case
+                for path, data in content.items():
+                    assert archive.read(f"{label}/{path}") == data, case
+                    entry = {"side": sides(path, side), "sha256": hashlib.sha256(data).hexdigest()}
+                    if label == "staged":
+                        entry.update(mode="100644", object=stage[path])
+                    assert manifest[label][path] == entry, (case, path)
+                for path in historical_paths - content.keys():
+                    assert manifest[label][path] == {"side": side, "sha256": None, "present": False}, (case, path)
+        archive_sha = hashlib.sha256(output.read_bytes()).hexdigest()
+        assert list(location.iterdir()) == [output], case
+    else:
+        assert not list(location.iterdir()), case
+    return {"editor_exit": result["exit"], "interrupted_exit": -9, "exported": archived,
+            "worktree_shape": "target" if working_target else "original", "archive_sha256": archive_sha,
+            "index_sha256": index_sha, "manifest": manifest, "write_grant_required": False,
+            "working_bytes_and_inodes_preserved": True, "repositories_and_receipt_preserved": True}
 
 
 def verify_missing_submodule_target(engine, root, payload, child, admin, git_snapshot, options, receipt, *, original_file=False):
@@ -4592,6 +4752,8 @@ MacFiles.rename = _rename_after_comparison
     if restage in ("recover-file", "recover-nested-file", "recover-original-file"):
         return verify_missing_submodule_target(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                original_file=restage == "recover-original-file")
+    if restage == "export-mixed-structural":
+        return verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0])
     if restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged"):
         return verify_mixed_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0],
                                              differing_paths=restage == "export-mixed-paths",
@@ -4853,7 +5015,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "init", "-qb", "main")
     (leaf / "asset.txt").write_bytes(b"before\x00")
     mixed_fixture = step_restage in ("repair-original", "repair-target")
-    mixed_export_fixture = step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
+    structural_export_fixture = step_restage == "export-mixed-structural"
+    mixed_export_fixture = structural_export_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
     staged_export_fixture = step_restage == "export-mixed-staged"
     nested_recovery_file_fixture = step_restage == "recover-nested-file"
@@ -4898,12 +5061,24 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "tail.txt").write_bytes(b"original extra tracked file\x00")
     if missing_mixed_fixture:
         (leaf / "third.txt").write_bytes(b"original third file\x00")
+    if structural_export_fixture:
+        for path, contents in STRUCTURAL_ORIGINAL.items():
+            destination = leaf / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(contents)
     git(leaf, "add", "--all")
     git(leaf, *author, "commit", "-qm", "Initial leaf")
     initial = git(leaf, "rev-parse", "HEAD").strip()
     seed = scratch / "nested-leaf-seed.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
+    if structural_export_fixture:
+        (leaf / "reshape").unlink()
+        shutil.rmtree(leaf / "flatten")
+        for path, contents in STRUCTURAL_TARGET.items():
+            destination = leaf / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(contents)
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture:
         (leaf / "variant.txt").write_bytes(b"target second side\x00")
     if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
@@ -5030,6 +5205,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         elif recovery_file_fixture:
             all_cases = tuple("receipt-before-missing-target-" + suffix for suffix in
                               ("original", "target", "too-many", "edited", "hidden", "alias", "late", "locked"))
+        elif structural_export_fixture:
+            all_cases = tuple("receipt-before-structural-export-" + kind for kind in
+                              ("target-shape", "original-shape", "partial", "edited", "untracked", "empty", "symlink", "late", "late-parent"))
         elif staged_export_fixture:
             all_cases = ("receipt-before-mixed-export-staged-original", "receipt-before-mixed-export-staged-target",
                          "receipt-before-mixed-export-staged-foreign", "receipt-before-mixed-export-staged-hidden",
@@ -6640,6 +6818,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
+    parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
@@ -6677,6 +6856,7 @@ def main() -> int:
                 args.submodule_step_complete_original_mixed_file_only or args.submodule_step_export_retained_exchange_only or args.submodule_step_export_retained_history_only or args.submodule_step_export_retained_exact_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
+                args.submodule_mixed_files_export_structural_only or
                 args.submodule_staged_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
@@ -6709,6 +6889,7 @@ def main() -> int:
                                                                    "recover-directory" if args.submodule_step_recover_missing_target_directory_only else
                                                                    "recover-nested-file" if args.submodule_step_recover_missing_nested_target_only else
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else
+                                                                   "export-mixed-structural" if args.submodule_mixed_files_export_structural_only else
                                                                    "export-mixed-staged" if args.submodule_staged_files_export_only else
                                                                    "export-mixed-paths" if args.submodule_mixed_files_export_paths_only else
                                                                    "export-mixed" if args.submodule_mixed_files_export_only else

@@ -1,0 +1,852 @@
+{
+  "baseline": "69dc89379c0295490df64d5b57dd6e8a507495e2",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "ba0dae6a9fa6a9df68a0c0158ae340fec532db33b675baf2d6462c8122cb35c1",
+  "native_library_scope": "The failing baseline and all passing lanes loaded the same previously verified Debug binding. Production changes are in the Python recovery helper.",
+  "source_sha256": {
+    "submodule_step_receipt.py": "4df20d6b0d5bc7c287bf33056d36862a189b45d6a1fc4ff1a0b3f6a2547b98bf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "bd3d76d6672aca51fce07359b773e40c18f7c73f486ec69eee7c87243811cd35",
+    "parity/editor_vcs.py": "2bb02e3128c2a55014a7c30355ca7261602f60226ea48eebb4b2a34e5dab4b68"
+  },
+  "baseline_reproduction": {
+    "command": [
+      "python3",
+      "-u",
+      "/tmp/godot-vcs-r62-red.db5I9r/parity/editor_vcs.py",
+      "--submodule-mixed-files-export-structural-only",
+      "--godot-app",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+      "--extension-dir",
+      "/tmp/p0-vcs-paired-extension",
+      "--evidence",
+      "/tmp/p0-vcs-r62-baseline-final.json"
+    ],
+    "case": "receipt-before-structural-export-target-shape",
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "log_sha256": "bc94a62744524f0701023fbfa94c725d2b11c6b57935514ec98a01798eecdedf",
+    "fixture_sha256": "2bb02e3128c2a55014a7c30355ca7261602f60226ea48eebb4b2a34e5dab4b68",
+    "baseline_helper_sha256": "cfeec86cb2eba3b9c05444cfb778b90ff9a2f3c66f4296be615ce54048f88801"
+  },
+  "identity_guard_negative_control": {
+    "method": "Run only the late-parent case with the final fixture and helper, changing the cross-call token to use just the ZIP manifest.",
+    "case": "receipt-before-structural-export-late-parent",
+    "exit_code": 1,
+    "log": "identity-red.log",
+    "log_sha256": "b0a7e91be9d16a0bfda986503242116a9a937befdcffefb303d4f5b483599ecf",
+    "fixture_sha256": "2bb02e3128c2a55014a7c30355ca7261602f60226ea48eebb4b2a34e5dab4b68",
+    "control_helper_sha256": "94981ddf00d6a94bc5d28f3640074257d62a49fd6474c691d1ecee586fa2e7c8"
+  },
+  "case_total": 31,
+  "verification": [
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-mixed-files-export-structural-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension",
+        "--evidence",
+        "/tmp/p0-vcs-r62-structural-final.json"
+      ],
+      "exit_code": 0,
+      "cases": 9,
+      "log": "structural-final.log",
+      "log_scope": "complete",
+      "log_sha256": "66e79721954256f37015d5625c1ab79eb4a52d067c3cf2457653687a621f7a4e",
+      "results": {
+        "receipt-before-structural-export-target-shape": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": true,
+          "worktree_shape": "target",
+          "archive_sha256": "1adc3327a896c7111e6adbeab7e9019445ff8c472d15fec953e3d12be73b28b6",
+          "index_sha256": "ed35a1f21de45de7c3b25a42fbe54e796bb7b984c98173792ccfd25bddb498c8",
+          "manifest": {
+            "files": {
+              "asset.txt": {
+                "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c",
+                "side": "target"
+              },
+              "flatten": {
+                "sha256": "15d10713fd771f7b3cfcd80a4212a3e9c55102b79b7439e823a8265bf7f312f6",
+                "side": "target"
+              },
+              "flatten/deep/first.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "target"
+              },
+              "flatten/second.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "target"
+              },
+              "reshape": {
+                "present": false,
+                "sha256": null,
+                "side": "target"
+              },
+              "reshape/deep/first.bin": {
+                "sha256": "82cddfcbbf67c108a40aa90e98317741c8e47f0a35032e329a2678eaccb62edc",
+                "side": "target"
+              },
+              "reshape/second.bin": {
+                "sha256": "879b6642af3099f0a15cf73df75557d58ceafa92f9c18d67cf8ef2d0f67acbb9",
+                "side": "target"
+              },
+              "variant.txt": {
+                "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47",
+                "side": "original"
+              }
+            },
+            "head": "7e87b43a68d100aa6b7e041fda9be3a1f34ff465",
+            "index_sha256": "ed35a1f21de45de7c3b25a42fbe54e796bb7b984c98173792ccfd25bddb498c8",
+            "original": "36fe6c7ecf4c55dd992f6ee4fb65bfce97f5687b",
+            "receipt": "da640c3a25e551b8c2d8e44645b1e3ca69081861fec540070bcbdd46e03f8504",
+            "schema": "godot-kotlin-mixed-submodule-files-v2",
+            "staged": {
+              "asset.txt": {
+                "mode": "100644",
+                "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+                "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c",
+                "side": "target"
+              },
+              "flatten": {
+                "present": false,
+                "sha256": null,
+                "side": "original"
+              },
+              "flatten/deep/first.bin": {
+                "mode": "100644",
+                "object": "e881d07d4b00291784cd7b13c1505e65f497e677",
+                "sha256": "751790177073a02d0c4947d739103e4c41a2c105c9fe43cf976a5ea6080f0bca",
+                "side": "original"
+              },
+              "flatten/second.bin": {
+                "mode": "100644",
+                "object": "2dfa88c94618bde313441e257cca80aa804a40a0",
+                "sha256": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af",
+                "side": "original"
+              },
+              "reshape": {
+                "mode": "100644",
+                "object": "d38d3f8c5f4edf80f8270b0fc7f0dab7bfaf1841",
+                "sha256": "a1da497c6d5dcbfe493d0545ed6f61c5b136aaea26620cc9d3044688d6313305",
+                "side": "original"
+              },
+              "reshape/deep/first.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "original"
+              },
+              "reshape/second.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "original"
+              },
+              "variant.txt": {
+                "mode": "100644",
+                "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+                "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47",
+                "side": "original"
+              }
+            },
+            "submodule": "modules/outer/internal/leaf",
+            "target": "7e87b43a68d100aa6b7e041fda9be3a1f34ff465"
+          },
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-original-shape": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": true,
+          "worktree_shape": "original",
+          "archive_sha256": "9d24c405d24d2d5acccac1b869cbfbce53b39ecaf41cdb52446e44cce73a41d9",
+          "index_sha256": "d79427f45a038697f3f8d4b3969427b31ff70e7e08aaa322b7569be6c71a7f58",
+          "manifest": {
+            "files": {
+              "asset.txt": {
+                "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c",
+                "side": "target"
+              },
+              "flatten": {
+                "present": false,
+                "sha256": null,
+                "side": "original"
+              },
+              "flatten/deep/first.bin": {
+                "sha256": "751790177073a02d0c4947d739103e4c41a2c105c9fe43cf976a5ea6080f0bca",
+                "side": "original"
+              },
+              "flatten/second.bin": {
+                "sha256": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af",
+                "side": "original"
+              },
+              "reshape": {
+                "sha256": "a1da497c6d5dcbfe493d0545ed6f61c5b136aaea26620cc9d3044688d6313305",
+                "side": "original"
+              },
+              "reshape/deep/first.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "original"
+              },
+              "reshape/second.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "original"
+              },
+              "variant.txt": {
+                "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47",
+                "side": "original"
+              }
+            },
+            "head": "36fe6c7ecf4c55dd992f6ee4fb65bfce97f5687b",
+            "index_sha256": "d79427f45a038697f3f8d4b3969427b31ff70e7e08aaa322b7569be6c71a7f58",
+            "original": "36fe6c7ecf4c55dd992f6ee4fb65bfce97f5687b",
+            "receipt": "9a3bde3575a8a03b5ed984130e49f87ddf5c5e71dc63c6deda7068365d0a861a",
+            "schema": "godot-kotlin-mixed-submodule-files-v2",
+            "staged": {
+              "asset.txt": {
+                "mode": "100644",
+                "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+                "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c",
+                "side": "target"
+              },
+              "flatten": {
+                "mode": "100644",
+                "object": "b98066e01acac3b18ca433147fc52ec72ee629af",
+                "sha256": "15d10713fd771f7b3cfcd80a4212a3e9c55102b79b7439e823a8265bf7f312f6",
+                "side": "target"
+              },
+              "flatten/deep/first.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "target"
+              },
+              "flatten/second.bin": {
+                "present": false,
+                "sha256": null,
+                "side": "target"
+              },
+              "reshape": {
+                "present": false,
+                "sha256": null,
+                "side": "target"
+              },
+              "reshape/deep/first.bin": {
+                "mode": "100644",
+                "object": "5c54db1d553f8705877c47aacbbe01e4776c4f03",
+                "sha256": "82cddfcbbf67c108a40aa90e98317741c8e47f0a35032e329a2678eaccb62edc",
+                "side": "target"
+              },
+              "reshape/second.bin": {
+                "mode": "100644",
+                "object": "3af9210cf695b375eaacf52feb7755e64b41aed2",
+                "sha256": "879b6642af3099f0a15cf73df75557d58ceafa92f9c18d67cf8ef2d0f67acbb9",
+                "side": "target"
+              },
+              "variant.txt": {
+                "mode": "100644",
+                "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+                "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47",
+                "side": "original"
+              }
+            },
+            "submodule": "modules/outer/internal/leaf",
+            "target": "7e87b43a68d100aa6b7e041fda9be3a1f34ff465"
+          },
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-partial": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "8bbd6691855df017c8178aa6c5c887588c8d851e6b8f80a61dddcd2979fe2805",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-edited": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "97fe054e1f583ce8a1d090ea76d3557c7579a92b2539beb9ae249fba2377858f",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-untracked": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "106ffbc69a0ff2ea118108dda5449452082df2a81677e8747ed6f9131a718850",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-empty": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "a3235c5e0311b24474b772cc564a3bb9642a81c04d0f2f922e598f41428b47de",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-symlink": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "8fa6bae21df119df0ba06684e627d4d65056bb654f693c571536970dd8807121",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-late": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "7b1f2473d058a7e957a63d41d95451c955868aaf2c44a968e5ae34a532715b20",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        },
+        "receipt-before-structural-export-late-parent": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "exported": false,
+          "worktree_shape": "target",
+          "archive_sha256": null,
+          "index_sha256": "0bf788488ff1c546f54213e1534db88a808cfb318f702502b1f797cb67a9dcc3",
+          "manifest": {},
+          "write_grant_required": false,
+          "working_bytes_and_inodes_preserved": true,
+          "repositories_and_receipt_preserved": true
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-mixed-files-export-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension",
+        "--evidence",
+        "/tmp/p0-vcs-r62-ordinary.json"
+      ],
+      "exit_code": 0,
+      "cases": 9,
+      "log": "ordinary.log",
+      "log_scope": "Godot and VCS result markers",
+      "log_sha256": "359f8e55b62b97373d9a3fc3a77f0711e7ee2d83aa3a3be34d63bf103ef2e5f6",
+      "results": {
+        "receipt-before-mixed-export-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "staged": {
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "staged": {
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-dirty": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-pure": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-inside": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-cancel": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-mixed-files-export-paths-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension",
+        "--evidence",
+        "/tmp/p0-vcs-r62-paths.json"
+      ],
+      "exit_code": 0,
+      "cases": 8,
+      "log": "paths.log",
+      "log_scope": "Godot and VCS result markers",
+      "log_sha256": "2abe16db28f547e255237e27829417b92569e0ddf89cc4239e4b2e9675502f53",
+      "results": {
+        "receipt-before-mixed-export-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "fresh/new.txt": {
+              "side": "target",
+              "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+            },
+            "retired/old.txt": {
+              "side": "target",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d3f070af114e515c0ba9683c66c0e98ac4b816d4",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-dirty": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-case-spelling": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-late-absence": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-staged-files-export-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension",
+        "--evidence",
+        "/tmp/p0-vcs-r62-staged.json"
+      ],
+      "exit_code": 0,
+      "cases": 5,
+      "log": "staged.log",
+      "log_scope": "Godot and VCS result markers",
+      "log_sha256": "139991249d55510ce56bcd4c2110a0e849a9df29a022242a68b0b3272c16e0d0",
+      "results": {
+        "receipt-before-mixed-export-staged-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "original",
+              "sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee"
+            },
+            "variant.txt": {
+              "side": "original",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "target",
+              "mode": "100644",
+              "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": true,
+          "files": {
+            "asset.txt": {
+              "side": "target",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "variant.txt": {
+              "side": "target",
+              "sha256": "dcfa7da95e32ed98d93558fd617b18513045d6d7827b77aaded30128f16574f5"
+            },
+            "fresh/new.txt": {
+              "side": "target",
+              "sha256": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+            },
+            "retired/old.txt": {
+              "side": "target",
+              "sha256": null,
+              "present": false
+            }
+          },
+          "staged": {
+            "fresh/new.txt": {
+              "side": "original",
+              "sha256": null,
+              "present": false
+            },
+            "asset.txt": {
+              "side": "target",
+              "mode": "100644",
+              "object": "98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d",
+              "sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c"
+            },
+            "retired/old.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "86e2897671253468b668852b1dcd80c878ed9e5f",
+              "sha256": "d55909db2deaa7e749ef4881edc68c8c96bf3a0fd428dad6e82d565258b75495"
+            },
+            "variant.txt": {
+              "side": "original",
+              "mode": "100644",
+              "object": "d4a99b5149c01d0fa7f5737231f36b3113da0253",
+              "sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47"
+            }
+          },
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-foreign": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        },
+        "receipt-before-mixed-export-staged-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "exported": false,
+          "files": {},
+          "staged": {},
+          "git_checkout_preserved": true,
+          "write_grant_required": false
+        }
+      }
+    }
+  ],
+  "scope": {
+    "headless_editor_entry": "Project > Tools > Export Mixed Recorded Submodule Files",
+    "structural_shapes": [
+      "file to complete nested directory",
+      "complete nested directory to file"
+    ],
+    "mixed_stage": "The ZIP verifies independent worktree and staged path sets and blob digests without modifying either.",
+    "custody": "Worktree bytes, inodes, modes, symlink target, repository metadata, object inventories, refs and receipt unchanged.",
+    "refusals": [
+      "incomplete directory",
+      "edited tracked bytes",
+      "untracked nested file",
+      "empty subtree",
+      "directory symlink",
+      "recorded file replaces verified subtree after preview",
+      "same-byte directory replacement with the original descendant inodes"
+    ],
+    "structural_mutation": "Export only. Checkout/index structural apply and rollback remain separate work."
+  }
+}

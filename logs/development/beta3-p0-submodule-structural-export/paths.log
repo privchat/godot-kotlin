@@ -1,0 +1,33 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-original phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-original preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-target phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-target preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-missing phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-missing preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-dirty phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-dirty preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-untracked phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-untracked preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-case-spelling phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-case-spelling preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-late-absence phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-late-absence preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-mixed-export-existing phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-mixed-export-existing preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=8 failures=0

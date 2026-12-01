@@ -294,7 +294,8 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     return actual
 
 
-def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0):
+def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
+                    structural_roots=None, parent_identities=None):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
     if index is not None or paths == expected.keys() and (alternate is None or paths == alternate.keys()):
         need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
@@ -302,6 +303,7 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
     parents = {checkout: owned_directory(stack, checkout)}
     names = {}
     captured = {}
+    directories = set()
 
     def has_name(directory, name):
         if directory not in names:
@@ -327,6 +329,15 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
                 parents[child] = owned_directory(stack, child)
             parent = child
         need(has_name(parent, relative.name), "file spelling differs from the expected tree")
+        if structural_roots and raw_path in structural_roots:
+            info = os.stat(relative.name, dir_fd=parents[parent], follow_symlinks=False)
+            if stat.S_ISDIR(info.st_mode):
+                # This name is absent as a blob on the directory side. The
+                # descendants must prove the complete recorded directory below.
+                side = "original" if oid is None else "target"
+                captured[relative.as_posix()] = (side, None, None)
+                directories.add(raw_path)
+                continue
         data, file = owned_file(parents[parent], relative.name, limit=min(1_048_576, remaining))
         need(file[3] & 0o111 == 0, "tracked file mode differs")
         digest = hashlib.new("sha1" if len(oid or other) == 40 else "sha256")
@@ -338,6 +349,17 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
             side = "shared" if oid == other else "original" if actual == oid else "target"
             captured[raw_path.decode()] = (side, data, file)
         remaining -= len(data)
+    if structural_roots:
+        for root, descendants in structural_roots.items():
+            file_present = captured[root.decode()][1] is not None
+            need(root in directories or file_present, "a recorded file or directory is absent")
+            need(all((captured[path.decode()][1] is not None) == (root in directories) for path in descendants),
+                 "a recorded file or directory is incomplete")
+    if parent_identities is not None:
+        for path, descriptor in parents.items():
+            info = os.fstat(descriptor)
+            need(os.path.samestat(info, path.lstat()), "a verified working directory changed identity")
+            parent_identities[path.relative_to(checkout).as_posix()] = identity(info)
     return captured
 
 
@@ -353,12 +375,20 @@ def replacement_index(stack, checkout, admin, commit, expected):
     return index
 
 
-def verify_nonoverlapping_tree_paths(before, after):
+def overlapping_tree_paths(before, after):
     paths = before.keys() | after.keys()
+    roots = {}
     for path in paths:
         components = path.split(b"/")
-        need(not any(b"/".join(components[:i]) in paths for i in range(1, len(components))),
-             "mixed trees contain overlapping file and directory paths")
+        for depth in range(1, len(components)):
+            parent = b"/".join(components[:depth])
+            if parent in paths:
+                roots.setdefault(parent, set()).add(path)
+    return roots
+
+
+def verify_nonoverlapping_tree_paths(before, after):
+    need(not overlapping_tree_paths(before, after), "mixed trees contain overlapping file and directory paths")
 
 
 def capture_mixed_recovery_paths(stack, checkout, admin, before, after, probe, *, missing=()):
@@ -377,9 +407,12 @@ def capture_mixed_recovery_paths(stack, checkout, admin, before, after, probe, *
     return captured
 
 
-def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=()):
-    verify_nonoverlapping_tree_paths(before, after)
-    captured = verify_worktree(stack, checkout, admin, before, alternate=after, missing=missing)
+def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=(), structural_roots=None,
+                            parent_identities=None):
+    if structural_roots is None:
+        verify_nonoverlapping_tree_paths(before, after)
+    captured = verify_worktree(stack, checkout, admin, before, alternate=after, missing=missing,
+                               structural_roots=structural_roots, parent_identities=parent_identities)
     if before.keys() == after.keys():
         return captured, None
     index = new_probe_index(stack)
@@ -392,7 +425,10 @@ def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=()
     if rows:
         git(checkout, admin, *options, "update-index", "-z", "--index-info", index=index, input_data=rows)
     verify_index(checkout, admin, observed, index=index)
-    need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after, missing=missing) == captured,
+    checked_parents = {} if parent_identities is not None else None
+    need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after, missing=missing,
+                         structural_roots=structural_roots, parent_identities=checked_parents) == captured
+         and checked_parents == parent_identities,
          "the observed mixed files changed while building an isolated index")
     return captured, index
 
@@ -892,15 +928,29 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             target_tree = plain_tree(checkout, admin, target)
             verify_tree_spellings(old_tree, target_tree)
             staged_entries = verify_mixed_index(checkout, admin, old_tree, target_tree, require_mixed=False)
-            captured, observed_index = mixed_worktree_snapshot(stack, checkout, admin, old_tree, target_tree)
+            verify_nonoverlapping_tree_paths(staged_entries, {})
+            structural_roots = overlapping_tree_paths(old_tree, target_tree)
+            parent_identities = {} if structural_roots else None
+            captured, observed_index = mixed_worktree_snapshot(
+                stack, checkout, admin, old_tree, target_tree, structural_roots=structural_roots,
+                parent_identities=parent_identities,
+            )
             files_mixed = {side for side, _, _ in captured.values()} >= {"original", "target"}
             staged_mixed = staged_entries not in (stage_zero(old_tree), stage_zero(target_tree))
             need(files_mixed or staged_mixed, "the working files and index contain no mixed original and target state")
             staged, staged_bytes = archived_stage_files(checkout, admin, old_tree, target_tree, staged_entries)
             manifest = mixed_file_manifest(name, entry, previous, index, captured, staged)
-            token = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+            witness = manifest
+            if structural_roots:
+                witness = {"manifest": manifest, "parents": parent_identities,
+                           "files": {path: fingerprint for path, (_, _, fingerprint) in captured.items()}}
+            token = hashlib.sha256(json.dumps(witness, sort_keys=True).encode()).hexdigest()
             if expected is not None:
-                need(token == expected and verify_worktree(stack, checkout, admin, old_tree, index=observed_index, alternate=target_tree) == captured,
+                checked_parents = {} if structural_roots else None
+                need(token == expected and verify_worktree(
+                    stack, checkout, admin, old_tree, index=observed_index, alternate=target_tree,
+                    structural_roots=structural_roots, parent_identities=checked_parents,
+                ) == captured and checked_parents == parent_identities,
                      "mixed submodule snapshot changed after confirmation opened")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
