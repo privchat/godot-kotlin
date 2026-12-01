@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r99-nav.P1HH6j/red/parity/editor_tooling.py", line 2121, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r99-nav.P1HH6j/red/parity/editor_tooling.py", line 1990, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpermutedhopsreference (KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r99-nav.P1HH6j/red/logs/development/kbudgetpermutedhopsreference.log

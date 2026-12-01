@@ -1,0 +1,41 @@
+{
+  "baseline": "1adbc836a7118a50b14052c8cffa64faf824a97a",
+  "native_artifact_source": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "command": "python3 parity/editor_tooling.py --only kbudgetpermutedhopsreference",
+  "identical_inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "editor_compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "debug_library": "8fb0d5209be507357b94c1655f05c65ccb2902219a8ccc26d1f9f6eca30b3c6e",
+    "fixture": "eca1fe53444b18e9cb4423d0fe7ccece762d5b3ca0d27b09f5a91f355b055c49",
+    "harness": "dd6fb3129866447182447e0ed4b58c5aedc095abc3da7b502742715cb343f94f"
+  },
+  "source_host_sha256": {
+    "before": "a1ae520586a8b10e64bd811389183d232422a8cbf061b0e890142b1a11881111",
+    "after": "a94178c17d9d361b01a4d233304628a86879a08354f0e2d4ff87782df945b158"
+  },
+  "engine_results": {
+    "before": {
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_s": 91.9,
+      "marker": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE int=true string=false argument_order_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "f35064d4c75b5a0a252e3f8eeb3364e7c523d361748f06f34c8393de649c3550"
+    },
+    "after": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_s": 75.1,
+      "marker": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE int=true string=true argument_order_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "bd7a7f5d274da0c5b1fe0696cd67934636e975bab5dee86c3036c83fa635e75e"
+    },
+    "same_package_control": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_s": 73.5,
+      "marker": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE int=true string=true private_alias_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "a9276f221e3468cd4246ca4b7cee961005e393bc79f16a2c6f4ba7c90f8b9994"
+    }
+  }
+}

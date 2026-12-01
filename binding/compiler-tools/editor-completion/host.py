@@ -2910,10 +2910,10 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         spelling = spelling.removesuffix(";").rstrip()
         hop = spelling if not arity and IDENTIFIER.fullmatch(spelling) is not None else None
         if arity:
-            # Each hop must pass all parameters through unchanged and in order.
+            # A permutation preserves the dependency set. K2 determines its type argument order.
             forward = REFERENCE_ALIAS_FORWARD.fullmatch(spelling)
             if (forward is not None and forward[1] not in parameters
-                    and IDENTIFIER.findall(forward[2]) == parameters):
+                    and sorted(IDENTIFIER.findall(forward[2])) == sorted(parameters)):
                 hop = forward[1]
         needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:

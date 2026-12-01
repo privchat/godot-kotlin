@@ -198,6 +198,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "generic_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpackagehopsreference":
 		call_deferred("_kotlin_budget_callable_reference", "package_hops")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpermutedhopsreference":
+		call_deferred("_kotlin_budget_callable_reference", "permuted_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19698,7 +19700,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var local := bound or mode == "local"
 	var alias := mode == "alias"
 	var package_hops := mode == "package_hops"
-	var generic := package_hops or mode in ["generic", "generic_hops"]
+	var permuted_hops := mode == "permuted_hops"
+	var generic := package_hops or permuted_hops or mode in ["generic", "generic_hops"]
 	var external := generic or mode in ["external", "chain", "hops"]
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -19756,6 +19759,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE"
 	if package_hops:
 		marker = "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE"
+	if permuted_hops:
+		marker = "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
@@ -19775,6 +19780,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			var expected_arguments := ""
 			if generic:
 				expected_arguments = "<Int>" if kind == "Int" else "<String, Int>"
+			if permuted_hops and kind == "String":
+				expected_arguments = "<Int, String>"
 			source = prefix.replace("ExternalInt", "External" + kind) + "val chosen: External" + kind + expected_arguments + " = ::referencePick\n"
 		if classifier:
 			source = prefix + "val chosen: (ExtensionReceiver, " + kind + ") -> Int = ExtensionReceiver::referencePick\n"
@@ -19799,7 +19806,11 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var refusals: Array[bool] = []
 	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
 	var first_choice := "val chosen: PrivateInt<Int> = " if package_hops else "val chosen = "
-	editor.text = prefix + first_choice + receiver + "::referencePick" + ending
+	var first_prefix := prefix
+	if permuted_hops:
+		first_prefix = prefix.replace("ExternalInt", "ExternalString")
+		first_choice = "val chosen: ExternalString<String, Int> = "
+	editor.text = first_prefix + first_choice + receiver + "::referencePick" + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var refusal := "val chosen: (Int) -> Int = ::referencePick" if local else "val chosen: (Int) -> String = ::referencePick"
 	if alias:
@@ -19822,7 +19833,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", refusal_row,
 		editor.get_line(refusal_row).find("referencePick") + 1))
-	var winner := "res://scripts/ZInt.kt"
+	var winner := "res://scripts/ZString.kt" if permuted_hops else "res://scripts/ZInt.kt"
 	var winner_text := FileAccess.get_file_as_string(winner)
 	var tail := FileAccess.open(winner, FileAccess.WRITE)
 	_check(tail != null, "missing nested budget callable winner")
@@ -19835,7 +19846,11 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		expected_type = "(ExtensionReceiver, Int) -> Int"
 	if external:
 		expected_type = "ExternalInt<Int>" if generic else "ExternalInt"
-	editor.text = prefix + "val chosen: " + expected_type + " = " + receiver + "::referencePick" + ending
+	var winner_prefix := prefix
+	if permuted_hops:
+		winner_prefix = prefix.replace("ExternalInt", "ExternalString")
+		expected_type = "ExternalString<Int, String>"
+	editor.text = winner_prefix + "val chosen: " + expected_type + " = " + receiver + "::referencePick" + ending
 	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)
 	_check(restored != null, "could not restore the callable fixture")
@@ -19849,7 +19864,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " external_alias_refused="
 	if external:
 		boundary = " omitted_alias_refused="
-	if mode in ["hops", "generic_hops", "package_hops"]:
+	if mode in ["hops", "generic_hops", "package_hops", "permuted_hops"]:
 		boundary = " omitted_intermediate_refused="
 	if bound:
 		boundary = " preceding_statement_refused="
@@ -19860,6 +19875,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if classifier:
 		boundary = " computed_receiver_refused="
 	var first_boundary := " private_alias_refused=" if package_hops else " untyped_refused="
+	if permuted_hops:
+		first_boundary = " argument_order_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],
 		first_boundary, refusals[0], boundary, refusals[1],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)

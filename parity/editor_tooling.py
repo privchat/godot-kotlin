@@ -1007,6 +1007,7 @@ def main():
         "kbudgethopsreference": "KOTLIN_BUDGET_HOPS_REFERENCE_RESULT",
         "kbudgetgenerichopsreference": "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE_RESULT",
         "kbudgetpackagehopsreference": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE_RESULT",
+        "kbudgetpermutedhopsreference": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1122,8 +1123,9 @@ def main():
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
                     if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
-                                "kbudgetpackagehopsreference"):
+                                "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
+                        permuted_hops = mode == "kbudgetpermutedhopsreference"
                         generic_hops = mode != "kbudgethopsreference"
                         hop_package = "proof.reference" if package_hops else "proof.middle"
                         hop_imports = ("" if package_hops else
@@ -1132,6 +1134,7 @@ def main():
                         private_alias = "private typealias PrivateInt<T> = IntHop<T>\n" if package_hops else ""
                         single = "<T>" if generic_hops else ""
                         pair = "<T, R>" if generic_hops else ""
+                        forwarded_pair = "<R, T>" if permuted_hops else pair
                         single_input = "T" if generic_hops else "Int"
                         pair_input = "T" if generic_hops else "String"
                         pair_output = "R" if generic_hops else "Int"
@@ -1145,7 +1148,7 @@ def main():
                         (sources / "Hops.kt").write_text(
                             f"package {hop_package}\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
                             f"typealias IntHop{single} = IntRoot{single}\n"
-                            f"typealias StringHop{pair} = StringRoot{pair}\n")
+                            f"typealias StringHop{pair} = StringRoot{forwarded_pair}\n")
                         (sources / "Roots.kt").write_text(
                             "package proof.target\n"
                             f"typealias IntRoot{single} = ({single_input}) -> Int\n"
