@@ -9385,6 +9385,19 @@ class BreakStore : GodotScript() {
         return "$narrow:$wide:$control:$calls:$continuationTrace" // after offset xor calls
     }
 
+    fun kotlin_named_local_capture_shadow(observed: Long): String {
+        continuationTrace = ""
+        var count = 2L
+        fun nested(observed: Long?): Long {
+            continuationTrace += "i" // named local argument
+            count += observed ?: 3L // captured counter
+            return count
+        }
+        count += 5L
+        val result = nested(if (observed == 1L) null else 9L)
+        return "$observed:$count:$result:$continuationTrace" // restored engine argument
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

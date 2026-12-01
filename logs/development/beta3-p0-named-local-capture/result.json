@@ -1,0 +1,348 @@
+{
+  "baseline_commit": "fcd37818bf013eba4bb1629c3a92db21d8284249",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "prior_native_sha256": "70ef29a1558592d6d215d39c427f6d92a8994d65a65c7f8539f902e685fae1de",
+  "prior_native_scope": "The frozen earlier Native library contains the same debugger code and authored method bodies as the baseline commit; this proof tests the debugger behavior only.",
+  "final_native_sha256": "ba0f85d0ec483a7fe873ff3ab39a1c439b569f721fe70d95ba997871b6db1d72",
+  "native_build_command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+  "native_build_exit": 0,
+  "native_build_raw_sha256": "5d6ad9e4e104d78489a40457c26dafb8e7d9cb68504cd2404166c3ec51591dd2",
+  "authored_suite": {
+    "cases": 164,
+    "translation_companion": true,
+    "recorded_stops": 1631,
+    "log": "suite-status.log",
+    "raw_sha256": "d257ed5b96be565c7762bd45495977e897a107c1df53cdbc0288cc1e089bf196"
+  },
+  "tested_source_sha256": {
+    "binding/src/scripts/kotlin/break_store.kt": "0ded89746ac9905da660732f7097d9a7aa1f150ef59a57d58c83422246c7ed10",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "1649400d8d31f4746188b4c060f7ea434c97ac51eb7853321efdd5a8e1e3d30d",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "3da45472b28a4a4ea284a57756e017fc047214760b81e1691a7e922f0d454ba3",
+    "parity/debugger_authored_conditions.py": "07696a96cec6aef345abf0b0349bd4364d51662f3033feea6461f9128e15ca92"
+  },
+  "remote": {
+    "named-local-capture": {
+      "after": {
+        "driver_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "snapshots": [
+          {
+            "line": 593,
+            "observed": 103,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsih"
+          },
+          {
+            "line": 573,
+            "observed": 103,
+            "mark": "v",
+            "value": 3,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsih"
+          },
+          {
+            "line": 574,
+            "observed": 103,
+            "mark": "v",
+            "value": 3,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsihv"
+          },
+          {
+            "line": 594,
+            "observed": 113,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsihvp"
+          },
+          {
+            "line": 593,
+            "observed": 91,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnih"
+          },
+          {
+            "line": 573,
+            "observed": 91,
+            "mark": "v",
+            "value": 3,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnih"
+          },
+          {
+            "line": 574,
+            "observed": 91,
+            "mark": "v",
+            "value": 3,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnihv"
+          },
+          {
+            "line": 594,
+            "observed": 101,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnihvp"
+          }
+        ],
+        "log": "named-local-capture-after.log",
+        "raw_sha256": "35b2155bcccd4ef0da69b15fc94c2001b8355c48cd9a84f24ef0d7ecc3b86734"
+      },
+      "before": {
+        "driver_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "same_authored_body": true,
+        "snapshots": [
+          {
+            "line": 593,
+            "observed": 103,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsih"
+          },
+          {
+            "line": 573,
+            "observed": 97,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsih"
+          },
+          {
+            "line": 574,
+            "observed": 97,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsihv"
+          },
+          {
+            "line": 594,
+            "observed": 113,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsngqsihvp"
+          },
+          {
+            "line": 593,
+            "observed": 91,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnih"
+          },
+          {
+            "line": 573,
+            "observed": 85,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnih"
+          },
+          {
+            "line": 574,
+            "observed": 85,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnihv"
+          },
+          {
+            "line": 594,
+            "observed": 101,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "agvsbgvscgvsdgvsegvsnihvp"
+          }
+        ],
+        "log": "named-local-capture-before.log",
+        "raw_sha256": "5ace245242a11cf17fb9826403cf159b81cfbdfb05d63083d866c87c8fea810a"
+      }
+    },
+    "named-local-capture-index": {
+      "after": {
+        "driver_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "snapshots": [
+          {
+            "line": 555,
+            "observed": 89,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirch"
+          },
+          {
+            "line": 533,
+            "observed": 89,
+            "mark": "v",
+            "value": 3,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirch"
+          },
+          {
+            "line": 534,
+            "observed": 97,
+            "mark": "v",
+            "value": 3,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirch"
+          },
+          {
+            "line": 556,
+            "observed": 97,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirchvp"
+          }
+        ],
+        "log": "named-local-capture-index-after.log",
+        "raw_sha256": "0208baa673d2e9b8b75193127f6e185f75b9d86c510d1e048a70d3e764913778"
+      },
+      "before": {
+        "driver_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "same_authored_body": true,
+        "snapshots": [
+          {
+            "line": 555,
+            "observed": 89,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirch"
+          },
+          {
+            "line": 533,
+            "observed": 81,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirch"
+          },
+          {
+            "line": 534,
+            "observed": 81,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirch"
+          },
+          {
+            "line": 556,
+            "observed": 97,
+            "mark": null,
+            "value": null,
+            "count": null,
+            "continuationTrace": "arcgvsbrcgvscrcgvsdrcgvsercgvsirchvp"
+          }
+        ],
+        "log": "named-local-capture-index-before.log",
+        "raw_sha256": "0503fddc306755c2ff66ecb41caae194bf10b40eb323b7f5da8c6eb5636adc89"
+      }
+    },
+    "named-local-capture-shadow": {
+      "after": {
+        "driver_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "snapshots": [
+          {
+            "line": 9392,
+            "observed": null,
+            "mark": null,
+            "value": null,
+            "count": 7,
+            "continuationTrace": ""
+          },
+          {
+            "line": 9393,
+            "observed": null,
+            "mark": null,
+            "value": null,
+            "count": 7,
+            "continuationTrace": "i"
+          },
+          {
+            "line": 9398,
+            "observed": 1,
+            "mark": null,
+            "value": null,
+            "count": 10,
+            "continuationTrace": "i"
+          },
+          {
+            "line": 9392,
+            "observed": 9,
+            "mark": null,
+            "value": null,
+            "count": 7,
+            "continuationTrace": ""
+          },
+          {
+            "line": 9393,
+            "observed": 9,
+            "mark": null,
+            "value": null,
+            "count": 7,
+            "continuationTrace": "i"
+          },
+          {
+            "line": 9398,
+            "observed": 2,
+            "mark": null,
+            "value": null,
+            "count": 16,
+            "continuationTrace": "i"
+          }
+        ],
+        "log": "named-local-capture-shadow-after.log",
+        "raw_sha256": "201af9a5463db05c839b5a92580543fd904c3f571cfc9c19fe67d04b4d985d99"
+      }
+    }
+  },
+  "same_source_native_compiler": {
+    "fixture_sha256": "33334d667c04192a093d1c5d4c3c688b387603a58b79b285c642f5d2f93e2c32",
+    "fixture_support_sha256": {
+      "Entry.kt": "52dfec99c56dbd75a0c8efa8b29a07e884a1a371911433741aa7ec679cf8c601",
+      "Hook.kt": "277c8d9cd83fbf8d2be1b47519749fe64d0b6da4fdc60ea821ac21d839ea01d8"
+    },
+    "scope": "Exact generated method excerpts, compiled with locked Kotlin/Native 2.4.21. The test runtime models the argument mask and records direct IR values. The official Godot remote debugger supplies the end-to-end proof.",
+    "prior": {
+      "compile_exit": 0,
+      "runtime_exit": 0,
+      "host_source_sha256": "65547f6f6e063a9ba5a9fbe08a2071029430ce16468247c2d85c7f10f8b2bd75",
+      "log": "compiler-prior.log",
+      "raw_sha256": "10a43c4ca92be9e020f848b31c628558d461a938a1e658cddae85f10f305cbe8"
+    },
+    "without-mask": {
+      "compile_exit": 0,
+      "runtime_exit": 0,
+      "host_source_sha256": "7076371cca7e7b172a7b3cf5da6f00be91fa3f3c0ffd76b80a26bb3d72138285",
+      "log": "compiler-without-mask.log",
+      "raw_sha256": "11fb65d664f8782f147c57c47ca77065ad69b1a8a1dc07234b0a5e8d2cf0ce2f"
+    },
+    "final": {
+      "compile_exit": 0,
+      "runtime_exit": 0,
+      "host_source_sha256": "3da45472b28a4a4ea284a57756e017fc047214760b81e1691a7e922f0d454ba3",
+      "log": "compiler-final.log",
+      "raw_sha256": "a02cf8e11169907251ba50c21e6300c62b6ff8a39bc480efbc69eef72cf78ecb"
+    }
+  }
+}

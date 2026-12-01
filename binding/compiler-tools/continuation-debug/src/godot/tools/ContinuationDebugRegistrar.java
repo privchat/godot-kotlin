@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities;
 import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.IrFileEntry;
 import org.jetbrains.kotlin.ir.IrStatement;
@@ -533,6 +534,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final SplitOperators splitOperators;
         private Scope scope;
         private IrFunction frameFunction;
+        private IrFunction namedLocalBody;
         private List<IrFunction> inlineFrameBodies = List.of();
         private List<IrFunction> scopedResultBodies = List.of();
         private IrBlock scopedCallbackBlock;
@@ -564,6 +566,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (body == null) return function;
             var enclosingScope = scope;
             var enclosingFrame = frameFunction;
+            var enclosingNamedLocal = namedLocalBody;
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
             var enclosingHiddenBindings = hiddenInlineBindings;
@@ -571,7 +574,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             collectionComponents = Map.of();
             hiddenInlineBindings = Set.of();
             scope = new Scope(function.getSymbol());
-            if (inlineFrameBodies.contains(function)) {
+            namedLocalBody = null;
+            if (enclosingScope != null && enclosingFrame != null && function instanceof IrSimpleFunction local &&
+                local.getVisibility() == DescriptorVisibilities.LOCAL && !local.getName().isSpecial() &&
+                local.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner() &&
+                local.getOrigin() == IrDeclarationOrigin.Companion.getLOCAL_FUNCTION()) {
+                // The runtime still reports the enclosing engine frame. Use the captured
+                // IR symbols rather than the snapshot last saved by its caller.
+                namedLocalBody = function;
+                liveScalars = capturedScalars(function, enclosingScalars);
+                collectionComponents = new LinkedHashMap<>();
+                hiddenInlineBindings = new LinkedHashSet<>();
+                catchBindings = Map.of();
+                for (var parameter : function.getParameters()) {
+                    var name = parameter.getName();
+                    liveScalars.remove(name);
+                    if (parameter.getKind() != IrParameterKind.Regular || name.isSpecial()) continue;
+                    if (isDebuggerScalar(parameter.getType())) collectionComponents.put(name, parameter);
+                    else hiddenInlineBindings.add(name);
+                }
+            } else if (inlineFrameBodies.contains(function)) {
                 var captures = new LinkedHashMap<>(enclosingScalars);
                 // The statement snapshot uses the lambda binding for a shadowed name.
                 // Refreshing from the caller's symbol would overwrite that argument.
@@ -624,9 +646,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 liveScalars = enclosingScalars;
                 catchBindings = enclosingCatchBindings;
                 frameFunction = enclosingFrame;
+                namedLocalBody = enclosingNamedLocal;
                 scope = enclosingScope;
             }
             return function;
+        }
+
+        private static Map<Name, IrVariable> capturedScalars(IrFunction function, Map<Name, IrVariable> candidates) {
+            var captures = new LinkedHashMap<Name, IrVariable>();
+            if (candidates.isEmpty()) return captures;
+            var declared = new HashMap<IrValueSymbol, IrVariable>();
+            for (var variable : candidates.values()) declared.put(variable.getSymbol(), variable);
+            function.getBody().accept(new IrVisitor<Unit, Void>() {
+                @Override public Unit visitElement(IrElement node, Void data) {
+                    IrVariable variable = null;
+                    if (node instanceof IrGetValue value) variable = declared.get(value.getSymbol());
+                    if (node instanceof IrSetValue value) variable = declared.get(value.getSymbol());
+                    if (variable != null) captures.put(variable.getName(), variable);
+                    node.acceptChildren(this, null);
+                    return Unit.INSTANCE;
+                }
+            }, null);
+            return captures;
         }
 
         private static IrBlock destructuredUnitBody(IrFunction function, IrBlockBody body) {
@@ -703,12 +744,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 scope.getScopeOwnerSymbol().getOwner() instanceof IrFunction callback && inlineFrameBodies.contains(callback)) {
                 parameterBody = callback;
             }
-            boolean collectionScope = parameterBody != null || !enclosingComponents.isEmpty();
+            boolean namedLocalScope = namedLocalBody != null && scope != null &&
+                scope.getScopeOwnerSymbol().getOwner() == namedLocalBody;
+            boolean collectionScope = namedLocalScope || parameterBody != null || !enclosingComponents.isEmpty();
             // Proven immediate callbacks share the caller's debug frame, so a
             // continuation can precede any snapshot of their initialized vals.
             boolean captureCallbackValues = scope != null &&
                 scope.getScopeOwnerSymbol().getOwner() instanceof IrFunction owner &&
-                (inlineFrameBodies.contains(owner) || scopedResultBodies.contains(owner));
+                (owner == namedLocalBody || inlineFrameBodies.contains(owner) || scopedResultBodies.contains(owner));
             Map<Name, IrValueDeclaration> components = collectionScope
                 ? new LinkedHashMap<>(enclosingComponents) : Map.of();
             collectionComponents = components;
@@ -773,8 +816,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                 (variable.getInitializer() == null || !isDebuggerScalar(variable.getType()));
                             if (destructured && !boundComponent || unreadableLocal)
                                 hideInlineBinding(variable.getName());
-                            if (boundComponent || shadowed != null && refreshableScalar(variable, true) &&
-                                variable.getInitializer() != null) {
+                            if (boundComponent || (namedLocalScope || shadowed != null) &&
+                                refreshableScalar(variable, true) && variable.getInitializer() != null) {
                                 components.put(variable.getName(), variable);
                             }
                         }
@@ -1034,6 +1077,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
+            if (namedLocalBody != null && expression instanceof IrCall statement) {
+                var refreshed = refreshLocalStatement(statement);
+                if (refreshed != statement) return refreshed;
+            }
             var callee = expression.getSymbol().getOwner();
             boolean pairedSelectors = frameFunction != null && callee instanceof IrSimpleFunction simple &&
                 simple.isInline() && knownPairedCallbacks(simple);
@@ -5214,7 +5261,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return continuationCall(site, components, Set.of());
         }
 
+        private IrExpression refreshLocalStatement(IrCall original) {
+            if (!isNamedCall(original, "godot.binding.ScriptBreaks.line", 3) &&
+                !isNamedCall(original, "godot.binding.ScriptBreaks.line", 4)) return original;
+            var location = site(original.getStartOffset());
+            var args = original.getArguments();
+            if (location == null || !splitOperators.statementHookLines().get(location.line()) ||
+                !(original.getDispatchReceiver() instanceof IrGetObjectValue) ||
+                !(args.get(1) instanceof IrConst line) || !Integer.valueOf(location.line() + 1).equals(line.getValue()) ||
+                !(args.get(2) instanceof IrConst path) || !source.equals(path.getValue())) return original;
+            var statementLocals = new LinkedHashMap<Name, IrExpression>();
+            if (args.size() == 4) {
+                if (!(args.get(3) instanceof IrCall array) || !isNamedCall(array, "kotlin.arrayOf", 1) ||
+                    !(array.getArguments().get(0) instanceof IrVararg entries)) return original;
+                var elements = entries.getElements();
+                if (elements.size() % 2 != 0) return original;
+                for (int index = 0; index < elements.size(); index += 2) {
+                    if (!(elements.get(index) instanceof IrConst key) || !(key.getValue() instanceof String name) ||
+                        !(elements.get(index + 1) instanceof IrExpression value) ||
+                        !(primitiveEqualityOperand(value) instanceof IrGetValue)) return original;
+                    statementLocals.put(Name.identifier(name), value);
+                }
+            }
+            if (liveScalars.isEmpty() && collectionComponents.isEmpty() && hiddenInlineBindings.isEmpty()) return original;
+            return continuationCall(location, collectionComponents, Set.of(), statementLocals);
+        }
+
         private IrExpression continuationCall(Site site, Map<Name, IrValueDeclaration> components, Set<Name> maskedBindings) {
+            return continuationCall(site, components, maskedBindings, Map.of());
+        }
+
+        private IrExpression continuationCall(Site site, Map<Name, IrValueDeclaration> components, Set<Name> maskedBindings,
+                                              Map<Name, IrExpression> statementLocals) {
             if (!hiddenInlineBindings.isEmpty()) {
                 var scoped = new LinkedHashSet<>(maskedBindings);
                 scoped.addAll(hiddenInlineBindings);
@@ -5251,8 +5329,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 reads = combined;
             }
             var owner = scope.getScopeOwnerSymbol().getOwner();
-            boolean scopedCallback = inlineFrameBodies.contains(owner) || scopedResultBodies.contains(owner);
+            boolean namedLocal = owner == namedLocalBody;
+            boolean scopedCallback = namedLocal || inlineFrameBodies.contains(owner) || scopedResultBodies.contains(owner);
             for (var variable : reads.values()) {
+                if (statementLocals.containsKey(variable.getName())) continue;
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     variable.getName().asString()));
                 var read = BuildersKt.IrGetValueImpl(offset, offset, variable.getType(), variable.getSymbol(), null);
@@ -5265,7 +5345,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // without a lexical statement snapshot at that boundary.
                 boolean authoredCallbackLocal = scopedCallback && variable instanceof IrVariable local &&
                     local.getParent() == owner;
-                if (maskedBindings.contains(variable.getName()) || authoredCallbackLocal ||
+                if (namedLocal || maskedBindings.contains(variable.getName()) || authoredCallbackLocal ||
                     authoredWhenSubjects.contains(variable.getSymbol())) {
                     introduced = IrConstImpl.Companion.string(offset, offset, types.getStringType(), "lexical-binding");
                 } else if (components.containsKey(variable.getName())) {
@@ -5279,8 +5359,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), introduced));
             }
+            for (var local : statementLocals.entrySet()) {
+                fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), local.getKey().asString()));
+                fields.add(local.getValue());
+                fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), "statement-local"));
+            }
             for (var name : maskedBindings) {
-                if (reads.containsKey(name)) continue;
+                if (reads.containsKey(name) || statementLocals.containsKey(name)) continue;
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), name.asString()));
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), ""));
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(), "masked-local"));

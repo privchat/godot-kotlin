@@ -14532,6 +14532,10 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-property-compound", "--log", str(LOGS / "debugger-grouped-property-compound-engine.log")],
                       "debugger-grouped-property-compound", timeout=150).strip())
+        for case in ("named-local-capture", "named-local-capture-index", "named-local-capture-shadow"):
+            print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                           "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
+                          f"debugger-{case}", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-elvis", "--log", str(LOGS / "debugger-grouped-elvis-engine.log")],
                       "debugger-grouped-elvis", timeout=150).strip())

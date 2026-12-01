@@ -64,7 +64,9 @@ internal fun debugContinuationWithLocals(
     val previous = frame.bodyLocals
     val indexedReads = (values.indices step 3).associate { index -> (values[index] as String) to index }
     val masked = indexedReads.filterValues { values[it + 2] == "masked-local" }.keys
-    val lexicalBindings = indexedReads.filterValues { values[it + 2] == "lexical-binding" }.keys
+    val lexicalBindings = indexedReads.filterValues {
+        values[it + 2] == "lexical-binding" || values[it + 2] == "statement-local"
+    }.keys
     val previousMask = frame.maskedLocalNames
     fun readLocal(index: Int): Any? {
         val value = values[index + 1]

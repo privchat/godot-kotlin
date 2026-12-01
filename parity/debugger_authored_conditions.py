@@ -361,6 +361,57 @@ def grouped_property_compound(source):
     return fixture, [*basic, safe, in_place[0], *basic, in_place[1]]
 
 
+def named_local_capture_case(source, grouped, group_index, first_write_is_scalar):
+    fixture, stops = grouped(source)
+    first = fixture["anchors"][group_index]
+    function = stops[0][0][2]
+    body = method_lines(source, function)
+    declaration = next(i for i, text in body if "fun operand(mark:" in text)
+    entry = declaration + 1
+    restored = next(i for i, text in body if "val explicit =" in text)
+    fixture["anchors"].append(restored)
+    fixture["step_after"] = [first, entry]
+    fixture["absent_locals"] = {first: ("mark", "value"), restored: ("mark", "value")}
+    updated = []
+    for frame, variables in stops:
+        updated.append((frame, dict(variables, mark=None, value=None)))
+        if frame[1] == first:
+            entered = dict(variables, mark="v", value=3)
+            updated.append(([STORE, entry, function], entered))
+            refreshed = (dict(entered, observed=entered["observed"] + 8) if first_write_is_scalar else
+                         dict(entered, continuationTrace=entered["continuationTrace"] + "v"))
+            updated.append(([STORE, entry + 1, function], refreshed))
+            updated.append(([STORE, restored, function], {
+                "continuationTrace": entered["continuationTrace"] + "vp",
+                "observed": entered["observed"] + (8 if first_write_is_scalar else 10),
+                "mark": None, "value": None,
+            }))
+    return fixture, updated
+
+
+def named_local_capture(source):
+    return named_local_capture_case(source, grouped_property_compound, 6, False)
+
+
+def named_local_capture_index(source):
+    return named_local_capture_case(source, grouped_index_compound, 5, True)
+
+
+def named_local_capture_shadow(source):
+    function = "kotlin_named_local_capture_shadow"
+    body = method_lines(source, function)
+    anchors = [next(line for line, text in body if marker in text) for marker in (
+        "named local argument", "captured counter", "restored engine argument")]
+    fixture = {"anchors": anchors, "calls": [[function, 1], [function, 2]],
+               "integer_arguments": True, "results": ["1:10:10:i", "2:16:16:i"],
+               "present_locals": {line: ("observed", "count") for line in anchors}}
+    snapshots = (("", None, 7), ("i", None, 7), ("i", 1, 10),
+                 ("", 9, 7), ("i", 9, 7), ("i", 2, 16))
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed, "count": count})
+                for line, (trace, observed, count) in zip(anchors * 2, snapshots, strict=True)]
+    return fixture, expected
+
+
 def grouped_elvis(source):
     function = "kotlin_grouped_elvis"
     body = method_lines(source, function)
@@ -4152,6 +4203,9 @@ CASES = {
     "grouped-index-assignments": grouped_index_assignments,
     "grouped-index-compound": grouped_index_compound,
     "grouped-property-compound": grouped_property_compound,
+    "named-local-capture": named_local_capture,
+    "named-local-capture-index": named_local_capture_index,
+    "named-local-capture-shadow": named_local_capture_shadow,
     "grouped-elvis": grouped_elvis,
     "grouped-transfers": grouped_transfers,
     "grouped-try-transfers": grouped_try_transfers,
@@ -4362,10 +4416,14 @@ def verify(root, engine, log, case):
     stops = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_STOP ")[2]) for line in output.splitlines()
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
     required_locals = fixture.get("present_locals", {})
+    excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:
         missing = set(required_locals.get(frame[1], ())) - variables.keys()
         if missing:
             raise RuntimeError(f"Missing named locals {sorted(missing)} at {frame}, see {log}")
+        leaked = set(excluded_locals.get(frame[1], ())) & variables.keys()
+        if leaked:
+            raise RuntimeError(f"Unexpected named locals {sorted(leaked)} at {frame}, see {log}")
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
     if case in {"collection-required-selection", "collection-lookup-counts", "sequence-terminal-predicates"}:
