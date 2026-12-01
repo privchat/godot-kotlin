@@ -1,0 +1,18 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "platform": "macOS arm64 headless",
+  "frozen_commit": "4866dbf1",
+  "frozen_exit": 1,
+  "frozen_engine_seconds": 124.3,
+  "fixture_base": "b5ba49c6",
+  "command": "python3 parity/editor_tooling.py --compiler --only kannotationnamelookup",
+  "candidate_exit": 0,
+  "candidate_engine_seconds": 126.0,
+  "watchdog_seconds": 180,
+  "exact_annotation_lookups": 5,
+  "invalid_annotation_refusals": 4,
+  "authored_label_exact": true,
+  "authored_label_buffer_unchanged": true,
+  "missing_label_refused": true,
+  "annotation_completion_exact": true
+}

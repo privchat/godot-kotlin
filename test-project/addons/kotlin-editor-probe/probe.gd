@@ -11045,7 +11045,6 @@ func _kotlin_annotation_name_lookup() -> void:
 			["wrong_target", "import audit.tags.AuditTag\n@AuditTag class Inspect", "AuditTag", false],
 			["inaccessible", "import audit.tags.*\n@HiddenTag fun inspect() = 0", "HiddenTag", false],
 			["ambiguous", "import audit.tags.*\nimport audit.decoy.*\n@AuditTag fun inspect() = 0", "AuditTag", false],
-			["label", "fun inspect() = run done@ { return@done 7 }", "done", false],
 		]
 		for fixture in cases:
 			var body: String = fixture[1]
@@ -11057,7 +11056,7 @@ func _kotlin_annotation_name_lookup() -> void:
 			if not fixture[3]:
 				var refused := await _p5295_lookup_refused(editor, base, symbol, row, column)
 				print("KOTLIN_ANNOTATION_NAME_LOOKUP case=", fixture[0], " refused=", refused)
-				_check(refused, "unproven annotation or label returned a navigation target")
+				_check(refused, "unproven annotation returned a navigation target")
 				continue
 			editor.set_caret_line(0, false)
 			editor.symbol_lookup.emit(symbol, row, column)
@@ -11075,18 +11074,20 @@ func _kotlin_annotation_name_lookup() -> void:
 			var unchanged := editor.text == source and editor.get_caret_line() == 0
 			print("KOTLIN_ANNOTATION_NAME_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
 			_check(exact and unchanged, "annotation name did not open the exact source without editing the buffer")
-		var completion_refused := true
-		for prefix: String in ["@", "@Aud"]:
-			editor.cancel_code_completion()
-			var source := "package test.project\nimport audit.tags.AuditTag\n" + prefix
-			editor.text = source
-			editor.set_caret_line(2, false)
-			editor.set_caret_column(prefix.length())
-			editor.request_code_completion(true)
-			var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 1500)
-			completion_refused = not offered and editor.text == source and completion_refused
-		print("KOTLIN_ANNOTATION_NAME_COMPLETION refused=", completion_refused)
-		_check(completion_refused, "source navigation widened annotation completion")
+		var label_source := "package test.project\nfun inspect() =\n    run done@ {\n        return@done 7\n    }\n"
+		var label := await _analysis_probe_lookup(editor, label_source, "done", 3, 2)
+		var label_unchanged := editor.text == label_source and scripts.get_current_script().resource_path == path
+		var missing := label_source.replace("return@done", "return@missing")
+		editor.text = missing
+		var missing_refused := await _p5295_lookup_refused(editor, base, "missing", 3, editor.get_line(3).find("missing") + 1)
+		print("KOTLIN_ANNOTATION_NAME_LOOKUP case=label exact=", label, " unchanged=", label_unchanged,
+			" missing_refused=", missing_refused)
+		_check(label and label_unchanged and missing_refused, "return label did not resolve only its authored target")
+		var annotation_source := "package test.project\nimport audit.tags.AuditTag\n@Aud\nfun inspect() = 0\n"
+		var offered := await _await_compiler_options(editor, annotation_source, 2, "Aud", ["AuditTag"], 18000)
+		var completion_unchanged := editor.text == annotation_source
+		print("KOTLIN_ANNOTATION_NAME_COMPLETION offered=", offered, " unchanged=", completion_unchanged)
+		_check(offered and completion_unchanged, "annotation completion did not offer only the imported annotation")
 		editor.cancel_code_completion()
 		editor.text = original
 		editor.tag_saved_version()

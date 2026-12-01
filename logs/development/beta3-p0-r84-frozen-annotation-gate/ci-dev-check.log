@@ -1,0 +1,339 @@
+FAILED: editor-completion: exit 1; see /private/tmp/godot77-unified.jkojlj/repo/logs/development/editor-completion.log
+Build and deployment verified: 30a37abba3724381
+global-class-import: cache carries KotlinEditorScriptProbe, KotlinItem, SyntaxStore
+defect-probe: passed
+ownership-smoke: passed
+preview-smoke: passed
+typed-node: passed
+creation-smoke: passed
+array-probe: passed
+object-list-probe: passed
+boundary-probe: passed
+member-probe: passed
+refcount-probe: passed
+closure-probe: passed
+callable-probe: passed
+reload-limit-probe: passed
+physics-virtuals-probe: passed
+resource-virtuals-probe: passed
+mixer-post-process-probe: passed
+window-minimum-probe: passed
+nullable-ulong-probe: passed
+mesh-texture-virtuals-probe: passed
+Texture3D and TextureLayered: typed pixel readback, invalid layer refusal and image ownership passed
+glTF node export: staged extras, refusal and extension cleanup passed
+glTF document extras: staged GLB metadata, refusal and release passed
+glTF animation pointer: custom animation tracks, refusal, stock behavior and lifetime passed
+glTF image decoder: bytes, file type callback, built-in fallback and cleanup passed
+glTF image export: embedded and external pixels, fallback, atomic rejection and release passed
+Game Control tooltip: real viewport scheduling, localization, custom body, fallback, cancellation and cleanup passed
+GLTF scene nodes: authored root and child, stock fallback, PackedScene, unregister and cleanup passed
+glTF import policy: parsed-node edits, file and buffer veto, unregister and cleanup passed
+glTF export conversion: ordered node edits, GLB file and buffer, unregister and cleanup passed
+GLTF node injection: stock scene mapping, placement, persistence, unregister and release passed
+GRIDMAP_STOCK_RESOURCE_ROWS factory_only=true empty=true source=true baked=true collision=true strong_rows_release=true
+GRIDMAP_KOTLIN_RESOURCE_ROWS empty=true exact_ids_and_transforms=true retained_after_engine_drop=true independent_shape_and_mesh_leases=true explicit_bake_release=true owner_cleanup=true
+GRIDMAP_RESOURCE_ROWS_RESULT display=headless failures=0
+AStar3D: authored costs, filtering, partial paths, detach and reattach passed
+AStar2D and AStarGrid2D: authored costs, graph filtering, detach and reattach passed
+Custom export preset: defaults, visibility, validation, saved option and PCK passed
+Tile runtime collision update: called, declined, restored and cleaned
+Audio playlist metadata: beat-derived duration, fallback, detachment and release passed
+WAV import: buffer and file, PCM conversion, compression, retention and cleanup passed
+Font metrics TextServer: borrowed RID, scalar metrics, typed pairs and cache records, and cleanup passed
+Mesh blend shapes: typed targets, importer, SurfaceTool and release passed
+Locale TextServer: registration, public conversion, packed ranges and release passed
+rendering-integer-widths: exact values, out-of-range refusals and object release passed
+native-integer-widths: exact values, out-of-range refusals and object release passed
+handwritten-integer-widths: exact values, out-of-range refusals and object release passed
+Synthetic CameraFeed: descriptor records, format and activation refusal, registration and release passed
+Double row arrays: finite exact cells, atomic refusal, storage, Inspector and cleanup passed
+Float32 rows: rounding, finite refusal, storage, Inspector and cleanup passed
+Int32 rows: exact limits, atomic refusal, storage, Inspector and cleanup passed
+Unsigned Boolean rows: exact keys, strict cells, storage, Inspector and cleanup passed
+Unsigned String rows: exact keys, strict cells, storage, Inspector and cleanup passed
+UNSIGNED_INTEGRAL_ROWS: exact keys, cell limits, storage, Inspector and cleanup passed
+UNSIGNED_NARROW_ROWS: exact keys, cell limits, storage, Inspector and cleanup passed
+UNSIGNED_ENUM_ROWS: exact keys, cell limits, storage, Inspector and cleanup passed
+KEYED_ULONG_ROWS: exact keys, cell limits, storage, Inspector and cleanup passed
+ULong rows: signed wire bits, unsigned Inspector editing, atomic refusal and storage passed
+ULong-key rows: exact unsigned identity, atomic refusal, storage and Inspector editing passed
+Nullable ULong rows: unsigned bits and NIL, atomic refusal, and exact Inspector round trip passed
+Navigation outlines: typed packed vector rows, atomic refusal, storage, engine consumption and Inspector passed
+Visual shader code: typed port names, engine source generation, refusal and cleanup passed
+VisualShader hooks: dropdown, global and fragment source, persistence and cleanup passed
+FileAccess Variants: packed keys, values and nested/empty payloads round-trip byte-identically
+FileAccess dictionaries: integer and float keys, byte-identical copies and atomic refusal passed
+FileAccess dictionaries: builtin scalar type tags survive nested and empty payloads
+FileAccess dictionaries: name/path identity, type tags, engine collisions and atomic refusal passed
+FileAccess dictionaries: Boolean and math keys preserve values and type tags, rejecting collisions atomically
+Peer Variants: independent raw streams and packet frames round-trip byte-identically
+Object metadata: resource and callback owner retention, ownerless refusal and cleanup passed
+Callable results: copied Variant returns, reference ownership and expired callable refusal passed
+Animation track values: discrete resources, packed snapshots, invalid input and owner cleanup passed
+Named 2D paths: typed dictionary, Curve2D baking, refusal, persistence and Inspector passed
+Grouped 3D paths: typed segments, Curve3D, refusal, resource reload and cleanup passed
+StringName-keyed grouped paths: type, Curve3D, refusal, persistence and cleanup passed
+StringName-keyed packed integer groups: GLTF, mesh, exact graph IDs, refusal and resources passed
+StringName-keyed packed resources: animation, geometry, gradient, translation and round trips passed
+Grouped palettes: HDR colors, Gradient, refusal, resource reload and cleanup passed
+Grouped geometry: typed outlines and tangents, Curve2D and ImporterMesh baking, and resource reload passed
+Grouped animation samples: typed rows, interpolation, refusal and precision-preserving resource reload passed
+Grouped integer rows: typed rows, AStar2D, ArrayMesh, refusal and resource reload passed
+Grouped binary chunks: typed buffers, GLTFState, refusal and resource reload passed
+Grouped translation rows: typed locale rows, context, refusal and resource reload passed
+Named mesh indices: typed dictionary, ArrayMesh topology, refusal, persistence and Inspector passed
+Named mesh tangents: typed dictionary, ImporterMesh tangent bake, refusal, persistence and Inspector passed
+Named AStar routes: typed dictionary, AStar2D directed path, refusal, persistence and Inspector passed
+Named mesh indices: typed dictionary, contextual localization, refusal, persistence and Inspector passed
+Named animation samples: typed dictionary, Animation track, refusal, persistence and Inspector passed
+Projected obstructions: typed records, actual carve bake, persistence and release passed
+3D projected obstructions: actual height and carve bake, persistence and release passed
+Navigation path snapshots: 2D/3D links, metadata columns, refusal and detached results passed
+Node child options: internal placement, names, typed lookup and parent release passed
+RPC payload: direct API, node routing, detached packed data, refusal and release passed
+Physics shape snapshots: 2D and 3D overlaps, capacity, reuse and detached identities passed
+Physics ray snapshots: 2D and 3D ray hits, buffer reuse and detached geometry passed
+Physics motion snapshots: 2D and 3D motion bounds, clear paths and buffer release passed
+Physics contact snapshots: 2D and 3D points, contact pairs, rest geometry and release passed
+Physics body motion snapshots: travel, collision identities, multiple contacts and clear paths passed
+GLTF buffers: typed packed bytes, atomic refusal, storage, engine consumption and Inspector passed
+Double row maps: finite exact cells, atomic refusal, storage/revert and Inspector passed
+int8 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed
+uint8 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed
+int16 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed
+uint16 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed
+int32 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed
+uint32 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed
+int8 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed
+uint8 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed
+int16 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed
+uint16 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed
+int32 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed
+uint32 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed
+8-bit row Inspector: exact editing, rejection, undo, clear and teardown passed
+16-bit row Inspector: exact editing, rejection, undo, clear and teardown passed
+Nested Int64 map: typed arguments, detached output, rejection and cleanup passed
+Nested Int64 Inspector: exact editing, undo, serialization and control cleanup passed
+Nested Int64 storage: native setter validation, persistence and release passed
+StringName integer groups: all eight width combinations and Inspector edits passed
+gui-callback-virtuals-probe: passed
+code-completion-virtuals-probe: passed
+animation-node-virtuals-probe: passed
+animation-node-children-probe: passed
+skeleton-modifier-probe: passed
+boolean-choice-probe: passed
+animation-node-walk-probe: passed
+logger-virtuals-probe: passed
+video-stream-virtuals-probe: passed
+audio-stream-virtuals-probe: passed
+main-loop-virtuals: passed
+script-profiler: passed
+native-coexistence: passed
+extension-virtuals-probe: passed
+STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true
+signal-probe: passed
+signal-args-probe: passed
+stress-probe: passed
+thread-ref: passed
+threaded-load: passed
+export-probe: passed
+api-probe: passed
+syntax-probe: passed
+chain-probe: passed
+arity-probe: passed
+sourceless-probe: passed
+debugger-probe: passed
+lazy-debug-probe: passed
+lazy-debug-break: passed
+verify-debugger-lazy: passed (3 real breakpoints, weak capture cleanup)
+try-continuation-probe: passed
+try-continuation-break: passed
+verify-debugger-try-continuations: passed (7 ordered stops, skipped branches, catch/finally effects)
+math-probe: passed
+game-probe: passed
+scene-change: passed
+base-probe: passed
+thread-signal-probe: passed
+lifecycle-probe: passed
+container-export-probe: passed
+null-slot-probe: passed
+export-scalar-probe: passed
+export-object-probe: passed
+method-meta-probe: passed
+signal-meta-probe: passed
+member-meta-probe: passed
+container-meta-probe: passed
+enum-meta-probe: passed
+math-meta-probe: passed
+bind-meta-probe: passed
+accessor-meta-probe: passed
+cross-script-probe: passed
+swap-probe: passed
+ref-life-probe: passed
+null-semantics-probe: passed
+signal-ownership-probe: passed
+singleton-probe: passed
+transform-probe: passed
+fileio-probe: passed
+threaded-probe: passed
+input-probe: passed
+animation-probe: passed
+physics-probe: passed
+bind-probe: passed
+query-probe: passed
+leaked-loader: passed
+leaked-loader: shutdown reclaimed the user loader and exited 0
+leaked-saver: passed
+leaked-saver: shutdown reclaimed the user saver and exited 0
+leaked-script: passed
+leaked-script: two KotlinScripts and one instance left alive at exit — counted, warned, exit 0
+leak-none: passed
+leak-plain: passed
+leak-kotlin: passed
+leak-instance: passed
+leak-reference: passed
+leak-closure: passed
+fault-probe-baseline: passed
+fault-probe-1: passed
+fault-probe-2: passed
+fault-probe-3: passed
+automatic-loader-1: passed
+automatic-loader-2: passed
+automatic-loader-3: passed
+automatic-loader-4: passed
+automatic-loader-5: passed
+automatic-loader-6: passed
+regression-Main: passed
+regression-1b: passed
+regression-1c: passed
+regression-1d: passed
+regression-1e: passed
+regression-1f: passed
+regression-1g: passed
+regression-1h: passed
+regression-1i: passed
+regression-1j: passed
+regression-1k: passed
+regression-1l: passed
+regression-1l: verified 237 mounted paths and 44 editor-only paths
+editor-1: passed
+editor-2: passed
+editor-3: passed
+Editor placeholders: passed
+Editor tool script: passed
+Editor resource UID: passed
+Editor generated Boolean rows: passed
+Editor Build Profile: detected resource classes and importer build dependencies, then released both callbacks
+editor-source-workflow: passed
+editor-reference-completion: passed
+editor-constructor-reference: passed
+verify-virtual-census: 1114 skipped virtual(s) placed by c51ff06e8 in 1114 rows; bound-not-called=254, engine-calls-it=563, engine-calls-it-editor-hint-only=2, engine-calls-it-editor-or-module-only=295; 764 distinct names, 495 of them reachable from a product, 381 answered by a probe
+verify-virtual-census/wrong-receiver: caught VisualShaderNode call attributed to AnimationNode
+verify-virtual-census/caller-not-a-call: caught — AStar2D._compute_cost: scene/main/node.cpp:1 is not a call site for it
+verify-virtual-census/caller-missing: caught — cited callers missing from /Users/brian/projects/MMORPG/godot: scene/main/not_a_file.cpp:1
+verify-virtual-census/flag-line-not-the-flag: caught — Container._get_allowed_size_flags_horizontal: scene/gui/control.cpp:647 is not an `is_editor_hint()` branch
+verify-virtual-census/caller-not-the-holder: caught — Container._get_allowed_size_flags_horizontal: scene/main/node.cpp:1 does not call Container::get_allowed_size_flags_horizontal
+verify-virtual-census/flag-bucket-without-a-branch: caught — Container._get_allowed_size_flags_horizontal: the runtime-flag bucket needs a line that reads `is_editor_hint()`
+verify-virtual-census/guard-demoting-a-live-branch: caught — AnimationNode._get_caption: demoted by `#if !defined(DISABLE_DEPRECATED)`, which every default product build compiles in
+verify-virtual-census/guard-line-not-a-directive: caught — AnimationNode._get_caption: scene/3d/skeleton_modifier_3d.cpp:139 is not a `#if`-style directive
+verify-virtual-census/guard-clause-not-the-line: caught — AnimationNode._get_caption: scene/3d/skeleton_modifier_3d.cpp:138 reads !defined(DISABLE_DEPRECATED) but the row records `DISABLE_DEPRECATED`
+verify-virtual-census/guard-control: scene/animation/animation_tree.cpp:519 cites itself as `defined(TOOLS_ENABLED)` and stays demoted, so the guard checks above are not refusing every `#if`
+verify-virtual-census/split-moved: caught — the split moved: {'bound-not-called': 254, 'engine-calls-it': 562, 'engine-calls-it-editor-hint-only': 2, 'engine-calls-it-editor-or-module-only': 295
+INDEX_SELECTION_RESULT cases=111 checks=790 failures=0
+LINKED_PULL_APPLY_RESULT cases=19 failures=0
+LINKED_PULL_SEALED_RESULT cases=12 failures=0
+LINKED_PULL_PENDING_PREIMAGES_RESULT cases=10 failures=0
+LINKED_PULL_JOURNAL_PROOF_RESULT cases=7 failures=0
+LINKED_PULL_TREE_SPELLING_RESULT cases=8 failures=0
+LINKED_PULL_EXTENDED_RESULT cases=10 failures=0
+LINKED_PULL_LARGE_RESULT cases=10 failures=0
+LINKED_PULL_DEEP_RESULT cases=13 failures=0
+LINKED_PULL_DEEP_CHANGES_RESULT cases=11 failures=0
+LINKED_PULL_EXPANDED_RESULT cases=12 failures=0
+LINKED_PULL_LARGER_RESULT cases=11 failures=0
+LINKED_PULL_PARENT_ABSENCE_RESULT cases=8 failures=0
+LINKED_PULL_FOLDED_BATCH_RESULT cases=5 failures=0
+LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0
+LINKED_PULL_EXPANDED_MIXED_RESULT cases=7 failures=0
+LINKED_PULL_LARGE_PAYLOAD_RESULT cases=7 failures=0
+LINKED_PULL_DEEP_EXPANDED_RESULT cases=8 failures=0
+LINKED_PULL_MODE_RESULT cases=7 failures=0
+LINKED_PULL_UTF8_RESULT cases=10 failures=0
+LINKED_PULL_LITERAL_NAME_RESULT cases=8 failures=0
+LINKED_PULL_NESTED_RESULT cases=12 failures=0
+LINKED_PULL_DELETION_RESULT cases=10 failures=0
+LINKED_PULL_ADDITION_RESULT cases=14 failures=0
+LINKED_PULL_ROLLBACK_RESULT cases=24 failures=0
+LINKED_PULL_RETIRE_RESULT cases=26 failures=0
+LINKED_PULL_FINALIZE_RESULT cases=28 settled_cases=12 failures=0
+LINKED_PULL_ADVANCED_TRACKER_RESULT cases=15 failures=0
+LINKED_PULL_SETTLED_LOCK_RESULT cases=14 failures=0
+LINKED_PULL_PUBLICATION_RESULT cases=18 failures=0
+LINKED_PULL_PREVIEW_RESULT cases=17 failures=0
+LINKED_PULL_CONFIRMED_PREVIEW_RESULT cases=12 failures=0
+LINKED_PULL_MULTI_RESULT cases=28 failures=0
+LINKED_PULL_WIDE_RESULT cases=15 failures=0
+LINKED_PULL_RESUME_RESULT cases=26 failures=0
+LINKED_PULL_PREPARATION_RESULT cases=14 failures=0
+LINKED_PULL_HISTORY_GC_RESULT cases=15 failures=0
+LINKED_PULL_BUNDLE_RESULT cases=18 failures=0
+LINKED_PULL_HISTORY_LIST_RESULT cases=11 failures=0
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cru78qfz/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cru78qfz/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-k6cx37yj/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-k6cx37yj/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-s7h63wis/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-s7h63wis/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-k52y4d9t/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-k52y4d9t/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+kcompletion: passed
+KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true escaped_function_name=true escaped_property_name=true bare_keywords=true spaced_function_name=true spaced_property_name=true unicode_spelling=true function_reference_parameter=true property_reference_name=true
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3
+KOTLIN_GRADLE_COMPILATION main=true test=true associated_main=true
+KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true
+kcompilercompletion: passed
+kbinaryreferences: passed
+kbinaryaliaschain: passed
+kbinaryparameterizedalias: passed
+kattachedbarecompletion: passed
+kcontextexactcompletion: passed
+kcontextmembercompletion: passed
+kmembervisibilitycompletion: passed
+kobjectextensioncompletion: passed
+kboundreceivercompletion: passed
+kintersectioncompletion: passed
+ktypeannotationlookup: passed
+ktypeparameterlookup: passed
+kscopedbindinglookup: passed
+kbackingfieldlookup: passed
+kthisreceiverlookup: passed
+kthislabellookup: passed
+kextensionreceiverlookup: passed
+ksuperreceiverlookup: passed
+kreturnlabellookup: passed
+klooplabellookup: passed
+Traceback (most recent call last):
+  File "/private/tmp/godot77-unified.jkojlj/repo/parity/editor_tooling.py", line 2018, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot77-unified.jkojlj/repo/parity/editor_tooling.py", line 1887, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kannotationnamelookup (KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT) exit 1; see /private/tmp/godot77-unified.jkojlj/repo/logs/development/kannotationnamelookup.log
+
