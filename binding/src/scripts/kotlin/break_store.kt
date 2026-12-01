@@ -8017,6 +8017,23 @@ class BreakStore : GodotScript() {
         return "$restored:$continuationTrace" // after unsupported inline shadows
     }
 
+    fun kotlin_inline_local_shadows(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "skip"
+        val item = 3L
+        val payload = listOf(19L)
+        val ordinary = payload.let { boxed -> val item = boxed; listOf(0L,
+            continuationBranchItem("v", 0, item.single()), // unsupported inline local shadow
+        ).sum() }
+        val delegated = payload.let { boxed -> val item by lazy { continuationBranchItem("l", 0, boxed.single() + 7L) }; listOf(0L,
+            continuationBranchItem("d", 0, item), // delegated inline local shadow
+        ).sum() }
+        val restored = listOf(ordinary + delegated,
+            continuationBranchItem("r", 0, item), // caller after the local shadows
+        ).sum()
+        return "$restored:$continuationTrace" // after inline local shadows
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

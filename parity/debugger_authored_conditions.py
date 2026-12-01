@@ -3659,6 +3659,28 @@ def unsupported_inline_shadows(source):
     return fixture, expected
 
 
+def inline_local_shadows(source):
+    function = "kotlin_inline_local_shadows"
+    markers = ("unsupported inline local shadow", "delegated inline local shadow",
+               "caller after the local shadows", "after inline local shadows")
+    body = method_lines(source, function)
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    ordinary, delegated, restored, after = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {restored: ["item"], after: ["item"]},
+        "calls": [[function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["48:v0=19;l0=26;d0=26;r0=3;", "skip"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": trace, "item": item})
+        for line, trace, item in (
+            (ordinary, "", None), (delegated, "v0=19;", None),
+            (restored, "v0=19;l0=26;d0=26;", 3), (after, "v0=19;l0=26;d0=26;r0=3;", 3),
+        )
+    ]
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4155,6 +4177,7 @@ CASES = {
     "standalone-inline-formals": standalone_inline_formals,
     "standalone-destructured-formals": standalone_destructured_formals,
     "unsupported-inline-shadows": unsupported_inline_shadows,
+    "inline-local-shadows": inline_local_shadows,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4328,6 +4351,10 @@ def verify(root, engine, log, case):
         if any(("item" in variables) == (frame[1] in {regular, destructured}) or
                ("addend" in variables) != (frame[1] == destructured) for frame, variables in stops):
             raise RuntimeError(f"Unsupported callback binding exposed a stale local or survived its scope, see {log}")
+    if case == "inline-local-shadows":
+        hidden = set(fixture["anchors"][:2])
+        if any(("item" in variables) == (frame[1] in hidden) for frame, variables in stops):
+            raise RuntimeError(f"An unsupported inline local exposed the caller's value, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

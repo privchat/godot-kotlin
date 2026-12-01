@@ -765,11 +765,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                 isDestructuredLambdaComponent(variable, parameterBody);
                             boolean boundComponent = destructured &&
                                 (collectionBody != null || isDebuggerScalar(variable.getType()));
-                            if (destructured && !boundComponent) {
-                                var hidden = new LinkedHashSet<>(hiddenInlineBindings);
-                                hidden.add(variable.getName());
-                                hiddenInlineBindings = hidden;
-                            }
+                            // A first-line declaration can shadow the caller's
+                            // last statement snapshot before the source scanner runs.
+                            boolean unsupportedLocal = variable.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() &&
+                                !variable.getName().isSpecial() && !isDebuggerScalar(variable.getType());
+                            if (destructured && !boundComponent || unsupportedLocal)
+                                hideInlineBinding(variable.getName());
                             if (boundComponent || shadowed != null && refreshableScalar(variable, true) &&
                                 variable.getInitializer() != null) {
                                 components.put(variable.getName(), variable);
@@ -783,7 +784,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                             else initialized.put(variable.getName(), variable);
                         }
                     } else if (statement instanceof IrLocalDelegatedProperty property) {
-                        if (collectionScope) components.remove(property.getName());
+                        if (collectionScope) {
+                            components.remove(property.getName());
+                            if (!property.getName().isSpecial()) hideInlineBinding(property.getName());
+                        }
                         initialized.remove(property.getName());
                         if (catchBindings.containsKey(property.getName())) catchBindings.put(property.getName(), null);
                     } else if (!uninitialized.isEmpty()) {
@@ -803,6 +807,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 collectionComponents = enclosingComponents;
                 hiddenInlineBindings = enclosingHiddenBindings;
             }
+        }
+
+        private void hideInlineBinding(Name name) {
+            var hidden = new LinkedHashSet<>(hiddenInlineBindings);
+            hidden.add(name);
+            hiddenInlineBindings = hidden;
         }
 
         private static boolean isDestructuredLambdaComponent(IrVariable variable, IrFunction lambda) {

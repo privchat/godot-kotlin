@@ -1,0 +1,25 @@
+call|1
+snapshot|8021|
+snapshot|8022|
+snapshot|8023|
+snapshot|8024|[item]
+snapshot|8025|[item, payload]
+stop|9||masked-local|null|
+snapshot|7867|
+snapshot|7868|
+snapshot|8028|[item, payload, ordinary]
+stop|12||masked-local|null|v0=19;
+snapshot|7867|
+snapshot|7868|
+snapshot|7867|
+snapshot|7868|
+snapshot|8031|[item, payload, ordinary, delegated]
+line|15|v0=19;l0=26;d0=26;
+snapshot|7867|
+snapshot|7868|
+snapshot|8034|[item, payload, ordinary, delegated, restored]
+done|48:v0=19;l0=26;d0=26;r0=3;
+call|0
+snapshot|8021|
+snapshot|8022|
+done|skip
