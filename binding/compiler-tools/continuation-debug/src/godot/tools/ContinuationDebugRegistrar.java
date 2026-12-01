@@ -4920,20 +4920,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var template = stringTemplateSite(expression);
             if (scope == null || template == null) return expression;
             var args = expression.getArguments();
+            IrExpression previous = null;
             for (int index = 0; index < args.size(); index++) {
                 var arg = args.get(index);
-                // Literal text shares source offsets with interpolation boundaries. Instrument only
-                // an actual nonconstant operand at the start of a braced continuation.
-                var operand = arg instanceof IrConst ? null : expressionSite(arg);
-                if (operand != null && operand.line() > template.line() && operand.prefix().isEmpty() &&
-                    lines.get(operand.line() - 1).stripTrailing().endsWith("$" + "{")) {
-                    args.set(index, instrument(arg, operand));
-                } else {
-                    operand = structuredTemplateOperand(arg, template);
-                    if (operand != null) args.set(index, instrument(arg, operand));
-                }
+                var operand = splitConcatenatedTemplate(previous, arg);
+                if (operand == null) operand = bracedTemplateOperand(arg, template);
+                if (operand != null) args.set(index, instrument(arg, operand));
+                previous = arg;
             }
             return expression;
+        }
+
+        private Site splitConcatenatedTemplate(IrExpression left, IrExpression right) {
+            if (!(left instanceof IrStringConcatenation) || !(right instanceof IrStringConcatenation template))
+                return null;
+            var operand = stringTemplateSite(template);
+            var proof = splitOperandToken(operand);
+            var leftEnd = site(left.getEndOffset());
+            // FIR folds String.plus into adjacent template arguments. Match the authored
+            // '+' and the exact preceding argument end before evaluating the complete RHS.
+            if (proof == null || leftEnd == null ||
+                !new SourcePosition(leftEnd.line(), entry.getColumnNumber(leftEnd.offset())).equals(proof.leftEnd()))
+                return null;
+            return splitOperandSite(operand, IrStatementOrigin.Companion.getPLUS(), left.getEndOffset());
+        }
+
+        private Site bracedTemplateOperand(IrExpression argument, Site template) {
+            // Literal text shares source offsets with interpolation boundaries. Instrument only
+            // an actual nonconstant operand at the start of a braced continuation.
+            var operand = argument instanceof IrConst ? null : expressionSite(argument);
+            if (operand != null && operand.line() > template.line() && operand.prefix().isEmpty() &&
+                lines.get(operand.line() - 1).stripTrailing().endsWith("$" + "{")) return operand;
+            return structuredTemplateOperand(argument, template);
         }
 
         private Site structuredTemplateOperand(IrExpression operand, Site template) {

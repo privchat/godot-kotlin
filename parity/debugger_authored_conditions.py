@@ -1870,11 +1870,11 @@ def property_top_level_extension_accessors(source):
         return next(line for line, text in enumerate(source, 1)
                     if text.rstrip().endswith("// top-level extension " + label))
 
-    setter, getter, nullable_getter, nullable_setter, caller = [
+    setter, getter, nullable_getter, nullable_setter, caller_final = [
         marked(label) for label in ("setter", "getter", "nullable getter", "nullable setter", "caller")
     ]
-    assert source[caller - 2].lstrip().startswith('return "$result:')
-    caller -= 1
+    assert source[caller_final - 2].lstrip().startswith('return "$result:')
+    caller = caller_final - 1
     accessors = [
         (setter, "set topLevelExtensionFixture", marked("call setter")),
         (getter, "get topLevelExtensionFixture", marked("call getter")),
@@ -1885,9 +1885,10 @@ def property_top_level_extension_accessors(source):
         setter: ["newValue"],
         nullable_setter: ["nullableValue"],
         caller: ["callerLocal"],
+        caller_final: ["callerLocal"],
     }
     observed = ["newValue", "nullableValue", "callerLocal"]
-    anchors = [setter, getter, nullable_getter, nullable_setter, caller, marked("forbidden scalar")]
+    anchors = [setter, getter, nullable_getter, nullable_setter, caller, caller_final, marked("forbidden scalar")]
     return {
         "anchors": sorted(anchors),
         "calls": [[function]],
@@ -1897,16 +1898,18 @@ def property_top_level_extension_accessors(source):
             *([6, STORE, line, accessor, STORE, invoked, function]
               for line, accessor, invoked in accessors),
             [3, STORE, caller, function],
+            [3, STORE, caller_final, function],
         ],
         "present_locals": locals_on_stop,
         "absent_locals": {line: [name for name in observed if name not in locals_on_stop.get(line, [])]
-                          for line in (setter, getter, nullable_getter, nullable_setter, caller)},
+                          for line in (setter, getter, nullable_getter, nullable_setter, caller, caller_final)},
         "variant_values": {"newValue": ["7"], "nullableValue": ["8"]},
         "expected_variants": [[setter, "newValue", "int"], [nullable_setter, "nullableValue", "int"]],
         "results": ["70:20:70:80:20:60:19:3:12:71"],
     }, [
         *[([STORE, line, accessor], {"callerLocal": None}) for line, accessor, _ in accessors],
         ([STORE, caller, function], {"callerLocal": 71}),
+        ([STORE, caller_final, function], {"callerLocal": 71}),
     ]
 
 

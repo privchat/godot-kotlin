@@ -1,0 +1,364 @@
+{
+  "base": "6de226f5c97a41251b7509383a200c3eec430470",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "build_exit": 0,
+  "headless": true,
+  "same_authored_input_sha256": "76097fd18de4d94f17ca4634b8d6f79e5f7443780efb80554ca009feb1fd0807",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": {
+    "before": "cbe6e1364117178155e484509a5ba9cae96ec112e6c52290837da5e9b414627c",
+    "candidate": "9f27ef9b91bb5c2b53156b24954ab368a688d699bb52464877d00994447fee21"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "252708eb232badc8f87704fde7c816d245e7202ad794c974ad674e6bacc28bcb",
+    "parity/debugger_authored_conditions.py": "e6fa02b885b0c6351a92c49ccc3b2c5fb8731518169098249affa85750da8d73"
+  },
+  "results": {
+    "before": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          21,
+          "set topLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          19,
+          "get topLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          32,
+          "get nullableTopLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          34,
+          "set nullableTopLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10410,
+          "kotlin_debug_top_level_extension_accessors"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          21,
+          "set topLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10395,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          19,
+          "get topLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10396,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          32,
+          "get nullableTopLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10398,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          34,
+          "set nullableTopLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10399,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10410,
+          "kotlin_debug_top_level_extension_accessors"
+        ]
+      ],
+      "caller_locals": {
+        "10410": 71
+      },
+      "results": [
+        [
+          [
+            "70:20:70:80:20:60:19:3:12:71"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "candidate": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          21,
+          "set topLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          19,
+          "get topLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          32,
+          "get nullableTopLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          34,
+          "set nullableTopLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10410,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10411,
+          "kotlin_debug_top_level_extension_accessors"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          21,
+          "set topLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10395,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          19,
+          "get topLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10396,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          32,
+          "get nullableTopLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10398,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          34,
+          "set nullableTopLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10399,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10410,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10411,
+          "kotlin_debug_top_level_extension_accessors"
+        ]
+      ],
+      "caller_locals": {
+        "10410": 71,
+        "10411": 71
+      },
+      "results": [
+        [
+          [
+            "70:20:70:80:20:60:19:3:12:71"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "member-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10420,
+          "set memberExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10418,
+          "get memberExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10424,
+          "get memberExtensionNullable"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10424,
+          "get memberExtensionNullable"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10460,
+          "kotlin_debug_member_extension_accessors"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10420,
+          "set memberExtensionFixture",
+          "res://scripts/break_store.kt",
+          10447,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10418,
+          "get memberExtensionFixture",
+          "res://scripts/break_store.kt",
+          10448,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10424,
+          "get memberExtensionNullable",
+          "res://scripts/break_store.kt",
+          10450,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10424,
+          "get memberExtensionNullable",
+          "res://scripts/break_store.kt",
+          10452,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10460,
+          "kotlin_debug_member_extension_accessors"
+        ]
+      ],
+      "caller_locals": {
+        "10460": 81
+      },
+      "results": [
+        [
+          [
+            "60:11:4:57:10:81"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "template-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          1876,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1882,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1888,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1890,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1899,
+          "kotlin_structured_template_operands"
+        ]
+      ],
+      "full_stacks": [],
+      "caller_locals": {},
+      "results": [
+        [
+          [
+            "none",
+            "z",
+            "first:value",
+            "ab",
+            "second:fallback",
+            "cd",
+            "raw:chosen:second",
+            "efgh",
+            "ordinary:control",
+            "i",
+            "none",
+            "jz"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    }
+  },
+  "artifact_sha256": {
+    "README.md": "51a85573d89ec95b4ba4ee034dae6df8f4edfc87297e42fbe8eb5d6b988d0f7d",
+    "SplitLexProof.java": "588e5eb6364b196930afe58cdd21fe5f5e8a08af04a3002da1bf6dfb94f36fea",
+    "before-engine.log": "22a4c46bf036f80efb0216392235d3a2c4d7132727294fd9c8a34cf5e077b23f",
+    "before.log": "169df4dc9ab98cdb6052bfc02f7e777b636e2bf28a616d4735741d70f13271fb",
+    "build-after.log": "31afa36919222be4353ea066bb08fe7bfaa6240363e6947ce1fd960b711c8ac5",
+    "candidate-engine.log": "6067a9e1ec8b635532ce50cb32d273afadbbe0ad3afa32e500187468b0702ff6",
+    "candidate.log": "e11ed3969f3286ee4bcdeb990e5a2a77522f085758ac0fb198d78fb19db100e8",
+    "fir-source-offsets.log": "d89dbc645e17b0061be168d83c43bb6ee70b801e544bb69f62ef2dc238e7a43b",
+    "lexer-offsets.log": "163f27814cc0d09492fed2110d8d2417d77b5a789b0812392e150d7d93258bec",
+    "member-control-engine.log": "589cbdd8df1b8d54e2f4b2e622505e920b9eedefaee33c7b915e23782670cbe8",
+    "member-control.log": "1410d8582dab10f62c765a81c98ee527ca3ffe7230c62b941386cb370b0a4c6e",
+    "template-control-engine.log": "8dae60f6bae76235d5b324d7f937c611306f6f36a14437216e4887e42b7fecf9",
+    "template-control.log": "a7f048ec33a59a841fcf01c41d20ed1efe79b8256a576dc4ad7a07c3dd9213ac"
+  }
+}
