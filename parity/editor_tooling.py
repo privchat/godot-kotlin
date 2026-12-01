@@ -1017,6 +1017,7 @@ def main():
         "kbudgetqualifiedaliasreference": "KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE_RESULT",
         "kbudgetqualifiedaliaschain": "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN_RESULT",
         "kbudgetmultilinealiaschain": "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN_RESULT",
+        "kbudgetdefaultcollectionchain": "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN_RESULT",
         "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
@@ -1110,7 +1111,8 @@ def main():
                 elif mode in budget_references:
                     sources = project / "scripts"
                     multiline_chain = mode == "kbudgetmultilinealiaschain"
-                    qualified_chain = multiline_chain or mode == "kbudgetqualifiedaliaschain"
+                    default_collection_chain = mode == "kbudgetdefaultcollectionchain"
+                    qualified_chain = multiline_chain or default_collection_chain or mode == "kbudgetqualifiedaliaschain"
                     qualified_alias = mode in ("kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias")
                     graph_hops = qualified_chain or qualified_alias or mode == "kbudgetgraphhopsreference"
                     nested_hops = graph_hops or mode == "kbudgetnestedhopsreference"
@@ -1169,6 +1171,18 @@ def main():
                                 "typealias StringRoot<T, R> = (\n"
                                 "    T\n"
                                 ") -> R\n")
+                        if default_collection_chain:
+                            (sources / "ProjectItems.kt").write_text(
+                                "package proof.items\ntypealias ProjectItems<T> = List<Set<T?>>\n")
+                            (sources / "InnerMap.kt").write_text(
+                                "package proof.inner\ntypealias InnerMap<Value, Key> = Map<Key, Value>\n")
+                            with (sources / "QualifiedChain.kt").open("a") as aliases:
+                                aliases.write("typealias QualifiedShadow<T> = proof.forward.ShadowHop<T>\n")
+                            with (sources / "QualifiedHop.kt").open("a") as aliases:
+                                aliases.write(
+                                    "typealias ShadowHop<T> = proof.target.StringRoot<proof.shadow.ShadowItems<T>, kotlin.Int>\n")
+                            (sources / "ShadowItems.kt").write_text(
+                                "package proof.shadow\nclass List<T>\ntypealias ShadowItems<T> = List<T>\n")
                     if mode == "kbudgetaliascallablereference":
                         (sources / "ExternalAlias.kt").write_text(
                             "package proof.reference\ntypealias External = (Int) -> Int\n")
@@ -1309,6 +1323,8 @@ def main():
                         type_name = "kotlin.collections.List<String>"
                         if mapped_hops:
                             value_type = "kotlin.collections.List<String?>" if nested_hops else "String"
+                            if default_collection_chain:
+                                value_type = "kotlin.collections.List<kotlin.collections.Set<String?>>"
                             type_name = f"kotlin.collections.Map<Int, {value_type}>"
                         overloads = (("AAny", "Any?", "2"), ("ZInt", "Int?", "value ?: 0"),
                                      ("ZString", type_name, "value.size"))

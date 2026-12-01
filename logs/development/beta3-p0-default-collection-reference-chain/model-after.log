@@ -1,0 +1,17 @@
+standalone: proven=True expected=True
+configured_library: proven=False expected=False
+gradle_project_not_published: proven=False expected=False
+unpublished_attachment_directory: proven=False expected=False
+invalid_source_model: proven=False expected=False
+explicit_incomplete_source_model: proven=False expected=False
+explicit_source_model_without_binary_receipt: proven=False expected=False
+matching_anchored_empty_manifest: proven=True expected=True
+stale_source_model: proven=False expected=False
+different_compilation: proven=False expected=False
+incomplete_discovered_manifest: proven=False expected=False
+binary_in_complete_manifest: proven=False expected=False
+unrelated_discovered_manifest: proven=False expected=False
+unanchored_legacy_manifest: proven=False expected=False
+refused_before_attachments: source_proof
+ordinary_accepted_lookup: source_proof -> attachment_model -> attach -> infer
+new_scope_reuses_single_model_snapshot: source_proof -> attachment_model -> attach -> infer

@@ -1,0 +1,45 @@
+{
+  "baseline_commit": "a377941a8fc1aa29be018510fdd2ea80f39c38c9",
+  "native_artifacts_commit": "648883ab6ee7499227c449b90d65076879c7abc0",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "command": "python3 -B parity/editor_tooling.py --only kbudgetdefaultcollectionchain",
+  "host_sha256": {
+    "stock": "a248e88a987f8d92a243743861e1ae637db8b4955109501a53da46563ee0227b",
+    "candidate": "cccfafdbe009104ff99e859b381fcceee29180252593fb46257e7bc13c3f3045"
+  },
+  "identical_input_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "debug_library": "0a3c9e8eece65a2a1a8cd1e512c37fbf65fdcf498d3cf80edcd0ca892e8959a4",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "7a2c1878bed6b4396074bf7fa56b63c3c920fcf9fd8110f8c362a80ae7d160d1",
+    "probe": "12567352c9ca1d121c065b8c5bbdbc6d1ea1c9a4e4428879a5b13d62ac5f2a13",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "identical_native_input_tree_sha256": "2f6acead9f2ff98e7b39bceaaad61542f0cad112a222f6c3df2a98f36c721844",
+  "runs": {
+    "before": {
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 90.0,
+      "marker": "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN exact=false preserved=true private_refused=true omitted_refused=true shadow_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "4c06f3d8570d67a8e21a844086c41f9a328382e1e43aa06b5b2e7b9173d44c23"
+    },
+    "after": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 72.8,
+      "marker": "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN exact=true preserved=true private_refused=true omitted_refused=true shadow_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "23c918c1d509c7327ac79ed56188a240394cfc2a02844a2a7551ab3449f2df0f"
+    }
+  },
+  "index_cases_per_host": 21,
+  "compatibility": {
+    "multiline_engine_exit": 0,
+    "multiline_runner_exit": 0,
+    "marker": "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN exact=true preserved=true private_refused=true omitted_refused=true absent_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "dde3dd3cd62d581b29d32dea945f3369141c31d7ea603f43cf933b763fe43194"
+  },
+  "model_cases": 17,
+  "candidate_patch_sha256": "67dac24f29ba02ab308724dc447b9fe9e65cf26fa25e77c9acbafd21c0df9672"
+}

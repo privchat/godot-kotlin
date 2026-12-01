@@ -259,6 +259,32 @@ def gradle_attachment_manifest(build, project, roots, identities=None):
     return manifest
 
 
+def default_collection_scope_complete(project, roots, configured, build, discovered):
+    """Establish that no unmodeled binary sources can shadow a default collection name."""
+    if configured or not roots.complete:
+        return False
+    if discovered:
+        return bool(roots.digest and roots.compilation
+                    and discovered.get("roots_sha256") == roots.digest
+                    and discovered.get("compilation") == roots.compilation
+                    and discovered.get("complete") is True and discovered.get("libraries") == [])
+    if roots.digest or roots.compilation or roots.paths:
+        return False
+    # An absent model only describes standalone scripts if no project declaration
+    # or unpublished attachment directory is present.
+    for path in (project / "settings.gradle.kts", project / "settings.gradle",
+                 project / "build.gradle.kts", project / "build.gradle",
+                 build / "compiler-tools/gradle-dependencies"):
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False
+        return False
+    return True
+
+
 def load_attachments(configured, scratch, build, discovered, coverage, identities=None):
     explicit = read_attachment_manifest(configured, identities)
     discovered_root = build / "compiler-tools/gradle-dependencies"
@@ -2283,10 +2309,20 @@ class SourceHeader:
     escaped: bool = False
     unparsed_fun: bool = False
     unparsed_package: bool = False
+    nested_comment: bool = False
 
 
 def source_header(content, *, complete_references=False, complete_names=False):
-    header = HIDDEN_TEXT.sub(" ", content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
+    nested_comment = False
+
+    def mask(match):
+        nonlocal nested_comment
+        token = match[0]
+        if token.startswith("/*") and "/*" in token[2:]:
+            nested_comment = True
+        return " "
+
+    header = HIDDEN_TEXT.sub(mask, content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
     names = set()
     depth = 0
     unparsed_fun = False
@@ -2294,7 +2330,7 @@ def source_header(content, *, complete_references=False, complete_names=False):
     if complete_names and len(content) > SOURCE_HEADER_BYTES:
         # An excluded file's declarations past the header still decide a jump, so the proof enumerates
         # the whole file rather than treating the header as everything it declares.
-        declarations = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
+        declarations = HIDDEN_TEXT.sub(mask, content.decode("utf-8", errors="replace"))
     for event in declaration_scan(declarations):
         if event[0] == "{":
             depth += 1
@@ -2326,7 +2362,7 @@ def source_header(content, *, complete_references=False, complete_names=False):
     unparsed_package = (REFERENCE_PACKAGE_HEAD.search(declarations) is not None
                         and reference_package(declarations) != package_name)
     return SourceHeader(package_name, imports, names, set(INDEX_IDENTIFIER.findall(references)),
-                        qualified, escaped, unparsed_fun, unparsed_package)
+                        qualified, escaped, unparsed_fun, unparsed_package, nested_comment)
 
 
 @dataclass
@@ -2887,7 +2923,7 @@ def reference_alias_head(spelling):
     return qualified, len(arguments)
 
 
-def reference_alias_arguments(spelling, start, formals, prove_wrapper=None):
+def reference_alias_arguments(spelling, start, formals, prove_wrapper=None, *, default_collection=None):
     """Count arguments whose complete type dependencies are provable."""
     if spelling[start:start + 1] != "<" or REFERENCE_ALIAS_ARGUMENT_TEXT.fullmatch(spelling, start) is None:
         return None
@@ -2899,8 +2935,11 @@ def reference_alias_arguments(spelling, start, formals, prove_wrapper=None):
                 used.add(name)
                 return name
             return name if name in REFERENCE_ALIAS_FIXED_TYPES else None
-        if REFERENCE_ALIAS_CONTAINER_ARITY.get(name) == len(arguments):
-            return apply_anchor_arguments(name, arguments)
+        if name in formals:
+            return None
+        collection = default_collection(name) if default_collection is not None and "." not in name else name
+        if REFERENCE_ALIAS_CONTAINER_ARITY.get(collection) == len(arguments):
+            return apply_anchor_arguments(collection, arguments)
         if ("." in name and prove_wrapper is not None
                 and all(argument is not None for argument in arguments)
                 and prove_wrapper(name, len(arguments))):
@@ -2949,8 +2988,8 @@ def reference_alias_rhs(masked, start, stop):
     return spelling, line_end, continued
 
 
-def reference_container_alias(masked, name, arity, prove_wrapper=None):
-    """Read a qualified collection hop with closed arguments and every formal accounted for."""
+def reference_container_alias(masked, name, arity, prove_wrapper=None, *, default_collection=None):
+    """Read a collection hop with closed arguments and every formal accounted for."""
     matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
     if len(matches) != 1:
         return None
@@ -2975,9 +3014,14 @@ def reference_container_alias(masked, name, arity, prove_wrapper=None):
         return None
     qualified_target = QUALIFIED_SEPARATOR.sub(".", target[0])
     if "." not in qualified_target:
-        return None
+        if default_collection is None or qualified_target in parameters:
+            return None
+        qualified_target = default_collection(qualified_target)
+        if qualified_target is None:
+            return None
     start = skip_whitespace(spelling, target.end())
-    target_arity = reference_alias_arguments(spelling, start, set(parameters), prove_wrapper)
+    target_arity = reference_alias_arguments(
+        spelling, start, set(parameters), prove_wrapper, default_collection=default_collection)
     return None if target_arity is None else (qualified_target, target_arity)
 
 
@@ -3150,7 +3194,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None)
     return dependencies, external_alias, receiver, classifier
 
 
-def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
+def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, default_collection_scope=None):
     """Whether the corpus alone decides the caret's call, so a unique FIR answer is a real coordinate.
 
     Only consulted after the scan or a budget dropped something. Every declaration that could win the
@@ -3366,6 +3410,12 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
 
     followed_aliases = set()
     wrapper_dependencies = set()
+    # Nested block comments can hide declarations from the ordinary header reader.
+    if default_collection_scope is not None and any(view.nested_comment for view, _, _ in entries):
+        default_collection_scope = None
+    kotlin_declarations = ({declared for package, declared in declarations
+                            if package == "kotlin" or package.startswith("kotlin.")}
+                           if default_collection_scope is not None else set())
 
     def prove_wrapper(qualified_name, arity):
         checked = {}
@@ -3386,8 +3436,21 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             imports = readable_reference_imports(alias_text)
             if imports is None or reference_package(alias_text) != package:
                 return False
+            def default_collection(name):
+                # Only names from the pinned default imports are admitted, once all
+                # possible Kotlin and same-package source declarations are known.
+                target = DEFAULT_ANCHOR_TYPES.get(name)
+                if (target not in REFERENCE_ALIAS_CONTAINER_ARITY
+                        or name in kotlin_declarations or (package, name) in declarations
+                        or any(item.endswith(".*") or item.rpartition(".")[2] == name for item in imports)
+                        or not default_collection_scope()):
+                    return None
+                return target
+
             checked[key] = None
-            hop = reference_container_alias(alias_text, declared, count, visit)
+            hop = reference_container_alias(
+                alias_text, declared, count, visit,
+                default_collection=default_collection if default_collection_scope is not None else None)
             if hop is None:
                 return False
             target, target_arity = hop
@@ -3751,7 +3814,7 @@ def verified_source_census(project, roots, model, source):
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
-                    project_roots=None, complete_inventory=False, budget_proof=None):
+                    project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -3878,8 +3941,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A jump may only trust a unique answer when nothing that decides the call was left out. Completion
     # can use the truncated corpus because it lists candidates instead of naming one coordinate.
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
-    jump_scope = not truncated or (not scan_dropped
-                                   and jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit))
+    jump_scope = not truncated or (not scan_dropped and jump_scope_proven(
+        indexed, overlays, chosen, caret, lookup, depth_limit,
+        default_collection_scope=default_collection_scope if not external_roots else None))
     if budget_proof is not None and truncated and jump_scope:
         budget_proof.append(True)
     if coverage is not None:
@@ -4165,6 +4229,25 @@ def main():
                 scope_proof = [] if project is not None else None
                 budget_proof = [] if lookup else None
                 standalone_scope = False
+                configured_attachments = env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS")
+                attachment_model = None
+                default_collections_complete = None
+
+                def attachment_inputs():
+                    nonlocal attachment_model
+                    if attachment_model is None:
+                        build = compiler_build_directory(env)
+                        attachment_model = build, gradle_attachment_manifest(build, project, roots)
+                    return attachment_model
+
+                def prove_default_collection_scope():
+                    nonlocal default_collections_complete
+                    if default_collections_complete is None:
+                        build, model = attachment_inputs()
+                        default_collections_complete = default_collection_scope_complete(
+                            project, roots, configured_attachments, build, model)
+                    return default_collections_complete
+
                 try:
                     external = authorized_external_roots(project, env, root_model=roots)
                     if project is not None:
@@ -4176,7 +4259,9 @@ def main():
                             project, paths, scratch, sources, configured, prefix, large, external,
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
                             root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
-                            complete_inventory=exact_completion, budget_proof=budget_proof)
+                            complete_inventory=exact_completion, budget_proof=budget_proof,
+                            default_collection_scope=(prove_default_collection_scope if lookup and standalone_scope
+                                                      and root_model_complete and not configured_attachments else None))
                 except OSError:
                     pass
                 if lookup and (not (jump_scope and root_model_complete) or scope_proof == []):
@@ -4185,10 +4270,9 @@ def main():
                     result = ""
                 else:
                     attachment_drops = []
-                    build = compiler_build_directory(env)
-                    model = gradle_attachment_manifest(build, project, roots)
+                    build, model = attachment_inputs()
                     attachments, attachment_receipt = load_attachments(
-                        env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), scratch, build, model, attachment_drops)
+                        configured_attachments, scratch, build, model, attachment_drops)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof))

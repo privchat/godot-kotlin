@@ -40,6 +40,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 Git 补验暂保完整异侧结构槽时的普通文件分组恢复及后续交换。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)
 
+官方 beta3 CodeEdit 补验默认导入集合别名及同包遮蔽拒绝。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)
+
 官方 beta3 CodeEdit 补验跨行别名链和嵌套集合对精确重载的解析。 [实跑](../logs/development/beta3-p0-multiline-reference-alias-chain/manifest.json)
 
 官方 beta3 CodeEdit 补验全限定顶层别名链的准确跳转、候选闭包拒绝及缓冲区保全。 [实跑](../logs/development/beta3-p0-qualified-reference-alias-chain/manifest.json)

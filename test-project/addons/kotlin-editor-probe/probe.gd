@@ -217,7 +217,9 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedaliaschain":
 		call_deferred("_budget_renamed_expected_reference", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetmultilinealiaschain":
-		call_deferred("_budget_renamed_expected_reference", true, true)
+		call_deferred("_budget_renamed_expected_reference", true, "multiline")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultcollectionchain":
+		call_deferred("_budget_renamed_expected_reference", true, "default_collection")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedexpectedalias":
 		call_deferred("_budget_renamed_expected_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
@@ -19966,7 +19968,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	get_tree().quit(failures)
 
 
-func _budget_renamed_expected_reference(qualified_chain := false, multiline_chain := false) -> void:
+func _budget_renamed_expected_reference(qualified_chain := false, variant := "") -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19989,13 +19991,15 @@ func _budget_renamed_expected_reference(qualified_chain := false, multiline_chai
 	editor.text = positive
 	editor.set_caret_line(0)
 	editor.symbol_lookup.emit("referencePick", 3, editor.get_line(3).find("referencePick") + 1)
+	var target := "value: kotlin.collections.Map<Int, kotlin.collections.List<String?>>"
+	if variant == "default_collection":
+		target = "value: kotlin.collections.Map<Int, kotlin.collections.List<kotlin.collections.Set<String?>>>"
 	var exact := await _until_ms(func():
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview == null or not preview.visible or not preview.title.ends_with("/ZString.kt"):
 			return false
 		var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
-		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(
-			"value: kotlin.collections.Map<Int, kotlin.collections.List<String?>>")
+		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(target)
 	, 20000)
 	var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 	if preview != null:
@@ -20004,6 +20008,8 @@ func _budget_renamed_expected_reference(qualified_chain := false, multiline_chai
 	var controls: Array[bool] = []
 	var names := ["QualifiedPrivate", "QualifiedLate", "QualifiedAbsent"] if qualified_chain else [
 		"ExternalPrivate", "ExternalLate", "Absent", "ExternalString"]
+	if variant == "default_collection":
+		names[2] = "QualifiedShadow"
 	for name: String in names:
 		editor.text = positive.replace("QualifiedChain" if qualified_chain else "ExternalString", name)
 		if name == "ExternalString":
@@ -20012,12 +20018,15 @@ func _budget_renamed_expected_reference(qualified_chain := false, multiline_chai
 	var disk_preserved := FileAccess.get_file_as_string(path) == disk
 	var over_budget := DirAccess.get_files_at("res://scripts").size() > 256
 	var marker := "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN" if qualified_chain else "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS"
-	if multiline_chain:
+	if variant == "multiline":
 		marker = "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN"
+	elif variant == "default_collection":
+		marker = "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN"
 	var rename_control := "" if qualified_chain else " other_use_refused=" + str(controls[3])
+	var last_refusal := " shadow_refused=" if variant == "default_collection" else " absent_refused="
 	print(marker, " exact=", exact, " preserved=", preserved,
 		" private_refused=", controls[0], " omitted_refused=", controls[1],
-		" absent_refused=", controls[2], rename_control,
+		last_refusal, controls[2], rename_control,
 		" disk=", disk_preserved, " over_budget=", over_budget)
 	_check(exact and preserved and not controls.has(false) and disk_preserved and over_budget,
 		"expected alias lost its exact reference or bypassed a boundary")
