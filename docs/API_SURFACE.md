@@ -53,6 +53,8 @@ Kotlin 的 `AudioStreamPlayback._get_loop_count` 和 `VideoStreamPlayback._get_c
 
 MovieWriter 在官方普通版和 .NET 版均暴露 add_writer 与七个虚方法。固定源码用原始指针保存注册项，脚本接口缺注销与查找，且帧回调传递原始音频指针。实际帧输出需在独立生命周期内验证注册、图像及音频传递。此处记录公开入口和生命周期边界。[实跑与源码行号](../logs/development/beta3-p0-movie-writer-boundary/result.json) 两版官方引擎均在 SceneTree 脚本初始化前选择写入器，未注册的扩展名先被拒绝且没有产物。自定义写入器须在 GDExtension 场景初始化阶段供引擎选择。[启动顺序实跑](../logs/development/beta3-p0-movie-writer-startup/result.json)
 
+固定 beta3 源码显示 `main/main.cpp:3835、3842、4898` 依次初始化 SCENE 扩展、选择写入器、调用 begin。独立无头探针可注册并观察拒绝扩展名。正向写入还需渲染可读纹理，dummy 驱动无法提供。提前退出也会进入清理并对尚未开始的写入器调用 end。SCENE 卸载前需要引擎同步移除全局裸指针，或由不可卸载宿主持有写入器。仅关闭热重载仍可手动卸载。帧入口的图像为借用 Ref，PCM 为编码指针槽，只允许回调期读出并复制。上述限制来自固定源码审查，帧输出留待实际验收。
+
 下列引擎行号固定到工具锁的 beta3 提交。普查按名称得到的候选调用点仍需核对接收者。AnimationNode 的标题调用由编辑器持有的 Ref<AnimationNode> 发起。容器尺寸标志的两个调用由编辑器属性处理分支持有的 Container 指针发起。 两个回调均已通过官方 beta3 的真实 Inspector Kotlin／C# 对照。 [无头运行证据](../logs/development/beta3-editor-mode/container-sizeflags.json)
 
 标题回调已经在实际动画图验证。 [Kotlin／C# 对照](../logs/development/beta3-animation-caption/README.md)

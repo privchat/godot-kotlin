@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 主线 `d25215b3` 在同一构建通过 Kotlin/Native 构建门禁、实际提示框、远程 inline getter 和部分索引 CodeEdit 回归。 [合入后验收](../logs/development/beta3-p0-round83-integrated/result.json)
+
 - 私有表达式体 inline getter 可在作者源码行建立独立调试帧。标准返回和异常传播均恢复调用方，外部实例未产生停点。4 个专项及 85 个回归停点通过。 [调试验收](../logs/development/beta3-p0-declared-inline-getter/result.json)
 
 - 部分索引下，带明确函数类型的顶层只读变量可精确跳转未绑定的重载函数引用。真实 CodeEdit 保全未保存缓冲区。未指定类型、返回类型不匹配或最佳候选漏出预算都继续拒绝。 [复验](../logs/development/beta3-p0-typed-callable-reference-budget/README.md)

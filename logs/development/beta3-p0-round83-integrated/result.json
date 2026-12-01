@@ -1,0 +1,32 @@
+{
+  "commit": "d25215b32bd0fb88f922461bee27bd0dfe366a59",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "mode": "headless",
+  "scoped_passed": true,
+  "exits": {
+    "build": 0,
+    "tooltip": 0,
+    "inline_debug": 0,
+    "codeedit": 0
+  },
+  "native_build_guard": "verifyNativeOnly: 2591 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "log_integrity": {
+    "build.log": "2a73c6c6d3f22b8670d7fc426fd1016289ccc6ac701b2032008d775ae17f9fd0",
+    "codeedit.log": "3b935abb5c5247cabe9ae9a968238564d2e55aa1993dd7d3e52442fc95e608fe",
+    "exits": "3aba6ba1db4f4f60f846a689ef5de96faf57af6f9ccbc4cf0cf6fb12d9c430c8",
+    "game-control-tooltip.log": "cdfe2ac4179ef2addb8541843fbf22b349742ef0e51518ab48341f9f86258b57",
+    "inline-debug.log": "2b7bd1ca946096953173610e50f8a5c1421d621394ba50d1ada6f2f2ff841a22",
+    "inline-engine.log": "7296a5d46fc7ee5a9c2e29d35fa59c3b440a2370862aaea40d8302dc939b1c17",
+    "kbudgetcallablereference.log": "753f65183cffc8adb3bd87e443060daa3653dcfb61bbb07ae47012c2c91d3c08",
+    "tooltip.log": "566eff5178f072a7a9c0ee701069bb7ae9b06b5ac48f5e89e63e13ff0231f345"
+  },
+  "image_sha256": {
+    "editor": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "debug_native": "0394099693d55a7a68145b85968d842d1fdc9d8d56a17cc98d917bfdaacece78"
+  },
+  "unified_ci_commit": "4866dbf14691047ccc426e7f3daa60ca48b2c08f",
+  "github_actions": {
+    "query_exit": 4,
+    "result": "project SSH remote verified; gh CLI has no authenticated API session"
+  }
+}
