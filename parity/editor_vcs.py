@@ -7229,8 +7229,8 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir, *, cases=No
         git(source, "add", "--", ".")
         git(source, *author, "commit", "-qm", label)
         revisions[label] = git(source, "rev-parse", "HEAD").strip()
-    alias = submodule_alias_commit(source, revisions["forward"], ("Café.txt", "Cafe\u0301.txt"), author)
-    git(source, "update-ref", "refs/heads/aliased-checkout", alias)
+    aliased_tree_commit = submodule_alias_commit(source, revisions["forward"], ("Café.txt", "Cafe\u0301.txt"), author)
+    git(source, "update-ref", "refs/heads/aliased-checkout", aliased_tree_commit)
     if cases is None:
         cases = ("exact-empty", "forward-missing", "nested-admin", "no-init", "no-worktree-grant", "no-write-grant",
                  "reverse", "missing-object", "nonregular", "hidden-file", "active-cache", "cached-index-edited",
@@ -7267,7 +7267,7 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir, *, cases=No
 
         target = {"exact-empty": revisions["initial"], "reverse": revisions["initial"],
                   "nonregular": revisions["nonregular"], "missing-object": "1" * 40,
-                  "cached-unicode-tree-alias": alias}.get(case, revisions["forward"])
+                  "cached-unicode-tree-alias": aliased_tree_commit}.get(case, revisions["forward"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
         if case == "forward-missing":
             child.rmdir()

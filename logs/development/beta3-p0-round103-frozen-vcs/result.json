@@ -1,0 +1,38 @@
+{
+  "formal_commit": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "formal_exit": 1,
+  "formal_planned_steps": 10,
+  "focused_base": "11620f0f6",
+  "focused_cached_before_exit": 1,
+  "focused_cached_after_exit": 0,
+  "focused_cached_cases": {
+    "cache-alias": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "cached-unicode-tree-alias": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "exact-empty": {
+      "exit": 0,
+      "restored": true,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    }
+  },
+  "linked_expanded_status": "separate_reproduction",
+  "candidate_parity_source_sha256": "fcbdda06c436b279456fc7d78bdfe19db650e6cec7e6d2f06bd6715f9a9b6372",
+  "artifact_sha256": {
+    "cached-after.log": "71c4d877d2079d8c20d10d5db47f5057894ffe2a8b2ca6550cd9de0d88843042",
+    "cached-before.log": "afd44d790d8fec524fb90313e0c241f30761d5d76d72bbad3b05a94aaeef606e",
+    "cached.py": "455163ffcca0521b8adac5d6e07ce20d02ece19d9e7c2676c36e3199b31f5606",
+    "ci-results.json": "f6d1515e3bd06ac6ecd7e67c5da4f842dc7aa8325d4e5f0b4b8364ebe199d14e",
+    "ci-dev-check.log.gz": "9d285ede37fd77fbb558eed4bfc2549a3e525c65bea2c8c7953a041c36b45af9"
+  },
+  "original_check_log_sha256": "c6003b9045960b2bbc947efc921ac8e24ad2435e128c39f6fc631c0b09e1687d"
+}
