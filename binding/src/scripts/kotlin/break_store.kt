@@ -8034,6 +8034,19 @@ class BreakStore : GodotScript() {
         return "$restored:$continuationTrace" // after inline local shadows
     }
 
+    fun kotlin_inline_initialized_values(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "skip"
+        val item = 3L
+        val result = 19L.let { seed -> val item: Long? = if (mode == 2L) null else seed; val fresh = seed + 7L; listOf(0L,
+            continuationBranchItem("i", 0, (item ?: -1L) + fresh), // initialized inline scalar locals
+        ).sum() }
+        val restored = listOf(result,
+            continuationBranchItem("r", 0, item), // caller after initialized inline scalar locals
+        ).sum()
+        return "$restored:$continuationTrace" // after initialized inline values
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length

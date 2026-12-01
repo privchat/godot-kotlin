@@ -3681,6 +3681,30 @@ def inline_local_shadows(source):
     return fixture, expected
 
 
+def inline_initialized_values(source):
+    function = "kotlin_inline_initialized_values"
+    markers = ("initialized inline scalar locals", "caller after initialized inline scalar locals",
+               "after initialized inline values")
+    body = method_lines(source, function)
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    inner, restored, after = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {inner: ["item", "fresh"], restored: ["item"], after: ["item"]},
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["28:i0=25;r0=3;", "48:i0=45;r0=3;", "skip"],
+    }
+    expected = []
+    for item, subtotal in ((None, 25), (19, 45)):
+        for line, trace, visible_item, fresh in (
+            (inner, "", item, 26), (restored, f"i0={subtotal};", 3, None),
+            (after, f"i0={subtotal};r0=3;", 3, None),
+        ):
+            expected.append(([STORE, line, function], {
+                "continuationTrace": trace, "item": visible_item, "fresh": fresh,
+            }))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4178,6 +4202,7 @@ CASES = {
     "standalone-destructured-formals": standalone_destructured_formals,
     "unsupported-inline-shadows": unsupported_inline_shadows,
     "inline-local-shadows": inline_local_shadows,
+    "inline-initialized-values": inline_initialized_values,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4355,6 +4380,11 @@ def verify(root, engine, log, case):
         hidden = set(fixture["anchors"][:2])
         if any(("item" in variables) == (frame[1] in hidden) for frame, variables in stops):
             raise RuntimeError(f"An unsupported inline local exposed the caller's value, see {log}")
+    if case == "inline-initialized-values":
+        inner = fixture["anchors"][0]
+        if any("item" not in variables or ("fresh" in variables) != (frame[1] == inner)
+               for frame, variables in stops):
+            raise RuntimeError(f"An initialized inline local was missing or escaped its callback, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

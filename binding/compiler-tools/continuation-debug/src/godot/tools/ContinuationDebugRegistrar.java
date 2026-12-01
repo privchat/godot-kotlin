@@ -704,10 +704,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 parameterBody = callback;
             }
             boolean collectionScope = parameterBody != null || !enclosingComponents.isEmpty();
-            // A verifier-owned inline callback can introduce its initialized
-            // values at a grouped expression before the next statement hook.
+            // Proven immediate callbacks share the caller's debug frame, so a
+            // continuation can precede any snapshot of their initialized vals.
             boolean captureCallbackValues = scope != null &&
-                scopedResultBodies.contains(scope.getScopeOwnerSymbol().getOwner());
+                scope.getScopeOwnerSymbol().getOwner() instanceof IrFunction owner &&
+                (inlineFrameBodies.contains(owner) || scopedResultBodies.contains(owner));
             Map<Name, IrValueDeclaration> components = collectionScope
                 ? new LinkedHashMap<>(enclosingComponents) : Map.of();
             collectionComponents = components;
@@ -5205,7 +5206,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 reads = combined;
             }
             var owner = scope.getScopeOwnerSymbol().getOwner();
-            boolean scopedCallback = scopedResultBodies.contains(owner);
+            boolean scopedCallback = inlineFrameBodies.contains(owner) || scopedResultBodies.contains(owner);
             for (var variable : reads.values()) {
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     variable.getName().asString()));
