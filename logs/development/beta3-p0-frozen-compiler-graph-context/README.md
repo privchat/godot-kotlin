@@ -24,3 +24,9 @@ On the final binding, the focused official beta3 session exited 0 in 36.6 second
 An ordinary query with the same buffer and caret after 5.1 seconds compiled again and delivered only the new receiver's option. The host recorded two compilations and two accepted receipts. The within-lease control reused the stable reply, rejected it after its source type changed, and then delivered the new option. It recorded two compilations and four receipts in the order accepted, accepted, refused, accepted.
 
 [Final graph log](focused-fixed.log) · [Expired cache result](expired-cache/editor-completion-delivery.json) · [Warm cache result](warm-cache/editor-completion-delivery.json) · [Verified debug deployment](fixed-deployment.json)
+
+## Full core editor recheck
+
+The standalone official beta3 compiler core session passed with exit 0. Godot completed in 716.9 seconds under the existing 1,080 second watchdog, and the full harness took 781.3 seconds. Completion and lookup both passed on the 1,116-file graph. The editor also preserved the caret, both buffers, and the disk files.
+
+[Core Godot log](core-fixed.log) · [Core harness output](core-fixed-console.log)
