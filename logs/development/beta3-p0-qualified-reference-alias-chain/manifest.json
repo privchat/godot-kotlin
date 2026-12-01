@@ -1,0 +1,38 @@
+{
+  "baseline_commit": "e21d836548906f55613605b589eb4181a6f89609",
+  "native_artifacts_commit": "5e976db08229dca9430ce5be663ae86c17b77308",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "command": "python3 -B parity/editor_tooling.py --only kbudgetqualifiedaliaschain",
+  "host_sha256": {
+    "stock": "2dc5c1a168f08d042be64473ae603128523c005ec35bff2d8d2b2aa01eb80e72",
+    "candidate": "8dc23ea00f93af75930d6e6fbab257e6b1979cc9f5620f9685fe9c4b4fb20087"
+  },
+  "identical_input_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "debug_library": "0f4b60241be11de26841f82f2471a74914003df0d13143e267984501f87cf60a",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "b681324f3c742c256b327eb2400822c92e4d4db88a7a31bcaa77a321624ef827",
+    "probe": "e7343fa14291ac6fc766c258b68c5c602c07d3930c385ae6c1074124f7c08d9d",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "identical_native_input_tree_sha256": "fba9fc79172ed242d66e7dbd9c083da936e81947b749e95661f07723745604f9",
+  "runs": {
+    "before": {
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 86.7,
+      "marker": "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN exact=false preserved=true private_refused=true omitted_refused=true absent_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "0c9f51a8baf4752a38ed8074e4563ddbd1aaa4d37fb12bf22ef3f0803d8d456f"
+    },
+    "after": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 69.1,
+      "marker": "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN exact=true preserved=true private_refused=true omitted_refused=true absent_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "01fb48b88fa435c23447d8bb210706aa12caea18d20349e5b946c5016669b05d"
+    }
+  },
+  "index_cases_per_host": 14,
+  "candidate_patch_sha256": "c758580ae011c43469a97871ca8c13dc64c59d99fee9f6ef8a49ac01fa432409"
+}

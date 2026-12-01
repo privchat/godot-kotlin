@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r108-nav.Qzki79/repo/parity/editor_tooling.py", line 2234, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r108-nav.Qzki79/repo/parity/editor_tooling.py", line 2103, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetqualifiedaliaschain (KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN_RESULT) exit 1; see /private/tmp/godot-r108-nav.Qzki79/repo/logs/development/kbudgetqualifiedaliaschain.log

@@ -2919,12 +2919,17 @@ def reference_alias_arguments(spelling, start, formals, prove_wrapper=None):
 
 def reference_alias_forward(spelling, formals, prove_wrapper=None):
     """Read a fixed or parameter-dependent type argument without assuming a classifier binding."""
-    target = IDENTIFIER.match(spelling)
-    if target is None or target[0] in formals:
+    target = re.match(ANCHOR_TYPE_NAME, spelling)
+    if target is None:
+        return None
+    qualified = QUALIFIED_SEPARATOR.sub(".", target[0])
+    if qualified.partition(".")[0] in formals:
         return None
     start = skip_whitespace(spelling, target.end())
+    if start == len(spelling):
+        return None if formals else (qualified, 0)
     arity = reference_alias_arguments(spelling, start, formals, prove_wrapper)
-    return None if arity is None else (target[0], arity)
+    return None if arity is None else (qualified, arity)
 
 
 def reference_container_alias(masked, name, arity, prove_wrapper=None):
@@ -2987,17 +2992,20 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         spelling = masked[alias.end():offset if line_end < 0 else line_end].strip()
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
-        hop = spelling if not arity and IDENTIFIER.fullmatch(spelling) is not None else None
-        hop_arity = arity
         forward = reference_alias_forward(spelling, formals, prove_wrapper)
-        if forward is not None:
-            hop, hop_arity = forward
+        hop, hop_arity = forward if forward is not None else (None, 0)
         needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
             if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
                 return None
         if hop is not None:
+            package, _, declared = hop.rpartition(".")
+            if package:
+                if follow_link is None:
+                    return None
+                linked = follow_link((package, declared), remaining - len(visited), hop_arity, qualified=True)
+                return None if linked is None else visited | linked
             packages = explicit_imports.get(hop)
             if packages is None and external_package and hop not in declarations:
                 packages = [external_package]
@@ -3378,9 +3386,15 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         wrapper_dependencies.update(checked)
         return True
 
-    def follow_alias(key, scope, remaining, arity=0):
+    def follow_alias(key, scope, remaining, arity=0, *, qualified=False):
         if remaining <= 0 or key in followed_aliases:
             return None
+        if qualified:
+            # A visible declaration at the first segment can make the RHS a nested type.
+            root = key[0].partition(".")[0]
+            if any((package, root) in declarations for package in scope):
+                return None
+            scope = {key[0]}
         witness = visible_snapshot(key, scope)
         if witness is None:
             return None
@@ -3394,7 +3408,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         alias_scope = visible_packages(entries[index][0])
         return reference_alias_dependencies(
             alias_text, len(alias_text), alias_name, imports, arity,
-            follow_link=lambda next_key, budget, next_arity: follow_alias(next_key, alias_scope, budget, next_arity),
+            follow_link=lambda next_key, budget, next_arity, qualified=False: follow_alias(
+                next_key, alias_scope, budget, next_arity, qualified=qualified),
             external_package=alias_package, prove_wrapper=prove_wrapper, remaining=remaining)
 
     if external_alias is not None:

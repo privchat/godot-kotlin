@@ -1015,6 +1015,7 @@ def main():
         "kbudgetnestedhopsreference": "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT",
         "kbudgetgraphhopsreference": "KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE_RESULT",
         "kbudgetqualifiedaliasreference": "KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE_RESULT",
+        "kbudgetqualifiedaliaschain": "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN_RESULT",
         "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
@@ -1107,14 +1108,41 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
+                    qualified_chain = mode == "kbudgetqualifiedaliaschain"
                     qualified_alias = mode in ("kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias")
-                    graph_hops = qualified_alias or mode == "kbudgetgraphhopsreference"
+                    graph_hops = qualified_chain or qualified_alias or mode == "kbudgetgraphhopsreference"
                     nested_hops = graph_hops or mode == "kbudgetnestedhopsreference"
                     mapped_hops = nested_hops or mode == "kbudgetmappedhopsreference"
                     custom_hops = mapped_hops or mode == "kbudgetcustomhopsreference"
                     wrapped_hops = custom_hops or mode == "kbudgetwrappedhopsreference"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
                     (sources / "chain_middle.kt").unlink()
+                    if qualified_chain:
+                        (sources / "QualifiedChain.kt").write_text(
+                            "package proof.reference\n"
+                            "typealias QualifiedChain<T> = proof.forward.QualifiedHop<T>\n"
+                            "private typealias QualifiedPrivate<T> = proof.forward.QualifiedHop<T>\n")
+                        (sources / "ZZLateQualifiedAlias.kt").write_text(
+                            "package proof.reference\ntypealias QualifiedLate<T> = proof.forward.LateHop<T>\n")
+                        (sources / "QualifiedHop.kt").write_text(
+                            "package proof.forward\n"
+                            "typealias QualifiedHop<T> = proof.target.StringRoot<proof.wrapper.ProjectList<T>, kotlin.Int>\n")
+                        (sources / "ZZOmittedQualifiedHop.kt").write_text(
+                            "package proof.forward\n// " + "x" * 16_384
+                            + "\ntypealias LateHop<T> = proof.target.StringRoot<proof.wrapper.ProjectList<T>, kotlin.Int>\n")
+                        (sources / "QualifiedRoots.kt").write_text(
+                            "package proof.target\ntypealias StringRoot<T, R> = (T) -> R\n")
+                        (sources / "ProjectList.kt").write_text(
+                            "package proof.wrapper\n"
+                            "typealias ProjectList<T> = proof.inner.InnerMap<proof.items.ProjectItems<T>, kotlin.Int>\n")
+                        (sources / "ProjectItems.kt").write_text(
+                            "package proof.items\ntypealias ProjectItems<T> = kotlin.collections.List<T?>\n")
+                        (sources / "InnerMap.kt").write_text(
+                            "package proof.inner\n"
+                            "typealias InnerMap<Value, Key> = kotlin.collections.Map<Key, Value>\n")
+                        (sources / "UnqualifiedControls.kt").write_text(
+                            "package proof.reference\n"
+                            "typealias ExternalString<T> = (kotlin.collections.Map<Int, kotlin.collections.List<T?>>) -> Int\n")
                     if mode == "kbudgetaliascallablereference":
                         (sources / "ExternalAlias.kt").write_text(
                             "package proof.reference\ntypealias External = (Int) -> Int\n")
