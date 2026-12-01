@@ -1,0 +1,22 @@
+$ /private/tmp/godot-r107-gltf-stage.QetSFU/csharp/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r107-gltf-stage.QetSFU/csharp/work/project --script /private/tmp/godot-r107-gltf-stage.QetSFU/csharp/work/project/gltf-import-policy.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GLTF_IMPORT_POLICY_CALLBACK allow
+GLTF_IMPORT_POLICY_CALLBACK allow
+GLTF_IMPORT_POLICY_CALLBACK reject
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_buffer (modules/gltf/gltf_document.cpp:7367)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://gltf-import-policy.gd:33)
+       [1] _probe (res://gltf-import-policy.gd:63)
+GLTF_IMPORT_POLICY_CALLBACK reject
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_file (modules/gltf/gltf_document.cpp:7395)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://gltf-import-policy.gd:29)
+       [1] _probe (res://gltf-import-policy.gd:64)
+GLTF_IMPORT_POLICY_CALLBACK allow
+GLTF_IMPORT_POLICY_SHARED buffer=true file=true veto=true stock=true repeated=true released=true
+GLTF_IMPORT_POLICY_RESULT failures=0
+
+[exit 0]

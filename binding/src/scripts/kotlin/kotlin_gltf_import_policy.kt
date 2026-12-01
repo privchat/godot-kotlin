@@ -3,9 +3,11 @@ package test.project
 import godot.api.GLTFDocumentExtension
 import godot.api.GLTFState
 import godot.api.GodotError
+import godot.api.OS
 
 class KotlinGltfImportPolicy : GLTFDocumentExtension() {
     fun _import_post_parse(state: GLTFState): GodotError {
+        OS.getEnvironment("GODOT_KOTLIN_GLTF_IMPORT_PARSE_ERROR").toLongOrNull()?.let { return GodotError(it) }
         val nodes = state.getNodes(this)
         try {
             if (nodes.any { it?.getOriginalName() == "ForbiddenAsset" }) {

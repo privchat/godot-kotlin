@@ -9343,6 +9343,13 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                         listOf("Image", "FileAccess", "godot.api.ImageFormatLoader.LoaderFlags", "Double")
                 "_put_packet_script" -> engineDerives(script.baseType, "MultiplayerPeerExtension") &&
                     method.arguments.singleOrNull()?.type == "PackedByteArray"
+                "_import_post_parse", "_export_preserialize" ->
+                    engineDerives(script.baseType, "GLTFDocumentExtension") &&
+                        method.returnType == "godot.api.GodotError" && method.arguments.singleOrNull()?.type == "GLTFState"
+                "_export_post_convert" ->
+                    engineDerives(script.baseType, "GLTFDocumentExtension") &&
+                        method.returnType == "godot.api.GodotError" &&
+                        method.arguments.map { it.type } == listOf("GLTFState", "Node")
                 "_export_project", "_export_pack", "_export_zip", "_export_pack_patch", "_export_zip_patch" ->
                     engineDerives(script.baseType, "EditorExportPlatformExtension") &&
                         method.arguments.map { it.type }.let { args ->

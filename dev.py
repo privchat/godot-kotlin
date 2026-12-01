@@ -11876,6 +11876,27 @@ def verify_gltf_import_policy():
     print("glTF import policy: parsed-node edits, file and buffer veto, unregister and cleanup passed")
 
 
+def verify_gltf_stage_errors():
+    name = "gltf-stage-errors"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-stage-errors/probe.gd")], name, timeout=60)
+    diagnostics = export_log_errors(output)
+    import_errors = 'ERROR: Condition "err != OK" is true. Returning: err'
+    export_errors = 'ERROR: Condition "err != OK" is true. Continuing.'
+    expected = (
+        (import_errors, "append_from_buffer", 8),
+        (import_errors, "append_from_file", 8),
+        (export_errors, "append_from_scene", 8),
+        (export_errors, "_serialize", 25),
+    )
+    if ("GLTF_STAGE_ERRORS failures=0 stock_import=true stock_export=true released=true" not in output.splitlines()
+            or len(diagnostics) != sum(count for _, _, count in expected)
+            or any(output.count(f"{message}\n   at: {method} (modules/gltf/gltf_document.cpp:") != count
+                   for message, method, count in expected)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"glTF stage error probe failed; see logs/development/{name}.log")
+
+
 GLTF_SCENE_NODE_WORKFLOW = (
     "GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true"
 )
@@ -14142,6 +14163,7 @@ def main():
         verify_gltf_scene_node()
         verify_gltf_import_policy()
         verify_gltf_export_conversion()
+        verify_gltf_stage_errors()
         verify_gltf_node_injection()
         print(execute([sys.executable, str(ROOT / "parity/gridmap_resource_rows.py"),
                        "--evidence", str(LOGS / "gridmap-resource-rows.json")],

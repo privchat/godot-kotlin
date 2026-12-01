@@ -4,6 +4,7 @@ import godot.api.GLTFDocumentExtension
 import godot.api.GLTFNode
 import godot.api.GLTFState
 import godot.api.GodotError
+import godot.api.OS
 import godot.scripting.Node
 import godot.scripting.Vector3
 
@@ -16,6 +17,7 @@ class KotlinGltfExportConversion : GLTFDocumentExtension() {
     }
 
     fun _export_post_convert(state: GLTFState, root: Node): GodotError {
+        OS.getEnvironment("GODOT_KOTLIN_GLTF_EXPORT_CONVERT_ERROR").toLongOrNull()?.let { return GodotError(it) }
         if (root.name != "ExportRoot") return GodotError.OK
         val nodes = state.getNodes(this)
         try {
@@ -31,6 +33,7 @@ class KotlinGltfExportConversion : GLTFDocumentExtension() {
     }
 
     fun _export_preserialize(state: GLTFState): GodotError {
+        OS.getEnvironment("GODOT_KOTLIN_GLTF_EXPORT_PRESERIALIZE_ERROR").toLongOrNull()?.let { return GodotError(it) }
         val nodes = state.getNodes(this)
         try {
             val anchor = nodes.singleOrNull { it?.originalName == "ConversionAnchor" } ?: return GodotError.OK

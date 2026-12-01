@@ -1,0 +1,183 @@
+{
+  "base": "482c7e81329752d2caf5cda753ec4822f406b26d",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_source": "c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "bf5c65f67b51d86f0eb7ac84f648b6a40c324c325fc148154c167a2a60dd13db",
+    "binding/src/scripts/kotlin/kotlin_gltf_import_policy.kt": "b85994cb265db5dc83541dad8fcdc7bd782ecfa77692784c7d76e82539fed02d",
+    "binding/src/scripts/kotlin/kotlin_gltf_export_conversion.kt": "9acfe79ea660f05c14c9ab3f2ab27e181b7ba6a1cd7c184bb0bb528ba95e461e",
+    "parity/gltf-stage-errors/probe.gd": "68b5e32ef1ddc0a4b8de4e4f6a42bd23db2d9cce633519a7da4bc30e81d41fab",
+    "dev.py": "7e1cd81917f8425c6aa3d49836c50fd77b3d1bcd7a501807535c63f85c2de11d"
+  },
+  "library_sha256": {
+    "before": "ae7058286e821eb1ef6c2c67b0b4c7d35ace1ebd0c06ce40481224dd97239164",
+    "after": "444d334a1a4442bc3a06ac7fb825ada435791c8ff9cbc8bf12aa34be2d992731"
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "stage_probe": {
+    "before": {
+      "exit": 1,
+      "import_returns": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          30,
+          30,
+          30
+        ],
+        [
+          48,
+          48,
+          48
+        ],
+        [
+          -4294967296,
+          0,
+          0
+        ],
+        [
+          4294967296,
+          0,
+          0
+        ],
+        [
+          -4294967292,
+          4,
+          4
+        ],
+        [
+          4294967300,
+          4,
+          4
+        ],
+        [
+          -1,
+          4294967295,
+          4294967295
+        ],
+        [
+          49,
+          49,
+          49
+        ]
+      ],
+      "final": "GLTF_STAGE_ERRORS failures=12 stock_import=true stock_export=true released=true"
+    },
+    "after": {
+      "exit": 0,
+      "import_returns": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          30,
+          30,
+          30
+        ],
+        [
+          48,
+          48,
+          48
+        ],
+        [
+          -4294967296,
+          1,
+          1
+        ],
+        [
+          4294967296,
+          1,
+          1
+        ],
+        [
+          -4294967292,
+          1,
+          1
+        ],
+        [
+          4294967300,
+          1,
+          1
+        ],
+        [
+          -1,
+          1,
+          1
+        ],
+        [
+          49,
+          1,
+          1
+        ]
+      ],
+      "final": "GLTF_STAGE_ERRORS failures=0 stock_import=true stock_export=true released=true"
+    }
+  },
+  "kotlin_controls": {
+    "gltf-stage-errors": {
+      "exit": 0
+    },
+    "gltf-import-policy": {
+      "exit": 0
+    },
+    "gltf-export-conversion": {
+      "exit": 0
+    }
+  },
+  "csharp_controls": {
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "dotnet": "10.0.403",
+    "build": {
+      "exit": 0,
+      "seconds": 2.0
+    },
+    "warmup": {
+      "exit": 0,
+      "seconds": 3.1
+    },
+    "gltf-import-policy": {
+      "exit": 0,
+      "seconds": 0.4,
+      "passed": true
+    },
+    "gltf-export-conversion": {
+      "exit": 0,
+      "seconds": 0.3,
+      "passed": true
+    },
+    "assembly_sha256": "98f482ab86d0840de8f8be467142f217339bfb855d9d7f199555a8805a0786a6"
+  }
+}
