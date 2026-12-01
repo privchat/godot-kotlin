@@ -1,0 +1,8 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /private/tmp/godot-r77.jTr85R/mono-project --quit-after 600 --script /private/tmp/godot-r77.jTr85R/mono-project/render_text_extension_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+RENDER_TEXT_WIDTHS_REFUSALS typed
+RENDER_TEXT_WIDTHS_SHARED views=true sizes=true arguments=true recovered=true released=true
+RENDER_TEXT_WIDTHS_RESULT failures=0
+
+[exit 0]

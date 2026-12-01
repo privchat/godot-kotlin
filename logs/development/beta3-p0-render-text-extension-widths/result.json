@@ -1,0 +1,108 @@
+{
+  "before": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true arguments=true recovered=true released=true"
+      ],
+      "refusals": [
+        "RENDER_TEXT_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-text-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 1,
+      "seconds": 0.3,
+      "workflow": [
+        "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true arguments=true recovered=true released=true"
+      ],
+      "refusals": [
+        "RENDER_TEXT_WIDTHS_REFUSALS [false, false, false, false, false, false, false]"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-text-widths-kotlin.log",
+      "passed": false
+    },
+    "passed": false,
+    "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+    "base": "30042ef2cdfd0fc63c6748fd705073aaa056d2d8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_debug_sha256": "d370828b0475a3bdf8f24bedd400eb1f8554d0f619fd6e2c30529ba9fbcd739e"
+  },
+  "after": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true arguments=true recovered=true released=true"
+      ],
+      "refusals": [
+        "RENDER_TEXT_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-text-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true arguments=true recovered=true released=true"
+      ],
+      "refusals": [
+        "RENDER_TEXT_WIDTHS_REFUSALS [true, true, true, true, true, true, true]"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-text-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true,
+    "peer_regression": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+        ],
+        "refusals": [
+          "PEER_EXTENSION_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-peer-extension-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.2,
+        "workflow": [
+          "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+        ],
+        "refusals": [
+          "PEER_EXTENSION_WIDTHS_REFUSALS true,true,true,true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-peer-extension-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+    "base": "30042ef2cdfd0fc63c6748fd705073aaa056d2d8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_debug_sha256": "86ad876f35c631db6a276ad5f1583bd9875da809b6d9353be6345609f641a862"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "bf6fd59dd608ba52c341c9eaba5742850cb49cd5effd2745d9a7b43bbe871011",
+    "binding/src/scripts/kotlin/kotlin_render_scene_width.kt": "fdaf46425d7159131ea21bead1713fc74dc3b63aa85795a0ae4225a3e7b8b57e",
+    "binding/src/scripts/kotlin/kotlin_text_run_width.kt": "8354f125f34cf519940d3b6cf54bac06aeeff13e98531e04d34b9e0b37b673af",
+    "parity/csharp-reference/scripts/RenderSceneWidthReference.cs": "28c391eac735ff3520fd6420f8357a1cc812f73d0c5be32f08169671fd31329b",
+    "parity/csharp-reference/scripts/TextRunWidthReference.cs": "342e11edc0d7897199138678839b2c701c50165dbc4485488192b49e67e15c35",
+    "parity/csharp_reference.py": "698dad765b5962c6b134ff15bfb9ef129a8ffa91bc2cbf14505b547b31460c19",
+    "parity/render-text-extension-widths/probe.gd": "aefa0d118453ae21e55536031a5948121851e204f75f5ba81810ad7b679e1707"
+  }
+}

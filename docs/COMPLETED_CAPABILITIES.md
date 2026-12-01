@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- RenderSceneData 的视图数量和 TextServer 的运行段字体大小按原生 UInt32、Int32 校验。官方 C# 对照验证有效边界、64 位索引、RID 和生命周期。Kotlin 七个超宽返回均按引擎默认值处理。[专项验收](../logs/development/beta3-p0-render-text-extension-widths/result.json)
+
 - 未保存缓冲区的长注释之后，CodeEdit 可补全接收者并只读跳转到精准声明。官方 beta3 专项在 11 秒内通过，七项普通与限定注解、命名参数及标签回归通过。[源码分析验收](../logs/development/beta3-p0-late-buffer-codeedit/result.json)
 
 - 同步实例 setter 独立帧支持 StringName、NodePath 和 RID。实际 PhysicsServer2D 形状的 RID 在远程协议中保真，恢复后继续读取及修改，最终由调用方释放。可空路径、无效 RID 和同名局部恢复均通过。[调试验收](../logs/development/beta3-p0-handle-setter-argument-snapshots/result.json)

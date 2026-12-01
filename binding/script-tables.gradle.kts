@@ -9237,15 +9237,17 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
-        } else if (engineDerives(script.baseType, "XRInterfaceExtension") && method.arguments.isEmpty() &&
-            method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
-            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        } else if (method.arguments.isEmpty() &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
+            ((method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
+                engineDerives(script.baseType, "XRInterfaceExtension")) ||
+                (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")))
         ) {
-            // The native XR receiver narrows these Variant integers to uint32_t or int.
-            // Keep its no-override defaults instead of silently wrapping Kotlin values.
+            // The native XR and render receivers narrow these Variant integers.
             val signed = method.name == "_get_camera_feed_id"
             val maximum = if (signed) "Int.MAX_VALUE" else "UInt.MAX_VALUE"
-            val fallback = if (method.name == "_get_view_count") "1L" else "0L"
+            val fallback = if (method.name == "_get_view_count" &&
+                engineDerives(script.baseType, "XRInterfaceExtension")) "1L" else "0L"
             if (method.returnType == "ULong") {
                 line("    frame.returnLong($call.takeIf { it <= $maximum.toULong() }?.toLong() ?: $fallback)")
             } else {
@@ -9271,6 +9273,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                     method.name in setOf("_get_input_port_count", "_get_output_port_count", "_get_property_count")) ||
                     (method.name == "_get_default_input_port" &&
                         method.arguments.singleOrNull()?.type == "godot.api.VisualShaderNode.PortType"))) ||
+                (method.name == "_shaped_get_run_font_size" &&
+                    method.arguments.map { it.type } in listOf(listOf("RID", "Long"), listOf("RID", "Int")) &&
+                    engineDerives(script.baseType, "TextServerExtension")) ||
                 (method.arguments.isEmpty() &&
                     ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
                         (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
