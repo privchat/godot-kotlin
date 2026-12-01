@@ -1002,6 +1002,75 @@ class ExportHolder : Node2D() {
         return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released removed=$removed failure=$failure mode=$mode keys=$keys"
     }
 
+
+    fun kotlin_list_addall_snapshot(one: RefCounted, two: RefCounted, mode: Long): String {
+        packAlias = mutableListOf(one, two)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        var passes = 0
+        val producer = object : AbstractCollection<RefCounted>() {
+            override val size: Int get() = 2
+            override fun iterator(): Iterator<RefCounted> {
+                passes++
+                val pass = passes
+                var index = 0
+                return object : Iterator<RefCounted> {
+                    override fun hasNext(): Boolean = index < 2
+                    override fun next(): RefCounted {
+                        if (!hasNext()) throw NoSuchElementException()
+                        if (mode == 6L && index == 1) throw IllegalStateException("source-failed")
+                        if (mode == 7L && index == 0) pack = listOf()
+                        index++
+                        return if (pass == 1) one else two
+                    }
+                }
+            }
+        }
+        val incoming: Collection<RefCounted> = when (mode) {
+            0L -> packAlias
+            1L, 2L -> packAlias.subList(0, 2)
+            3L -> listOf(two, one)
+            8L, 9L, 10L -> listOf()
+            11L -> packAlias.subList(1, 2)
+            else -> producer
+        }
+        var changed = false
+        var failure = "none"
+        try {
+            changed = when (mode) {
+                0L, 1L, 3L -> packAlias.addAll(1, incoming)
+                5L, 9L -> packAlias.addAll(-1, incoming)
+                10L -> packAlias.addAll(2, incoming)
+                11L -> packAlias.addAll(0, incoming)
+                else -> packAlias.addAll(incoming)
+            }
+        } catch (problem: IllegalStateException) {
+            if (problem.message != "source-failed") throw problem
+            failure = "source"
+        } catch (problem: IndexOutOfBoundsException) { failure = "index" }
+        val protocol = failure == (if (mode == 5L || mode == 9L) "index" else if (mode == 6L) "source" else "none") &&
+            changed == (mode !in listOf(5L, 6L, 8L, 9L, 10L)) && (mode !in 4L..7L || passes == 1)
+        val shape = packAlias.joinToString("") { if (it.instanceId == one.instanceId) "a" else "b" }
+        val expected = when (mode) {
+            0L, 1L -> "aabb"
+            2L -> "abab"
+            3L -> "abab"
+            5L, 6L, 8L, 9L, 10L -> "ab"
+            11L -> "bab"
+            else -> "abaa"
+        }
+        val contents = shape == expected
+        val active = mode != 7L
+        val balanced = one.referenceCount == initialOne - 1 + (if (active) packAlias.count { it.instanceId == one.instanceId } else 0) &&
+            two.referenceCount == initialTwo - 1 + (if (active) packAlias.count { it.instanceId == two.instanceId } else 0)
+        packAlias.clear()
+        val safe = one.referenceCount == initialOne - 1 && two.referenceCount == initialTwo - 1
+        pack = listOf()
+        val released = one.referenceCount == initialOne - 1 && two.referenceCount == initialTwo - 1
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released passes=$passes mode=$mode shape=$shape failure=$failure"
+    }
+
     fun kotlin_map_putall_producer(one: RefCounted, two: RefCounted, mode: Long): String {
         stylesAlias = mutableMapOf("a" to one, "b" to one)
         styles = stylesAlias

@@ -1,0 +1,20 @@
+{
+  "base": "1adbc836a7118a50b14052c8cffa64faf824a97a",
+  "before": {
+    "successful": true,
+    "seconds": 152,
+    "log": "/tmp/godot-list-addall-red-build.log",
+    "sha256": "ce32aaef4ea80f3d0c70e00f354b64c9febd4e5d54bf8caa37564e9d67f52bf8"
+  },
+  "after": {
+    "successful": true,
+    "seconds": 145,
+    "log": "/tmp/godot-list-addall-green-build.log",
+    "sha256": "64628f57ff5d9abe147db448bf27f332ca06740a891588c6f8a2eb4f680895c0"
+  },
+  "fixture_source_sha256": "7acb7e35c35ddc66d6af73f45783f0a5f613e0fa0b36d214da416bbe62016827",
+  "deployed_fixture_sha256": "7acb7e35c35ddc66d6af73f45783f0a5f613e0fa0b36d214da416bbe62016827",
+  "production_sha256": "bcecf2edf3d1e580a444333f55a62649f953e8b89c4684f5d0ea8984cce7bf08",
+  "native_only_gate": true,
+  "launch": "direct CLI --headless --disable-crash-handler; no GUI or LaunchServices"
+}

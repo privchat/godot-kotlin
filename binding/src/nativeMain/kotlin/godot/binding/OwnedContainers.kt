@@ -300,11 +300,15 @@ internal class OwnedList<E>(
     override fun addAll(index: Int, elements: Collection<E>): Boolean = addAllAt(index, elements)
 
     private fun addAllAt(index: Int?, elements: Collection<E>): Boolean {
+        // A producer may change between traversals, replace the exported property,
+        // or name this list (including an overlapping sublist). Resolve it once,
+        // before taking claims or letting the backing list shift its own storage.
+        val incoming = elements.toList()
         val held = claims.snapshot()
-        val taken = ArrayList<ContainerRefs.Taken>(elements.size)
+        val taken = ArrayList<ContainerRefs.Taken>(incoming.size)
         return try {
-            for (element in elements) taken.addAll(ContainerRefs.take(held, element))
-            if (index == null) backing.addAll(elements) else backing.addAll(index, elements)
+            for (element in incoming) taken.addAll(ContainerRefs.take(held, element))
+            if (index == null) backing.addAll(incoming) else backing.addAll(index, incoming)
         } catch (failure: Throwable) {
             ContainerRefs.giveBack(taken)
             throw failure

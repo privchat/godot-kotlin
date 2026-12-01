@@ -1,0 +1,9 @@
+{
+  "base": "1adbc836a7118a50b14052c8cffa64faf824a97a",
+  "state": "source-only; no build or Godot execution authorized yet",
+  "stdlib_archive": "/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/sources/kotlin-stdlib-native-sources.zip",
+  "stdlib_archive_sha256": "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
+  "stdlib_entry": "nativeWasmMain/kotlin/collections/ArrayList.kt",
+  "stdlib_entry_sha256": "c2f0557ce779ace6ba08b9bc40f6291c512b555e7d31d3e02715c019bcf21c32",
+  "cases": 12
+}

@@ -1,0 +1,8 @@
+{
+  "exit": -11,
+  "completed_witnesses": 1,
+  "invocation": "initial 0..11 in a single headless process",
+  "failure_location": "after mode 0 witness, during mode 1 overlapping sublist dispatch",
+  "raw_log": "initial-sigsegv.log",
+  "note": "No crash retry requested. Later independent batch timed out at mode 11 before its then-batch-only log writer; per-case results from that batch were not retained. Only safe 0,3,4,5,6,7,8,9,10 repeated with immediate logs."
+}

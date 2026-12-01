@@ -26,6 +26,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 切换到外部 Kotlin 编辑器时取消活动分析，内置模式恢复后真实 CodeEdit 可重新跳转。真实 Inspector 两个 Container 尺寸标志虚方法与官方 C# 在两轮中行为一致。[实跑证据](../logs/development/beta3-editor-mode/README.md)
 
+新增四项官方 beta3 专项验收覆盖泛型别名参数换序、具体对象 setter 调试、重叠子视图列表插入，以及分离索引反向恢复。[导航](../logs/development/beta3-p0-permuted-reference-alias/result.json) · [调试](../logs/development/beta3-p0-debugger-concrete-object-setters/result.json) · [容器](../logs/development/beta3-p0-owned-list-addall-snapshot/after/result.json) · [Git](../logs/development/beta3-p0-submodule-reverse-split-continuation/manifest.json)
+
 官方 beta3 专项补查了同包函数引用的准确跳转、十种 PackedArray 形参的远程调试、字典批量写入的引用归属和分离索引的正向 HEAD 恢复。[导航](../logs/development/beta3-p0-same-package-reference-alias/result.json) · [调试](../logs/development/beta3-p0-debugger-packed-setters/result.json) · [容器](../logs/development/beta3-p0-owned-map-putall-producer/after/result.json) · [Git](../logs/development/beta3-p0-submodule-forward-split-continuation/manifest.json)
 
 官方 beta3 专项验收了跨文件泛型函数类型别名转发的准确跳转、通用对象 setter 的远程局部变量，以及混合暂存下缺失子模块结构目录的分步恢复。 [导航](../logs/development/beta3-p0-generic-reference-alias-hops/result.json) · [调试](../logs/development/beta3-p0-debugger-generic-object-setter/result.json) · [Git](../logs/development/beta3-p0-submodule-whole-directory-partial/manifest.json)

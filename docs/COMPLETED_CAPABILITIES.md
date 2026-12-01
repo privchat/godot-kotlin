@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 引用列表的 `addAll` 对来源只取一次快照，再按当前导出字段归属更新引用。索引插入自己或重叠子视图时保持预期顺序；来源半途抛错、索引越界及空输入经过对照。12 个真实无头用例通过，37 张凭证全部释放。[实跑](../logs/development/beta3-p0-owned-list-addall-snapshot/after/result.json)
+
 - 生成的 `godot.api` 对象包装类在编译期核对 `GodotObject` 继承关系后，可在独立 setter 调试帧显示不持有原对象的 ID。真实远程调试验证 `LabelSettings?` 存活、释放、空值与 `MainLoop?` 借用。Resource 和 PackedArray 对照通过。[实跑](../logs/development/beta3-p0-debugger-concrete-object-setters/result.json)
 
 - 函数类型别名跨文件转发能核验同一组泛型形参的换序。真实 CodeEdit 在超出文件预算时准确跳到 Int 和 String 重载，错误实参顺序、遗漏中间声明或精确重载均拒绝；同包链对照通过。[实跑](../logs/development/beta3-p0-permuted-reference-alias/result.json)
