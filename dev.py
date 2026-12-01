@@ -9358,6 +9358,40 @@ def verify_editor_translation():
           "_customize_strings edits them through the typed Array[PackedStringArray] (empty in, empty out, four bad inputs refused)")
 
 
+def verify_caret_budget_navigation():
+    cases = (
+        ("editor-budget-callable-reference", "kbudgetcallablereference"),
+        ("editor-budget-local-callable-reference", "kbudgetlocalcallablereference"),
+        ("editor-budget-alias-callable-reference", "kbudgetaliascallablereference"),
+        ("editor-budget-external-callable-reference", "kbudgetexternalcallablereference"),
+        ("editor-budget-chain-callable-reference", "kbudgetchaincallablereference"),
+        ("editor-budget-generic-callable-reference", "kbudgetgenericcallablereference"),
+        ("editor-budget-bound-callable-reference", "kbudgetboundcallablereference"),
+        ("editor-budget-local-bound-reference", "kbudgetlocalboundreference"),
+        ("editor-budget-classifier-reference", "kbudgetclassifierreference"),
+        ("editor-budget-inferred-receiver", "kbudgetinferredreceiver"),
+        ("editor-budget-imported-alias-hops", "kbudgethopsreference"),
+        ("editor-budget-imported-generic-alias-hops", "kbudgetgenerichopsreference"),
+        ("editor-budget-same-package-alias-hops", "kbudgetpackagehopsreference"),
+        ("editor-budget-permuted-alias-hops", "kbudgetpermutedhopsreference"),
+        ("editor-budget-fixed-alias-hops", "kbudgetfixedhopsreference"),
+        ("editor-budget-wrapped-alias-hops", "kbudgetwrappedhopsreference"),
+        ("editor-budget-custom-wrapper-alias-hops", "kbudgetcustomhopsreference"),
+        ("editor-budget-mapped-wrapper-alias-hops", "kbudgetmappedhopsreference"),
+        ("editor-budget-nested-wrapper-alias-hops", "kbudgetnestedhopsreference"),
+        ("editor-budget-wrapper-dependency-graph", "kbudgetgraphhopsreference"),
+        ("editor-budget-qualified-expected-reference", "kbudgetqualifiedaliasreference"),
+    )
+    # Each mode creates a separate editor, compiler workspace and log. Preserve each
+    # case's timeout and wait for the whole group before later gates rebuild the binding.
+    with ThreadPoolExecutor(max_workers=3) as workers:
+        results = [workers.submit(execute, [sys.executable, "parity/editor_tooling.py", "--only", mode],
+                                  name, timeout=180)
+                   for name, mode in cases]
+        for result in results:
+            print(result.result().strip())
+
+
 def verify_editor_import_presets():
     """P5-183: the Kotlin import plugin's two presets applied through the editor's Import dock, file by file.
 
@@ -14531,48 +14565,7 @@ def main():
                            "--compiler", "--skip-compiler-context", "--skip-compiler-graph").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-compiler-context", 2760,
                            "--compiler", "--compiler-context").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-callable-reference", 180,
-                           "--only", "kbudgetcallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-local-callable-reference", 180,
-                           "--only", "kbudgetlocalcallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-alias-callable-reference", 180,
-                           "--only", "kbudgetaliascallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-external-callable-reference", 180,
-                           "--only", "kbudgetexternalcallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-chain-callable-reference", 180,
-                           "--only", "kbudgetchaincallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-generic-callable-reference", 180,
-                           "--only", "kbudgetgenericcallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-bound-callable-reference", 180,
-                           "--only", "kbudgetboundcallablereference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-local-bound-reference", 180,
-                           "--only", "kbudgetlocalboundreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-classifier-reference", 180,
-                           "--only", "kbudgetclassifierreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-inferred-receiver", 180,
-                           "--only", "kbudgetinferredreceiver").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-alias-hops", 180,
-                           "--only", "kbudgethopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-generic-alias-hops", 180,
-                           "--only", "kbudgetgenerichopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-same-package-alias-hops", 180,
-                           "--only", "kbudgetpackagehopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-permuted-alias-hops", 180,
-                           "--only", "kbudgetpermutedhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-fixed-alias-hops", 180,
-                           "--only", "kbudgetfixedhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-wrapped-alias-hops", 180,
-                           "--only", "kbudgetwrappedhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-custom-wrapper-alias-hops", 180,
-                           "--only", "kbudgetcustomhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-mapped-wrapper-alias-hops", 180,
-                           "--only", "kbudgetmappedhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-nested-wrapper-alias-hops", 180,
-                           "--only", "kbudgetnestedhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-wrapper-dependency-graph", 180,
-                           "--only", "kbudgetgraphhopsreference").strip())
-        print(editor_suite("parity/editor_tooling.py", "editor-budget-qualified-expected-reference", 180,
-                           "--only", "kbudgetqualifiedaliasreference").strip())
+        verify_caret_budget_navigation()
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
                            "--submodule-step-finish-index-before-head-only",
                            "--submodule-step-preserve-split-index", "complete").strip())

@@ -1,0 +1,203 @@
+{
+  "tested_source_commit": "4e2aa72a51d20a0859b3bd21ab24773d77ddfb23",
+  "setup_and_build_exit": 0,
+  "suite_exit": 0,
+  "workers": 3,
+  "per_case_timeout_s": 180,
+  "elapsed_s": 517,
+  "cases": [
+    {
+      "log": "editor-budget-callable-reference.log",
+      "mode": "kbudgetcallablereference",
+      "exit": 0,
+      "engine_seconds": 73.4,
+      "engine_marker": "KOTLIN_BUDGET_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-local-callable-reference.log",
+      "mode": "kbudgetlocalcallablereference",
+      "exit": 0,
+      "engine_seconds": 74.1,
+      "engine_marker": "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-alias-callable-reference.log",
+      "mode": "kbudgetaliascallablereference",
+      "exit": 0,
+      "engine_seconds": 74.4,
+      "engine_marker": "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-external-callable-reference.log",
+      "mode": "kbudgetexternalcallablereference",
+      "exit": 0,
+      "engine_seconds": 73.3,
+      "engine_marker": "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-chain-callable-reference.log",
+      "mode": "kbudgetchaincallablereference",
+      "exit": 0,
+      "engine_seconds": 73.9,
+      "engine_marker": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-generic-callable-reference.log",
+      "mode": "kbudgetgenericcallablereference",
+      "exit": 0,
+      "engine_seconds": 74.0,
+      "engine_marker": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-bound-callable-reference.log",
+      "mode": "kbudgetboundcallablereference",
+      "exit": 0,
+      "engine_seconds": 73.7,
+      "engine_marker": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-local-bound-reference.log",
+      "mode": "kbudgetlocalboundreference",
+      "exit": 0,
+      "engine_seconds": 73.2,
+      "engine_marker": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-classifier-reference.log",
+      "mode": "kbudgetclassifierreference",
+      "exit": 0,
+      "engine_seconds": 73.7,
+      "engine_marker": "KOTLIN_BUDGET_CLASSIFIER_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-inferred-receiver.log",
+      "mode": "kbudgetinferredreceiver",
+      "exit": 0,
+      "engine_seconds": 73.0,
+      "engine_marker": "KOTLIN_BUDGET_INFERRED_RECEIVER_RESULT"
+    },
+    {
+      "log": "editor-budget-imported-alias-hops.log",
+      "mode": "kbudgethopsreference",
+      "exit": 0,
+      "engine_seconds": 73.4,
+      "engine_marker": "KOTLIN_BUDGET_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-imported-generic-alias-hops.log",
+      "mode": "kbudgetgenerichopsreference",
+      "exit": 0,
+      "engine_seconds": 73.1,
+      "engine_marker": "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-same-package-alias-hops.log",
+      "mode": "kbudgetpackagehopsreference",
+      "exit": 0,
+      "engine_seconds": 73.2,
+      "engine_marker": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-permuted-alias-hops.log",
+      "mode": "kbudgetpermutedhopsreference",
+      "exit": 0,
+      "engine_seconds": 73.1,
+      "engine_marker": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-fixed-alias-hops.log",
+      "mode": "kbudgetfixedhopsreference",
+      "exit": 0,
+      "engine_seconds": 73.3,
+      "engine_marker": "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-wrapped-alias-hops.log",
+      "mode": "kbudgetwrappedhopsreference",
+      "exit": 0,
+      "engine_seconds": 74.0,
+      "engine_marker": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-custom-wrapper-alias-hops.log",
+      "mode": "kbudgetcustomhopsreference",
+      "exit": 0,
+      "engine_seconds": 73.7,
+      "engine_marker": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-mapped-wrapper-alias-hops.log",
+      "mode": "kbudgetmappedhopsreference",
+      "exit": 0,
+      "engine_seconds": 73.8,
+      "engine_marker": "KOTLIN_BUDGET_MAPPED_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-nested-wrapper-alias-hops.log",
+      "mode": "kbudgetnestedhopsreference",
+      "exit": 0,
+      "engine_seconds": 73.2,
+      "engine_marker": "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-wrapper-dependency-graph.log",
+      "mode": "kbudgetgraphhopsreference",
+      "exit": 0,
+      "engine_seconds": 73.5,
+      "engine_marker": "KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE_RESULT"
+    },
+    {
+      "log": "editor-budget-qualified-expected-reference.log",
+      "mode": "kbudgetqualifiedaliasreference",
+      "exit": 0,
+      "engine_seconds": 73.5,
+      "engine_marker": "KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE_RESULT"
+    }
+  ],
+  "orchestration_sha256": "dff2bfdf0de7f7ad1d53d759cf1ddede565447fdb32b94b7a14afa4b3f61f0c5",
+  "artifact_sha256": {
+    "editor-budget-alias-callable-reference.log": "b37083c683666c6206bf3537da0ffc4eb69309d9dc76802c85b672bcad692c6c",
+    "editor-budget-bound-callable-reference.log": "61fc563fb24fb630d502873ce058fe51d3f6dbb0fe9097e42699004bd56a91d9",
+    "editor-budget-callable-reference.log": "91613d7d5beae8c17f8d7b6930c7c57ea8c94abd73421909df9e533911d6b575",
+    "editor-budget-chain-callable-reference.log": "c2a456825b0fe7a4cbd55f632205579f8e7a677f65aed4e096a287863fa4bdb9",
+    "editor-budget-classifier-reference.log": "a0311c5e1befb45503b82f962eadbb772213131d855093a2ec8a719c09aa38f5",
+    "editor-budget-custom-wrapper-alias-hops.log": "1be250de265e5c1ae21c4babb987d93cc5fe30c637e1b00ccf69c122eab0ba59",
+    "editor-budget-external-callable-reference.log": "83db4d5e9af08f559d8913081afeb9ae0a4b011532764920eb50f2b6a1b15c4f",
+    "editor-budget-fixed-alias-hops.log": "494e4011ef6994650bfc275f2524d42bdccd37567885e96d1d496b9adbc53626",
+    "editor-budget-generic-callable-reference.log": "b4d3db8920af777461cf94151c2127c9b9e8d8dacc6983006a2777cfc7530033",
+    "editor-budget-imported-alias-hops.log": "a8816ead4d74b29f06b0e8b6a17d2c28b2323c0d1af916fb42082ab02c99ed0a",
+    "editor-budget-imported-generic-alias-hops.log": "af9dc171330d44501ff8627cfcb990549805e339c9ae572eeb3db1480f301c01",
+    "editor-budget-inferred-receiver.log": "e1bb9ce27a2a06b732156b8447a507d1a8a9441991b6d356db85acdc876a97fb",
+    "editor-budget-local-bound-reference.log": "dbac3a9609640fdca5c4631c5a912bdd8da2bbb0bfeb99e246628d159571cc2e",
+    "editor-budget-local-callable-reference.log": "650689a985290f433f27fc629eaca0a523152a1ded8ef7147e8d477c981fca95",
+    "editor-budget-mapped-wrapper-alias-hops.log": "07b3c9cd0bdb316b7a55f4e7518d30c60300889f3b6bc09b98dba7facde5c398",
+    "editor-budget-nested-wrapper-alias-hops.log": "146c24eeb99ae3bb39c6fe8ea5e30f363da93a2f96c621d786ab77018a763350",
+    "editor-budget-permuted-alias-hops.log": "e0646805ef7c4ec0624bef4c35325ba0b3c4464868d90f146fbe9479a744fdcb",
+    "editor-budget-qualified-expected-reference.log": "46eec11d8848e78af88ffb1e40d9d7fbe9b6e416a2fae213c68fb714021b515b",
+    "editor-budget-same-package-alias-hops.log": "c618635ff942bde893bfc0b3cb862e3a70edb8ecbb3dd5aad8aae2aadd74c1cf",
+    "editor-budget-wrapped-alias-hops.log": "6cf2148c0790555c83cebf211a3ef7210a4eecd73c856c68c9a133bbcee77762",
+    "editor-budget-wrapper-dependency-graph.log": "458083492145ffffa4fd888bb2fe00618a732f6ef43a2078d34b001a3739efc2",
+    "kbudgetaliascallablereference.log": "5aa404eaa7d970734f0d88f9596b41b9e6fa4fcad83501241169bf6fd5b0ade0",
+    "kbudgetboundcallablereference.log": "093f984d4dae9a889862c43b3f7f64fd9df3d44e5c3ea1247aaeb948f7a70774",
+    "kbudgetcallablereference.log": "cef5206c8efecb0832495672f99e93e423b61873363fc33dcd1379033454879a",
+    "kbudgetchaincallablereference.log": "3e4351c4580cef79ba7a6aea2b8eafcb2d351c2def326654bd44360ae718aa8e",
+    "kbudgetclassifierreference.log": "4d077a2341cbebfef25d33e3ea72c1967bcf46fdc932cdf09a4c93d258f3c200",
+    "kbudgetcustomhopsreference.log": "af3fcce0415da7ffb027b0309261cb248136c9c808aa0e6fc56d8ad27ed81057",
+    "kbudgetexternalcallablereference.log": "5845defeba72bb12c30d38706e9ebf73ce78125c7db0d1a57062af48db9b8388",
+    "kbudgetfixedhopsreference.log": "25ebb6068b9c775a433767f26f367f521da076a09962bc551549cc8568ddd4b8",
+    "kbudgetgenericcallablereference.log": "075809fab02df16fc80ddaadbf4ea23411811d692ed67158b6d5e7666a75e40f",
+    "kbudgetgenerichopsreference.log": "19dc9692e3ea091ae06f465bb9ab0a67298ebdb6f5577fb4e69039b68ee12eb0",
+    "kbudgetgraphhopsreference.log": "7e1def4e152d0e5d1a025e6a8a26cd488a5079630165e162a5ea96278b379fcb",
+    "kbudgethopsreference.log": "540cbf6df9aed966db3d3cb865a9969d35bed445d72cc57640b365a2b1919289",
+    "kbudgetinferredreceiver.log": "050940e8193886e97e7f330484cba58ea047dd39aa28a59246b20fea35a41e5e",
+    "kbudgetlocalboundreference.log": "6967d49a598e690a770186766b12bd56e4d952c7162a475d89417731025b090f",
+    "kbudgetlocalcallablereference.log": "11137fbfb1e7494e60e2fe2a12a88bbc5e5ccf491ac30250f3bf99390733f7f0",
+    "kbudgetmappedhopsreference.log": "9201e8e278a47b520841df7bc472982ce26f38d6f019bdecfcffbd8f6e3ed67f",
+    "kbudgetnestedhopsreference.log": "42c525b2d09d615f54ae4aa6a9607db9c4aa78af8dcc97e58a98dff8aaeee99b",
+    "kbudgetpackagehopsreference.log": "17ad94fe8bce4875344141c619d6f70d10eede54a97f387f43e0a1482089cde7",
+    "kbudgetpermutedhopsreference.log": "6904494833327e5c6d21b1ea15234bad450cd7895fb114bbc6f037f8d3054b49",
+    "kbudgetqualifiedaliasreference.log": "f603a1837e3abf6e37dd662927830149f420ae0e50202a12e6c294fa2266af7a",
+    "kbudgetwrappedhopsreference.log": "8db1cbb53ca846151bd3693121a03c4dd45126c26038ffc8d3d25fc55a6f3614",
+    "suite.log": "0b5b63b22eeeea7de57723e2b954339426022b3ab59cdfd95bbfff6c9259a72b"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "base": "4e2aa72a51d20a0859b3bd21ab24773d77ddfb23",
+  "setup_exit": 0,
+  "build_exit": 0,
+  "debugger_exit": 0,
+  "editor_import_exit": 0,
+  "native_sha256": "ce84849121824df5ccf85ee540ae7ac7b3005a2c0c6e6b524732f57a35111e53",
+  "artifacts": {
+    "base.sha": "4b7cc19c7b492de290616976eac8e38e2aa74b66e71162c819957c13ccea12a5",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "ea34e15f97b9b16d44f621020608efc4f112325a038310192941ea45c1cb40dc",
+    "debugger.log": "a6d8148675bb05b90729ab8f2ee328da39dde1c8afb6f795227e0f1343b70491",
+    "debugger-engine.log": "9a03b6a2fd81b61f5ceb9ccdf55d0e282a0234828bfdd05a68fcc279da100ff1",
+    "import.log": "f9e4487d3b3dc97e3d75bb674838af1d4f56dfcb5bdeb672512aba4c994b2b95",
+    "import/result.json": "ed101c71ec4c4f9d5117ea948287857f097d8604b2b4c0622c1d7fd54fed5e23",
+    "import/editor.log": "8ccec058d444141c84501c26f6a36cce6e1a310a969ae5de07b1d4a7645bf4e8"
+  }
+}
