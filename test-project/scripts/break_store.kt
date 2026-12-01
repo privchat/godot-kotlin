@@ -5711,6 +5711,55 @@ class BreakStore : GodotScript() {
         return "$result:$foreignResult:$callerLocal" // declared inline getter caller
     }
 
+    private var declaredInlineSetterRaw = 7L
+    private var declaredInlineSetterThrows = false
+    private var inlineSetterObjectObserved = false
+
+    private var declaredInlineSetterFixture: Long
+        get() = declaredInlineSetterRaw
+        inline set(assigned) =
+            writeDeclaredInlineSetter(assigned) // declared inline setter operand
+
+    private var unsupportedInlineSetterFixture: godot.scripting.Node?
+        get() = null
+        inline set(node) =
+            observeUnsupportedInlineSetter(node) // declared inline setter forbidden object
+
+    private fun writeDeclaredInlineSetter(assigned: Long) {
+        if (declaredInlineSetterThrows) throw IllegalStateException("inline setter fixture")
+        declaredInlineSetterRaw = assigned
+    }
+
+    private fun observeUnsupportedInlineSetter(node: godot.scripting.Node?) {
+        inlineSetterObjectObserved = node?.isAlive == true
+    }
+
+    fun kotlin_debug_declared_inline_setter(throwing: Boolean): String {
+        val assigned = 81L
+        val foreign = BreakStore()
+        foreign.declaredInlineSetterFixture = 19L
+        val foreignResult = foreign.declaredInlineSetterFixture
+        declaredInlineSetterRaw = 7L
+        declaredInlineSetterThrows = throwing
+        val caught = try {
+            declaredInlineSetterFixture = 31L // declared inline setter invoke
+            false
+        } catch (_: IllegalStateException) {
+            true
+        } finally {
+            declaredInlineSetterThrows = false
+        }
+        inlineSetterObjectObserved = false
+        val objectReceiver = godot.scripting.Godot.instantiate("Node")
+        val objectControl = try {
+            unsupportedInlineSetterFixture = objectReceiver
+            inlineSetterObjectObserved && objectReceiver.isAlive
+        } finally {
+            objectReceiver.free()
+        }
+        return "$declaredInlineSetterRaw:$foreignResult:$caught:$objectControl:$assigned" // declared inline setter caller
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

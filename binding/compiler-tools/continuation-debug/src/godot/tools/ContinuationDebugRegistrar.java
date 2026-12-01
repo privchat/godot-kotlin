@@ -749,22 +749,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var end = site(body.getEndOffset());
             if (receiver == null || start == null || end == null || end.line() < start.line()) return null;
             boolean getter = property.getGetter() == accessor;
-            boolean inlineGetter = accessor.isInline();
-            if (inlineGetter && (!getter || accessor.isSuspend() ||
-                accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
-                !isDebuggerScalar(accessor.getReturnType()) ||
-                accessor.getParameters().stream().anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver)))
-                return null;
-            int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
-            if (inlineGetter || firstHook < 0 || firstHook > end.line()) {
-                start = authoredAccessorOperand(accessor, block, getter);
-                if (start == null || end.line() < start.line()) return null;
-            }
-            String prefix = getter ? "get " : "set ";
             var argument = property.getSetter() != accessor ? null : accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.Regular && !it.getName().isSpecial() &&
                     it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isAccessorArgumentType(it.getType()))
                 .findFirst().orElse(null);
+            boolean inlineAccessor = accessor.isInline();
+            if (inlineAccessor && (accessor.isSuspend() || accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
+                accessor.getParameters().stream().anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver) ||
+                (getter ? !isDebuggerScalar(accessor.getReturnType()) :
+                    argument == null || !isDebuggerScalar(argument.getType()) ||
+                        !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))))
+                return null;
+            int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
+            if (inlineAccessor || firstHook < 0 || firstHook > end.line()) {
+                start = authoredAccessorOperand(accessor, block, getter);
+                if (start == null || end.line() < start.line()) return null;
+            }
+            String prefix = getter ? "get " : "set ";
             return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument);
         }
 
