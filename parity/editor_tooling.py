@@ -994,9 +994,10 @@ def main():
     if args.only == "kbudgetinlinebound":
         probes.append(("kbudgetinlinebound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INLINE_BOUND_RESULT"))
-    if args.only == "kbudgetcallablereference":
-        probes.append(("kbudgetcallablereference", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
-                       "KOTLIN_BUDGET_CALLABLE_REFERENCE_RESULT"))
+    if args.only in ("kbudgetcallablereference", "kbudgetlocalcallablereference"):
+        marker = ("KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE_RESULT" if args.only == "kbudgetlocalcallablereference"
+                  else "KOTLIN_BUDGET_CALLABLE_REFERENCE_RESULT")
+        probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", marker))
     if args.only == "kbudgetexternalalias":
         probes.append(("kbudgetexternalalias", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_EXTERNAL_ALIAS_RESULT"))
@@ -1016,7 +1017,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", "kbudgetcallablereference", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", "kbudgetcallablereference", "kbudgetlocalcallablereference", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1076,7 +1077,7 @@ def main():
                             "interface ZGroupedBudgetOther {\n"
                             "    fun budgetPick(input: Double): Int\n"
                             "}\n")
-                elif mode == "kbudgetcallablereference":
+                elif mode in ("kbudgetcallablereference", "kbudgetlocalcallablereference"):
                     sources = project / "scripts"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
                     (sources / "chain_middle.kt").unlink()

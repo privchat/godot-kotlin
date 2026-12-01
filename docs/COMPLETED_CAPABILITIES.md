@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 普通顶层函数体内的局部变量声明有明确函数类型时，部分索引可解析未绑定的重载函数引用。实际 CodeEdit 验证两种类型精确跳转、最优候选缺失及隐式接收者场景拒绝。 [验收](../logs/development/beta3-p0-local-callable-reference-budget/result.json)
+
 - 主线 `6949b1b1` 的 Debug 和 Release 导出各通过 64 个产物内场景。两包来自同一项目状态，PCK 相同，原生库各自匹配且压包中无 Kotlin 源码。合入后的权重专项与官方 .NET 对照均通过。 [验收记录](../logs/development/beta3-p0-round83-exports/result.json)
 
 - `StringName` 分组下的 Int64 键支持 Double 和可空 Double。实际 AStar2D 权重保留相邻大整数 ID，与官方 C# 的方法和资源往返一致。Kotlin Inspector 验证精确值、撤销、重做和清理。 [无头验收](../logs/development/beta3-p0-named-weight-profiles/result.json)

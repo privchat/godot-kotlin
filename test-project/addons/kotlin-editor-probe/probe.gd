@@ -180,6 +180,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallablereference":
 		call_deferred("_kotlin_budget_callable_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetlocalcallablereference":
+		call_deferred("_kotlin_budget_callable_reference", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
@@ -19661,7 +19663,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_callable_reference() -> void:
+func _kotlin_budget_callable_reference(local: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19677,13 +19679,19 @@ func _kotlin_budget_callable_reference() -> void:
 		return
 	var base := get_editor_interface().get_base_control()
 	var header := "package test.project\nimport proof.reference.*\n"
+	var local_header := header + "fun inspectReference() {\n    "
+	var prefix := local_header if local else header
+	var ending := "\n}\n" if local else "\n"
+	var row := 3 if local else 2
+	var marker := "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE" if local else "KOTLIN_BUDGET_CALLABLE_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
-		var source: String = header + "val chosen: (" + kind + ") -> Int = ::referencePick\n"
+		var next := "\n    val keep = chosen" if local and kind == "Int" else ""
+		var source: String = prefix + "val chosen: (" + kind + ") -> Int = ::referencePick" + next + ending
 		editor.text = source
 		editor.set_caret_line(0)
-		editor.symbol_lookup.emit("referencePick", 2, editor.get_line(2).find("referencePick") + 1)
+		editor.symbol_lookup.emit("referencePick", row, editor.get_line(row).find("referencePick") + 1)
 		var found := await _until_ms(func():
 			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 			if preview == null or not preview.visible or not preview.title.ends_with("/Z" + kind + ".kt"):
@@ -19696,9 +19704,12 @@ func _kotlin_budget_callable_reference() -> void:
 			preview.hide()
 		positives.append(found and editor.text == source and editor.get_caret_line() == 0)
 	var refusals: Array[bool] = []
-	for declaration in ["val chosen = ::referencePick", "val chosen: (Int) -> String = ::referencePick"]:
-		editor.text = header + declaration + "\n"
-		refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", 2, editor.get_line(2).find("referencePick") + 1))
+	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
+	editor.text = prefix + "val chosen = ::referencePick" + ending
+	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
+	var refusal := "val chosen: (Int) -> Int = ::referencePick" if local else "val chosen: (Int) -> String = ::referencePick"
+	editor.text = refusal_prefix + refusal + ending
+	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var winner := "res://scripts/ZInt.kt"
 	var winner_text := FileAccess.get_file_as_string(winner)
 	var tail := FileAccess.open(winner, FileAccess.WRITE)
@@ -19706,8 +19717,8 @@ func _kotlin_budget_callable_reference() -> void:
 	if tail != null:
 		tail.store_string(winner_text.replace("fun referencePick", "// " + "x".repeat(16384) + "\nfun referencePick"))
 		tail.close()
-	editor.text = header + "val chosen: (Int) -> Int = ::referencePick\n"
-	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", 2, editor.get_line(2).find("referencePick") + 1)
+	editor.text = prefix + "val chosen: (Int) -> Int = ::referencePick" + ending
+	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)
 	_check(restored != null, "could not restore the callable fixture")
 	if restored != null:
@@ -19715,8 +19726,8 @@ func _kotlin_budget_callable_reference() -> void:
 		restored.close()
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(winner) == winner_text
 	var over_budget := DirAccess.get_files_at("res://scripts").size() > 256
-	print("KOTLIN_BUDGET_CALLABLE_REFERENCE int=", positives[0], " string=", positives[1],
-		" untyped_refused=", refusals[0], " incompatible_refused=", refusals[1],
+	print(marker, " int=", positives[0], " string=", positives[1],
+		" untyped_refused=", refusals[0], " extension_scope_refused=" if local else " incompatible_refused=", refusals[1],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)
 	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and over_budget,
 		"partial index lost an exact callable reference or accepted a refused one")
@@ -19724,5 +19735,5 @@ func _kotlin_budget_callable_reference() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close budget callable reference probe")
 	await _frames(4)
-	print("KOTLIN_BUDGET_CALLABLE_REFERENCE_RESULT failures=", failures)
+	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)

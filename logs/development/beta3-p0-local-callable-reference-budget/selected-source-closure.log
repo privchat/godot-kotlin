@@ -1,0 +1,16 @@
+3058     return True
+ {'name': 'referencePick', 'arguments': "{'Int'}", 'scope': "([('fun inspectReference()', 69)], None)", 'reference': 'True', 'receiver': ''}
+selected_names {'indexed-0.kt': 'res://scripts/AAny.kt', 'indexed-1.kt': 'res://scripts/ZInt.kt', 'indexed-2.kt': 'res://scripts/ZString.kt'}
+complete=False proof=True indexed=256 exact_present=True fallback_present=True
+compiler exit record (0, 'GODOT_K2_CALL_SPAN 75 117\nGODOT_K2_MEMBER 1 referencePick indexed-1.kt 2\n')
+compiler diagnostics ['']
+infer result LOOKUP false false
+1 referencePick indexed-1.kt 2
+3055                 return False
+ {'name': 'referencePick', 'arguments': "{'Int'}", 'scope': "([('fun inspectReference()', 69)], None)", 'reference': 'True', 'receiver': ''}
+selected_names {'indexed-0.kt': 'res://scripts/AAny.kt', 'indexed-1.kt': 'res://scripts/ZString.kt'}
+complete=False proof=False indexed=256 exact_present=False fallback_present=True
+compiler exit record (0, 'GODOT_K2_CALL_SPAN 75 117\nGODOT_K2_MEMBER 1 referencePick indexed-0.kt 2\n')
+compiler diagnostics ['']
+infer result LOOKUP false false
+1 referencePick indexed-0.kt 2

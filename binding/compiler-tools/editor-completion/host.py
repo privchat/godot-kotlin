@@ -2643,47 +2643,47 @@ def plain_type_parameters(text):
     return names or None
 
 
-def has_plain_function_parameter(header, name):
-    """Confirm a direct value parameter of the innermost simple named function."""
+def plain_function_parameters(header):
+    """Read a simple named function with no implicit receiver, including one without parameters."""
     declaration = FUNCTION_SCOPE.match(header)
     if declaration is None or not header[declaration.end():declaration.end() + 1].isspace():
-        return False
+        return None
     cursor = skip_whitespace(header, declaration.end())
     type_names = set()
     if header[cursor:cursor + 1] == "<":
         end = angle_brackets_end(header, cursor)
         if end is None:
-            return False
+            return None
         type_names = plain_type_parameters(header[cursor + 1:end - 1])
         if type_names is None:
-            return False
+            return None
         cursor = skip_whitespace(header, end)
     function = PLAIN_FUNCTION_HEADER.fullmatch(header, cursor)
     if function is None:
-        return False
+        return None
     tail = function["tail"].strip()
     if tail.startswith(":"):
         result = anchor_type(tail, skip_whitespace(tail, 1), apply_anchor_arguments)
         if result is None or result[0] is None:
-            return False
+            return None
         tail = tail[result[1]:]
     if tail:
         where = re.match(r"where\s+", tail)
         if where is None:
-            return False
+            return None
         cursor = where.end()
         while True:
             constraint = PLAIN_PARAMETER.match(tail, cursor)
             if constraint is None or constraint[1] not in type_names:
-                return False
+                return None
             bound = anchor_type(tail, constraint.end(), apply_anchor_arguments)
             if bound is None or bound[0] is None:
-                return False
+                return None
             cursor = bound[1]
             if cursor == len(tail):
                 break
             if tail[cursor] != ",":
-                return False
+                return None
             cursor = skip_whitespace(tail, cursor + 1)
     names = set()
     parameters = function["parameters"]
@@ -2691,18 +2691,22 @@ def has_plain_function_parameter(header, name):
     while cursor < len(parameters):
         parameter = PLAIN_PARAMETER.match(parameters, cursor)
         if parameter is None or parameter[1] in names or parameter[1] in KOTLIN_HARD_KEYWORDS:
-            return False
+            return None
         # Reuse the bounded type parser so generic commas remain inside their type. This
         # checks syntax only; scope_types supplies the names for the source closure.
         declared_type = anchor_type(parameters, parameter.end(), apply_anchor_arguments)
         if declared_type is None or declared_type[0] is None:
-            return False
+            return None
         end = PARAMETER_END.match(parameters, declared_type[1])
         if end is None:
-            return False
+            return None
         names.add(parameter[1])
         cursor = end.end()
-    return name in names
+    return names
+
+
+def has_plain_function_parameter(header, name):
+    return name in (plain_function_parameters(header) or ())
 
 
 def call_receiver(masked, offset):
@@ -2795,6 +2799,8 @@ def qualified_declarations(header):
 
 REFERENCE_VALUE = re.compile(r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+"
                              + IDENTIFIER.pattern + r"[ \t]*:[ \t]*")
+REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
+REFERENCE_LOCAL_NEXT = re.compile(r"(?:return|throw)\b|\}")
 REFERENCE_END = re.compile(r"[ \t]*(?:(?:;[ \t]*)?(?:\r?\n|\Z)|;)")
 REFERENCE_FOLLOWING_DECLARATION = re.compile(
     r"(?:(?:public|private|internal|protected|open|abstract|final|sealed|data|inline|suspend)\s+)*"
@@ -2802,7 +2808,7 @@ REFERENCE_FOLLOWING_DECLARATION = re.compile(
 )
 
 
-def explicit_reference_types(masked, offset, stop):
+def explicit_reference_types(masked, offset, stop, *, local=False):
     """Dependencies of an unbound reference that is the full initializer of a typed val."""
     head = masked[masked.rfind("\n", 0, offset) + 1:offset]
     declaration = REFERENCE_VALUE.match(head)
@@ -2817,7 +2823,8 @@ def explicit_reference_types(masked, offset, stop):
     if end is None:
         return None
     following = skip_whitespace(masked, end.end())
-    if following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
+    if (following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None
+            and not (local and REFERENCE_LOCAL_NEXT.match(masked, following))):
         return None
     return set(INDEX_IDENTIFIER.findall(head[declaration.end():expected[1]]))
 
@@ -2859,9 +2866,17 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         return False
     scopes, terminal_guard = scope
     reference = masked[:offset].rstrip().endswith("::")
-    if reference and scopes:
-        return False
-    arguments = explicit_reference_types(masked, offset, stop) if reference else call_arguments(masked, stop)
+    if reference:
+        if scopes:
+            # Only the direct body of one ordinary top-level function can add a local initializer.
+            # A class, extension function, context receiver, or nested block can change the receiver stack.
+            header = scopes[0][0]
+            if (len(scopes) != 1 or header is None or REFERENCE_LOCAL_FUNCTION.match(header) is None
+                    or plain_function_parameters(header) is None):
+                return False
+        arguments = explicit_reference_types(masked, offset, stop, local=bool(scopes))
+    else:
+        arguments = call_arguments(masked, stop)
     if arguments is None:
         return False
     declaration_headers = [header for header, _ in scopes if header is not None]
