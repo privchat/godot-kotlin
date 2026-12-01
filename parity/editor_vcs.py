@@ -2712,7 +2712,7 @@ func _recover_missing_target(plan: Dictionary, paths: PackedStringArray) -> bool
             follow_up = count
             break
     var missing_more: int = 1 if "One verified missing file remains." in _panel() else 0
-    for count in range(2, 16):
+    for count in range(2, 32):
         if ("\n%d verified missing files remain." % count) in _panel():
             missing_more = count
             break
@@ -4102,7 +4102,7 @@ def verify_missing_submodule_target(engine, root, payload, child, admin, git_sna
     if case.endswith("-too-many"):
         (child / "variant.txt").unlink()
         (child / ("retired/old.txt" if original_file else "fresh/new.txt")).unlink()
-        for name in batch_fixture_files(14):
+        for name in batch_fixture_files(30):
             (child / name).unlink()
     if case.endswith("-edited"):
         (child / "variant.txt").write_bytes(b"protected user edit")
@@ -4364,6 +4364,18 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="", restore_original_directory=original)
     witness = receipt.read_bytes()
     before = git_snapshot()
+    stage = admin / "index"
+    original_stage = stage.read_bytes(), stage.stat().st_ino
+    if "-wide-limit-" in case:
+        assert len(missing) == 33, case
+        payload.update(missing_directory=first, recovery_refused_at_preview=True)
+        input_file.write_text(json.dumps(payload))
+        checked = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={phase} cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
+        assert git_snapshot() == before and receipt.read_bytes() == witness, case
+        assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
+        return {"interrupted_exit": -9, "editor_exits": [checked["exit"]], "requested_files": len(missing),
+                "restored_roots": [], "protected_git_state_preserved": True}
     unchanged = {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in before[0]
                  if path.is_file() and child in path.parents}
     exits = []
@@ -4386,6 +4398,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         exits.append(step["exit"])
         after = git_snapshot()
         assert after[1:3] == before[1:3] and receipt.read_bytes() == witness, case
+        assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
         assert {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in unchanged} == unchanged, case
         if "late_recovery_directory" in payload:
             assert after == before and not (child / first).exists() and not (child / second).exists(), case
@@ -4416,6 +4429,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         exits.append(step["exit"])
         after = git_snapshot()
         assert after[1:3] == before[1:3] and receipt.read_bytes() == witness, case
+        assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
         parent, _, filename = loose.rpartition("/")
         assert after[3] == before[3] | {parent: sorted((*before[3][parent], filename))}, case
         assert {path for path, data in before[0].items() if after[0][path] != data} == {child / loose}, case
@@ -4450,6 +4464,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         before = after
     assert not list(admin.glob("kotlin-submodule-tree-*")), case
     return {"interrupted_exit": -9, "editor_exits": exits, "restored_roots": list(directories) if restored else [],
+            "requested_files": len(missing), "restored_files": len(restored) + int(loose is not None),
             "loose_file": loose, "late_other_root_refused": not restored,
             "exchanged": exchanged, "protected_git_state_preserved": True}
 
@@ -5103,8 +5118,8 @@ def verify_scattered_missing_recovery(engine, root, payload, child, admin, git_s
             mixed_paths = ("asset.txt", "variant.txt", "variant-extra.txt", *batch_fixture_files(30)) if case.endswith("-too-mixed") else (
                 "asset.txt", "variant.txt")
             git(child, "restore", f"--source={target if reverse else original}", "--worktree", "--", *mixed_paths)
-        if case.endswith("-max-files"):
-            paths = (*paths, *batch_fixture_files(13))
+        if case.endswith(("-max-files", "-wide-reverse")):
+            paths = (*paths, *batch_fixture_files(29))
         if case.endswith("-missing-parent"):
             paths = ("asset.txt", "fresh/deep/lower/more.bin")
             shutil.rmtree(child / "fresh/deep/lower")
@@ -5114,7 +5129,7 @@ def verify_scattered_missing_recovery(engine, root, payload, child, admin, git_s
     else:
         paths_to_remove = paths
     if case.endswith("-too-many"):
-        paths = (*paths, *batch_fixture_files(17 - len(paths)))
+        paths = (*paths, *batch_fixture_files(33 - len(paths)))
         paths_to_remove = paths
     paths = tuple(sorted(paths))
     for name in paths_to_remove:
@@ -5617,7 +5632,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     structural_export_fixture = step_restage == "export-mixed-structural"
     structural_retained_fixture = step_restage == "export-retained-structural"
     absent_structural_fixture = step_restage == "recover-absent-structural"
-    interior_size = next((size for marker, size in (("-interior-scattered", 31), ("-interior-oversized", 33),
+    interior_size = next((size for marker, size in (("-interior-scattered", 32), ("-interior-oversized", 33),
                                                    ("-interior-large", 32))
                           if any(marker in case for case in cases or ())), 1)
     neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
@@ -5646,9 +5661,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture:
         (leaf / "variant.txt").write_bytes(b"original second side\x00")
     if recovery_file_fixture or bounded_exchange_fixture or two_file_fixture:
-        wider_exchange_fixture = (bounded_exchange_fixture or two_file_fixture or missing_mixed_fixture
-                                  or missing_mixed_directory_fixture or bounded_missing_fixture)
-        batch_files = batch_fixture_files(32 if wider_exchange_fixture else 16)
+        batch_files = batch_fixture_files(32)
         (leaf / "extra").mkdir()
         for index, name in enumerate(batch_files):
             (leaf / name).write_bytes(f"extra tracked file {index}\0".encode())
@@ -5666,6 +5679,13 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "retired/deep/lower/more.bin").write_bytes(b"original lower binary\x00")
         (leaf / "previous").mkdir()
         (leaf / "previous/another.txt").write_bytes(b"original sibling directory\x00")
+    wide_directory_case = next((case for case in cases or () if "-wide-" in case and "directory-" in case), "")
+    wide_directory_names = tuple(f"extra-{index:02}.txt"
+                                 for index in range((28 if "-limit-" in wide_directory_case else 27)
+                                                    if wide_directory_case else 0))
+    if recovery_original_directory_fixture:
+        for name in wide_directory_names:
+            (leaf / "previous" / name).write_bytes(f"original directory file {name}\0".encode())
     if two_file_fixture:
         (leaf / "second.txt").write_bytes(b"original second tracked file\x00")
         (leaf / "tail.txt").write_bytes(b"original extra tracked file\x00")
@@ -5717,6 +5737,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "fresh/deep/lower/more.bin").write_bytes(b"another tracked binary\x00")
         (leaf / "branch").mkdir()
         (leaf / "branch/another.txt").write_bytes(b"ordinary sibling directory\x00")
+        for name in wide_directory_names:
+            (leaf / "branch" / name).write_bytes(f"target directory file {name}\0".encode())
     if recovery_original_directory_fixture:
         shutil.rmtree(leaf / "retired/deep")
         shutil.rmtree(leaf / "previous")
@@ -6070,6 +6092,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             leaf_paths += [child / "fresh/deep/lower/more.bin", child / "branch/another.txt"]
         if recovery_original_directory_fixture:
             leaf_paths += [child / "retired/deep/child.bin", child / "retired/deep/lower/more.bin", child / "previous/another.txt"]
+        leaf_paths += [child / part / name for part in ("branch", "previous") for name in wide_directory_names]
         if recovery_file_fixture or bounded_exchange_fixture or two_file_fixture:
             leaf_paths.extend(child / name for name in batch_files)
         if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
@@ -7452,6 +7475,8 @@ def main() -> int:
     parser.add_argument("--submodule-step-recover-scattered-missing-only", action="store_true")
     parser.add_argument("--submodule-step-recover-paired-missing-and-mixed-only", action="store_true")
     parser.add_argument("--submodule-step-recover-bounded-missing-only", action="store_true")
+    parser.add_argument("--bounded-missing-case", choices=("max-files", "wide-reverse", "too-many", "missing-parent"))
+    parser.add_argument("--wide-missing-directory-case", choices=("roots-and-loose", "limit-roots-and-loose", "late-other-root"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -7476,6 +7501,11 @@ def main() -> int:
     args = parser.parse_args()
     if args.bounded_mixed_files_case and not args.submodule_step_complete_bounded_mixed_files_only:
         parser.error("--bounded-mixed-files-case requires --submodule-step-complete-bounded-mixed-files-only")
+    if args.bounded_missing_case and not args.submodule_step_recover_bounded_missing_only:
+        parser.error("--bounded-missing-case requires --submodule-step-recover-bounded-missing-only")
+    if args.wide_missing_directory_case and not (
+            args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_directory_only):
+        parser.error("--wide-missing-directory-case requires a missing-directory action")
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
         (scratch / "home").mkdir()
@@ -7537,6 +7567,11 @@ def main() -> int:
             cases = tuple("receipt-before-absent-structural-" + kind for kind in selected_structural_cases) or None
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
+            elif args.bounded_missing_case:
+                cases = ("receipt-before-bounded-missing-" + args.bounded_missing_case,)
+            elif args.wide_missing_directory_case:
+                direction = "original-" if args.submodule_step_recover_missing_original_directory_only else ""
+                cases = (f"receipt-before-missing-{direction}directory-wide-{args.wide_missing_directory_case}",)
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, cases=cases, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
                                                      local_plan=args.submodule_local_plan_only,

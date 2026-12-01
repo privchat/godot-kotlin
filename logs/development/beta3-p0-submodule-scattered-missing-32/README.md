@@ -1,0 +1,5 @@
+# Godot 4.8-beta3 scattered submodule recovery
+
+The official macOS arm64 editor exercised all four **Project > Tools > Recover Missing Submodule Target/Original File/Directory** commands in real temporary Git repositories. The old helper refused 32 scattered files and a 32-file combination of two subtrees and one loose file. The repaired helper restores 32 files one at a time in each direction. It also restores each 32-file mixed layout in three confirmations covering two subtrees and the loose file. The probes check committed bytes, existing and restored file inodes, the exact index and its inode, refs and the recovery receipt between editor sessions.
+
+A 33-file plan remains refused for both actions. Refusals for a missing file parent, an occupied second directory after preview and oversized structural layouts also pass. Each directory or file still uses its original exclusive publication, recorded path ownership and 1 MiB per-file and 8 MiB complete-worktree limits. [Commands, engine identity and exits](result.json)

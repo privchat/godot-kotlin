@@ -29,8 +29,7 @@ from linked_pull_recovery import (
 RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
 MAX_ENTRIES = 64
-MAX_MISSING_FILES = 16
-MAX_SINGLE_MISSING_DIRECTORY_FILES = 32
+MAX_MISSING_FILES = 32
 MAX_MIXED_FILE_EXCHANGES = 32
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
@@ -555,8 +554,8 @@ def prepare_missing_file(stack, admin_fd, data):
 
 
 def missing_directory_plan(checkout, missing, paths):
-    need(1 <= len(missing) <= MAX_SINGLE_MISSING_DIRECTORY_FILES,
-         f"directory recovery requires between 1 and {MAX_SINGLE_MISSING_DIRECTORY_FILES} missing files")
+    need(1 <= len(missing) <= MAX_MISSING_FILES,
+         f"directory recovery requires between 1 and {MAX_MISSING_FILES} missing files")
     roots = {}
     loose = []
     for raw in sorted(missing):
@@ -569,10 +568,6 @@ def missing_directory_plan(checkout, missing, paths):
         else:
             roots.setdefault(root, set()).add(raw)
     need(bool(roots), "the missing target files have no absent directory root")
-    # Only one wholly absent directory is published by the exclusive rename.
-    # Multi-root and loose-file plans retain their smaller verification bound.
-    need(len(missing) <= MAX_MISSING_FILES or (len(roots) == 1 and not loose),
-         f"more than {MAX_MISSING_FILES} missing files must belong to a single absent directory")
     for root, files in roots.items():
         prefix = root.encode() + b"/"
         need({path for path in paths if path.startswith(prefix)} == files,

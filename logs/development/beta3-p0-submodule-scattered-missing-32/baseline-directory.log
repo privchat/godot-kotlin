@@ -1,0 +1,2 @@
+VCS_MISSING_DIRECTORY_PREVIEW Git refused to recover the missing target directory. more than 16 missing files must belong to a single absent directory
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-wide-roots-and-loose phase=recover-target-directory cleanup=true ok=false

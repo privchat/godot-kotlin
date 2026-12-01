@@ -1,0 +1,491 @@
+{
+  "parent_commit": "9bb34b5543376e5824389a9cf04ed9fdd994b74f",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "5a4be4893fb3c017e424689fbb9ae15d6073ddbcd146e0b61fdc4c22e0a50e9c",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_scope": "Each lane uses the same existing native addon. The recovery helper changed.",
+  "fixture_sha256": "93391adbc6cbfc4afe70549ebabc3bcc933e9123c4d0ecb9005090b94ec87bda",
+  "baseline_helper_sha256": "d8a5f6c2a3cf174cf3138f4dab6763b34ac4c8371b1bb686fc9d150cf1eda9e9",
+  "candidate_source_sha256": {
+    "submodule_step_receipt.py": "c872096ec6549a07d6cc78da88210d0f8f2803781c14b29b886867fd32cdeab1",
+    "parity/editor_vcs.py": "93391adbc6cbfc4afe70549ebabc3bcc933e9123c4d0ecb9005090b94ec87bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ee695896d7b4c38c3fd68847fe47925fd916ad8494aac0e41d29b8cb853780de"
+  },
+  "entry": "Godot Project > Tools > Recover Missing Submodule Target/Original File/Directory",
+  "runs": {
+    "baseline-file": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-bounded-missing-only --bounded-missing-case max-files",
+      "harness_exit": 1,
+      "cases": {},
+      "markers": "baseline-file.log",
+      "markers_sha256": "63a2756de438364793311bb6c34a50280cf88c0ff294f3ebb389dbb246e504dc",
+      "original_run_log_sha256": "393a2510ea7233991849053a525866f43ec01a44dbd36b4cf6eeb02c10c3294f"
+    },
+    "baseline-directory": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-missing-target-directory-only --wide-missing-directory-case roots-and-loose",
+      "harness_exit": 1,
+      "cases": {},
+      "markers": "baseline-directory.log",
+      "markers_sha256": "2d6c3628ffac7693dfa07189220911146116a807b73bce34e64a3e62fa48513e",
+      "original_run_log_sha256": "5ac75bbd3d01973d1f812b621023352034df1b059fd313e5ff799d7ea9c75c73"
+    },
+    "file-forward": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-bounded-missing-only --bounded-missing-case max-files",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-bounded-missing-max-files": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": true,
+          "restored_files": [
+            "branch/another.txt",
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "extra/file-13.txt",
+            "extra/file-14.txt",
+            "extra/file-15.txt",
+            "extra/file-16.txt",
+            "extra/file-17.txt",
+            "extra/file-18.txt",
+            "extra/file-19.txt",
+            "extra/file-20.txt",
+            "extra/file-21.txt",
+            "extra/file-22.txt",
+            "extra/file-23.txt",
+            "extra/file-24.txt",
+            "extra/file-25.txt",
+            "extra/file-26.txt",
+            "extra/file-27.txt",
+            "extra/file-28.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "extra/file-13.txt",
+            "extra/file-14.txt",
+            "extra/file-15.txt",
+            "extra/file-16.txt",
+            "extra/file-17.txt",
+            "extra/file-18.txt",
+            "extra/file-19.txt",
+            "extra/file-20.txt",
+            "extra/file-21.txt",
+            "extra/file-22.txt",
+            "extra/file-23.txt",
+            "extra/file-24.txt",
+            "extra/file-25.txt",
+            "extra/file-26.txt",
+            "extra/file-27.txt",
+            "extra/file-28.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        }
+      },
+      "markers": "file-forward.log",
+      "markers_sha256": "54d61d4601ff10a57b4d656cdd6a1df87cd9df284eacad2b1fd6769fdf9219e2",
+      "original_run_log_sha256": "5355ee371cf2c2700da0f953cd6e47c96495daa671ec78fda430fd6e79119550"
+    },
+    "file-reverse": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-bounded-missing-only --bounded-missing-case wide-reverse",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-bounded-missing-wide-reverse": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [
+            0,
+            0
+          ],
+          "reverse": true,
+          "completed": true,
+          "restored_files": [
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "extra/file-13.txt",
+            "extra/file-14.txt",
+            "extra/file-15.txt",
+            "extra/file-16.txt",
+            "extra/file-17.txt",
+            "extra/file-18.txt",
+            "extra/file-19.txt",
+            "extra/file-20.txt",
+            "extra/file-21.txt",
+            "extra/file-22.txt",
+            "extra/file-23.txt",
+            "extra/file-24.txt",
+            "extra/file-25.txt",
+            "extra/file-26.txt",
+            "extra/file-27.txt",
+            "extra/file-28.txt",
+            "previous/another.txt",
+            "retired/deep/child.bin",
+            "retired/old.txt"
+          ],
+          "exchanged_files": [
+            "asset.txt",
+            "variant.txt"
+          ],
+          "requested_files": [
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "extra/file-13.txt",
+            "extra/file-14.txt",
+            "extra/file-15.txt",
+            "extra/file-16.txt",
+            "extra/file-17.txt",
+            "extra/file-18.txt",
+            "extra/file-19.txt",
+            "extra/file-20.txt",
+            "extra/file-21.txt",
+            "extra/file-22.txt",
+            "extra/file-23.txt",
+            "extra/file-24.txt",
+            "extra/file-25.txt",
+            "extra/file-26.txt",
+            "extra/file-27.txt",
+            "extra/file-28.txt",
+            "previous/another.txt",
+            "retired/deep/child.bin",
+            "retired/old.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        }
+      },
+      "markers": "file-reverse.log",
+      "markers_sha256": "f31ea183a8a311160d9989ac75a0cc88c09c8e55a1224327c70921304cd91539",
+      "original_run_log_sha256": "7fb2c2a45f3374d2eb6e1e0f98f1e0dddfb615603002392a5866a678b2c9d941"
+    },
+    "limit-file": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-bounded-missing-only --bounded-missing-case too-many",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-bounded-missing-too-many": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "extra/file-13.txt",
+            "extra/file-14.txt",
+            "extra/file-15.txt",
+            "extra/file-16.txt",
+            "extra/file-17.txt",
+            "extra/file-18.txt",
+            "extra/file-19.txt",
+            "extra/file-20.txt",
+            "extra/file-21.txt",
+            "extra/file-22.txt",
+            "extra/file-23.txt",
+            "extra/file-24.txt",
+            "extra/file-25.txt",
+            "extra/file-26.txt",
+            "extra/file-27.txt",
+            "extra/file-28.txt",
+            "extra/file-29.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        }
+      },
+      "markers": "limit-file.log",
+      "markers_sha256": "fc0b1c48d15fc182bb0f3b2939aaf13c4c99d6040a81fdcd15bd204348e66e10",
+      "original_run_log_sha256": "fdf387b0a47ab8f28b9836592cec2d5f99a7263470739800d1b98f1237577854"
+    },
+    "parent": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-bounded-missing-only --bounded-missing-case missing-parent",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-bounded-missing-missing-parent": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "asset.txt",
+            "fresh/deep/lower/more.bin"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        }
+      },
+      "markers": "parent.log",
+      "markers_sha256": "a19ccc53e9e9b2bc02139abbf6436f51d93ee412bd02da966461aec2c28c0696",
+      "original_run_log_sha256": "fcfd21846ac485f2258a5ea5acf327c32909e723a13ef58813ceb7eb84479598"
+    },
+    "target-directory": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-missing-target-directory-only --wide-missing-directory-case roots-and-loose",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-missing-directory-wide-roots-and-loose": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "branch",
+            "fresh"
+          ],
+          "requested_files": 32,
+          "restored_files": 32,
+          "loose_file": "extra/file-00.txt",
+          "late_other_root_refused": false,
+          "exchanged": [],
+          "protected_git_state_preserved": true
+        }
+      },
+      "markers": "target-directory.log",
+      "markers_sha256": "8e7117272bbc6eab1dc8a3e0d824557562d8f0ccea555d44720ed2cc6185d6ce",
+      "original_run_log_sha256": "38697d03fd8ae96140731ea4099ee858128629c2a00c7e1c56c5f423ff5b1eff"
+    },
+    "original-directory": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-missing-original-directory-only --wide-missing-directory-case roots-and-loose",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-missing-original-directory-wide-roots-and-loose": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "previous",
+            "retired"
+          ],
+          "requested_files": 32,
+          "restored_files": 32,
+          "loose_file": "extra/file-00.txt",
+          "late_other_root_refused": false,
+          "exchanged": [],
+          "protected_git_state_preserved": true
+        }
+      },
+      "markers": "original-directory.log",
+      "markers_sha256": "1c65e3b5e176e625c7866cb6adc89c6460bed9a1371ff88098d92b4ff9e2bf14",
+      "original_run_log_sha256": "7bee3ca3d007886d78c86b2fb629a87ca4b321abdce6492eb43faa355ce60810"
+    },
+    "limit-directory": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-missing-target-directory-only --wide-missing-directory-case limit-roots-and-loose",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-missing-directory-wide-limit-roots-and-loose": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0
+          ],
+          "requested_files": 33,
+          "restored_roots": [],
+          "protected_git_state_preserved": true
+        }
+      },
+      "markers": "limit-directory.log",
+      "markers_sha256": "e0852d05bb5397a0bc0f6347a37321dd90793f0d8a2f048bcb28df84f85fbe17",
+      "original_run_log_sha256": "59831041ee59841ad169d86ee1894d270724bef6f8ba8196ecb7c0a16b865f8d"
+    },
+    "late-directory": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-step-recover-missing-target-directory-only --wide-missing-directory-case late-other-root",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-missing-directory-wide-late-other-root": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0
+          ],
+          "restored_roots": [],
+          "requested_files": 31,
+          "restored_files": 0,
+          "loose_file": null,
+          "late_other_root_refused": true,
+          "exchanged": [],
+          "protected_git_state_preserved": true
+        }
+      },
+      "markers": "late-directory.log",
+      "markers_sha256": "394032de5e0ee11da1d6f219fe892c986faa816f744c0a4246c14707ed8d071a",
+      "original_run_log_sha256": "1c672f2cf0b155f3c0b6bad8bdbbf892e9e4e6a8223e65a29a1be0fdaed2a7f8"
+    },
+    "regression": {
+      "command": "python3 -u parity/editor_vcs.py --godot-app <official beta3> --extension-dir <same Kotlin/Native addon> --submodule-large-interior-only scattered",
+      "harness_exit": 0,
+      "cases": {
+        "receipt-before-absent-structural-forward-interior-scattered": {
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_index_refs_and_receipt": true,
+          "protected_unaffected_files": true,
+          "published_paths": []
+        },
+        "receipt-before-absent-structural-reverse-interior-scattered": {
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_index_refs_and_receipt": true,
+          "protected_unaffected_files": true,
+          "published_paths": []
+        }
+      },
+      "markers": "regression.log",
+      "markers_sha256": "7ad28763e148e2a61d1c09dac8228e8c677e0be3a4a7dff41573d45880ac38af",
+      "original_run_log_sha256": "208a5e23da03d8b6b3613c416e6b63ab64bc942ef846a0502d8dda4f26bf5799"
+    }
+  },
+  "candidate_cases_passed": 10,
+  "positive_file_confirmations": 64,
+  "positive_directory_transitions": 6
+}

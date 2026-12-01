@@ -1,0 +1,3 @@
+VCS_SUBMODULE_RECEIPT case=receipt-before-bounded-missing-missing-parent phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-bounded-missing-missing-parent preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=1 failures=0
