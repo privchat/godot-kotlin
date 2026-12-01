@@ -1444,7 +1444,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         missing.difference_update(descendants)
             retiring = False
             grouped_ordinary = (not completing_file and len(missing) > MAX_MISSING_FILES and
-                                not structural_roots and files.keys() == other_tree.keys())
+                                not structural_roots and missing <= other_tree.keys())
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
                 captured, layout_parents = capture_completion()
@@ -1495,6 +1495,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                          "use the directory recovery action for a missing structural directory")
                 captured, layout_parents, absent_roots, opposite_roots = capture_missing(missing)
                 if grouped_ordinary:
+                    exclusive = files.keys() ^ other_tree.keys()
+                    need(all(captured[path.decode()][0] == "target" for path in exclusive),
+                         "finish all recorded additions and retirements before grouped recovery")
+                    if recover_directory:
+                        prefixes = tuple(root.encode() + b"/" for root in roots)
+                        need(not any(path.startswith(prefixes) for path in exclusive),
+                             "a grouped missing directory contains a recorded addition or retirement")
                     witnessed = {path.rpartition("/")[0] for path, (side, content, _) in captured.items()
                                  if side == "shared" and content is not None}
                     if recover_directory:

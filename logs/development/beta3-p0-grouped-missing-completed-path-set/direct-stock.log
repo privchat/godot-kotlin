@@ -1,0 +1,7 @@
+{"case": "forward", "action": "--stage", "exit": 0, "result": {"record": "375f4e768d283c48811907bdedde42a8abc97c4a82314b19276bcb2e2fa071c5"}}
+{"case": "forward", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "directory recovery requires between 1 and 32 missing files"}}
+{"case": "reverse", "action": "--stage", "exit": 0, "result": {"record": "1c836feb53e367888a1fd27f838636ca3a4a81695d9bf94d88fd834e415b1cf7"}}
+{"case": "reverse", "action": "--inspect-missing-original-directory", "exit": 1, "result": {"reason": "directory recovery requires between 1 and 32 missing files"}}
+{"case": "loose-only", "action": "--stage", "exit": 0, "result": {"record": "6e30b2c3b9088494de1c5bb37ed11a1dd645485a761de13083b465b6ebc7d913"}}
+{"case": "loose-only", "action": "--inspect-missing-target-file", "exit": 1, "result": {"reason": "file recovery requires between 1 and 32 missing files"}}
+{"verified": ["forward", "reverse", "loose-only"], "stock": true}

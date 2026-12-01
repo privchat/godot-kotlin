@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 已完成的独立增删与所选提交相符时，子模块可分组恢复双方仍跟踪的 33–64 个缺失文件。官方 beta3 Tools 实测正反向，真实 Git 在正向、反向、分离索引和纯散文件布局中各完整恢复 51 个文件，六种拒绝保全原状态。[实跑](../logs/development/beta3-p0-grouped-missing-completed-path-set/manifest.json)
+
 - 全限定集合别名链可核验形参换序、重复及固定 Kotlin 内建类型。超预算真实 CodeEdit 精确跳转到两层包装后的 Map 重载，缺失内层或精确候选时保持拒绝。[实跑](../logs/development/beta3-p0-closed-collection-alias-forwarding/result.json)
 
 - 可空顶层扩展属性由当前运行脚本对象接收时，真实远程调试可以进入独立 getter／setter 帧，并在返回后恢复调用者。空接收者和异实例执行原有副作用且保持无独立帧。成员扩展与具体对象 setter 对照均通过。[实跑](../logs/development/beta3-p0-nullable-top-level-debug-accessors/result.json)

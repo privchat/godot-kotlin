@@ -1,0 +1,74 @@
+{
+  "base": "6de226f5c97a41251b7509383a200c3eec430470",
+  "patch_sha256": "6a09d82ec2460fceb21df7763526d98173f8b15c8382f8c02285efebebc0edca",
+  "source_sha256": {
+    "submodule_step_receipt.py": "c00c8f365d8c56c3f3f35f933f834f7e90533ee6afc308d95b3a6f2ed2f10abd",
+    "parity/editor_vcs.py": "e5dbcc52c747b808f02640658f2a154e0010fe0b84a835b5c68dc7590843c52c",
+    "docs/LINKED_PULL_RECOVERY.md": "d74d3e434c8bc710d192c129ee2a6c7018ece9c993f484d03ead5977460e3d0a",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "9656a5fded6b1dbe46de7c402b746dbcbae70fe5d40e00f06bc6b630deb573f4",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "engine": {
+    "release": "4.8-beta3",
+    "commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "engine_binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library_sha256": "13594f2104b13e2d7ef9e274451d84ec034aac629fdfeacb33fd2604209b4683",
+    "headless": true,
+    "native_rebuilt": false,
+    "native_source": "R103 official beta3 scoped owning-list candidate"
+  },
+  "runs": {
+    "direct_stock_driver_exit": 0,
+    "direct_first_driver_exit": 1,
+    "direct_follow_up_driver_exit": 0,
+    "editor_stock_exit": 1,
+    "editor_candidate_exit": 0,
+    "editor_same_path_control_exit": 0
+  },
+  "direct_first_driver_note": "Three 51-file cases completed. Fourth loose-only fixture lacked a direct-parent witness, triggering expected protection. The corrected fixture adds only that unchanged witness and passes the separate loose-and-refusals run.",
+  "direct_preservation": "The fixture checks content and inode of every retained working file, checkout parents, refs, receipt, live index and any shared shard, plus no Git locks or preparation slots remain.",
+  "direct_cases": {
+    "forward": {
+      "restored": 51,
+      "confirmations": 35,
+      "split_index_preserved": false
+    },
+    "reverse": {
+      "restored": 51,
+      "confirmations": 35,
+      "split_index_preserved": false
+    },
+    "split": {
+      "restored": 51,
+      "confirmations": 35,
+      "split_index_preserved": true
+    },
+    "loose-only": {
+      "restored": 51,
+      "confirmations": 51,
+      "split_index_preserved": false
+    }
+  },
+  "direct_refusals": {
+    "unfinished-retirement": "finish all recorded additions and retirements before grouped recovery",
+    "retired-under-missing": "a grouped missing directory contains a recorded addition or retirement",
+    "missing-addition": "directory recovery requires between 1 and 32 missing files",
+    "altered-addition": "submodule file bytes differ from the recorded trees",
+    "late-retirement": "finish all recorded additions and retirements before grouped recovery",
+    "late-addition": "submodule file bytes differ from the recorded trees"
+  },
+  "artifact_sha256": {
+    "README.md": "6bbbb5c7116a263a9e439a707fc29e6bae6ee0fdbfb7cf4892510b511323c7dc",
+    "direct-forward-reverse-split.log": "adc3e0e10d280e51cfdd67be9d1de0e253fddfc597ee73627db3855fe31a74d8",
+    "direct-loose-and-refusals.log": "c8d6bec5d28135f2ec487e49c04be4651efc98e7aa99e0cfba24b102f9f7a1ee",
+    "direct-stock.log": "0e7ecc02a33827bdc7e03b40c983af9ce49fb3974614cc6ac8cd69eb3cd1419c",
+    "editor-candidate.json": "aaeb73180ca326799e592c9621747ba9245fa2e8b4d2b1e2b1fea92e3ef1a6bc",
+    "editor-candidate.log": "4ed13632d8252e946cd89b03f291f1680a05c0bddff408706a6fa9274543233c",
+    "editor-same-path-control.json": "7ae143f5f49a864aab21780fa98771c7d327cb24555c8f8623c84c67e394ae8e",
+    "editor-same-path-control.log": "7da15df227b40f558cd2a7b828777d9017b1d384c75942566166e5c394f9306f",
+    "editor-stock.log": "81534d67158f45b95e8341b6c4ed976e3bf7c6d9ecb9c475224ceec64ec67c8a",
+    "reproduce.py": "c65b9f35e4901d9dbe0b25243646b39b71d6f3a9f917a0ddfd97aefdd8ec7870"
+  }
+}

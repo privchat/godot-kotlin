@@ -6476,7 +6476,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             (leaf / name).write_bytes(f"extra tracked file {index}\0".encode())
     if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
         (leaf / "variant-extra.txt").write_bytes(b"original extra mixed content\x00")
-    path_set_fixture = mixed_recovery_path_fixture or bounded_exchange_fixture or mixed_fixture or differing_export_paths or staged_export_fixture or recovery_file_fixture or step_restage in ("finish-paths", "restore-paths", "finish-before-head", "restore-before-rewind")
+    grouped_path_set_fixture = grouped_mixed_fixture and any("-mixed-path-set-" in case for case in cases or ())
+    path_set_fixture = (grouped_path_set_fixture or mixed_recovery_path_fixture or bounded_exchange_fixture or mixed_fixture
+                        or differing_export_paths or staged_export_fixture or recovery_file_fixture
+                        or step_restage in ("finish-paths", "restore-paths", "finish-before-head", "restore-before-rewind"))
     if path_set_fixture:
         (leaf / "retired").mkdir()
         (leaf / "retired/old.txt").write_bytes(b"original tracked path\x00")
@@ -8353,7 +8356,7 @@ def main() -> int:
     parser.add_argument("--wide-missing-directory-case", choices=("roots-and-loose", "limit-roots-and-loose", "late-other-root"))
     parser.add_argument("--grouped-missing-directory-case", choices=("complete", "late"))
     parser.add_argument("--grouped-missing-file-case", choices=("complete", "late"))
-    parser.add_argument("--grouped-missing-mixed-case", choices=("complete", "late"))
+    parser.add_argument("--grouped-missing-mixed-case", choices=("complete", "late", "path-set"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8564,9 +8567,11 @@ def main() -> int:
                             else ("original-direction-late",))
                 cases = tuple("receipt-before-missing-grouped-file-" + suffix for suffix in suffixes)
             elif args.grouped_missing_mixed_case:
-                suffixes = (("target-direction", "original-direction") if args.grouped_missing_mixed_case == "complete"
-                            else ("original-direction-late",))
-                cases = tuple("receipt-before-missing-grouped-mixed-" + suffix for suffix in suffixes)
+                suffixes = {"complete": ("target-direction", "original-direction"),
+                            "late": ("original-direction-late",),
+                            "path-set": ("path-set-target-direction", "path-set-original-direction")}
+                cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
+                              for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:
