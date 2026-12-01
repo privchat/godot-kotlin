@@ -5022,12 +5022,15 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     absent_ancestor = "-mixed-absent-ancestor-" in case
     if absent_ancestor:
         parents += ((child / GROUPED_STRUCTURAL_ANCESTOR).parent,)
-    pending_structure = absent_structure or "-mixed-pending-structure-" in case
+    partial_structure = "-mixed-partial-structure-" in case
+    pending_structure = absent_structure or partial_structure or "-mixed-pending-structure-" in case
     structural_slot = "flatten" if original else "reshape"
     structural_file = ("reshape" if original else "flatten") if multiple_absent else None
     if pending_structure or "-mixed-completed-structure-" in case:
         parents += tuple(child / path for path in ("reshape", "reshape/deep", "flatten", "flatten/deep")
-                         if (child / path).is_dir() and (not absent_structure or path.split("/", 1)[0] != structural_slot))
+                         if (child / path).is_dir() and
+                         (not absent_structure or path.split("/", 1)[0] != structural_slot) and
+                         (not partial_structure or path != structural_slot + "/deep"))
     parent_identities = {parent: parent.lstat().st_ino for parent in parents}
     missing = {}
     directories = {}
@@ -5036,6 +5039,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         chosen_roots = (GROUPED_STRUCTURAL_ANCESTOR, *chosen_roots)
     elif absent_structure or multiple_absent:
         chosen_roots = (structural_slot, *chosen_roots)
+    elif partial_structure:
+        chosen_roots = (structural_slot + "/deep", *chosen_roots)
     if structural_file is not None:
         leaf = child / structural_file
         missing[structural_file] = leaf.read_bytes()
@@ -5083,7 +5088,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
                        recover_then_exchange=len(exchange_paths) if last_root and not loose_files else 0)
         if multiple_absent and index == 0:
             payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
-        elif (absent_structure or absent_ancestor) and not last_root:
+        elif (absent_structure or absent_ancestor or partial_structure) and not last_root:
             payload["follow_up_recovery"] = "1 verified missing directory remains."
         elif mixed_grouped:
             payload["follow_up_recovery"] = f"{len(loose_files)} verified missing files remain under existing parents."
@@ -5120,7 +5125,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
                 if path.is_file()} == files, case
         changed_directories = {path.relative_to(child).as_posix(): sorted(os.listdir(path))
                                for path in (subtree, *subtree.rglob("*")) if path.is_dir()}
-        if absent_ancestor and name == GROUPED_STRUCTURAL_ANCESTOR:
+        if (absent_ancestor and name == GROUPED_STRUCTURAL_ANCESTOR or
+                partial_structure and name == structural_slot + "/deep"):
             parent, _, leaf = name.rpartition("/")
             changed_directories[parent] = sorted((*before[3][parent], leaf))
         assert after[3] == before[3] | changed_directories, case
@@ -5209,7 +5215,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
             "late_loose_file_refused": not restored and mixed_grouped,
             "exchanged": exchanged, "protected_git_state_preserved": True,
             "retained_structural_roots": ([stem for stem in ("flatten", "reshape")
-                                           if not absent_structure or stem != structural_slot] if pending_structure else [])}
+                                           if not (absent_structure or partial_structure) or stem != structural_slot]
+                                           if pending_structure else [])}
 
 
 def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options, *, historical=False):
@@ -6104,8 +6111,9 @@ MacFiles.rename = _rename_after_comparison
             git(child, "update-ref", "--no-deref", "-m", "fixture published target", "HEAD", target, payload["current"])
         else:
             git(child, "read-tree", "--reset", "-u", target)
-        if "-mixed-pending-structure-" in case or "-mixed-absent-structure-" in case:
-            stems = ("reshape" if original else "flatten",) if "-mixed-absent-structure-" in case else ("flatten", "reshape")
+        single_opposite = "-mixed-absent-structure-" in case or "-mixed-partial-structure-" in case
+        if "-mixed-pending-structure-" in case or single_opposite:
+            stems = ("reshape" if original else "flatten",) if single_opposite else ("flatten", "reshape")
             for stem in stems:
                 slot = child / stem
                 if slot.is_dir():
@@ -6510,7 +6518,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     grouped_ancestor_fixture = any("-mixed-absent-ancestor-" in case for case in cases or ())
     grouped_structural_fixture = step_restage == "recover-grouped-mixed" and (grouped_ancestor_fixture or any(
         any(marker in case for marker in ("-mixed-completed-structure-", "-mixed-pending-structure-",
-                                          "-mixed-absent-structure-", "-mixed-multiple-absent-structure-"))
+                                          "-mixed-absent-structure-", "-mixed-multiple-absent-structure-",
+                                          "-mixed-partial-structure-"))
         for case in cases or ()))
     structural_fixture = (structural_completion_fixture or structural_export_fixture or structural_retained_fixture
                           or absent_structural_fixture or grouped_structural_fixture)
@@ -8449,7 +8458,7 @@ def main() -> int:
     parser.add_argument("--grouped-missing-file-case", choices=("complete", "late"))
     parser.add_argument("--grouped-missing-mixed-case",
                         choices=("complete", "late", "path-set", "completed-structure", "pending-structure",
-                                 "absent-structure", "multiple-absent-structure", "absent-ancestor"))
+                                 "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8672,7 +8681,9 @@ def main() -> int:
                             "multiple-absent-structure": ("multiple-absent-structure-target-direction",
                                                           "multiple-absent-structure-original-direction"),
                             "absent-ancestor": ("absent-ancestor-target-direction",
-                                                "absent-ancestor-original-direction")}
+                                                "absent-ancestor-original-direction"),
+                            "partial-structure": ("partial-structure-target-direction",
+                                                  "partial-structure-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:

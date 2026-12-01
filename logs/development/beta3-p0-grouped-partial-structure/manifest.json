@@ -1,0 +1,235 @@
+{
+  "source_base": "b4ee74aa4d4be59a5880d5787f91c884fd43d4f6",
+  "source_patch_sha256": "6153fd97a9765624951f345becc8b21baa1ae52f47b9e65ffae5f4fcf699ef3d",
+  "source_sha256": {
+    "submodule_step_receipt.py": "fce314817450e5200759943657a8f7f05f7e0d8cce0d43f6171a9d4ddde2b640",
+    "parity/editor_vcs.py": "595a56f44a7e6813179e0bd8bf28c0fc11d61e0aae89836582e17ea98e430415",
+    "docs/LINKED_PULL_RECOVERY.md": "de3bdde68aae5485a8edf9c67ecf0e06a6e2aca79376b40441de31bc73154cac",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "gate_source_sha256": "5e35322bec53a19fec4301c99cbb094066fa033d3ee8597feed3c73e30d0780a",
+  "reproduce_sha256": "a25f3235893e25f7defa07786ca7191513110afcb38290f8c309befaeefba0a8",
+  "stock_helper_sha256": "753465874318c036803ccd2febdee58be1816cd60a209f6a5c4a35905cd72e9a",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "headless": true,
+    "native_artifact_built_from": "9b30428968843e6c63d0924c6b5499dcf2c3d4e9",
+    "native_library_sha256": "6a04fc973c4173fbb4a7bb74f745b53dec5472bb7137c8165aea434d120cb3a1"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "run_exits": {
+    "final-direct-candidate-original-directory": 0,
+    "final-direct-candidate-original-file": 0,
+    "final-direct-candidate-target-directory": 0,
+    "final-direct-candidate-target-file": 0,
+    "final-direct-foreign": 0,
+    "final-direct-late": 0,
+    "final-direct-missing-witness": 0,
+    "final-direct-paired-original": 0,
+    "final-direct-paired-target": 0,
+    "final-direct-stock-original-directory": 0,
+    "final-direct-stock-original-file": 0,
+    "final-direct-stock-target-directory": 0,
+    "final-direct-stock-target-file": 0,
+    "final-tools-absent-ancestor": 0,
+    "final-tools-partial-structure": 0,
+    "tools-stock": 1
+  },
+  "tools_cases": {
+    "partial-structure": {
+      "receipt-before-missing-grouped-mixed-partial-structure-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "reshape/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 41,
+        "restored_files": 23,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten"
+        ]
+      },
+      "receipt-before-missing-grouped-mixed-partial-structure-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "flatten/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 41,
+        "restored_files": 23,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "reshape"
+        ]
+      }
+    },
+    "absent-ancestor": {
+      "receipt-before-missing-grouped-mixed-absent-ancestor-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "world/arena",
+          "witness-a/content"
+        ],
+        "requested_files": 44,
+        "restored_files": 26,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      },
+      "receipt-before-missing-grouped-mixed-absent-ancestor-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "world/arena",
+          "witness-a/content"
+        ],
+        "requested_files": 44,
+        "restored_files": 26,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      }
+    }
+  },
+  "native_git_transactions": {
+    "final-direct-candidate-original-directory": {
+      "published_files": 36,
+      "confirmations": 35,
+      "changed_path": "world/arena/flatten/deep",
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "retained_tail_inode_preserved": true,
+      "refs_and_existing_worktree_preserved": true
+    },
+    "final-direct-candidate-original-file": {
+      "published_files": 35,
+      "confirmations": 35,
+      "changed_path": "world/arena/flatten/deep/data.bin",
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "retained_tail_inode_preserved": true,
+      "refs_and_existing_worktree_preserved": true
+    },
+    "final-direct-candidate-target-directory": {
+      "published_files": 36,
+      "confirmations": 35,
+      "changed_path": "world/arena/reshape/deep",
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "retained_tail_inode_preserved": true,
+      "refs_and_existing_worktree_preserved": true
+    },
+    "final-direct-candidate-target-file": {
+      "published_files": 35,
+      "confirmations": 35,
+      "changed_path": "world/arena/reshape/deep/data.bin",
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "retained_tail_inode_preserved": true,
+      "refs_and_existing_worktree_preserved": true
+    },
+    "final-direct-foreign": {
+      "refused": "submodule contains untracked files",
+      "git_state_preserved": true
+    },
+    "final-direct-late": {
+      "refused": "working path, staging or detached HEAD changed after confirmation opened",
+      "git_state_preserved": true
+    },
+    "final-direct-missing-witness": {
+      "refused": "an incomplete destination directory has no verified remaining file",
+      "git_state_preserved": true
+    },
+    "final-direct-paired-original": {
+      "published_files": 36,
+      "confirmations": 36,
+      "changed_path": "world/arena/flatten/deep/data.bin",
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "retained_tail_inode_preserved": true,
+      "refs_and_existing_worktree_preserved": true
+    },
+    "final-direct-paired-target": {
+      "published_files": 36,
+      "confirmations": 36,
+      "changed_path": "world/arena/reshape/deep/data.bin",
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "retained_tail_inode_preserved": true,
+      "refs_and_existing_worktree_preserved": true
+    }
+  },
+  "log_sha256": {
+    "final-direct-candidate-original-directory.log": "4e7b9bde08f13db366a7df3fd1bb0a129300f24c074b275e4a90c52ce2fd6070",
+    "final-direct-candidate-original-file.log": "3c2ffa630931a1a4c67ceb3678aac13c41c85bcb01e5db3e49d322125efc20ff",
+    "final-direct-candidate-target-directory.log": "276cabee82f9d6b1bdd8165140b782746792e238811107e4567e6ee25ecbef40",
+    "final-direct-candidate-target-file.log": "d0e07944865e9226d5a8f6f1e601d9636b67c65cbcc0cf261ecf458be7f29b7c",
+    "final-direct-foreign.log": "85d93ed10c2c3acdf1a671dc5a938f6f0d099eea651e7fc441c5b062725bda71",
+    "final-direct-late.log": "0619a7e7dc3c83fdf74f13ada790701d582f1e0bde96a26a72a7692871ed2293",
+    "final-direct-missing-witness.log": "5f3093055479e1b82b3819061cad991dd211a4314cd0987d691758dd07815390",
+    "final-direct-paired-original.log": "8b71b33544d733dd82a6e603b0e43a778548a00afcaed162fd248eaaf8bd63c7",
+    "final-direct-paired-target.log": "8b5e01142e910dd439aec1ab081f0af159f18a8ac65ebc15331a4aca1f36901f",
+    "final-direct-stock-original-directory.log": "1112cb39d591587a143c57a9192863fc8df69092ff17908ebe9b0158aae917de",
+    "final-direct-stock-original-file.log": "a091f81669e1b1cc03d2b913be1d7b7f8ecd9b228c168a19e0e961acd928e4a0",
+    "final-direct-stock-target-directory.log": "35c016ce4929a008005fe9b4640d2ac06c320682987f2c36e7d85eed501545b1",
+    "final-direct-stock-target-file.log": "399263ad420112a7457af9705dbce6f79537d0f97af8f07a427dd7629215d133",
+    "final-tools-absent-ancestor.log": "aa8d27335427516b5f2bca954b09814b9a42ecf51812f60e6a6922b53a0ef2b7",
+    "final-tools-partial-structure.log": "855905530d1fcffa31ba9b40d0ea6ba7a37c42b7db256d175b113c5d3b771785",
+    "tools-stock.log": "98c1db0d35cbe8bcdd0812c4155d3b339a278a3a727678fed75eb40a4ce8942a"
+  }
+}
