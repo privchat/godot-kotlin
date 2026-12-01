@@ -1940,6 +1940,27 @@ class BreakStore : GodotScript() {
                 observed // local interpolation operand
             }"
         }
+        if (mode == 9L) {
+            observed += 9L
+            val description = "class:${ // class literal entry trivia
+                String::class // authored static class interpolation
+            }"
+            return text("s", if (description.endsWith("String")) "class:static" else description)
+        }
+        if (mode == 10L) {
+            observed += 10L
+            val description = """class:${
+                (
+                    text("t", "dynamic")::class // authored dynamic class interpolation
+                )
+            }"""
+            return text("u", if (description.endsWith("String")) "class:dynamic" else description)
+        }
+        if (mode == 11L && test("v", false)) {
+            return "class:${
+                text("n", "wrong")::class // unopened class interpolation
+            }"
+        }
         return text("z", "none")
     }
 

@@ -867,20 +867,21 @@ def structured_template_operands(source):
                "first raw safe interpolation", "second raw conditional interpolation",
                "ordinary interpolation control", "unopened interpolation", "trivia interpolation operand",
                "grouped ordinary interpolation operand", "raw interpolation after entry trivia",
-               "local interpolation operand")
+               "local interpolation operand", "authored static class interpolation",
+               "authored dynamic class interpolation", "unopened class interpolation")
     anchors = [next(i for i, line in body if marker in line) for marker in markers]
     trace = "kotlin_structured_template_operands_trace"
     fixture = {
         "anchors": anchors,
-        "calls": [call for mode in range(9) for call in ([function, mode], [trace])],
+        "calls": [call for mode in range(12) for call in ([function, mode], [trace])],
         "integer_arguments": True,
         "results": ["none", "z", "first:value", "ab", "second:fallback", "cd",
                     "raw:chosen:second", "efgh", "ordinary:control", "i", "none", "jz",
-                    "comment:value", "k", "raw:group:next", "lm", "scalar:188", ""],
+                    "comment:value", "k", "raw:group:next", "lm", "scalar:188", "", "class:static", "s", "class:dynamic", "tu", "none", "vz"],
     }
-    positions = (0, 1, 2, 3, 4, 6, 7, 8, 9)
-    prefixes = ("", "", "", "ef", "", "", "", "l", "")
-    observed = (181, 182, 183, 184, 184, 186, 187, 187, 188)
+    positions = (0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11)
+    prefixes = ("", "", "", "ef", "", "", "", "l", "", "", "")
+    observed = (181, 182, 183, 184, 184, 186, 187, 187, 188, 189, 190)
     expected = [([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": value})
                 for index, prefix, value in zip(positions, prefixes, observed, strict=True)]
     return fixture, expected

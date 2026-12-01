@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1888, 1894, 1900, 1902, 1911, 1923, 1930, 1933, 1940, 1946, 1954] log=/private/tmp/godot-r108-debug.XHn2cn/after-engine.log case=structured-template-operands

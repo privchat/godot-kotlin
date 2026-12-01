@@ -44,6 +44,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBody;
 import org.jetbrains.kotlin.ir.expressions.IrBranch;
 import org.jetbrains.kotlin.ir.expressions.IrBreakContinue;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
+import org.jetbrains.kotlin.ir.expressions.IrClassReference;
 import org.jetbrains.kotlin.ir.expressions.IrCallableReference;
 import org.jetbrains.kotlin.ir.expressions.IrCatch;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
@@ -4952,8 +4953,31 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Literal text shares offsets with interpolation boundaries. Match only a
             // nonconstant IR operand with the lexer's first token in a long template entry.
             if (argument instanceof IrConst) return null;
+            if (argument instanceof IrClassReference || argument instanceof IrGetClass)
+                return classLiteralTemplateOperand(argument, template);
             var location = templateOperandLocation(expressionSite(argument), template);
             return location != null ? location : templateOperandLocation(structuredValueStart(argument), template);
+        }
+
+        private Site classLiteralTemplateOperand(IrExpression argument, Site template) {
+            var start = site(argument.getStartOffset());
+            if (start == null || splitOperators.statementHookLines().get(start.line())) return null;
+            var location = templateOperandLocation(start, template);
+            if (location == null) return null;
+            var span = sourceSpan(start, site(argument.getEndOffset()));
+            if (span == null) return null;
+            // Native can make class references from other IR. The source itself must end in
+            // the class-literal operator before we add a stop to this template argument.
+            var lexer = new KotlinLexer();
+            lexer.start(span);
+            IElementType previous = null;
+            IElementType last = null;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                previous = last;
+                last = token;
+            }
+            return previous == KtTokens.COLONCOLON && last == KtTokens.CLASS_KEYWORD ? location : null;
         }
 
         private Site templateOperandLocation(Site start, Site template) {
