@@ -1467,6 +1467,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     whole_slot = recovered_raw in absent_roots or (
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
+                        ordinary_directories = set()
                         uncovered = missing - set(absent_roots) - absent_children
                         if not absent_roots and uncovered == candidates:
                             partial_destination_roots = tuple(
@@ -1502,11 +1503,25 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                 if after_ordinary and before_ordinary == after_ordinary:
                                     uncovered -= after_ordinary
                                     whole_slot = True
+                            if recover_directory:
+                                # Independent absent ordinary subtrees have their own
+                                # publication slot. Require a surviving witness of
+                                # each existing parent and all recorded names on both sides.
+                                for directory_name, group in roots.items():
+                                    parent = directory_name.rpartition("/")[0]
+                                    if parent not in witnessed_parents or not group <= uncovered:
+                                        continue
+                                    raw = directory_name.encode()
+                                    before = {path for path in other_tree if path == raw or path.startswith(raw + b"/")}
+                                    if before == group:
+                                        ordinary_directories.add(directory_name)
+                                        uncovered -= group
                             ordinary_missing = {leaf for leaf in uncovered if leaf in files and leaf in other_tree and
                                                 leaf.decode().rpartition("/")[0] in witnessed_parents}
                         need(uncovered == ordinary_missing and
                              (whole_slot or partial_destination_roots or
-                              (not absent_roots and recovered_raw in ordinary_missing)),
+                              (not absent_roots and
+                               (recovered_raw in ordinary_missing or recovered_path in ordinary_directories))),
                              "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and

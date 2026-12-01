@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 结构槽恢复后，现存父目录内有可核验的跟踪见证时，可以恢复独立缺失的普通子目录。其完整路径集合须在正反两树一致。正反向三次菜单操作通过，缺见证、单侧路径或迟到占位均拒绝。[验收](../logs/development/beta3-p0-submodule-witnessed-independent-directory/manifest.json)
+
 - 独立存储回调帧可读取多个有作者声明的标量形参。官方 beta3 验证 Long、可空 String、Boolean 的顺序、空值、同名调用方局部恢复和异常；其他真实实例及含 Callable 的形参仍拒绝单独入栈。7 个专项停点与 20 项回归的 119 个停点通过。[验收](../logs/development/beta3-p0-detached-multi-scalar-callback-frames/result.json)
 
 - 官方 beta3 验证三类纹理格式的引擎转换、分层类型 UInt32 边界及资源释放。合法值与 C# 对照一致，Kotlin 核对 20 个错误值拒绝，纹理尺寸、体积和光标／分层类型既有回归通过。[验收](../logs/development/beta3-p0-texture-format-enums/result.json)

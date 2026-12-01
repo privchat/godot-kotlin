@@ -1,0 +1,7 @@
+# Official Godot beta3 recovery of an independently absent ordinary subtree
+
+In a mixed-staging submodule checkout, the editor first restores the verified missing structural directory. Another opposite-side structural slot remains untouched. A later directory confirmation restores the independently absent ordinary directory, then a third confirmation exchanges the retained opposite layout. The ordinary directory requires an existing immediate parent with a surviving tracked sibling and the complete same path set in both recorded trees. The ordinary leaf bytes may differ between the two sides. Publication uses the existing exclusive directory install and retains the original parent in place.
+
+The positive probes check both directions, original index and refs, recovery receipt, all unaffected file bytes and inodes, the existing ordinary parent, and the displaced shape retained in the receipt archive. A missing witness, a one-sided ordinary path, or a new user directory occupying the absent name after preview refuses while keeping the original files and Git metadata.
+
+Run `python3 parity/editor_vcs.py --submodule-structural-neighbor-only ordinary-dir`, `ordinary-dir-refusals` and `ordinary-dir-one-sided` with the official app and existing Debug extension. This transition retains the established count and byte budgets. It leaves unresolved independent mixed layouts without the tracked parent witness or complete two-tree path set.
