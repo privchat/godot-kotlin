@@ -30,7 +30,7 @@ RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
 MAX_ENTRIES = 64
 MAX_MISSING_FILES = 16
-MAX_MIXED_FILE_EXCHANGES = 2
+MAX_MIXED_FILE_EXCHANGES = 16
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
@@ -939,7 +939,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 desired_side = "original" if recover_original else "target"
                 need(1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES and
                      (source_only or any(side == "target" for side, _, _ in captured.values())),
-                     f"one or two {counterpart} files and at least one {desired_side} file must be present")
+                     f"between 1 and {MAX_MIXED_FILE_EXCHANGES} {counterpart} files and at least one {desired_side} file must be present")
                 remaining_files = len(unchanged) - 1
                 recovered_path = source_only[0] if source_only else unchanged[0]
                 retiring = recovered_path.encode() not in files

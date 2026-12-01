@@ -1,0 +1,29 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-forward phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-two-mixed-files-forward preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-reverse phase=complete-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-two-mixed-files-reverse preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-limit phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-two-mixed-files-limit preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-edited phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-edited phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-two-mixed-files-edited preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-untracked phase=complete-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-two-mixed-files-untracked phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-two-mixed-files-untracked preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=5 failures=0

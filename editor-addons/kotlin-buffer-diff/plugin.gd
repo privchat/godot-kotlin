@@ -931,8 +931,10 @@ func _apply_submodule_step() -> void:
 			if not file.is_empty():
 				var retained: String = result.get("retained", "")
 				var detail := "" if retained.is_empty() else "\nRetained %s: %s" % [result.get("retained_side", "original"), retained]
-				if result.get("remaining", 0) == 1:
-					detail += "\n1 verified file remains. Run this action again to review it."
+				var remaining := int(result.get("remaining", 0))
+				if remaining > 0:
+					detail += "\n1 verified file remains." if remaining == 1 else "\n%d verified files remain." % remaining
+					detail += " Run this action again to review it."
 				var missing_count := int(result.get("remaining_missing", 0))
 				if mode.ends_with("-directory"):
 					detail += _missing_directory_follow_up(result, mode)
@@ -1133,12 +1135,11 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		elif mode in ["complete-target-file", "complete-original-file"]:
 			if inspected.get("retire", false):
 				prompt += "\nFile to retain and remove from the working tree: " + file
-				if inspected.get("remaining", 0) == 1:
-					prompt += "\nOne verified file will remain for a later confirmation."
 			else:
 				prompt += "\nFile to exchange: " + file
-				if inspected.get("remaining", 0) == 1:
-					prompt += "\nThis exchange leaves one verified file for a later confirmation."
+			var remaining := int(inspected.get("remaining", 0))
+			if remaining > 0:
+				prompt += "\nVerified files remaining after this confirmation: %d." % remaining
 		else:
 			prompt += "\nMissing file: " + file
 		var missing_count := int(inspected.get("remaining_missing", 0))
