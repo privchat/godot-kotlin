@@ -124,6 +124,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 官方 beta3 无头复验覆盖 KLIB 泛型默认值构造器导航、公共访问器调试帧、结构替换后独立 Git 路径恢复及 VisualShader 回调位宽。[CodeEdit](../logs/development/beta3-p0-generic-default-source-anchor/result.json) · [调试器](../logs/development/beta3-p0-public-accessor-debugger/result.json) · [Git](../logs/development/beta3-p0-submodule-structural-neighbor/result.json) · [C# 对照](../logs/development/beta3-p0-visual-shader-int32-callbacks/result.json)
 - 官方 beta3 无头专项覆盖 `where` 上界的重载导航、可空函数和投影类型的 `when` 断点、32 文件的缺失子模块目录恢复，以及自定义 Mesh 表面的原生位宽。[CodeEdit](../logs/development/beta3-p0-where-bound-receiver-budget/result.json) · [调试器](../logs/development/beta3-p0-callable-projected-when/result.json) · [Git](../logs/development/beta3-p0-submodule-single-directory-32/result.json) · [C# 对照](../logs/development/beta3-p0-mesh-surface-widths/result.json)
 - 官方 beta3 无头已覆盖部分索引的有界泛型接收者、结构目录内部缺失子树及 Mesh 计数原生位宽。[CodeEdit 验收](../logs/development/beta3-p0-bounded-generic-receiver-budget/result.json) · [Git 恢复验收](../logs/development/beta3-p0-submodule-missing-interior-subtree/result.json) · [C# 对照](../logs/development/beta3-p0-mesh-callback-counts/result.json)
 - 整库源编辑验收的引用候选问题已复现：预算容许时精确菜单使用完整索引，超预算仍拒绝；源导航、引用补全和构造器分开在完整项目验收，编译和项目上限未放宽。[整库阻塞及真实 CodeEdit 复验](../logs/development/beta3-p0-exact-reference-full-index/result.json)

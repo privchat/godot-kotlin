@@ -245,6 +245,8 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 `GLTFDocumentExtension._import_post_parse(state: GLTFState): GodotError` 可以在场景节点生成前修改解析所得节点，或通过 `ERR_INVALID_DATA` 拒绝导入。对照探针从同一 glTF 分别走 `append_from_file` 和 `append_from_buffer`，检查生成节点的名称和变换、拒绝码、注销与重复注册及引用释放。生成器拒绝返回整数或把回调状态声明为可空。引擎调用点为 `modules/gltf/gltf_document.cpp:7366,7394`。[无头验证脚本](../parity/gltf-import-policy/probe.gd)
 
+`VisualShaderNodeCustom` 的 `_get_input_port_count`、`_get_output_port_count`、`_get_property_count` 及 `_get_default_input_port` 按原生 Int32 校验。超宽返回按 0 处理。官方 beta3 对照通过实际图的 `can_connect_nodes()`、选项枚举和 `get_default_input_port()` 核对。[验收证据](../logs/development/beta3-p0-visual-shader-int32-callbacks/result.json)
+
 `VisualShaderNodeCustom` 的 `_get_property_options` 返回 `PackedStringArray`，`_get_global_code` 和 `_get_func_code` 分别接收 `Shader.Mode` 与阶段枚举。官方 beta3 对照用实际 CanvasItem 图触发回调，检查默认及显式选择产生的全局常量、片元函数插入位置、资源保存重载、移除节点后的着色器源码和引用清理。图形界面下拉菜单和 GPU 渲染的验收仍需对应环境。[无头验证脚本](../parity/visual-shader-hooks/probe.gd)
 
 `GLTFDocumentExtension` 的 `_convert_scene_node`、`_export_post_convert` 和 `_export_preserialize` 接收非空的引擎对象及各自的返回类型。官方 beta3 对照按顺序修改转换节点的三个坐标，经 `generate_buffer` 和 `write_to_filesystem` 两条 GLB 路径重新导入。对照检查原场景、相邻节点、注销、重新注册和引用释放。两个导出阶段的 Error 返回值由引擎记录并继续处理。[无头验证脚本](../parity/gltf-export-conversion/probe.gd)

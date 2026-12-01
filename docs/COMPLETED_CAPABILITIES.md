@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 官方 beta3 的 18 个 KLIB 构造器导航已复验。源码附件含泛型调用默认值时，真实声明定位及不匹配源码拒绝均返回正常结果。[原失败与复验](../logs/development/beta3-p0-generic-default-source-anchor/result.json)
+- 当前已注册脚本实例的公共 Kotlin 属性存取器可显示自己的调试帧。远程探针验证 setter 断点及同帧单步、getter 异常和调用者恢复，未绑定对象的调试行显示 NIL，同帧标量值仍可查看。[调试验收](../logs/development/beta3-p0-public-accessor-debugger/result.json)
+- 子模块中所有结构路径完成正反向替换后，可在混合暂存下恢复独立的普通文件或子树。实测索引、引用和已有文件身份保全及未完成结构拒绝。[Git 恢复验收](../logs/development/beta3-p0-submodule-structural-neighbor/result.json)
+- 自定义 VisualShader 节点的端口数、属性数和默认端口索引按引擎 Int32 校验。真实 CanvasItem 图验证接线、属性枚举、有效边界及超限结果。[C# 对照](../logs/development/beta3-p0-visual-shader-int32-callbacks/result.json)
 - 部分源码索引下，CodeEdit 使用 Kotlin 的单一 `where` 上界和分布在不同源码文件中的交叉上界，准确跳到符合实参的成员重载。缺失上界、计算式接收者及未覆盖的参数化上界继续拒绝。[CodeEdit 验收](../logs/development/beta3-p0-where-bound-receiver-budget/result.json)
 - 远程调试在可空函数类型、型变泛型或星投影的 `when` 绑定初始化式前停住，并核对外层局部值、副作用顺序和未执行的分支。[断点验收](../logs/development/beta3-p0-callable-projected-when/result.json)
 - 单一缺失子模块目录在混合暂存下可一次恢复最多 32 个 Git 文件，支持正向和反向。现场文件、索引和引用保持原样，超限、散文件及写入竞态的拒绝已实测。[恢复验收](../logs/development/beta3-p0-submodule-single-directory-32/result.json)
