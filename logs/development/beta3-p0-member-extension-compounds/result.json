@@ -1,0 +1,121 @@
+{
+  "baseline_commit": "f897be24b30c82351b8e4d3af2fc150927d184ee",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_build_command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+  "tested_source_sha256": {
+    "binding/src/scripts/kotlin/break_store.kt": "2935aa2f622ba11f0d9a04b2e55f005632b7daabe9165c9c6cc7d419b4374a5d",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "a22037b871662bb649186b4702fab1d34cb8a6200dbdf67ea8f3667eb2111d69",
+    "parity/debugger_authored_conditions.py": "aea9181b1798d5151331da38ffa40109a3271b4c65ea21bb03cecbc399f346c6",
+    "dev.py": "358bce3962e3721cb46c8556d62f7e89cec15ee40ac0425c3222ca33a42699c5"
+  },
+  "authored_suite": {
+    "cases": 165,
+    "translation_companion": true,
+    "recorded_stops": 1636,
+    "log": "suite-status.log",
+    "raw_sha256": "2c6ef5d4b43125a4f3a803d4ace15a2b011560c137fa02c43aa7a2c82ff825e9"
+  },
+  "remote": {
+    "before": {
+      "driver_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "native_build_exit": 0,
+      "native_build_raw_sha256": "6afded1fb11335eb5180c22e7f1066400f9173893efa62184479511c0243f0f9",
+      "authored_sha256": "2935aa2f622ba11f0d9a04b2e55f005632b7daabe9165c9c6cc7d419b4374a5d",
+      "native_sha256": "0dec0db3a14b97119802c2dd273ee40a511ef213f07070a6935903cdba90ab16",
+      "stops": [],
+      "results": [
+        "disabled",
+        "15:202:abp",
+        "15:202:cdp",
+        "25:206:ogxps",
+        "13:201:ym",
+        "11:202:uvp",
+        "25:206:rgzps"
+      ],
+      "log": "member-extension-compounds-before.log",
+      "raw_sha256": "26405510fba85e7181a4f4568bbef459d2f7310c1667d6bddbceadf7df0027d8"
+    },
+    "after": {
+      "driver_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "native_build_exit": 0,
+      "native_build_raw_sha256": "0e6545d62aa5ac0866e345f76b8649de9f05a190d7cc505cadfb91238e005c06",
+      "authored_sha256": "2935aa2f622ba11f0d9a04b2e55f005632b7daabe9165c9c6cc7d419b4374a5d",
+      "native_sha256": "43abfb9a87e6704ed9cb2a910429d1020bf459f7291f5b402e4e2e6d31cf6559",
+      "stops": [
+        {
+          "line": 9426,
+          "observed": 201,
+          "trace": "a"
+        },
+        {
+          "line": 9434,
+          "observed": 201,
+          "trace": "c"
+        },
+        {
+          "line": 9450,
+          "observed": 203,
+          "trace": "og"
+        },
+        {
+          "line": 9458,
+          "observed": 200,
+          "trace": ""
+        },
+        {
+          "line": 9482,
+          "observed": 203,
+          "trace": "rg"
+        }
+      ],
+      "results": [
+        "disabled",
+        "15:202:abp",
+        "15:202:cdp",
+        "25:206:ogxps",
+        "13:201:ym",
+        "11:202:uvp",
+        "25:206:rgzps"
+      ],
+      "log": "member-extension-compounds-after.log",
+      "raw_sha256": "07eca5d64b2f940f0d08b08d240b4f3923cd12c00b8761b3c949715d62466cc5"
+    }
+  },
+  "pending_stored_lambda_scope": {
+    "actual": [
+      {
+        "line": 9450,
+        "mark": "g"
+      },
+      {
+        "line": 9482,
+        "mark": "g"
+      }
+    ],
+    "expected": "A returned getter callback has ended its lexical scope at these right-hand stops.",
+    "scope": "The grouped operand acceptance checks the exact stop, current counter and effect order. The stale callback parameter remains open."
+  },
+  "same_source_native_compiler": {
+    "fixture_sha256": "3b72be62d396bcb92ab1c535d573005ebc7daca073a48215efc949686581f8ab",
+    "scope": "Exact generated method excerpts at their original source lines with a standalone Kotlin/Native 2.4.21 recording hook. Godot remote logs separately verify the product entry point.",
+    "compiler_and_runtime": {
+      "prior": {
+        "compile_exit": 0,
+        "runtime_exit": 0,
+        "log": "compiler-prior.log",
+        "raw_sha256": "16768ae3833fc8e0839eeeced6178cd8b811ee43ad9a4eb90449a466f19e1b10"
+      },
+      "final": {
+        "compile_exit": 0,
+        "runtime_exit": 0,
+        "log": "compiler-final.log",
+        "raw_sha256": "9d4fc433153ba831891f0fcccbe07717ca6e963ad971aaf60097c4bccb14e7ff"
+      }
+    }
+  }
+}

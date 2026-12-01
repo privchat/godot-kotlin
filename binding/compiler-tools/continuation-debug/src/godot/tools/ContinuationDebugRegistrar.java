@@ -1120,6 +1120,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
 
+            int binaryReceiver = singleOperandReceiver(parameters);
             int receiver = -1;
             for (int index = 0; index < args.size(); index++) {
                 var parameter = parameters.get(index);
@@ -1144,15 +1145,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                            expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
                     instrumentInlineEntry(lambda, parameter, site.line(), inlineBodies.contains(lambda.getFunction()));
                 } else {
-                    var binary = index == 1 && args.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
+                    var binary = binaryReceiver >= 0 && index == binaryReceiver + 1 &&
                         expression instanceof IrCall candidate ? candidate : null;
+                    var left = binary == null ? null : args.get(binaryReceiver);
                     var instrumented = expression instanceof IrCall call
                         ? instrumentIndexedArgument(call, receiver, index, value) : value;
                     if (instrumented == value && binary != null) {
-                        instrumented = instrumentIndexedCompoundValue(binary, value);
-                        if (instrumented == value) instrumented = instrumentPropertyCompoundValue(binary, value);
-                        if (instrumented == value) instrumented = instrumentInfixOperand(binary, value);
-                        if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
+                        instrumented = instrumentIndexedCompoundValue(binary, left, value);
+                        if (instrumented == value) instrumented = instrumentPropertyCompoundValue(binary, left, value);
+                        if (binaryReceiver == 0) {
+                            if (instrumented == value) instrumented = instrumentInfixOperand(binary, value);
+                            if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
+                        }
                     }
                     if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
                         expression instanceof IrCall call) {
@@ -1160,7 +1164,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     }
                     if (instrumented == value) {
                         instrumented = binary == null ? continued(value, site.line(), true)
-                            : continuedArithmeticOperand(binary, value, site.line());
+                            : continuedArithmeticOperand(binary, left, value, site.line(), binaryReceiver == 1);
                     }
                     if (instrumented == value)
                         instrumented = continuedStructuredArgument(value, site.line(), parameter.getName().asString());
@@ -1224,11 +1228,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location == null ? index : instrument(index, location);
         }
 
-        private IrExpression instrumentIndexedCompoundValue(IrCall operation, IrExpression value) {
+        private IrExpression instrumentIndexedCompoundValue(IrCall operation, IrExpression left, IrExpression value) {
             var origin = operation.getOrigin();
             if (origin == null || !INDEXED_UPDATES.contains(origin) || frameFunction == null || frameFunction.isInline() ||
                 !operation.getSymbol().getOwner().isOperator() ||
-                !(operation.getArguments().get(0) instanceof IrCall getter)) return value;
+                !(left instanceof IrCall getter)) return value;
             var function = getter.getSymbol().getOwner();
             if ((getter.getOrigin() != origin && getter.getOrigin() != IrStatementOrigin.Companion.getGET_ARRAY_ELEMENT()) ||
                 !function.isOperator() || !function.getName().asString().equals("get")) return value;
@@ -1265,11 +1269,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return terminal == KtTokens.RBRACKET;
         }
 
-        private IrExpression instrumentPropertyCompoundValue(IrCall operation, IrExpression value) {
+        private IrExpression instrumentPropertyCompoundValue(IrCall operation, IrExpression left, IrExpression value) {
             var origin = operation.getOrigin();
             if (origin == null || !INDEXED_UPDATES.contains(origin) || frameFunction == null || frameFunction.isInline() ||
                 !operation.getSymbol().getOwner().isOperator() ||
-                !(operation.getArguments().get(0) instanceof IrCall getter) || !isPropertyGetter(getter)) return value;
+                !(left instanceof IrCall getter) || !isPropertyGetter(getter)) return value;
             var proof = splitOperandToken(operatorOperandStart(value));
             var end = site(getter.getEndOffset());
             if (proof == null || proof.origin() != origin || end == null || proof.leftEnd() == null ||
@@ -1330,9 +1334,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location == null ? value : instrument(value, location);
         }
 
-        private IrExpression continuedArithmeticOperand(IrCall call, IrExpression value, int callLine) {
+        private IrExpression continuedArithmeticOperand(IrCall call, IrExpression left, IrExpression value, int callLine,
+                                                        boolean memberExtension) {
             var origin = call.getOrigin();
-            var left = call.getArguments().get(0);
             if (origin == null || left == null || !call.getSymbol().getOwner().isOperator() ||
                 !ARITHMETIC_OPERATORS.contains(origin) &&
                 !(INDEXED_UPDATES.contains(origin) && left instanceof IrGetValue read &&
@@ -1340,7 +1344,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Preserve the original receiver read, invocation and write. The
             // grouped value is evaluated in place, including exceptional edges.
             if (frameFunction != null && !frameFunction.isInline()) {
-                var location = splitOperandSite(structuredValueStart(value), origin, left.getEndOffset());
+                var start = memberExtension ? operatorOperandStart(value) : structuredValueStart(value);
+                var location = splitOperandSite(start, origin, left.getEndOffset());
                 if (location != null) return instrument(value, location);
             }
             var legacy = continued(value, callLine, true);
@@ -3813,6 +3818,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return kind == IrParameterKind.DispatchReceiver || kind == IrParameterKind.ExtensionReceiver;
         }
 
+        private static int singleOperandReceiver(List<IrValueParameter> parameters) {
+            if (parameters.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
+                parameters.get(1).getKind() == IrParameterKind.Regular) return 0;
+            // A member extension has an implicit dispatch receiver followed by
+            // the authored receiver. Neither evaluation may be moved.
+            if (parameters.size() == 3 && parameters.get(0).getKind() == IrParameterKind.DispatchReceiver &&
+                parameters.get(1).getKind() == IrParameterKind.ExtensionReceiver &&
+                parameters.get(2).getKind() == IrParameterKind.Regular) return 1;
+            return -1;
+        }
+
         private static boolean isMembershipCall(IrCall call) {
             var origin = call.getOrigin();
             return (origin == IrStatementOrigin.Companion.getIN() ||
@@ -4176,8 +4192,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return false;
             var arguments = setter.getArguments();
             if (!(arguments.get(arguments.size() - 1) instanceof IrCall operation) ||
-                operation.getOrigin() != origin || !operation.getSymbol().getOwner().isOperator() ||
-                operation.getArguments().size() != 2 || !(operation.getArguments().get(0) instanceof IrCall getter) ||
+                operation.getOrigin() != origin || !operation.getSymbol().getOwner().isOperator()) return false;
+            int operandReceiver = singleOperandReceiver(operation.getSymbol().getOwner().getParameters());
+            if (operandReceiver < 0 || operation.getArguments().size() != operandReceiver + 2 ||
+                !(operation.getArguments().get(operandReceiver) instanceof IrCall getter) ||
                 getter.getSymbol().getOwner() != property.getOwner().getGetter()) return false;
             // Only the compiler's cached receiver enters this block. Nothing
             // in this direct getter/operator/setter lowering can shadow a local.

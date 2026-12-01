@@ -1094,6 +1094,25 @@ def structured_arithmetic(source):
     return fixture, expected
 
 
+def member_extension_compounds(source):
+    function = "kotlin_member_extension_compounds"
+    body = method_lines(source, function)
+    markers = ("member extension direct group", "member extension local group",
+               "member extension property group", "member extension in-place group",
+               "member extension explicit group", "member extension indexed group")
+    anchors = [next(line for line, text in body if marker in text) for marker in markers]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, mode] for mode in range(7)],
+        "integer_arguments": True,
+        "results": ["disabled", "15:202:abp", "15:202:cdp", "25:206:ogxps", "13:201:ym", "11:202:uvp", "25:206:rgzps"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": count})
+                for line, trace, count in zip([*anchors[:4], anchors[5]], ("a", "c", "og", "", "rg"),
+                                               (201, 201, 203, 200, 203), strict=True)]
+    return fixture, expected
+
+
 def structured_elvis_when(source):
     function = "kotlin_structured_elvis_when"
     body = method_lines(source, function)
@@ -4237,6 +4256,7 @@ CASES = {
     "structured-short-circuit": structured_short_circuit,
     "signed-bound-divisors": signed_bound_divisor_continuations,
     "structured-arithmetic": structured_arithmetic,
+    "member-extension-compounds": member_extension_compounds,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,

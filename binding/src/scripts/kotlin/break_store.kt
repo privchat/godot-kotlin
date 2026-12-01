@@ -9398,6 +9398,124 @@ class BreakStore : GodotScript() {
         return "$observed:$count:$result:$continuationTrace" // restored engine argument
     }
 
+    private operator fun ContinuationMemberAmount.plus(value: Long): ContinuationMemberAmount {
+        continuationTrace += "p"
+        return ContinuationMemberAmount(number + value)
+    }
+
+    private operator fun ContinuationMemberCell.plusAssign(value: Long) {
+        continuationTrace += "m"
+        number += value
+    }
+
+    fun kotlin_member_extension_compounds(mode: Long): String {
+        continuationTrace = ""
+        var observed = 200L
+        fun amount(mark: String, number: Long): ContinuationMemberAmount {
+            continuationTrace += mark
+            observed += 1L
+            return ContinuationMemberAmount(number)
+        }
+        fun delta(mark: String, number: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return number
+        }
+        if (mode == 1L) {
+            val result = amount("a", 10L) +
+                (/* member extension direct group */
+                    delta("b", 5L)
+                )
+            return "${result.number}:$observed:$continuationTrace"
+        }
+        if (mode == 2L) {
+            var value = amount("c", 12L)
+            value +=
+                (/* member extension local group */
+                    if (mode == 2L) delta("d", 3L) else delta("e", 0L)
+                )
+            return "${value.number}:$observed:$continuationTrace"
+        }
+        if (mode == 3L) {
+            val holder = ContinuationMemberHolder { mark ->
+                continuationTrace += mark
+                observed += 2L
+            }
+            fun owner(): ContinuationMemberHolder {
+                continuationTrace += "o"
+                observed += 1L
+                return holder
+            }
+            owner().value +=
+                (/* member extension property group */
+                    delta("x", 5L)
+                )
+            return "${holder.stored.number}:$observed:$continuationTrace"
+        }
+        if (mode == 4L) {
+            val cell = ContinuationMemberCell(8L)
+            cell +=
+                (/* member extension in-place group */
+                    delta("y", 5L)
+                )
+            return "${cell.number}:$observed:$continuationTrace"
+        }
+        if (mode == 5L) {
+            val result = amount("u", 7L).plus(
+                (/* member extension explicit group */
+                    delta("v", 4L)
+                )
+            )
+            return "${result.number}:$observed:$continuationTrace"
+        }
+        if (mode == 6L) {
+            val board = ContinuationMemberBoard { mark ->
+                continuationTrace += mark
+                observed += 2L
+            }
+            fun row(): Int {
+                continuationTrace += "r"
+                observed += 1L
+                return 1
+            }
+            board[row()] +=
+                (/* member extension indexed group */
+                    delta("z", 5L)
+                )
+            return "${board.stored.number}:$observed:$continuationTrace"
+        }
+        return "disabled"
+    }
+}
+
+private class ContinuationMemberAmount(val number: Long)
+
+private class ContinuationMemberCell(var number: Long)
+
+private class ContinuationMemberHolder(private val effect: (String) -> Unit) {
+    var stored = ContinuationMemberAmount(20L)
+        private set
+
+    var value: ContinuationMemberAmount
+        get() { effect("g"); return stored }
+        set(value) { effect("s"); stored = value }
+}
+
+private class ContinuationMemberBoard(private val effect: (String) -> Unit) {
+    var stored = ContinuationMemberAmount(20L)
+        private set
+
+    operator fun get(row: Int): ContinuationMemberAmount {
+        check(row == 1)
+        effect("g")
+        return stored
+    }
+
+    operator fun set(row: Int, value: ContinuationMemberAmount) {
+        check(row == 1)
+        effect("s")
+        stored = value
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

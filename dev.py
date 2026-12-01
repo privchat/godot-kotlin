@@ -14653,6 +14653,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-arithmetic-engine.log")],
                       "debugger-structured-arithmetic", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "member-extension-compounds",
+                       "--log", str(LOGS / "debugger-member-extension-compounds-engine.log")],
+                      "debugger-member-extension-compounds", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "structured-elvis-when",
                        "--log", str(LOGS / "debugger-structured-elvis-when-engine.log")],
                       "debugger-structured-elvis-when", timeout=150).strip())
