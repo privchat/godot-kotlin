@@ -1,0 +1,26 @@
+{
+  "headless": true,
+  "clean_checkout": "82895e6959348ba7c1a069ebe55e7ef5c561f2f7",
+  "exits": {
+    "resource_loader": 0,
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "debug_build": 0,
+    "codeedit": 0
+  },
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "debug_library_sha256": "d28b21cd68fc7176e7a2ba406cf149a8b0b0f4e86a83ebad5d8979e61b7e7de1",
+  "log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "5eff827f8322c8081bdcc68a5ff42d547de6f554450d49c21867df4211f55b83",
+    "resource.log": "711bc5cc70c0b73113ec52a8708063d2ccfe87b09f1290a9dbd6273c4099e5dd",
+    "resource-loader-error-domain.log": "e7a42826a1bfb16cab67d932992c13c21a5d31b544b4778ffc7fd4926870e795",
+    "debugger.log": "f8faa92e669ecfc831764f3a288bde1186c3cd93bdfe0260193941e25c238d87",
+    "debugger-engine.log": "3630cbbbde1b5348ac80cd5dc34ff4859cb68a63f9043a868e28532c683a76f8",
+    "git.log": "f313e5775b720245c39584271faa83d4bb17812642a40e1fdd397260d7ba1003",
+    "git.json": "94a0f36a863a2eb9f315b316cdd0e4a8690950a4edc78ab1b50359284ecba8f8",
+    "codeedit.log": "0001ff645db1276d070c8faf824ee29da6ea8442a0c8208ba187dd90a5aadd48",
+    "kbudgetimportedcollectionchain.log": "7b4c55b1d7684496948a95e23d3f23ab58114de7818e916034a8deb75e16f486"
+  }
+}
