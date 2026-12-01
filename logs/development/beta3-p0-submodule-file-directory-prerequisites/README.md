@@ -1,0 +1,7 @@
+# Official beta3 recovery of a missing structural file, an ordinary directory and a loose leaf
+
+The actual editor file menu can restore the structural file prerequisite while an independently absent verified ordinary directory and a loose file remain absent. The subsequent menu steps restore the ordinary directory, restore the independently witnessed loose file, then exchange the verified opposite-side layout. Each path receives its own confirmation. The existing parent of the absent ordinary directory carries a surviving tracked witness and its entire tracked relative path set agrees across both Git trees. The loose file has a surviving tracked sibling under its own existing parent. Existing file and byte limits apply.
+
+The test covers forward and reverse detached recovery with mixed staging. It checks bytes and inodes of surviving files, the ordinary parents and the displaced structure, original index, HEAD and reflog, and the recovery receipt. Missing witnesses and user data that occupies the independently absent directory after the file confirmation opens refuse publication and preserve the user's contents.
+
+Run `python3 parity/editor_vcs.py --submodule-structural-neighbor-only file-ordinary-dir` and `file-ordinary-dir-refusals` with the pinned official editor and a compatible Debug extension. The manifest lists the stock comparison and prior ordinary directory and file regressions.

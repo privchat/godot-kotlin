@@ -619,7 +619,7 @@ def outer_missing_parent(checkout, name):
                  if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
 
 
-def missing_directory_plan(checkout, missing, paths):
+def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False):
     need(1 <= len(missing) <= MAX_MISSING_FILES,
          f"directory recovery requires between 1 and {MAX_MISSING_FILES} missing files")
     roots = {}
@@ -632,7 +632,7 @@ def missing_directory_plan(checkout, missing, paths):
             loose.append(name)
         else:
             roots.setdefault(root, set()).add(raw)
-    need(bool(roots), "the missing target files have no absent directory root")
+    need(bool(roots) or allow_no_directories, "the missing target files have no absent directory root")
     for root, files in roots.items():
         prefix = root.encode() + b"/"
         need({path for path in paths if path.startswith(prefix)} == files,
@@ -1443,6 +1443,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = {candidate}
             remaining_missing = missing - candidates
             ordinary_missing = set()
+            ordinary_directories = {}
             partial_destination_roots = ()
             if not completing_file:
                 if not recover_directory:
@@ -1467,7 +1468,6 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     whole_slot = recovered_raw in absent_roots or (
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
-                        ordinary_directories = set()
                         uncovered = missing - set(absent_roots) - absent_children
                         if not absent_roots and uncovered == candidates:
                             partial_destination_roots = tuple(
@@ -1503,19 +1503,19 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                 if after_ordinary and before_ordinary == after_ordinary:
                                     uncovered -= after_ordinary
                                     whole_slot = True
-                            if recover_directory:
-                                # Independent absent ordinary subtrees have their own
-                                # publication slot. Require a surviving witness of
-                                # each existing parent and all recorded names on both sides.
-                                for directory_name, group in roots.items():
-                                    parent = directory_name.rpartition("/")[0]
-                                    if parent not in witnessed_parents or not group <= uncovered:
-                                        continue
-                                    raw = directory_name.encode()
-                                    before = {path for path in other_tree if path == raw or path.startswith(raw + b"/")}
-                                    if before == group:
-                                        ordinary_directories.add(directory_name)
-                                        uncovered -= group
+                            # The file action can publish a structural prerequisite
+                            # while witnessed ordinary subtrees stay wholly absent.
+                            directory_candidates = roots if recover_directory else missing_directory_plan(
+                                checkout, missing, files, allow_no_directories=True)[0]
+                            for directory_name, group in directory_candidates.items():
+                                parent = directory_name.rpartition("/")[0]
+                                if parent not in witnessed_parents or not group <= uncovered:
+                                    continue
+                                raw = directory_name.encode()
+                                before = {path for path in other_tree if path == raw or path.startswith(raw + b"/")}
+                                if before == group:
+                                    ordinary_directories[directory_name] = group
+                                    uncovered -= group
                             ordinary_missing = {leaf for leaf in uncovered if leaf in files and leaf in other_tree and
                                                 leaf.decode().rpartition("/")[0] in witnessed_parents}
                         need(uncovered == ordinary_missing and
@@ -1546,11 +1546,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             else:
                 names = (missing - absent_children - set(absent_roots)) | {
                     path.encode() for path in absent_anchors} if structural_roots else missing
+                for directory_name, group in ordinary_directories.items():
+                    names.difference_update(group)
+                    names.add(directory_name.encode())
                 checked_names = tuple(path.decode() for path in sorted(names))
             initially_missing = () if completing_file else checked_names
             parent_identities = capture_parents(checkout_fd, checked_names, missing=initially_missing)
-            if recover_directory:
-                verify_absent_directory_roots(checkout_fd, roots, parent_identities)
+            missing_roots = roots if recover_directory else ordinary_directories
+            verify_absent_directory_roots(checkout_fd, missing_roots, parent_identities)
             if completing_file:
                 with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, name_in_parent):
                     MacFiles().ordinary(parent_fd, name_in_parent, old_file, flush=False)
@@ -1621,7 +1624,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
                 elif opposite_roots and remaining_missing:
                     next_roots = set(absent_roots) - candidates
-                    next_names = structural_anchors(next_roots)
+                    next_names = structural_anchors(next_roots) | ordinary_directories.keys()
                     remaining_files = sum(path.encode() in files for path in next_names)
                     result.update(remaining_directories=len(next_names) - remaining_files,
                                   remaining_loose_files=remaining_files + len(ordinary_missing & remaining_missing))
@@ -1662,8 +1665,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 verify_completion_metadata()
             need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
                  "a recovery parent changed identity")
-            if recover_directory:
-                verify_absent_directory_roots(checkout_fd, roots, parent_identities)
+            verify_absent_directory_roots(checkout_fd, missing_roots, parent_identities)
             with worktree_target(checkout_fd, recovered_path, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and absent(parent_fd, leaf_name),
                      "the missing path is now occupied or the checkout changed")
@@ -1674,9 +1676,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             still_absent = tuple(path for path in checked_names if path != recovered_path)
             need(capture_parents(checkout_fd, checked_names, missing=still_absent) == parent_identities,
                  "a recovery parent changed after publication")
-            if recover_directory:
-                verify_absent_directory_roots(checkout_fd, (root for root in roots if root != recovered_path),
-                                              parent_identities)
+            verify_absent_directory_roots(checkout_fd, (root for root in missing_roots if root != recovered_path),
+                                          parent_identities)
             observed, observed_parents, observed_absent, observed_opposite = capture_missing(
                 remaining_missing, partial_destination_roots)
             need(all(observed_parents.get(path) == identity for path, identity in layout_parents.items()) and

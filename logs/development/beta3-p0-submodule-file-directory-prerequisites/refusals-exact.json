@@ -1,0 +1,18 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-file-ordinary-dir-opposite-file-no-witness": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    },
+    "receipt-before-absent-structural-reverse-file-ordinary-dir-opposite-file-late": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    }
+  }
+}

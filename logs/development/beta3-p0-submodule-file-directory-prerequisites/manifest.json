@@ -1,0 +1,74 @@
+{
+  "base_commit": "9eef4249856460bc2cabdb4610301bd5075f361d",
+  "source_sha256": {
+    "submodule_step_receipt.py": "1010f0bbdacc561bee3109adea4dcf27ebb50f55b8e478a23483de0bdf3c7133",
+    "parity/editor_vcs.py": "4a6f14086121e71cb2e8d47820feef3a76d47537fbe3fdbe32d70af87c708fba",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "68f0619ac05c1f78c9e711270f761802442ceffabf80d3c0dcf0ad8357a13822"
+  },
+  "patch_sha256": "cb3125dd7f7b3613832758abdcdc9848933319e2c29abbf2b852f8fadba02486",
+  "stock_helper_sha256": "34ca70edfd7422bbf6fdbea70528391044fa541da4f0387f053af01e06452a63",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "0d472d1a4170cc808996f6bf6a33c7e78cdaf7aece9ab2033650c1ad8a24da27"
+  },
+  "runs": {
+    "stock-exact": {
+      "argument": "--submodule-structural-neighbor-only file-ordinary-dir",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "498d121c7077a5fba36a4db9d327ed84ce7145a3fd2692492191783fffa4c0da",
+      "log_excerpt": "stock-exact.log"
+    },
+    "fixed-exact": {
+      "argument": "--submodule-structural-neighbor-only file-ordinary-dir",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 8,
+      "probe_result": "fixed-exact.json",
+      "raw_log_sha256": "dcd627f063b79d3461574ab15b361fde81e7591ca0a41ec3a3c5482d07871668",
+      "log_excerpt": "fixed-exact.log"
+    },
+    "refusals-exact": {
+      "argument": "--submodule-structural-neighbor-only file-ordinary-dir-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 2,
+      "probe_result": "refusals-exact.json",
+      "raw_log_sha256": "70eff0ecb9712d89c78b044a1e6d093e748900c2ef478bc624033e72932765da",
+      "log_excerpt": "refusals-exact.log"
+    },
+    "prior-directory": {
+      "argument": "--submodule-structural-neighbor-only ordinary-dir",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 6,
+      "probe_result": "prior-directory.json",
+      "raw_log_sha256": "87b521c1a3f9431e76660ee959016f9f5b3b83b0ad9c9b76cd5204b1e6793deb",
+      "log_excerpt": "prior-directory.log"
+    },
+    "prior-file": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf-batch",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 8,
+      "probe_result": "prior-file.json",
+      "raw_log_sha256": "4ab9e5b41f2ead36e08875fcfd53b3714d446299e89cd8626ad440cb5864ce7c",
+      "log_excerpt": "prior-file.log"
+    }
+  },
+  "guards": {
+    "proof": "the missing structural file is restored without touching a separate missing ordinary directory. The absent directory root is proved under a surviving recorded sibling, with the same complete path set in both trees, and is validated by pinned-parent absence checks before and after the file rename. A separately witnessed ordinary leaf is restored after the directory.",
+    "count": "existing max 32 missing files",
+    "contents": "existing 1 MiB per file and 8 MiB complete capture",
+    "publication": "the existing exclusive restore plus one later confirmed structural swap; mixed staging, detached HEAD/reflog, and receipt stay in place"
+  }
+}

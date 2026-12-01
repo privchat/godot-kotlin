@@ -2691,6 +2691,16 @@ func _recover_missing_target(plan: Dictionary, paths: PackedStringArray) -> bool
     if plan.get("require_no_structural_follow_up", false) and "verified file/directory replacement" in dialog.dialog_text.to_lower():
         return false
     var path := "res://" + paths[0] + "/" + missing
+    if plan.has("late_recovery_directory"):
+        var other := "res://" + paths[0] + "/" + str(plan.late_recovery_directory)
+        var absolute := ProjectSettings.globalize_path(other)
+        var original := "late user's directory data".to_utf8_buffer()
+        if DirAccess.make_dir_absolute(absolute) != OK or not _replace(other + "/kept.txt", original):
+            return false
+        dialog.get_ok_button().pressed.emit()
+        var kept := _panel().begins_with(refusal) and not FileAccess.file_exists(path) \
+            and FileAccess.get_file_as_bytes(other + "/kept.txt") == original
+        return DirAccess.remove_absolute(absolute + "/kept.txt") == OK and DirAccess.remove_absolute(absolute) == OK and kept
     if plan.has("late_trusted_parent"):
         var parent := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.late_trusted_parent))
         var parked := parent + "-fixture-parked"
@@ -3681,9 +3691,10 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     opposite = "-opposite-" in kind
     partial_opposite = "-partial-opposite-" in kind
     ordinary_directory = "-ordinary-dir-" in kind
+    ordinary_directory_after_file = "-file-ordinary-dir-" in kind
     multiple_opposite = "-multi-opposite-" in kind
     multiple_missing = "-multi-missing-" in kind
-    trusted_leaf = "-trusted-ordinary-" in kind
+    trusted_leaf = "-trusted-ordinary-" in kind or ordinary_directory_after_file
     trusted_batch = "-trusted-ordinary-batch-" in kind
     parent_chain = "-parent-chain-" in kind
     chain_review = "-parent-chain-review-" in kind
@@ -3870,7 +3881,9 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             next_label = f"Recover Missing Submodule {title} File"
             file_follow_up = (f"2 verified missing files remain under existing parents. Run {next_label}."
                               if trusted_batch else f"1 verified missing file remains under an existing parent. Run {next_label}.")
-            if ordinary_directory:
+            if ordinary_directory_after_file:
+                follow_up = f"1 verified missing directory remains. Run Recover Missing Submodule {title} Directory to review the next subtree."
+            elif ordinary_directory:
                 follow_up = "1 verified missing directory remains. Run this action again to review the next subtree."
             elif not multiple_missing:
                 follow_up = file_follow_up
@@ -6167,7 +6180,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                                                    ("-interior-large", 32))
                           if any(marker in case for case in cases or ())), 1)
     neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
-    trusted_leaf_fixture = any("-trusted-ordinary-" in case for case in cases or ())
+    trusted_leaf_fixture = any("-trusted-ordinary-" in case or "-file-ordinary-dir-" in case for case in cases or ())
     trusted_batch_fixture = any("-trusted-ordinary-batch-" in case for case in cases or ())
     prerequisite_structural_fixture = any("-prerequisite-directory" in case for case in cases or ())
     multiple_opposite_fixture = any("-multi-opposite-" in case for case in cases or ())
@@ -8082,7 +8095,8 @@ def main() -> int:
                                  "trusted-leaf", "trusted-leaf-refusals", "trusted-leaf-batch", "trusted-leaf-batch-refusals", "parent-chain", "parent-chain-refusals",
                                  "parent-chain-review", "parent-chain-ordinary", "parent-chain-ordinary-refusals", "parent-chain-ordinary-one-sided",
                                  "partial-opposite", "partial-opposite-refusals",
-                                 "ordinary-dir", "ordinary-dir-refusals", "ordinary-dir-one-sided"))
+                                 "ordinary-dir", "ordinary-dir-refusals", "ordinary-dir-one-sided",
+                                 "file-ordinary-dir", "file-ordinary-dir-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -8196,6 +8210,9 @@ def main() -> int:
                 "parent-chain-ordinary-refusals": ("forward-parent-chain-ordinary-inner-opposite-directory-shape-no-witness",
                                                    "forward-parent-chain-ordinary-inner-opposite-directory-shape-late",
                                                    "reverse-parent-chain-ordinary-inner-opposite-file-shape-parent-replaced"),
+                "file-ordinary-dir": ("forward-file-ordinary-dir-opposite-file", "reverse-file-ordinary-dir-opposite-file"),
+                "file-ordinary-dir-refusals": ("forward-file-ordinary-dir-opposite-file-no-witness",
+                                               "reverse-file-ordinary-dir-opposite-file-late"),
                 "ordinary-dir": ("forward-ordinary-dir-opposite-directory", "reverse-ordinary-dir-opposite-directory"),
                 "ordinary-dir-refusals": ("forward-ordinary-dir-opposite-directory-no-witness",
                                            "reverse-ordinary-dir-opposite-directory-late"),

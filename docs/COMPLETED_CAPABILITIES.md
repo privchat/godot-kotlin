@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 混合暂存恢复支持依次发布缺失结构文件、独立缺失普通目录和有见证的普通文件，再单独确认异侧结构交换。官方 beta3 正反向八次菜单操作通过，缺少见证或确认后占位均拒绝。[验收](../logs/development/beta3-p0-submodule-file-directory-prerequisites/manifest.json)
+
 - 主线程同实例存储回调可给明确声明的 Node 和 RefCounted 形参及已验证别名显示只读 ObjectID。空值、释放后访问和未经证明的容器显示 Nil，异常和异实例保持原调用方状态。官方 beta3 验证 15 个专项停点、36 条类型记录和 126 个回归停点。[验收](../logs/development/beta3-p0-detached-object-callback-frame/result.json)
 
 - 真实 VisualShader 图的标量和变换端口连接结果与官方 C# 一致。Kotlin 验证 8 个越界拒绝、恢复及资源释放，既有生成代码和端口数量回调通过。[验收](../logs/development/beta3-p0-visual-shader-port-types/result.json)
