@@ -19447,6 +19447,13 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 			where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, T : ZGroupedBudgetOther {"),
 			"(optional)?.budgetPick(1.5)", "input: Double", "ZGroupedBudgetOther.kt"
 		])
+	if defaulted:
+		var literals := prefix.replace("flag: Boolean = true, count: Long = -1L",
+			"label: String = \"fixed, ) {;}\", code: Char = ','")
+		var numbers := prefix.replace("flag: Boolean = true, count: Long = -1L",
+			"threshold: Double = 1.25e-2, mask: UInt = 0xAB_CDu")
+		cases.append([literals, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"])
+		cases.append([numbers, "(optional)?.budgetPick(\"one\")", "input: String", "ZGroupedBudgetPick.kt"])
 	var matches: Array[bool] = []
 	for fixture in cases:
 		var query := "    val result = " + str(fixture[1])
@@ -19475,6 +19482,10 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		var query := "    val result = ((subject)).budgetPick(1)"
 		editor.text = prefix.replace("flag: Boolean = true", "flag: Boolean = (1 < 2)") + query + "\n}\n"
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+		var template := prefix.replace("flag: Boolean = true, count: Long = -1L",
+			"label: String = \"fixed\", message: String = \"$label\"")
+		editor.text = template + query + "\n}\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	if bounded:
@@ -19482,7 +19493,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		var unproved_header := where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, T : List<String> {")
 		editor.text = unproved_header + query + "\n}\n"
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
-	var expected_refusals := [true, true, true] if defaulted or bounded else [true, true]
+	var expected_refusals := [true, true, true, true] if defaulted else (
+		[true, true, true] if bounded else [true, true])
 	var marker := "KOTLIN_BUDGET_GROUPED_RECEIVER"
 	if defaulted:
 		marker = "KOTLIN_BUDGET_DEFAULTED_RECEIVER"
@@ -19491,7 +19503,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	_check(not matches.has(false) and refusals == expected_refusals and unchanged and indexed,
 		"over-budget grouped receiver missed an exact target or bypassed refusal")
 	if defaulted:
-		print(marker, " computed_default_refused=", refusals[2])
+		print(marker, " computed_default_refused=", refusals[2], " interpolated_default_refused=", refusals[3],
+			" quoted_defaults=", matches[3], " numeric_defaults=", matches[4])
 	elif bounded:
 		print(marker, " where_bound=", matches[3], " where_intersection=", matches[4],
 			" parameterized_bound_refused=", refusals[2])

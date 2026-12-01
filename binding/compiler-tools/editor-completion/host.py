@@ -2365,9 +2365,21 @@ FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
 RECEIVER = re.compile(r"([^\W\d]\w*)\s*(\?)?\.\s*$")
 RECEIVER_NAME_AT_END = re.compile(r"(?<!\w)" + IDENTIFIER.pattern + r"\Z")
 PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern + r")*\s*\??"
-# A literal default adds no declaration dependency. Leave computed defaults and masked
-# string literals out of this proof; FIR still decides whether any accepted header is legal.
-PLAIN_PARAMETER_DEFAULT = r"(?:[+-]?[0-9]+(?:[lL]|[uU][lL]?)?|true|false|null)"
+# Recognize only literal defaults, so no dependency can enter through a masked
+# initializer. The compiler still validates literal types and numeric ranges.
+DECIMAL_DIGITS = r"[0-9](?:[0-9_]*[0-9])?"
+HEXADECIMAL_DIGITS = r"[0-9a-fA-F](?:[0-9a-fA-F_]*[0-9a-fA-F])?"
+BINARY_DIGITS = r"[01](?:[01_]*[01])?"
+EXPONENT = r"[eE][+-]?" + DECIMAL_DIGITS
+INTEGER_DEFAULT = r"(?:" + DECIMAL_DIGITS + r"|0[xX]" + HEXADECIMAL_DIGITS + r"|0[bB]" + BINARY_DIGITS + r")"
+FRACTION_DEFAULT = r"(?:" + DECIMAL_DIGITS + r")?\." + DECIMAL_DIGITS
+FLOAT_DEFAULT = (r"(?:" + FRACTION_DEFAULT + r"(?:" + EXPONENT + r")?|"
+                 + DECIMAL_DIGITS + EXPONENT + r")[fF]?|" + DECIMAL_DIGITS + r"[fF]")
+PLAIN_PARAMETER_DEFAULT = (r"(?:[+-]?(?:" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?|"
+                           + FLOAT_DEFAULT + r")|true|false|null)")
+LITERAL_ESCAPE = r"""\\(?:[btnr"'\\$]|u[0-9a-fA-F]{4})"""
+PLAIN_STRING_LITERAL = re.compile(r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r')*"')
+PLAIN_CHAR_LITERAL = re.compile(r"'(?:[^'\\\r\n]|" + LITERAL_ESCAPE + r")'")
 PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE
                              + r"(?:\s*=\s*" + PLAIN_PARAMETER_DEFAULT + r")?\s*")
 # Only plain named bounds enter the lexical proof. scope_types includes both
@@ -2393,6 +2405,21 @@ ELSE_GUARD_BODY = re.compile(r"[^{}]*\}\s*else\s*\{")
 def preserved_mask(text):
     """Mask comments and literals without moving any offset the editor reported."""
     return HIDDEN_TEXT.sub(lambda match: " " * len(match.group()), text)
+
+
+def scope_header(original):
+    """Keep only the dependency-free fact about a quoted declaration default."""
+    def mask_token(match):
+        token = match.group()
+        if token.startswith(('"', "'")):
+            literal = PLAIN_STRING_LITERAL if token.startswith('"') else PLAIN_CHAR_LITERAL
+            # The placeholder cannot add identifiers or delimiters to the closure.
+            # Unsupported literals must still block the plain-parameter proof.
+            marker = "0" if literal.fullmatch(token) else "!"
+            return marker + " " * (len(token) - 1)
+        return " " * len(token)
+
+    return PACKAGE_OR_IMPORT.sub(" ", HIDDEN_TEXT.sub(mask_token, original)).strip()
 
 
 def visible_packages(header):
@@ -2460,7 +2487,7 @@ def enclosing_scopes(masked, original, offset, receiver):
                             return None
                     scopes.append((None, index))
                 elif scope_types(header) is not None:
-                    scopes.append((header, index))
+                    scopes.append((scope_header(original[boundary:index]), index))
                 else:
                     return None
             elif char == "}":

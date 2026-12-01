@@ -1,0 +1,71 @@
+{
+  "base": "6fa549ed59a8af8281a69d46e59bc2665af6293b",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "entry": "Godot ScriptEditor CodeEdit.symbol_lookup on headless editor and unsaved buffer",
+  "command": "python3 parity/editor_tooling.py --only kbudgetdefaultedreceiver",
+  "comparison": "Only the lexical closure host differs in paired engine runs. The locked Godot editor, Kotlin/Native library, compiler plugin, fixture and entry point match.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "log": "before.log",
+    "log_sha256": "30f2199d1bee0510c2525dff15e59f46d08f633971e4752810705736a9144747",
+    "checks": {
+      "computed_default_refused": true,
+      "interpolated_default_refused": true,
+      "quoted_defaults": false,
+      "numeric_defaults": false,
+      "direct": true,
+      "grouped": true,
+      "safe": true,
+      "wrong_argument_refused": true,
+      "computed_refused": true,
+      "disk": true,
+      "over_budget": true
+    },
+    "sha256": {
+      "binding/compiler-tools/editor-completion/host.py": "5b3e3a4310cab621b822bcee78745656a440a0a56b23b3019651b4ae50af4df5",
+      "test-project/addons/kotlin-editor-probe/probe.gd": "142b876161769c5616c9b50466bf361ea4dd445a2b86d8d88bffe851c2ac272e",
+      "parity/editor_tooling.py": "69e75291e86fd0d71d49e1ec5f38ff07b21836e2828ecb807a1528076c65427b",
+      "parity/editor_index_selection.py": "778fb1a1c1311bef6f497918caf3bd28abec25c14c038ce1d6f68d433a44be4d",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "8ca1173333f7dadbaae0fb5226e533305894aae5e13047a181f019de04b74f24",
+      "binding/build/compiler-tools/godot-editor-completion.jar": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    }
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "log": "after.log",
+    "log_sha256": "84ad085b7787b750ee93777ebc40a8036f2fafd760afae1c10f06cae35b3188f",
+    "checks": {
+      "computed_default_refused": true,
+      "interpolated_default_refused": true,
+      "quoted_defaults": true,
+      "numeric_defaults": true,
+      "direct": true,
+      "grouped": true,
+      "safe": true,
+      "wrong_argument_refused": true,
+      "computed_refused": true,
+      "disk": true,
+      "over_budget": true
+    },
+    "sha256": {
+      "binding/compiler-tools/editor-completion/host.py": "51d0601ce2643ffb54b1dc688f0f1e89763a6c6fdabb3ae9cdd972cec6d05457",
+      "test-project/addons/kotlin-editor-probe/probe.gd": "142b876161769c5616c9b50466bf361ea4dd445a2b86d8d88bffe851c2ac272e",
+      "parity/editor_tooling.py": "69e75291e86fd0d71d49e1ec5f38ff07b21836e2828ecb807a1528076c65427b",
+      "parity/editor_index_selection.py": "a4d309e6cd7684bbc2176b80d6272f1a9712677544ddafdca926b5c4a20ecbff",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "8ca1173333f7dadbaae0fb5226e533305894aae5e13047a181f019de04b74f24",
+      "binding/build/compiler-tools/godot-editor-completion.jar": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    }
+  },
+  "index_regression": {
+    "command": "python3 parity/editor_index_selection.py",
+    "exit": 0,
+    "log": "index.log",
+    "log_sha256": "e9aea48960a67fff6e267cfdfc8dfad6826da0e38742fd04819426cb350cd161"
+  }
+}

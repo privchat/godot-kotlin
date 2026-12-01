@@ -1786,7 +1786,8 @@ val String.p5244ExternalLength get() = length
                 timeout = 1080
             elif mode == "ktypeannotationlookup":
                 timeout = 210
-            elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle"):
+            elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle",
+                          "kbudgetdefaultedreceiver"):
                 timeout = 180
 
             def run_session(session):
