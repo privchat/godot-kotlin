@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 关联工作树 Pull 可定向重开一个干净的内置 Kotlin 标签，前提是传入源码与已编译注册表的摘要一致。原 Script、运行实例和光标保留，无关文本撤销重做通过。需要重新编译、确认后编辑或切换外部编辑器时拒绝。[验收](../logs/development/beta3-p0-linked-compiled-kotlin-tab/manifest.json)
+
 - 五种 WebRTC 对等连接命令经实际公开引擎入口比对 Kotlin 与官方 C# 的成功和错误结果、输入及释放。Kotlin 拒绝 25 个未定义或越界值，连接状态和 DataChannel 回归通过。[验收](../logs/development/beta3-p0-webrtc-peer-command-errors/result.json)
 
 - 部分索引可定位普通顶层函数第一条明确类型声明中的绑定函数引用，其接收者为明确声明的形参。真实 CodeEdit 通过 Int 扩展与 String 成员导航，遗漏准确重载时拒绝落到 Any。泛型别名和 790 项索引断言通过。[验收](../logs/development/beta3-p0-bound-callable-reference/result.json)

@@ -1,0 +1,7 @@
+# Official Godot beta3 targeted refresh of an already-compiled Kotlin tab
+
+The real linked Pull menu refreshes one active saved Kotlin tab with a clean undo/redo history when the published source matches the current compiled registry digest for that exact path. Before the file changes, the preview and confirmation bind the original saved buffer and Script identity. After Git publication, the helper checks that the still-cached Script exposes the published source with the matching compiled digest. It reopens the original Script through the built-in editor and retains its identity, the live Kotlin node's identity and callable behavior, and the editor caret. Unrelated saved text tab undo and redo both replay even if its disk mtime changed.
+
+After preview, an unsaved Kotlin edit or a switch to external-editor mode refuses without replacing the tab, updating Git or touching the unrelated history. A change outside the compiled digest refuses at preview. The Python harness checks Git metadata, the original worktree and the retained verified preimage.
+
+Run `python3 parity/editor_vcs_linked_file.py --case tab-kt-local-redo-reader --case tab-kt-local-late-edit --case tab-kt-local-late-external --case tab-kt-local-mismatch` with the pinned official editor and compatible Debug extension. The accepted scope is one pristine affected Kotlin tab in the built-in editor with previously compiled source; a fresh compilation, changed compiled runtime, multi-language batch, and C# assembly reload remain outside this lane.
