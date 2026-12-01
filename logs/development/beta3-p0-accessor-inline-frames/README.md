@@ -1,0 +1,5 @@
+# Godot 4.8-beta3 authored inline callback stops inside a getter
+
+A real Godot remote debugging session calls the same authored getter both on a foreign unattached Kotlin object and on the active script instance. The getter runs nested synchronous inline callbacks. The old registrar misses both callback stops while the game and receiver still exit 0. The corrected registrar keeps the grouped callback return and the outer callback statement on the getter's own frame, then restores the getter and registered caller in order. The trace certifies callback argument and scalar local lifetimes at all four stops. The foreign access and automatic debugger member reads produce no extra stop, and the result is unchanged.
+
+The guard uses the compiler's existing proof of immediate inline execution and the runtime's exact accessor receiver check. The getter still owns its sole accessor frame. Both builds passed the Kotlin/Native gate. Five earlier accessor, nested callback and stored callback contracts passed. [Exit codes, stacks and digests](result.json)

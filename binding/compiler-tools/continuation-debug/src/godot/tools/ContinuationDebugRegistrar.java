@@ -593,7 +593,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end) {}
-        private AccessorFrame directAccessorFrame;
+        private AccessorFrame accessorHookFrame;
 
         @Override public IrStatement visitFunction(IrFunction function) {
             var body = function.getBody();
@@ -602,12 +602,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var enclosingFrame = frameFunction;
             var enclosingNamedLocal = namedLocalBody;
             boolean enclosingAccessor = insidePropertyAccessor;
-            var previousAccessorFrame = directAccessorFrame;
-            directAccessorFrame = accessorFrame(function, body);
+            var previousAccessorFrame = accessorHookFrame;
+            var ownAccessorFrame = accessorFrame(function, body);
+            boolean localToAccessor = enclosingAccessor && enclosingScope != null &&
+                function.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner();
             insidePropertyAccessor = function instanceof IrSimpleFunction accessor &&
-                accessor.getCorrespondingPropertySymbol() != null ||
-                enclosingAccessor && enclosingScope != null &&
-                    function.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner();
+                accessor.getCorrespondingPropertySymbol() != null || localToAccessor;
+            accessorHookFrame = ownAccessorFrame;
+            if (localToAccessor && ownAccessorFrame == null && inlineFrameBodies.contains(function)) {
+                // The immediate inline body cannot escape this invocation. Its hooks use
+                // the accessor receiver and its frame identity, including nested inline bodies.
+                accessorHookFrame = previousAccessorFrame;
+            }
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
             var enclosingHiddenBindings = hiddenInlineBindings;
@@ -664,7 +670,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 liveScalars = captures;
             } else {
-                frameFunction = directAccessorFrame == null && function.getName().isSpecial() ? null : function;
+                frameFunction = accessorHookFrame == null && function.getName().isSpecial() ? null : function;
                 liveScalars = Map.of();
                 catchBindings = Map.of();
             }
@@ -692,8 +698,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (scopedStoredLambda && body instanceof IrBlockBody block)
                         isolateStatementSnapshot(block, enclosingFrame, true);
                 }
-                if (directAccessorFrame != null && body instanceof IrBlockBody block)
-                    wrapAccessor(block, directAccessorFrame);
+                if (ownAccessorFrame != null && body instanceof IrBlockBody block)
+                    wrapAccessor(block, ownAccessorFrame);
             } finally {
                 scopedCallbackBlock = enclosingResult;
                 collectionComponents = enclosingComponents;
@@ -703,7 +709,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 frameFunction = enclosingFrame;
                 namedLocalBody = enclosingNamedLocal;
                 insidePropertyAccessor = enclosingAccessor;
-                directAccessorFrame = previousAccessorFrame;
+                accessorHookFrame = previousAccessorFrame;
                 scope = enclosingScope;
             }
             return function;
@@ -855,8 +861,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void setFrameIdentityArguments(IrCall call, IrFunction ownerFunction, Site owner) {
-            if (directAccessorFrame != null && ownerFunction == frameFunction) {
-                setAccessorIdentity(call, directAccessorFrame, 0);
+            if (accessorHookFrame != null && ownerFunction == frameFunction) {
+                setAccessorIdentity(call, accessorHookFrame, 0);
                 return;
             }
             int offset = call.getStartOffset();
@@ -5481,8 +5487,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), localsHook, 0, null, null);
             setLineArguments(call, site);
-            if (directAccessorFrame != null) {
-                setAccessorIdentity(call, directAccessorFrame, 1);
+            if (accessorHookFrame != null) {
+                setAccessorIdentity(call, accessorHookFrame, 1);
             } else {
                 call.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     frameFunction.getName().asString()));
@@ -5556,13 +5562,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!insidePropertyAccessor) return call;
             var types = context.getIrBuiltIns();
             int o = call.getStartOffset();
-            if (directAccessorFrame == null)
+            if (accessorHookFrame == null)
                 return BuildersKt.IrBlockImpl(o, call.getEndOffset(), types.getUnitType(), null, List.of());
             var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), inAccessor, 0, null, null);
-            var receiver = BuildersKt.IrGetValueImpl(o, o, directAccessorFrame.receiver().getSymbol(), null);
+            var receiver = BuildersKt.IrGetValueImpl(o, o, accessorHookFrame.receiver().getSymbol(), null);
             active.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyType(),
                 IrTypeOperator.IMPLICIT_CAST, types.getAnyType(), receiver));
-            setAccessorIdentity(active, directAccessorFrame, 1);
+            setAccessorIdentity(active, accessorHookFrame, 1);
             return BuildersKt.IrWhenImpl(o, call.getEndOffset(), types.getUnitType(),
                 IrStatementOrigin.Companion.getIF(), List.of(BuildersKt.IrBranchImpl(o, o, active, call)));
         }

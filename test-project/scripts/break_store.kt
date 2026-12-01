@@ -5224,6 +5224,29 @@ class BreakStore : GodotScript() {
         return "$result:$callerLocal:$foreign:$transferAccessorTrace"
     }
 
+    private val inlineAccessorFixture: Long
+        get() {
+            val getterLocal = 30L
+            val total = getterLocal.let { outer ->
+                val prepared = outer + 1L
+                val nested = prepared.let { inner ->
+                    val nestedLocal = inner + 2L
+                    return@let (
+                        (/* accessor inline continuation */ if (nestedLocal > 0L) nestedLocal + 1L else -1L)
+                    )
+                }
+                nested + outer // accessor inline outer resumes
+            }
+            return total // accessor inline getter resumes
+        }
+
+    fun kotlin_debug_accessor_inline(): String {
+        val callerLocal = 7L
+        val foreign = BreakStore().inlineAccessorFixture
+        val result = inlineAccessorFixture // accessor inline invocation
+        return "$result:$callerLocal:$foreign" // accessor inline caller resumes
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

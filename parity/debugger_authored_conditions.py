@@ -1280,6 +1280,42 @@ def property_accessor_transfer_continuations(source):
     return fixture, expected
 
 
+def property_accessor_inline_continuations(source):
+    function = "kotlin_debug_accessor_inline"
+    getter_name = "get inlineAccessorFixture"
+    nested, outer, getter, invocation, caller = [
+        next(line for line, text in enumerate(source, 1) if marker in text)
+        for marker in ("/* accessor inline continuation */", "// accessor inline outer resumes",
+                       "// accessor inline getter resumes", "// accessor inline invocation",
+                       "// accessor inline caller resumes")
+    ]
+    locals_by_line = {
+        nested: {"getterLocal": 30, "outer": 30, "prepared": 31, "inner": 31, "nestedLocal": 33},
+        outer: {"getterLocal": 30, "outer": 30, "prepared": 31, "nested": 34},
+        getter: {"getterLocal": 30, "total": 64},
+        caller: {"callerLocal": 7, "foreign": 64, "result": 64},
+    }
+    names = set().union(*(locals_.keys() for locals_ in locals_by_line.values()))
+    fixture = {
+        "anchors": [nested, outer, getter, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, line, getter_name, STORE, invocation, function]
+            if line != caller else [3, STORE, caller, function]
+            for line in locals_by_line
+        ],
+        "present_locals": {line: sorted(locals_) for line, locals_ in locals_by_line.items()},
+        "absent_locals": {line: sorted(names - locals_.keys()) for line, locals_ in locals_by_line.items()},
+        "results": ["64:7:64"],
+    }
+    expected = [
+        ([STORE, line, function if line == caller else getter_name], {name: locals_.get(name) for name in names})
+        for line, locals_ in locals_by_line.items()
+    ]
+    return fixture, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4503,6 +4539,7 @@ CASES = {
     "property-accessor-independent-frame": property_accessor_independent_frame,
     "property-public-accessor-independent-frame": property_public_accessor_independent_frame,
     "property-accessor-transfer-continuations": property_accessor_transfer_continuations,
+    "property-accessor-inline-continuations": property_accessor_inline_continuations,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

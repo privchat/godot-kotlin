@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9700, 9703, 9705, 9712] log=/private/tmp/godot-r75-debug-after.log case=property-accessor-inline-continuations
