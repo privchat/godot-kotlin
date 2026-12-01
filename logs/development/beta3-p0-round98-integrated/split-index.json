@@ -1,0 +1,30 @@
+{
+  "group_preflight": {
+    "receipt-before-partial-split-complete": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": [
+        "100644 98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d 0\tasset.txt\n",
+        "100644 850ff6d849c986436087870c75a5be56e89d44f4 0\tfresh/new.txt\n"
+      ],
+      "receipt_name": "3362058b7a1587e2f7fc1d5f1a0db03ad0241757ed10e712ce66ec29abbae28e",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": true,
+      "completion_exit": 0,
+      "index_and_files_preserved_by_head_completion": true,
+      "original_detached_head_preserved_until_restart": true,
+      "staged_target_paths": [
+        "asset.txt",
+        "fresh/new.txt"
+      ],
+      "split_format_preserved": true,
+      "same_shared_path_and_bytes": true,
+      "shared_inode_changed_by_fixture": false,
+      "shared_mtime_changed": true,
+      "shared_shard_set_unchanged": true,
+      "worktree_identities_bytes_and_times_preserved": true
+    }
+  }
+}

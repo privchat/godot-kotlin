@@ -1,0 +1,33 @@
+{
+  "commit": "3bdddfb1a17955a70f1570fc5a3ad7545f598730",
+  "platform": "macOS arm64 headless",
+  "scope": [
+    "owning map producers",
+    "packed setter locals",
+    "split index continuation",
+    "same-package reference navigation"
+  ],
+  "exits": {
+    "setup": 0,
+    "build": 0,
+    "putall": 0,
+    "packed": 0,
+    "split-index": 0,
+    "same-package-navigation": 0
+  },
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "deployed_debug_native_sha256": "63447b48af9ed4cfef80c4ba60c1a94712b489f20ce0b73aacbbc1349b895f61",
+  "log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "53c253162be65fe71ce136853d4008bdbc44ae11dd564650bd1dbde1703d348d",
+    "putall.log": "84146f881c36a6015518a9e04f5de5deae81b059b939a6a5d3310403b65481ed",
+    "packed.log": "524a3ff39e7987c7382a825f8300d8b64944569a77bc1116d964557af0ffdd66",
+    "split-index.log": "c24d8c2649729e573bbc9ea3408b5a6b81f76d8794d0812cfb5a52d74bdbabe1",
+    "same-package-navigation.log": "db473bff77cf3f854961d8bf387de482adbc5169987a721bb29014d5bfd5dbfc",
+    "map-result.json": "913190b6f6a0e94284bc92497a0a482e43557bde2711582557fa4e730902c324",
+    "map-engine.log": "d22ec714489a38e2e46cd7a9a2ac98669cbaa1203915cf32bcba501415a964b2",
+    "packed-engine.log": "41b08728419e656f5cb272deb8a225cc395d55f41dd09e7fc6a0ffe565bb0425",
+    "split-index.json": "5ff9530a2685ff77eb9ee17d82d2f8aa73ce545129d3235726a13163094f99cb",
+    "same-package-engine.log": "8101c5962016c5e2c1d6c0378051f8c62a2ebb8c39a2be05dfab00a661b43f3e"
+  }
+}

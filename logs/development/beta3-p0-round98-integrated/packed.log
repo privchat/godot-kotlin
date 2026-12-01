@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10055, 10061, 10067, 10073, 10079, 10085, 10091, 10097, 10103, 10109, 10085, 10067, 10067, 10067, 10127] log=/private/tmp/godot-r77.jTr85R/round98-integrated/packed-engine.log case=property-packed-setter-arguments
