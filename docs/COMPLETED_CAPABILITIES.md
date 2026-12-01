@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 官方 beta3 对照验证轮询、RPC、对象配置增删四个公开入口。合法状态、64 位 RPC 实参、拒绝与释放和 C# 一致。Kotlin 拒绝 20 个越界回调结果，旧 RPC 快照、联机 ID 及 WebRTC 命令回归通过。[验收](../logs/development/beta3-p0-multiplayer-command-errors/result.json)
+
 - 索引超预算时，可从顶层显式函数类型的 `Receiver::method` 跳到唯一导入类或接口的方法。CodeEdit 实测 Int 扩展、String 成员以及漏掉候选时的拒绝，局部绑定、跨文件别名和 790 项索引断言通过。[验收](../logs/development/beta3-p0-classifier-reference/result.json)
 
 - 混合暂存下可先恢复一处整体缺失的结构文件，再恢复两处现存结构目录的缺失文件，最后交换第四处异侧结构。官方 beta3 无头菜单验证正反向各四步、额外空目录和确认后用户写入拒绝，索引、引用及目录身份得到保全。[验收](../logs/development/beta3-p0-submodule-whole-file-partial-pair/manifest.json)

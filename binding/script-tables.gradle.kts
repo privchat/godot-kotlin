@@ -9311,8 +9311,22 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         } else if (method.returnType in setOf("godot.api.GodotError", "Long", "Int", "Short", "Byte",
                 "ULong", "UInt", "UShort", "UByte") &&
             when (method.name) {
-                "_create_offer", "_poll" -> engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
+                "_create_offer" -> engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
                     method.arguments.isEmpty()
+                "_poll" -> method.arguments.isEmpty() &&
+                    (engineDerives(script.baseType, "WebRTCPeerConnectionExtension") ||
+                        engineDerives(script.baseType, "MultiplayerAPIExtension"))
+                "_rpc" -> engineDerives(script.baseType, "MultiplayerAPIExtension") &&
+                    method.arguments.map { it.type }.let { args ->
+                        args.size == 4 && args[0] in setOf("Int", "Long") &&
+                            args[1] in setOf("GodotObject", "GodotObject?") && args[2] == "StringName" &&
+                            args[3] in setOf("Any", "Any?", "MultiplayerRpcPayload")
+                    }
+                "_object_configuration_add", "_object_configuration_remove" ->
+                    engineDerives(script.baseType, "MultiplayerAPIExtension") &&
+                        method.arguments.map { it.type }.let { args ->
+                            args.size == 2 && args[0] in setOf("GodotObject", "GodotObject?") && args[1] in setOf("Any", "Any?")
+                        }
                 "_set_remote_description", "_set_local_description" ->
                     engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
                         method.arguments.map { it.type } == listOf("String", "String")

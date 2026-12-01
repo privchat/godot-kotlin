@@ -1,0 +1,139 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.4,
+    "workflow": [
+      "MULTIPLAYER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true refused=true released=true"
+    ],
+    "refusals": [
+      "MULTIPLAYER_COMMAND_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-command-errors-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.9,
+    "workflow": [
+      "MULTIPLAYER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true refused=true released=true"
+    ],
+    "refusals": [
+      "MULTIPLAYER_COMMAND_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-command-errors-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "baseline": "ac686e461d5e99eb0b90fb97469822b0f22cd7a7",
+  "platform": "macOS arm64 headless",
+  "stock_exit": 1,
+  "stock_native_sha256": "4766e78734383c99a6cbfff1540a575b035c4cdc2608d4e8e8e6053e1ef98ff4",
+  "candidate_native_sha256": "11e9b63bd0fefeb2a7129efe4652979e022d5c92d2a8a31f6c4fb6861bc7eb8a",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "8eeee68cf3fb6b3b512c33f343db5e3e8df53fb6d284b8361ab4dbd60be966b3",
+    "binding/src/scripts/kotlin/kotlin_multiplayer_command_errors.kt": "097b04e2afa2c5f56f92842cec1f16fd4bdcede4a3790f534b6e3d525a06e275",
+    "parity/csharp-reference/scripts/MultiplayerCommandErrorsReference.cs": "07b82238ac3f555bfe993b277ae6ca14268324b26f11a6906664a4b6be9377a8",
+    "parity/csharp_reference.py": "e9aa61f5b23c8f24964707700644e3eeeab5a7472020c1fec481f8766ff24478",
+    "parity/multiplayer-command-errors-extension-widths/probe.gd": "5e4ca34e72fe20051465270f21429fa4d3ac1050891f98568ba337319e10fb86"
+  },
+  "regressions": {
+    "rpc_payload": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "workflow": [
+          "RPC_PAYLOAD_SHARED installed=true direct=true node=true deliveries=true copied=true refused=true restored=true no_target=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-rpc-payload-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "RPC_PAYLOAD_SHARED installed=true direct=true node=true deliveries=true copied=true refused=true restored=true no_target=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-rpc-payload-kotlin.log"
+      },
+      "passed": true
+    },
+    "multiplayer_callback_ids": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "MULTIPLAYER_CALLBACK_ID 42:314",
+          "MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648",
+          "MULTIPLAYER_CALLBACK_ID -2147483648:2147483647"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-multiplayer-callback-ids-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "MULTIPLAYER_CALLBACK_ID 42:314",
+          "MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648",
+          "MULTIPLAYER_CALLBACK_ID -2147483648:2147483647",
+          "MULTIPLAYER_CALLBACK_ID 1:0",
+          "MULTIPLAYER_CALLBACK_ID 1:0",
+          "MULTIPLAYER_CALLBACK_ID 1:314",
+          "MULTIPLAYER_CALLBACK_ID 42:0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-multiplayer-callback-ids-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "webrtc_commands": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "workflow": [
+          "WEBRTC_PEER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_PEER_COMMAND_ENUM_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-peer-commands-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "WEBRTC_PEER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_PEER_COMMAND_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-peer-commands-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "log_sha256": {
+    "after-build.log": "d095be30c68a41aacc1f669bacc9863c7092afc30fde2aaa5dee0332661931de",
+    "before-build.log": "b1a5256cb60f65d2f98ec5b3f5c9d46823b72a849f3d807c1dbe1395621b6a19",
+    "before.log": "d75a5711229ac5194eae470fa3fd06d587a5ea12e4c7c5f73da35ddb1b0a1199",
+    "csharp-reference-multiplayer-callback-ids-csharp.log": "09c1d1d595aedb68b2d3432e541b92f25905f3384343817579a70e54193860fe",
+    "csharp-reference-multiplayer-callback-ids-kotlin.log": "53e3bb2252e1ece9874ab5e75042ccd2a829c8d4c12c4aa8ae2b106e5ad91d89",
+    "csharp-reference-multiplayer-command-errors-widths-csharp.log": "e3120894d58da3749a12960374c4046d6b4c78bb79e65957ad7d79300ad98c5e",
+    "csharp-reference-multiplayer-command-errors-widths-kotlin.log": "75304fc6dd92e066a8e64c9bb6c49c2d8843224ff3597a74bccb762b25e7c3b1",
+    "csharp-reference-rpc-payload-csharp.log": "d32ca3ea84212957b46af8b0f0d326cfc33f8670b4a75e7b3bbc23c0640e3fe0",
+    "csharp-reference-rpc-payload-kotlin.log": "aaa7c7f76ce62b15ee5e5b5ea57bd30b413e9ca0327fecc2de9e5735958457ad",
+    "csharp-reference-webrtc-peer-commands-widths-csharp.log": "b8bfd0221294b333cbd45ca1b49a9a53c7352f720591bf5119cf507a63fdd66f",
+    "csharp-reference-webrtc-peer-commands-widths-kotlin.log": "142a69b5eed4504de238bc7cbb3c8b68550cc3c01a45dd7d66117de463e6f122"
+  }
+}

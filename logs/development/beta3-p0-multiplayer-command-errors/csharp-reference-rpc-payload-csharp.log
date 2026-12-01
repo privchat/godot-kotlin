@@ -1,0 +1,7 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /tmp/godot-r77.jTr85R/mono-project --script /tmp/godot-r77.jTr85R/mono-project/rpc_payload_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+RPC_PAYLOAD_SHARED installed=true direct=true node=true deliveries=true copied=true refused=true restored=true no_target=true released=true
+RPC_PAYLOAD_RESULT failures=0
+
+[exit 0]

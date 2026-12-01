@@ -1,0 +1,9 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /tmp/godot-r77.jTr85R/mono-project --quit-after 600 --script /tmp/godot-r77.jTr85R/mono-project/multiplayer_callback_ids_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MULTIPLAYER_CALLBACK_ID 42:314
+MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648
+MULTIPLAYER_CALLBACK_ID -2147483648:2147483647
+MULTIPLAYER_CALLBACK_ID_RESULT defaults=true failures=0
+
+[exit 0]
