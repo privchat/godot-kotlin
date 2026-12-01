@@ -1,0 +1,33 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-complete phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-complete preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-foreign-index phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-foreign-index preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-unmerged phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-unmerged preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-changed-index phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-changed-index preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-mixed phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-mixed preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-late phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-late preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-locked phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-locked preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-attached phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-attached preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=8 failures=0

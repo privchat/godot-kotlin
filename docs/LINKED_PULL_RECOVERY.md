@@ -619,3 +619,7 @@ Each confirmation checks the retained slots again. If one ordinary file is missi
 ### Recover files while preserving a split index
 
 The bounded submodule file and structural actions can read a split index. The current index and its active shared shard are resolved in a private Git directory. Before applying a confirmed action, the tool verifies the live files against the reviewed identities and checksums. A damaged or replaced shard causes refusal. Confirmed file recovery preserves both index files. [Headless menu evidence](../logs/development/beta3-p0-submodule-split-index/manifest.json)
+
+### Repair verified mixed staging against the current shared shard
+
+The mixed-index repair menu can use Git to generate a new split delta against the existing checked shared shard. It publishes only the verified index under the normal index lock. Worktree files, the detached HEAD, and the shared shard's name, inode and bytes are preserved. Git reads can refresh the shared shard's modification time. If the result needs a new shard, or the index, shard or lock changed after review, recovery refuses. [Headless editor and lock evidence](../logs/development/beta3-p0-submodule-split-index-repair/manifest.json)

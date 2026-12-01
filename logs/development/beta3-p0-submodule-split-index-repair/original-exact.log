@@ -1,0 +1,27 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_SPLIT_REPAIR_UI preview=true success=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_SPLIT_REPAIR_ACTIVE same_shard=true shared_mtime_changed=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-split-complete preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-late-shard phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_SPLIT_REPAIR_ACTIVE same_shard=true shared_mtime_changed=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-split-late-shard preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-late-primary phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_SPLIT_REPAIR_ACTIVE same_shard=true shared_mtime_changed=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-split-late-primary preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-locked phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_SPLIT_REPAIR_ACTIVE same_shard=true shared_mtime_changed=false
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-split-locked preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-foreign phase=inspect cleanup=true ok=true
+VCS_SUBMODULE_SPLIT_REPAIR_ACTIVE same_shard=true shared_mtime_changed=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-partial-split-foreign preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=5 failures=0

@@ -299,12 +299,12 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     return actual
 
 
-def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, index_bytes, oid_length):
+def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, index_bytes, oid_length, *, replacement=None):
     """Resolve any shared index in private Git storage without refreshing its live mtime."""
     shared_names = [name for name in os.listdir(admin_fd)
                     if re.fullmatch(rf"sharedindex\.[0-9a-f]{{{oid_length}}}", name)]
     if not shared_names:
-        return verify_mixed_index(checkout, admin, before, after, require_mixed=False), {}
+        return verify_mixed_index(checkout, admin, before, after, require_mixed=False), {}, None
     probe_admin = new_probe_index(stack).parent
     algorithm = "sha1" if oid_length == 40 else "sha256"
     git(checkout, None, "init", "--quiet", "--bare", "--template=", f"--object-format={algorithm}", str(probe_admin))
@@ -316,7 +316,7 @@ def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, 
         pass
     else:
         need(not shared_path, "Git used a shared index outside the recovery copy")
-        return verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False), {}
+        return verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False), {}, None
     need(len(shared_names) <= 8, "too many possible shared indexes for file recovery")
     fingerprints = {}
     remaining = 16_777_216
@@ -339,7 +339,25 @@ def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, 
     git(checkout, probe_admin, "-c", "core.splitIndex=false", "update-index", "--no-split-index")
     staged = verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False)
     need(staged == entries, "materializing the shared index changed its stage-zero entries")
-    return staged, {active.name: fingerprints[active.name]}
+    prepared = None
+    if replacement is not None and staged not in (stage_zero(before), stage_zero(after)):
+        # Only a delta against this exact already-published shard can be
+        # installed atomically by replacing the ordinary Git index lock.
+        (probe_admin / "index").write_bytes(index_bytes)
+        removed = b"".join(b"0 " + b"0" * oid_length + b"\t" + path + b"\0"
+                           for path in sorted(staged.keys() - replacement.keys()))
+        updated = b"".join(b"100644 " + oid + b"\t" + path + b"\0"
+                           for path, oid in sorted(replacement.items()) if staged.get(path) != b"100644 " + oid + b" 0")
+        git(checkout, probe_admin, "-c", "core.splitIndex=true", "-c", "splitIndex.maxPercentChange=100",
+            "-c", "splitIndex.sharedIndexExpire=never", "update-index", "-z", "--index-info",
+            input_data=removed + updated)
+        proposed = git(checkout, probe_admin, "rev-parse", "--shared-index-path").strip()
+        need(proposed and (checkout / os.fsdecode(proposed)).resolve() == active and active.read_bytes() == contents,
+             "Git requires a new shared index to represent this staging")
+        prepared, _ = owned_file(owned_directory(stack, probe_admin), "index", limit=16_777_216)
+        git(checkout, probe_admin, "-c", "core.splitIndex=false", "update-index", "--no-split-index")
+        verify_mixed_index(checkout, probe_admin, replacement, replacement, require_mixed=False)
+    return staged, {active.name: fingerprints[active.name]}, prepared
 
 
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
@@ -1281,8 +1299,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         if restore_worktree:
             other_tree = plain_tree(checkout, admin, target if recover_original else original)
             verify_tree_spellings(other_tree, files)
-            staged, shared_index = verify_file_recovery_index(stack, checkout, admin, admin_fd, other_tree, files,
-                                                             index_bytes, len(previous))
+            staged, shared_index, _ = verify_file_recovery_index(stack, checkout, admin, admin_fd, other_tree, files,
+                                                                index_bytes, len(previous))
             structural_roots = overlapping_tree_paths(other_tree, files)
             structural_paths = set(structural_roots).union(*structural_roots.values())
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
@@ -1619,8 +1637,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         staged_side = original if finish_index or (mixed_index and published_head) else target
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
+        split_repair, split_replacement = {}, None
         if mixed_index:
-            verify_mixed_index(checkout, admin, files, staged)
+            actual, split_repair, split_replacement = verify_file_recovery_index(
+                stack, checkout, admin, admin_fd, files, staged, index_bytes, len(previous), replacement=files)
+            need(actual not in (stage_zero(files), stage_zero(staged)), "Git index does not need mixed-index recovery")
         elif restore_index:
             actual = verify_mixed_index(checkout, admin, files, staged, require_mixed=False)
             need(actual == stage_zero(staged), "Git index does not contain the complete target tree")
@@ -1636,34 +1657,55 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             probe_index = replacement_index(stack, checkout, admin, destination, files)
         verify_worktree(stack, checkout, admin, files, index=probe_index)
         if restage and expected is not None:
-            prepared_index, _ = owned_file(owned_directory(stack, probe_index.parent), probe_index.name, limit=16_777_216)
+            prepared_index = split_replacement
+            if prepared_index is None:
+                prepared_index, _ = owned_file(owned_directory(stack, probe_index.parent), probe_index.name, limit=16_777_216)
             with os.fdopen(os.dup(index_lock), "wb") as output:
                 need(output.write(prepared_index) == len(prepared_index), "incomplete recovery index write")
                 output.flush()
                 MacFiles.sync(output.fileno())
             verify_worktree(stack, checkout, admin, files, index=probe_index)
         need(owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint, "index changed during inspection")
+        need(all(owned_file(admin_fd, name, limit=16_777_216)[1] == identity
+                 for name, identity in split_repair.items()), "the shared index changed during inspection")
         verify_directory_binding(root, root_fd, directory)
         _, names = records(directory)
         need(names and max(names)[1] == name and read_chain(directory, name, root) == chain,
              "the latest recovery record changed")
-        if restage:
+        if split_repair:
+            index = hashlib.sha256(json.dumps([previous, fingerprint, split_repair], sort_keys=True).encode()).hexdigest()
+        elif restage:
             index = hashlib.sha256(f"{index}\n{previous}\n".encode()).hexdigest()
         if expected is None:
             result = {"state": "ready", "index": index}
             if restage:
                 result["head"] = previous
+                result["split_index_preserved"] = bool(split_repair)
             return result
         need(index == expected and owns_lock(), "the staged state or index lock changed after confirmation opened")
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head, "the detached HEAD changed during inspection")
         if published_head:
             need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
         if restage:
+            if split_repair:
+                locked = os.fstat(index_lock)
+                pending, pending_identity = owned_file(admin_fd, "index.lock", limit=16_777_216)
+                need(pending == split_replacement and pending_identity[:2] == [locked.st_dev, locked.st_ino] and
+                     owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                     all(owned_file(admin_fd, name, limit=16_777_216)[1] == identity
+                         for name, identity in split_repair.items()) and owns_lock(),
+                     "the staged state, shared index or index lock changed before publication")
             os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)
             MacFiles.sync(admin_fd)
+            if split_repair:
+                installed, installed_identity = owned_file(admin_fd, "index", limit=16_777_216)
+                need(installed == split_replacement and installed_identity[:2] == [locked.st_dev, locked.st_ino] and
+                     all(owned_file(admin_fd, name, limit=16_777_216)[1] == identity
+                         for name, identity in split_repair.items()),
+                     "verify the published split index before continuing")
             transaction.release()
             state = "index-repaired" if mixed_index else "index-finished" if finish_index else "index-restored"
-            return {"state": state}
+            return {"state": state, "split_index_preserved": bool(split_repair)}
         transaction.publish()
         need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode(),
              "verify the detached checkout after Git publication")

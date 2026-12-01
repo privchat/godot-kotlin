@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 混合暂存的子模块分离索引可在同一共享分片上修复。正反向菜单实测保全工作树、引用和共享分片的内容与身份。迟到替换、锁占用和外来索引条目均拒绝。[专项验收](../logs/development/beta3-p0-submodule-split-index-repair/manifest.json)
+
 - Control 光标形状与 TextureLayered 分层类型的公开入口通过无头双语对照。超宽结果分别回退到控件当前配置的光标和 2D Array，覆盖七个拒绝值和实例释放。[专项验收](../logs/development/beta3-p0-cursor-layer-extension-widths/result.json)
 
 - Node 与 Node2D setter 的同步独立帧显示借用的数字对象 ID。真实远程停点验证对象释放后同帧为 Nil，以及所有权和调用方局部保全。通过 8 个专项和 65 个既有停点。[调试验收](../logs/development/beta3-p0-borrowed-node-setter-arguments/result.json)

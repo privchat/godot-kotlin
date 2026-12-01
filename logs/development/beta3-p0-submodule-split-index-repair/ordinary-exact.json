@@ -1,0 +1,84 @@
+{
+  "group_preflight": {
+    "receipt-before-partial-complete": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "a6aa34355d0f17cb591a985e94a0b15d249697be8d0122a49f95c5e712951264",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": true
+    },
+    "receipt-before-partial-foreign-index": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "dd0e80cbbba84c0a96c2cfa4227443bc8bba93f30ac1873be4574745dcd4d2ac",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    },
+    "receipt-before-partial-unmerged": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "146bcfe00a913cb3c757441ba22aa695c7d4ec5164b028f43cd206ede1959a30",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    },
+    "receipt-before-partial-changed-index": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "6c4cd2e74302c02766fe94ffb529a3f87c2f64229762bd437c04cdad74ec2eb1",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    },
+    "receipt-before-partial-mixed": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "aa27bf8f73679f5e5495ef799fc9368178d467503045f77c68520b2e939d1dde",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    },
+    "receipt-before-partial-late": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "f8fbbbaf419d48916e9a7b14a9b0f20b48a1a19e34c264d68b543dc3a4f9c5ed",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    },
+    "receipt-before-partial-locked": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "ee2b613dca91ec325164092a101a4aaf168feec8e0a9d675eec138415ae39825",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    },
+    "receipt-before-partial-attached": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "fad26461a64efae5ddb3ff08333971678c696932cb9ca59b40a5d3a22130d894",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false
+    }
+  }
+}

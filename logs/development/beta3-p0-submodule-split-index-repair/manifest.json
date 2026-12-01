@@ -1,0 +1,65 @@
+{
+  "base_commit": "74fcbe1c58a7673ae2390f45475e4165b22d6a07",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "ab17c44547333650fb01e013aff84bda5f600305597eeb7ae43f1201d577ad74"
+  },
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "68f0619ac05c1f78c9e711270f761802442ceffabf80d3c0dcf0ad8357a13822",
+    "parity/editor_vcs.py": "f720e0cea6c2186cb17932108cefd2f9a057263f5f61315e9cebd983e146f6da",
+    "submodule_step_receipt.py": "19b93c41a36f2f1cfa88bea4466af6d5b998646dd9861a132fc1d6e77a638dba"
+  },
+  "runs": {
+    "stock-final": {
+      "argument": "--submodule-step-repair-original-index-only --submodule-step-repair-split-index",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "a1445c6f6578b5add2fbbe14e82275cc188947fe00d1f4c5a96779193ae837ad",
+      "log_excerpt": "stock-final.log"
+    },
+    "original-exact": {
+      "argument": "--submodule-step-repair-original-index-only --submodule-step-repair-split-index",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 5,
+      "probe_result": "original-exact.json",
+      "raw_log_sha256": "7b448595c94cc3d804495d538b7b4614cb469e5721ee35258c7d09dfad4001b9",
+      "log_excerpt": "original-exact.log"
+    },
+    "target-exact": {
+      "argument": "--submodule-step-repair-target-index-only --submodule-step-repair-split-index",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 5,
+      "probe_result": "target-exact.json",
+      "raw_log_sha256": "a417c8b5bba8448f249329fc5ad58649409027d924a5acac0159e8f51c770736",
+      "log_excerpt": "target-exact.log"
+    },
+    "ordinary-exact": {
+      "argument": "--submodule-step-repair-original-index-only",
+      "harness_exit": 0,
+      "cases_confirmed": 8,
+      "menu_actions": 8,
+      "probe_result": "ordinary-exact.json",
+      "raw_log_sha256": "e10f46f1b67baaccd666279da7eac324851fc0b14c4c6041e75d2cc302c6d2ca",
+      "log_excerpt": "ordinary-exact.log"
+    }
+  },
+  "scope": [
+    "Repair the mixed index to original or target detached HEAD without flattening the existing split index.",
+    "Verify the active shard, stage and flags in private Git storage, and accept only a new primary delta against the same already-live shard.",
+    "The existing O_EXCL index.lock and prepared verify-only detached-HEAD Git transaction remain held through revalidation and atomic publication of the primary index.",
+    "Reject late replacement of the shared shard or the primary index even when bytes match; also refuse an occupied lock and staging from outside the two recorded trees.",
+    "The menu can retime the active shard through Git reads. Its inode, bytes, and sibling shard set stay unchanged unless the test explicitly replaces it."
+  ],
+  "cooperative_locks": "cooperative-locks.json"
+}

@@ -1,0 +1,7 @@
+{
+  "competing_git_split_update_exit": 128,
+  "competing_git_head_update_exit": 128,
+  "existing_shared_shards_identical": true,
+  "original_index_and_head_unchanged": true,
+  "temporary_locks_released": true
+}

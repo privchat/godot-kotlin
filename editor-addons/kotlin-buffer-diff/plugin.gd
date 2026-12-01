@@ -959,7 +959,8 @@ func _apply_submodule_step() -> void:
 					success = "Restored the recorded original layout in " if mode == "complete-original-file" else "Completed the recorded target layout in "
 				_show_result(success + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
 				return
-			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
+			var detail := "\nThe shared index stayed in place." if result.get("split_index_preserved", false) else ""
+			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt + detail)
 		else:
 			_show_result(action["refusal"] + str(result.get("reason", "")))
 		return
@@ -1137,6 +1138,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			return
 		reverse = head == receipt["entry"]["current"]
 		prompt = "Repair stage-zero entries for detached HEAD %s.\n%s" % [head, prompt]
+		if inspected.get("split_index_preserved", false):
+			prompt += "\nThe existing shared index stays in place."
 	elif mode == "finish-index" or mode == "restore-index":
 		var head: String = inspected.get("head", "")
 		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:
