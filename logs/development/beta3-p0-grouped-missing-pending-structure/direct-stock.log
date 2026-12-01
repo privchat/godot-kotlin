@@ -1,0 +1,7 @@
+{"case": "forward", "action": "--stage", "exit": 0, "result": {"record": "8aa47abef814b19f953bf4a0c03a9a16e1ce5459b2a7496c51be1d9253fd4cfa"}}
+{"case": "forward", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "complete all structural replacements before grouped ordinary recovery"}}
+{"case": "reverse", "action": "--stage", "exit": 0, "result": {"record": "f2957fa158fdd36c4a3630323a5be258ef13693fc9cb8909cd349e653aa1ca9e"}}
+{"case": "reverse", "action": "--inspect-missing-original-directory", "exit": 1, "result": {"reason": "complete all structural replacements before grouped ordinary recovery"}}
+{"case": "loose-only", "action": "--stage", "exit": 0, "result": {"record": "c9610866b02f3934220a174c4403f36a7bed1d96b18b620eecf481c8dc9bdcfa"}}
+{"case": "loose-only", "action": "--inspect-missing-target-file", "exit": 1, "result": {"reason": "complete all structural replacements before grouped ordinary recovery"}}
+{"verified": ["forward", "reverse", "loose-only"], "stock": true}

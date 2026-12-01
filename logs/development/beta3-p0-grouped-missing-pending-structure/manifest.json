@@ -1,0 +1,154 @@
+{
+  "source_base": "3e68476cf586838a6281e9b9ca3c7ddbd7ae08ba",
+  "patch_sha256": "86af12a7f71e9cb39a52e2b3f8824a9387968159d4a974cc35002509f79494f6",
+  "source_sha256": {
+    "submodule_step_receipt.py": "db5abbb8707fa1dfee1521c58fc241e1dd733d256698fb24d00f6ca80a1dafdc",
+    "parity/editor_vcs.py": "b77c9c8aaa443299c76ed923906dc573076cd87ad4fadb6a378d2319f25d6ade",
+    "docs/LINKED_PULL_RECOVERY.md": "ac501f2ecc1cef0178c5e7c428fb754408da407a178ca61efff934b49a0a8fe4",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "48ca8993de8c1d1e69066c36e958e5878a334a1c0b6999bf91dc9f5762ab47a9",
+  "candidate_and_stock_fixture_sha256": "b77c9c8aaa443299c76ed923906dc573076cd87ad4fadb6a378d2319f25d6ade",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library_sha256": "56cd0d2bd1dd9746f8596629940d66791f2c157513b908f89e87af8132fbbdaf",
+    "native_source": "3e68476cf586838a6281e9b9ca3c7ddbd7ae08ba"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "runs": {
+    "editor-stock": 1,
+    "editor-candidate": 0,
+    "direct-stock": 0,
+    "direct-candidate": 0,
+    "direct-negative": 0,
+    "control-completed-structure": 0,
+    "control-late": 0
+  },
+  "tools_scope": {
+    "headless": true,
+    "marker": "pending-structure",
+    "cases": {
+      "receipt-before-missing-grouped-mixed-pending-structure-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "witness-a/content"
+        ],
+        "requested_files": 40,
+        "restored_files": 22,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten",
+          "reshape"
+        ]
+      },
+      "receipt-before-missing-grouped-mixed-pending-structure-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "witness-a/content"
+        ],
+        "requested_files": 40,
+        "restored_files": 22,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten",
+          "reshape"
+        ]
+      }
+    }
+  },
+  "direct_scope": {
+    "successes": {
+      "forward": {
+        "restored_ordinary_files": 51,
+        "structural_exchanges": [
+          "flatten",
+          "reshape"
+        ],
+        "split_index_preserved": false
+      },
+      "reverse": {
+        "restored_ordinary_files": 51,
+        "structural_exchanges": [
+          "flatten",
+          "reshape"
+        ],
+        "split_index_preserved": false
+      },
+      "split": {
+        "restored_ordinary_files": 51,
+        "structural_exchanges": [
+          "flatten",
+          "reshape"
+        ],
+        "split_index_preserved": true
+      },
+      "mixed-split": {
+        "restored_ordinary_files": 51,
+        "structural_exchanges": [
+          "flatten",
+          "reshape"
+        ],
+        "split_index_preserved": true
+      },
+      "loose-only": {
+        "restored_ordinary_files": 51,
+        "structural_exchanges": [
+          "flatten",
+          "reshape"
+        ],
+        "split_index_preserved": false
+      }
+    },
+    "refusals": {
+      "absent-slot": "directory recovery requires between 1 and 32 missing files",
+      "incomplete-directory": "a recorded file or directory is incomplete",
+      "edited-slot": "submodule file bytes differ from the recorded trees",
+      "untracked-slot": "submodule contains untracked files",
+      "late-slot": "working path, staging or detached HEAD changed after confirmation opened"
+    },
+    "preserved_verified_bytes_inodes_and_mtimes": true,
+    "archives_retain_displaced_inodes": true
+  },
+  "fixture_history": "The preliminary editor file prompt expected generic wording; the final identical stock and candidate fixtures verify the side-aware wording. Earlier direct fixture runs reused a path as a receipt argument; the saved final driver uses the receipt name.",
+  "artifacts": {
+    "README.md": "01433c5bb3c50e67139c8e76e317e30fe32ac54aa99e36f2da413bf359ef7c6f",
+    "control-completed-structure.json": "ad45b4dace30159aad333fa3c8189b02021aa00d74203c1b983a5b548eb9adf8",
+    "control-completed-structure.log": "671d77a37123978c6bea4a9c32fbaeacc24abbc1af4b15ad14d6a0a0ddddd1af",
+    "control-late.json": "2d757fb2ef378d315fcbde3c2623a1d4f7d0c13c19d8e17ffb78bbbfb040296d",
+    "control-late.log": "9b13225766b4d1b3d3b6efa0513650a162e9a4404cc484bcdcffe036f9eb9e5d",
+    "direct-candidate.log": "312defb2c72ed4ab139b1bf348c95f04f4b44abb118c6719281c9f75820ec0de",
+    "direct-negative.log": "efb4f4d51a30c803cc98e1e9d28af7942927371cafe3a2b8319a285f1282713f",
+    "direct-stock.log": "74f136a26c66f15792e01b113561ebb0a28aace589881e142af69c14ad78ef58",
+    "editor-candidate.json": "a5a80147af719e252e2afa6c88a78cc93f34525edd1159732ecd286abd7e1802",
+    "editor-candidate.log": "615d8934d024aeb200ac9599c03c74e13d4c4d9e8d820bf28bcf3d8c7a6c1b7e",
+    "editor-stock.log": "994f6b092567dd7b1f3dbdf25c6b9f2ed183778cbd486f4ae40bdf065bea41bf",
+    "reproduce.py": "d105dc3043d0d7b615e91de737404bbaaaa50bf62b1ca061a867183b5be2e57a"
+  }
+}

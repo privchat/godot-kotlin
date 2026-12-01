@@ -1,0 +1,12 @@
+{"case": "absent-slot", "action": "--stage", "exit": 0, "result": {"record": "ba2b30b735bb8d7f4d0f7de6b002cd7378a67f456f21c4dc109fd2f817b94e34"}}
+{"case": "absent-slot", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "directory recovery requires between 1 and 32 missing files"}}
+{"case": "incomplete-directory", "action": "--stage", "exit": 0, "result": {"record": "3b40e9e59c1a3be007b6f9b47d78fa4977d386f3bb164a992ab9f01ea9bc4eb5"}}
+{"case": "incomplete-directory", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "a recorded file or directory is incomplete"}}
+{"case": "edited-slot", "action": "--stage", "exit": 0, "result": {"record": "b2a26dbba03eaa9ffcf59fcfa0ecd5abda6609d9339219534efd077330ef6278"}}
+{"case": "edited-slot", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "submodule file bytes differ from the recorded trees"}}
+{"case": "untracked-slot", "action": "--stage", "exit": 0, "result": {"record": "863168a3b68b3dd1fc574163dd9712e6bb03184d54406be86694bfebe7cefad8"}}
+{"case": "untracked-slot", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "submodule contains untracked files"}}
+{"case": "late-slot", "action": "--stage", "exit": 0, "result": {"record": "5c2774b03892f390c7d3422e03a170a559a6f3505ba8d498059101c5c464cd17"}}
+{"case": "late-slot", "action": "--inspect-missing-target-directory", "exit": 0, "result": {"state": "ready", "index": "f1be2290f9ee019b27e3760cc6b8cd1df5e0b8356e2bb0f8428db209767bab78", "head": "bf77c749479d11bd2a04e3b4bd9025c318e71d62", "file": "tree/subtree", "files": 17, "split_index_preserved": false, "pending_exchange": 0, "remaining_missing": 34, "mixed_staging": false, "remaining_directories": 0, "remaining_loose_files": 34}}
+{"case": "late-slot", "action": "--recover-target-directory", "exit": 1, "result": {"reason": "working path, staging or detached HEAD changed after confirmation opened"}}
+{"verified": ["absent-slot", "incomplete-directory", "edited-slot", "untracked-slot", "late-slot"], "stock": false}
