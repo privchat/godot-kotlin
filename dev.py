@@ -11731,6 +11731,7 @@ GAME_CONTROL_TOOLTIP_WORKFLOW = (
     "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true"
 )
 GAME_CONTROL_TOOLTIP_RESULT = "GAME_CONTROL_TOOLTIP_RESULT failures=0"
+TOOLTIP_TRANSLATION_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 
 
 def verify_game_control_tooltip():
@@ -11739,7 +11740,7 @@ def verify_game_control_tooltip():
                      "game-control-tooltip", timeout=30)
     trace = [line for line in output.splitlines() if line.startswith("GAME_CONTROL_TOOLTIP_")]
     if (trace != [GAME_CONTROL_TOOLTIP_TRANSLATION, GAME_CONTROL_TOOLTIP_WORKFLOW, GAME_CONTROL_TOOLTIP_RESULT]
-            or export_log_errors(output)):
+            or TOOLTIP_TRANSLATION_ENUM not in output.splitlines() or export_log_errors(output)):
         raise RuntimeError("Game Control tooltip failed; see logs/development/game-control-tooltip.log")
     print("Game Control tooltip: real viewport scheduling, localization, custom body, fallback, cancellation and cleanup passed")
 

@@ -1022,11 +1022,15 @@ def compare_game_control_tooltip(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=30)
         trace = prefixed(output, "GAME_CONTROL_TOOLTIP_")
+        enum_trace = prefixed(output, "TOOLTIP_TRANSLATION_ENUM ")
+        expected_enum_trace = [dev.TOOLTIP_TRANSLATION_ENUM] if lang == "kotlin" else []
         diagnostics = dev.export_log_errors(output)
-        result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics, "log": log.name,
-                        "passed": code == 0 and trace == [dev.GAME_CONTROL_TOOLTIP_TRANSLATION, dev.GAME_CONTROL_TOOLTIP_WORKFLOW,
-                                                    dev.GAME_CONTROL_TOOLTIP_RESULT]
-                        and not diagnostics}
+        result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "enum_trace": enum_trace,
+                        "diagnostics": diagnostics, "log": log.name,
+                        "passed": code == 0 and trace == [dev.GAME_CONTROL_TOOLTIP_TRANSLATION,
+                                                         dev.GAME_CONTROL_TOOLTIP_WORKFLOW,
+                                                         dev.GAME_CONTROL_TOOLTIP_RESULT]
+                        and enum_trace == expected_enum_trace and not diagnostics}
     result["passed"] = all(trial["passed"] for trial in result.values())
     return result
 

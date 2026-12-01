@@ -493,6 +493,10 @@ Godot beta3 的后台载入进度由 [loadThreadedProgress](API_SURFACE.md) 补�
 
 ## P5-205 之后的本地验收增量
 
+- 官方 beta3 的真实远程调试通过同步标量成员扩展访问器的独立栈帧、调用方恢复及 80 个既有停点。 [凭证](../logs/development/beta3-p0-member-extension-accessors/result.json)
+- 实际 Git 菜单可以恢复已记录结构槽位的整个缺失祖先。6 组正反向流程、4 组拒绝及 9 组回归运行通过。 [凭证](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
+- 实际控件提示框的翻译枚举通过 Kotlin 正例、拒绝和清理，正常行为与官方 C# 一致。 [官方无头证据](../logs/development/beta3-p0-tooltip-translation-enum/result.json)
+
 | 矩阵行 | 新增实证 | 仍有的边界 |
 |---|---|---|
 | 1.2、1.3、1.15 | 生成 307 个带索引的属性。Camera2D 和 OmniLight3D 与 GDScript 逐值比对，真实 Control 约束回调以及 MeshInstance3D 的显式 owner 持有和释放均经引擎验证。记录见 `logs/development/p5-api-indexed.log`。 | 缺少可用调用绑定的属性、引用型属性语法和其余未实测虚方法仍单列。 |

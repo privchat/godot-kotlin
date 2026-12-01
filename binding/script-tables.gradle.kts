@@ -9225,6 +9225,20 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.returnType == "List<Vector3i>" && method.arguments.size == 2 && method.arguments[1].type == "String"
         ) {
             line("    frame.returnStructuredTextRanges(kotlinArg_${method.arguments[1].name}, $call)")
+        } else if (method.name == "_get_tooltip_auto_translate_mode_at" &&
+            engineDerives(script.baseType, "Control") && method.arguments.singleOrNull()?.type == "Vector2" &&
+            method.returnType?.removeSuffix("?") in setOf("godot.api.NodeAutoTranslateMode",
+                "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // The viewport uses a native unsigned enum. An invalid override falls back to the
+            // control's configured mode, as it would if the override were absent.
+            val nullable = if (method.returnType?.endsWith("?") == true) "?" else ""
+            val bits = if (method.returnType?.removeSuffix("?") == "godot.api.NodeAutoTranslateMode")
+                "value" else "toLong()"
+            val mode = "godot.api.NodeAutoTranslateMode"
+            line("    val answer = $call$nullable.$bits")
+            line("    frame.returnLong(answer$nullable.takeIf { it in $mode.INHERIT.value..$mode.DISABLED.value }" +
+                " ?: state.user.getTooltipAutoTranslateMode().value)")
         } else if (script.baseType == "TextServerExtension" && method.name == "_shaped_text_get_selection" &&
             method.returnType == "PackedVector2Array" && method.arguments.map { it.type } == listOf("RID", "Long", "Long")
         ) {

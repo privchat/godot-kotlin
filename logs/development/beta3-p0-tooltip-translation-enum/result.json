@@ -1,0 +1,53 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 2.5,
+    "trace": [
+      "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true",
+      "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true",
+      "GAME_CONTROL_TOOLTIP_RESULT failures=0"
+    ],
+    "enum_trace": [],
+    "diagnostics": [],
+    "log": "csharp-reference-game-control-tooltip-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 1.9,
+    "trace": [
+      "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true",
+      "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true",
+      "GAME_CONTROL_TOOLTIP_RESULT failures=0"
+    ],
+    "enum_trace": [
+      "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-game-control-tooltip-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "case": "Stock Tooltip localization through a real SubViewport",
+  "engine_version": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "baseline_commit": "4866dbf14691047ccc426e7f3daa60ca48b2c08f",
+  "baseline": {
+    "exit": 1,
+    "native_sha256": "08038d46ebcde63b649c58445b36663207c4103f79b9bb0a4f70b200cdb5843b",
+    "enum_trace": [
+      "TOOLTIP_TRANSLATION_ENUM observed=[1, 1, 1, 3, 2] preserved=false"
+    ],
+    "log": "baseline.log"
+  },
+  "hashes": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "debug_native": "8290ccb4883ad0e24762ca3fcfc66a8558b8b1f2cbca4f93233bfaab47cb0323",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "e1d7afea6449fd2f51225f5a622afe8bca1f674d7dbf33ee14fd867df42f7b47",
+    "binding/src/scripts/kotlin/kotlin_control_tooltip.kt": "3dc45f42e845c0bb9417cf4b9583907a147ed75b8c0bd2a88f3824e75a9a9cee",
+    "parity/game-control-tooltip/probe.gd": "6cc97cb3eebeaa70b0a7d4c13bd1f44ebc6d914e2df622777123ad4bdb332547"
+  }
+}

@@ -92,11 +92,33 @@ func _check_translation(viewport: SubViewport, owner: Control) -> bool:
 		await _leave(viewport)
 		disposed = disposed and _panel(owner) == null and id != 0 and not is_instance_id_valid(id)
 	var counted: bool = cancelled_and_custom and owner.call("tooltip_translation_calls") == 4
+	var width_preserved := true
+	if owner.has_method("tooltip_set_translation_mode"):
+		var checks := [[Node.AUTO_TRANSLATE_MODE_ALWAYS, Node.AUTO_TRANSLATE_MODE_DISABLED, Node.AUTO_TRANSLATE_MODE_ALWAYS],
+			[Node.AUTO_TRANSLATE_MODE_ALWAYS + 4294967296, Node.AUTO_TRANSLATE_MODE_DISABLED, Node.AUTO_TRANSLATE_MODE_DISABLED],
+			[Node.AUTO_TRANSLATE_MODE_ALWAYS - 4294967296, Node.AUTO_TRANSLATE_MODE_DISABLED, Node.AUTO_TRANSLATE_MODE_DISABLED],
+			[3, Node.AUTO_TRANSLATE_MODE_ALWAYS, Node.AUTO_TRANSLATE_MODE_ALWAYS],
+			[Node.AUTO_TRANSLATE_MODE_DISABLED, Node.AUTO_TRANSLATE_MODE_ALWAYS, Node.AUTO_TRANSLATE_MODE_DISABLED]]
+		var observed: Array[int] = []
+		for check: Array in checks:
+			owner.call("tooltip_set_translation_mode", check[0])
+			owner.tooltip_auto_translate_mode = check[1]
+			await _hover(viewport)
+			var panel := _panel(owner)
+			var label := panel.get_child(0) as Label if panel else null
+			var id := label.get_instance_id() if label else 0
+			observed.append(label.auto_translate_mode if label else -1)
+			var character_count := "Conseil de traduction".length() if check[2] == Node.AUTO_TRANSLATE_MODE_ALWAYS else "default hint".length()
+			width_preserved = (label != null and label.auto_translate_mode == check[2]
+				and label.get_total_character_count() == character_count) and width_preserved
+			await _leave(viewport)
+			disposed = disposed and _panel(owner) == null and id != 0 and not is_instance_id_valid(id)
+		print("TOOLTIP_TRANSLATION_ENUM observed=", observed, " preserved=", width_preserved)
 	TranslationServer.remove_translation(messages)
 	TranslationServer.set_locale(previous_locale)
 	print("GAME_CONTROL_TOOLTIP_TRANSLATION displayed=", displayed, " local_point=", point_verified,
 		" stock_only=", counted, " disposed=", disposed)
-	return displayed and point_verified and counted and disposed
+	return displayed and point_verified and counted and disposed and width_preserved
 
 func _probe() -> void:
 	var script := load(SCRIPT) as Script
