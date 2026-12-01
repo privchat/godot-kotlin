@@ -20,9 +20,18 @@ private var BreakStore.topLevelExtensionFixture: Long
     set(newValue) =
         writeTopLevelExtensionFixture(newValue) // top-level extension setter
 
-private val BreakStore?.nullableTopLevelExtensionFixture: Long
+private var nullTopLevelExtensionWrite = 0L
+
+private fun writeNullableTopLevelExtensionFixture(receiver: BreakStore?, value: Long) {
+    if (receiver == null) nullTopLevelExtensionWrite = value
+    else receiver.writeTopLevelExtensionFixture(value)
+}
+
+private var BreakStore?.nullableTopLevelExtensionFixture: Long
     get() =
-        this?.readTopLevelExtensionFixture() ?: 19L // top-level extension forbidden nullable
+        this?.readTopLevelExtensionFixture() ?: 19L // top-level extension nullable getter
+    set(nullableValue) =
+        writeNullableTopLevelExtensionFixture(this, nullableValue) // top-level extension nullable setter
 
 private val Long.scalarTopLevelExtensionFixture: Long
     get() =
@@ -10386,11 +10395,20 @@ class BreakStore : GodotScript() {
         topLevelExtensionFixture = 7L // top-level extension call setter
         val result = topLevelExtensionFixture // top-level extension call getter
         val nullable: BreakStore? = this
-        val nullableResult = nullable.nullableTopLevelExtensionFixture
+        val nullableResult = nullable.nullableTopLevelExtensionFixture // top-level extension call nullable getter
+        nullable.nullableTopLevelExtensionFixture = 8L // top-level extension call nullable setter
+        val updated = readTopLevelExtensionFixture()
+        val foreignNullable: BreakStore? = foreign
+        val foreignNullableResult = foreignNullable.nullableTopLevelExtensionFixture
+        foreignNullable.nullableTopLevelExtensionFixture = 6L
+        val foreignUpdated = foreign.readTopLevelExtensionFixture()
         val none: BreakStore? = null
         val missing = none.nullableTopLevelExtensionFixture
+        nullTopLevelExtensionWrite = 0L
+        none.nullableTopLevelExtensionFixture = 3L
         val scalar = 9L.scalarTopLevelExtensionFixture
-        return "$result:$foreignResult:$nullableResult:$missing:$scalar:$callerLocal" // top-level extension caller
+        return "$result:$foreignResult:$nullableResult:$updated:$foreignNullableResult:$foreignUpdated:" +
+            "$missing:$nullTopLevelExtensionWrite:$scalar:$callerLocal" // top-level extension caller
     }
 
     private var memberExtensionDigits = 0L

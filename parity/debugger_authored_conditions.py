@@ -1870,27 +1870,40 @@ def property_top_level_extension_accessors(source):
         return next(line for line, text in enumerate(source, 1)
                     if text.rstrip().endswith("// top-level extension " + label))
 
-    setter, getter, caller = [marked(label) for label in ("setter", "getter", "caller")]
+    setter, getter, nullable_getter, nullable_setter, caller = [
+        marked(label) for label in ("setter", "getter", "nullable getter", "nullable setter", "caller")
+    ]
+    assert source[caller - 2].lstrip().startswith('return "$result:')
+    caller -= 1
     accessors = [
         (setter, "set topLevelExtensionFixture", marked("call setter")),
         (getter, "get topLevelExtensionFixture", marked("call getter")),
+        (nullable_getter, "get nullableTopLevelExtensionFixture", marked("call nullable getter")),
+        (nullable_setter, "set nullableTopLevelExtensionFixture", marked("call nullable setter")),
     ]
-    anchors = [setter, getter, caller, marked("forbidden nullable"), marked("forbidden scalar")]
+    locals_on_stop = {
+        setter: ["newValue"],
+        nullable_setter: ["nullableValue"],
+        caller: ["callerLocal"],
+    }
+    observed = ["newValue", "nullableValue", "callerLocal"]
+    anchors = [setter, getter, nullable_getter, nullable_setter, caller, marked("forbidden scalar")]
     return {
         "anchors": sorted(anchors),
         "calls": [[function]],
         "record_full_stack": True,
-        "unique_locals": ["newValue", "callerLocal"],
+        "unique_locals": observed,
         "expected_full_stacks": [
             *([6, STORE, line, accessor, STORE, invoked, function]
               for line, accessor, invoked in accessors),
             [3, STORE, caller, function],
         ],
-        "present_locals": {setter: ["newValue"], caller: ["callerLocal"]},
-        "absent_locals": {setter: ["callerLocal"], getter: ["callerLocal", "newValue"], caller: ["newValue"]},
-        "variant_values": {"newValue": ["7"]},
-        "expected_variants": [[setter, "newValue", "int"]],
-        "results": ["70:20:70:19:12:71"],
+        "present_locals": locals_on_stop,
+        "absent_locals": {line: [name for name in observed if name not in locals_on_stop.get(line, [])]
+                          for line in (setter, getter, nullable_getter, nullable_setter, caller)},
+        "variant_values": {"newValue": ["7"], "nullableValue": ["8"]},
+        "expected_variants": [[setter, "newValue", "int"], [nullable_setter, "nullableValue", "int"]],
+        "results": ["70:20:70:80:20:60:19:3:12:71"],
     }, [
         *[([STORE, line, accessor], {"callerLocal": None}) for line, accessor, _ in accessors],
         ([STORE, caller, function], {"callerLocal": 71}),

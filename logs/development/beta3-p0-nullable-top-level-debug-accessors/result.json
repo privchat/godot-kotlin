@@ -1,0 +1,152 @@
+{
+  "base_commit": "788d181fb5cd3e28f6e05cc792e462816fa04eff",
+  "baseline_production_source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "796bc4a36d4a02daf7fe323810633d093849bdfa4ee7c29078454e0cf02333ac",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "72a77b374bbaafc2b3af88aa32718b23e3a0292fc9eb59d857aa3fce529eae8a"
+  },
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "environment": "macOS arm64 headless",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "runner_exits": {
+    "before": 1,
+    "after": 0,
+    "member-control": 0,
+    "concrete-control": 0
+  },
+  "game_receiver_exits": {
+    "before": {
+      "receiver": 0,
+      "game": 0
+    },
+    "after": {
+      "receiver": 0,
+      "game": 0
+    },
+    "member-control": {
+      "receiver": 0,
+      "game": 0
+    },
+    "concrete-control": {
+      "receiver": 0,
+      "game": 0
+    }
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "native_library_sha256": {
+    "before": "7e2aad3f4e931dd14391a7714d84a33d50fbc52c548265a2c9f29520b5ab2653",
+    "after": "3e6ee4c929c88d9c1abee4895cd1b71595d4454a8e35f3b71d77e0a3801cfcbc"
+  },
+  "remote_stacks": {
+    "before": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        21,
+        "set topLevelExtensionFixture",
+        "res://scripts/break_store.kt",
+        10395,
+        "kotlin_debug_top_level_extension_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        19,
+        "get topLevelExtensionFixture",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_top_level_extension_accessors"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10410,
+        "kotlin_debug_top_level_extension_accessors"
+      ]
+    ],
+    "after": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        21,
+        "set topLevelExtensionFixture",
+        "res://scripts/break_store.kt",
+        10395,
+        "kotlin_debug_top_level_extension_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        19,
+        "get topLevelExtensionFixture",
+        "res://scripts/break_store.kt",
+        10396,
+        "kotlin_debug_top_level_extension_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        32,
+        "get nullableTopLevelExtensionFixture",
+        "res://scripts/break_store.kt",
+        10398,
+        "kotlin_debug_top_level_extension_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        34,
+        "set nullableTopLevelExtensionFixture",
+        "res://scripts/break_store.kt",
+        10399,
+        "kotlin_debug_top_level_extension_accessors"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        10410,
+        "kotlin_debug_top_level_extension_accessors"
+      ]
+    ]
+  },
+  "candidate_variants": [
+    [
+      21,
+      "newValue",
+      "int",
+      "7",
+      true
+    ],
+    [
+      34,
+      "nullableValue",
+      "int",
+      "8",
+      true
+    ]
+  ],
+  "script_result": "70:20:70:80:20:60:19:3:12:71",
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "3da60c36c3c109e523275f3ac9a8e03966fffb3ed474690d332acf137625e8fe",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "f5e6fa381e9ccea48f51bcd4e093bc96e28370511c3da277c95f45fa3e1f4d24",
+    "binding/src/scripts/kotlin/break_store.kt": "76097fd18de4d94f17ca4634b8d6f79e5f7443780efb80554ca009feb1fd0807",
+    "parity/debugger_authored_conditions.py": "52b064eda738f4476822134d46b346c17a917cbb79bd0b7fd8be03e48a6ab6df"
+  },
+  "artifact_sha256": {
+    "before.log": "2d600cfb21811de4136a60748de6024e4584782abc9e2b59462dd419e5212445",
+    "before-engine.log": "e757d7bf377cd375d35d327ae2444c15ea0ca5450ba4a91a72ba3e08cda0ab99",
+    "after.log": "0f68bc68d17aa3f116d048845603c5bd79729aee4e447a2b2353649aaa2fdb08",
+    "after-engine.log": "f4350e524a34692ac358e194d588e7ea8007e1ef7acd99c6d95a43f68a2f7bca",
+    "member-control.log": "5d9c2a29485bcb8e560e430c37abae63561e456a0e65e5d610e1370eade2e5f8",
+    "member-control-engine.log": "bed2e8b3113cefa9725702fce038da5c586ca95d50677b6eef13265120a945ee",
+    "concrete-control.log": "c5e321ec4dd50475be80667a5969dbee440f894896bedd87246151c307af209a",
+    "concrete-control-engine.log": "f0aa8bf5afd661965cf8a034bc902f21874eefcd0479d636224cb66c0b1cc747",
+    "build-before.log": "b27e70032c3d70f7026d41a430d63ab4cc7a93a30181b909f97273b798e8eb34",
+    "build-after.log": "91595f5fe7e66ab6c51ee79ffcb0af1ead6fb375b1e018f3d713ede1eccbff12",
+    "before-multiline-final-line.log": "3c32e96340670ca67f626b7f83413b364e17d70fac81fc236e326add07dcdd83",
+    "before-multiline-final-line-engine.log": "a652636986ea11983adf4e193a2e345ac91d2f30f53bbff2330692217095873a",
+    "README.md": "5766524b4b9af1848cdc6ce4d8afbfb69c0168884d2e62eb81e58f1b241c96f6"
+  }
+}

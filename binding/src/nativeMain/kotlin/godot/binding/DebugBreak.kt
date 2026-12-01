@@ -28,14 +28,15 @@ internal fun debugContinuationLine(line: Int, source: String) {
 internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
 
 internal fun beginDebugAccessor(
-    receiver: Any,
+    receiver: Any?,
     source: String,
     name: String,
     line: Int,
     argumentName: String?,
     argumentValue: Any?,
 ): ScriptStackFrame? {
-    if (!ScriptBreaks.on || ScriptDebugStack.inspecting() || withBindingLock { ScriptBreaks.reason != null }) return null
+    if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
+        withBindingLock { ScriptBreaks.reason != null }) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
     if (caller.continuationLinesBlocked || receiver !== caller.state.scriptUser) return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
@@ -172,9 +173,9 @@ internal fun endDebugAccessor(frame: ScriptStackFrame?) {
     }
 }
 
-internal fun inDebugAccessor(receiver: Any, source: String, name: String, declarationLine: Int): Boolean {
+internal fun inDebugAccessor(receiver: Any?, source: String, name: String, declarationLine: Int): Boolean {
     val frame = ScriptDebugStack.frameAt(0) ?: return false
-    return frame.accessorInvocation && receiver === frame.state.scriptUser &&
+    return receiver != null && frame.accessorInvocation && receiver === frame.state.scriptUser &&
         frame.source == source && frame.function == name && frame.method.line == declarationLine &&
         !ScriptDebugStack.inspecting() &&
         !withBindingLock { ScriptBreaks.reason != null }

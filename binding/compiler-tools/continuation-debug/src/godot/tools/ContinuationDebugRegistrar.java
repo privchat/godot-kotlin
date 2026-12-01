@@ -767,9 +767,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (extension != null && !isDebuggerScalar(extension.getType())) return null;
             } else {
                 // A top-level extension can belong only to the actual running script receiver.
-                // The runtime checks identity against that script before creating a frame.
+                // A nullable receiver can participate only while it is that same live script object.
                 if (!(property.getParent() instanceof IrFile) || extension == null || accessor.isInline() ||
-                    accessor.isSuspend() || !extension.getType().equals(IrTypesKt.makeNotNull(extension.getType())) ||
+                    accessor.isSuspend() ||
                     !isClassOrDerivedFrom(extension.getType(), "godot.scripting.GodotScript")) return null;
                 receiver = extension;
             }
@@ -911,8 +911,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int end = frame.end().offset();
             var begin = BuildersKt.IrCallImpl(o, o, beginAccessor.getOwner().getReturnType(), beginAccessor, 0, null, null);
             var receiver = BuildersKt.IrGetValueImpl(o, o, frame.receiver().getSymbol(), null);
-            begin.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyType(),
-                IrTypeOperator.IMPLICIT_CAST, types.getAnyType(), receiver));
+            begin.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyNType(),
+                IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), receiver));
             setAccessorIdentity(begin, frame, 1);
             var argument = frame.setterArgument();
             var stringType = beginAccessor.getOwner().getParameters().get(4).getType();
@@ -5813,8 +5813,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return BuildersKt.IrBlockImpl(o, call.getEndOffset(), types.getUnitType(), null, List.of());
             var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), inAccessor, 0, null, null);
             var receiver = BuildersKt.IrGetValueImpl(o, o, accessorHookFrame.receiver().getSymbol(), null);
-            active.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyType(),
-                IrTypeOperator.IMPLICIT_CAST, types.getAnyType(), receiver));
+            active.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyNType(),
+                IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), receiver));
             setAccessorIdentity(active, accessorHookFrame, 1);
             return BuildersKt.IrWhenImpl(o, call.getEndOffset(), types.getUnitType(),
                 IrStatementOrigin.Companion.getIF(), List.of(BuildersKt.IrBranchImpl(o, o, active, call)));
