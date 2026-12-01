@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 独立的 macOS Debug、Release 导出各通过 64 个产品场景，PCK 字节相同；新版导出校验确认模板出自工具锁，不再引用旧版 iOS 摘要。此证据仅对应冻结基线产物，统一候选仍待十步验收。[导出与拒绝证据](../logs/development/beta3-p0-macos-template-provenance/result.json)
+- beta3 无头专项覆盖九项纹理整数回调、混合暂存下缺失的结构槽恢复，并修复整库脚本注册表验证对探针方法的错误假设。[纹理 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json) · [Git 恢复](../logs/development/beta3-p0-submodule-absent-structural-slot/result.json) · [脚本注册表](../logs/development/beta3-p0-full-script-registry-sweep/result.json)
 - 官方 beta3 无头专项归档：[访问器栈帧](../logs/development/beta3-p0-registered-accessor-frames/result.json)。
 - 冻结基线的整库回归在第四步暴露 Inspector 连续探针没有重新选择资源的问题。修复后真实 Inspector 的编辑、撤销、重做和控件清理通过；本证据不覆盖后续门禁。[整库记录与专项复验](../logs/development/beta3-p0-inspector-map-sequential/result.json)
 - 官方 beta3 无头专项归档：[嵌套数组](../logs/development/beta3-p0-nested-array-dictionary-values/result.json) · [混合暂存目录](../logs/development/beta3-p0-submodule-missing-directory-mixed-staging/result.json) · [对端 ID](../logs/development/beta3-p0-multiplayer-callback-ids/result.json)。

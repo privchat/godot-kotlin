@@ -218,6 +218,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `NavigationServer2D.queryPathSnapshot` 和 `NavigationServer3D.queryPathSnapshot` 在主线程查询已同步的地图，并从调用方持有的结果缓冲区复制路点、长度及所请求的段类型、RID 和对象 ID。未请求的元数据列为空值，合法的无路径查询返回空路点列表。无效、已释放或尚未同步的地图及非有限坐标在提交查询前拒绝，保留现有结果。快照中的标识不延长导航对象生命周期。官方 beta3 同一场景经两个区域和真实导航链接验证路径、元数据、结果缓冲区复用与释放。[无头夹具](../parity/navigation-path-snapshots/probe.gd)
 
+Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
+
 自定义 `MultiplayerAPIExtension._rpc` 可接收 `MultiplayerRpcPayload`。引擎的 Array 转成与对象生命周期无关的 Kotlin 快照，支持嵌套数组、字符串键字典、标量、PackedByteArray 和 PackedInt32Array。非法值、过深或超限输入在运行 Kotlin 回调前返回 ERR_INVALID_DATA。原有 Any? 签名仍可用。 `_get_unique_id` 和 `_get_remote_sender_id` 按引擎原生 Int32 校验 Kotlin 返回值；超宽值分别回退为 1 和 0，不截断成其他对端 ID。[回调位宽对照](../logs/development/beta3-p0-multiplayer-callback-ids/result.json)官方 .NET 的进程内对照覆盖 MultiplayerAPI.rpc、节点 rpc_id、路径注册／注销、快照独立性和释放。
 
 `AudioStreamWAV.importWav` 提供带 `WavImportOptions` 的运行时缓冲区与路径导入。支持重采样上限、声道和位深转换、归一化、修剪、音频循环以及 PCM、IMA ADPCM、QOA。自定义循环使用处理后的帧位置，超出输出长度会释放临时采样并返回空结果。正式 .NET 对照从实际 RIFF PCM 输入运行相同的 Godot 加载器，覆盖三类编码、错误选项和文本／二进制资源往返。测试只处理样本数据，无需音频设备。

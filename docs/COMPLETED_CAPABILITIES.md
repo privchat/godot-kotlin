@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 官方 beta3 下，整个结构槽缺失且其父目录可验证时，关联工作树可恢复为已记录的文件或目录；混合暂存、引用及其他路径保全，确认后被占用会拒绝。[工作树恢复验收](../logs/development/beta3-p0-submodule-absent-structural-slot/result.json)
+- Kotlin 自定义纹理的九个尺寸与计数虚方法遵守 Godot 的有符号 Int32 位宽；超宽值回退到零，合法值与 C# 一致。[纹理虚方法验收](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
 - 受支持的私有实例 getter 与 setter 可在实际脚本实例上停驻自己的帧，并在返回或异常后恢复调用方；不匹配实例或无法确认的访问器继续拒绝归属。[专项证据](../logs/development/beta3-p0-registered-accessor-frames/result.json)
 - 类型化文件字典可在有界嵌套 Array 内按元素顺序及严格 Variant 类型查值。官方 C# 对照覆盖原生向量精度、正负零、嵌套标量 NaN 不匹配、StringName 类型保全和打包数组拒绝。[专项证据](../logs/development/beta3-p0-nested-array-dictionary-values/result.json)
 - 混合暂存下可逐个恢复有界的普通整目录，保全原索引字节、inode 和引用；未验证索引或结构重叠仍拒绝。[专项证据](../logs/development/beta3-p0-submodule-missing-directory-mixed-staging/result.json)

@@ -1,0 +1,25 @@
+{
+  "frozen_input_commit": "324939d1e34864522b439246d4ff048acb2a1956",
+  "changed_for_rerun": "Only the macOS export tooling and template preflight from 4e5aacac were copied; payload is the same frozen commit.",
+  "official_archive_sha256": "bd6ee33da077c870f413e8eca82faddf1b5523ee596ff6f032caeba6bb69c3e3",
+  "macos_member_sha256": "9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7",
+  "prior_incorrect_reported_archive_sha256": "a00314a9b0df570dc51d446e216d705c828e2caf33be30590a8f6acc6afe412a",
+  "pck_sha256": "d7149a99b70d0db886ac6c40aa6105119e6bcebba9577c37cbbba8c070093af6",
+  "debug": {
+    "exit": 0,
+    "scenes": 64,
+    "summary": "after-debug.json",
+    "log": "after-debug.log"
+  },
+  "release": {
+    "exit": 0,
+    "scenes": 64,
+    "summary": "after-release.json",
+    "log": "after-release.log"
+  },
+  "negative_preflight": {
+    "exit": 0,
+    "wrong_archive_and_installed_member_refused": true,
+    "log": "preflight.log"
+  }
+}
