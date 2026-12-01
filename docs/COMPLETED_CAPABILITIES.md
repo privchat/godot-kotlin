@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 缺失结构祖先下的普通文件若在正反两树的路径记录一致，可与结构槽同批恢复。正反向实际菜单通过，两侧路径不一致、缺少见证及确认后目录替换均拒绝。 [验收](../logs/development/beta3-p0-submodule-ancestor-ordinary-leaves/manifest.json)
+
 - 私有标量块体 inline getter 和 setter 在作者语句行建立调试栈帧。真实远程调试验证正常和异常、局部值、调用方恢复及外部实例拒绝，6 个专项和 93 个回归停点通过。 [验收](../logs/development/beta3-p0-declared-inline-block/result.json)
 
 - MultiplayerPeer 三个枚举回调通过 12 项非法返回探针。合法状态、拒绝后的恢复和 SceneMultiplayer 挂载解绑与官方 C# 一致。 [验收](../logs/development/beta3-p0-multiplayer-peer-enums/result.json)

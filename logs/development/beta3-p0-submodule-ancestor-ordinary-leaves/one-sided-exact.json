@@ -1,0 +1,14 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-parent-chain-ordinary-inner-opposite-directory-shape-one-sided": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "recovered_ancestor": null,
+      "protected_existing_ancestor": true,
+      "ordinary_files_published_with_structure": []
+    }
+  }
+}

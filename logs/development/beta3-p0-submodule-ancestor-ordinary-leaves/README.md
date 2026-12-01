@@ -1,0 +1,7 @@
+# Official beta3 recovery of an absent structural ancestor with ordinary descendants
+
+The headless editor restores the complete absent ancestor `levels/arena` in one exclusive directory installation. This contains the recorded file/directory slot and two ordinary leaves at the same relative paths in both Git trees. The immediate existing parent has a verified tracked sibling outside the absent branch. A later menu confirmation exchanges the independent opposite-side slot and preserves its displaced inode and data in the receipt archive. Both directions keep detached HEAD, its reflog, mixed staging, and the receipt byte-for-byte.
+
+The target-only ordinary leaf and missing outside witness refuse before publication. A late user's directory is preserved. Replacing the existing enclosing inode after preview also refuses. The applies and refusals compare Git metadata, unaffected file bytes and inodes, directory identities, and unexpected writes.
+
+Use `python3 parity/editor_vcs.py --submodule-structural-neighbor-only parent-chain-ordinary`, `parent-chain-ordinary-refusals`, and `parent-chain-ordinary-one-sided` with the installed official editor and Debug extension. This scope retains the existing file count, byte budgets and joint path-spelling checks. The ordinary paths must be selected in the same exclusive publication. An independently absent directory without this structural anchor, or ordinary leaves with one-sided path sets, still needs separate evidence.

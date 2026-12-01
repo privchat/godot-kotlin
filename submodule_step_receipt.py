@@ -1472,6 +1472,18 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                                  path.encode() in other_tree and path.encode() not in structural_paths}
                             witnessed_parents.intersection_update(layout_parents)
                             witnessed_parents.discard("")
+                            # A selected absent ancestor can also restore ordinary descendants
+                            # in the same exclusive directory publication. Require its existing
+                            # parent's witness and the same complete ordinary path set in both trees.
+                            parent = recovered_path.rpartition("/")[0]
+                            if recover_directory and recovered_path in absent_anchors and parent in witnessed_parents:
+                                prefix = recovered_raw + b"/"
+                                after_ordinary = candidates - structural_paths
+                                before_ordinary = {path for path in other_tree if path.startswith(prefix) and
+                                                   path not in structural_paths}
+                                if after_ordinary and before_ordinary == after_ordinary:
+                                    uncovered -= after_ordinary
+                                    whole_slot = True
                             ordinary_missing = {leaf for leaf in uncovered if leaf in files and leaf in other_tree and
                                                 leaf.decode().rpartition("/")[0] in witnessed_parents}
                         need(uncovered == ordinary_missing and

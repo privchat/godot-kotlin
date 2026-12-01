@@ -1,0 +1,41 @@
+{
+  "baseline": "35e29d0f284a50ea8ee5bf741f241f11af37f326",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "mode": "headless editor menu",
+  "source_sha256": {
+    "parity/editor_vcs.py": "54ff4c9e2ece380f9a267f9d6809903cd689cd7981a68d252d8e83fc017b33c9",
+    "submodule_step_receipt.py": "af87939a5e1398bb389e98eda09e1fc4ba2c63c86cd0336d8bf6aaf383e3e6c1"
+  },
+  "runs": {
+    "stock-exact": {
+      "exit": 1,
+      "cases": 0,
+      "log_sha256": "d2375c4ed2244b91b04b0d5e0dab755ff3d1a75a9272207cfd5dcdadaa1a1458"
+    },
+    "fixed-exact": {
+      "exit": 0,
+      "cases": 2,
+      "log_sha256": "d36bf1b9a3c4d4fea7f5241673f2f30654f1393d3d08d1105d709b2ce7b2e214"
+    },
+    "refusals-exact": {
+      "exit": 0,
+      "cases": 3,
+      "log_sha256": "eb6fa9f3d6687d72d53bd630c1f3bb69bae347e10d54c16e5e40bc5dab51bb42"
+    },
+    "one-sided-exact": {
+      "exit": 0,
+      "cases": 1,
+      "log_sha256": "7853b91bc1ea71bb85a52d1aac7ad72b5e6be6cfe8d82dd2e734ec5d82428eaa"
+    },
+    "parent-chain-review": {
+      "exit": 0,
+      "cases": 4,
+      "log_sha256": "3a69cf547693f82019f3f5f37975b533d362d9b6c34a7d90379e22cf23952388"
+    },
+    "trusted-leaf-batch": {
+      "exit": 0,
+      "cases": 2,
+      "log_sha256": "87b298b50bdc91895f61ffc12f9a9baa69aee1306c53407f66d6684bc900bf1f"
+    }
+  }
+}
