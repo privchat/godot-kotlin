@@ -14871,6 +14871,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-inline-member-extension-accessors-engine.log")],
                       "debugger-property-inline-member-extension-accessors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "detached-stored-lambda-frame",
+                       "--log", str(LOGS / "debugger-detached-stored-lambda-frame-engine.log")],
+                      "debugger-detached-stored-lambda-frame", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "foreign-returning-lambda-snapshot",
                        "--log", str(LOGS / "debugger-foreign-returning-lambda-snapshot-engine.log")],
                       "debugger-foreign-returning-lambda-snapshot", timeout=150).strip())

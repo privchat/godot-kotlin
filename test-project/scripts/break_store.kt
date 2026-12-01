@@ -9,6 +9,8 @@ import godot.scripting.Callable
 import godot.scripting.Export
 import godot.scripting.GodotScript
 
+private var detachedDebugCallback: ((Long) -> Long)? = null
+
 class BreakStore : GodotScript() {
     @Export var label: String = "breakstore"
 
@@ -5840,6 +5842,33 @@ class BreakStore : GodotScript() {
             objectReceiver.free()
         }
         return "$result:$nullResult:$textResult:$foreignResult:$objectResult:$assigned" // inline member extension caller
+    }
+
+    fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
+        val captured = 43L
+        detachedDebugCallback = { value ->
+            val callbackLocal = captured + value
+            check(callbackLocal == 50L) // detached callback body
+            if (throwing) throw IllegalStateException("detached callback fixture")
+            callbackLocal
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_detached_callback(): String {
+        val callerLocal = 73L
+        val action = checkNotNull(detachedDebugCallback)
+        val result = try {
+            action(7L) // detached callback invoke
+        } catch (_: IllegalStateException) {
+            -1L
+        }
+        return "$result:$callerLocal" // detached callback resumes
+    }
+
+    fun kotlin_debug_clear_detached_callback(): String {
+        detachedDebugCallback = null
+        return "cleared"
     }
 
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {

@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 同一脚本实例在后续主线程引擎调用中执行已保存的同步多行 lambda 时，具名标量形参和本地值可在独立回调帧读取。正常返回及异常均恢复调用方状态，其他实例不会得到错误帧。官方 beta3 无头远程调试通过 5 个专项停点和 19 项回归中的 114 个停点。[验收](../logs/development/beta3-p0-detached-stored-callback-frames/result.json)
+
 - 关联工作树 Pull 可单独刷新当前无编辑历史的原生 JSON 标签，保留缓存资源、光标及其他已保存文本标签的撤销和重做。官方菜单实测预览后出现的新草稿及已有历史被保护。[验收](../logs/development/beta3-p0-linked-json-local-refresh/manifest.json)
 
 - XR 跟踪状态与活动区域模式在引擎转换前检查完整整数。官方 beta3 的 Kotlin 和 C# 经 XRServer 注册后核对 30 种合法组合、默认值、恢复及注销释放。Kotlin 额外拒绝 11 种超宽值或未定义值，既有 XRInterfaceExtension 探针通过。[验收](../logs/development/beta3-p0-xr-status-enums/result.json)

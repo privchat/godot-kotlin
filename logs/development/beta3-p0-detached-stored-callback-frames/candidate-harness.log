@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10316, 10331, 10331, 10316, 10331] log=/private/tmp/godot-r88-debug-after.log case=detached-stored-lambda-frame

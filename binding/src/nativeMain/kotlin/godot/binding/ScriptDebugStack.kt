@@ -57,8 +57,9 @@ internal class ScriptStackFrame(
     private val arguments: CPointer<GDExtensionConstVariantPtrVar>?,
     private val supplied: Int,
     val accessorInvocation: Boolean = false,
-    // Setter parameters come from native Kotlin rather than borrowed engine Variants.
-    private val accessorArgument: Pair<String, Any?>? = null,
+    val storedCallbackInvocation: Boolean = false,
+    // Authored setter/callback parameters do not borrow an engine Variant slot.
+    private val authoredArgument: Pair<String, Any?>? = null,
 ) {
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
@@ -81,8 +82,12 @@ internal class ScriptStackFrame(
     var continuationIdentity: DebugContinuationFrameIdentity? = null
         private set
 
-    fun getOrCreateContinuationIdentity(): DebugContinuationFrameIdentity =
-        continuationIdentity ?: DebugContinuationFrameIdentity().also { continuationIdentity = it }
+    fun getOrCreateContinuationIdentity(): DebugContinuationFrameIdentity {
+        continuationIdentity?.let { return it }
+        // Detached callbacks can only prove the old invocation has left the main-thread stack.
+        val scriptIdentity = if (godot.api.Thread.isMainThread()) state.scriptUser?.referenceIdentity else null
+        return DebugContinuationFrameIdentity(scriptIdentity).also { continuationIdentity = it }
+    }
 
     /**
      * The parameters this call actually supplied, in declaration order, as aligned name/value pairs.
@@ -98,7 +103,7 @@ internal class ScriptStackFrame(
             if (argument.name in maskedLocalNames) return@mapIndexedNotNull null
             val slot = arguments?.get(index.toLong())
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
-        } + listOfNotNull(accessorArgument
+        } + listOfNotNull(authoredArgument
             ?.takeUnless { (name, _) -> name in maskedLocalNames || bodyLocals.any { it.first == name } }
             ?.let { (name, value) -> name to debugValue(value) }) +
             bodyLocals.map { (name, value) -> name to debugValue(value) }
@@ -207,7 +212,7 @@ internal class ScriptStackFrame(
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
         bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
-        accessorArgument?.takeIf { it.first == name }?.let { (_, value) -> return debugText(value) }
+        authoredArgument?.takeIf { it.first == name }?.let { (_, value) -> return debugText(value) }
         if (method.arguments.none { it.name == name } && memberValue(name) == null) return evaluate(name)
         val value = memberValue(name) ?: return null
         return memScoped {
@@ -387,6 +392,9 @@ internal object ScriptDebugStack {
         pthread_setspecific(key, null)
         reference.dispose()
     }
+
+    fun hasContinuationIdentity(identity: DebugContinuationFrameIdentity): Boolean =
+        stack(create = false)?.frames?.any { it.continuationIdentity === identity } == true
 
     fun depth(): Int = stack(create = false)?.frames?.size ?: 0
 

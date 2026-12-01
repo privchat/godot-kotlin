@@ -27,7 +27,7 @@ internal fun beginDebugAccessor(
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
-        accessorArgument = argumentName?.let {
+        authoredArgument = argumentName?.let {
             // Keep no Kotlin wrapper or native pointer in the debugger frame.
             val id = when (argumentValue) {
                 is godot.scripting.Node -> argumentValue.instanceId
@@ -71,11 +71,12 @@ internal fun inDebugAccessor(receiver: Any, source: String, name: String, declar
  * A stored lambda may capture this identity, but it never retains the engine frame or its borrowed
  * Variant arguments. Each actual engine entry gets a different identity, even on recursion.
  */
-internal class DebugContinuationFrameIdentity
+internal class DebugContinuationFrameIdentity(val scriptIdentity: Any?)
 
 internal class DebugContinuationScope(
     private val frame: ScriptStackFrame,
     blockForeignLines: Boolean = false,
+    private val callbackFrame: ScriptStackFrame? = null,
 ) {
     private val callerLine = frame.currentLine
     private val callerLocals = frame.bodyLocals
@@ -87,10 +88,20 @@ internal class DebugContinuationScope(
     }
 
     fun restore() {
-        frame.currentLine = callerLine
-        frame.bodyLocals = callerLocals
-        frame.maskedLocalNames = callerMask
-        frame.continuationLinesBlocked = callerLinesBlocked
+        try {
+            if (callbackFrame != null && ScriptDebugStack.frameAt(0) === callbackFrame) {
+                try {
+                    ScriptBreaks.exit()
+                } finally {
+                    ScriptDebugStack.pop()
+                }
+            }
+        } finally {
+            frame.currentLine = callerLine
+            frame.bodyLocals = callerLocals
+            frame.maskedLocalNames = callerMask
+            frame.continuationLinesBlocked = callerLinesBlocked
+        }
     }
 }
 
@@ -115,6 +126,42 @@ internal fun saveStoredDebugContinuationScope(owner: DebugContinuationFrameIdent
     // of the same method. Neither frame can report these authored locals. A real nested engine
     // entry pushes another frame and keeps its own statement/continuation hooks.
     return DebugContinuationScope(frame, blockForeignLines = owner == null || owner !== frame.continuationIdentity)
+}
+
+internal fun beginStoredDebugCallback(
+    original: DebugContinuationFrameIdentity?,
+    source: String,
+    name: String,
+    line: Int,
+    formalName: String,
+    formal: Any?,
+): DebugContinuationScope? {
+    if (!ScriptBreaks.on) return null
+    val caller = ScriptDebugStack.frameAt(0) ?: return null
+    if (original == null || original === caller.continuationIdentity || original.scriptIdentity == null ||
+        original.scriptIdentity !== caller.state.scriptUser?.referenceIdentity ||
+        caller.accessorInvocation || caller.storedCallbackInvocation || caller.continuationLinesBlocked ||
+        ScriptDebugStack.inspecting() || withBindingLock { ScriptBreaks.reason != null } ||
+        !godot.api.Thread.isMainThread() || ScriptDebugStack.hasContinuationIdentity(original)
+    ) return saveStoredDebugContinuationScope(original)
+
+    // The active engine invocation supplies its own live context. The callback
+    // has kept only an opaque script identity, never the departed frame.
+    val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
+    val callback = ScriptStackFrame(
+        method, caller.state, caller.scriptClass, null, 0,
+        storedCallbackInvocation = true,
+        authoredArgument = formalName to formal,
+    )
+    val scope = DebugContinuationScope(caller, callbackFrame = callback)
+    ScriptDebugStack.push(callback)
+    try {
+        ScriptBreaks.enter(method)
+    } catch (failure: Throwable) {
+        ScriptDebugStack.pop()
+        throw failure
+    }
+    return scope
 }
 
 internal fun restoreDebugContinuationScope(scope: DebugContinuationScope?) {

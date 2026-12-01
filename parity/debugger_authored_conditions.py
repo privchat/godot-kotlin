@@ -34,6 +34,9 @@ func run_probe() -> void:
         quit(1)
         return
     var store = load(STORE).new()
+    var alternate_calls: Array = fixture.get("alternate_call_indices", [])
+    alternate_calls = alternate_calls.map(func(index): return int(index))
+    var alternate: Object = load(STORE).new() if not alternate_calls.is_empty() else null
     var translation: Translation
     if fixture.has("translation_messages"):
         translation = Translation.new()
@@ -53,8 +56,13 @@ func run_probe() -> void:
             arguments.append(translation.get_instance_id())
         if fixture.get("engine_callbacks", {}).has(invocation[0]):
             arguments.append(Callable(store, fixture.engine_callbacks[invocation[0]]))
-        values.append(store.callv(StringName(invocation[0]), arguments))
+        var receiver: Object = alternate if values.size() in alternate_calls else store
+        if alternate != null:
+            print("AUTHORED_CONDITIONS_RECEIVER ", values.size(), " ", receiver.get_instance_id())
+        values.append(receiver.callv(StringName(invocation[0]), arguments))
     store.free()
+    if alternate != null:
+        alternate.free()
     var state: String = KotlinScript.new().probe_state()
     var live := int(state.get_slice("instances_alive=", 1).get_slice(" ", 0))
     EngineDebugger.send_message("authored_conditions_probe:done", [values, DisplayServer.get_name(), live])
@@ -1828,6 +1836,39 @@ def property_inline_member_extension_accessors(source):
         *[([STORE, line, accessor], {name: values.get(name) for name in sorted(names)})
           for line, accessor, _, values in frames],
         ([STORE, caller, function], {"shifted": None, **caller_values}),
+    ]
+
+
+def detached_stored_lambda_frame(source):
+    store = "kotlin_debug_store_detached_callback"
+    invoke = "kotlin_debug_invoke_detached_callback"
+    clear = "kotlin_debug_clear_detached_callback"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// detached callback " + label))
+
+    body, call, resumed = [marked(label) for label in ("body", "invoke", "resumes")]
+    callback = "lambda in " + store
+    inner = [6, STORE, body, callback, STORE, call, invoke]
+    outer = [3, STORE, resumed, invoke]
+    names = ["value", "callbackLocal", "callerLocal", "result"]
+    callback_locals = {"value": 7, "callbackLocal": 50, "callerLocal": None, "result": None}
+    caller_locals = {"value": None, "callbackLocal": None, "callerLocal": 73, "result": 50}
+    return {
+        "anchors": [body, resumed],
+        "calls": [[store, False], [invoke], [invoke], [store, True], [invoke], [clear]],
+        "alternate_call_indices": [2],
+        "record_full_stack": True,
+        "expected_full_stacks": [inner, outer, outer, inner, outer],
+        "unique_locals": names,
+        "present_locals": {body: ["value", "callbackLocal"], resumed: ["callerLocal", "result"]},
+        "absent_locals": {body: ["callerLocal", "result"], resumed: ["value", "callbackLocal"]},
+        "results": ["stored", "50:73", "50:73", "stored", "-1:73", "cleared"],
+    }, [
+        (inner[1:4], callback_locals), (outer[1:4], caller_locals),
+        (outer[1:4], caller_locals), (inner[1:4], callback_locals),
+        (outer[1:4], {**caller_locals, "result": -1}),
     ]
 
 
@@ -5067,6 +5108,7 @@ CASES = {
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
+    "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
@@ -5241,6 +5283,15 @@ def verify(root, engine, log, case):
     combined = output + result.stdout
     if result.returncode or host.returncode or engine_marker not in combined or "ERROR:" in combined:
         raise RuntimeError(f"Engine or remote receiver failed, see {log}")
+    if fixture.get("alternate_call_indices"):
+        routed = [(int(index), object_id) for index, object_id in
+                  re.findall(r"^AUTHORED_CONDITIONS_RECEIVER (\d+) (-?\d+)$", result.stdout, re.M)]
+        alternate = set(fixture["alternate_call_indices"])
+        primary_ids = {object_id for index, object_id in routed if index not in alternate}
+        alternate_ids = {object_id for index, object_id in routed if index in alternate}
+        if ([index for index, _ in routed] != list(range(len(fixture["calls"])))
+                or len(primary_ids) != 1 or len(alternate_ids) != 1 or primary_ids == alternate_ids):
+            raise RuntimeError(f"Expected two real script receivers: {routed}, see {log}")
     done = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_DONE ")[2]) for line in output.splitlines()
             if line.startswith("AUTHORED_CONDITIONS_REMOTE_DONE ")]
     if done != [[fixture["results"], "headless", 0]]:
