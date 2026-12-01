@@ -5265,6 +5265,32 @@ class BreakStore : GodotScript() {
         return "$result:$inlineResult:$callerLocal:$foreign" // expression getter caller resumes
     }
 
+    private var expressionSetterRaw = 0L
+
+    private var expressionSetterFixture: Long
+        get() = expressionSetterRaw
+        set(value) =
+            writeExpressionSetterFixture(value) // expression setter operand
+
+    private var expressionSetterInlineFixture: Long
+        get() = expressionSetterRaw
+        set(value) = writeExpressionSetterFixture(value) // expression setter inline operand
+
+    private fun writeExpressionSetterFixture(value: Long) {
+        expressionSetterRaw = expressionSetterRaw * 10L + value
+    }
+
+    fun kotlin_debug_expression_setter(): String {
+        val callerLocal = 7L
+        expressionSetterRaw = 0L
+        val foreign = BreakStore()
+        foreign.expressionSetterFixture = 4L
+        expressionSetterFixture = 2L // expression setter invocation
+        expressionSetterInlineFixture = 3L // expression setter inline invocation
+        val foreignResult = foreign.expressionSetterFixture
+        return "$expressionSetterRaw:$callerLocal:$foreignResult" // expression setter caller resumes
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

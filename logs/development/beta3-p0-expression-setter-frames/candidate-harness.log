@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9738, 9742, 9756] log=/private/tmp/godot-r77-debug-after.log case=property-expression-setter

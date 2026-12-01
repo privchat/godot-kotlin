@@ -1345,6 +1345,37 @@ def property_expression_getter(source):
     return fixture, expected
 
 
+def property_expression_setter(source):
+    function = "kotlin_debug_expression_setter"
+    operand, inline, invoke, inline_invoke, caller = [
+        next(line for line, text in enumerate(source, 1) if marker in text)
+        for marker in ("// expression setter operand", "// expression setter inline operand",
+                       "// expression setter invocation", "// expression setter inline invocation",
+                       "// expression setter caller resumes")
+    ]
+    setter = "set expressionSetterFixture"
+    same_line_setter = "set expressionSetterInlineFixture"
+    fixture = {
+        "anchors": [operand, inline, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, operand, setter, STORE, invoke, function],
+            [6, STORE, inline, same_line_setter, STORE, inline_invoke, function],
+            [3, STORE, caller, function],
+        ],
+        "absent_locals": {operand: ["callerLocal"], inline: ["callerLocal"]},
+        "present_locals": {caller: ["callerLocal", "foreignResult"]},
+        "results": ["23:7:4"],
+    }
+    hidden_callers = dict.fromkeys(("callerLocal", "foreignResult"))
+    return fixture, [
+        ([STORE, operand, setter], hidden_callers),
+        ([STORE, inline, same_line_setter], hidden_callers),
+        ([STORE, caller, function], {"callerLocal": 7, "foreignResult": 4}),
+    ]
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4570,6 +4601,7 @@ CASES = {
     "property-accessor-transfer-continuations": property_accessor_transfer_continuations,
     "property-accessor-inline-continuations": property_accessor_inline_continuations,
     "property-expression-getter": property_expression_getter,
+    "property-expression-setter": property_expression_setter,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

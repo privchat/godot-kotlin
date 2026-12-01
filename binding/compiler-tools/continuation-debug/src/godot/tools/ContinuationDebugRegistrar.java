@@ -733,24 +733,31 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean getter = property.getGetter() == accessor;
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
             if (firstHook < 0 || firstHook > end.line()) {
-                if (!getter) return null;
-                start = authoredGetterOperand(accessor, block);
+                start = authoredAccessorOperand(accessor, block, getter);
                 if (start == null || end.line() < start.line()) return null;
             }
             String prefix = getter ? "get " : "set ";
             return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end);
         }
 
-        private Site authoredGetterOperand(IrSimpleFunction getter, IrBlockBody body) {
+        private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {
             var statements = body.getStatements();
-            if (statements.size() != 1 || !(statements.get(0) instanceof IrReturn returned) ||
-                returned.getReturnTargetSymbol() != getter.getSymbol()) return null;
-            var declaration = site(getter.getStartOffset());
-            var operand = site(returned.getValue().getStartOffset());
+            if (statements.size() != 1) return null;
+            var statement = statements.get(0);
+            IrExpression value;
+            if (statement instanceof IrReturn returned && returned.getReturnTargetSymbol() == accessor.getSymbol()) {
+                value = returned.getValue();
+            } else if (!getter && statement instanceof IrExpression expression && !(expression instanceof IrReturn)) {
+                value = expression;
+            } else {
+                return null;
+            }
+            var declaration = site(accessor.getStartOffset());
+            var operand = site(value.getStartOffset());
             if (declaration == null || operand == null || operand.offset() <= declaration.offset()) return null;
 
-            // Require the authored get() = spelling, even if FIR's body is a
-            // single return just like a generated field getter.
+            // Require the authored expression header so generated field accessors and
+            // delegated or block-bodied shapes cannot acquire synthetic source stops.
             var header = new StringBuilder();
             for (int line = declaration.line(); line <= operand.line(); line++) {
                 if (line != declaration.line()) header.append('\n');
@@ -761,20 +768,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             var lexer = new KotlinLexer();
             lexer.start(header.toString());
+            var signature = getter ? List.of(KtTokens.LPAR, KtTokens.RPAR, KtTokens.EQ) :
+                List.of(KtTokens.LPAR, KtTokens.IDENTIFIER, KtTokens.RPAR, KtTokens.EQ);
             int matched = 0;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                boolean expected = switch (matched) {
-                    case 0 -> lexer.getTokenStart() == 0 && "get".equals(lexer.getTokenText());
-                    case 1 -> token == KtTokens.LPAR;
-                    case 2 -> token == KtTokens.RPAR;
-                    case 3 -> token == KtTokens.EQ;
-                    default -> token == KtTokens.LPAR;
-                };
+                boolean expected = matched == 0
+                    ? lexer.getTokenStart() == 0 && (getter ? "get" : "set").equals(lexer.getTokenText())
+                    : token == (matched <= signature.size() ? signature.get(matched - 1) : KtTokens.LPAR);
                 if (!expected) return null;
                 matched++;
             }
-            return matched >= 4 ? operand : null;
+            return matched > signature.size() ? operand : null;
         }
 
         private void setAccessorIdentity(IrCall call, AccessorFrame frame, int first) {

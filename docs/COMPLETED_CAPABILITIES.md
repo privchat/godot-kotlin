@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 同步实例表达式 setter 的同一行和续行操作数可在独立栈帧停住，返回后恢复调用方局部值。实际远程调试核验作者行、赋值顺序及其他接收者的无误停行为。[调试验收](../logs/development/beta3-p0-expression-setter-frames/result.json)
+
 - `PacketPeerExtension` 和 `StreamPeerExtension` 的可用包数和字节数按原生 Int32 校验。公开查询经官方 C# 对照验证，有效边界、恢复与释放一致，Kotlin 的四个超宽返回均按引擎默认值处理。[专项验收](../logs/development/beta3-p0-stream-packet-extension-widths/result.json)
 
 - 无语句钩子的显式表达式 getter 可在同一行或续行操作数上停住，准确显示自身帧并恢复调用方局部值。其他接收者及调试器读取均无额外停点。[调试验收](../logs/development/beta3-p0-expression-getter-frames/result.json)
