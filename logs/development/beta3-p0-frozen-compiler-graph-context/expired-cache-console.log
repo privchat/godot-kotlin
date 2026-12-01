@@ -1,0 +1,4 @@
+KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE original=true beyond_lease=true
+KOTLIN_INDEXED_COMPLETION_DELIVERY held=true retired=true stale_offered=false stale_options=[] fresh=true active_buffer_unchanged=true candidate_file_unchanged=true
+KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0
+COMPLETION_DELIVERY mode=receiver phase=expired-cache published=True sealed=True receipts=['accepted', 'accepted'] compiles=2 passed=True

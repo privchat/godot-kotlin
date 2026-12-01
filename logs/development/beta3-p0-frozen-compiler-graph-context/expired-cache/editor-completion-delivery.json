@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "engine_exit": 0,
+  "phase": "expired-cache",
+  "mode": "receiver",
+  "old_candidate": true,
+  "published": true,
+  "sealed": true,
+  "verification": [
+    "accepted",
+    "accepted"
+  ],
+  "compiler_jobs": 2,
+  "indexed_fixture_restored": true,
+  "witness": [
+    "KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE original=true beyond_lease=true",
+    "KOTLIN_INDEXED_COMPLETION_DELIVERY held=true retired=true stale_offered=false stale_options=[] fresh=true active_buffer_unchanged=true candidate_file_unchanged=true",
+    "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0"
+  ],
+  "sha256": "6ccbbb39419b9c4f568dc11f73522328da6e24591eaa0844a545b17c52811bad"
+}

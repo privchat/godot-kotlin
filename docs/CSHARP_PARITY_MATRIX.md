@@ -124,6 +124,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 官方 beta3 的 1,116 文件真实 CodeEdit 重现补全为空。修复后补全、只读源码跳转、未保存内容保全，以及普通缓存过期拒绝通过。完整上下文还待复验。[源码专项](../logs/development/beta3-p0-frozen-compiler-graph-context/README.md)
 - 官方 beta3 无头专项通过同步实例表达式 setter 和缺失结构路径的中断子模块恢复。冻结版编辑器套件另有大型图补全失败与上下文超时两项记录。[调试](../logs/development/beta3-p0-expression-setter-frames/result.json) · [Git](../logs/development/beta3-p0-submodule-absent-opposite-slot/manifest.json) · [冻结版失败](../logs/development/beta3-p0-frozen-compiler-graph-context/README.md)
 - 真实 FileAccess 的混合字典快照补齐嵌套读取后的等值查找，官方 Kotlin 和 C# 七项一致，数值回归通过。[字典对照](../logs/development/beta3-p0-file-dictionary-mixed-values/result.json)
 - 官方 beta3 的可用包数与字节数查询通过 Kotlin 和 C# 公开入口对照，Kotlin 修复前四个超宽用例失败，修复后全部通过。[API 专项](../logs/development/beta3-p0-stream-packet-extension-widths/result.json)

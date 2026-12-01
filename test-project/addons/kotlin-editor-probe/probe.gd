@@ -185,6 +185,8 @@ func _enter_tree() -> void:
 			call_deferred("_p5295_caret_index_budget_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretoverload":
 			call_deferred("_p5295_overload_jump_focus")
+		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_graph":
+			call_deferred("_kotlin_compiler_graph_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_context":
 			call_deferred("_kotlin_compiler_context")
 		else:
@@ -10216,7 +10218,9 @@ fun inspect(): String = shared
 		if receiver:
 			active = "package test.project\nimport sdk.editor.values.currentReceiver\nfun inspect() = currentReceiver().shared\n"
 			active_row = 2
-		var warm := OS.get_environment("GODOT_KOTLIN_COMPLETION_DELIVERY_PHASE") == "warm-cache"
+		var phase := OS.get_environment("GODOT_KOTLIN_COMPLETION_DELIVERY_PHASE")
+		var warm := phase == "warm-cache"
+		var expired := phase == "expired-cache"
 		var option_names := func():
 			return editor.get_code_completion_options().map(func(option): return option.get("insert_text", ""))
 		var indexed_path := "res://scripts/BareImportedValues.kt"
@@ -10228,18 +10232,20 @@ fun inspect(): String = shared
 		editor.set_caret_column(editor.get_line(active_row).length())
 		editor.request_code_completion(true)
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate), 18000)
+		var first := false
 		var warm_old := false
 		var within_lease := false
 		var lease_start := 0
-		if warm:
+		if warm or expired:
 			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
 			release.store_string("release")
 			release.close()
-			var first := await _until_ms(func(): return option_names.call() == ["sharedText"], 8000)
+			first = await _until_ms(func(): return option_names.call() == ["sharedText"], 8000)
 			lease_start = Time.get_ticks_msec()
-			editor.cancel_code_completion()
-			editor.request_code_completion(true)
-			warm_old = first and await _until_ms(func(): return option_names.call() == ["sharedText"], 3500)
+			if warm:
+				editor.cancel_code_completion()
+				editor.request_code_completion(true)
+				warm_old = first and await _until_ms(func(): return option_names.call() == ["sharedText"], 3500)
 		var revised := old_types.replace("PrimaryValue = String", "PrimaryValue = Int")
 		revised = revised.replace("SecondaryValue = Int", "SecondaryValue = String")
 		if receiver:
@@ -10253,6 +10259,11 @@ fun inspect(): String = shared
 		var stale_options: Array = []
 		if warm:
 			within_lease = Time.get_ticks_msec() - lease_start < 4000
+		elif expired:
+			var refresh_at := lease_start + 5100
+			var beyond_lease := await _until_ms(func(): return Time.get_ticks_msec() >= refresh_at, 5500)
+			_check(first and beyond_lease, "original receiver completion or its cache expiry was not observed")
+			print("KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE original=", first, " beyond_lease=", beyond_lease)
 		else:
 			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
 			release.store_string("release")
@@ -10268,12 +10279,13 @@ fun inspect(): String = shared
 		editor.request_code_completion(true)
 		var fresh := await _until_ms(func():
 			var options: Array = option_names.call()
-			if warm and options.has("sharedText") and not stale_options.has("sharedText"):
+			if (warm or expired) and options.has("sharedText") and not stale_options.has("sharedText"):
 				stale_options.append("sharedText")
 			return options == ["sharedNumber"]
 		, 18000)
-		if warm:
+		if warm or expired:
 			retired = await _until_ms(func(): return not _kotlin_completion_has_job(), 2000)
+		if warm:
 			_check(warm_old and within_lease, "unchanged ordinary result was not observed within the original cache lease")
 			print("KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE stable_requery=", warm_old, " within_lease=", within_lease)
 		var stale := not stale_options.is_empty()
@@ -17814,8 +17826,31 @@ fun inspect() = "hello".p5244External
 		" exact_overloads_and_read_only=", lookup)
 	return complete and lookup
 
+func _kotlin_compiler_graph_focus() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "compiler graph CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var large_graph := await _p5234_large_dependency_graph(editor, scripts, path)
+		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close compiler graph probe")
+	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
 func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path: String) -> bool:
 	var competing_path := "res://scripts/chain_middle.kt"
+	var active_disk := FileAccess.get_file_as_string(path)
+	var competing_disk := FileAccess.get_file_as_string(competing_path)
 	get_editor_interface().edit_script(load(competing_path), 1, 0, false)
 	await _frames(3)
 	var tab := scripts.get_current_editor()
@@ -17828,7 +17863,8 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 	for index in range(800):
 		dirty.append("unrelated%03d()" % index)
 	dirty.append("}")
-	competing.text = "\n".join(dirty)
+	var competing_source := "\n".join(dirty)
+	competing.text = competing_source
 	await _frames(3)
 	var dirty_visible := scripts.get_unsaved_files().has(competing_path)
 	get_editor_interface().edit_script(load(path), 1, 0, false)
@@ -17850,9 +17886,12 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 	lines.append("}")
 	var source := "\n".join(lines)
 	var complete := await _await_compiler_options(editor, source, row, "p5243LeafR", ["p5243LeafResult"], 28000)
+	var caret_stable := editor.get_caret_line() == row and editor.get_caret_column() == lines[row].length()
+	var completion_unchanged := editor.text == source
 	var lookup := false
+	var lookup_source := source.replace("p5243LeafR", "p5243LeafResult()")
 	if complete:
-		editor.text = source.replace("p5243LeafR", "p5243LeafResult()")
+		editor.text = lookup_source
 		editor.symbol_lookup.emit("p5243LeafResult", row, lines[row].find("p5243LeafR") + 1)
 		var base := get_editor_interface().get_base_control()
 		lookup = await _until_ms(func():
@@ -17865,6 +17904,10 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
+	var buffers_unchanged := completion_unchanged and editor.text == (lookup_source if complete else source) \
+		and competing.text == competing_source and scripts.get_unsaved_files().has(competing_path)
+	var disk_unchanged := FileAccess.get_file_as_string(path) == active_disk \
+		and FileAccess.get_file_as_string(competing_path) == competing_disk
 	competing.text = original
 	competing.tag_saved_version()
 	var closed := scripts.close_file(competing_path) == OK
@@ -17878,7 +17921,9 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 		" files=", package_files, " dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=",
 		OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB"),
 		" dirty_competing_references=800 dirty_visible=", dirty_visible)
-	return complete and lookup and dirty_visible and closed
+	print("KOTLIN_COMPILER_LARGE_GRAPH_DELIVERY caret_stable=", caret_stable,
+		" buffers_unchanged=", buffers_unchanged, " disk_unchanged=", disk_unchanged)
+	return complete and lookup and dirty_visible and closed and caret_stable and buffers_unchanged and disk_unchanged
 
 func _p5235_implicit_dispatch(editor: CodeEdit) -> bool:
 	var source := """package test.project

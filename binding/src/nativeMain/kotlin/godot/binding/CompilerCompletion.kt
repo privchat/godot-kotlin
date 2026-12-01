@@ -182,7 +182,7 @@ internal object CompilerCompletion {
     private var hoverTooltip: HoverTooltip? = null
     private var hoverRevision = 0L
     private var navigation: Request? = null
-    private var replaying: Request? = null
+    private var replaying: Job? = null
     private var sourceViewer: Pair<AcceptDialog, CodeEdit>? = null
 
     fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
@@ -227,27 +227,31 @@ internal object CompilerCompletion {
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
         val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
             if (target.compilerLookup == null) target.prefix else "", hover, if (hover) hoverRevision else 0L)
+        val replay = replaying?.takeIf { it.request == request }
         var reusable: Result? = null
-        result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
+        // Only the synchronous callback for this job may bypass the warm-cache lease.
+        // An ordinary requery still uses the lease even when the text is identical.
+        result?.takeIf { it.request.covers(request) && (replay != null || Time.getTicksMsec() - it.indexedAt < 5_000) }
             ?.let { cached ->
                 // Verified answers can only replay inside the delivery callback.
                 // A sealed ordinary result can ask for another receipt without repeating compilation.
                 val receiver = cached.receiver
-                val replay = replaying == request
-                if ((receiver?.requiresVerification != true || replay) &&
-                    (!request.isExactCompletion || replay) &&
+                if ((receiver?.requiresVerification != true || replay != null) &&
+                    (!request.isExactCompletion || replay != null) &&
                     (request.lookup != null || receiver?.indexedMembersAreCurrent() != false)
                 ) {
                     val member = cached.receiver?.members?.singleOrNull()
                     if (request.lookup != null && member != null &&
                         !indexedDestinationMatches(scripts, member)) return null
+                    // Validation can itself take time on a large document. Keep the original job deadline.
+                    if (replay != null && Time.getTicksMsec() - replay.startedAt >= compilerDeadline) return null
                     if (clicked && member != null) previewSource(member)
                     if (hover && member != null) {
                         member.currentLocation()?.let { showHover(editor, request, it, member) }
                     }
                     return cached.receiver
                 }
-                if (!cachedOnly && !replay && request.isOrdinaryCompletion && cached.sealedAnswer != null) {
+                if (!cachedOnly && replay == null && request.isOrdinaryCompletion && cached.sealedAnswer != null) {
                     reusable = cached
                 }
                 result = null
@@ -714,7 +718,7 @@ internal object CompilerCompletion {
             }
             if (clicked) {
                 if (!previewSource(member)) {
-                    replaying = job.request
+                    replaying = job
                     try {
                         NodeAccess.emitSignal(editor.instanceId, "symbol_lookup", listOf(
                             SArg.Text(lookup.symbol),
@@ -727,7 +731,7 @@ internal object CompilerCompletion {
                 }
             }
         } else if (completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source) {
-            replaying = job.request
+            replaying = job
             try {
                 editor.requestCodeCompletion(true)
             } finally {

@@ -67,12 +67,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
     parser.add_argument("--host", type=Path, default=probe.ROOT / "binding/compiler-tools/editor-completion/host.py")
-    parser.add_argument("--phase", choices=("before-publication", "after-publication", "warm-cache"),
+    parser.add_argument("--phase", choices=("before-publication", "after-publication", "warm-cache", "expired-cache"),
                         default="before-publication")
     parser.add_argument("--mode", choices=("exact", "receiver"), default="exact")
     args = parser.parse_args()
-    if args.phase == "warm-cache" and args.mode != "receiver":
-        parser.error("warm-cache requires the ordinary receiver fixture")
+    if args.phase in ("warm-cache", "expired-cache") and args.mode != "receiver":
+        parser.error(f"{args.phase} requires the ordinary receiver fixture")
     args.log_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-completion-delivery-") as directory:
         scratch = Path(directory).resolve()
@@ -127,8 +127,11 @@ def main():
     published = args.phase != "before-publication"
     passed = passed and ready.get("published") is published
     if published:
-        wanted = (["accepted", "accepted", "refused", "accepted"] if args.phase == "warm-cache"
-                  else ["refused", "accepted"])
+        wanted = {
+            "after-publication": ["refused", "accepted"],
+            "warm-cache": ["accepted", "accepted", "refused", "accepted"],
+            "expired-cache": ["accepted", "accepted"],
+        }[args.phase]
         passed = passed and ready.get("sealed") is True and verification == wanted and compiler_jobs == 2
     report = {"passed": passed, "engine_exit": result.returncode, "phase": args.phase, "mode": args.mode,
               "old_candidate": ready.get("old_candidate"), "published": ready.get("published"),

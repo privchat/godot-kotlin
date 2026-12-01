@@ -1,0 +1,37 @@
+Full dev.py build Gradle log SHA-256: d1b58cb2243b805656b41652578163955fe894c4ad192da25dfa00add3265cac
+
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.hui5et/bin/libkotlin.text.regex.hui5et.a(libkotlin.text.regex.hui5et.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-heqy3u/bin/libkotlin.text.regex.-heqy3u.a(libkotlin.text.regex.-heqy3u.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-3mg182/bin/libkotlin.text.regex.-3mg182.a(libkotlin.text.regex.-3mg182.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-wbuwql/bin/libkotlin.text.regex.-wbuwql.a(libkotlin.text.regex.-wbuwql.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.x6tp6d/bin/libkotlin.text.x6tp6d.a(libkotlin.text.x6tp6d.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.bzvwya/bin/libkotlin.native.bzvwya.a(libkotlin.native.bzvwya.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-6c48us/bin/libkotlin.text.regex.-6c48us.a(libkotlin.text.regex.-6c48us.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-9hnskq/bin/libkotlin.text.regex.-9hnskq.a(libkotlin.text.regex.-9hnskq.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.experimental.o64m45/bin/libkotlin.experimental.o64m45.a(libkotlin.experimental.o64m45.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-dpv2l1/bin/libkotlin.io.-dpv2l1.a(libkotlin.io.-dpv2l1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-wgp65y/bin/libkotlin.text.-wgp65y.a(libkotlin.text.-wgp65y.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.-6jbf0b/bin/libkotlin.time.-6jbf0b.a(libkotlin.time.-6jbf0b.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.r0697h/bin/libkotlinx.cinterop.r0697h.a(libkotlinx.cinterop.r0697h.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.encoding.-cf4wv6/bin/libkotlin.io.encoding.-cf4wv6.a(libkotlin.io.encoding.-cf4wv6.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-8k7o62/bin/libkotlin.reflect.-8k7o62.a(libkotlin.reflect.-8k7o62.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.gwbcko/bin/libkotlin.text.gwbcko.a(libkotlin.text.gwbcko.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.ywt2v3/bin/libkotlin.text.ywt2v3.a(libkotlin.text.ywt2v3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7fxvev/bin/libkotlin.text.-7fxvev.a(libkotlin.text.-7fxvev.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-c51yby/bin/libkotlin.text.-c51yby.a(libkotlin.text.-c51yby.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-ffoh31/bin/libkotlin.text.-ffoh31.a(libkotlin.text.-ffoh31.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.qsqt5r/bin/libkotlin.time.qsqt5r.a(libkotlin.time.qsqt5r.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.ozy8i4/bin/libkotlin.time.ozy8i4.a(libkotlin.time.ozy8i4.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.vz8i1e/bin/libkotlin.time.vz8i1e.a(libkotlin.time.vz8i1e.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.qargzt/bin/libkotlin.time.qargzt.a(libkotlin.time.qargzt.a.o)'
+
+> Task :deployScriptSources UP-TO-DATE
+> Task :compileCompletionTool UP-TO-DATE
+> Task :editorCompletionPluginJar UP-TO-DATE
+> Task :writeEditorCompletionSourceRoots UP-TO-DATE
+> Task :deployDebugMacos
+
+BUILD SUCCESSFUL in 2m 5s
+22 actionable tasks: 7 executed, 15 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+DEVELOPMENT_EXIT_CODE=0
