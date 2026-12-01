@@ -7,6 +7,8 @@ public partial class WebRtcChannelWidthsReference : WebRtcDataChannelExtension
     private int _lifeTime;
     private int _retransmits;
     private int _buffered;
+    private WriteModeEnum _writeMode = WriteModeEnum.Binary;
+    private ChannelState _readyState = ChannelState.Open;
     private bool _closed;
     private long _polls;
 
@@ -19,6 +21,12 @@ public partial class WebRtcChannelWidthsReference : WebRtcDataChannelExtension
         _buffered = buffered;
     }
 
+    public void kotlin_configure_enums(int mode, int state)
+    {
+        _writeMode = (WriteModeEnum)mode;
+        _readyState = (ChannelState)state;
+    }
+
     public long kotlin_polls() => _polls;
 
     public override int _GetAvailablePacketCount() => _available;
@@ -26,7 +34,8 @@ public partial class WebRtcChannelWidthsReference : WebRtcDataChannelExtension
     public override int _GetMaxPacketLifeTime() => _lifeTime;
     public override int _GetMaxRetransmits() => _retransmits;
     public override int _GetBufferedAmount() => _buffered;
-    public override ChannelState _GetReadyState() => _closed ? ChannelState.Closed : ChannelState.Open;
+    public override WriteModeEnum _GetWriteMode() => _writeMode;
+    public override ChannelState _GetReadyState() => _closed ? ChannelState.Closed : _readyState;
 
     public override Error _Poll()
     {

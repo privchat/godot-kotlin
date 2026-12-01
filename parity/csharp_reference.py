@@ -2508,11 +2508,14 @@ def compare_web_rtc_channel_widths(binary, project, env, dev):
         workflow = prefixed(output, "WEBRTC_CHANNEL_WIDTHS_SHARED ")
         refusals = prefixed(output, "WEBRTC_CHANNEL_WIDTHS_REFUSALS ")
         expected_refusals = "typed" if lang == "csharp" else ",".join(["true"] * 10)
+        expected_enums = "typed" if lang == "csharp" else ",".join(["true"] * 8)
+        enums = prefixed(output, "WEBRTC_CHANNEL_ENUMS ")
         diagnostics = dev.engine_diagnostic_lines(output)
         result[lang] = {
-            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "diagnostics": diagnostics,
+            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "enums": enums, "diagnostics": diagnostics,
             "log": log.name, "passed": code == 0 and workflow == [expected] and not diagnostics
             and refusals == [f"WEBRTC_CHANNEL_WIDTHS_REFUSALS {expected_refusals}"]
+            and enums == [f"WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals={expected_enums}"]
             and prefixed(output, "WEBRTC_CHANNEL_WIDTHS_RESULT ") == ["WEBRTC_CHANNEL_WIDTHS_RESULT failures=0"],
         }
     result["passed"] = all(item["passed"] for item in result.values())

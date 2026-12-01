@@ -1,0 +1,49 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_CHANNEL_WIDTHS_REFUSALS typed"
+    ],
+    "enums": [
+      "WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals=typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-channel-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_CHANNEL_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+    ],
+    "enums": [
+      "WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals=true,true,true,true,true,true,true,true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-channel-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "tested_baseline": "9571310ea237f98f85a97da55bc902988f3acad3",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "9888c7664bba490a6a4657f336c7e947074b511fe3765734de2d9758330c7eee",
+  "kotlin_sha256": "0cabdcafc943ce9c32c630fc31ba8a7f02c4ca93b56602a3b1622cdcb0c2ff16",
+  "godot_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_godot_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "3412df78ebef5c2b3111f99794a69ad5d35447453bc87371e88cafe5cffb2ea6",
+    "binding/src/scripts/kotlin/kotlin_webrtc_channel_widths.kt": "955c2068a8fe9fa19a5280a137e30fc0b152055c46e22b2611c28be8aa0a5d53",
+    "parity/csharp-reference/scripts/WebRtcChannelWidthsReference.cs": "bf4632d8fc93210c6dd81b00b6eba9446b5ca60bdcf7c55a1f366ae0bc413436",
+    "parity/webrtc-channel-widths/probe.gd": "7ec80b22de8a5c82c8cc7f95fc02304fc947885596f96e228cce755e0a01d1a4",
+    "parity/csharp_reference.py": "b59e5f69e5a6c9562fd8978a2383dc5056d673c71588cfee6989b50bd96495e1"
+  }
+}

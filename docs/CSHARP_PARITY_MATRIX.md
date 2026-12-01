@@ -493,6 +493,8 @@ Godot beta3 的后台载入进度由 [loadThreadedProgress](API_SURFACE.md) 补�
 
 ## P5-205 之后的本地验收增量
 
+- 局部显式函数类型导航、有见证的多文件 Git 恢复和 WebRTC 模式及状态校验通过官方 beta3 实跑。 [验收](../logs/development/beta3-p0-webrtc-channel-enums/result.json)
+
 - Kotlin 和官方 .NET beta3 对照通过命名 AStar2D 权重快照。覆盖大整数 ID、错误拒绝、NIL 保留权重和两种资源格式。 [无头验收](../logs/development/beta3-p0-named-weight-profiles/result.json)
 
 - 官方 beta3 的真实 CodeEdit 验证部分索引下 Int 和 String 的函数引用重载、错误拒绝和未保存缓冲区保全。 [复验](../logs/development/beta3-p0-typed-callable-reference-budget/README.md)

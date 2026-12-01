@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- WebRTC 扩展的写入模式和就绪状态拒绝高位截断与未定义值，官方 Kotlin 和 C# 合法状态、轮询、关闭和实例释放一致。 [验收](../logs/development/beta3-p0-webrtc-channel-enums/result.json)
+
 - 混合暂存中，可先恢复已核验的结构槽，再逐个恢复同目录有有效见证的普通文件，最后交换另一处旧结构。正反向菜单各通过四次确认，缺少见证或父目录被替换均拒绝。 [验收](../logs/development/beta3-p0-submodule-two-witnessed-files/manifest.json)
 
 - 普通顶层函数体内的局部变量声明有明确函数类型时，部分索引可解析未绑定的重载函数引用。实际 CodeEdit 验证两种类型精确跳转、最优候选缺失及隐式接收者场景拒绝。 [验收](../logs/development/beta3-p0-local-callable-reference-budget/result.json)

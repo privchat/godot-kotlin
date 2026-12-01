@@ -10,6 +10,8 @@ class KotlinWebRtcChannelWidths : WebRTCDataChannelExtension() {
     private var lifeTimeReply = 0L
     private var retransmitReply = 0L
     private var bufferedReply = 0L
+    private var modeReply = WebRTCDataChannel.WriteMode.BINARY
+    private var readyState = WebRTCDataChannel.ChannelState.OPEN
     private var closed = false
     private var polls = 0L
 
@@ -21,7 +23,14 @@ class KotlinWebRtcChannelWidths : WebRTCDataChannelExtension() {
         bufferedReply = buffered
     }
 
+    fun kotlin_configure_enums(mode: Long, state: Long) {
+        modeReply = WebRTCDataChannel.WriteMode(mode)
+        readyState = WebRTCDataChannel.ChannelState(state)
+    }
+
     fun kotlin_polls(): Long = polls
+
+    fun _get_write_mode(): WebRTCDataChannel.WriteMode = modeReply
 
     fun _get_available_packet_count(): Long = availableReply
     fun _get_id(): Long = idReply
@@ -30,7 +39,7 @@ class KotlinWebRtcChannelWidths : WebRTCDataChannelExtension() {
     fun _get_buffered_amount(): Long = bufferedReply
 
     fun _get_ready_state(): WebRTCDataChannel.ChannelState =
-        if (closed) WebRTCDataChannel.ChannelState.CLOSED else WebRTCDataChannel.ChannelState.OPEN
+        if (closed) WebRTCDataChannel.ChannelState.CLOSED else readyState
 
     fun _poll(): GodotError {
         polls++

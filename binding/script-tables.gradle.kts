@@ -9248,6 +9248,18 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    val answer = $call$nullable.$bits")
             line("    frame.returnLong(answer$nullable.takeIf { it in $mode.INHERIT.value..$mode.DISABLED.value }" +
                 " ?: state.user.getTooltipAutoTranslateMode().value)")
+        } else if (engineDerives(script.baseType, "WebRTCDataChannelExtension") &&
+            method.arguments.isEmpty() && method.name in setOf("_get_write_mode", "_get_ready_state") &&
+            method.returnType in setOf("godot.api.WebRTCDataChannel.WriteMode", "godot.api.WebRTCDataChannel.ChannelState",
+                "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // The engine narrows the Variant before interpreting the enum. In particular, a
+            // large invalid state must never turn into the valid OPEN state.
+            val enumType = if (method.name == "_get_write_mode") "WriteMode" else "ChannelState"
+            val endpoint = if (enumType == "WriteMode") "BINARY" else "CLOSED"
+            val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
+            val maximum = "godot.api.WebRTCDataChannel.$enumType.$endpoint.value"
+            line("    frame.returnLong($number.takeIf { it in 0L..$maximum } ?: 0L)")
         } else if (script.baseType == "TextServerExtension" && method.name == "_shaped_text_get_selection" &&
             method.returnType == "PackedVector2Array" && method.arguments.map { it.type } == listOf("RID", "Long", "Long")
         ) {
