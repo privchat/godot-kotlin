@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_grouped_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinebound":
+		call_deferred("_kotlin_budget_grouped_receiver", false, false, true, false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetwherereceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundedreceiver":
@@ -19479,7 +19481,7 @@ func _kotlin_native_highlighter() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false, generic: bool = false, parameterized_where: bool = false) -> void:
+func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false, generic: bool = false, parameterized_where: bool = false, parameterized_inline: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19509,6 +19511,10 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		prefix = ("package test.project\nimport proof.grouped.*\nfun <T> inspect(subject: T, optional: T?, "
 			+ "value: Map<String, List<ZGroupedBudgetPayload>?>): List<Int> "
 			+ "where T : ZGroupedBudgetGeneric<Map<String, List<ZGroupedBudgetPayload>?>> {\n")
+	if parameterized_inline:
+		prefix = "package test.project\nimport proof.grouped.*\n"
+		prefix += "fun <T : ZGroupedBudgetGeneric<Map<String, List<ZGroupedBudgetPayload>?>>, V> inspect("
+		prefix += "subject: T, optional: T?, value: Map<String, List<ZGroupedBudgetPayload>?>, unused: V) {\n"
 	var cases := [
 		[plain_prefix, "subject.budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
 		[prefix, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
@@ -19585,6 +19591,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		marker = "KOTLIN_BUDGET_BOUNDED_RECEIVER"
 	elif parameterized_where:
 		marker = "KOTLIN_BUDGET_WHERE_RECEIVER"
+	elif parameterized_inline:
+		marker = "KOTLIN_BUDGET_INLINE_BOUND"
 	elif generic:
 		marker = "KOTLIN_BUDGET_GENERIC_RECEIVER"
 	_check(not matches.has(false) and refusals == expected_refusals and unchanged and indexed,

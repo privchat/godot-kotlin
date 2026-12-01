@@ -2382,12 +2382,7 @@ PLAIN_STRING_LITERAL = re.compile(r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r')*"')
 PLAIN_CHAR_LITERAL = re.compile(r"'(?:[^'\\\r\n]|" + LITERAL_ESCAPE + r")'")
 PLAIN_PARAMETER = re.compile(r"(" + IDENTIFIER.pattern + r")\s*:\s*")
 PARAMETER_END = re.compile(r"(?:=\s*" + PLAIN_PARAMETER_DEFAULT + r"\s*)?(?:,\s*|$)")
-# scope_types includes inline and where-clause bounds in the required source closure.
-PLAIN_TYPE_PARAMETER = r"\s*(" + IDENTIFIER.pattern + r")(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*"
-PLAIN_FUNCTION_HEADER = re.compile(
-    FUNCTION_SCOPE.pattern + r"\s+(?:<(?P<type_parameters>[^<>]*)>\s*)?" + IDENTIFIER.pattern
-    + r"\s*\((?P<parameters>[^()]*)\)(?P<tail>[^()]*)"
-)
+PLAIN_FUNCTION_HEADER = re.compile(IDENTIFIER.pattern + r"\s*\((?P<parameters>[^()]*)\)(?P<tail>[^()]*)")
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
                              + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
 GUARD_LITERAL = r'(?:null|true|false|-?[0-9]+|"[^"\\$\r\n]*")'
@@ -2553,18 +2548,50 @@ def call_arguments(masked, offset):
     return None
 
 
+def plain_type_parameters(text):
+    """Read the name and optional full nested named bound of each inline type parameter."""
+    # Keep unsupported annotations, function types and braced expressions outside this proof.
+    if any(char in text for char in "()[]{}"):
+        return None
+    names = set()
+    cursor = skip_whitespace(text, 0)
+    while cursor < len(text):
+        parameter = IDENTIFIER.match(text, cursor)
+        if parameter is None or parameter[0] in names or parameter[0] in KOTLIN_HARD_KEYWORDS:
+            return None
+        names.add(parameter[0])
+        cursor = skip_whitespace(text, parameter.end())
+        if text[cursor:cursor + 1] == ":":
+            bound = anchor_type(text, skip_whitespace(text, cursor + 1), apply_anchor_arguments)
+            if bound is None or bound[0] is None:
+                return None
+            cursor = bound[1]
+        if cursor == len(text):
+            break
+        if text[cursor] != ",":
+            return None
+        cursor = skip_whitespace(text, cursor + 1)
+    return names or None
+
+
 def has_plain_function_parameter(header, name):
     """Confirm a direct value parameter of the innermost simple named function."""
-    function = PLAIN_FUNCTION_HEADER.fullmatch(header)
+    declaration = FUNCTION_SCOPE.match(header)
+    if declaration is None or not header[declaration.end():declaration.end() + 1].isspace():
+        return False
+    cursor = skip_whitespace(header, declaration.end())
+    type_names = set()
+    if header[cursor:cursor + 1] == "<":
+        end = angle_brackets_end(header, cursor)
+        if end is None:
+            return False
+        type_names = plain_type_parameters(header[cursor + 1:end - 1])
+        if type_names is None:
+            return False
+        cursor = skip_whitespace(header, end)
+    function = PLAIN_FUNCTION_HEADER.fullmatch(header, cursor)
     if function is None:
         return False
-    type_names = set()
-    if function["type_parameters"] is not None:
-        for part in function["type_parameters"].strip().removesuffix(",").split(","):
-            parameter = re.fullmatch(PLAIN_TYPE_PARAMETER, part)
-            if parameter is None or parameter[1] in type_names or parameter[1] in KOTLIN_HARD_KEYWORDS:
-                return False
-            type_names.add(parameter[1])
     tail = function["tail"].strip()
     if tail.startswith(":"):
         result = anchor_type(tail, skip_whitespace(tail, 1), apply_anchor_arguments)
