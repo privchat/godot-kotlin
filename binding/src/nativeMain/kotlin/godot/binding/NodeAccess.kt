@@ -689,6 +689,7 @@ internal object NodeAccess {
     }
 
     fun child(id: Long, index: Long, includeInternal: Boolean): Long = memScoped {
+        require(index in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { "Node.getChild index must fit int32" }
         val number = alloc<LongVar>().also { it.value = index }
         val internal = alloc<UByteVar>().also { it.value = if (includeInternal) 1u else 0u }
         val args = allocArray<GDExtensionConstTypePtrVar>(2)

@@ -10279,6 +10279,10 @@ def verify_native_integer_widths():
     verify_integer_widths("native-integer-widths", "NATIVE_INTEGER_WIDTHS")
 
 
+def verify_handwritten_integer_widths():
+    verify_integer_widths("handwritten-integer-widths", "HANDWRITTEN_INTEGER_WIDTHS")
+
+
 def verify_camera_feed():
     name = "synthetic-camera-feed"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13987,6 +13991,7 @@ def main():
         verify_locale_text_server()
         verify_rendering_integer_widths()
         verify_native_integer_widths()
+        verify_handwritten_integer_widths()
         verify_camera_feed()
         verify_double_row_arrays()
         verify_float32_rows()

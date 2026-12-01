@@ -1,0 +1,225 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round61-handwritten-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 4.3,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round61-handwritten-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round61-handwritten-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 3.1,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--no-daemon",
+      "--max-workers=2",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "87b776a48bd3113e435bc38a5a33ac0fd3f70ec8ee81af9d88bd0ed64ea7b34a",
+    "log": "native-build-summary.log",
+    "initial_link_retry": {
+      "outcome": "Gradle build daemon exited unexpectedly during Native linking.",
+      "excerpt": "initial-link-diagnostic.log",
+      "full_log_sha256": "ffc72c4e46419bd9732a81d623baf2487e531b86aca593ac07a8abfeed778c16"
+    }
+  },
+  "handwritten_integer_widths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "workflow": [
+        "HANDWRITTEN_INTEGER_WIDTHS exact_and_refused=true released=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-handwritten-integer-widths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "HANDWRITTEN_INTEGER_WIDTHS exact_and_refused=true released=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-handwritten-integer-widths-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized_exit": 0,
+  "pinned_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "handwritten_width_review": {
+    "Animation.track_get_key_value": {
+      "hash": 678354945,
+      "signed_slots": [
+        "track_idx",
+        "key_idx"
+      ]
+    },
+    "Animation.value_track_interpolate": {
+      "hash": 747269075,
+      "signed_slots": [
+        "track_idx"
+      ]
+    },
+    "MeshLibrary.get_item_shapes": {
+      "hash": 663333327,
+      "signed_slots": [
+        "id"
+      ]
+    },
+    "Node.get_child": {
+      "hash": 541253412,
+      "signed_slots": [
+        "idx"
+      ]
+    }
+  },
+  "baseline": {
+    "command": [
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/test-project",
+      "--script",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/handwritten-integer-widths/probe.gd"
+    ],
+    "exit": 1,
+    "log": "baseline.log",
+    "native_sha256": "7b6321d1ec9e1f2ea89a6a750c99d48e5fcebf486ef638e8079f86c43a10c318",
+    "source_sha256": {
+      "binding/src/nativeMain/kotlin/godot/binding/NodeAccess.kt": "d095225e56155d6b2944257d91fd709a7232472f9de8ab9a61d3bfd34c68241c",
+      "binding/src/nativeMain/kotlin/godot/scripting/GridMapResourcePlacement.kt": "33a1ac5ef79a649ff678d09396bdd34bf5c0d3b15781ae81b9e3df6440e359cc"
+    },
+    "fixture_sha256": "e82186c93e188a99ac5a6f234f47a8ab416b5cff0d50edbc20eb59865321defa",
+    "kotlin_fixture_sha256": "f2b6bff26b2268257a432c740f28330266e28ead27680620a7968d3d00f4e2ce"
+  },
+  "gridmap_resource_rows": {
+    "exit": 0,
+    "command": [
+      "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/gridmap_resource_rows.py",
+      "--evidence",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/logs/development/beta3-p0-handwritten-integer-widths/gridmap-resource-rows.json"
+    ],
+    "seconds": 1.0,
+    "log": "gridmap-resource-rows-driver.log",
+    "evidence": "gridmap-resource-rows.json"
+  },
+  "related_same_engine_workflows": {
+    "node_child_options": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "log": "csharp-reference-node-child-options-csharp.log",
+        "workflow": [
+          "NODE_CHILD_OPTIONS_SHARED readback=true regular=true all=true readable=true resolved=true freed=true"
+        ],
+        "diagnostics": []
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "log": "csharp-reference-node-child-options-kotlin.log",
+        "workflow": [
+          "NODE_CHILD_OPTIONS_SHARED readback=true regular=true all=true readable=true resolved=true freed=true"
+        ],
+        "diagnostics": []
+      },
+      "passed": true
+    },
+    "animation_keys": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+          "ANIMATION_TRACK_VALUES_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-animation-track-values-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "ANIMATION_TRACK_VALUES_SHARED read=true preserved=true released=true owner_drop=true",
+          "ANIMATION_TRACK_VALUES_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-animation-track-values-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "generated_widths": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "NATIVE_INTEGER_WIDTHS exact_and_refused=true released=true"
+        ],
+        "passed": true,
+        "log": "csharp-reference-native-integer-widths-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "NATIVE_INTEGER_WIDTHS exact_and_refused=true released=true"
+        ],
+        "passed": true,
+        "log": "csharp-reference-native-integer-widths-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "native_debug_library_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+  "assembly_sha256": "eed30fffea007bd6ab47df633fdb933e8ef4eda2f95530e1f8926234c8645da3"
+}

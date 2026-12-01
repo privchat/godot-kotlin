@@ -1,0 +1,7 @@
+$ /private/tmp/godot-round61-handwritten-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round61-handwritten-reference/project --script /private/tmp/godot-round61-handwritten-reference/project/node_child_options_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+NODE_CHILD_OPTIONS_SHARED readback=true regular=true all=true readable=true resolved=true freed=true
+NODE_CHILD_OPTIONS_RESULT failures=0
+
+[exit 0]

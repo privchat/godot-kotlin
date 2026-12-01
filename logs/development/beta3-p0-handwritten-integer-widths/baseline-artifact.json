@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot",
+    "--headless",
+    "--path",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/test-project",
+    "--script",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/handwritten-integer-widths/probe.gd"
+  ],
+  "exit": 1,
+  "log": "baseline.log",
+  "native_sha256": "7b6321d1ec9e1f2ea89a6a750c99d48e5fcebf486ef638e8079f86c43a10c318",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/NodeAccess.kt": "d095225e56155d6b2944257d91fd709a7232472f9de8ab9a61d3bfd34c68241c",
+    "binding/src/nativeMain/kotlin/godot/scripting/GridMapResourcePlacement.kt": "33a1ac5ef79a649ff678d09396bdd34bf5c0d3b15781ae81b9e3df6440e359cc"
+  },
+  "fixture_sha256": "e82186c93e188a99ac5a6f234f47a8ab416b5cff0d50edbc20eb59865321defa",
+  "kotlin_fixture_sha256": "f2b6bff26b2268257a432c740f28330266e28ead27680620a7968d3d00f4e2ce"
+}

@@ -6,7 +6,7 @@ import godot.api.Mesh
 import godot.api.MeshLibrary
 import godot.api.Shape3D
 import godot.binding.EngineCall
-import godot.binding.SArg
+import godot.binding.checkedIntegerSArg
 
 /** A resource with its stock placement transform. Release its reference with [RefCounted.release]. */
 data class ResourcePlacement<out T : RefCounted>(val resource: T, val transform: Transform3D)
@@ -34,7 +34,7 @@ fun GridMap.getBakeMeshes(owner: GodotScript): List<ResourcePlacement<ArrayMesh>
 /** Snapshot one MeshLibrary item's collision shapes, retaining each independently for [owner]. */
 fun MeshLibrary.getItemShapes(owner: GodotScript, id: Long): List<ResourcePlacement<Shape3D>> =
     EngineCall.ownedTransformRows(owner, "Shape3D", true, instanceId, "MeshLibrary", "get_item_shapes", 663333327L, 1,
-        SArg.Number(id)).map { (shape, ticket, transform) ->
+        checkedIntegerSArg(id, Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong(), "MeshLibrary item ID", "int32")).map { (shape, ticket, transform) ->
             ResourcePlacement(Shape3D().apply {
                 instanceId = shape
                 referenceTicket = ticket
