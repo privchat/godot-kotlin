@@ -2809,6 +2809,10 @@ REFERENCE_ALIAS_DECLARATION = re.compile(
 REFERENCE_ALIAS_CHAIN_LIMIT = 8
 REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
 REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
+REFERENCE_LOCAL_RECEIVER = re.compile(
+    r"\s*val[ \t]+(" + IDENTIFIER.pattern + r")[ \t]*:[ \t]*(?P<type_name>"
+    + IDENTIFIER.pattern + r")[ \t]*=[ \t]*(?P=type_name)[ \t]*\([ \t]*\)[ \t]*;?\s*"
+)
 REFERENCE_LOCAL_NEXT = re.compile(r"(?:return|throw)\b|\}")
 REFERENCE_END = re.compile(r"[ \t]*(?:(?:;[ \t]*)?(?:\r?\n|\Z)|;)")
 REFERENCE_FOLLOWING_DECLARATION = re.compile(
@@ -2979,6 +2983,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     scopes, terminal_guard = scope
     reference = masked[:offset].rstrip().endswith("::")
     imported_alias = None
+    local_reference_receiver = False
     if reference:
         if scopes:
             # Only the direct body of one ordinary top-level function can add a local initializer.
@@ -2992,12 +2997,17 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             return False
         arguments, imported_alias, receiver = expected
         if receiver:
-            # A first statement keeps the exact value parameter and its authored type.
-            # Later statements can narrow it or bind another value with the same name.
-            line_start = masked.rfind("\n", 0, offset) + 1
-            if (not scopes or masked[scopes[0][1] + 1:line_start].strip()
-                    or readable_reference_imports(masked) is None):
+            if not scopes or readable_reference_imports(masked) is None:
                 return False
+            # Account for the whole prefix so no other statement can narrow or shadow the receiver.
+            line_start = masked.rfind("\n", 0, offset) + 1
+            prior = masked[scopes[0][1] + 1:line_start]
+            if prior.strip():
+                declaration = REFERENCE_LOCAL_RECEIVER.fullmatch(prior)
+                if (declaration is None or declaration[1] != receiver
+                        or sum(binding[1] == receiver for binding in LOCAL_BINDING.finditer(masked)) != 1):
+                    return False
+                local_reference_receiver = True
     else:
         arguments = call_arguments(masked, stop)
         if arguments is None:
@@ -3010,7 +3020,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     bindings = local_bindings(masked)
     parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and
                           has_plain_function_parameter(declaration_headers[-1], receiver))
-    if reference and receiver and not parameter_receiver:
+    if reference and receiver and not (parameter_receiver or local_reference_receiver):
         return False
     if (safe_call or guarded_receiver or grouped_receiver) and not parameter_receiver:
         # The receiver must keep its binding through the type test. Entering a confirmed branch

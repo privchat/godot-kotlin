@@ -198,6 +198,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "bound")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetlocalboundreference":
+		call_deferred("_kotlin_budget_callable_reference", "local_bound")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
@@ -19681,7 +19683,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 
 
 func _kotlin_budget_callable_reference(mode := "") -> void:
-	var bound := mode == "bound"
+	var constructed := mode == "local_bound"
+	var bound := constructed or mode == "bound"
 	var local := bound or mode == "local"
 	var alias := mode == "alias"
 	var generic := mode == "generic"
@@ -19704,11 +19707,15 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var local_header := header + "fun inspectReference() {\n    "
 	if bound:
 		local_header = header + "fun inspectReference(subject: ExtensionReceiver) {\n    "
+	if constructed:
+		local_header = header + "fun inspectReference() {\n    val subject: ExtensionReceiver = ExtensionReceiver()\n    "
 	var receiver := "subject" if bound else ""
 	var alias_line := "typealias Expected = (Int) -> Int\n" if alias else ""
 	var prefix := local_header if local else header + alias_line
 	var ending := "\n}\n" if local else "\n"
 	var row := 3 if local or alias or external else 2
+	if constructed:
+		row += 1
 	if external:
 		prefix = header + "import proof.reference.ExternalInt\n"
 	var marker := "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE" if local else "KOTLIN_BUDGET_CALLABLE_REFERENCE"
@@ -19724,6 +19731,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
+	if constructed:
+		marker = "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
@@ -19769,6 +19778,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		refusal_prefix = prefix + "val preceding = 1\n    "
 		refusal = "val chosen: (Int) -> Int = subject::referencePick"
 		refusal_row += 1
+	if constructed:
+		refusal_prefix = prefix.replace("val subject", "var subject")
+		refusal_row = row
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", refusal_row,
 		editor.get_line(refusal_row).find("referencePick") + 1))
@@ -19801,6 +19813,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " omitted_intermediate_refused="
 	if bound:
 		boundary = " preceding_statement_refused="
+	if constructed:
+		boundary = " mutable_receiver_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],
 		" untyped_refused=", refusals[0], boundary, refusals[1],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)

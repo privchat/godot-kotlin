@@ -1,0 +1,7 @@
+# Budgeted navigation for a locally constructed Kotlin receiver
+
+The official macOS arm64 Godot 4.8-beta3 headless CodeEdit probe emits `symbol_lookup` for a typed bound reference. The first statement of its ordinary function body is `val subject: Receiver = Receiver()` and the typed reference follows that declaration. The editor must open the exact read-only preview for an `Int` extension and a `String` member. Untyped navigation, a mutable receiver and an omitted winning extension must refuse. The probe verifies its unsaved buffer, caret and saved source and restores its disposable fixture.
+
+Run `python3 parity/editor_tooling.py --only kbudgetlocalboundreference` on `a60bf7ec` and with the patch. Both use identical pinned engine, native editor bridge and compiler plugin binaries and the same fixture. `kbudgetboundcallablereference` verifies the existing parameter receiver. The Python-only host change keeps the existing candidate closure, file, byte, depth and engine watchdog settings.
+
+A separate bounded K2 control resolves the exact extension after collecting the receiver declaration. Removing that extension leaves an `Any` fallback in the exact compiler snapshot. K2 by itself chooses the fallback and the production host refuses its coordinate. The proof also refuses a missing receiver type, a mutable binding, an inferred type, a factory or argument-bearing initializer, a computed receiver, preceding unrelated statements, shadowing and nested scopes. Index selection completed 111 cases and 790 assertions.

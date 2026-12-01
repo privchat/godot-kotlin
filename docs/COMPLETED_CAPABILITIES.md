@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引下，普通顶层函数开头的显式类型局部 `val` 可绑定到直接无参构造得到的接收者。无头 CodeEdit 定位 Int 扩展和 String 成员，对可变声明及缺失的精确重载拒绝跳转。原形参接收者及 790 项索引断言通过。[验收](../logs/development/beta3-p0-local-bound-reference/result.json)
+
 - 资源保存和 UID 更新通过官方 beta3 公开入口实测。C# 与 Kotlin 的合法错误值、参数、文件内容、注销和释放一致。Kotlin 另拒绝十个越界结果，既有资源虚方法和 WebRTC 命令对照通过。[验收](../logs/development/beta3-p0-resource-saver-errors/result.json)
 
 - 部分索引可跨明确导入的文件核验最多八段非泛型函数类型别名。实际三文件 CodeEdit 通过 Int／String 重载及遗漏中间别名或赢家时的拒绝。同文件链、八段与九段证明边界、790 项索引断言通过。[验收](../logs/development/beta3-p0-imported-alias-hops/result.json)
