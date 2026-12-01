@@ -1702,6 +1702,30 @@ def compare_visual_shader_hooks(binary, project, env, dev):
                         "diagnostics": dev.export_log_errors(output), "log": log.name,
                         "passed": code == 0 and dev.visual_shader_hooks_passed(output)}
     result["passed"] = all(trial["passed"] for trial in result.values())
+    width_driver = ROOT / "parity/visual-shader-callback-widths/probe.gd"
+    width_reference = project / "visual_shader_callback_widths_probe.gd"
+    width_reference.write_text(width_driver.read_text().replace("kotlin_visual_shader_hooks.kt", "VisualShaderHooksReference.cs"))
+    result["widths"] = {}
+    expected = ("VISUAL_SHADER_CALLBACK_WIDTHS_SHARED ordinary=true absent=true min_signed=true "
+                "max_signed=true recovered=true")
+    for lang, engine, workspace, probe, options in (
+            ("csharp", binary, project, width_reference, ["--", "--csharp"]),
+            ("kotlin", dev.ENGINE, dev.PROJECT, width_driver, [])):
+        log = LOGS / f"csharp-reference-visual-shader-callback-widths-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace),
+                                    "--quit-after", "600", "--script", str(probe), *options], log, env=env, timeout=45)
+        workflow = prefixed(output, "VISUAL_SHADER_CALLBACK_WIDTHS_SHARED ")
+        refusals = prefixed(output, "VISUAL_SHADER_CALLBACK_WIDTHS_REFUSALS ")
+        expected_refusals = "typed" if lang == "csharp" else ",".join(["true"] * 8)
+        diagnostics = dev.engine_diagnostic_lines(output)
+        result["widths"][lang] = {
+            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "diagnostics": diagnostics,
+            "log": log.name,
+            "passed": code == 0 and workflow == [expected] and not diagnostics
+            and refusals == [f"VISUAL_SHADER_CALLBACK_WIDTHS_REFUSALS {expected_refusals}"]
+            and prefixed(output, "VISUAL_SHADER_CALLBACK_WIDTHS_RESULT ") == ["VISUAL_SHADER_CALLBACK_WIDTHS_RESULT failures=0"],
+        }
+    result["passed"] = result["passed"] and all(trial["passed"] for trial in result["widths"].values())
     return result
 
 

@@ -5,13 +5,27 @@ using Godot.Collections;
 public partial class VisualShaderHooksReference : VisualShaderNodeCustom
 {
     private long _optionCalls;
+    private int _inputPorts;
+    private int _outputPorts = 1;
+    private int _properties = 1;
+    private int _defaultInput;
+
+    public void kotlin_set_port_width_values(int inputs, int outputs, int options, int defaultPort)
+    {
+        _inputPorts = inputs;
+        _outputPorts = outputs;
+        _properties = options;
+        _defaultInput = defaultPort;
+    }
 
     public override string _GetName() => "Selectable Alpha";
-    public override int _GetOutputPortCount() => 1;
+    public override int _GetInputPortCount() => _inputPorts;
+    public override int _GetDefaultInputPort(VisualShaderNode.PortType type) => _defaultInput;
+    public override int _GetOutputPortCount() => _outputPorts;
     public override VisualShaderNode.PortType _GetOutputPortType(int port) => VisualShaderNode.PortType.Scalar;
     public override string _GetOutputPortName(int port) => "alpha";
 
-    public override int _GetPropertyCount() => 1;
+    public override int _GetPropertyCount() => _properties;
     public override string _GetPropertyName(int index) => "Strength";
     public override string[] _GetPropertyOptions(int index)
     {

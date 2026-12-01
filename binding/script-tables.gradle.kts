@@ -9265,21 +9265,26 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val result = if (method.returnType == "ULong") "$call.takeIf { it <= $maximum.toULong() }?.toLong()"
                 else "$call.toLong().takeIf { it in $minimum..$maximum.toLong() }"
             line("    frame.returnLong($result ?: $fallback)")
-        } else if (method.arguments.isEmpty() &&
-            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
-            ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
-                (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
-                (method.name == "_get_beat_count" && engineDerives(script.baseType, "AudioStream")) ||
-                (method.name in setOf("_get_surface_count", "_get_blend_shape_count") &&
-                    engineDerives(script.baseType, "Mesh")) ||
-                (method.name in setOf("_get_unique_id", "_get_remote_sender_id") &&
-                    engineDerives(script.baseType, "MultiplayerAPIExtension")) ||
-                (method.name in setOf("_get_width", "_get_height", "_get_mipmap_count") &&
-                    engineDerives(script.baseType, "Texture2D")) ||
-                (method.name in setOf("_get_width", "_get_height", "_get_layers") &&
-                    engineDerives(script.baseType, "TextureLayered")) ||
-                (method.name in setOf("_get_width", "_get_height", "_get_depth") &&
-                    engineDerives(script.baseType, "Texture3D")))
+        } else if (method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
+            ((engineDerives(script.baseType, "VisualShaderNodeCustom") &&
+                ((method.arguments.isEmpty() &&
+                    method.name in setOf("_get_input_port_count", "_get_output_port_count", "_get_property_count")) ||
+                    (method.name == "_get_default_input_port" &&
+                        method.arguments.singleOrNull()?.type == "godot.api.VisualShaderNode.PortType"))) ||
+                (method.arguments.isEmpty() &&
+                    ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
+                        (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
+                        (method.name == "_get_beat_count" && engineDerives(script.baseType, "AudioStream")) ||
+                        (method.name in setOf("_get_surface_count", "_get_blend_shape_count") &&
+                            engineDerives(script.baseType, "Mesh")) ||
+                        (method.name in setOf("_get_unique_id", "_get_remote_sender_id") &&
+                            engineDerives(script.baseType, "MultiplayerAPIExtension")) ||
+                        (method.name in setOf("_get_width", "_get_height", "_get_mipmap_count") &&
+                            engineDerives(script.baseType, "Texture2D")) ||
+                        (method.name in setOf("_get_width", "_get_height", "_get_layers") &&
+                            engineDerives(script.baseType, "TextureLayered")) ||
+                        (method.name in setOf("_get_width", "_get_height", "_get_depth") &&
+                            engineDerives(script.baseType, "Texture3D")))))
         ) {
             // These engine receivers narrow the Variant directly to signed int32. A video
             // channel count that truncates to a positive value also installs the audio callback.

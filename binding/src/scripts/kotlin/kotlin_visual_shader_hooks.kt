@@ -8,13 +8,26 @@ import godot.scripting.PackedStringArray
 
 class KotlinVisualShaderHooks : VisualShaderNodeCustom() {
     private var optionCalls = 0L
+    private var inputPorts = 0L
+    private var outputPorts = 1L
+    private var propertyCount = 1L
+    private var defaultInput = 0L
+
+    fun kotlin_set_port_width_values(inputs: Long, outputs: Long, options: Long, defaultPort: Long) {
+        inputPorts = inputs
+        outputPorts = outputs
+        propertyCount = options
+        defaultInput = defaultPort
+    }
 
     fun _get_name(): String = "Selectable Alpha"
-    fun _get_output_port_count(): Long = 1L
+    fun _get_input_port_count(): Long = inputPorts
+    fun _get_default_input_port(type: VisualShaderNode.PortType): Long = defaultInput
+    fun _get_output_port_count(): Long = outputPorts
     fun _get_output_port_type(port: Long): VisualShaderNode.PortType = VisualShaderNode.PortType.SCALAR
     fun _get_output_port_name(port: Long): String = "alpha"
 
-    fun _get_property_count(): Long = 1L
+    fun _get_property_count(): Long = propertyCount
     fun _get_property_name(index: Long): String = "Strength"
 
     fun _get_property_options(index: Long): PackedStringArray {
