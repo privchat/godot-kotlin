@@ -1009,6 +1009,7 @@ def main():
         "kbudgetpackagehopsreference": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE_RESULT",
         "kbudgetpermutedhopsreference": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE_RESULT",
         "kbudgetfixedhopsreference": "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE_RESULT",
+        "kbudgetwrappedhopsreference": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1100,6 +1101,7 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
+                    wrapped_hops = mode == "kbudgetwrappedhopsreference"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
                     (sources / "chain_middle.kt").unlink()
                     if mode == "kbudgetaliascallablereference":
@@ -1125,10 +1127,11 @@ def main():
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
                     if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
                                 "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
-                                "kbudgetfixedhopsreference"):
+                                "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"
+                        expanded_roots = fixed_hops or wrapped_hops
                         generic_hops = mode != "kbudgethopsreference"
                         hop_package = "proof.reference" if package_hops else "proof.middle"
                         hop_imports = ("" if package_hops else
@@ -1138,25 +1141,35 @@ def main():
                         single = "<T>" if generic_hops else ""
                         pair = "<T, R>" if generic_hops else ""
                         forwarded_pair = "<R, T>" if permuted_hops else pair
-                        int_root_formals = pair if fixed_hops else single
+                        int_root_formals = pair if expanded_roots else single
                         int_root_arguments = "<T, T>" if fixed_hops else single
-                        string_hop_formals = single if fixed_hops else pair
+                        string_hop_formals = single if expanded_roots else pair
                         string_root_arguments = "<T, kotlin.Int>" if fixed_hops else forwarded_pair
+                        extra_alias = ""
+                        extra_hops = ""
+                        if wrapped_hops:
+                            int_root_arguments = "<T?, kotlin.Int>"
+                            string_root_arguments = "<kotlin.collections.List<T>, kotlin.Int>"
+                            hop_imports += "import proof.middle.CustomHop\n"
+                            extra_alias = "typealias ExternalCustom<T> = CustomHop<T>\n"
+                            extra_hops = ("typealias CustomList<T> = kotlin.collections.List<T>\n"
+                                          "typealias CustomHop<T> = StringRoot<CustomList<T>, kotlin.Int>\n")
                         single_input = "T" if generic_hops else "Int"
-                        single_output = "R" if fixed_hops else "Int"
+                        single_output = "R" if expanded_roots else "Int"
                         pair_input = "T" if generic_hops else "String"
                         pair_output = "R" if generic_hops else "Int"
                         (sources / "Alias.kt").write_text(
                             f"package proof.reference\n{hop_imports}"
                             f"typealias ExternalInt{single} = IntHop{single}\n"
-                            f"typealias ExternalString{string_hop_formals} = StringHop{string_hop_formals}\n{private_alias}")
+                            f"typealias ExternalString{string_hop_formals} = StringHop{string_hop_formals}\n"
+                            f"{private_alias}{extra_alias}")
                         (sources / "ZZLateRootAlias.kt").write_text(
                             f"package proof.reference\n{late_import}"
                             f"typealias ExternalLate{single} = LateHop{single}\n")
                         (sources / "Hops.kt").write_text(
                             f"package {hop_package}\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
                             f"typealias IntHop{single} = IntRoot{int_root_arguments}\n"
-                            f"typealias StringHop{string_hop_formals} = StringRoot{string_root_arguments}\n")
+                            f"typealias StringHop{string_hop_formals} = StringRoot{string_root_arguments}\n{extra_hops}")
                         (sources / "Roots.kt").write_text(
                             "package proof.target\n"
                             f"typealias IntRoot{int_root_formals} = ({single_input}) -> {single_output}\n"
@@ -1180,8 +1193,12 @@ def main():
                     for index in range(260):
                         (sources / f"Filler{index:03}.kt").write_text(
                             f"package proof.reference\nfun unrelatedReference{index:03}() = {index}\n")
-                    for file, kind, result in (("AAny", "Any", "2"), ("ZInt", "Int", "value"),
-                                               ("ZString", "String", "value.length")):
+                    overloads = (("AAny", "Any", "2"), ("ZInt", "Int", "value"),
+                                 ("ZString", "String", "value.length"))
+                    if wrapped_hops:
+                        overloads = (("AAny", "Any?", "2"), ("ZInt", "Int?", "value ?: 0"),
+                                     ("ZString", "kotlin.collections.List<String>", "value.size"))
+                    for file, kind, result in overloads:
                         (sources / f"{file}.kt").write_text(
                             f"package proof.reference\nfun {receiver}referencePick(value: {kind}): Int = {result}\n")
                 elif mode == "kobjectextensioncompletion":

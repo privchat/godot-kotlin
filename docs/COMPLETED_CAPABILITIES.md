@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 超预算函数别名链可核对可空形参和已知全限定 Kotlin 容器形状。真实 CodeEdit 准确选择可空 Int 与 `List<String>` 重载，缺失依赖和自定义包装保留拒绝，固定和重复形参回归通过。嵌套 Map/List 已通过索引证明。[实跑](../logs/development/beta3-p0-wrapped-reference-alias/result.json)
+
 - 普通调用帧预览经过核对的 Kotlin 列表和字典实现。自定义集合及其嵌套位置显示不可用，标准容器其他元素仍能显示。官方远程调试复现旧版读取用户 getter 18 次，修复后为零；标量和 PackedArray setter 对照通过。[实跑](../logs/development/beta3-p0-debugger-ordinary-collections/result.json)
 
 - 子模块整棵普通目录可分步恢复合计 33–64 个文件，每次最多 32 个，并核对现存父目录的跟踪见证。官方 Tools 复验正反向各恢复 40 个文件；真实 Git 核对 64 个上限、用户文件占位和相关状态保全。[实跑](../logs/development/beta3-p0-grouped-missing-ordinary-subtrees/manifest.json)

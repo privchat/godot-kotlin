@@ -1,0 +1,42 @@
+{
+  "baseline": "2d72fbaaca531854bd29bfd446fc7e3ab264c9d6",
+  "native_artifact_source": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "native_rebuilt": false,
+  "command": "python3 parity/editor_tooling.py --only kbudgetwrappedhopsreference",
+  "identical_input_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "debug_library": "8fb0d5209be507357b94c1655f05c65ccb2902219a8ccc26d1f9f6eca30b3c6e",
+    "fixture": "6e7cf5894cc7a1c0d3cf2251511775e09b18eefad95ecfa91c6582d8f4925606",
+    "harness": "af15c7bb87641c316ac43255013677018a4d13ad80c9722e93f935125170a34a"
+  },
+  "host_sha256": {
+    "before": "27704d57d9d5f9a2900153275c9aef0e1320c3c61e3bfbf1bb681740eafee40f",
+    "after": "f819b14ceaf3c831761f2913caf10c66088426eb8ed31c408e4d4930dd1dd2c7"
+  },
+  "engine_results": {
+    "before": {
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_s": 110.2,
+      "marker": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE int=false string=false custom_wrapper_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "4e59137e5280679c43a6071b989990fb4a7ed75cd4f8729fbedc45b6d0d8d433"
+    },
+    "after": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_s": 74.2,
+      "marker": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE int=true string=true custom_wrapper_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "5ba4b5c467962418bd0b3c9d3ed1e3d0773b3ce38f1ad9e8b0d692473993364a"
+    },
+    "fixed_control": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_s": 73.1,
+      "marker": "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE int=true string=true incompatible_return_refused=true omitted_intermediate_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "15117b6fb8d8851b15e0a32c6b8776aeede6a93217a624aa3547bc39a097139b"
+    }
+  }
+}

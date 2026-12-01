@@ -14547,6 +14547,8 @@ def main():
                            "--only", "kbudgetpermutedhopsreference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-fixed-alias-hops", 180,
                            "--only", "kbudgetfixedhopsreference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-wrapped-alias-hops", 180,
+                           "--only", "kbudgetwrappedhopsreference").strip())
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
                            "--submodule-step-finish-index-before-head-only",
                            "--submodule-step-preserve-split-index", "complete").strip())

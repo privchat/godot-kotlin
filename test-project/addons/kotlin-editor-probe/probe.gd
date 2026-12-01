@@ -202,6 +202,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "permuted_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetfixedhopsreference":
 		call_deferred("_kotlin_budget_callable_reference", "fixed_hops")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetwrappedhopsreference":
+		call_deferred("_kotlin_budget_callable_reference", "wrapped_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19704,7 +19706,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var package_hops := mode == "package_hops"
 	var permuted_hops := mode == "permuted_hops"
 	var fixed_hops := mode == "fixed_hops"
-	var generic := package_hops or permuted_hops or fixed_hops or mode in ["generic", "generic_hops"]
+	var wrapped_hops := mode == "wrapped_hops"
+	var single_argument := fixed_hops or wrapped_hops
+	var generic := package_hops or permuted_hops or single_argument or mode in ["generic", "generic_hops"]
 	var external := generic or mode in ["external", "chain", "hops"]
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -19766,6 +19770,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE"
 	if fixed_hops:
 		marker = "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE"
+	if wrapped_hops:
+		marker = "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
@@ -19787,12 +19793,15 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 				expected_arguments = "<Int>" if kind == "Int" else "<String, Int>"
 			if permuted_hops and kind == "String":
 				expected_arguments = "<Int, String>"
-			if fixed_hops:
+			if single_argument:
 				expected_arguments = "<" + kind + ">"
 			source = prefix.replace("ExternalInt", "External" + kind) + "val chosen: External" + kind + expected_arguments + " = ::referencePick\n"
 		if classifier:
 			source = prefix + "val chosen: (ExtensionReceiver, " + kind + ") -> Int = ExtensionReceiver::referencePick\n"
 		var target_file: String = "Z" + kind + ".kt"
+		var target_type: String = kind
+		if wrapped_hops:
+			target_type = "Int?" if kind == "Int" else "kotlin.collections.List<String>"
 		if (bound or classifier) and kind == "String":
 			source = source.replace("ExtensionReceiver", "MemberReceiver")
 			target_file = "Receivers.kt"
@@ -19804,7 +19813,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			if preview == null or not preview.visible or not preview.title.ends_with("/" + target_file):
 				return false
 			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("value: " + kind)
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("value: " + target_type)
 		, 20000)
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview != null:
@@ -19819,6 +19828,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		first_choice = "val chosen: ExternalString<String, Int> = "
 	if fixed_hops:
 		first_choice = "val chosen: ExternalInt<String> = "
+	if wrapped_hops:
+		first_prefix = prefix.replace("ExternalInt", "ExternalCustom")
+		first_choice = "val chosen: ExternalCustom<String> = "
 	editor.text = first_prefix + first_choice + receiver + "::referencePick" + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var refusal := "val chosen: (Int) -> Int = ::referencePick" if local else "val chosen: (Int) -> String = ::referencePick"
@@ -19842,7 +19854,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", refusal_row,
 		editor.get_line(refusal_row).find("referencePick") + 1))
-	var omit_string_winner := permuted_hops or fixed_hops
+	var omit_string_winner := permuted_hops or single_argument
 	var winner := "res://scripts/ZString.kt" if omit_string_winner else "res://scripts/ZInt.kt"
 	var winner_text := FileAccess.get_file_as_string(winner)
 	var tail := FileAccess.open(winner, FileAccess.WRITE)
@@ -19859,7 +19871,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var winner_prefix := prefix
 	if omit_string_winner:
 		winner_prefix = prefix.replace("ExternalInt", "ExternalString")
-		expected_type = "ExternalString<String>" if fixed_hops else "ExternalString<Int, String>"
+		expected_type = "ExternalString<String>" if single_argument else "ExternalString<Int, String>"
 	editor.text = winner_prefix + "val chosen: " + expected_type + " = " + receiver + "::referencePick" + ending
 	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)
@@ -19874,7 +19886,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " external_alias_refused="
 	if external:
 		boundary = " omitted_alias_refused="
-	if mode in ["hops", "generic_hops", "package_hops", "permuted_hops", "fixed_hops"]:
+	if mode in ["hops", "generic_hops", "package_hops", "permuted_hops", "fixed_hops", "wrapped_hops"]:
 		boundary = " omitted_intermediate_refused="
 	if bound:
 		boundary = " preceding_statement_refused="
@@ -19889,6 +19901,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		first_boundary = " argument_order_refused="
 	if fixed_hops:
 		first_boundary = " incompatible_return_refused="
+	if wrapped_hops:
+		first_boundary = " custom_wrapper_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],
 		first_boundary, refusals[0], boundary, refusals[1],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)

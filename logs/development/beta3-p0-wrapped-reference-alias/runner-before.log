@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r101-nav.4pkFMZ/red/parity/editor_tooling.py", line 2146, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r101-nav.4pkFMZ/red/parity/editor_tooling.py", line 2015, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetwrappedhopsreference (KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r101-nav.4pkFMZ/red/logs/development/kbudgetwrappedhopsreference.log

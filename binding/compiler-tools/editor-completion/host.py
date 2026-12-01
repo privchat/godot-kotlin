@@ -2810,12 +2810,11 @@ REFERENCE_ALIAS_DECLARATION = re.compile(
     + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
     + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>[ \t]*)?=[ \t]*"
 )
-REFERENCE_ALIAS_ARGUMENT = r"(?:kotlin\.)?" + IDENTIFIER.pattern
-REFERENCE_ALIAS_FORWARD = re.compile(
-    r"(" + IDENTIFIER.pattern + r")[ \t]*<[ \t]*(" + REFERENCE_ALIAS_ARGUMENT
-    + r"(?:[ \t]*,[ \t]*" + REFERENCE_ALIAS_ARGUMENT + r"){0,3})[ \t]*>"
-)
+REFERENCE_ALIAS_ARGUMENT_TEXT = re.compile(r"[\w \t.,<>?]+")
 REFERENCE_ALIAS_FIXED_TYPES = frozenset("kotlin." + name for name in BUILTIN_ANCHOR_TYPES)
+REFERENCE_ALIAS_CONTAINER_ARITY = {
+    DEFAULT_ANCHOR_TYPES[name]: count for name, count in (("List", 1), ("Set", 1), ("Map", 2))
+}
 REFERENCE_PACKAGE_HEAD = re.compile(r"(?m)^[\ufeff \t]*package\b")
 REFERENCE_PACKAGE = re.compile(
     r"(?m)^[ \t]*package[ \t]+(" + IDENTIFIER.pattern + r"(?:\." + IDENTIFIER.pattern
@@ -2881,6 +2880,36 @@ def reference_alias_head(spelling):
     return name[0], len(arguments)
 
 
+def reference_alias_forward(spelling, formals):
+    """Read a fixed or parameter-dependent type argument without assuming a classifier binding."""
+    target = IDENTIFIER.match(spelling)
+    if target is None or target[0] in formals:
+        return None
+    start = skip_whitespace(spelling, target.end())
+    if spelling[start:start + 1] != "<" or REFERENCE_ALIAS_ARGUMENT_TEXT.fullmatch(spelling, start) is None:
+        return None
+    used = set()
+
+    def supported_type(name, arguments):
+        if not arguments:
+            if name in formals:
+                used.add(name)
+                return name
+            return name if name in REFERENCE_ALIAS_FIXED_TYPES else None
+        if REFERENCE_ALIAS_CONTAINER_ARITY.get(name) == len(arguments):
+            return apply_anchor_arguments(name, arguments)
+        return None
+
+    parsed = anchor_type_arguments(spelling, start, supported_type, 0)
+    if parsed is None:
+        return None
+    arguments, stop = parsed
+    if (stop != len(spelling) or len(arguments) > 4 or used != formals
+            or any(argument is None or any(mark in argument for mark in "*+-") for argument in arguments)):
+        return None
+    return target[0], len(arguments)
+
+
 def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,
                                  remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
     """Prove a bounded chain ending in an ordinary function type."""
@@ -2913,15 +2942,9 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         spelling = spelling.removesuffix(";").rstrip()
         hop = spelling if not arity and IDENTIFIER.fullmatch(spelling) is not None else None
         hop_arity = arity
-        forward = REFERENCE_ALIAS_FORWARD.fullmatch(spelling)
-        if forward is not None and forward[1] not in formals:
-            forwarded = re.split(r"[ \t]*,[ \t]*", forward[2])
-            arguments = set(forwarded)
-            # Every declared parameter remains represented. K2 checks order, repetition and the
-            # expanded function type. Only known, fully qualified builtin names may add an argument.
-            if formals <= arguments <= formals | REFERENCE_ALIAS_FIXED_TYPES:
-                hop = forward[1]
-                hop_arity = len(forwarded)
+        forward = reference_alias_forward(spelling, formals)
+        if forward is not None:
+            hop, hop_arity = forward
         needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
