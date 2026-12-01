@@ -1,0 +1,470 @@
+{
+  "base_commit": "209d52b3a407369207398e1a61d9b480eda6bb51",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "common_native_artifact": {
+    "sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+    "scope": "Same pinned Native debug artifact across every editor lane. Only the external recovery helper and fixture changed."
+  },
+  "before_helper_sha256": "219cef3367d18690f481fc786adad4a6a30d030996dc509b448b764c74d390c9",
+  "source_sha256": {
+    "submodule_step_receipt.py": "c4aebf778de1522bb1f071b1634ac6db5fe43842ab215c69aff3a3dd72ef80a2",
+    "parity/editor_vcs.py": "db9b60e74591631744f5d01fe4555583177af06515bf13766a23124945363000",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "bddf1bfbddee4ff4b16c8377267351ba2f040c34d990b36d3369f23583da721a"
+  },
+  "runs": {
+    "baseline": {
+      "command": [
+        "python3",
+        "-u",
+        "/tmp/godot-vcs-r67-baseline.vkH47l/parity/editor_vcs.py",
+        "--submodule-step-recover-missing-with-mixed-staging-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r67-baseline.json"
+      ],
+      "exit": 1,
+      "log": "baseline.log",
+      "raw_log_sha256": "0fe09ca00e71012daa342e791d0e8d0dbacb979b869f14e7c39fc5cec621eb84",
+      "log_sha256": "af66b54307668137b657db4c2c1f4265cd94e1817ad3cfbe1e641cec81a41fd1",
+      "editor_exit": 1,
+      "observation": "Both recorded trees supplied verified stage-zero entries, but the old helper refused because the mixed index was not a complete side."
+    },
+    "candidate": {
+      "command": [
+        "python3",
+        "-u",
+        "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/editor_vcs.py",
+        "--submodule-step-recover-missing-with-mixed-staging-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r67-candidate.json"
+      ],
+      "exit": 0,
+      "log": "candidate.log",
+      "raw_log_sha256": "93a0bce1c4170d04d228a89f3210e2c8774fed5224c47fa67987cbeda1f50be8",
+      "log_sha256": "75c383d81a2aa48d389ce116563fc218e118817fdf43850104268e6f917a5d25",
+      "cases": 7,
+      "results": {
+        "receipt-before-missing-with-mixed-staging-forward": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [
+            0,
+            0
+          ],
+          "reverse": false,
+          "completed": true,
+          "restored_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "exchanged_files": [
+            "asset.txt",
+            "variant.txt"
+          ],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-with-mixed-staging-reverse": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [
+            0,
+            0
+          ],
+          "reverse": true,
+          "completed": true,
+          "restored_files": [
+            "previous/another.txt",
+            "retired/deep/child.bin",
+            "retired/old.txt"
+          ],
+          "exchanged_files": [
+            "asset.txt",
+            "variant.txt"
+          ],
+          "requested_files": [
+            "previous/another.txt",
+            "retired/deep/child.bin",
+            "retired/old.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-with-mixed-staging-missing-parent": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "asset.txt",
+            "fresh/deep/lower/more.bin"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-with-mixed-staging-stage-foreign": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-with-mixed-staging-stage-hidden": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-with-mixed-staging-stage-split": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-missing-with-mixed-staging-stage-late": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": true,
+          "stage_replaced_by_fixture_only": true,
+          "protected_state_preserved": true
+        }
+      }
+    },
+    "regression": {
+      "command": [
+        "python3",
+        "-u",
+        "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/editor_vcs.py",
+        "--submodule-step-recover-bounded-missing-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r67-regression.json"
+      ],
+      "exit": 0,
+      "log": "regression.log",
+      "raw_log_sha256": "b786bcd3e2fbfac6eefe6f74675011ead9084604e721f264ca0b6ebbc25d7a71",
+      "log_sha256": "9765dac44713eade0a64c93509ae6c24480470c3970c2713a76ae4dd46c0b74b",
+      "cases": 7,
+      "results": {
+        "receipt-before-bounded-missing-forward": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [
+            0,
+            0
+          ],
+          "reverse": false,
+          "completed": true,
+          "restored_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "exchanged_files": [
+            "asset.txt",
+            "variant.txt"
+          ],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-bounded-missing-reverse": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [
+            0,
+            0
+          ],
+          "reverse": true,
+          "completed": true,
+          "restored_files": [
+            "previous/another.txt",
+            "retired/deep/child.bin",
+            "retired/old.txt"
+          ],
+          "exchanged_files": [
+            "asset.txt",
+            "variant.txt"
+          ],
+          "requested_files": [
+            "previous/another.txt",
+            "retired/deep/child.bin",
+            "retired/old.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-bounded-missing-max-files": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": true,
+          "restored_files": [
+            "branch/another.txt",
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-bounded-missing-too-many": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "extra/file-00.txt",
+            "extra/file-01.txt",
+            "extra/file-02.txt",
+            "extra/file-03.txt",
+            "extra/file-04.txt",
+            "extra/file-05.txt",
+            "extra/file-06.txt",
+            "extra/file-07.txt",
+            "extra/file-08.txt",
+            "extra/file-09.txt",
+            "extra/file-10.txt",
+            "extra/file-11.txt",
+            "extra/file-12.txt",
+            "extra/file-13.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-bounded-missing-untracked": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0,
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [
+            "branch/another.txt"
+          ],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": true,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-bounded-missing-too-mixed": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "branch/another.txt",
+            "fresh/deep/child.bin",
+            "fresh/new.txt"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        },
+        "receipt-before-bounded-missing-missing-parent": {
+          "interrupted_exit": -9,
+          "creation_exits": [
+            0
+          ],
+          "exchange_exits": [],
+          "reverse": false,
+          "completed": false,
+          "restored_files": [],
+          "exchanged_files": [],
+          "requested_files": [
+            "asset.txt",
+            "fresh/deep/lower/more.bin"
+          ],
+          "refused_after_first": false,
+          "mixed_staging": false,
+          "stage_replaced_by_fixture_only": false,
+          "protected_state_preserved": true
+        }
+      },
+      "fixture_note": "Started before adding failure text and mixed-staging-only late-index and dialog expectations. The bounded complete-index lane does not exercise those fixture changes. Recovery helper bytes were identical."
+    }
+  },
+  "remaining": "A wholly missing directory, a structural replacement mixed with missing paths, unproved alternate contents, and split staging remain outside scope. Neither publication nor subsequent ordinary exchanges can settle staging or advance detached HEAD."
+}

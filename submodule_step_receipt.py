@@ -1230,7 +1230,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             roots = overlapping_tree_paths(other_tree, files)
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
             if mixed_staging:
-                need(completing_file, "stage either complete recorded tree before recovery")
+                need(completing_file or (not recover_directory and not roots),
+                     "stage either complete recorded tree before recovery")
                 # Only accept a single coherent path namespace, even when its
                 # independent stage-zero choices come from both recorded trees.
                 verify_nonoverlapping_tree_paths(staged, {})
@@ -1414,6 +1415,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     need(actual == content and known[:2] == [inode.st_dev, inode.st_ino], "the recovery file changed")
 
             verify_prepared(source, prepared)
+            if mixed_staging:
+                verify_completion_metadata()
             need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
                  "a recovery parent changed identity")
             if recover_directory:
@@ -1435,6 +1438,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(all(observed[path][1] == content for path, content in data.items()) and
                  all(observed[path] == original_state for path, original_state in captured.items()),
                  "the worktree changed after publishing the recovered path")
+            if mixed_staging:
+                # An outside writer that ignores the index lock can still race the rename.
+                # The published file stays available for inspection if verification fails.
+                try:
+                    verify_completion_metadata()
+                except (OSError, Refused) as error:
+                    raise Refused(f"{error}. Inspect the published recovery path {recovered_path}.") from error
             transaction.release()
             side = "original" if recover_original else "target"
             kind = "directory" if recover_directory else "file"
