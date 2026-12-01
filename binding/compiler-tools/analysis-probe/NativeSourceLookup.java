@@ -853,19 +853,18 @@ public final class NativeSourceLookup {
             if (dispatch != null || extension != null || declaration.getParent() != target
                     || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
         } else if (symbol.getReceiverParameter() != null) {
-            if (!(receiver instanceof KtNameReferenceExpression reference)
-                    || dispatch != null || id.getClassId() != null || declaration.getParent() != target
+            if (dispatch != null || id.getClassId() != null || declaration.getParent() != target
                     || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
             KaType receiverType;
             if (extension instanceof KaExplicitReceiverValue explicit
-                    && explicit.getExpression() == receiver && !explicit.isSafeNavigation()) {
+                    && explicit.getExpression() == receiver && !explicit.isSafeNavigation()
+                    && exactReceiverPath(session, receiver)) {
                 receiverType = explicit.getType();
             } else if (extension == null && actualType instanceof KaFunctionType functionType
                     && functionType.getReceiverType() instanceof KaClassType unbound
                     // K2 models Type::extension with no applied receiver. Its
                     // resulting reflection type exposes the compiler's receiver.
-                    && session.resolveSymbol(reference) instanceof KaNamedClassSymbol classifier
-                    && unbound.getClassId().equals(classifier.getClassId())) {
+                    && matchesUnboundClassifier(session, receiver, unbound)) {
                 receiverType = unbound;
             } else {
                 return "";

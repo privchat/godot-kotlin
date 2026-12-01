@@ -1,0 +1,9 @@
+Note: /tmp/godot-round65-nav/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+0 'fun preview(slot: Shelf): (Int) -> String = slot.target::reveal' expected_line=5 exit=0 output='' stderr=''
+1 'fun Target.preview(): (String) -> String = this@preview::reveal' expected_line=8 exit=0 output='' stderr=''
+2 'val preview: (String) -> String = shelf().target::reveal' expected_line=6 exit=0 output='' stderr=''
+3 'val preview: (Target, Int) -> String = audit.boundrefs.Target::reveal' expected_line=7 exit=0 output='' stderr=''
+4 'fun preview(slot: Shelf): (Boolean) -> String = slot.target::reveal' expected_line=None exit=0 output='' stderr=''
+5 'fun preview(slot: Shelf?): (Int) -> String = (slot?.target)::reveal' expected_line=None exit=0 output='' stderr=''
+6 'fun preview(slot: Shelf): (Int) -> String = slot.target::hiddenBound' expected_line=None exit=0 output='' stderr=''

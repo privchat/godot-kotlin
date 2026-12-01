@@ -667,6 +667,8 @@ def prepare_mirror_depth_fixture(project):
 ANALYSIS_PROBES = {
     "kanalysistypedaliasreference": ("KOTLIN_ANALYSIS_TYPED_ALIAS_REFERENCE_RESULT failures=0",
         "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
+    "kanalysisboundextensionreceivers": ("KOTLIN_ANALYSIS_BOUND_EXTENSION_RECEIVERS_RESULT failures=0",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisreceiverfunctionreference": ("KOTLIN_ANALYSIS_RECEIVER_FUNCTION_REFERENCE_RESULT failures=0",
         "KOTLIN_ANALYSIS_CODEEDIT selected overlay"),
     "kanalysisrangereference": ("KOTLIN_ANALYSIS_RANGE_REFERENCE_RESULT failures=0",
@@ -1807,6 +1809,10 @@ val String.p5244ExternalLength get() = length
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 6 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
+        elif mode == "kanalysisboundextensionreceivers":
+            decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
+            passed = (marker in result.stdout
+                      and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 3)
         elif mode == "kanalysisreceiverfunctionreference":
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout

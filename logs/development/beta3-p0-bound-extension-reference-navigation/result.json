@@ -1,0 +1,112 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "compiler": "Kotlin 2.4.21 locked Analysis API and Native FIR",
+  "base_commit": "369d388f9974fa789e7e7e084247477a966b397c",
+  "entry_point": "Native CodeEdit symbol_lookup on two unsaved Kotlin tabs.",
+  "native_debug_sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+  "fir_compiler_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "source_sha256": {
+    "before_sha256": "cffefd1d65bc7189f0ba1a3d2d311a3b4453312610ddb42975dada61cc343c6e",
+    "after_sha256": "694d6bf7541f9be15c4e0f83d5280db645e9d8dcabf9a2a204ca227b39488bf0",
+    "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java"
+  },
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "84d1c4658f8382c7cd5763bdeceb16cdbec776088e2bd1884289a4e928e7e692",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "18a7b138ed1c834e74d6dccd55b68b88c1e852c14b65f3e31a72d84bb0a88b3d"
+  },
+  "analysis_dependency_lock_sha256": "f723e387e15c2159c989ea4a0dff14e4ed257a0c911b0769f5900d6e25258a25",
+  "scope": "Typed references to authored top-level extensions with a labelled this, bounded member path, a verified call-result at the root, or an unbound package-qualified classifier. Overload selection and import aliases require the complete candidate snapshot. Expected function type, diagnostic, receiver, visibility and unique authored declaration guards remain in force.",
+  "not_claimed": "Unbounded/computed receiver forms or attached binary source navigation are not inferred from these cases.",
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked directory> --only kanalysisboundextensionreceivers",
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 99.8,
+    "checks": {
+      "member_chain": true,
+      "labelled_this": true,
+      "call_receiver": true,
+      "package_classifier": true,
+      "wrong_input_refused": true,
+      "nullable_receiver_refused": true,
+      "private_extension_refused": true,
+      "disk": true
+    },
+    "standalone_selections": 0,
+    "standalone_declines": 5,
+    "standalone_deadlines": 2,
+    "log": "baseline.log",
+    "setup": "Exact previous worker with the same frozen editor library, FIR jar and new fixture. Native FIR still handled the four destinations. Two baseline requests exhausted the standalone allowance during the concurrent run; the separate direct worker control answered none."
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked directory> --only kanalysisboundextensionreceivers",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 76.8,
+    "checks": {
+      "member_chain": true,
+      "labelled_this": true,
+      "call_receiver": true,
+      "package_classifier": true,
+      "wrong_input_refused": true,
+      "nullable_receiver_refused": true,
+      "private_extension_refused": true,
+      "disk": true
+    },
+    "standalone_selections": 4,
+    "standalone_declines": 3,
+    "standalone_deadlines": 0,
+    "log": "updated.log"
+  },
+  "fir": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked directory> --only kanalysisboundextensionreceivers",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 77.0,
+    "checks": {
+      "member_chain": true,
+      "labelled_this": true,
+      "call_receiver": true,
+      "package_classifier": true,
+      "wrong_input_refused": true,
+      "nullable_receiver_refused": true,
+      "private_extension_refused": true,
+      "disk": true
+    },
+    "standalone_selections": 0,
+    "standalone_declines": 0,
+    "standalone_deadlines": 0,
+    "log": "fir.log",
+    "setup": "Temporary runner omitted only the Analysis API JAR directory and required zero standalone decisions."
+  },
+  "regression": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked directory> --only kanalysisextensionreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 77.3,
+    "checks": {
+      "bound": true,
+      "revised": true,
+      "unbound": true,
+      "property": true,
+      "refused": true
+    },
+    "standalone_selections": 4,
+    "standalone_declines": 3,
+    "standalone_deadlines": 0,
+    "log": "regression.log",
+    "fixture_note": "This existing-mode control used the same updated worker and frozen binaries; it ran before a blank line was inserted in the new bound-receiver fixture to align its shared query row. The existing extension fixture was unchanged."
+  },
+  "concurrent_timing_control": {
+    "engine_exit": 0,
+    "harness_exit": 1,
+    "standalone_deadlines": 1,
+    "log": "concurrent-timing.log",
+    "interpretation": "One refused request exceeded the six-second sidecar allowance while other editor and build jobs were running. The engine still reached the exact fixture result; rerun the same strict harness in isolation without changing deadlines."
+  },
+  "direct_worker_logs": [
+    "direct-baseline.log",
+    "direct-updated.log"
+  ]
+}

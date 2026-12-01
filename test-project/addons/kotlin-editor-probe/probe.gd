@@ -245,6 +245,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysistypedaliasreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "typed_alias_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisboundextensionreceivers":
+		call_deferred("_kotlin_analysis_typed_lookup", "bound_extension_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreceiverfunctionreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "receiver_function_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisrangereference":
@@ -11338,6 +11340,33 @@ typealias AliasConstructor = (Int) -> AliasProduct
 				["fun inspect(handler: AliasHandler): AliasCallback<Boolean> = handler::send", "send"],
 				["class Setup(val handler: AliasHandler, val action: WrongOutput = handler::only)", "only"],
 			]
+		elif shape == "bound_extension_receivers":
+			source = """package test.project
+import audit.boundrefs.*
+import audit.boundrefs.renderBound as reveal
+
+QUERY
+"""
+			var extension_functions := """class Target
+class Shelf(val target: Target)
+fun shelf() = Shelf(Target())
+fun Target.renderBound(value: Int): String = value.toString()
+fun Target.renderBound(value: String): String = value.uppercase()
+private fun Target.hiddenBound(value: Int): String = value.toString()
+"""
+			normal = "package audit.boundrefs\n" + extension_functions
+			revised = "package audit.boundrefs\n// moved declarations without saving\n\n" + extension_functions
+			cases = [
+				["fun preview(slot: Shelf): (Int) -> String = slot.target::reveal", "reveal", normal, "fun Target.renderBound(value: Int): String = value.toString()"],
+				["fun Target.preview(): (String) -> String = this@preview::reveal", "reveal", revised, "fun Target.renderBound(value: String): String = value.uppercase()"],
+				["val preview: (String) -> String = shelf().target::reveal", "reveal", normal, "fun Target.renderBound(value: String): String = value.uppercase()"],
+				["val preview: (Target, Int) -> String = audit.boundrefs.Target::reveal", "reveal", revised, "fun Target.renderBound(value: Int): String = value.toString()"],
+			]
+			invalid_cases = [
+				["fun preview(slot: Shelf): (Boolean) -> String = slot.target::reveal", "reveal"],
+				["fun preview(slot: Shelf?): (Int) -> String = (slot?.target)::reveal", "reveal"],
+				["fun preview(slot: Shelf): (Int) -> String = slot.target::hiddenBound", "hiddenBound"],
+			]
 		elif shape == "receiver_function_reference":
 			source = """package test.project
 import audit.receivers.*
@@ -12048,6 +12077,11 @@ class Single(val value: String)
 			print(marker, " property=", results[0], " nullable_branch=", results[1], " block_return=", results[2],
 				" lambda_return=", results[3], " function_default=", results[4], " constructor_default=", results[5],
 				" wrong_input_refused=", refusals[0], " wrong_return_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "bound_extension_receivers":
+			print(marker, " member_chain=", results[0], " labelled_this=", results[1],
+				" call_receiver=", results[2], " package_classifier=", results[3],
+				" wrong_input_refused=", refusals[0], " nullable_receiver_refused=", refusals[1],
+				" private_extension_refused=", refusals[2], " disk=", unchanged)
 		elif shape == "receiver_function_reference":
 			print(marker, " direct=", results[0], " alias=", results[1], " factory=", results[2],
 				" top_level=", results[3], " extension=", results[4], " property=", results[5], " nullable=", results[6],
