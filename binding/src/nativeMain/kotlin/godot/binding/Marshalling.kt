@@ -18,18 +18,12 @@ internal class StringNameRef(private val variable: COpaquePointerVar) {
     }
 }
 
-/**
- * The Latin-1 buffer is a `memScoped` temporary, therefore `p_is_static` must stay false: the header
- * (gdextension_interface.h:1978-1983) requires a static name's buffer to remain valid for the whole
- * application and forbids running its destructor.
- */
+/** Interns a Kotlin UTF-8 identifier without reinterpreting its bytes as Latin-1. */
 @OptIn(ExperimentalForeignApi::class)
 internal fun makeStringName(value: String): StringNameRef {
+    val construct = requireNotNull(Gd.stringNameNewUtf8) { "string_name_new_with_utf8_chars unavailable" }
     val variable = nativeHeap.alloc<COpaquePointerVar>()
-    val construct = requireNotNull(Gd.stringNameNewLatin1) { "string_name_new_with_latin1_chars unavailable" }
-    memScoped {
-        construct.invoke(variable.ptr, value.cstr.getPointer(memScope), 0u)
-    }
+    memScoped { construct.invoke(variable.ptr, value.cstr.getPointer(memScope)) }
     return StringNameRef(variable)
 }
 
@@ -58,7 +52,7 @@ internal fun emptyString(): GDExtensionStringPtr {
  * `put` is a HashMap resize race, which is a corrupt map rather than a wrong count.
  *
  * This is also the one locked region that reaches the engine: `makeStringName` interns through
- * `string_name_new_with_latin1_chars`. It stays inside because a double-checked version would construct the name
+ * `string_name_new_with_utf8_chars`. It stays inside because a double-checked version would construct the name
  * twice on a first-use race and 4.8 has no `string_name_destroy` proc to give the loser back, and the cold branch
  * runs once per distinct name ever. The engine's side is its own StringName mutex, and no engine path calls an
  * extension while holding it, so there is no order to invert here.
@@ -101,9 +95,8 @@ internal fun variantWriteString(dest: GDExtensionUninitializedVariantPtr?, value
  * The text goes through a `String` Variant and `variant_construct(STRING_NAME, …, 1 arg)`, which is the
  * `VariantConstructor<StringName, String>` registered at
  * [core/variant/variant_construct.cpp:178](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.cpp#L178)
- * — *not* `cachedStringName`, which interns through `string_name_new_with_latin1_chars` and would mangle a
- * Chinese animation-track name. The engine interns the name itself from the String, and the constructed Variant
- * owns the reference on it, so [dest] needs no release from us.
+ * The engine interns the name from the length-aware String, and the constructed Variant owns its reference,
+ * so [dest] needs no separate StringName release. This path also avoids caching arbitrary Variant text.
  *
  * `gdextension_variant_construct` placement-constructs a default (NIL) Variant over [dest] before matching
  * ([core/extension/gdextension_interface.cpp:837-841](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L837)),

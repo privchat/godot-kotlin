@@ -1,0 +1,132 @@
+{
+  "baseline": "kotlin-baseline-artifact.json",
+  "candidate": "kotlin-final-artifact.json",
+  "csharp": "csharp-artifact.json",
+  "fixture": "parity/unicode-script-metadata/probe.gd",
+  "comparison": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "UNICODE_METADATA names=true property=true method=true signal_identity=true emissions=true release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-unicode-script-metadata-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "UNICODE_METADATA names=true property=true method=true signal_identity=true emissions=true release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-unicode-script-metadata-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "media_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
+        "VIDEO_PLAYBACK_AUDIO_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-video-playback-audio-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
+        "VIDEO_PLAYBACK_AUDIO_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-video-playback-audio-kotlin.log",
+      "passed": true
+    },
+    "passed": true,
+    "media_callback_integer_widths": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 0, 0]",
+          "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]",
+          "MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-media-callback-integer-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.2,
+        "trace": [
+          "MEDIA_CALLBACK_WIDTH_LOOPS [3, -2147483648, 2147483647, 0, 0]",
+          "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]",
+          "MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-media-callback-integer-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "passed": true,
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/GodotInterface.kt": "d5c04950133de62730d25fa2afaa5984172268f16a1827ca5d47d87956505e04",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt": "6363ba6db35791083f1bdefaccf606dfe02a786692805e2ffee9a890214aebd8",
+    "binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt": "4134808e29f5f17b6c037b36d82b1585a888e59b839362955e5146f58fcab747",
+    "parity/csharp_reference.py": "ac3f09f1b5ea1bc341b92ddd00507faea88fe7565e758effe7740df2f0f86be2"
+  },
+  "existing_regressions": [
+    {
+      "scene": "method_meta_probe",
+      "exit": 0,
+      "expected": "METHOD_META_RESULT failures=0",
+      "log": "unicode-regression-method_meta_probe.log"
+    },
+    {
+      "scene": "signal_meta_probe",
+      "exit": 0,
+      "expected": "SIGNAL_META_RESULT failures=0",
+      "log": "unicode-regression-signal_meta_probe.log"
+    },
+    {
+      "scene": "member_meta_probe",
+      "exit": 0,
+      "expected": "MEMBER_META_RESULT failures=0",
+      "log": "unicode-regression-member_meta_probe.log"
+    },
+    {
+      "scene": "callable_probe",
+      "exit": 0,
+      "expected": "CALLABLE_RESULT failures=0",
+      "log": "unicode-regression-callable_probe.log"
+    },
+    {
+      "scene": "threaded_load",
+      "exit": 0,
+      "expected": "THREADED_RESULT failures=0",
+      "log": "unicode-regression-threaded_load.log"
+    },
+    {
+      "scene": "container_meta_probe",
+      "exit": 0,
+      "expected": "CONTAINER_META_RESULT failures=0",
+      "log": "unicode-regression-container_meta_probe.log"
+    },
+    {
+      "scene": "export_scalar_probe",
+      "exit": 0,
+      "expected": "EXPORT_SCALAR_RESULT failures=0",
+      "log": "unicode-regression-export_scalar_probe.log"
+    }
+  ]
+}

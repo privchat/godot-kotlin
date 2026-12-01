@@ -1296,14 +1296,14 @@ private fun gdVirtualGetInstanceBaseType(
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
 ) {
-    val construct = Gd.stringNameNewLatin1 ?: return
+    val construct = Gd.stringNameNewUtf8 ?: return
     val slot = rRet?.reinterpret<COpaquePointerVar>() ?: return
     // The user's declared Kotlin base, not a constant: a `: GodotScript()` class answers "Object" so the same
     // script can attach to a Node or to a Resource, and a `: Node2D()` class answers "Node2D" so the editor's
     // attach list and the instance check below agree with each other. An unbound script answers "Object", the
     // answer that refuses nothing.
     val base = scriptClassOf(scriptState(instance)?.objectPtr)?.baseType ?: "Object"
-    memScoped { construct.invoke(slot, base.cstr.getPointer(memScope), 0.toUByte()) }
+    memScoped { construct.invoke(slot, base.cstr.getPointer(memScope)) }
 }
 
 /**
@@ -1318,9 +1318,9 @@ private fun gdVirtualGetGlobalName(
     rRet: GDExtensionTypePtr?,
 ) {
     val name = boundClassOf(instance)?.globalName ?: return
-    val construct = Gd.stringNameNewLatin1 ?: return
+    val construct = Gd.stringNameNewUtf8 ?: return
     val slot = rRet?.reinterpret<COpaquePointerVar>() ?: return
-    memScoped { construct.invoke(slot, name.cstr.getPointer(memScope), 0.toUByte()) }
+    memScoped { construct.invoke(slot, name.cstr.getPointer(memScope)) }
 }
 
 /**

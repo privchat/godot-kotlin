@@ -1,0 +1,38 @@
+{
+  "command": [
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot",
+    "--headless",
+    "--disable-crash-handler",
+    "--path",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/test-project",
+    "--script",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/unicode-script-metadata/probe.gd"
+  ],
+  "exit": 1,
+  "seconds": 0.8,
+  "trace": [
+    "UNICODE_METADATA names=false property=false method=false signal_identity=false emissions=false release=true"
+  ],
+  "log": "kotlin-baseline.log",
+  "diagnostics": [
+    "ERROR: In Object of type 'Node': Attempt to connect nonexistent signal '\u66f4\u65b0' to callable '<anonymous lambda>(lambda)'.",
+    "ERROR: Can't emit non-existing signal \"\u66f4\u65b0\"."
+  ],
+  "fixture_sha256": "d3b8f33ce8d100219fc9be3d58b75c1f335f9a67b0fa19dba366c66875d58f83",
+  "native_sha256": "2e38b5c0ce0a5d7b75b7283a42c3f9fa22eda862e766d8f3d107d13ce684ce3c",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "build_log_sha256": "ce3a91c37e5b40d75bf8937252ed96b66b32ddcaae618854aa95b3f0be551a83",
+  "build_log_summary": "native-baseline-build.log",
+  "kotlin_fixture_sha256": "f0c6c6ec7656e0b0d0b2131b33c731f0c99256154f831db830e2b95d8f8503c2",
+  "csharp_fixture_sha256": "2e9a90aa80c50b197eda7bbc14f7ee46e7efd728506a8ffbac8be429c44c4bf6",
+  "build_command": [
+    "binding/gradlew",
+    "-p",
+    "binding",
+    "--offline",
+    "--no-daemon",
+    "--max-workers=2",
+    "--console=plain",
+    "deployDebugMacos"
+  ]
+}
