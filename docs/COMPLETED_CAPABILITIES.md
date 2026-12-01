@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 关联工作树 Pull 可定向刷新已打开的多份干净 JSON，逐份保留资源身份和光标，并最后恢复原活动标签。正式菜单探针重放无关文本的撤销和重做，并验证预览后切换标签或编辑第二份 JSON 会保留原缓冲区、引用和索引。七项既有路径通过。[验收](../logs/development/beta3-p0-linked-json-local-batch/manifest.json)
+
 - 同一脚本实例在后续主线程引擎调用中执行已保存的同步多行 lambda 时，具名标量形参和本地值可在独立回调帧读取。正常返回及异常均恢复调用方状态，其他实例不会得到错误帧。官方 beta3 无头远程调试通过 5 个专项停点和 19 项回归中的 114 个停点。[验收](../logs/development/beta3-p0-detached-stored-callback-frames/result.json)
 
 - 关联工作树 Pull 可单独刷新当前无编辑历史的原生 JSON 标签，保留缓存资源、光标及其他已保存文本标签的撤销和重做。官方菜单实测预览后出现的新草稿及已有历史被保护。[验收](../logs/development/beta3-p0-linked-json-local-refresh/manifest.json)

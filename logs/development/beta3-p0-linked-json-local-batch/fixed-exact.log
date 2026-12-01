@@ -1,0 +1,6 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_JSON_BATCH case=tab-json-local-batch all_tabs=true active_preserved=true
+VCS_LINKED_JSON_LOCAL case=tab-json-local-batch refreshed=true preserved_reader_history=true
+VCS_LINKED_FILE case=tab-json-local-batch outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+VCS_LINKED_FILE_RESULT cases=1 failures=0

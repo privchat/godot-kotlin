@@ -1,0 +1,7 @@
+# Official Godot beta3 linked Pull with two verified open JSON documents
+
+One verified linked Pull updates two saved pristine JSON resources while preserving the document that was active when the confirmation opened. Every affected document is rechecked and every incoming JSON text is read and parsed before closing the first widget. The editor uses its existing document-close and resource-edit APIs for each tab and reopens the previously active one last. Each widget gets the native file time and its original caret. The same cached resources expose the updated data. The test also replays both undo and redo on an unrelated saved text reader whose file mtime changed without changing its bytes.
+
+A secondary JSON tab edited after confirmation retains its buffer and undo operation, and a post-preview switch between affected tabs retains the user's selection. Both refusals preserve stored files, index, refs, original worktree and open documents and create no publication record. The positive lane checks retained original files and the unchanged original worktree.
+
+Reproduce with `python3 parity/editor_vcs_linked_file.py --case tab-json-local-batch --case tab-json-local-batch-late-second --case tab-json-local-batch-switch` and the pinned standard Godot app and Debug extension. This probe covers an affected active tab and pristine JSON documents plus unchanged saved plain readers. Other affected tab kinds, external editors and dirty buffers remain constrained by their existing checks.

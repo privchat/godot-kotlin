@@ -77,6 +77,10 @@ func _run() -> void:
 	var json_asset: JSON
 	var json_old_text := ""
 	var targeted_json := mode.begins_with("tab-json-local-")
+	var batch_json := mode.begins_with("tab-json-local-batch")
+	var second_json: JSON
+	var second_target_id := 0
+	const second_json_path := "res://profiles/stats.json"
 	var original_target_id := 0
 	var reader_version := 0
 	var live_script: Node
@@ -150,6 +154,19 @@ func _run() -> void:
 				target.text = '{"version":0}\n'
 				target.text = json_old_text
 				target.tag_saved_version()
+			if batch_json:
+				second_json = load(second_json_path) as JSON
+				if second_json == null:
+					get_tree().quit(28)
+					return
+				EditorInterface.edit_resource(second_json)
+				var other := EditorInterface.get_script_editor().get_current_editor()
+				second = other.get_base_editor() as CodeEdit if other != null else null
+				if second == null or second == target or second.has_undo() or second.has_redo():
+					get_tree().quit(29)
+					return
+				second_target_id = second.get_instance_id()
+				second.set_caret_column(5)
 			reader = _open_text("unrelated.txt")
 			if reader == null or reader == target:
 				get_tree().quit(25)
@@ -349,6 +366,10 @@ func _run() -> void:
 				json_asset.data["version"] = 99
 			if mode == "tab-json-local-late-target":
 				target.insert_text_at_caret("unsaved JSON draft")
+			if mode == "tab-json-local-batch-late-second":
+				second.insert_text_at_caret("unsaved second JSON draft")
+			if mode == "tab-json-local-batch-switch":
+				EditorInterface.edit_resource(second_json)
 			if mode in ["tab-reader-late-edit", "tab-json-local-late-reader"]:
 				reader.insert_text_at_caret("late draft")
 			if mode == "tab-cs-late-external":
@@ -389,8 +410,11 @@ func _run() -> void:
 		var editor := EditorInterface.get_script_editor()
 		var active := editor.get_current_editor()
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
+		var active_correct := shown != null and ((shown.get_instance_id() == second_target_id) == (mode == "tab-json-local-batch-switch"))
+		if mode == "tab-json-local-batch-switch":
+			shown = target
 		var source := FileAccess.get_file_as_string("res://" + leaf)
-		var incoming := mode == "tab-json-local-redo-reader"
+		var incoming := mode in ["tab-json-local-redo-reader", "tab-json-local-batch"]
 		var correct_text := shown != null and shown.text == source and shown.get_version() == shown.get_saved_version()
 		if mode == "tab-json-local-late-target":
 			correct_text = (shown != null and shown.text.contains("unsaved JSON draft")
@@ -412,6 +436,32 @@ func _run() -> void:
 			elif mode == "tab-json-local-late-target":
 				shown.undo()
 				refreshed = refreshed and shown.text == json_old_text and shown.has_redo()
+		if batch_json:
+			var second_ok := active_correct
+			var second_source := FileAccess.get_file_as_string(second_json_path)
+			if incoming:
+				EditorInterface.edit_resource(second_json)
+				var other := editor.get_current_editor()
+				var reloaded := other.get_base_editor() as CodeEdit if other != null else null
+				second_ok = (second_ok and reloaded != null and reloaded.get_instance_id() != second_target_id
+					and reloaded.text == second_source and reloaded.get_caret_column() == 5
+					and reloaded.get_version() == reloaded.get_saved_version()
+					and not reloaded.has_undo() and not reloaded.has_redo()
+					and second_json.get_parsed_text() == second_source and second_json.data["rating"] == 9
+					and ResourceLoader.get_cached_ref(second_json_path) == second_json)
+				EditorInterface.edit_resource(json_asset)
+				second_ok = second_ok and editor.get_current_editor().get_base_editor() == shown
+			else:
+				second_ok = (second_ok and second.get_instance_id() == second_target_id
+					and second_json.data["rating"] == 3 and second_json.get_parsed_text() == second_source)
+				if mode == "tab-json-local-batch-late-second":
+					second_ok = second_ok and second.text.contains("unsaved second JSON draft") and second.has_undo()
+					second.undo()
+					second_ok = second_ok and second.text == second_source and second.has_redo()
+				else:
+					second_ok = second_ok and second.text == second_source and not second.has_undo()
+			print("VCS_LINKED_JSON_BATCH case=", mode, " all_tabs=", refreshed and second_ok, " active_preserved=", active_correct)
+			refreshed = refreshed and second_ok
 		var kept_history := (reader.text == reader_original and reader.has_undo() and reader.has_redo()
 			and reader.get_version() == reader_version)
 		if mode == "tab-json-local-late-reader":
@@ -582,7 +632,7 @@ func _run() -> void:
 
 CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external")
 
-CASES = ("tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -591,16 +641,18 @@ CASES = ("tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-l
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-json-local-batch-late-second": "after verification",
+    "tab-json-local-batch-switch": "after verification",
     "tab-json-local-late-reader": "after verification",
     "tab-json-local-late-target": "after verification",
     "tab-json-local-target-history": "Close the affected file",
@@ -658,7 +710,10 @@ def changes_for(case):
             incoming = '{"version": }\n'
         elif case == "tab-json-budget":
             incoming = '{"version":2,"data":"' + 'a' * (16 * 1024) + '"}\n'
-        return {"config.json": ('{"version":1}\n', incoming)}
+        changes = {"config.json": ('{"version":1}\n', incoming)}
+        if case.startswith("tab-json-local-batch"):
+            changes["profiles/stats.json"] = ('{"rating":3}\n', '{"rating":9,"name":"杭州"}\n')
+        return changes
     if case.startswith("tab-kt-"):
         filename = "kotlin_resource_picker_probe.kt"
         compiled = (ROOT / "binding/src/scripts/kotlin" / filename).read_text()

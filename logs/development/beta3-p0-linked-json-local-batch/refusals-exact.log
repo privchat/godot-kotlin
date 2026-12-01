@@ -1,0 +1,11 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_JSON_BATCH case=tab-json-local-batch-late-second all_tabs=true active_preserved=true
+VCS_LINKED_JSON_LOCAL case=tab-json-local-batch-late-second refreshed=true preserved_reader_history=true
+VCS_LINKED_FILE case=tab-json-local-batch-late-second outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_LINKED_JSON_BATCH case=tab-json-local-batch-switch all_tabs=true active_preserved=true
+VCS_LINKED_JSON_LOCAL case=tab-json-local-batch-switch refreshed=true preserved_reader_history=true
+VCS_LINKED_FILE case=tab-json-local-batch-switch outcome=true undo=true cleanup=true ok=true
+[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0
+VCS_LINKED_FILE_RESULT cases=2 failures=0
