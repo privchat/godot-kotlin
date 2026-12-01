@@ -1,0 +1,10 @@
+parameter selected=256 receiver=True exact=True fallback=True jump=True
+K2 selected=res://scripts/ZZWinner.kt line=2 production_allowed=True
+omitted_receiver selected=256 receiver=False exact=True fallback=True jump=False
+omitted_overload selected=256 receiver=True exact=False fallback=True jump=False
+K2 selected=res://scripts/Any.kt line=2 production_allowed=False
+unbound_classifier selected=256 receiver=True exact=True fallback=True jump=False
+computed_receiver selected=256 receiver=True exact=True fallback=True jump=False
+previous_statement selected=256 receiver=True exact=True fallback=True jump=False
+shadow selected=256 receiver=True exact=True fallback=True jump=False
+nested selected=256 receiver=True exact=True fallback=True jump=False

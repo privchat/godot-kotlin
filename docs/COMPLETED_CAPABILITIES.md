@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引可定位普通顶层函数第一条明确类型声明中的绑定函数引用，其接收者为明确声明的形参。真实 CodeEdit 通过 Int 扩展与 String 成员导航，遗漏准确重载时拒绝落到 Any。泛型别名和 790 项索引断言通过。[验收](../logs/development/beta3-p0-bound-callable-reference/result.json)
+
 - 混合暂存恢复支持依次发布缺失结构文件、独立缺失普通目录和有见证的普通文件，再单独确认异侧结构交换。官方 beta3 正反向八次菜单操作通过，缺少见证或确认后占位均拒绝。[验收](../logs/development/beta3-p0-submodule-file-directory-prerequisites/manifest.json)
 
 - 主线程同实例存储回调可给明确声明的 Node 和 RefCounted 形参及已验证别名显示只读 ObjectID。空值、释放后访问和未经证明的容器显示 Nil，异常和异实例保持原调用方状态。官方 beta3 验证 15 个专项停点、36 条类型记录和 126 个回归停点。[验收](../logs/development/beta3-p0-detached-object-callback-frame/result.json)

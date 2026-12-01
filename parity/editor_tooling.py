@@ -1001,6 +1001,7 @@ def main():
         "kbudgetexternalcallablereference": "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE_RESULT",
         "kbudgetchaincallablereference": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
+        "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
     }
     if args.only in budget_references:
         probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", budget_references[args.only]))
@@ -1108,13 +1109,22 @@ def main():
                         (sources / "Alias.kt").write_text("package proof.reference\n" + aliases)
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
+                    receiver = ""
+                    if mode == "kbudgetboundcallablereference":
+                        receiver = "ExtensionReceiver."
+                        (sources / "Receivers.kt").write_text(
+                            "package proof.reference\nclass ExtensionReceiver\n"
+                            "class MemberReceiver {\n"
+                            "    fun referencePick(value: Any): Int = 0\n"
+                            "    fun referencePick(value: String): Int = value.length\n"
+                            "}\n")
                     for index in range(260):
                         (sources / f"Filler{index:03}.kt").write_text(
                             f"package proof.reference\nfun unrelatedReference{index:03}() = {index}\n")
                     for file, kind, result in (("AAny", "Any", "2"), ("ZInt", "Int", "value"),
                                                ("ZString", "String", "value.length")):
                         (sources / f"{file}.kt").write_text(
-                            f"package proof.reference\nfun referencePick(value: {kind}): Int = {result}\n")
+                            f"package proof.reference\nfun {receiver}referencePick(value: {kind}): Int = {result}\n")
                 elif mode == "kobjectextensioncompletion":
                     (project / "scripts/ObjectExtensions.kt").write_text("""package audit.objectext
 

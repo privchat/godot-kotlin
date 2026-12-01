@@ -2800,6 +2800,7 @@ def qualified_declarations(header):
 
 REFERENCE_VALUE = re.compile(r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+"
                              + IDENTIFIER.pattern + r"[ \t]*:[ \t]*")
+REFERENCE_INITIALIZER = re.compile(r"=[ \t]*(?:(" + IDENTIFIER.pattern + r")[ \t]*)?::[ \t]*")
 REFERENCE_ALIAS_DECLARATION = re.compile(
     r"(?m)^[ \t]*(?:(?:public|private|internal)[ \t]+)?typealias[ \t]+("
     + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
@@ -2888,13 +2889,16 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0):
 
 
 def explicit_reference_types(masked, offset, stop, *, local=False):
-    """Dependencies of an unbound reference that is the full initializer of a typed val."""
+    """Dependencies and receiver of a reference that is the full initializer of a typed val."""
     head = masked[masked.rfind("\n", 0, offset) + 1:offset]
     declaration = REFERENCE_VALUE.match(head)
     if declaration is None:
         return None
     expected = anchor_type(head, declaration.end(), apply_anchor_arguments)
-    if expected is None or expected[0] is None or re.fullmatch(r"=[ \t]*::[ \t]*", head[expected[1]:]) is None:
+    if expected is None or expected[0] is None:
+        return None
+    initializer = REFERENCE_INITIALIZER.fullmatch(head, expected[1])
+    if initializer is None:
         return None
     spelling = head[declaration.end():expected[1]].strip()
     dependencies = set(INDEX_IDENTIFIER.findall(spelling))
@@ -2922,7 +2926,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
     if (following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None
             and not (local and REFERENCE_LOCAL_NEXT.match(masked, following))):
         return None
-    return dependencies, imported_alias
+    return dependencies, imported_alias, initializer[1] or ""
 
 
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
@@ -2974,7 +2978,14 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         expected = explicit_reference_types(masked, offset, stop, local=bool(scopes))
         if expected is None:
             return False
-        arguments, imported_alias = expected
+        arguments, imported_alias, receiver = expected
+        if receiver:
+            # A first statement keeps the exact value parameter and its authored type.
+            # Later statements can narrow it or bind another value with the same name.
+            line_start = masked.rfind("\n", 0, offset) + 1
+            if (not scopes or masked[scopes[0][1] + 1:line_start].strip()
+                    or readable_reference_imports(masked) is None):
+                return False
     else:
         arguments = call_arguments(masked, stop)
         if arguments is None:
@@ -2987,6 +2998,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     bindings = local_bindings(masked)
     parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and
                           has_plain_function_parameter(declaration_headers[-1], receiver))
+    if reference and receiver and not parameter_receiver:
+        return False
     if (safe_call or guarded_receiver or grouped_receiver) and not parameter_receiver:
         # The receiver must keep its binding through the type test. Entering a confirmed branch
         # does not introduce a binding, unlike entering another enclosing declaration.
@@ -3135,7 +3148,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An identifier/package pair with no declaration in that census cannot spend a proof slot.
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
-    if imported_alias is not None:
+    if imported_alias is not None or (reference and receiver):
         # An imported nested type can depend on its containing classifier, which is
         # declared outside the import's immediate package. Keep each possible owner.
         for imported in [*alias_imports, *IMPORT.findall(masked)]:

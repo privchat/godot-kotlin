@@ -1,0 +1,7 @@
+# Bound typed callable references under the source budget
+
+The official macOS arm64 Godot 4.8-beta3 headless CodeEdit probe selects `subject::referencePick` from the typed initializer of a local `val`. It uses the explicitly typed argument of a named top-level function. The positive cases open the exact extension that accepts `Int` and the exact member that accepts `String`. Untyped overload selection, a reference after a preceding statement, and a missing winning extension refuse. The temporary probe retains the original script and restores its fixture.
+
+Run `python3 parity/editor_tooling.py --only kbudgetboundcallablereference` on `9eef4249` and with the patch. Both use the same confirmed fixture and identical engine, native bridge, and compiler plugin binaries. The CodeEdit regression uses `kbudgetgenericcallablereference` and retains the existing index and engine watchdog settings.
+
+The proof requires a single ordinary function body, a first statement, an unshadowed named value parameter and fully readable imports. The existing candidate census and receiver declaration closure still account for applicable extensions, owner declarations and type dependencies. A separate Native K2 control resolves an exact extension in a 256-file snapshot. When that extension falls outside the snapshot, the raw compiler selects the surviving `Any` overload while the production proof refuses its coordinate. Missing receiver types, computed and class receivers, nested scopes and local shadowing refuse as well. The index suite retains its 111 cases and 790 assertions.
