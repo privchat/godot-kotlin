@@ -1,0 +1,89 @@
+{
+  "base": "2d72fbaaca531854bd29bfd446fc7e3ab264c9d6",
+  "scope": "Multiple completely absent ordinary subtrees with unchanged tracked direct-parent witnesses and no loose files, aggregate 33-64 missing and no more than 32 per publication. Restarting the editor is safe between confirmations.",
+  "native_git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "verification": "Real native Git and exact production helper plus official beta3 macOS arm64 native headless Tools menus. Reused native extension. No build or player run.",
+  "verdict": {
+    "stock": "Forward and reverse first 40-file preview refuse by current 32-file cap",
+    "candidate": [
+      "40 files forward",
+      "40 files reverse",
+      "64 files at limit"
+    ],
+    "refusals": [
+      "unwitnessed parent",
+      "single subtree above 32",
+      "aggregate above 64",
+      "loose file",
+      "aggregate byte threshold",
+      "post-preview user occupancy"
+    ],
+    "protects": [
+      "parent identity",
+      "existing files",
+      "root and child index and refs",
+      "receipts",
+      "publication directory cleanup",
+      "user occupancy"
+    ]
+  },
+  "source_sha256": {
+    "submodule_step_receipt.py": "10dcc31f40ccf1ec99ef272c623b6f6ba88cf0c1b028c7e10002e6e205dddd2f",
+    "parity/editor_vcs.py": "8a081cdedc82327806945ef7164ed46b5df4aa82241cbe1a11989ff82aa63d5e"
+  },
+  "stock_helper_sha256": "fdb0fd5ae0008b5e89710608df0b482a306aeef43917cdded3e7aa7b2b16b600",
+  "patch_sha256": "61eb4d95c1b8f1d1cfab22a7083870c80910babae6ba14fcb11eee18a9aac79a",
+  "artifact_sha256": {
+    "candidate.log": "c0098f500788cd3f930af9fc2f143495f647da6abda1a1fcae53f4d03e22cdb8",
+    "menu-candidate.json": "0ff29cb26908873ff3b8470346bf8ed3e57945a2b3933ceb231f966a1a08c43d",
+    "menu-candidate.log": "362ea06932da2b6879b0b6512386e899519d500d547e2120035766cfbfa3d8be",
+    "menu-late.json": "e459297335c24266e94246f3726545f4acd2b71b7baca695bdcb6d8d81c1df9c",
+    "menu-late.log": "f53a30d2def85a9223bed48b30b690fcecc25827c53413b9cacd8c1034776443",
+    "menu-legacy.json": "5f7ba5ea9d882e22aa679c7a6056719e7fd9dd634e6f6e2e7daf015fef856506",
+    "menu-legacy.log": "e4ca932a9831d2fc9c729c463b340be0f1683ae667c22af268267ced844c7066",
+    "menu-stock.log": "657db6a0a3f169d5d139dfe1290b55b7251e31d54b5c8293be55bdf8827e88cc",
+    "reproduce.py": "69b78e177a82eb2d8422277626081edb1ae7c5c9b45ae2462b9e6c52645cebb4",
+    "stock.log": "97bf8107dbb8c346d723018f094b2aa89ebaace66e10088d385ece0236121022"
+  },
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_locked_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81"
+  },
+  "menu_runs": {
+    "menu-stock": {
+      "exit": 1,
+      "confirmed_editor_phases": [],
+      "raw_log_sha256": "599f9448dc3fce2ed1374f24557256df97e035c7fd981d37afb90e34bbb910ca"
+    },
+    "menu-candidate": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-directory-target-direction phase=recover-target-directory cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-directory-target-direction phase=recover-target-directory cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-directory-original-direction phase=recover-original-directory cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-directory-original-direction phase=recover-original-directory cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "b86530ce136b65483000c46dddcb5cdb3f7d28e4ed5883704b1820b1b2905d56"
+    },
+    "menu-late": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-grouped-directory-original-direction-late-other-root phase=recover-original-directory cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "2424d843d2187f91d29beee9e2e0ec1f7df613712eb8876209595c62dba611c2"
+    },
+    "menu-legacy": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-wide-limit-roots-and-loose phase=recover-target-directory cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "95ecf898317d8a51975b66cdc168e1fd88d985897ca7a331df9e33a08e3de0be"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "group_preflight": {
+    "receipt-before-missing-directory-wide-limit-roots-and-loose": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0
+      ],
+      "requested_files": 33,
+      "restored_roots": [],
+      "protected_git_state_preserved": true
+    }
+  }
+}

@@ -30,6 +30,7 @@ RECEIPTS = "kotlin-submodule-step-receipts"
 MAX_RECEIPT = 32768
 MAX_ENTRIES = 64
 MAX_MISSING_FILES = 32
+MAX_GROUPED_MISSING_FILES = 2 * MAX_MISSING_FILES
 MAX_MIXED_FILE_EXCHANGES = 32
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
@@ -631,9 +632,9 @@ def outer_missing_parent(checkout, name):
                  if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
 
 
-def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False):
-    need(1 <= len(missing) <= MAX_MISSING_FILES,
-         f"directory recovery requires between 1 and {MAX_MISSING_FILES} missing files")
+def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False, grouped=False):
+    limit = MAX_GROUPED_MISSING_FILES if grouped else MAX_MISSING_FILES
+    need(1 <= len(missing) <= limit, f"directory recovery requires between 1 and {limit} missing files")
     roots = {}
     loose = []
     for raw in sorted(missing):
@@ -645,6 +646,9 @@ def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=Fal
         else:
             roots.setdefault(root, set()).add(raw)
     need(bool(roots) or allow_no_directories, "the missing target files have no absent directory root")
+    if len(missing) > MAX_MISSING_FILES:
+        need(len(roots) > 1 and not loose and all(len(files) <= MAX_MISSING_FILES for files in roots.values()),
+             f"grouped directory recovery requires complete subtrees of at most {MAX_MISSING_FILES} files and no loose files")
     for root, files in roots.items():
         prefix = root.encode() + b"/"
         need({path for path in paths if path.startswith(prefix)} == files,
@@ -1435,6 +1439,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     if structural_root not in files and (checkout / structural_root.decode()).is_file():
                         missing.difference_update(descendants)
             retiring = False
+            grouped_directories = (recover_directory and len(missing) > MAX_MISSING_FILES and not structural_roots
+                                   and files.keys() == other_tree.keys())
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
                 captured, layout_parents = capture_completion()
@@ -1451,7 +1457,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = set() if retiring else {recovered_path.encode()}
                 old_file = captured[recovered_path][2]
             elif recover_directory:
-                roots, loose = missing_directory_plan(checkout, missing, files)
+                roots, loose = missing_directory_plan(checkout, missing, files, grouped=grouped_directories)
                 # Independent paths can only resume after structural recovery. Do not
                 # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
                 structural_directories = [path for path in roots if any(
@@ -1484,6 +1490,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                  for stem in absent_structural_roots()),
                          "use the directory recovery action for a missing structural directory")
                 captured, layout_parents, absent_roots, opposite_roots = capture_missing(missing)
+                if grouped_directories:
+                    witnessed = {path.rpartition("/")[0] for path, (side, content, _) in captured.items()
+                                 if side == "shared" and content is not None}
+                    need(all(root.rpartition("/")[0] and root.rpartition("/")[0] in witnessed for root in roots),
+                         "each existing subtree parent needs an unchanged tracked witness")
                 if structural_roots:
                     # Recover a leaf only within the recorded destination directory. The
                     # subsequent parent capture binds every existing ancestor for publication.

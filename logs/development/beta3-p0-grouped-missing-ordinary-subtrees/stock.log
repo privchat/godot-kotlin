@@ -1,0 +1,5 @@
+forward --stage 0 {'record': 'c45f955d7c18fb629c4fa47384f755e07736155713ffad2380de1d3466b777f0'}
+forward --inspect-missing-target-directory 1 {'reason': 'directory recovery requires between 1 and 32 missing files'}
+reverse --stage 0 {'record': '451f8b57c53ee5dfefca856338bb0e5d49734108aa6a686c97af6f9fb8abd1a0'}
+reverse --inspect-missing-original-directory 1 {'reason': 'directory recovery requires between 1 and 32 missing files'}
+R101_DIRECT_HELPER_COMPLETE True

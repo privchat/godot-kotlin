@@ -1,0 +1,17 @@
+{
+  "group_preflight": {
+    "receipt-before-missing-grouped-directory-original-direction-late-other-root": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0
+      ],
+      "restored_roots": [],
+      "requested_files": 40,
+      "restored_files": 0,
+      "loose_file": null,
+      "late_other_root_refused": true,
+      "exchanged": [],
+      "protected_git_state_preserved": true
+    }
+  }
+}

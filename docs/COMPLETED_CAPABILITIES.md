@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 子模块整棵普通目录可分步恢复合计 33–64 个文件，每次最多 32 个，并核对现存父目录的跟踪见证。官方 Tools 复验正反向各恢复 40 个文件；真实 Git 核对 64 个上限、用户文件占位和相关状态保全。[实跑](../logs/development/beta3-p0-grouped-missing-ordinary-subtrees/manifest.json)
+
 - 主线程的普通标量列表和字符串键标量字典可在 setter 调试帧显示独立快照。18 条真实数据包核对原值、修改后保留的快照、空值、上限和自定义集合；setter 路径的自定义 getter 读取次数为零，嵌套声明保持拒绝。调试验收接收端可持续写出大于管道缓冲区的日志，原超时不变。[实跑](../logs/development/beta3-p0-debugger-scalar-collections/result.json)
 
 - 引用列表按 Kotlin 原有相等性和首个命中顺序删除，并释放实际删除对象的引用。真实属性验收覆盖相等的不同对象、重入替换、属性移交、未命中及比较异常，8 项全部通过，26 张凭证完整释放。[实跑](../logs/development/beta3-p0-owned-list-remove-equality/after/result.json)

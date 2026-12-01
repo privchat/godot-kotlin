@@ -4952,11 +4952,17 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
     return result
 
 
+GROUPED_DIRECTORY_ROOTS = ("witness-a/content", "witness-b/content")
+GROUPED_DIRECTORY_FILE_COUNT = 20
+
+
 def verify_sequential_missing_submodule_directories(engine, root, payload, child, admin, git_snapshot, options,
-                                                    receipt, *, original, exchange_paths=()):
+                                                    receipt, *, original, exchange_paths=(), grouped=False):
     case = payload["case"]
     phase = "recover-original-directory" if original else "recover-target-directory"
-    first, second = ("previous", "retired") if original else ("branch", "fresh")
+    first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
+    parents = tuple((child / path).parent for path in (first, second)) if grouped else ()
+    parent_identities = {parent: parent.lstat().st_ino for parent in parents}
     missing = {}
     directories = {}
     for name in (first, second):
@@ -5011,6 +5017,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         assert after[1:3] == before[1:3] and receipt.read_bytes() == witness, case
         assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
         assert {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in unchanged} == unchanged, case
+        assert {parent: parent.lstat().st_ino for parent in parents} == parent_identities, case
         if "late_recovery_directory" in payload:
             assert after == before and not (child / first).exists() and not (child / second).exists(), case
             break
@@ -5966,6 +5973,14 @@ MacFiles.rename = _rename_after_comparison
         reverse = restage == "complete-original-file" or export_retained and case.endswith("-target")
         return verify_complete_mixed_submodule_file(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                    reverse=reverse, export_retained=export_retained, historical=historical)
+    if restage == "recover-grouped-directories":
+        original = "-original-direction" in case
+        if original:
+            git(child, "update-ref", "--no-deref", "-m", "fixture published target", "HEAD", target, payload["current"])
+        else:
+            git(child, "read-tree", "--reset", "-u", target)
+        return verify_sequential_missing_submodule_directories(
+            engine, root, payload, child, admins[2], git_snapshot, options, saved[0], original=original, grouped=True)
     if restage in ("recover-directory", "recover-original-directory", "recover-directory-and-mixed", "recover-directory-with-mixed-staging"):
         mixed_directory = restage in ("recover-directory-and-mixed", "recover-directory-with-mixed-staging")
         original_directory = restage == "recover-original-directory" or mixed_directory and case.endswith("-target")
@@ -6360,6 +6375,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     paired_missing_mixed_fixture = step_restage == "recover-paired-missing-and-mixed"
     scattered_missing_fixture = (step_restage == "recover-scattered-missing" or paired_missing_mixed_fixture
                                  or bounded_missing_fixture)
+    grouped_directory_fixture = step_restage == "recover-grouped-directories"
     recovery_directory_fixture = step_restage == "recover-directory" or missing_mixed_directory_fixture or scattered_missing_fixture
     recovery_original_directory_fixture = step_restage == "recover-original-directory" or missing_mixed_directory_fixture or scattered_missing_fixture
     missing_mixed_fixture = step_restage == "recover-missing-and-mixed"
@@ -6403,6 +6419,18 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "tail.txt").write_bytes(b"original extra tracked file\x00")
     if missing_mixed_fixture:
         (leaf / "third.txt").write_bytes(b"original third file\x00")
+    grouped_paths = []
+    if grouped_directory_fixture:
+        for directory in GROUPED_DIRECTORY_ROOTS:
+            subtree = leaf / directory
+            subtree.mkdir(parents=True)
+            witness = subtree.parent / "witness.bin"
+            witness.write_bytes(b"unchanged ordinary parent witness")
+            grouped_paths.append(witness.relative_to(leaf).as_posix())
+            for index in range(GROUPED_DIRECTORY_FILE_COUNT):
+                leaf_path = subtree / f"asset-{index:02}.bin"
+                leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
+                grouped_paths.append(leaf_path.relative_to(leaf).as_posix())
     if structural_fixture:
         initial_structure = STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)
         if parent_chain_fixture:
@@ -6435,6 +6463,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     seed = scratch / "nested-leaf-seed.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
+    for path in grouped_paths:
+        if path.endswith("/witness.bin"):
+            continue
+        (leaf / path).write_bytes(f"target {path}\0".encode())
     if structural_fixture:
         (leaf / (nested_structural_path("reshape") if parent_chain_fixture else "reshape")).unlink()
         shutil.rmtree(leaf / (nested_structural_path("flatten") if parent_chain_fixture else "flatten"))
@@ -6850,6 +6882,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if recovery_original_directory_fixture:
             leaf_paths += [child / "retired/deep/child.bin", child / "retired/deep/lower/more.bin", child / "previous/another.txt"]
         leaf_paths += [child / part / name for part in ("branch", "previous") for name in wide_directory_names]
+        leaf_paths.extend(child / path for path in grouped_paths)
         if recovery_file_fixture or bounded_exchange_fixture or two_file_fixture:
             leaf_paths.extend(child / name for name in batch_files)
         if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
@@ -6876,8 +6909,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                     directory_paths += ("fresh/deep/lower", "branch")
                 if recovery_original_directory_fixture:
                     directory_paths += ("retired/deep", "retired/deep/lower", "previous")
+                if grouped_directory_fixture:
+                    directory_paths += GROUPED_DIRECTORY_ROOTS
                 names = {part: sorted(os.listdir(child / part)) for part in directory_paths
-                         if (child / part).is_dir()} if path_set_fixture else {}
+                         if (child / part).is_dir()} if path_set_fixture or grouped_directory_fixture else {}
                 return (snapshot((*protected, *leaf_paths)),
                         [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories],
                         object_inventory(), names)
@@ -8234,6 +8269,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-recover-bounded-missing-only", action="store_true")
     parser.add_argument("--bounded-missing-case", choices=("max-files", "wide-reverse", "too-many", "missing-parent"))
     parser.add_argument("--wide-missing-directory-case", choices=("roots-and-loose", "limit-roots-and-loose", "late-other-root"))
+    parser.add_argument("--grouped-missing-directory-case", choices=("complete", "late"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8326,7 +8362,7 @@ def main() -> int:
                 args.submodule_absent_structural_only or args.submodule_partial_structural_only or args.submodule_interior_structural_only or args.submodule_large_interior_only or
                 args.submodule_structural_neighbor_only or args.submodule_ordinary_mixed_staging_only or args.submodule_step_recover_missing_with_mixed_staging_only or
                 args.submodule_structural_retained_export_only or
-                args.submodule_staged_files_export_only or
+                args.submodule_staged_files_export_only or args.grouped_missing_directory_case or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             partial_cases = ("forward-leaf", "reverse-leaf", "forward-leaf-late", "forward-leaf-parent-replaced",
                              "forward-leaf-edited", "forward-leaf-missing-parent")
@@ -8434,6 +8470,10 @@ def main() -> int:
                               for suffix in ("complete", "late-shard", "late-primary", "locked", "foreign"))
             if args.submodule_step_preserve_split_index:
                 cases = ("receipt-before-partial-split-" + args.submodule_step_preserve_split_index,)
+            if args.grouped_missing_directory_case:
+                suffixes = (("target-direction", "original-direction") if args.grouped_missing_directory_case == "complete"
+                            else ("original-direction-late-other-root",))
+                cases = tuple("receipt-before-missing-grouped-directory-" + suffix for suffix in suffixes)
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:
@@ -8470,6 +8510,7 @@ def main() -> int:
                                                                    "complete-target-file" if args.submodule_step_complete_target_mixed_file_only else
                                                                    "recover-original-directory" if args.submodule_step_recover_missing_original_directory_only else
                                                                    "recover-original-file" if args.submodule_step_recover_missing_original_file_only else
+                                                                   "recover-grouped-directories" if args.grouped_missing_directory_case else
                                                                    "recover-directory" if args.submodule_step_recover_missing_target_directory_only else
                                                                    "recover-nested-file" if args.submodule_step_recover_missing_nested_target_only else
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else
