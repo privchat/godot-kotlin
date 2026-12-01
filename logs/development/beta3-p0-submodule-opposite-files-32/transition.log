@@ -1,0 +1,37 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-forward phase=recover-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-forward preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-reverse phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-reverse preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-wide-forward phase=recover-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-wide-forward phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-wide-forward preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-wide-reverse phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-wide-reverse phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-wide-reverse preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-edited phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-edited preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-untracked phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-untracked preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-and-mixed-too-mixed phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-and-mixed-too-mixed preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=7 failures=0

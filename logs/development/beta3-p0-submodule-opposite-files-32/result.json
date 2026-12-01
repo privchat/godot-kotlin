@@ -1,0 +1,96 @@
+{
+  "parent_commit": "6fa549ed59a8af8281a69d46e59bc2665af6293b",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "84893367b284ad77f81e865eb36251a76e9b5c32d6e5887866e3878714b4d0e1",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "baseline_helper_sha256": "2380ae06f35db255f3a39b6e0f6924b4fb9f55f46708ca0f2967155d0ec80e0a",
+  "candidate_source_sha256": {
+    "submodule_step_receipt.py": "d8a5f6c2a3cf174cf3138f4dab6763b34ac4c8371b1bb686fc9d150cf1eda9e9",
+    "parity/editor_vcs.py": "2583ddd9ad8d9d4fbb40f859368aabae9dfe36066425e7939287f3b3e6e7b8ff",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ee695896d7b4c38c3fd68847fe47925fd916ad8494aac0e41d29b8cb853780de"
+  },
+  "entry": "Godot Project > Tools > Complete Interrupted Submodule Target File, Restore Interrupted Submodule Original File and missing-path recovery",
+  "runs": {
+    "baseline": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-bounded-mixed-files-only --bounded-mixed-files-case reverse --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 1,
+      "cases_passed": 0,
+      "confirmed_exchanges": 0,
+      "retained_export_verified": false,
+      "log": "baseline.log",
+      "marker_sha256": "5c7433ac9d6535089e05c7bf8d63dcc346ce99fdab6411713805550c9bea730f",
+      "raw_log_sha256": "c8a54e15971aa172df6523aea5544d10d4ff633e88de4ca13ffc996320ba2dcc"
+    },
+    "forward": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-bounded-mixed-files-only --bounded-mixed-files-case wide-forward --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 1,
+      "confirmed_exchanges": 32,
+      "retained_export_verified": true,
+      "log": "forward.log",
+      "marker_sha256": "c195854163756be1dac4b9ad3bb7e46a81764a769ce445943cce73fa9b014a6a",
+      "raw_log_sha256": "6c03ca789d62a893b3ed34eb67e3447b322713cf99e4ac4069517e1ec1883770"
+    },
+    "reverse": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-bounded-mixed-files-only --bounded-mixed-files-case reverse --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 1,
+      "confirmed_exchanges": 32,
+      "retained_export_verified": true,
+      "log": "reverse.log",
+      "marker_sha256": "3084796d36575589c9f7424f673137c97a0764536457b2db579603d5afb16e56",
+      "raw_log_sha256": "031366147e98627ed083caea9f4a12b96f8c35c19e99bad59a23f3e2f9442d00"
+    },
+    "limit": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-bounded-mixed-files-only --bounded-mixed-files-case limit --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 1,
+      "confirmed_exchanges": 0,
+      "retained_export_verified": false,
+      "log": "limit.log",
+      "marker_sha256": "97d4594001c7c0dca37300652304d31e12881a276812149e7d954eee4a1d36a8",
+      "raw_log_sha256": "eb26a9a7d52d43872163b93465b63833ef8ac51703da5cf10135e0b64df40fe2"
+    },
+    "transition": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-missing-and-mixed-only --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 7,
+      "confirmed_exchanges": 0,
+      "retained_export_verified": false,
+      "log": "transition.log",
+      "marker_sha256": "10aeb003a28978d90fe83e5620863ed67fefd0d1d081236e8226ca1ac58017e4",
+      "raw_log_sha256": "df64e34fbe31126bdf19cfd4d8bca8fe75a46fa05b4ddfceeced1ea56e5018bb"
+    },
+    "directory": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-directory-and-mixed-only --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 7,
+      "confirmed_exchanges": 0,
+      "retained_export_verified": false,
+      "log": "directory.log",
+      "marker_sha256": "a36693b3e1f0b6fff610a24cf8d1bfa267484bdf56754e67141ca2e46485147d",
+      "raw_log_sha256": "a0b40e853e292c53621bc53fc8042c354dd1044ec880a745617d39ba4f5ec160"
+    },
+    "bounded-missing": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-recover-bounded-missing-only --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 7,
+      "confirmed_exchanges": 0,
+      "retained_export_verified": false,
+      "log": "bounded-missing.log",
+      "marker_sha256": "d8c07f28093cd87e9ea84762dcec34efaa42d680325b3a1006f9d86137362648",
+      "raw_log_sha256": "cb101d7c1902ad7308fb7df0774f6403e6a51087ba655a8381d840eb2aa90ace"
+    },
+    "two-file": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-step-complete-two-mixed-files-only --godot-app <official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases_passed": 5,
+      "confirmed_exchanges": 0,
+      "retained_export_verified": false,
+      "log": "two-file.log",
+      "marker_sha256": "06a515c0435079a6aaae5e9909da6852656f2aa522353f3c34e02eeefe672eb6",
+      "raw_log_sha256": "ea04bced5bfe28775b2e81a82bf9ca0d2cf4ffaf45e4f91663f39eb2ac721e44"
+    }
+  }
+}
