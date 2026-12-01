@@ -1,0 +1,8 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /tmp/godot-r77.jTr85R/mono-project --quit-after 600 --script /tmp/godot-r77.jTr85R/mono-project/texture_format_extension_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+TEXTURE_FORMAT_ENUM_SHARED stock=true exact=true recovered=true released=true
+TEXTURE_FORMAT_ENUM_REFUSALS typed
+TEXTURE_FORMAT_ENUM_RESULT failures=0
+
+[exit 0]

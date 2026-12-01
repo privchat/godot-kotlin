@@ -1,0 +1,128 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "TEXTURE_FORMAT_ENUM_SHARED stock=true exact=true recovered=true released=true"
+    ],
+    "refusals": [
+      "TEXTURE_FORMAT_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-texture-format-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "TEXTURE_FORMAT_ENUM_SHARED stock=true exact=true recovered=true released=true"
+    ],
+    "refusals": [
+      "TEXTURE_FORMAT_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-texture-format-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "baseline": "d190ab75dd3f060f573de7199c1a14d3fd7136eb",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "9ca780d3374910c874b3e89165cf5a12f6c19728dc62cec6c08dcb39a4897c96",
+  "candidate_native_sha256": "1f166f2fd91e21738be42b2b5c39ccebec744a2ad9506550cd368459e3de5c80",
+  "editor_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_editor_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "regressions": {
+    "dimensions": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "TEXTURE_DIMENSION 2d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]",
+          "TEXTURE_DIMENSION layered normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]",
+          "TEXTURE_DIMENSION 3d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]"
+        ],
+        "log": "csharp-reference-texture-callback-dimensions-csharp.log",
+        "diagnostics": [],
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.2,
+        "trace": [
+          "TEXTURE_DIMENSION 2d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[[0, 0, 17], [31, 19, 0]]",
+          "TEXTURE_DIMENSION layered normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[[0, 0, 17], [31, 19, 0]]",
+          "TEXTURE_DIMENSION 3d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[[0, 0, 17], [31, 19, 0]]"
+        ],
+        "log": "csharp-reference-texture-callback-dimensions-kotlin.log",
+        "diagnostics": [],
+        "passed": true
+      },
+      "passed": true
+    },
+    "volume": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "TEXTURE_REFERENCES [true, true, true, true]",
+          "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-texture-volume-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "TEXTURE_REFERENCES [true, true, true, true]",
+          "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-texture-volume-kotlin.log"
+      },
+      "passed": true
+    },
+    "cursor_layer_widths": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+        ],
+        "refusals": [
+          "CURSOR_LAYER_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-cursor-layer-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+        ],
+        "refusals": [
+          "CURSOR_LAYER_WIDTHS_REFUSALS [true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-cursor-layer-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "e6b9cfa6512de2fce4adead13a40da4bb638c2dc8e3711eee9ae78c07a41c18e",
+    "binding/src/scripts/kotlin/kotlin_texture.kt": "54a2818b4e139f371f15f04f0a46492c5677522ee1877e1c8bd9e30cf7af7ecd",
+    "binding/src/scripts/kotlin/kotlin_texture_layered_probe.kt": "6238930b5ac87d5a47e834d1b6199f726ed3fdbc9f2d5c3d2a7e6bc834c4acec",
+    "binding/src/scripts/kotlin/kotlin_texture_volume_probe.kt": "108849277d6230581c24cfb0d70404fe4ce86c4f0dcd66aef2a9c7ac08416d00",
+    "parity/csharp-reference/scripts/KotlinTexture.cs": "9b9814d168127ea7fefd820cb79dbd851f1d470410a9825f625d1420a5adee21",
+    "parity/csharp-reference/scripts/TextureLayersReference.cs": "b570456fa413bda486eb14d8b73790d612917f4fe1e5740e40f725e538b67127",
+    "parity/csharp-reference/scripts/TextureVolumeReference.cs": "ddac6900c0110bedee1613159991173e7edd35f33234eef1b26f32bcc123029e",
+    "parity/texture-format-extension-widths/probe.gd": "5a4af670e6bc0b3e0d858468b5e63afd3064a47ed01e453f544e8fe9a7d3ba28",
+    "parity/csharp_reference.py": "14175aa5067e83c695a37f5e1dfd94e6d823d4a2a1683640fdac0b099fda6f25"
+  }
+}

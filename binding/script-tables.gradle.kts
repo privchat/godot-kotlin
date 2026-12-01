@@ -9308,6 +9308,19 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
+        } else if (method.name == "_get_format" && method.arguments.isEmpty() &&
+            method.returnType in setOf("godot.api.Image.Format", "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
+            (engineDerives(script.baseType, "Texture2D") || engineDerives(script.baseType, "Texture3D") ||
+                engineDerives(script.baseType, "TextureLayered"))
+        ) {
+            val number = if (method.returnType == "godot.api.Image.Format") "$call.value" else "$call.toLong()"
+            // FORMAT_MAX is also the engine's unavailable-format sentinel.
+            line("    frame.returnLong($number.takeIf { it in 0L..godot.api.Image.Format.MAX.value } ?: godot.api.Image.Format.MAX.value)")
+        } else if (engineDerives(script.baseType, "TextureLayered") && method.arguments.isEmpty() &&
+            method.name == "_get_layered_type" && method.returnType == "godot.api.TextureLayered.LayeredType"
+        ) {
+            // Validate the typed spelling with the same UInt32 bound as the raw callback.
+            line("    frame.returnLong($call.value.takeIf { it in 0L..UInt.MAX_VALUE.toLong() } ?: 0L)")
         } else if (method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             ((method.arguments.isEmpty() &&
                 ((method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&

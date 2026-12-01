@@ -1,0 +1,7 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /tmp/godot-r77.jTr85R/mono-project --script /tmp/godot-r77.jTr85R/mono-project/texture_volume_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+TEXTURE_REFERENCES [true, true, true, true]
+TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true
+
+[exit 0]

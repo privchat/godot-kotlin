@@ -5,6 +5,7 @@
 // a local-to-scene resource.
 package test.project
 
+import godot.api.Image
 import godot.api.Texture2D
 import godot.scripting.Color
 import godot.scripting.RID
@@ -14,6 +15,10 @@ class KotlinTexture : Texture2D() {
     private var fixture_width = 24L
     private var fixture_height = 16L
     private var fixture_mipmap_count = 0L
+
+    private var fixture_format = Image.Format.MAX.value
+
+    fun kotlin_set_fixture_format(value: Long) { fixture_format = value }
 
     fun kotlin_set_fixture_dimensions(first: Long, second: Long, third: Long) {
         fixture_width = first
@@ -40,6 +45,8 @@ class KotlinTexture : Texture2D() {
     }
 
     fun _get_mipmap_count(): Long = fixture_mipmap_count
+
+    fun _get_format(): Long = fixture_format
 
     fun _has_alpha(): Boolean = true
 

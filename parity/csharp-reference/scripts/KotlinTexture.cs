@@ -8,6 +8,12 @@ public partial class KotlinTexture : Texture2D
     private int fixture_height = 16;
     private int fixture_mipmap_count = 0;
 
+    private Image.Format fixture_format = Image.Format.Max;
+
+    public void kotlin_set_fixture_format(long value) => fixture_format = (Image.Format)value;
+
+    public override Image.Format _GetFormat() => fixture_format;
+
     public void kotlin_set_fixture_dimensions(int first, int second, int third)
     {
         fixture_width = first;

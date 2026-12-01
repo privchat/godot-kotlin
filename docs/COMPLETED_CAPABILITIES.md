@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 官方 beta3 验证三类纹理格式的引擎转换、分层类型 UInt32 边界及资源释放。合法值与 C# 对照一致，Kotlin 核对 20 个错误值拒绝，纹理尺寸、体积和光标／分层类型既有回归通过。[验收](../logs/development/beta3-p0-texture-format-enums/result.json)
+
 - 部分索引可核验单一文件内最多八段非泛型函数类型别名链，包含从当前文件显式导入该链。官方 CodeEdit 验证三段链的两个精确重载与缺项拒绝，直接导入回归、790 项索引断言和 24 项词法及闭包对照通过。[验收](../logs/development/beta3-p0-chained-callable-reference/result.json)
 
 - 关联工作树 Pull 可定向刷新已打开的多份干净 JSON，逐份保留资源身份和光标，并最后恢复原活动标签。正式菜单探针重放无关文本的撤销和重做，并验证预览后切换标签或编辑第二份 JSON 会保留原缓冲区、引用和索引。七项既有路径通过。[验收](../logs/development/beta3-p0-linked-json-local-batch/manifest.json)

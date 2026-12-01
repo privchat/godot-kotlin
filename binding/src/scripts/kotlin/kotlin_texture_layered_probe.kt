@@ -9,6 +9,14 @@ class KotlinTextureLayeredProbe : TextureLayered() {
     private var fixture_height = 4L
     private var fixture_layers = 6L
 
+    private var fixture_format = Image.Format.RGBA8.value
+
+    fun kotlin_set_fixture_format(value: Long) { fixture_format = value }
+
+    private var fixture_layered_type = TextureLayered.LayeredType.CUBEMAP.value
+
+    fun kotlin_set_fixture_layered_type(value: Long) { fixture_layered_type = value }
+
     fun kotlin_set_fixture_dimensions(first: Long, second: Long, third: Long) {
         fixture_width = first
         fixture_height = second
@@ -18,8 +26,8 @@ class KotlinTextureLayeredProbe : TextureLayered() {
     fun _get_width(): Long = fixture_width
     fun _get_height(): Long = fixture_height
     fun _get_layers(): Long = fixture_layers
-    fun _get_layered_type(): TextureLayered.LayeredType = TextureLayered.LayeredType.CUBEMAP
-    fun _get_format(): Image.Format = Image.Format.RGBA8
+    fun _get_layered_type(): TextureLayered.LayeredType = TextureLayered.LayeredType(fixture_layered_type)
+    fun _get_format(): Image.Format = Image.Format(fixture_format)
     fun _has_mipmaps(): Boolean = false
 
     fun _get_layer_data(layer: Long): Image? {

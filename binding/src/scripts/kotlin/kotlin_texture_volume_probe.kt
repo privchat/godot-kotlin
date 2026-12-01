@@ -9,6 +9,10 @@ class KotlinTextureVolumeProbe : Texture3D() {
     private var fixture_height = 2L
     private var fixture_depth = 2L
 
+    private var fixture_format = Image.Format.RGBA8.value
+
+    fun kotlin_set_fixture_format(value: Long) { fixture_format = value }
+
     fun kotlin_set_fixture_dimensions(first: Long, second: Long, third: Long) {
         fixture_width = first
         fixture_height = second
@@ -18,7 +22,7 @@ class KotlinTextureVolumeProbe : Texture3D() {
     fun _get_width(): Long = fixture_width
     fun _get_height(): Long = fixture_height
     fun _get_depth(): Long = fixture_depth
-    fun _get_format(): Image.Format = Image.Format.RGBA8
+    fun _get_format(): Image.Format = Image.Format(fixture_format)
     fun _has_mipmaps(): Boolean = false
 
     fun _get_data(): List<Image> {
