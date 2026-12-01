@@ -6,6 +6,8 @@
 
 ## 能力概览
 
+- 子模块结构冲突的目标祖先整段缺失时，可通过编辑器菜单核验并一次恢复完整目录，再交换另一处旧布局。六组正反向流程、四组拒绝和九组回归通过。确认期间出现的新目录、外来内容和无关缺失路径均拒绝。 [无头验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
+
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |

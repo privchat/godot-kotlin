@@ -614,6 +614,11 @@ def prepare_missing_file(stack, admin_fd, data):
     return name, identity
 
 
+def outer_missing_parent(checkout, name):
+    return next((parent.as_posix() for parent in reversed(Path(name).parents)
+                 if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
+
+
 def missing_directory_plan(checkout, missing, paths):
     need(1 <= len(missing) <= MAX_MISSING_FILES,
          f"directory recovery requires between 1 and {MAX_MISSING_FILES} missing files")
@@ -622,8 +627,7 @@ def missing_directory_plan(checkout, missing, paths):
     for raw in sorted(missing):
         name = raw.decode()
         # The topmost absent parent is the only root that can be published.
-        root = next((parent.as_posix() for parent in reversed(Path(name).parents)
-                     if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
+        root = outer_missing_parent(checkout, name)
         if root is None:
             loose.append(name)
         else:
@@ -1356,6 +1360,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             def absent_structural_roots():
                 return tuple(sorted(root for root in structural_roots if not os.path.lexists(checkout / root.decode())))
 
+            def structural_anchors(absent_roots):
+                return {outer_missing_parent(checkout, root.decode()) or root.decode() for root in absent_roots}
+
             def capture_missing(missing_files):
                 if not structural_roots:
                     return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe,
@@ -1365,7 +1372,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                      "nested structural replacement roots are unsupported")
                 need(all((({root} | structural_roots[root]) & files.keys()) <= missing_files for root in absent_roots),
                      "an absent structural slot is not fully accounted for")
-                absent_names = tuple(root.decode() for root in absent_roots)
+                absent_names = tuple(sorted(structural_anchors(absent_roots)))
                 absent_parents = capture_parents(checkout_fd, absent_names, missing=absent_names)
                 verify_absent_directory_roots(checkout_fd, absent_names, absent_parents)
                 parents = {}
@@ -1417,7 +1424,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 # Independent paths can only resume after structural recovery. Do not
                 # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
                 structural_directories = [path for path in roots if any(
-                    path.encode() == stem or path.encode().startswith(stem + b"/") for stem in structural_roots)]
+                    path.encode() == stem or path.encode().startswith(stem + b"/") or stem.startswith(path.encode() + b"/")
+                    for stem in structural_roots)]
                 recovered_path = min(structural_directories or roots)
                 candidates = roots[recovered_path]
             else:
@@ -1425,6 +1433,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                      f"file recovery requires between 1 and {MAX_MISSING_FILES} missing files")
                 structural_missing = missing & structural_paths
                 hidden_children = {path for stem in absent_structural_roots() for path in structural_roots[stem]}
+                hidden_children.update(stem for stem in absent_structural_roots()
+                                       if outer_missing_parent(checkout, stem.decode()) is not None)
                 candidate = min((structural_missing - hidden_children) or structural_missing or missing)
                 recovered_path = candidate.decode()
                 candidates = {candidate}
@@ -1433,8 +1443,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if not completing_file:
                 if not recover_directory:
                     # Do not publish a single descendant of a wholly missing structural directory.
-                    need(not any(candidate in descendants and not os.path.lexists(checkout / root.decode())
-                                 for root, descendants in structural_roots.items()),
+                    need(not any(candidate in structural_roots[stem] or
+                                 (candidate == stem and outer_missing_parent(checkout, stem.decode()) is not None)
+                                 for stem in absent_structural_roots()),
                          "use the directory recovery action for a missing structural directory")
                 captured, layout_parents, absent_roots, opposite_roots = capture_missing(missing)
                 if structural_roots:
@@ -1448,6 +1459,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # structural root is already the verified destination directory.
                     recovered_raw = recovered_path.encode()
                     absent_children = {path for stem in absent_roots for path in structural_roots[stem]}
+                    absent_anchors = structural_anchors(absent_roots)
+                    whole_slot = recovered_raw in absent_roots or (
+                        recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
                         if len(uncovered) == 1 and structural_paths.isdisjoint(uncovered):
@@ -1462,7 +1476,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                     for path, (_, data, _) in captured.items()):
                                 ordinary_missing = uncovered
                         need(uncovered == ordinary_missing and
-                             (recovered_raw in absent_roots or (not absent_roots and recovered_raw in ordinary_missing)),
+                             (whole_slot or (not absent_roots and recovered_raw in ordinary_missing)),
                              "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and
@@ -1471,7 +1485,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # Independent missing paths can be created once the captured
                     # worktree proves every structural replacement is complete.
                     independent = structural_paths.isdisjoint(missing)
-                    need(recovered_raw in absent_roots or partial_leaf or interior_subtree or independent,
+                    need(whole_slot or partial_leaf or interior_subtree or independent,
                          "complete structural replacements before restoring independent missing paths")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original" and
                                     not (opposite_roots and path.encode() in structural_paths)]
@@ -1485,7 +1499,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             elif recover_directory:
                 checked_names = (*sorted(roots), *loose)
             else:
-                names = (missing - absent_children) | set(absent_roots) if structural_roots else missing
+                names = (missing - absent_children - set(absent_roots)) | {
+                    path.encode() for path in absent_anchors} if structural_roots else missing
                 checked_names = tuple(path.decode() for path in sorted(names))
             initially_missing = () if completing_file else checked_names
             parent_identities = capture_parents(checkout_fd, checked_names, missing=initially_missing)
@@ -1560,8 +1575,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
                 elif opposite_roots and remaining_missing:
                     next_roots = set(absent_roots) - candidates
-                    remaining_files = len(next_roots & files.keys())
-                    result.update(remaining_directories=len(next_roots) - remaining_files,
+                    next_names = structural_anchors(next_roots)
+                    remaining_files = sum(path.encode() in files for path in next_names)
+                    result.update(remaining_directories=len(next_names) - remaining_files,
                                   remaining_loose_files=remaining_files + len(ordinary_missing & remaining_missing))
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
@@ -1618,7 +1634,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             observed, observed_parents, observed_absent, observed_opposite = capture_missing(remaining_missing)
             need(all(observed_parents.get(path) == identity for path, identity in layout_parents.items()) and
                  observed_opposite == opposite_roots and
-                 observed_absent == tuple(root for root in absent_roots if root.decode() != recovered_path),
+                 observed_absent == tuple(root for root in absent_roots if root.decode() != recovered_path and
+                                          not root.decode().startswith(recovered_path + "/")),
                  "a structural slot or verified directory changed after publication")
             need(all(observed[path][1] == content for path, content in data.items()) and
                  all(observed[path] == original_state for path, original_state in captured.items()),

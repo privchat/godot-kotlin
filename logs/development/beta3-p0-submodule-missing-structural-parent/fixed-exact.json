@@ -1,0 +1,97 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-parent-chain-opposite-directory-shape": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "levels/arena/reshape/deep/first.bin",
+        "levels/arena/reshape/second.bin"
+      ],
+      "recovered_ancestor": "levels",
+      "protected_existing_ancestor": true,
+      "retained_opposite_slots": {
+        "prefabs/source/flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-parent-chain-opposite-directory-shape": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "prefabs/source/flatten/deep/first.bin",
+        "prefabs/source/flatten/second.bin"
+      ],
+      "recovered_ancestor": "prefabs",
+      "protected_existing_ancestor": true,
+      "retained_opposite_slots": {
+        "levels/arena/reshape": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-forward-parent-chain-opposite-file-shape": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "prefabs/source/flatten"
+      ],
+      "recovered_ancestor": "prefabs",
+      "protected_existing_ancestor": true,
+      "retained_opposite_slots": {
+        "levels/arena/reshape": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-parent-chain-opposite-file-shape": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "levels/arena/reshape"
+      ],
+      "recovered_ancestor": "levels",
+      "protected_existing_ancestor": true,
+      "retained_opposite_slots": {
+        "prefabs/source/flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-forward-parent-chain-inner-opposite-directory-shape": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "levels/arena/reshape/deep/first.bin",
+        "levels/arena/reshape/second.bin"
+      ],
+      "recovered_ancestor": "levels/arena",
+      "protected_existing_ancestor": true,
+      "retained_opposite_slots": {
+        "prefabs/source/flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-parent-chain-inner-opposite-file-shape": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "levels/arena/reshape"
+      ],
+      "recovered_ancestor": "levels/arena",
+      "protected_existing_ancestor": true,
+      "retained_opposite_slots": {
+        "prefabs/source/flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    }
+  }
+}

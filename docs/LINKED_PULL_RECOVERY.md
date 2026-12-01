@@ -623,3 +623,7 @@ The bounded submodule file and structural actions can read a split index. The cu
 ### Repair verified mixed staging against the current shared shard
 
 The mixed-index repair menu can use Git to generate a new split delta against the existing checked shared shard. It publishes only the verified index under the normal index lock. Worktree files, the detached HEAD, and the shared shard's name, inode and bytes are preserved. Git reads can refresh the shared shard's modification time. If the result needs a new shard, or the index, shard or lock changed after review, recovery refuses. [Headless editor and lock evidence](../logs/development/beta3-p0-submodule-split-index-repair/manifest.json)
+
+### 恢复完全缺失的结构祖先
+
+目标目录路径可以包含缺失的上层目录。目录恢复先锁定最近已存在的祖先，验证待建目录内所需的每个路径都来自已记录的结构替换，并按整棵子树提交。随后从菜单继续交换仍保留旧布局的独立路径。回滚可以按同样步骤执行。确认后出现的新目录、陌生内容、无法核验的无关路径以及尝试单独恢复缺失祖先下的文件都会被拒绝。[菜单验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)

@@ -1,0 +1,64 @@
+{
+  "base_commit": "4866dbf14691047ccc426e7f3daa60ca48b2c08f",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "ab17c44547333650fb01e013aff84bda5f600305597eeb7ae43f1201d577ad74"
+  },
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "68f0619ac05c1f78c9e711270f761802442ceffabf80d3c0dcf0ad8357a13822",
+    "parity/editor_vcs.py": "fa5f1a5dec548f33cf8e14d4e39cf29a3821399030b9c117822751673b39136a",
+    "submodule_step_receipt.py": "4e5afd6268a492f83577d2c5dfc112ba45b3bfde2b7b0b6fd05c9c06db6db53a"
+  },
+  "runs": {
+    "stock-exact": {
+      "argument": "--submodule-structural-neighbor-only parent-chain",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "6a5d567eb2c0ad658042eedff8d66a4e57a8c39bbde179a4bba3001f936da8d0",
+      "log_excerpt": "stock-exact.log"
+    },
+    "fixed-exact": {
+      "argument": "--submodule-structural-neighbor-only parent-chain",
+      "harness_exit": 0,
+      "cases_confirmed": 6,
+      "menu_actions": 12,
+      "probe_result": "fixed-exact.json",
+      "raw_log_sha256": "26de7f21092383cd603ed7553a85133dfe7386f93a70b84071f9341dd4c7e79d",
+      "log_excerpt": "fixed-exact.log"
+    },
+    "refusals-exact": {
+      "argument": "--submodule-structural-neighbor-only parent-chain-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 4,
+      "menu_actions": 4,
+      "probe_result": "refusals-exact.json",
+      "raw_log_sha256": "a85dfb5e210304e7a1104754e60eca0146a6fefa9f1853cb9dec13b88397ed49",
+      "log_excerpt": "refusals-exact.log"
+    },
+    "prior-exact": {
+      "argument": "--submodule-structural-neighbor-only multi-missing",
+      "harness_exit": 0,
+      "cases_confirmed": 9,
+      "menu_actions": 35,
+      "probe_result": "prior-exact.json",
+      "raw_log_sha256": "b97af0a0fa97a7a49ea80978070a3d098cb64c07ab093ccd39d5d79b34ec8274",
+      "log_excerpt": "prior-exact.log"
+    }
+  },
+  "additional_file_menu_refusals_checked_inside_positive_editor_cases": 3,
+  "scope": [
+    "Recover a missing outer or interior ancestor of a recorded file/directory structural slot while its independent opposite-side partner remains intact.",
+    "Never publish a leaf under a missing parent. Recover the complete set of verified destination blobs in one exclusive directory installation, then use the existing Restore/Complete Interrupted Submodule File menu.",
+    "Refuse foreign opposite-side contents, an unrelated missing path, or a late user directory in either direction.",
+    "Previously tested multiple wholly absent slots and independent opposite layouts remain supported."
+  ]
+}

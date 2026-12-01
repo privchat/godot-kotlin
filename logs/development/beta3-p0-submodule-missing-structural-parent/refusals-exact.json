@@ -1,0 +1,40 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-parent-chain-opposite-directory-shape-foreign": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "recovered_ancestor": null,
+      "protected_existing_ancestor": true
+    },
+    "receipt-before-absent-structural-forward-parent-chain-opposite-directory-shape-scattered": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "recovered_ancestor": null,
+      "protected_existing_ancestor": true
+    },
+    "receipt-before-absent-structural-forward-parent-chain-opposite-directory-shape-late": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "recovered_ancestor": null,
+      "protected_existing_ancestor": true
+    },
+    "receipt-before-absent-structural-reverse-parent-chain-opposite-file-shape-late": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "recovered_ancestor": null,
+      "protected_existing_ancestor": true
+    }
+  }
+}
