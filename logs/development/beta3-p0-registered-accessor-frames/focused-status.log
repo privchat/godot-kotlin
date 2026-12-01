@@ -1,0 +1,27 @@
+EXACT_NATIVE_SHA256 70c5305f8f127ee77cedc081dbe2b3d349722ebb481a7cc79057c42c4c24011c
+DEBUG_EXIT property-accessor-independent-frame 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9592, 9587, 9606, 9592, 9587, 9606] log=/private/tmp/godot68-debug/property-accessor-independent-frame.log case=property-accessor-independent-frame
+
+DEBUG_EXIT property-accessor-invocation 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2937, 2940, 2933, 2934, 2937, 2940] log=/private/tmp/godot68-debug/property-accessor-invocation.log case=property-accessor-invocation
+
+DEBUG_EXIT property-accessor-invocation 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2937, 2940, 2933, 2934, 2937, 2940] log=/private/tmp/godot68-debug/property-accessor-invocation.log case=property-accessor-invocation
+
+DEBUG_EXIT foreign-returning-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9575, 9541, 9575, 9541, 9575] log=/private/tmp/godot68-debug/foreign-returning-lambda-snapshot.log case=foreign-returning-lambda-snapshot
+
+DEBUG_EXIT stored-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9495, 9504, 9495, 9504] log=/private/tmp/godot68-debug/stored-lambda-snapshot.log case=stored-lambda-snapshot
+
+DEBUG_EXIT foreign-stored-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9533, 9541, 9533] log=/private/tmp/godot68-debug/foreign-stored-lambda-snapshot.log case=foreign-stored-lambda-snapshot
+
+DEBUG_EXIT inline-scope-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6659, 6662, 6677, 6680] log=/private/tmp/godot68-debug/inline-scope-snapshot.log case=inline-scope-snapshot
+
+DEBUG_EXIT nested-callback-bindings 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7969, 7974, 7969, 7974, 7982, 7982] log=/private/tmp/godot68-debug/nested-callback-bindings.log case=nested-callback-bindings
+
+DEBUG_EXIT collection-required-selection 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7105, 7105, 7112, 7112, 7112, 7119, 7119, 7126, 7126, 7126, 7133, 7133, 7142, 7142, 7142, 7150, 7150] log=/private/tmp/godot68-debug/collection-required-selection.log case=collection-required-selection

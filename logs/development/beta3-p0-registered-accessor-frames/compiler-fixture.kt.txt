@@ -1,0 +1,37 @@
+package control
+
+import godot.binding.*
+import kotlin.system.exitProcess
+
+private class Owner {
+    var fail = false
+    private var backing = 1L
+    private var value: Long
+        get() {
+            if (ScriptBreaks.on) godot.binding.ScriptBreaks.line(12, "res://scripts/control.kt", arrayOf<Any?>()); if (fail) error("authored")
+            return backing
+        }
+        set(input) {
+            if (ScriptBreaks.on) godot.binding.ScriptBreaks.line(16, "res://scripts/control.kt", arrayOf<Any?>()); backing = input
+        }
+    fun read() = value
+    fun write(input: Long) { value = input }
+}
+
+fun main() {
+    val owner = Owner()
+    expectedReceiver = owner
+    owner.write(29L)
+    check(owner.read() == 29L)
+    owner.fail = true
+    check(runCatching { owner.read() }.exceptionOrNull()?.message == "authored")
+    owner.fail = false
+    inspecting = true
+    check(owner.read() == 29L)
+    inspecting = false
+    check(Owner().read() == 1L)
+    val emitted = trace.joinToString(",")
+    val expected = "enter:set value,line:unset:16,exit:set value,enter:get value,line:unset:12,exit:get value,enter:get value,line:unset:12,exit:get value"
+    println("ACCESSOR_CONTROL_TRACE " + emitted)
+    if (!emitted.equals(expected)) exitProcess(1)
+}

@@ -1169,6 +1169,39 @@ def foreign_stored_lambda_snapshot(source):
     return fixture, expected
 
 
+def property_accessor_independent_frame(source):
+    function = "kotlin_debug_property_frame"
+    getter = next(i for i, text in enumerate(source, 1) if "// accessor getter statement" in text)
+    setter = next(i for i, text in enumerate(source, 1) if "// accessor setter statement" in text)
+    body = method_lines(source, function)
+    set_call, get_call, resume = [
+        next(i for i, text in body if marker in text) for marker in
+        ("// accessor setter invocation", "// accessor getter invocation", "// accessor caller resumes")
+    ]
+    set_name = "set debugPropertyFixture"
+    get_name = "get debugPropertyFixture"
+    fixture = {
+        "anchors": [setter, getter, resume],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, setter, set_name, STORE, set_call, function],
+            [6, STORE, getter, get_name, STORE, get_call, function],
+            [3, STORE, resume, function],
+        ] * 2,
+        "present_locals": {setter: ["setterLocal"], getter: ["getterLocal"], resume: ["callerLocal"]},
+        "absent_locals": {setter: ["callerLocal", "getterLocal"], getter: ["callerLocal", "setterLocal"],
+                          resume: ["getterLocal", "setterLocal"]},
+        "results": ["27:7:sr", "-1:7:sr"],
+    }
+    expected = [
+        ([STORE, setter, set_name], {"continuationTrace": "", "setterLocal": 22, "getterLocal": None, "callerLocal": None}),
+        ([STORE, getter, get_name], {"continuationTrace": "s", "setterLocal": None, "getterLocal": 27, "callerLocal": None}),
+        ([STORE, resume, function], {"continuationTrace": "s", "setterLocal": None, "getterLocal": None, "callerLocal": 7}),
+    ] * 2
+    return fixture, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4367,6 +4400,7 @@ CASES = {
     "stored-lambda-snapshot": stored_lambda_snapshot,
     "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
     "property-accessor-invocation": property_accessor_invocation,
+    "property-accessor-independent-frame": property_accessor_independent_frame,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

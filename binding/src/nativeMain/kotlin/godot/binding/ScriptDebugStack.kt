@@ -56,6 +56,7 @@ internal class ScriptStackFrame(
     val scriptClass: ScriptClass,
     private val arguments: CPointer<GDExtensionConstVariantPtrVar>?,
     private val supplied: Int,
+    val accessorInvocation: Boolean = false,
 ) {
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
@@ -106,12 +107,14 @@ internal class ScriptStackFrame(
      * exception ends the process, so a throwing accessor is contained and answered as an error value instead.
      */
     private fun debugRead(read: () -> PropValue?): PropValue? =
-        ScriptOwner.withOwner(state.scriptUser) {
-            try {
-                read()
-            } catch (failure: Throwable) {
-                ScriptDebugStack.count("member_read_error")
-                DynamicDebugValue("<${failure::class.simpleName ?: "error"}>")
+        ScriptDebugStack.inspect {
+            ScriptOwner.withOwner(state.scriptUser) {
+                try {
+                    read()
+                } catch (failure: Throwable) {
+                    ScriptDebugStack.count("member_read_error")
+                    DynamicDebugValue("<${failure::class.simpleName ?: "error"}>")
+                }
             }
         }
 
@@ -277,6 +280,7 @@ internal fun debugText(value: Any?): String? = memScoped {
 internal object ScriptDebugStack {
     private class ThreadStack {
         val frames = ArrayList<ScriptStackFrame>()
+        var inspections = 0
     }
 
     private val keyStorage: pthread_key_tVar = nativeHeap.alloc()
@@ -298,6 +302,18 @@ internal object ScriptDebugStack {
             return null
         }
         return fresh
+    }
+
+    fun inspecting(): Boolean = (stack(create = false)?.inspections ?: 0) != 0
+
+    fun <T> inspect(read: () -> T): T {
+        val current = stack(create = false) ?: return read()
+        current.inspections++
+        return try {
+            read()
+        } finally {
+            current.inspections--
+        }
     }
 
     fun push(frame: ScriptStackFrame) {

@@ -1,0 +1,52 @@
+package godot.binding
+
+internal class Identity(val id: String)
+internal var current = Identity("unset")
+internal val trace = mutableListOf<String>()
+internal class Snapshot(val blocked: Boolean)
+internal var blocked = false
+internal fun debugContinuationActive() = true
+internal fun debugContinuationLine(line: Int, source: String) {
+    if (!blocked) trace += "line:${current.id}:$line"
+}
+internal fun debugContinuationWithLocals(line: Int, source: String, function: String, declarationLine: Int, vararg values: Any?) =
+    debugContinuationLine(line, source)
+internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): Snapshot? = Snapshot(blocked)
+internal fun captureDebugContinuationFrame(source: String, function: String, declarationLine: Int): Identity? {
+    trace += "capture:${current.id}:$function:$declarationLine"
+    return current
+}
+internal fun saveStoredDebugContinuationScope(owner: Identity?): Snapshot? {
+    val result = Snapshot(blocked)
+    trace += "scope:${owner?.id}:${current.id}"
+    if (owner !== current) blocked = true
+    return result
+}
+internal fun restoreDebugContinuationScope(scope: Snapshot?) {
+    blocked = scope?.blocked ?: false
+    trace += "restored:$blocked"
+}
+
+internal object ScriptBreaks {
+    val on = true
+    fun line(line: Int, source: String, locals: Array<Any?>) = debugContinuationLine(line, source)
+}
+
+internal var expectedReceiver: Any? = null
+internal var inspecting = false
+private var activeAccessor: String? = null
+internal fun beginDebugAccessor(receiver: Any, source: String, name: String, line: Int): String? {
+    if (inspecting || expectedReceiver !== receiver) return null
+    check(activeAccessor == null)
+    trace += "enter:$name"
+    activeAccessor = name
+    return name
+}
+internal fun endDebugAccessor(token: String?) {
+    if (token == null) return
+    check(activeAccessor == token)
+    trace += "exit:$token"
+    activeAccessor = null
+}
+internal fun inDebugAccessor(source: String, name: String, declarationLine: Int): Boolean =
+    !inspecting && activeAccessor == name

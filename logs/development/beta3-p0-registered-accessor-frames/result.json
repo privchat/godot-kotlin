@@ -1,0 +1,59 @@
+{
+  "base_commit": "ef84b68eee7f21332ab95caf5b2e34e571f13318",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "candidate_native_sha256": "70c5305f8f127ee77cedc081dbe2b3d349722ebb481a7cc79057c42c4c24011c",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "sources_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "20d358758c9e471a8af94e97de526ab30fda77c6a2070ddb62a66733e5256c30",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "a312404da3cdb1bdebe8641c3b6b603ff00bef95521b0ec4e1663c2e2a2b8f28",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "7c8ba81478dcf87501544c1654fbc54732041298c6a4a2ca13f6995baec82b4c",
+    "binding/src/scripts/kotlin/break_store.kt": "f7f786d6881ab7442b2f22b2f73887477bbd3cb4462aca1ca9f39fc38ffa4439",
+    "parity/debugger_authored_conditions.py": "24736d6449b3f49e651b7e433137d2fea87297220f8dcb9608f30a94a6023340",
+    "dev.py": "3c6d3a59be8830814a9a478b4ca85651bc7f8e3fffadfd5cd3b0f2c59222af32"
+  },
+  "headless": {
+    "property-accessor-independent-frame": {
+      "strict_driver_exit": 0,
+      "log": "property-accessor-independent-frame.log"
+    },
+    "property-accessor-invocation": {
+      "strict_driver_exit": 0,
+      "log": "property-accessor-invocation.log"
+    },
+    "foreign-returning-lambda-snapshot": {
+      "strict_driver_exit": 0,
+      "log": "foreign-returning-lambda-snapshot.log"
+    },
+    "foreign-stored-lambda-snapshot": {
+      "strict_driver_exit": 0,
+      "log": "foreign-stored-lambda-snapshot.log"
+    },
+    "stored-lambda-snapshot": {
+      "strict_driver_exit": 0,
+      "log": "stored-lambda-snapshot.log"
+    },
+    "inline-scope-snapshot": {
+      "strict_driver_exit": 0,
+      "log": "inline-scope-snapshot.log"
+    },
+    "nested-callback-bindings": {
+      "strict_driver_exit": 0,
+      "log": "nested-callback-bindings.log"
+    },
+    "collection-required-selection": {
+      "strict_driver_exit": 0,
+      "log": "collection-required-selection.log"
+    }
+  },
+  "scope": "Private, authored, synchronous instance accessors with source statement hooks on the exact currently active Godot script instance. Entry/exit use the existing debugger stepping depth handling; the recorded probe directly validates statement breaks and stack inspection, not all terminal next/step scenarios. Receiver identity and stopped debugger guard preserve existing refusal for helpers, other instances, and debugger-driven reads.",
+  "fixture": "Normal getter, setter, locals isolated from caller; caught getter failure pops the independent frame before returning to the authored caller breakpoint.",
+  "open": "Distinct script receiver and non-Godot class accessors; public/extension/delegated/inline accessors, IR-only body hooks and independently resumed callbacks.",
+  "paired_compiler_control": {
+    "baseline_exit": 1,
+    "candidate_exit": 0,
+    "baseline": "compiler-baseline.log",
+    "candidate": "compiler-candidate.log",
+    "scope": "Same authored fixture compiled with each pinned compiler plugin; mock hook records entry, statement, exit, foreign receiver and inspection refusal. Native engine behavior measured separately."
+  }
+}

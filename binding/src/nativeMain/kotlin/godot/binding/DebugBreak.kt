@@ -12,6 +12,38 @@ internal fun debugContinuationLine(line: Int, source: String) {
 
 internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
 
+internal fun beginDebugAccessor(receiver: Any, source: String, name: String, line: Int): ScriptStackFrame? {
+    if (!ScriptBreaks.on || ScriptDebugStack.inspecting() || withBindingLock { ScriptBreaks.reason != null }) return null
+    val caller = ScriptDebugStack.frameAt(0) ?: return null
+    if (caller.continuationLinesBlocked || receiver !== caller.state.scriptUser) return null
+    val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
+    val frame = ScriptStackFrame(method, caller.state, caller.scriptClass, null, 0, accessorInvocation = true)
+    ScriptDebugStack.push(frame)
+    try {
+        ScriptBreaks.enter(method)
+    } catch (failure: Throwable) {
+        ScriptDebugStack.pop()
+        throw failure
+    }
+    return frame
+}
+
+internal fun endDebugAccessor(frame: ScriptStackFrame?) {
+    if (frame == null || ScriptDebugStack.frameAt(0) !== frame) return
+    try {
+        ScriptBreaks.exit()
+    } finally {
+        ScriptDebugStack.pop()
+    }
+}
+
+internal fun inDebugAccessor(source: String, name: String, declarationLine: Int): Boolean {
+    val frame = ScriptDebugStack.frameAt(0) ?: return false
+    return frame.accessorInvocation && frame.source == source && frame.function == name &&
+        frame.method.line == declarationLine && !ScriptDebugStack.inspecting() &&
+        !withBindingLock { ScriptBreaks.reason != null }
+}
+
 /**
  * A stored lambda may capture this identity, but it never retains the engine frame or its borrowed
  * Variant arguments. Each actual engine entry gets a different identity, even on recursion.
