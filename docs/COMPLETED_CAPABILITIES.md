@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 函数类型别名的证据链允许重复已声明形参及固定的全限定 Kotlin 内建类型。256 文件预算下真实 CodeEdit 选中 Int 和 String 重载，错误返回类型、缺别名和缺重载均拒绝；旧版参数换序对照通过。完全固定的无形参别名另有源码索引证据。[实跑](../logs/development/beta3-p0-fixed-reference-alias/result.json)
+
 - 原生 Tools 可导出带分离索引的混合子模块快照，ZIP 清单记录活动分片摘要。两个已记录 HEAD 下的归档与逐文件内容通过，预览后替换分片、隐藏条目和陌生暂存均拒绝。[实跑](../logs/development/beta3-p0-submodule-split-snapshot-export/manifest.json)
 
 - 引用列表的 `addAll` 对来源只取一次快照，再按当前导出字段归属更新引用。索引插入自己或重叠子视图时保持预期顺序；来源半途抛错、索引越界及空输入经过对照。12 个真实无头用例通过，37 张凭证全部释放。[实跑](../logs/development/beta3-p0-owned-list-addall-snapshot/after/result.json)

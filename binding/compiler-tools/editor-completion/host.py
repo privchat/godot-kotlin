@@ -2810,10 +2810,12 @@ REFERENCE_ALIAS_DECLARATION = re.compile(
     + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
     + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>[ \t]*)?=[ \t]*"
 )
+REFERENCE_ALIAS_ARGUMENT = r"(?:kotlin\.)?" + IDENTIFIER.pattern
 REFERENCE_ALIAS_FORWARD = re.compile(
-    r"(" + IDENTIFIER.pattern + r")[ \t]*<[ \t]*(" + IDENTIFIER.pattern
-    + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>"
+    r"(" + IDENTIFIER.pattern + r")[ \t]*<[ \t]*(" + REFERENCE_ALIAS_ARGUMENT
+    + r"(?:[ \t]*,[ \t]*" + REFERENCE_ALIAS_ARGUMENT + r"){0,3})[ \t]*>"
 )
+REFERENCE_ALIAS_FIXED_TYPES = frozenset("kotlin." + name for name in BUILTIN_ANCHOR_TYPES)
 REFERENCE_PACKAGE_HEAD = re.compile(r"(?m)^[\ufeff \t]*package\b")
 REFERENCE_PACKAGE = re.compile(
     r"(?m)^[ \t]*package[ \t]+(" + IDENTIFIER.pattern + r"(?:\." + IDENTIFIER.pattern
@@ -2900,7 +2902,8 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
             return None
         visited.add(name)
         parameters = IDENTIFIER.findall(alias[2] or "")
-        if len(parameters) != arity or len(set(parameters)) != arity or KOTLIN_HARD_KEYWORDS.intersection(parameters):
+        formals = set(parameters)
+        if len(parameters) != arity or len(formals) != arity or KOTLIN_HARD_KEYWORDS.intersection(formals):
             return None
         if enclosing_scopes(masked, masked, alias.start(), "") != ([], None):
             return None
@@ -2909,12 +2912,16 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
         hop = spelling if not arity and IDENTIFIER.fullmatch(spelling) is not None else None
-        if arity:
-            # A permutation preserves the dependency set. K2 determines its type argument order.
-            forward = REFERENCE_ALIAS_FORWARD.fullmatch(spelling)
-            if (forward is not None and forward[1] not in parameters
-                    and sorted(IDENTIFIER.findall(forward[2])) == sorted(parameters)):
+        hop_arity = arity
+        forward = REFERENCE_ALIAS_FORWARD.fullmatch(spelling)
+        if forward is not None and forward[1] not in formals:
+            forwarded = re.split(r"[ \t]*,[ \t]*", forward[2])
+            arguments = set(forwarded)
+            # Every declared parameter remains represented. K2 checks order, repetition and the
+            # expanded function type. Only known, fully qualified builtin names may add an argument.
+            if formals <= arguments <= formals | REFERENCE_ALIAS_FIXED_TYPES:
                 hop = forward[1]
+                hop_arity = len(forwarded)
         needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
@@ -2928,9 +2935,10 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
                 if (follow_link is None or len(packages) != 1 or not packages[0]
                         or hop in declarations):
                     return None
-                linked = follow_link((packages[0], hop), remaining - len(visited), arity)
+                linked = follow_link((packages[0], hop), remaining - len(visited), hop_arity)
                 return None if linked is None else visited | linked
             name = hop
+            arity = hop_arity
             continue
         if not spelling.startswith("("):
             return None

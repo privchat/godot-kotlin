@@ -1,0 +1,11 @@
+int: selected_files=256 complete=False proven=True partial=[True] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+text: selected_files=256 complete=False proven=True partial=[True] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+closed: selected_files=256 complete=False proven=True partial=[True] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+omitted_hop: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,ZZLateRootAlias.kt,Alias.kt
+omitted_winner: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,Alias.kt,Hops.kt,Roots.kt
+wrapped_parameter: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+nullable_parameter: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+unknown_fixed: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+unused_parameter: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt
+duplicate_hop: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,DuplicateHop.kt,Hops.kt,Roots.kt
+untyped: selected_files=256 complete=False proven=False partial=[] candidates=AAny.kt,ZInt.kt,ZString.kt,Alias.kt,Hops.kt,Roots.kt

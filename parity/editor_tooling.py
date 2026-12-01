@@ -1008,6 +1008,7 @@ def main():
         "kbudgetgenerichopsreference": "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE_RESULT",
         "kbudgetpackagehopsreference": "KOTLIN_BUDGET_PACKAGE_HOPS_REFERENCE_RESULT",
         "kbudgetpermutedhopsreference": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE_RESULT",
+        "kbudgetfixedhopsreference": "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1123,9 +1124,11 @@ def main():
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
                     if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
-                                "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference"):
+                                "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
+                                "kbudgetfixedhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
+                        fixed_hops = mode == "kbudgetfixedhopsreference"
                         generic_hops = mode != "kbudgethopsreference"
                         hop_package = "proof.reference" if package_hops else "proof.middle"
                         hop_imports = ("" if package_hops else
@@ -1135,27 +1138,32 @@ def main():
                         single = "<T>" if generic_hops else ""
                         pair = "<T, R>" if generic_hops else ""
                         forwarded_pair = "<R, T>" if permuted_hops else pair
+                        int_root_formals = pair if fixed_hops else single
+                        int_root_arguments = "<T, T>" if fixed_hops else single
+                        string_hop_formals = single if fixed_hops else pair
+                        string_root_arguments = "<T, kotlin.Int>" if fixed_hops else forwarded_pair
                         single_input = "T" if generic_hops else "Int"
+                        single_output = "R" if fixed_hops else "Int"
                         pair_input = "T" if generic_hops else "String"
                         pair_output = "R" if generic_hops else "Int"
                         (sources / "Alias.kt").write_text(
                             f"package proof.reference\n{hop_imports}"
                             f"typealias ExternalInt{single} = IntHop{single}\n"
-                            f"typealias ExternalString{pair} = StringHop{pair}\n{private_alias}")
+                            f"typealias ExternalString{string_hop_formals} = StringHop{string_hop_formals}\n{private_alias}")
                         (sources / "ZZLateRootAlias.kt").write_text(
                             f"package proof.reference\n{late_import}"
                             f"typealias ExternalLate{single} = LateHop{single}\n")
                         (sources / "Hops.kt").write_text(
                             f"package {hop_package}\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
-                            f"typealias IntHop{single} = IntRoot{single}\n"
-                            f"typealias StringHop{pair} = StringRoot{forwarded_pair}\n")
+                            f"typealias IntHop{single} = IntRoot{int_root_arguments}\n"
+                            f"typealias StringHop{string_hop_formals} = StringRoot{string_root_arguments}\n")
                         (sources / "Roots.kt").write_text(
                             "package proof.target\n"
-                            f"typealias IntRoot{single} = ({single_input}) -> Int\n"
+                            f"typealias IntRoot{int_root_formals} = ({single_input}) -> {single_output}\n"
                             f"typealias StringRoot{pair} = ({pair_input}) -> {pair_output}\n")
                         (sources / "ZZOmittedAlias.kt").write_text(
                             f"package {hop_package}\nimport proof.target.IntRoot\n// " + "x" * 16_384
-                            + f"\ntypealias LateHop{single} = IntRoot{single}\n")
+                            + f"\ntypealias LateHop{single} = IntRoot{int_root_arguments}\n")
                     receiver = ""
                     if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference", "kbudgetinferredreceiver"):
                         receiver = "ExtensionReceiver."

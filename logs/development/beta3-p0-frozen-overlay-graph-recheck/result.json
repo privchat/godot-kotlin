@@ -1,0 +1,15 @@
+{
+  "frozen_commit": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "scope": "Default compiler graph and dirty editor overlays within dev.py check --headless",
+  "wrapper_exit": 0,
+  "engine_exit": 0,
+  "graph_files": 1116,
+  "overlay_initial_and_revised": true,
+  "disk_unchanged": true,
+  "unified_status_at_capture": "Running; only the nested compiler graph is accepted here",
+  "log_sha256": {
+    "kcompilercompletion.log": "f6528c912c96590cac36bc933cc7fe8030969a3d61a227b36cc4b67111252225",
+    "editor-compiler-graph.log": "6564f70c9d602df7de4a01ae5bee6b777b694395f4f4ceca0c777c8448283d95"
+  }
+}
