@@ -1003,6 +1003,58 @@ class ExportHolder : Node2D() {
     }
 
 
+    fun kotlin_list_owning_bulk(one: RefCounted, two: RefCounted, mode: Long): String {
+        val retain = mode >= 5L
+        val scenario = mode % 5L
+        var comparisons = 0
+        class BulkRef(id: Long, private val group: Int, private val checking: Boolean) : RefCounted() {
+            init { instanceId = id }
+            override fun equals(other: Any?): Boolean {
+                if (checking) {
+                    comparisons++
+                    if (scenario == 1L && comparisons == 3 || scenario == 4L && comparisons == 1)
+                        throw IllegalStateException("membership-failed")
+                    if (scenario == 2L && comparisons == 1) pack = listOf()
+                    if (scenario == 3L && comparisons == 1) packAlias[0] = two
+                }
+                return other is BulkRef && group == other.group
+            }
+            override fun hashCode(): Int = group
+        }
+        val a: RefCounted = BulkRef(one.instanceId, 0, false)
+        val b: RefCounted = BulkRef(two.instanceId, 1, false)
+        val member: RefCounted = BulkRef(two.instanceId, if (retain) 1 else 0, true)
+        val members: MutableList<RefCounted> = mutableListOf(member)
+        packAlias = mutableListOf(a, b, a)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        var changed = false
+        var failure = "none"
+        try { changed = if (retain) packAlias.retainAll(members) else packAlias.removeAll(members) }
+        catch (problem: IllegalStateException) {
+            if (problem.message != "membership-failed") throw problem
+            failure = "membership"
+        }
+        val failed = scenario == 1L || scenario == 4L
+        val protocol = changed == !failed && failure == (if (failed) "membership" else "none") &&
+            comparisons == (if (scenario == 4L) 1 else 3)
+        val shape = packAlias.joinToString("") { if (it.instanceId == one.instanceId) "a" else "b" }
+        val contents = shape == when (scenario) {
+            1L -> "ba"
+            4L -> "aba"
+            else -> "b"
+        }
+        val active = scenario != 2L
+        val balanced = one.referenceCount == initialOne - 2 + (if (active) packAlias.count { it.instanceId == one.instanceId } else 0) &&
+            two.referenceCount == initialTwo - 1 + (if (active) packAlias.count { it.instanceId == two.instanceId } else 0)
+        packAlias.clear()
+        val safe = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        pack = listOf()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released comparisons=$comparisons mode=$mode shape=$shape failure=$failure"
+    }
+
     fun kotlin_values_remove_equality(one: RefCounted, two: RefCounted, mode: Long): String {
         var comparisons = 0
         class EqualRef(id: Long) : RefCounted() {

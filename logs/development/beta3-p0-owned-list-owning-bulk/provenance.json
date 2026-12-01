@@ -1,0 +1,17 @@
+{
+  "base": "1463a76d4e120a2bd1894e1153be9d37b62d49a8",
+  "compiled_workspace": "/tmp/godot-r102-scopes.MZpVVV/repo",
+  "sources": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "89a524fb02cd4f12a05c360341a6b9bbfdadf936b4ca89890bf220c904fbabaa",
+    "binding/src/scripts/kotlin/export_holder.kt": "99030f908ff487b59082cc1e686d736e50fe592093fd43ee2451c84533cdcfa9",
+    "parity/owned-list-owning-bulk/probe.gd": "4cc32a99e882f78166feea9c50b00bc17d8dd3834267a3af2315f96d63a4557d",
+    "parity/owned-list-owning-bulk/run.py": "21a7a4eee446025ee3f58c3f5d0b52b5148044803538806ef7c08586316db2f9"
+  },
+  "deployed_fixture_sha256": "99030f908ff487b59082cc1e686d736e50fe592093fd43ee2451c84533cdcfa9",
+  "before_library_sha256": "3181ff5bde97a4fd83ee2b5a00291de1a906a764bade83767a38c92f67297539",
+  "after_library_sha256": "b0a5257f7e84f05ac9cb53bb64ec2a54e032302dd1d60effe324eebfde0e3253",
+  "after_full_build_log": "/tmp/godot-r102-scopes.MZpVVV/repo/logs/development/build.log",
+  "after_full_build_log_sha256": "4a4bd7208945f904d18915554eda39e5488c1fba3bd3b9ebfc3af38ea7808a88",
+  "scope": "Bulk-only evidence from combined R102 binaries; unrelated debugger scope and results excluded. Same authored fixture compiled before and after.",
+  "headless": true
+}

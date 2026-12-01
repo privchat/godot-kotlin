@@ -358,9 +358,10 @@ internal class OwnedList<E>(
     override fun retainAll(elements: Collection<E>): Boolean = bulk(elements, retain = true)
 
     private fun bulk(elements: Collection<E>, retain: Boolean): Boolean {
-        // Preserve the existing backing implementation for aliasing owning-list
-        // inputs, including this list and its sublists.
-        if (elements is OwnedList<*>) {
+        // Preserve the existing backing implementation only for actual storage
+        // aliases, including this list and its sublists. An independent owning
+        // source can still invoke author equality; settle it through our iterator.
+        if (elements is OwnedList<*> && elements.claims === claims) {
             val held = claims.snapshot()
             val before = backing.toList()
             val changed = if (retain) backing.retainAll(elements) else backing.removeAll(elements)

@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 引用列表用独立 owning-list 作为批量保留或移除条件时，逐个结算已完成的删除。真实导出属性覆盖成员比较中途抛错、替槽、字段移交与正常结果。10 项通过，32 张凭证全部释放。[实跑](../logs/development/beta3-p0-owned-list-owning-bulk/after/result.json)
+
 - 顶层同步扩展属性在非空接收者与当前运行脚本身份相同时，可进入独立 getter／setter 调试帧。实际 beta3 远程调试验证两个作者停点、setter 形参和调用方局部值恢复；异实例、可空和标量接收者保持拒绝，既有成员与对象对照通过。[实跑](../logs/development/beta3-p0-top-level-debug-accessors/result.json)
 
 - 泛型别名导航识别唯一已选中的全限定自定义集合别名，其定义须直接转发到标准集合。超预算真实 CodeEdit 精确打开 `List<String>` 及可空 Int；缺失包装、重载或未限定包装均保持拒绝，标准集合对照通过。[实跑](../logs/development/beta3-p0-custom-wrapper-reference-alias/result.json)
