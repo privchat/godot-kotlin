@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r109-nav.NNI45R/stock/parity/editor_tooling.py", line 2260, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r109-nav.NNI45R/stock/parity/editor_tooling.py", line 2129, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetmultilinealiaschain (KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN_RESULT) exit 1; see /private/tmp/godot-r109-nav.NNI45R/stock/logs/development/kbudgetmultilinealiaschain.log

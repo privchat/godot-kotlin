@@ -216,6 +216,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "qualified_alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedaliaschain":
 		call_deferred("_budget_renamed_expected_reference", true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetmultilinealiaschain":
+		call_deferred("_budget_renamed_expected_reference", true, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedexpectedalias":
 		call_deferred("_budget_renamed_expected_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
@@ -19964,7 +19966,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	get_tree().quit(failures)
 
 
-func _budget_renamed_expected_reference(qualified_chain := false) -> void:
+func _budget_renamed_expected_reference(qualified_chain := false, multiline_chain := false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -20010,6 +20012,8 @@ func _budget_renamed_expected_reference(qualified_chain := false) -> void:
 	var disk_preserved := FileAccess.get_file_as_string(path) == disk
 	var over_budget := DirAccess.get_files_at("res://scripts").size() > 256
 	var marker := "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN" if qualified_chain else "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS"
+	if multiline_chain:
+		marker = "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN"
 	var rename_control := "" if qualified_chain else " other_use_refused=" + str(controls[3])
 	print(marker, " exact=", exact, " preserved=", preserved,
 		" private_refused=", controls[0], " omitted_refused=", controls[1],

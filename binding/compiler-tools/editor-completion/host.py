@@ -2816,7 +2816,7 @@ REFERENCE_ALIAS_DECLARATION = re.compile(
     + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
     + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>[ \t]*)?=[ \t]*"
 )
-REFERENCE_ALIAS_ARGUMENT_TEXT = re.compile(r"[\w \t.,<>?]+")
+REFERENCE_ALIAS_ARGUMENT_TEXT = re.compile(r"[\w \t\r\n.,<>?]+")
 REFERENCE_ALIAS_FIXED_TYPES = frozenset("kotlin." + name for name in BUILTIN_ANCHOR_TYPES)
 REFERENCE_ALIAS_CONTAINER_ARITY = {
     DEFAULT_ANCHOR_TYPES[name]: count for name, count in (("List", 1), ("Set", 1), ("Map", 2))
@@ -2932,6 +2932,23 @@ def reference_alias_forward(spelling, formals, prove_wrapper=None):
     return None if arity is None else (qualified, arity)
 
 
+def reference_alias_rhs(masked, start, stop):
+    """Find the end of a bounded type expression, keeping any same-line suffix for validation."""
+    limit = min(stop, start + SOURCE_HEADER_BYTES)
+    source = masked[start:limit]
+    first = skip_whitespace(source, 0)
+    parsed = anchor_type(source, first, apply_anchor_arguments)
+    if parsed is None or parsed[0] is None:
+        return None
+    type_end = start + len(source[:parsed[1]].rstrip())
+    line_end = masked.find("\n", type_end, limit)
+    if line_end == -1 and limit != stop:
+        return None
+    spelling = masked[start:stop if line_end < 0 else line_end].strip()
+    continued = "\n" in masked[start:type_end]
+    return spelling, line_end, continued
+
+
 def reference_container_alias(masked, name, arity, prove_wrapper=None):
     """Read a qualified collection hop with closed arguments and every formal accounted for."""
     matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
@@ -2944,8 +2961,10 @@ def reference_container_alias(masked, name, arity, prove_wrapper=None):
     parameters = IDENTIFIER.findall(alias[2] or "")
     if len(parameters) != arity or len(set(parameters)) != arity or KOTLIN_HARD_KEYWORDS.intersection(parameters):
         return None
-    end = masked.find("\n", alias.end())
-    spelling = masked[alias.end():None if end < 0 else end].strip()
+    rhs = reference_alias_rhs(masked, alias.end(), len(masked))
+    if rhs is None:
+        return None
+    spelling, end, _ = rhs
     if not spelling.endswith(";") and end >= 0:
         following = skip_whitespace(masked, end + 1)
         if following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
@@ -2988,13 +3007,15 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
             return None
         if enclosing_scopes(masked, masked, alias.start(), "") != ([], None):
             return None
-        line_end = masked.find("\n", alias.end(), offset)
-        spelling = masked[alias.end():offset if line_end < 0 else line_end].strip()
+        rhs = reference_alias_rhs(masked, alias.end(), offset)
+        if rhs is None:
+            return None
+        spelling, line_end, continued = rhs
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
         forward = reference_alias_forward(spelling, formals, prove_wrapper)
         hop, hop_arity = forward if forward is not None else (None, 0)
-        needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
+        needs_boundary = continued or arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
             if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:

@@ -45,6 +45,8 @@
 
 - 独立结构槽仍完整保留在另一侧时，可先分组恢复其余普通文件，再按原有步骤交换结构槽。官方 beta3 Tools 正反向六次确认通过，真实 Git 五种布局各恢复 51 个文件并保全分离索引、引用和交换前 inode。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)
 
+- 超预算 CodeEdit 接受已核验的跨行类型别名右侧，包括全限定转发和嵌套集合。精确重载实跑通过，私有、缺失与漏收目标仍拒绝，未保存内容保持原样。 [实跑](../logs/development/beta3-p0-multiline-reference-alias-chain/manifest.json)
+
 - 函数引用的预期类型可沿声明右侧的全限定顶层别名继续解析。超预算 CodeEdit 精确跳到对应重载，保持未保存缓冲区，并拒绝不可见、遗漏或缺失声明。 [实跑](../logs/development/beta3-p0-qualified-reference-alias-chain/manifest.json)
 
 - 可调用引用的预期类型通过显式重命名导入时，超预算 CodeEdit 可精确跳到重载。私有、缺失、依赖漏收和注解之外再次使用别名均拒绝，且保全未保存缓冲区。 [实跑](../logs/development/beta3-p0-renamed-expected-reference-alias/result.json)

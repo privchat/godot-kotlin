@@ -1,0 +1,38 @@
+{
+  "baseline_commit": "17de13231cece01d5dc8f6b8ab8d7601bb5da811",
+  "native_artifacts_commit": "648883ab6ee7499227c449b90d65076879c7abc0",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "command": "python3 -B parity/editor_tooling.py --only kbudgetmultilinealiaschain",
+  "host_sha256": {
+    "stock": "8dc23ea00f93af75930d6e6fbab257e6b1979cc9f5620f9685fe9c4b4fb20087",
+    "candidate": "a248e88a987f8d92a243743861e1ae637db8b4955109501a53da46563ee0227b"
+  },
+  "identical_input_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "debug_library": "0a3c9e8eece65a2a1a8cd1e512c37fbf65fdcf498d3cf80edcd0ca892e8959a4",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "c2cf894554f025be791fd181b4ea846451d4388aa7c91a6ddd8de568cb02a585",
+    "probe": "9dff94334ccc7f75d8717ec4ef2052e9b18fa1a752b490cd87fd3294394415ba",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "identical_native_input_tree_sha256": "2f6acead9f2ff98e7b39bceaaad61542f0cad112a222f6c3df2a98f36c721844",
+  "runs": {
+    "before": {
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 90.3,
+      "marker": "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN exact=false preserved=true private_refused=true omitted_refused=true absent_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "5ecb3292db24f8e773fab7b2718d7f1ddd91486c6ca93a947fa24d3f248a141b"
+    },
+    "after": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 72.3,
+      "marker": "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN exact=true preserved=true private_refused=true omitted_refused=true absent_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "2bb550ddd67259ea13bc30a821825ae1440c2ea64d9922701c1472ea032841ae"
+    }
+  },
+  "index_cases_per_host": 25,
+  "candidate_patch_sha256": "c05797490c92d3ee3325612fa7e79d843209b6ed681cf7025ac14b4b228d948b"
+}
