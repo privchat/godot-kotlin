@@ -1,0 +1,111 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "baseline_commit": "dfb7ab69bb2ae633a3faff5ac0f8e7d1f1eef7e2",
+  "entry_point": "Actual Godot CodeEdit symbol_lookup in an isolated headless editor, with two unsaved source buffers and locked Kotlin 2.4.21 tooling.",
+  "source_sha256": [
+    {
+      "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+      "before_sha256": "89d4e2488174f82f85ebc1b26185c7fd7acde34e62a2f2db8cf81bd472c1be00",
+      "after_sha256": "562e87ff3b73da61fa161ad014dce1e2509063249af64e0a204f65627b32bdaa"
+    },
+    {
+      "file": "binding/compiler-tools/editor-completion/src/godot/completion/CompletionRegistrar.java",
+      "before_sha256": "cd118de761bbc991fa1fce246b18070cc7e1c0777ebcebf119b96766abac77d7",
+      "after_sha256": "a390ebb10e13f1e072be1a48f6e3bf3027d3fbb3492b53bdaa04f62b92ae1e88"
+    }
+  ],
+  "fixture_sha256": {
+    "test-project/addons/kotlin-editor-probe/probe.gd": "37d9a501e38a746484ed8c8a3a13c3115bc30dbdf06639a4ce8f348618b6452b",
+    "parity/editor_tooling.py": "845d2f18eae45bfd81bac49dd82204d622413c4c191b59d21c6060647dd28e53"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscontainsreference",
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 64.4,
+    "checks": {
+      "string_in": true,
+      "int_not_in": true,
+      "bound_not_in": true,
+      "unbound_in": true,
+      "wrong_slot_refused": true,
+      "absent_contains_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "1c53f69ecce01fe812e6adac1415f2dc3fc5ad5d52bfa3ac25d9f9e2ac3f2ad6",
+    "log": "baseline.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscontainsreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.8,
+    "checks": {
+      "string_in": true,
+      "int_not_in": true,
+      "bound_not_in": true,
+      "unbound_in": true,
+      "wrong_slot_refused": true,
+      "absent_contains_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "28a68ae416de21bda778dd6e438ea8381f7412d0b99b8bc4d68d07bc438670ba",
+    "log": "final.log"
+  },
+  "fir_only": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscontainsreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 56.6,
+    "checks": {
+      "string_in": true,
+      "int_not_in": true,
+      "bound_not_in": true,
+      "unbound_in": true,
+      "wrong_slot_refused": true,
+      "absent_contains_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "28a68ae416de21bda778dd6e438ea8381f7412d0b99b8bc4d68d07bc438670ba",
+    "log": "fir.log"
+  },
+  "fir_only_setup": "Unset GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR in the isolated editor subprocess and require the same four destinations and two rejects with no standalone decisions.",
+  "delegation_control": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisdelegatedconstructorreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 59.9,
+    "checks": {
+      "primary_super": true,
+      "secondary_super": true,
+      "named_unbound": true,
+      "secondary_this": true,
+      "wrong_callback_refused": true,
+      "missing_constructor_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "28a68ae416de21bda778dd6e438ea8381f7412d0b99b8bc4d68d07bc438670ba",
+    "log": "delegated-control.log"
+  },
+  "scope": "K2 resolves the exact contains operator and right receiver for the left callable-reference operand of in and !in. Tested overloaded imported aliases and bound/unbound members. The FIR diagnostic span now covers the whole membership expression. Wrong callback types and absent contains receivers are refused.",
+  "analysis_direct": "analysis-direct.log",
+  "fir_direct_span_control": "fir-direct-span.log",
+  "fir_direct_span_log": {
+    "archived": "fir-direct-span.log",
+    "raw_sha256": "4c6410700f49b68b4fc69e4032d8ac766477651c95492724271610e362a35d82",
+    "normalization": "Trailing horizontal whitespace only; diagnostic tokens and spans are unchanged."
+  }
+}

@@ -1304,7 +1304,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         if (wrapper == null) return null;
         LighterASTNode call;
-        if (isBinaryOperatorRhs(tree, wrapper, tree.getStartOffset(expression), CompletionRegistrar::isCallableBinaryOperator)) {
+        var operand = expression;
+        if (wrapper.getTokenType() == KtNodeTypes.BINARY_EXPRESSION
+                && withSyntaxChildren(tree, wrapper, children -> children.stream().anyMatch(child ->
+                        child.getTokenType() == KtNodeTypes.OPERATION_REFERENCE
+                                && tree.getStartOffset(child) >= tree.getEndOffset(operand)
+                                && ("in".contentEquals(tree.toString(child)) || "!in".contentEquals(tree.toString(child)))))) {
+            // The membership operator passes the left operand as an argument to the right receiver.
+            call = wrapper;
+        } else if (isBinaryOperatorRhs(tree, wrapper, tree.getStartOffset(expression), CompletionRegistrar::isCallableBinaryOperator)) {
             call = wrapper;
         } else if (wrapper.getTokenType() == KtNodeTypes.INDICES) {
             call = indexedArgumentDiagnosticScope(tree, wrapper);

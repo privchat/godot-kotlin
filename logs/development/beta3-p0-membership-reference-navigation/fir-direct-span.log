@@ -1,0 +1,38 @@
+godot-editor-completion.jar 0 'fun check(registry: StringRegistry) = (::route) in registry' GODOT_K2_CALL_SPAN 124 133
+GODOT_K2_MEMBER 1 route indexed-0.kt 15
+godot-r59-compiler-fir.jar 0 'fun check(registry: StringRegistry) = (::route) in registry' GODOT_K2_CALL_SPAN 124 145
+GODOT_K2_MEMBER 1 route indexed-0.kt 15
+godot-editor-completion.jar 0 'fun check(registry: IntRegistry) = (::route) !in registry' GODOT_K2_CALL_SPAN 121 130
+GODOT_K2_MEMBER 1 route indexed-0.kt 16
+godot-r59-compiler-fir.jar 0 'fun check(registry: IntRegistry) = (::route) !in registry' GODOT_K2_CALL_SPAN 121 143
+GODOT_K2_MEMBER 1 route indexed-0.kt 16
+godot-editor-completion.jar 1 'fun check(registry: IntRegistry, worker: RegistryWorker) = (worker::commit) in registry'  /tmp/godot-r59-nav-direct/buffer.kt:4:69: error: inapplicable candidate(s): fun commit(value: String): String
+fun check(registry: IntRegistry, worker: RegistryWorker) = (worker::commit) in registry
+                                                                    ^^^^^^
+godot-r59-compiler-fir.jar 1 'fun check(registry: IntRegistry, worker: RegistryWorker) = (worker::commit) in registry'  /tmp/godot-r59-nav-direct/buffer.kt:4:69: error: inapplicable candidate(s): fun commit(value: String): String
+fun check(registry: IntRegistry, worker: RegistryWorker) = (worker::commit) in registry
+                                                                    ^^^^^^
+godot-editor-completion.jar 1 'fun check(worker: RegistryWorker) = (worker::commit) !in 7.0'  /tmp/godot-r59-nav-direct/buffer.kt:4:54: error: none of the following candidates is applicable:
+
+fun <T : Comparable<T>, R : ClosedRange<T>, Iterable<T>> R.contains(element: T?): Boolean:
+  Candidate 'fun <T : Comparable<T>, R : ClosedRange<T>, Iterable<T>> R.contains(element: T?): Boolean' is inapplicable because of a receiver type mismatch.
+
+fun <T : Comparable<T>, R : OpenEndRange<T>, Iterable<T>> R.contains(element: T?): Boolean:
+  Candidate 'fun <T : Comparable<T>, R : OpenEndRange<T>, Iterable<T>> R.contains(element: T?): Boolean' is inapplicable because of a receiver type mismatch.
+fun check(worker: RegistryWorker) = (worker::commit) !in 7.0
+                                                     ^^^
+/tmp/godot-r59-nav-direct/buffer.kt:4:54: error: unresolved reference 'not' for operator '!'.
+fun check(worker: RegistryWorker) = (worker::commit) !in 7.0
+                                                     ^^^
+godot-r59-compiler-fir.jar 1 'fun check(worker: RegistryWorker) = (worker::commit) !in 7.0'  /tmp/godot-r59-nav-direct/buffer.kt:4:54: error: none of the following candidates is applicable:
+
+fun <T : Comparable<T>, R : ClosedRange<T>, Iterable<T>> R.contains(element: T?): Boolean:
+  Candidate 'fun <T : Comparable<T>, R : ClosedRange<T>, Iterable<T>> R.contains(element: T?): Boolean' is inapplicable because of a receiver type mismatch.
+
+fun <T : Comparable<T>, R : OpenEndRange<T>, Iterable<T>> R.contains(element: T?): Boolean:
+  Candidate 'fun <T : Comparable<T>, R : OpenEndRange<T>, Iterable<T>> R.contains(element: T?): Boolean' is inapplicable because of a receiver type mismatch.
+fun check(worker: RegistryWorker) = (worker::commit) !in 7.0
+                                                     ^^^
+/tmp/godot-r59-nav-direct/buffer.kt:4:54: error: unresolved reference 'not' for operator '!'.
+fun check(worker: RegistryWorker) = (worker::commit) !in 7.0
+                                                     ^^^

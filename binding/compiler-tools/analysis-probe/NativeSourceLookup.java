@@ -519,6 +519,15 @@ public final class NativeSourceLookup {
                 && indexed.getIndicesNode() == parent && indexed.getIndexExpressions().contains(expression)) {
             return indexedCallableArgumentContext(session, indexed, expression, reference, expected);
         }
+        if (parent instanceof KtBinaryExpression membership && membership.getLeft() == expression
+                && (membership.getOperationToken() == KtTokens.IN_KEYWORD || membership.getOperationToken() == KtTokens.NOT_IN)
+                && session.resolveCall(membership) instanceof KaFunctionCall<?> contains
+                && matchesOperatorReceiver(contains, membership.getRight(), "contains")
+                && contains.getValueArgumentMapping().size() == 1
+                && contains.getSignature().getValueParameters().size() == 1
+                && !contains.getSignature().getValueParameters().get(0).getSymbol().isVararg()) {
+            return callableArgumentContext(session, contains, expression, reference, expected, membership);
+        }
         if (parent instanceof KtBinaryExpression binary && binary.getRight() == expression) {
             var token = binary.getOperationToken();
             boolean infix = token == KtTokens.IDENTIFIER;
@@ -648,11 +657,15 @@ public final class NativeSourceLookup {
 
     private static boolean matchesIndexedOperatorReceiver(KaFunctionCall<?> resolved, KtArrayAccessExpression indexed,
                                                           String name) {
+        return matchesOperatorReceiver(resolved, indexed.getArrayExpression(), name);
+    }
+
+    private static boolean matchesOperatorReceiver(KaFunctionCall<?> resolved, KtExpression receiverExpression, String name) {
         if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol operator)
                 || !operator.isOperator() || !operator.getName().asString().equals(name)) return false;
         var applied = resolved.getPartiallyAppliedSymbol();
         var receiver = applied.getExtensionReceiver() == null ? applied.getDispatchReceiver() : applied.getExtensionReceiver();
-        return receiver instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == indexed.getArrayExpression()
+        return receiver instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == receiverExpression
                 && !explicit.isSafeNavigation() && concreteType(explicit.getType());
     }
 

@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontainsreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "contains_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdelegatedconstructorreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "delegated_constructor_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisindexedsetreference":
@@ -11317,7 +11319,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11661,6 +11663,41 @@ QUERY
 					["fun install(owner: Derived) = (owner::fold).invoke(false)", "fold"],
 					["fun install(owner: Derived) = (Derived::fold)?.invoke(owner, 3)", "fold"],
 				]
+			elif shape == "contains_reference":
+				source = """package test.project
+import audit.inherit.*
+
+import audit.inherit.recordRoute as route
+QUERY
+"""
+				var membership := """
+class StringRegistry {
+    operator fun contains(value: (String) -> String): Boolean = true
+}
+class IntRegistry {
+    operator fun contains(value: (Int) -> String): Boolean = true
+}
+class UnboundRegistry {
+    operator fun contains(value: (RegistryWorker, String) -> String): Boolean = true
+}
+class RegistryWorker {
+    fun commit(value: String): String = value
+}
+fun recordRoute(value: String): String = value
+fun recordRoute(value: Int): String = value.toString()
+"""
+				normal += membership
+				revised += membership
+				cases = [
+					['fun check(registry: StringRegistry) = (::route) in registry', "route", normal, 'fun recordRoute(value: String): String = value'],
+					['fun check(registry: IntRegistry) = (::route) !in registry', "route", revised, 'fun recordRoute(value: Int): String = value.toString()'],
+					['fun check(registry: StringRegistry, worker: RegistryWorker) = (worker::commit) !in registry', "commit", normal, '    fun commit(value: String): String = value'],
+					['fun check(registry: UnboundRegistry) = (RegistryWorker::commit) in registry', "commit", revised, '    fun commit(value: String): String = value'],
+				]
+				invalid_cases = [
+					['fun check(registry: IntRegistry, worker: RegistryWorker) = (worker::commit) in registry', "commit"],
+					['fun check(worker: RegistryWorker) = (worker::commit) !in 7.0', "commit"],
+				]
 			elif shape == "delegated_constructor_reference":
 				source = """package test.project
 import audit.inherit.ConstructorRoutes
@@ -11873,6 +11910,10 @@ class Single(val value: String)
 		elif shape == "invoked_reference":
 			print(marker, " bound=", results[0], " unbound=", results[1], " alias=", results[2],
 				" suspend_call=", results[3], " bound_refused=", refusals[0], " unbound_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "contains_reference":
+			print(marker, " string_in=", results[0], " int_not_in=", results[1], " bound_not_in=", results[2],
+				" unbound_in=", results[3], " wrong_slot_refused=", refusals[0], " absent_contains_refused=", refusals[1],
 				" disk=", unchanged)
 		elif shape == "delegated_constructor_reference":
 			print(marker, " primary_super=", results[0], " secondary_super=", results[1], " named_unbound=", results[2],

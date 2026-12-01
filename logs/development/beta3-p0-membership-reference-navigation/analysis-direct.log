@@ -1,0 +1,8 @@
+Note: /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 15'  fun check(registry: StringRegistry) = (::route) in registry
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 16'  fun check(registry: IntRegistry) = (::route) !in registry
+pass 0 'LOOKUP false false\n1 commit indexed-0.kt 13'  fun check(registry: StringRegistry, worker: RegistryWorker) = (worker::commit) !in registry
+pass 0 'LOOKUP false false\n1 commit indexed-0.kt 13'  fun check(registry: UnboundRegistry) = (RegistryWorker::commit) in registry
+pass 0 ''  fun check(registry: IntRegistry, worker: RegistryWorker) = (worker::commit) in registry
+pass 0 ''  fun check(worker: RegistryWorker) = (worker::commit) !in 7.0
