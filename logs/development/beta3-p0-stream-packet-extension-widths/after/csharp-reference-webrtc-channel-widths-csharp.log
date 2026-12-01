@@ -1,0 +1,8 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /private/tmp/godot-r77.jTr85R/mono-project --quit-after 600 --script /private/tmp/godot-r77.jTr85R/mono-project/webrtc_channel_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true
+WEBRTC_CHANNEL_WIDTHS_REFUSALS typed
+WEBRTC_CHANNEL_WIDTHS_RESULT failures=0
+
+[exit 0]

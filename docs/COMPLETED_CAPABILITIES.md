@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- `PacketPeerExtension` 和 `StreamPeerExtension` 的可用包数和字节数按原生 Int32 校验。公开查询经官方 C# 对照验证，有效边界、恢复与释放一致，Kotlin 的四个超宽返回均按引擎默认值处理。[专项验收](../logs/development/beta3-p0-stream-packet-extension-widths/result.json)
+
 - 无语句钩子的显式表达式 getter 可在同一行或续行操作数上停住，准确显示自身帧并恢复调用方局部值。其他接收者及调试器读取均无额外停点。[调试验收](../logs/development/beta3-p0-expression-getter-frames/result.json)
 - 部分源码索引下，CodeEdit 可解析参数化 `where` 上界与泛型返回类型，准确定位两处重载。缺失类型依赖仍拒绝。[导航验收](../logs/development/beta3-p0-parameterized-where-receiver-budget/result.json)
 - 中断子模块的恢复菜单优先提供能核验的结构前置项，再以新的确认恢复独立路径。实测正反向的文件、内部叶节点与整树，保全索引、引用和文件身份。[Git 验收](../logs/development/beta3-p0-submodule-structural-recovery-order/result.json)

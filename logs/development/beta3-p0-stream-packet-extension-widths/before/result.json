@@ -1,0 +1,34 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+    ],
+    "refusals": [
+      "PEER_EXTENSION_WIDTHS_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-peer-extension-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 1,
+    "seconds": 0.3,
+    "workflow": [
+      "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+    ],
+    "refusals": [
+      "PEER_EXTENSION_WIDTHS_REFUSALS false,false,false,false"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-peer-extension-widths-kotlin.log",
+    "passed": false
+  },
+  "passed": false,
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_base": "50c865c1cd543630c3b9b731c92005a8ecf80963",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "6b2d75b3e5fddf492983d54dcf8384c59551264fc0661432712cd1feb4ed184e"
+}

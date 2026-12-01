@@ -1,0 +1,157 @@
+{
+  "before": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+      ],
+      "refusals": [
+        "PEER_EXTENSION_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-peer-extension-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 1,
+      "seconds": 0.3,
+      "workflow": [
+        "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+      ],
+      "refusals": [
+        "PEER_EXTENSION_WIDTHS_REFUSALS false,false,false,false"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-peer-extension-widths-kotlin.log",
+      "passed": false
+    },
+    "passed": false,
+    "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+    "source_base": "50c865c1cd543630c3b9b731c92005a8ecf80963",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_debug_sha256": "6b2d75b3e5fddf492983d54dcf8384c59551264fc0661432712cd1feb4ed184e"
+  },
+  "after": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+      ],
+      "refusals": [
+        "PEER_EXTENSION_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-peer-extension-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "PEER_EXTENSION_WIDTHS_SHARED ordinary=true zero=true signed=true recovered=true released=true"
+      ],
+      "refusals": [
+        "PEER_EXTENSION_WIDTHS_REFUSALS true,true,true,true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-peer-extension-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true,
+    "webrtc_regression": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_CHANNEL_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-channel-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_CHANNEL_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-channel-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "multiplayer_regression": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.2,
+        "workflow": [
+          "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-multiplayer-admission-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-multiplayer-admission-kotlin.log"
+      },
+      "passed": true,
+      "widths": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 0.3,
+          "workflow": [
+            "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+          ],
+          "refusals": [
+            "MULTIPLAYER_PEER_WIDTHS_REFUSALS typed"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-multiplayer-peer-widths-csharp.log",
+          "passed": true
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.3,
+          "workflow": [
+            "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+          ],
+          "refusals": [
+            "MULTIPLAYER_PEER_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-multiplayer-peer-widths-kotlin.log",
+          "passed": true
+        }
+      }
+    },
+    "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+    "source_base": "50c865c1cd543630c3b9b731c92005a8ecf80963",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_debug_sha256": "68292b28e48f06bdaaf0c0941d51a26a56e4620127fe5a781efcb174c6768fb8"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "aa1d6049256e631421a50d8b737793869ff827699e7a16c087d70160821f7744",
+    "parity/csharp_reference.py": "543deba4281b434bad7237ab2ecc134aedb4982fd2ab584da6ee7728efd46948",
+    "parity/stream-packet-extension-widths/probe.gd": "a21f0373d25438d16019c76034f37d8660a52fc7ac3618b163bdb9eb0bf49178",
+    "binding/src/scripts/kotlin/kotlin_stream_extension_width.kt": "588d8812d04ce4a5012f4b4a1f3a991bcf3c451a2145175899a754b6285419cc",
+    "binding/src/scripts/kotlin/kotlin_packet_extension_width.kt": "8e378275c94f83748a1b54515b417a7ba357a86e7eb84a98c45ac63241e46cf4",
+    "parity/csharp-reference/scripts/StreamExtensionWidthReference.cs": "1233b2d154677cfff029cc7eea61f2de913341aa5c4720e6bdeeb3374b889229",
+    "parity/csharp-reference/scripts/PacketExtensionWidthReference.cs": "9c1e5688b3175742f310d6c3b3d895bb549d925270081b85c4107c2a0d29bac1"
+  }
+}
