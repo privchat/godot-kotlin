@@ -1,0 +1,36 @@
+{
+  "headless": true,
+  "clean_checkout": "648883ab6ee7499227c449b90d65076879c7abc0",
+  "exits": {
+    "gltf": 0,
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "debug_build": 0,
+    "native_gate": 0
+  },
+  "navigation_controls": {
+    "candidate_host_sha256": "8dc23ea00f93af75930d6e6fbab257e6b1979cc9f5620f9685fe9c4b4fb20087",
+    "exits": {
+      "graph_scope": 0,
+      "renamed_import": 0
+    }
+  },
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "debug_library_sha256": "0a3c9e8eece65a2a1a8cd1e512c37fbf65fdcf498d3cf80edcd0ca892e8959a4",
+  "log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "301592634e38c25de00327bc4e2659b76e415573e624ff014039c65baff3667a",
+    "gltf.log": "1de26e6d23aa78fa67096f7801fb92c2881ee9f8f07e3dda585eb2322582dd9b",
+    "gltf-error-edges.log": "d5c4fbed2be19aeba1169cf8bc3cbe886b881a3f7b125becf4ef789efbc0ba57",
+    "debugger.log": "0b4cecb10797dc79b1b8fb65265c3ded3f3fbbd45e50bc1d9493d46b71c09642",
+    "debugger-engine.log": "b92a8206f418e75e2244a3f2338e453a3b4c6a4bbf46b4b17890867ca9b7050c",
+    "git.log": "ffc48f5f8542011fd88a5e768514169c3781aff8c86ca3f64b1a3ae13c11c855",
+    "git.json": "a10f08e88d68cc68a4a072f2194c1e34d45003351788e59dfb2f872706bed527",
+    "native.log": "532cb07c4e34f2037b1eaf250019ae3f3538d9572e267ce7fc6a9749aa466a4c",
+    "graph-control.log": "5e5cc368634923b86c8730fb6855940e8ddb396af461e564023a043454b963b8",
+    "renamed-control.log": "e2faafa9aa4c354e63a9533e9ab1e4066be62b8b3380d319b4b66c4428173121",
+    "graph-control-engine.log": "26ba90421958b05f9121faae5bc1e9cd0b67a6ec254ff1fe0c8ddbd535655d14",
+    "renamed-control-engine.log": "0fc0e2136a2a00a6152f8c2e09074b6df262c8775ee20218010ee88af6725dde"
+  }
+}

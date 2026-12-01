@@ -1,0 +1,56 @@
+{
+  "group_preflight": {
+    "receipt-before-missing-grouped-mixed-multiple-absent-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "reshape",
+        "witness-a/content"
+      ],
+      "requested_files": 43,
+      "restored_files": 25,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    },
+    "receipt-before-missing-grouped-mixed-multiple-absent-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "flatten",
+        "witness-a/content"
+      ],
+      "requested_files": 43,
+      "restored_files": 25,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    }
+  }
+}

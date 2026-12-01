@@ -1,0 +1,2 @@
+glTF callback errors: 90 exact status and engine workflow cases passed
+glTF image export: embedded and external pixels, fallback, atomic rejection and release passed
