@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可通过 Kotlin Analysis API 直接解析复合赋值右侧的函数引用，核对实际运算符参数映射和整条表达式诊断。[CodeEdit 验收](../logs/development/beta3-p0-compound-assignment-reference-navigation/result.json)
+- 立即回调内局部变量遮蔽在赋值右侧的续行断点隐藏外层同名值。赋值完成后能读取实际 null 或标量，退出时恢复调用者。[调试验收](../logs/development/beta3-p0-inline-assignment-visibility/result.json)
+- 单条子模块恢复记录可在总量限制内逐个处理最多 16 个已核验的异侧文件。验收覆盖同路径交换、独有路径归档、重启及超额拒绝。[Git 恢复验收](../logs/development/beta3-p0-submodule-bounded-opposite-files/result.json)
+- 手写子节点查找与 MeshLibrary 形状读取拒绝过宽索引，保留合法负索引和资源引用生命周期。[手写绑定与 C# 对照](../logs/development/beta3-p0-handwritten-integer-widths/result.json)
 - CodeEdit 可通过 Kotlin Analysis API 直接定位比较运算符右侧函数引用。验证 compareTo 参数映射、整体诊断、无效接收者拒绝和 FIR 回退。[CodeEdit 验收](../logs/development/beta3-p0-comparison-reference-navigation/result.json)
 - 立即回调首个源码快照前的续行断点可读已初始化的新标量与遮蔽值，包括实际 null。返回时恢复外层值。[调试验收](../logs/development/beta3-p0-inline-initialized-values/result.json)
 - 子模块可在来源独有文件仍受保护时恢复缺失的目标独有文件或子树，再逐个归档或交换已核验的文件。[Git 恢复验收](../logs/development/beta3-p0-submodule-paired-exclusive-recovery/result.json)
