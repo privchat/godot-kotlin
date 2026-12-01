@@ -1,0 +1,43 @@
+{
+  "baseline": "35e29d0f",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "platform": "macOS arm64 headless",
+  "command": "GODOT_KOTLIN_EDITOR_PROBE=ksourceworkflow Godot --headless --editor --path <isolated deployed project> --max-fps 60",
+  "workflow_watchdog_seconds": 240,
+  "deployed_kotlin_files": 284,
+  "selected_kotlin_files": 282,
+  "inputs_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "25f3566cec92785e0a27ea43f87960fe302982ac81ce6d905d1c032e4cdde233"
+  },
+  "workflow": {
+    "stock": {
+      "exit_code": 1,
+      "callable": "KOTLIN_CALLABLE_REFERENCE selected=false bound=false unbound=false extension=false hover=false hover_cleared=true ambiguity_refused=true",
+      "workflow": "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true generic_lambda=true hover=true hover_cleared=true wrong_body_refused=true disk_unchanged=true"
+    },
+    "fixed": {
+      "exit_code": 0,
+      "callable": "KOTLIN_CALLABLE_REFERENCE selected=true bound=true unbound=true extension=true hover=true hover_cleared=true ambiguity_refused=true",
+      "workflow": "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true generic_lambda=true hover=true hover_cleared=true wrong_body_refused=true disk_unchanged=true"
+    }
+  },
+  "partial_controls": {
+    "kbudgetcallablereference": {
+      "exit_code": 0,
+      "engine_seconds": 77.4,
+      "marker": "KOTLIN_BUDGET_CALLABLE_REFERENCE int=true string=true untyped_refused=true incompatible_refused=true omitted_refused=true disk=true over_budget=true"
+    },
+    "kbudgetlocalcallablereference": {
+      "exit_code": 0,
+      "engine_seconds": 75.9,
+      "marker": "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE int=true string=true untyped_refused=true extension_scope_refused=true omitted_refused=true disk=true over_budget=true"
+    }
+  },
+  "index_control": {
+    "cases": 111,
+    "checks": 790,
+    "failures": 0
+  }
+}

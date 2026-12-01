@@ -1867,7 +1867,8 @@ def callable_reference_lookup(source, lookup):
     return preserved_mask(text)[:offset].rstrip().endswith("::")
 
 
-def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *, standalone_scope=False):
+def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
+          standalone_scope=False, budget_proven_jump=False):
     source = sources[0]
     build = compiler_build_directory(env)
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -1958,8 +1959,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
         if exit_code != 0:
-            if not complete_scope and callable_reference_lookup(source, lookup):
-                # A partial reference must verify its written expected type as well as the target.
+            if budget_proven_jump and callable_reference_lookup(source, lookup):
+                # Only a recovered budget drop requires clean compilation of the expected type.
                 return ""
             exact_values = {"GODOT_K2_IMPORT_CANDIDATE", "GODOT_K2_SINGLETON_VALUE_CANDIDATE",
                             "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE", "GODOT_K2_ANNOTATION_ALIAS_CANDIDATE",
@@ -3282,7 +3283,7 @@ def verified_source_census(project, roots, model, source):
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
-                    project_roots=None, complete_inventory=False):
+                    project_roots=None, complete_inventory=False, budget_proof=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -3411,6 +3412,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
     jump_scope = not truncated or (not scan_dropped
                                    and jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit))
+    if budget_proof is not None and truncated and jump_scope:
+        budget_proof.append(True)
     if coverage is not None:
         coverage.append(not truncated and len(prioritized) == len(indexed))
     if census is not None and not scan_dropped and overlays[0].is_file():
@@ -3692,6 +3695,7 @@ def main():
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
                         CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER, QUOTED_ARGUMENT_MARKER))
                 scope_proof = [] if project is not None else None
+                budget_proof = [] if lookup else None
                 standalone_scope = False
                 try:
                     external = authorized_external_roots(project, env, root_model=roots)
@@ -3704,7 +3708,7 @@ def main():
                             project, paths, scratch, sources, configured, prefix, large, external,
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
                             root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
-                            complete_inventory=exact_completion)
+                            complete_inventory=exact_completion, budget_proof=budget_proof)
                 except OSError:
                     pass
                 if lookup and (not (jump_scope and root_model_complete) or scope_proof == []):
@@ -3719,7 +3723,7 @@ def main():
                         env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), scratch, build, model, attachment_drops)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
-                                   standalone_scope=standalone_scope)
+                                   standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof))
                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):
                         # A declaration's own file can stay unchanged while a separate type
                         # dependency changes the inferred receiver or a checked candidate.

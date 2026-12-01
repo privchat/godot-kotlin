@@ -1,0 +1,7 @@
+# Callable-reference diagnostics after source relevance filtering
+
+The formal beta3 source workflow on `35e29d0f` passed ordinary completion and call navigation. The callable-reference probe failed to reach its typed, bound, unbound and extension targets, and its property hover was absent. The selected inventory can be smaller than the full inventory after filtering irrelevant packages. That path evaluates the existing FIR diagnostic span, because no relevant source was lost. The earlier guard used the full-inventory flag to require clean compilation, which hid otherwise valid callable references in the deployed fixture.
+
+The compiler host now records when `jump_scope_proven` recovered a genuine budget drop. A callable reference admitted through that proof still requires clean compilation. The lookup with ordinary relevance filtering retains the existing diagnostic-span policy. A direct K2 control with the same intentionally unresolved expression in two source inventories reached the exact `ZInt.kt` target after ordinary filtering and refused after a genuine 256-file drop.
+
+The source-workflow run uses the 284 deployed Kotlin scripts from the failed run, the same locked engine and native binaries, and the original `dev.py` editor command, environment and 240-second deadline. The separate top-level and local typed reference probes keep their original fixture budgets and timeouts and verify that omitting the exact winner still refuses navigation.

@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 默认 CodeEdit 在过滤无关源码后仍可跳转并悬停显示函数引用。只有确实触碰预算并依赖候选闭包证明的引用要求无诊断编译。284 个部署 Kotlin 文件的真实工作流及顶层和局部超预算控制均通过。 [验收](../logs/development/beta3-p0-reference-budget-provenance/README.md)
+
 - 私有标量表达式体 inline setter 支持独立调试帧。验证正常和异常路径、同名调用方局部值的恢复以及外部接收者和 Node 参数的隔离。4 个专项和 89 个回归停点通过。 [验收](../logs/development/beta3-p0-declared-inline-setter/result.json)
 
 - WebRTC 扩展的写入模式和就绪状态拒绝高位截断与未定义值，官方 Kotlin 和 C# 合法状态、轮询、关闭和实例释放一致。 [验收](../logs/development/beta3-p0-webrtc-channel-enums/result.json)
