@@ -1,0 +1,18 @@
+direct ['Expected', 'Int', 'String']
+generic_types ['Expected', 'List', 'String']
+local_val ['Expected', 'Int', 'String']
+no_alias None
+forward_only None
+duplicate None
+nested_only None
+chain None
+generic_alias None
+import_shadow None
+non_function None
+conditional_input None
+ordinary_import=True
+star_import_comment=True
+multiline_package=False
+multiline_selector=False
+multiline_alias=False
+quoted_import=False

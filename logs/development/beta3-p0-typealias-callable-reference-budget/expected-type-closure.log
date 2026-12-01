@@ -1,0 +1,3 @@
+omit_expected_type=False selected=256 expected_type_present=True overloads_present=True jump=True
+K2 destination=res://scripts/Targets.kt line=2
+omit_expected_type=True selected=256 expected_type_present=False overloads_present=True jump=False

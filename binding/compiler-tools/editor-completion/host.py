@@ -2800,6 +2800,11 @@ def qualified_declarations(header):
 
 REFERENCE_VALUE = re.compile(r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+"
                              + IDENTIFIER.pattern + r"[ \t]*:[ \t]*")
+REFERENCE_ALIAS_DECLARATION = re.compile(
+    r"(?m)^[ \t]*(?:(?:public|private|internal)[ \t]+)?typealias[ \t]+("
+    + IDENTIFIER.pattern + r")[ \t]*=[ \t]*"
+)
+REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
 REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
 REFERENCE_LOCAL_NEXT = re.compile(r"(?:return|throw)\b|\}")
 REFERENCE_END = re.compile(r"[ \t]*(?:(?:;[ \t]*)?(?:\r?\n|\Z)|;)")
@@ -2809,17 +2814,48 @@ REFERENCE_FOLLOWING_DECLARATION = re.compile(
 )
 
 
+def reference_alias_dependencies(masked, offset, name):
+    """Read an earlier non-generic top-level alias written as an ordinary function type."""
+    if not IDENTIFIER.fullmatch(name):
+        return None
+    # An unreadable import can change either the meaning of the alias or the overload set.
+    imports = list(SIMPLE_SOURCE_IMPORT.finditer(masked))
+    if (len(imports) != len(IMPORT_KEYWORD.findall(masked))
+            or any(IMPORT_CONTINUATION.match(masked, skip_whitespace(masked, item.end())) for item in imports)
+            or any(imported.rpartition(".")[2] == name for imported in IMPORT.findall(masked))):
+        return None
+    aliases = [match for match in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset) if match[1] == name]
+    if len(aliases) != 1:
+        return None
+    alias = aliases[0]
+    if enclosing_scopes(masked, masked, alias.start(), "") != ([], None):
+        return None
+    spelling = masked[alias.end():offset].partition("\n")[0]
+    if not spelling.startswith("("):
+        return None
+    target = anchor_type(spelling, 0, apply_anchor_arguments)
+    if (target is None or target[0] is None or not REFERENCE_FUNCTION_TYPE.fullmatch(target[0])
+            or spelling[target[1]:].strip() not in ("", ";")):
+        return None
+    return set(INDEX_IDENTIFIER.findall(spelling[:target[1]]))
+
+
 def explicit_reference_types(masked, offset, stop, *, local=False):
     """Dependencies of an unbound reference that is the full initializer of a typed val."""
     head = masked[masked.rfind("\n", 0, offset) + 1:offset]
     declaration = REFERENCE_VALUE.match(head)
-    if declaration is None or head[declaration.end():declaration.end() + 1] != "(":
+    if declaration is None:
         return None
     expected = anchor_type(head, declaration.end(), apply_anchor_arguments)
-    if expected is None or expected[0] is None or re.fullmatch(r"kotlin\.Function\d+<.+>", expected[0]) is None:
+    if expected is None or expected[0] is None or re.fullmatch(r"=[ \t]*::[ \t]*", head[expected[1]:]) is None:
         return None
-    if re.fullmatch(r"=[ \t]*::[ \t]*", head[expected[1]:]) is None:
-        return None
+    spelling = head[declaration.end():expected[1]].strip()
+    dependencies = set(INDEX_IDENTIFIER.findall(spelling))
+    if not (spelling.startswith("(") and REFERENCE_FUNCTION_TYPE.fullmatch(expected[0])):
+        alias_dependencies = reference_alias_dependencies(masked, offset, spelling)
+        if alias_dependencies is None:
+            return None
+        dependencies.update(alias_dependencies)
     end = REFERENCE_END.match(masked, stop)
     if end is None:
         return None
@@ -2827,7 +2863,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
     if (following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None
             and not (local and REFERENCE_LOCAL_NEXT.match(masked, following))):
         return None
-    return set(INDEX_IDENTIFIER.findall(head[declaration.end():expected[1]]))
+    return dependencies
 
 
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):

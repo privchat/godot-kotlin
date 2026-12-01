@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引下，当前缓冲区中唯一先出现的非泛型顶层函数类型别名可以为未绑定重载引用提供预期类型。官方 CodeEdit 核对两个精确重载、候选超预算、外部别名拒绝以及默认导航不回归。 [验收](../logs/development/" + "beta3-p0-typealias-callable-reference-budget/result.json)
+
 - 目标结构目录已有可核验的跟踪文件时，恢复可先补齐该目录内缺失的子树或普通文件，再单独交换另一处仍保留旧布局的槽。正反向菜单、额外目录和迟到占用拒绝均通过。 [验收](../logs/development/beta3-p0-submodule-verified-partial-layout/manifest.json)
 
 - 缺失结构祖先下的普通文件若在正反两树的路径记录一致，可与结构槽同批恢复。正反向实际菜单通过，两侧路径不一致、缺少见证及确认后目录替换均拒绝。 [验收](../logs/development/beta3-p0-submodule-ancestor-ordinary-leaves/manifest.json)
