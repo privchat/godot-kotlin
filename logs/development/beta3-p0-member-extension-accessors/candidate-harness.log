@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10108, 10106, 10112, 10112, 10148] log=/private/tmp/godot-r83-debug-after.log case=property-member-extension-accessors

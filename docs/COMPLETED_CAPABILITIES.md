@@ -6,8 +6,6 @@
 
 ## 能力概览
 
-- 子模块结构冲突的目标祖先整段缺失时，可通过编辑器菜单核验并一次恢复完整目录，再交换另一处旧布局。六组正反向流程、四组拒绝和九组回归通过。确认期间出现的新目录、外来内容和无关缺失路径均拒绝。 [无头验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
-
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
@@ -34,6 +32,10 @@
 ## 已实现，待统一验收
 
 ### 官方 beta3 编辑器、序列化与关联工作树
+
+- 同步标量成员扩展属性可在自己的 getter 或 setter 中建立调试栈帧。实际远程调试验证 Long、可空 String、setter 实参、调用方恢复和接收者隔离。5 个专项及 80 个既有停点通过。 [调试验收](../logs/development/beta3-p0-member-extension-accessors/result.json)
+
+- 子模块结构冲突的目标祖先整段缺失时，可通过编辑器菜单核验并一次恢复完整目录，再交换另一处旧布局。六组正反向流程、四组拒绝和九组回归通过。确认期间出现的新目录、外来内容和无关缺失路径均拒绝。 [无头验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
 
 - 部分索引下，已授权外部源码的重载仍可在存在未使用的大写导入别名时精准跳转。完整导入头和别名目标纳入核验，已使用的别名、未知目标及无法识别的混合导入维持拒绝。[CodeEdit 验收](../logs/development/beta3-p0-external-unused-alias/result.json)
 

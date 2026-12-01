@@ -5634,6 +5634,55 @@ class BreakStore : GodotScript() {
         return "$soleSetterReleased:$retainedSetterName:$ownerWasReleased:$released:$refInput" // ref setter caller
     }
 
+    private var memberExtensionDigits = 0L
+
+    private var Long.memberExtensionFixture: Long
+        get() =
+            readMemberExtension(this) // member extension getter
+        set(newValue) =
+            writeMemberExtension(this, newValue) // member extension setter
+
+    private val String?.memberExtensionNullable: Long
+        get() =
+            readNullableMemberExtension(this) // member extension nullable
+
+    private val godot.scripting.Node.memberExtensionObject: Long
+        get() =
+            name.length.toLong() // member extension forbidden object
+
+    private fun readMemberExtension(receiver: Long): Long = memberExtensionDigits + receiver
+
+    private fun writeMemberExtension(receiver: Long, value: Long) {
+        memberExtensionDigits = receiver * 10L + value
+    }
+
+    private fun readNullableMemberExtension(receiver: String?): Long = receiver?.length?.toLong() ?: 11L
+
+    private fun callMemberExtensionAsForeign(): Long {
+        5L.memberExtensionFixture = 4L
+        return 3L.memberExtensionFixture
+    }
+
+    fun kotlin_debug_member_extension_accessors(): String {
+        val callerLocal = 81L
+        val foreign = BreakStore()
+        val foreignResult = foreign.callMemberExtensionAsForeign()
+        5L.memberExtensionFixture = 7L // member extension set invoke
+        val result = 3L.memberExtensionFixture // member extension get invoke
+        val nullText: String? = null
+        val nullResult = nullText.memberExtensionNullable // member extension null invoke
+        val text: String? = "beta"
+        val textResult = text.memberExtensionNullable // member extension text invoke
+        val objectReceiver = godot.scripting.Godot.instantiate("Node")
+        val objectResult = try {
+            objectReceiver.name = "guard-node"
+            objectReceiver.memberExtensionObject // member extension object invoke
+        } finally {
+            objectReceiver.free()
+        }
+        return "$result:$nullResult:$textResult:$foreignResult:$objectResult:$callerLocal" // member extension caller
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

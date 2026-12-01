@@ -739,9 +739,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 accessor.getCorrespondingPropertySymbol() == null || !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(accessor, block)) return null;
             var property = accessor.getCorrespondingPropertySymbol().getOwner();
-            if (property.isDelegated() ||
-                accessor.getParameters().stream().anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver))
+            if (property.isDelegated() || accessor.getParameters().stream()
+                .anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver && !isDebuggerScalar(it.getType())))
                 return null;
+            // A member extension adds a scalar value parameter; it does not change the script that owns the frame.
             var receiver = accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.DispatchReceiver).findFirst().orElse(null);
             var start = site(body.getStartOffset());

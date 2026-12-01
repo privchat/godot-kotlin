@@ -1644,6 +1644,46 @@ def property_resource_setter_arguments(source):
     ]
 
 
+def property_member_extension_accessors(source):
+    function = "kotlin_debug_member_extension_accessors"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// member extension " + label))
+
+    setter, getter, nullable, object_receiver, caller = [
+        marked(label) for label in ("setter", "getter", "nullable", "forbidden object", "caller")
+    ]
+    frames = [
+        (setter, "set memberExtensionFixture", marked("set invoke"), {"newValue": 7}),
+        (getter, "get memberExtensionFixture", marked("get invoke"), {}),
+        (nullable, "get memberExtensionNullable", marked("null invoke"), {}),
+        (nullable, "get memberExtensionNullable", marked("text invoke"), {}),
+    ]
+    caller_values = {"callerLocal": 81, "foreignResult": 57, "result": 60,
+                     "nullResult": 11, "textResult": 4, "objectResult": 10}
+    names = {"newValue", *caller_values}
+    return {
+        "anchors": [setter, getter, nullable, object_receiver, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, accessor, STORE, invoked, function] for line, accessor, invoked, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {setter: ["newValue"], caller: sorted(caller_values)},
+        "absent_locals": {
+            **{line: sorted(names - values.keys()) for line, _, _, values in frames},
+            caller: ["newValue"],
+        },
+        "results": ["60:11:4:57:10:81"],
+    }, [
+        *[([STORE, line, accessor], {name: values.get(name) for name in sorted(names)})
+          for line, accessor, _, values in frames],
+        ([STORE, caller, function], {"newValue": None, **caller_values}),
+    ]
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4875,6 +4915,7 @@ CASES = {
     "property-handle-setter-arguments": property_handle_setter_arguments,
     "property-node-setter-arguments": property_node_setter_arguments,
     "property-resource-setter-arguments": property_resource_setter_arguments,
+    "property-member-extension-accessors": property_member_extension_accessors,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
