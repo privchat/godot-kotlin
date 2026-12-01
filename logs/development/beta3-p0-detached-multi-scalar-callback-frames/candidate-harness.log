@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10345, 10361, 10345, 10361, 10361, 10345, 10361] log=/private/tmp/godot-r89-debug-after.log case=detached-multi-scalar-callback-frame

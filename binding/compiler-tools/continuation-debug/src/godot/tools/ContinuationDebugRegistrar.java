@@ -932,28 +932,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 returned.getReturnTargetSymbol() == function.getSymbol();
         }
 
-        private record DetachedCallback(Site declaration, IrValueParameter argument) {}
+        private record DetachedCallback(Site declaration, List<IrValueParameter> arguments) {}
 
         private DetachedCallback detachedCallback(IrSimpleFunction function, int firstHook) {
-            if (function == null || function.getParameters().size() != 1) return null;
-            var argument = function.getParameters().get(0);
-            if (argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
-                !isDebuggerScalar(argument.getType())) return null;
+            if (function == null) return null;
+            var arguments = function.getParameters();
+            if (arguments.isEmpty() || arguments.stream().anyMatch(argument ->
+                argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
+                    !isDebuggerScalar(argument.getType()))) return null;
             var declaration = site(function.getStartOffset());
             if (declaration == null || firstHook <= declaration.line()) return null;
 
-            // Only an authored, single-formal header on a separate line can supply
-            // a callback entry without inventing a location or repeating a body hook.
+            // Require the authored names and order on a separate line before
+            // opening an independent frame without repeating a body hook.
             var line = lines.get(declaration.line());
             var lexer = new KotlinLexer();
             lexer.start(line.substring(entry.getColumnNumber(declaration.offset())));
-            var signature = List.of(KtTokens.LBRACE, KtTokens.IDENTIFIER, KtTokens.ARROW);
-            int matched = 0;
+            IElementType expected = KtTokens.LBRACE;
+            int parameter = 0;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                if (token != signature.get(matched) ||
-                    (matched == 1 && !argument.getName().asString().equals(lexer.getTokenText()))) return null;
-                if (++matched == signature.size()) return new DetachedCallback(declaration, argument);
+                if (token != expected) return null;
+                if (token == KtTokens.ARROW) return new DetachedCallback(declaration, arguments);
+                if (token == KtTokens.IDENTIFIER) {
+                    if (!arguments.get(parameter++).getName().asString().equals(lexer.getTokenText())) return null;
+                    expected = parameter == arguments.size() ? KtTokens.ARROW : KtTokens.COMMA;
+                } else {
+                    expected = KtTokens.IDENTIFIER;
+                }
             }
             return null;
         }
@@ -986,22 +992,36 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 });
                 save.getArguments().set(0, BuildersKt.IrGetValueImpl(offset, offset, identity.getSymbol(), null));
                 if (detached != null) {
-                    var argument = detached.argument();
                     save.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
                     save.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                         "lambda in " + ownerFunction.getName().asString()));
                     save.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
                         IrConstKind.Int.INSTANCE, detached.declaration().line() + 1));
-                    save.getArguments().set(4, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
-                        argument.getName().asString()));
-                    save.getArguments().set(5, BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
-                        IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(),
-                        BuildersKt.IrGetValueImpl(offset, offset, argument.getSymbol(), null)));
+                    var fields = new ArrayList<IrVarargElement>();
+                    for (var argument : detached.arguments()) {
+                        fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                            argument.getName().asString()));
+                        fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
+                            IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(),
+                            BuildersKt.IrGetValueImpl(offset, offset, argument.getSymbol(), null)));
+                    }
+                    var arrayType = beginStoredCallback.getOwner().getParameters().get(4).getType();
+                    save.getArguments().set(4,
+                        BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), fields));
                 }
             } else {
                 setFrameIdentityArguments(save, ownerFunction, owner);
             }
-            var saved = scope.createTemporaryVariable(save, "debugScope", false,
+            IrExpression entry = save;
+            if (detached != null) {
+                // Avoid boxing the formals or making their array with the debugger disabled.
+                var active = BuildersKt.IrCallImpl(offset, offset, types.getBooleanType(), activeHook, 0, null, null);
+                entry = BuildersKt.IrWhenImpl(offset, offset, save.getType(), IrStatementOrigin.Companion.getIF(), List.of(
+                    BuildersKt.IrBranchImpl(offset, offset, active, save),
+                    BuildersKt.IrElseBranchImpl(offset, offset, IrConstImpl.Companion.constTrue(offset, offset, types.getBooleanType()),
+                        IrConstImpl.Companion.constNull(offset, offset, save.getType()))));
+            }
+            var saved = scope.createTemporaryVariable(entry, "debugScope", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), save.getType(), offset, offset, false);
 
             var restore = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), restoreScope, 0, null, null);

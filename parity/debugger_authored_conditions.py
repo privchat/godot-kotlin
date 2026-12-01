@@ -1872,6 +1872,43 @@ def detached_stored_lambda_frame(source):
     ]
 
 
+def detached_multi_scalar_callback_frame(source):
+    store = "kotlin_debug_store_multi_callback"
+    invoke = "kotlin_debug_invoke_multi_callback"
+    clear = "kotlin_debug_clear_multi_callback"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// detached multi " + label))
+
+    body, call, resumed = [marked(label) for label in ("body", "invoke", "resumes")]
+    inner = [6, STORE, body, "lambda in " + store, STORE, call, invoke]
+    outer = [3, STORE, resumed, invoke]
+    names = ["number", "text", "enabled", "callbackTotal", "answer"]
+    with_text = {"number": 7, "text": "beta", "enabled": True, "callbackTotal": 52, "answer": None}
+    without_text = {"number": 7, "text": None, "enabled": False, "callbackTotal": 58, "answer": None}
+    caller = {"number": 81, "text": "caller", "enabled": None, "callbackTotal": None}
+    return {
+        "anchors": [body, resumed],
+        "calls": [[store, False], [invoke, True], [invoke, False], [invoke, True],
+                  [store, True], [invoke, False], [clear]],
+        "alternate_call_indices": [3],
+        "record_full_stack": True,
+        "expected_full_stacks": [inner, outer, inner, outer, outer, inner, outer],
+        "unique_locals": names,
+        "present_locals": {body: ["number", "text", "enabled", "callbackTotal"],
+                           resumed: ["number", "text", "answer"]},
+        "absent_locals": {body: ["answer"], resumed: ["enabled", "callbackTotal"]},
+        "results": ["stored-multi", "52:81:caller", "58:81:caller", "52:81:caller",
+                    "stored-multi", "-1:81:caller", "cleared-multi"],
+    }, [
+        (inner[1:4], with_text), (outer[1:4], {**caller, "answer": 52}),
+        (inner[1:4], without_text), (outer[1:4], {**caller, "answer": 58}),
+        (outer[1:4], {**caller, "answer": 52}),
+        (inner[1:4], without_text), (outer[1:4], {**caller, "answer": -1}),
+    ]
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -5109,6 +5146,7 @@ CASES = {
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
+    "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

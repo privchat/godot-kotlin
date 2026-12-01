@@ -59,7 +59,7 @@ internal class ScriptStackFrame(
     val accessorInvocation: Boolean = false,
     val storedCallbackInvocation: Boolean = false,
     // Authored setter/callback parameters do not borrow an engine Variant slot.
-    private val authoredArgument: Pair<String, Any?>? = null,
+    private val authoredArguments: List<Pair<String, Any?>> = emptyList(),
 ) {
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
@@ -103,10 +103,9 @@ internal class ScriptStackFrame(
             if (argument.name in maskedLocalNames) return@mapIndexedNotNull null
             val slot = arguments?.get(index.toLong())
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
-        } + listOfNotNull(authoredArgument
-            ?.takeUnless { (name, _) -> name in maskedLocalNames || bodyLocals.any { it.first == name } }
-            ?.let { (name, value) -> name to debugValue(value) }) +
-            bodyLocals.map { (name, value) -> name to debugValue(value) }
+        } + authoredArguments.mapNotNull { (name, value) ->
+            if (name in maskedLocalNames || bodyLocals.any { it.first == name }) null else name to debugValue(value)
+        } + bodyLocals.map { (name, value) -> name to debugValue(value) }
 
     /**
      * P5-301R — a debugger value read runs the author's accessor, so it mounts the *selected frame's* own owner and
@@ -212,7 +211,7 @@ internal class ScriptStackFrame(
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
         bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
-        authoredArgument?.takeIf { it.first == name }?.let { (_, value) -> return debugText(value) }
+        authoredArguments.firstOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
         if (method.arguments.none { it.name == name } && memberValue(name) == null) return evaluate(name)
         val value = memberValue(name) ?: return null
         return memScoped {

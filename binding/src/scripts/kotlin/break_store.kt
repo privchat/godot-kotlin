@@ -11,6 +11,8 @@ import godot.scripting.GodotScript
 
 private var detachedDebugCallback: ((Long) -> Long)? = null
 
+private var detachedMultiCallback: ((Long, String?, Boolean) -> Long)? = null
+
 class BreakStore : GodotScript() {
     @Export var label: String = "breakstore"
 
@@ -10334,6 +10336,34 @@ class BreakStore : GodotScript() {
     fun kotlin_debug_clear_detached_callback(): String {
         detachedDebugCallback = null
         return "cleared"
+    }
+
+    fun kotlin_debug_store_multi_callback(throwing: Boolean): String {
+        val captured = 40L
+        detachedMultiCallback = { number, text, enabled ->
+            val callbackTotal = captured + number + (text?.length?.toLong() ?: 9L) + if (enabled) 1L else 2L
+            check(callbackTotal >= 50L) // detached multi body
+            if (throwing) throw IllegalStateException("detached multi callback fixture")
+            callbackTotal
+        }
+        return "stored-multi"
+    }
+
+    fun kotlin_debug_invoke_multi_callback(useText: Boolean): String {
+        val number = 81L
+        val text = "caller"
+        val action = checkNotNull(detachedMultiCallback)
+        val answer = try {
+            action(7L, if (useText) "beta" else null, useText) // detached multi invoke
+        } catch (_: IllegalStateException) {
+            -1L
+        }
+        return "$answer:$number:$text" // detached multi resumes
+    }
+
+    fun kotlin_debug_clear_multi_callback(): String {
+        detachedMultiCallback = null
+        return "cleared-multi"
     }
 
     private var accessorFixtureRaw = 10L

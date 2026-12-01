@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立存储回调帧可读取多个有作者声明的标量形参。官方 beta3 验证 Long、可空 String、Boolean 的顺序、空值、同名调用方局部恢复和异常；其他真实实例及含 Callable 的形参仍拒绝单独入栈。7 个专项停点与 20 项回归的 119 个停点通过。[验收](../logs/development/beta3-p0-detached-multi-scalar-callback-frames/result.json)
+
 - 官方 beta3 验证三类纹理格式的引擎转换、分层类型 UInt32 边界及资源释放。合法值与 C# 对照一致，Kotlin 核对 20 个错误值拒绝，纹理尺寸、体积和光标／分层类型既有回归通过。[验收](../logs/development/beta3-p0-texture-format-enums/result.json)
 
 - 部分索引可核验单一文件内最多八段非泛型函数类型别名链，包含从当前文件显式导入该链。官方 CodeEdit 验证三段链的两个精确重载与缺项拒绝，直接导入回归、790 项索引断言和 24 项词法及闭包对照通过。[验收](../logs/development/beta3-p0-chained-callable-reference/result.json)

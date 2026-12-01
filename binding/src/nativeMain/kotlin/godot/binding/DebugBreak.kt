@@ -27,7 +27,7 @@ internal fun beginDebugAccessor(
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
-        authoredArgument = argumentName?.let {
+        authoredArguments = listOfNotNull(argumentName?.let {
             // Keep no Kotlin wrapper or native pointer in the debugger frame.
             val id = when (argumentValue) {
                 is godot.scripting.Node -> argumentValue.instanceId
@@ -38,7 +38,7 @@ internal fun beginDebugAccessor(
             val snapshot = if (id == null) argumentValue else
                 BorrowedDebugObject(if (godot.api.Thread.isMainThread() && NodeAccess.isAlive(id)) id else 0L)
             it to snapshot
-        },
+        }),
     )
     ScriptDebugStack.push(frame)
     try {
@@ -133,8 +133,7 @@ internal fun beginStoredDebugCallback(
     source: String,
     name: String,
     line: Int,
-    formalName: String,
-    formal: Any?,
+    vararg formals: Any?,
 ): DebugContinuationScope? {
     if (!ScriptBreaks.on) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
@@ -151,7 +150,9 @@ internal fun beginStoredDebugCallback(
     val callback = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         storedCallbackInvocation = true,
-        authoredArgument = formalName to formal,
+        authoredArguments = (formals.indices step 2).map { index ->
+            (formals[index] as String) to formals[index + 1]
+        },
     )
     val scope = DebugContinuationScope(caller, callbackFrame = callback)
     ScriptDebugStack.push(callback)
