@@ -1245,6 +1245,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             verify_tree_spellings(other_tree, files)
             staged = verify_mixed_index(checkout, admin, other_tree, files, require_mixed=False)
             structural_roots = overlapping_tree_paths(other_tree, files)
+            structural_paths = set(structural_roots).union(*structural_roots.values())
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
             if mixed_staging:
                 # Only accept a single coherent path namespace, even when its
@@ -1314,9 +1315,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 parents.update(absent_parents)
                 need(all(captured[root.decode()][0] == "target" for root in structural_roots if root not in absent_roots),
                      "complete present structural replacements before recovering missing paths")
-                structural_names = set(structural_roots) | {path for paths in structural_roots.values() for path in paths}
                 need(all(captured[path.decode()][0] == "target" for path in (files.keys() ^ other_tree.keys()) -
-                         structural_names - missing_files),
+                         structural_paths - missing_files),
                      "working additions or deletions changed outside the recovery plan")
                 return captured, parents, absent_roots
 
@@ -1369,8 +1369,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         root not in absent_roots and root not in files and
                         recovered_raw.startswith(root + b"/") and candidates <= descendants
                         for root, descendants in structural_roots.items())
-                    need(recovered_raw in absent_roots or partial_leaf or interior_subtree,
-                         "only a wholly missing structural slot, verified destination leaf or subtree can be recovered")
+                    # Independent missing paths can be created once the captured
+                    # worktree proves every structural replacement is complete.
+                    independent = structural_paths.isdisjoint(missing)
+                    need(recovered_raw in absent_roots or partial_leaf or interior_subtree or independent,
+                         "complete structural replacements before restoring independent missing paths")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
                      "the remaining files do not match the verified missing-path recovery shape")

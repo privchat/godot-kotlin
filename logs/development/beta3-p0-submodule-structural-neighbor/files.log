@@ -1,0 +1,11 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/asset.txt
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-neighbor-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-neighbor-file preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/asset.txt
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-neighbor-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-neighbor-file preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=2 failures=0

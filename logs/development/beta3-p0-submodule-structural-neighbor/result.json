@@ -1,0 +1,164 @@
+{
+  "parent_commit": "5928fbc492d8511e69ceb0c57babbc248a09df82",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "3b5ef0ffdafd6976b074aaabc350abbe9dafba0d787abe62cb45313417bd9ec0",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "baseline_helper_sha256": "e0f1df80dba83fc39aa6add400b07f94c1ba246fbc6d9675db2cfdd208cbfb8a",
+  "candidate_source_sha256": {
+    "submodule_step_receipt.py": "2380ae06f35db255f3a39b6e0f6924b4fb9f55f46708ca0f2967155d0ec80e0a",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ee695896d7b4c38c3fd68847fe47925fd916ad8494aac0e41d29b8cb853780de",
+    "parity/editor_vcs.py": "4b1380384a7eff6309827eaff7153e1a744fcd3b01712c30c46134aa411445c4"
+  },
+  "fixture_sha256": "4b1380384a7eff6309827eaff7153e1a744fcd3b01712c30c46134aa411445c4",
+  "entry": "Godot Project > Tools > Recover Missing Submodule Target/Original File/Directory",
+  "scope": "A missing ordinary file or subtree disjoint from all recorded file/directory replacement paths. Structural replacements must already match the chosen side. Verification checks retained file bytes and inodes, parent identity, mixed index bytes and inode, refs and receipt. The actions publish one path without settling staging or advancing HEAD.",
+  "runs": {
+    "baseline-files": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only files --godot-app <locked official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 1,
+      "cases": [
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-file",
+          "phase": "recover-target-file",
+          "editor_exit": 1,
+          "protected_state_preserved": false,
+          "published": false
+        }
+      ],
+      "log": "baseline-files.log",
+      "log_sha256": "3d1dc868feccf623e0d2a8b8178ede2e3f1a5ba902832d4355f15c6e18e2b078"
+    },
+    "baseline-directories": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only directories --godot-app <locked official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 1,
+      "cases": [
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-directory",
+          "phase": "recover-target-directory",
+          "editor_exit": 1,
+          "protected_state_preserved": false,
+          "published": false
+        }
+      ],
+      "log": "baseline-directories.log",
+      "log_sha256": "1a0a7535c2673940f08aa9d6ce59a56ae87997bedd45b15ca0bbe228002e1068"
+    },
+    "files": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only files --godot-app <locked official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases": [
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-file",
+          "phase": "recover-target-file",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": true
+        },
+        {
+          "case": "receipt-before-absent-structural-reverse-neighbor-file",
+          "phase": "recover-original-file",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": true
+        }
+      ],
+      "log": "files.log",
+      "log_sha256": "537f6cceda2e25bd749047d39e2fae986aa7a2352f778dbd58af6635d33dc5a6"
+    },
+    "directories": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only directories --godot-app <locked official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases": [
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-directory",
+          "phase": "recover-target-directory",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": true
+        },
+        {
+          "case": "receipt-before-absent-structural-reverse-neighbor-directory",
+          "phase": "recover-original-directory",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": true
+        }
+      ],
+      "log": "directories.log",
+      "log_sha256": "0dc93d9d6006b9e81909153c732503617e4ff5b368f1f6aef0c81d3602a436de"
+    },
+    "refusals": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only refusals --godot-app <locked official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases": [
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-file-late",
+          "phase": "recover-target-file",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": false
+        },
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-file-structural-edited",
+          "phase": "recover-target-file",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": false
+        },
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-file-structural-partial",
+          "phase": "recover-target-file",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": false
+        },
+        {
+          "case": "receipt-before-absent-structural-forward-neighbor-file-structural-absent",
+          "phase": "recover-target-file",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": false
+        }
+      ],
+      "log": "refusals.log",
+      "log_sha256": "cefdd9211ac5a3fc1c1d36a4509413cca82ddcb4c45e5e339893a7c2c2b663c3"
+    },
+    "interior-regression": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-interior-structural-only --godot-app <locked official beta3> --extension-dir <same Kotlin/Native addon>",
+      "harness_exit": 0,
+      "cases": [
+        {
+          "case": "receipt-before-absent-structural-forward-interior",
+          "phase": "recover-target-directory",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": true
+        },
+        {
+          "case": "receipt-before-absent-structural-reverse-interior",
+          "phase": "recover-original-directory",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": true
+        },
+        {
+          "case": "receipt-before-absent-structural-forward-interior-late",
+          "phase": "recover-target-directory",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": false
+        },
+        {
+          "case": "receipt-before-absent-structural-forward-interior-edited",
+          "phase": "recover-target-directory",
+          "editor_exit": 0,
+          "protected_state_preserved": true,
+          "published": false
+        }
+      ],
+      "log": "interior-regression.log",
+      "log_sha256": "d95809224126db559dda25275198edc03eb44c12cbb092e9c1f72e510d4371dd"
+    }
+  }
+}

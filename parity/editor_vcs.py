@@ -3523,6 +3523,17 @@ STRUCTURAL_TARGET = {
 }
 
 
+STRUCTURAL_NEIGHBOR = {
+    "neighbor/deep/first.bin": b"original ordinary first leaf\x00",
+    "neighbor/deep/second.bin": b"shared ordinary second leaf\x00",
+    "neighbor/keep.bin": b"shared ordinary sibling\x00",
+}
+STRUCTURAL_NEIGHBOR_TARGET = {
+    **STRUCTURAL_NEIGHBOR,
+    "neighbor/deep/first.bin": b"target ordinary first leaf\x00",
+}
+
+
 def structural_interior_files(directory, count):
     return {f"{directory}/deep/leaf-{index:02}.bin": f"tracked leaf {index}\0".encode()
             for index in range(count - 1)}
@@ -3534,7 +3545,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     reverse = kind.startswith("reverse")
     leaf_destination = "-leaf" in kind
     interior_subtree = "-interior" in kind
-    file_destination = kind.endswith("-file") or leaf_destination
+    neighboring = "-neighbor-" in kind
+    file_destination = kind.endswith("-file") or leaf_destination or "-neighbor-file" in kind
     old, new = payload["current"], payload["target"]
     desired, other = (old, new) if reverse else (new, old)
     if reverse:
@@ -3547,7 +3559,11 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     directory = "flatten" if reverse else "reshape"
     if "-interior-large" in kind:
         expected_tree = expected_tree | structural_interior_files(directory, 32)
-    if leaf_destination:
+    if neighboring:
+        expected_tree = expected_tree | (STRUCTURAL_NEIGHBOR if reverse else STRUCTURAL_NEIGHBOR_TARGET) | {
+            "asset.txt": b"before\x00" if reverse else b"after\x00"}
+        stem = "asset.txt" if file_destination else "neighbor/deep"
+    elif leaf_destination:
         stem = directory + ("/deep/first.bin" if kind.endswith("-parent-replaced") or kind.endswith("-missing-parent") else "/second.bin")
     elif interior_subtree:
         stem = directory + "/deep"
@@ -3572,6 +3588,12 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             (child / directory / "second.bin").write_bytes(b"user edit in structural directory")
         if kind.endswith("-scattered"):
             (child / "variant.txt").unlink()
+    if kind == "forward-neighbor-file-structural-edited":
+        (child / directory / "deep/first.bin").write_bytes(b"unrecorded change in structural slot")
+    if kind == "forward-neighbor-file-structural-partial":
+        (child / directory / "second.bin").unlink()
+    if kind == "forward-neighbor-file-structural-absent":
+        shutil.rmtree(child / directory)
     if kind == "forward-hidden":
         git(child, "update-index", "--skip-worktree", "--", "asset.txt")
     if kind == "forward-untracked":
@@ -3581,12 +3603,14 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     witness = receipt.read_bytes()
     is_positive = kind in ("forward-directory", "reverse-directory", "forward-file", "reverse-file",
                            "forward-leaf", "reverse-leaf", "forward-interior", "reverse-interior",
-                           "forward-interior-large", "reverse-interior-large")
+                           "forward-interior-large", "reverse-interior-large",
+                           "forward-neighbor-file", "reverse-neighbor-file",
+                           "forward-neighbor-directory", "reverse-neighbor-directory")
     late = kind.endswith(("-late", "-parent-replaced"))
     phase = "recover-" + ("original" if reverse else "target") + ("-file" if file_destination else "-directory")
     payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="", missing_file=stem, missing_directory=stem,
                    expected_file_count=len(expected), restore_original_file=reverse, restore_original_directory=reverse,
-                   mixed_staging=True, expect_leaf_mixed_staging=leaf_destination,
+                   mixed_staging=True, expect_leaf_mixed_staging=leaf_destination or neighboring,
                    recovery_refused_at_preview=not is_positive and not late)
     (root / "submodule-checkout.json").write_text(json.dumps(payload))
     before = git_snapshot()
@@ -3594,18 +3618,22 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         return {path.relative_to(child).as_posix(): (path.lstat().st_ino, path.read_bytes())
                 for path in child.rglob("*") if path.is_file()}
     unaffected = custody()
-    parent_inode = (child / directory).lstat().st_ino if leaf_destination or interior_subtree else None
+    preserved_directory = leaf_destination or interior_subtree or (neighboring and (child / directory).is_dir())
+    parent_inode = (child / directory).lstat().st_ino if preserved_directory else None
+    neighbor_parent_inode = actual.parent.lstat().st_ino if neighboring else None
     checked = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
     assert f"case={case} phase={phase} cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
     after = git_snapshot()
     assert before[1:] == after[1:] and receipt.read_bytes() == witness, case
     assert (index.read_bytes(), index.stat().st_ino) == stage, case
+    if neighboring:
+        assert actual.parent.lstat().st_ino == neighbor_parent_inode, case
     observed = custody()
     assert all(observed.get(path) == item for path, item in unaffected.items()), case
     if is_positive:
         assert (actual.is_file() if file_destination else actual.is_dir()), case
         assert set(observed) - set(unaffected) == set(expected), case
-        if leaf_destination or interior_subtree:
+        if preserved_directory:
             assert (child / directory).lstat().st_ino == parent_inode, case
         assert {path: observed[path][1] for path in expected} == expected, case
     else:
@@ -5579,6 +5607,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     interior_size = next((size for marker, size in (("-interior-scattered", 31), ("-interior-oversized", 33),
                                                    ("-interior-large", 32))
                           if any(marker in case for case in cases or ())), 1)
+    neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
     structural_fixture = structural_completion_fixture or structural_export_fixture or structural_retained_fixture or absent_structural_fixture
     mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
@@ -5628,7 +5657,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if missing_mixed_fixture:
         (leaf / "third.txt").write_bytes(b"original third file\x00")
     if structural_fixture:
-        for path, contents in (STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)).items():
+        initial_structure = STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)
+        if neighboring_structural_fixture:
+            initial_structure |= STRUCTURAL_NEIGHBOR
+        for path, contents in initial_structure.items():
             destination = leaf / path
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(contents)
@@ -5641,7 +5673,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if structural_fixture:
         (leaf / "reshape").unlink()
         shutil.rmtree(leaf / "flatten")
-        for path, contents in (STRUCTURAL_TARGET | structural_interior_files("reshape", interior_size)).items():
+        target_structure = STRUCTURAL_TARGET | structural_interior_files("reshape", interior_size)
+        if neighboring_structural_fixture:
+            target_structure |= STRUCTURAL_NEIGHBOR_TARGET
+        for path, contents in target_structure.items():
             destination = leaf / path
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(contents)
@@ -7416,6 +7451,7 @@ def main() -> int:
     parser.add_argument("--submodule-partial-structural-only", action="store_true")
     parser.add_argument("--submodule-interior-structural-only", action="store_true")
     parser.add_argument("--submodule-large-interior-only", choices=("max", "overflow", "scattered"))
+    parser.add_argument("--submodule-structural-neighbor-only", choices=("files", "directories", "refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -7457,7 +7493,7 @@ def main() -> int:
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
                 args.submodule_mixed_files_export_structural_only or args.submodule_structural_completion_only or
                 args.submodule_absent_structural_only or args.submodule_partial_structural_only or args.submodule_interior_structural_only or args.submodule_large_interior_only or
-                args.submodule_ordinary_mixed_staging_only or args.submodule_step_recover_missing_with_mixed_staging_only or
+                args.submodule_structural_neighbor_only or args.submodule_ordinary_mixed_staging_only or args.submodule_step_recover_missing_with_mixed_staging_only or
                 args.submodule_structural_retained_export_only or
                 args.submodule_staged_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
@@ -7468,11 +7504,18 @@ def main() -> int:
                                     "forward-interior-large-edited")
             overflow_interior_cases = ("forward-interior-oversized", "reverse-interior-oversized")
             scattered_interior_cases = ("forward-interior-scattered", "reverse-interior-scattered")
+            neighbor_cases = {
+                "files": ("forward-neighbor-file", "reverse-neighbor-file"),
+                "directories": ("forward-neighbor-directory", "reverse-neighbor-directory"),
+                "refusals": ("forward-neighbor-file-late", "forward-neighbor-file-structural-edited",
+                             "forward-neighbor-file-structural-partial", "forward-neighbor-file-structural-absent"),
+            }
             selected_structural_cases = (partial_cases if args.submodule_partial_structural_only else
                                          interior_cases if args.submodule_interior_structural_only else
                                          large_interior_cases if args.submodule_large_interior_only == "max" else
                                          overflow_interior_cases if args.submodule_large_interior_only == "overflow" else
-                                         scattered_interior_cases if args.submodule_large_interior_only == "scattered" else ())
+                                         scattered_interior_cases if args.submodule_large_interior_only == "scattered" else
+                                         neighbor_cases.get(args.submodule_structural_neighbor_only, ()))
             cases = tuple("receipt-before-absent-structural-" + kind for kind in selected_structural_cases) or None
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, cases=cases, preflight=True,
                                                      preflight_menu=menu, authorized_preflight=authorized,
@@ -7508,7 +7551,7 @@ def main() -> int:
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else
                                                                    "export-retained-structural" if args.submodule_structural_retained_export_only else
                                                                    "complete-mixed-ordinary" if args.submodule_ordinary_mixed_staging_only else
-                                                                   "recover-absent-structural" if args.submodule_absent_structural_only or args.submodule_partial_structural_only or args.submodule_interior_structural_only or args.submodule_large_interior_only else
+                                                                   "recover-absent-structural" if selected_structural_cases or args.submodule_absent_structural_only else
                                                                    "complete-mixed-structural" if args.submodule_structural_completion_only else
                                                                    "export-mixed-structural" if args.submodule_mixed_files_export_structural_only else
                                                                    "export-mixed-staged" if args.submodule_staged_files_export_only else
