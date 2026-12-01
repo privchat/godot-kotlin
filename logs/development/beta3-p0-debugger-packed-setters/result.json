@@ -1,0 +1,145 @@
+{
+  "baseline": "685e8678c842fbc961727f7c0536a3ec5569e964",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "debug_native_sha256": "2fbc26ca8ff454af594b93efda40724fe893340b6b64a4c86a52264ac8f5e814",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "before": 1,
+    "property-packed-setter-arguments": 0,
+    "property-node-setter-arguments": 0
+  },
+  "direct_godot_and_receiver_exits": {
+    "before": [
+      0,
+      0
+    ],
+    "property-packed-setter-arguments": [
+      0,
+      0
+    ],
+    "property-node-setter-arguments": [
+      0,
+      0
+    ]
+  },
+  "typed_packet_rows": [
+    [
+      10055,
+      "byteInput",
+      "PackedByteArray",
+      "PackedByteArray(1, 255)",
+      true
+    ],
+    [
+      10061,
+      "int32Input",
+      "PackedInt32Array",
+      "PackedInt32Array(-2147483647, 2147483647)",
+      true
+    ],
+    [
+      10067,
+      "int64Input",
+      "PackedInt64Array",
+      "PackedInt64Array(-4294967297, 4294967297)",
+      true
+    ],
+    [
+      10073,
+      "float32Input",
+      "PackedFloat32Array",
+      "PackedFloat32Array(1.25, -2.5)",
+      true
+    ],
+    [
+      10079,
+      "float64Input",
+      "PackedFloat64Array",
+      "PackedFloat64Array(1.25, -2.5)",
+      true
+    ],
+    [
+      10085,
+      "stringInput",
+      "PackedStringArray",
+      "PackedStringArray(\"编辑\", \"quote\")",
+      true
+    ],
+    [
+      10091,
+      "vector2Input",
+      "PackedVector2Array",
+      "PackedVector2Array(1, 2, 3, 4)",
+      true
+    ],
+    [
+      10097,
+      "vector3Input",
+      "PackedVector3Array",
+      "PackedVector3Array(1, 2, 3, 4, 5, 6)",
+      true
+    ],
+    [
+      10103,
+      "vector4Input",
+      "PackedVector4Array",
+      "PackedVector4Array(1, 2, 3, 4, 5, 6, 7, 8)",
+      true
+    ],
+    [
+      10109,
+      "colorInput",
+      "PackedColorArray",
+      "PackedColorArray(0.25, 0.5, 0.75, 1, 1, 0.75, 0.5, 0.25)",
+      true
+    ],
+    [
+      10085,
+      "stringInput",
+      "String",
+      "\"<packed array exceeds debug limit>\"",
+      true
+    ],
+    [
+      10067,
+      "int64Input",
+      "String",
+      "\"<packed array exceeds debug limit>\"",
+      true
+    ],
+    [
+      10067,
+      "int64Input",
+      "PackedInt64Array",
+      "PackedInt64Array()",
+      true
+    ],
+    [
+      10067,
+      "int64Input",
+      "Nil",
+      "null",
+      true
+    ]
+  ],
+  "observed_arguments_in_original": 0,
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "4843fea9aaf9a8e6fc74bd273defb115b308639baf64c14b7a0d3eb6bfaae6fe",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "45b1fbe36724a711980cfa71168da6780d94bc8924ec071f8c770c97a1c6b009",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "941159cf838e1945de6e77938ed736f315ddb1c94790c935dfe8d18a09230a71",
+    "binding/src/scripts/kotlin/break_store.kt": "9b03e9497d950f894652e54063fec8da25e503213752f04965d2cf386a306a8e",
+    "parity/debugger_authored_conditions.py": "95e941fd048277e41f707fa74e9c3eb9f9e3173bb997af43e98560547293e8ce"
+  },
+  "artifact_sha256": {
+    "before.log": "b3ab93a1b4d21bbefde4a468cb64b3c9b3c1bad5d024ecc069171a4110ba6dd0",
+    "before-engine.log": "3b159ebde75cf86f74a0aa02ff3a8bc694b5f0f87c6af23c8ac1703a30388789",
+    "property-packed-setter-arguments.log": "a34c7fb8acf1c0b8907e9c6fd5f75d42af553d6ae94a076cef5ad26e0bab49a5",
+    "property-packed-setter-arguments-engine.log": "c540178be53005f12b28caa85b9f97fd35fe1d6808680f403cfb5a29d3cea82e",
+    "property-node-setter-arguments.log": "9c66429deac5ca8294c1b7925c94c47259f038867dcd1f657d8f160f516e55a5",
+    "property-node-setter-arguments-engine.log": "01eac5035ae13fb8e2f58a043f444e5cc3c3fbf9d41cbab972a71a3f8a4a3a3a",
+    "before-build.log": "32cde02b9cf5b71a04680b87a115850eac61d6923a40ad826fb2196a351703a0",
+    "after-build.log": "eb5ec306d54ece9e29dc029f9254af420e9a99578061fe64d9b031ceab2e3d93",
+    "literal-check.log": "4844340a07ecfcf72a28b8f639572888d6de04b248c0cbaef4e4430ef1d2168b"
+  }
+}

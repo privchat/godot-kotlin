@@ -6,6 +6,17 @@ import godot.gdext.*
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
+import godot.scripting.PackedArray
+import godot.scripting.PackedByteArray
+import godot.scripting.PackedInt32Array
+import godot.scripting.PackedInt64Array
+import godot.scripting.PackedFloat32Array
+import godot.scripting.PackedFloat64Array
+import godot.scripting.PackedStringArray
+import godot.scripting.PackedVector2Array
+import godot.scripting.PackedVector3Array
+import godot.scripting.PackedVector4Array
+import godot.scripting.PackedColorArray
 import godot.scripting.RefCounted
 import kotlinx.cinterop.*
 
@@ -45,12 +56,38 @@ internal fun beginDebugAccessor(
 
 private fun snapshotAccessorArgument(value: Any?): Any? {
     if (value is GodotObject) return snapshotAuthoredObject(value)
+    when (value) {
+        is PackedByteArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) { it.toLong() }
+        is PackedInt32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) { it.toLong() }
+        is PackedInt64Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY) { it }
+        is PackedFloat32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY) { it.toDouble() }
+        is PackedFloat64Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY) { it }
+        is PackedStringArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) { it }
+        is PackedVector2Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY) { it }
+        is PackedVector3Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY) { it }
+        is PackedVector4Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY) { it }
+        is PackedColorArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY) { it }
+        else -> null
+    }?.let { return it }
     if (value !is Callable) return value
     // Godot's debugger packets discard Callable targets. Keep only an entry-time description.
     if (value.isHandout) return "Callable(handout)"
     val kind = if (value.isRetained) "retained" else "borrowed"
     return if (CallableBridge.isIncomingRegistered(value.incomingId)) "Callable($kind)"
     else "Callable($kind, unavailable)"
+}
+
+private fun <E> packedAccessorValue(
+    items: List<E>,
+    type: GDExtensionVariantType,
+    widen: (E) -> Any,
+): Any {
+    // Each accepted wrapper copies a list of primitive, string or final math values.
+    // Bound the paused frame before constructing a detached, typed payload.
+    if (items.size > 64 || items.sumOf { (it as? String)?.length?.toLong() ?: 0L } > 4096L) {
+        return "<packed array exceeds debug limit>"
+    }
+    return PackedArray.snapshot(type, items.map(widen)).containerValue()
 }
 
 private fun snapshotAuthoredObject(value: GodotObject): BorrowedDebugObject {

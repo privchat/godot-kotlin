@@ -10047,6 +10047,86 @@ class BreakStore : GodotScript() {
         return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput$objectSetterTrace" // node setter caller
     }
 
+    private var packedSetterCount = 0
+
+    private var packedByteFixture: godot.scripting.PackedByteArray?
+        get() = null
+        set(byteInput) {
+            packedSetterCount += byteInput?.values?.size ?: 0 // packed setter byte
+        }
+
+    private var packedInt32Fixture: godot.scripting.PackedInt32Array?
+        get() = null
+        set(int32Input) {
+            packedSetterCount += int32Input?.values?.size ?: 0 // packed setter int32
+        }
+
+    private var packedInt64Fixture: godot.scripting.PackedInt64Array?
+        get() = null
+        set(int64Input) {
+            packedSetterCount += int64Input?.values?.size ?: 0 // packed setter int64
+        }
+
+    private var packedFloat32Fixture: godot.scripting.PackedFloat32Array?
+        get() = null
+        set(float32Input) {
+            packedSetterCount += float32Input?.values?.size ?: 0 // packed setter float32
+        }
+
+    private var packedFloat64Fixture: godot.scripting.PackedFloat64Array?
+        get() = null
+        set(float64Input) {
+            packedSetterCount += float64Input?.values?.size ?: 0 // packed setter float64
+        }
+
+    private var packedStringFixture: godot.scripting.PackedStringArray?
+        get() = null
+        set(stringInput) {
+            packedSetterCount += stringInput?.values?.size ?: 0 // packed setter string
+        }
+
+    private var packedVector2Fixture: godot.scripting.PackedVector2Array?
+        get() = null
+        set(vector2Input) {
+            packedSetterCount += vector2Input?.values?.size ?: 0 // packed setter vector2
+        }
+
+    private var packedVector3Fixture: godot.scripting.PackedVector3Array?
+        get() = null
+        set(vector3Input) {
+            packedSetterCount += vector3Input?.values?.size ?: 0 // packed setter vector3
+        }
+
+    private var packedVector4Fixture: godot.scripting.PackedVector4Array?
+        get() = null
+        set(vector4Input) {
+            packedSetterCount += vector4Input?.values?.size ?: 0 // packed setter vector4
+        }
+
+    private var packedColorFixture: godot.scripting.PackedColorArray?
+        get() = null
+        set(colorInput) {
+            packedSetterCount += colorInput?.values?.size ?: 0 // packed setter color
+        }
+
+    fun kotlin_debug_packed_setter_arguments(): Long {
+        packedByteFixture = godot.scripting.PackedByteArray(listOf(1u, 255u)) // packed setter call byte
+        packedInt32Fixture = godot.scripting.PackedInt32Array(listOf(-2147483647, 2147483647)) // packed setter call int32
+        packedInt64Fixture = godot.scripting.PackedInt64Array(listOf(-4294967297L, 4294967297L)) // packed setter call int64
+        packedFloat32Fixture = godot.scripting.PackedFloat32Array(listOf(1.25f, -2.5f)) // packed setter call float32
+        packedFloat64Fixture = godot.scripting.PackedFloat64Array(listOf(1.25, -2.5)) // packed setter call float64
+        packedStringFixture = godot.scripting.PackedStringArray(listOf("编辑", "quote")) // packed setter call string
+        packedVector2Fixture = godot.scripting.PackedVector2Array(listOf(godot.scripting.Vector2(1.0, 2.0), godot.scripting.Vector2(3.0, 4.0))) // packed setter call vector2
+        packedVector3Fixture = godot.scripting.PackedVector3Array(listOf(godot.scripting.Vector3(1.0, 2.0, 3.0), godot.scripting.Vector3(4.0, 5.0, 6.0))) // packed setter call vector3
+        packedVector4Fixture = godot.scripting.PackedVector4Array(listOf(godot.scripting.Vector4(1.0, 2.0, 3.0, 4.0), godot.scripting.Vector4(5.0, 6.0, 7.0, 8.0))) // packed setter call vector4
+        packedColorFixture = godot.scripting.PackedColorArray(listOf(godot.scripting.Color(0.25, 0.5, 0.75, 1.0), godot.scripting.Color(1.0, 0.75, 0.5, 0.25))) // packed setter call color
+        packedStringFixture = godot.scripting.PackedStringArray(listOf("x".repeat(4097))) // packed setter call text bound
+        packedInt64Fixture = godot.scripting.PackedInt64Array(List(65) { it.toLong() }) // packed setter call size bound
+        packedInt64Fixture = godot.scripting.PackedInt64Array(emptyList()) // packed setter call empty
+        packedInt64Fixture = null // packed setter call nil
+        return packedSetterCount.toLong() // packed setter caller
+    }
+
     private var callableSetterTrace = ""
     private var releaseCallableAfterStop = false
 

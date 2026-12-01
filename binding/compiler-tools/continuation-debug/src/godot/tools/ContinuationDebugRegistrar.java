@@ -595,7 +595,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         // Admit exact engine value types. RID, Signal and the admitted object wrappers use non-owning identities.
-        // Callable arguments are described as text and mutable containers remain outside this set.
+        // Callable arguments are described as text; packed wrappers use detached value snapshots.
         private static final Set<FqName> ACCESSOR_ARGUMENT_TYPES = Set.of(
             new FqName("godot.scripting.Vector2"), new FqName("godot.scripting.Vector2i"),
             new FqName("godot.scripting.Vector3"), new FqName("godot.scripting.Vector3i"),
@@ -608,6 +608,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
             new FqName("godot.scripting.RID"), new FqName("godot.scripting.GodotSignal"),
             new FqName("godot.scripting.Callable"), new FqName("godot.scripting.GodotObject"),
+            new FqName("godot.scripting.PackedByteArray"),
+            new FqName("godot.scripting.PackedInt32Array"),
+            new FqName("godot.scripting.PackedInt64Array"),
+            new FqName("godot.scripting.PackedFloat32Array"),
+            new FqName("godot.scripting.PackedFloat64Array"),
+            new FqName("godot.scripting.PackedStringArray"),
+            new FqName("godot.scripting.PackedVector2Array"),
+            new FqName("godot.scripting.PackedVector3Array"),
+            new FqName("godot.scripting.PackedVector4Array"),
+            new FqName("godot.scripting.PackedColorArray"),
             new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
             new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
 

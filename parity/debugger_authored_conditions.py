@@ -1617,6 +1617,55 @@ def property_node_setter_arguments(source):
     ]
 
 
+def property_packed_setter_arguments(source):
+    function = "kotlin_debug_packed_setter_arguments"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// packed setter " + label))
+
+    cases = [
+        ('byte', 'byte', 'Byte', 'PackedByteArray(1, 255)', 'PackedByteArray'),
+        ('int32', 'int32', 'Int32', 'PackedInt32Array(-2147483647, 2147483647)', 'PackedInt32Array'),
+        ('int64', 'int64', 'Int64', 'PackedInt64Array(-4294967297, 4294967297)', 'PackedInt64Array'),
+        ('float32', 'float32', 'Float32', 'PackedFloat32Array(1.25, -2.5)', 'PackedFloat32Array'),
+        ('float64', 'float64', 'Float64', 'PackedFloat64Array(1.25, -2.5)', 'PackedFloat64Array'),
+        ('string', 'string', 'String', 'PackedStringArray("编辑", "quote")', 'PackedStringArray'),
+        ('vector2', 'vector2', 'Vector2', 'PackedVector2Array(1, 2, 3, 4)', 'PackedVector2Array'),
+        ('vector3', 'vector3', 'Vector3', 'PackedVector3Array(1, 2, 3, 4, 5, 6)', 'PackedVector3Array'),
+        ('vector4', 'vector4', 'Vector4', 'PackedVector4Array(1, 2, 3, 4, 5, 6, 7, 8)', 'PackedVector4Array'),
+        ('color', 'color', 'Color', 'PackedColorArray(0.25, 0.5, 0.75, 1, 1, 0.75, 0.5, 0.25)', 'PackedColorArray'),
+        ("text bound", "string", "String", '"<packed array exceeds debug limit>"', "String"),
+        ("size bound", "int64", "Int64", '"<packed array exceeds debug limit>"', "String"),
+        ("empty", "int64", "Int64", "PackedInt64Array()", "PackedInt64Array"),
+        ("nil", "int64", "Int64", "null", "Nil"),
+    ]
+    caller = marked("caller")
+    frames = [(marked(label), marked("call " + call), "set packed" + typename + "Fixture",
+               label + "Input", literal, variant)
+              for call, label, typename, literal, variant in cases]
+    values = {}
+    for _, _, _, name, literal, _ in frames:
+        values.setdefault(name, []).append(literal)
+    return {
+        "anchors": sorted({caller, *(line for line, *_ in frames)}),
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(values),
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoked, function] for line, invoked, setter, *_ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {line: [name] for line, _, _, name, _, _ in frames},
+        "variant_values": values,
+        "expected_variants": [[line, name, variant] for line, _, _, name, _, variant in frames],
+        "results": [86],
+        "integer_results": True,
+    }, [
+        *[([STORE, line, setter], {}) for line, _, setter, *_ in frames],
+        ([STORE, caller, function], {}),
+    ]
+
+
 def property_callable_setter_arguments(source):
     function = "kotlin_debug_callable_setter_arguments"
     setter = "set callableSetterFixture"
@@ -5296,6 +5345,7 @@ CASES = {
     "property-resource-setter-arguments": property_resource_setter_arguments,
     "property-signal-setter-arguments": property_signal_setter_arguments,
     "property-callable-setter-arguments": property_callable_setter_arguments,
+    "property-packed-setter-arguments": property_packed_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,
