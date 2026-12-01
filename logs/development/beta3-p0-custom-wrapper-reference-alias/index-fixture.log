@@ -1,0 +1,4 @@
+ExternalInt: complete=False proof=True direct_wrapper=True missing_hop=False late_wrapper=False late_alias=False
+ExternalString: complete=False proof=True direct_wrapper=True missing_hop=False late_wrapper=False late_alias=False
+ExternalCustom: complete=False proof=False direct_wrapper=True missing_hop=False late_wrapper=False late_alias=False
+ExternalLate: complete=False proof=False direct_wrapper=False missing_hop=True late_wrapper=False late_alias=True

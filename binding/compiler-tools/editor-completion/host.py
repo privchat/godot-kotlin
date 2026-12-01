@@ -2880,7 +2880,7 @@ def reference_alias_head(spelling):
     return name[0], len(arguments)
 
 
-def reference_alias_forward(spelling, formals):
+def reference_alias_forward(spelling, formals, prove_wrapper=None):
     """Read a fixed or parameter-dependent type argument without assuming a classifier binding."""
     target = IDENTIFIER.match(spelling)
     if target is None or target[0] in formals:
@@ -2898,6 +2898,10 @@ def reference_alias_forward(spelling, formals):
             return name if name in REFERENCE_ALIAS_FIXED_TYPES else None
         if REFERENCE_ALIAS_CONTAINER_ARITY.get(name) == len(arguments):
             return apply_anchor_arguments(name, arguments)
+        if ("." in name and prove_wrapper is not None
+                and all(argument is not None for argument in arguments)
+                and prove_wrapper(name, len(arguments))):
+            return apply_anchor_arguments(name, arguments)
         return None
 
     parsed = anchor_type_arguments(spelling, start, supported_type, 0)
@@ -2910,8 +2914,37 @@ def reference_alias_forward(spelling, formals):
     return target[0], len(arguments)
 
 
+def reference_container_alias(masked, name, arity):
+    """Prove a single direct, public or internal standard collection alias."""
+    matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
+    if len(matches) != 1:
+        return False
+    alias = matches[0]
+    if (alias[0].lstrip().split(maxsplit=1)[0] == "private"
+            or enclosing_scopes(masked, masked, alias.start(), "") != ([], None)):
+        return False
+    parameters = IDENTIFIER.findall(alias[2] or "")
+    if len(parameters) != arity or len(set(parameters)) != arity or KOTLIN_HARD_KEYWORDS.intersection(parameters):
+        return False
+    end = masked.find("\n", alias.end())
+    spelling = masked[alias.end():None if end < 0 else end].strip()
+    if not spelling.endswith(";") and end >= 0:
+        following = skip_whitespace(masked, end + 1)
+        if following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
+            return False
+    spelling = spelling.removesuffix(";").rstrip()
+    target = re.match(ANCHOR_TYPE_NAME, spelling)
+    if target is None or REFERENCE_ALIAS_CONTAINER_ARITY.get(QUALIFIED_SEPARATOR.sub(".", target[0])) != arity:
+        return False
+    start = skip_whitespace(spelling, target.end())
+    if spelling[start:start + 1] != "<":
+        return False
+    parsed = anchor_type_arguments(spelling, start, apply_anchor_arguments, 0)
+    return parsed is not None and parsed == (parameters, len(spelling))
+
+
 def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,
-                                 remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
+                                 prove_wrapper=None, remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
     """Prove a bounded chain ending in an ordinary function type."""
     declarations = defaultdict(list)
     for declaration in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset):
@@ -2942,7 +2975,7 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         spelling = spelling.removesuffix(";").rstrip()
         hop = spelling if not arity and IDENTIFIER.fullmatch(spelling) is not None else None
         hop_arity = arity
-        forward = reference_alias_forward(spelling, formals)
+        forward = reference_alias_forward(spelling, formals, prove_wrapper)
         if forward is not None:
             hop, hop_arity = forward
         needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
@@ -3267,6 +3300,22 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         additional_imports.extend(imports)
 
     followed_aliases = set()
+    wrapper_dependencies = set()
+
+    def prove_wrapper(qualified_name, arity):
+        package, _, declared = qualified_name.rpartition(".")
+        key = (package, declared)
+        witness = visible_snapshot(key, {package})
+        if witness is None:
+            return False
+        _, alias_text = witness
+        imports = readable_reference_imports(alias_text)
+        if (imports is None or reference_package(alias_text) != package
+                or not reference_container_alias(alias_text, declared, arity)):
+            return False
+        additional_imports.extend(imports)
+        wrapper_dependencies.add(key)
+        return True
 
     def follow_alias(key, scope, remaining, arity=0):
         if remaining <= 0 or key in followed_aliases:
@@ -3285,7 +3334,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         return reference_alias_dependencies(
             alias_text, len(alias_text), alias_name, imports, arity,
             follow_link=lambda next_key, budget, next_arity: follow_alias(next_key, alias_scope, budget, next_arity),
-            external_package=alias_package, remaining=remaining)
+            external_package=alias_package, prove_wrapper=prove_wrapper, remaining=remaining)
 
     if external_alias is not None:
         # An unparsed package can hide another declaration from the same-package census.
@@ -3330,6 +3379,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An identifier/package pair with no declaration in that census cannot spend a proof slot.
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
+    queue.extend((name, package, 0) for package, name in sorted(wrapper_dependencies))
     if external_alias is not None or (reference and receiver):
         # An imported nested type can depend on its containing classifier, which is
         # declared outside the import's immediate package. Keep each possible owner.

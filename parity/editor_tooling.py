@@ -1010,6 +1010,7 @@ def main():
         "kbudgetpermutedhopsreference": "KOTLIN_BUDGET_PERMUTED_HOPS_REFERENCE_RESULT",
         "kbudgetfixedhopsreference": "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE_RESULT",
         "kbudgetwrappedhopsreference": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE_RESULT",
+        "kbudgetcustomhopsreference": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1101,7 +1102,8 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
-                    wrapped_hops = mode == "kbudgetwrappedhopsreference"
+                    custom_hops = mode == "kbudgetcustomhopsreference"
+                    wrapped_hops = custom_hops or mode == "kbudgetwrappedhopsreference"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
                     (sources / "chain_middle.kt").unlink()
                     if mode == "kbudgetaliascallablereference":
@@ -1127,7 +1129,8 @@ def main():
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
                     if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
                                 "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
-                                "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference"):
+                                "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference",
+                                "kbudgetcustomhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"
@@ -1147,6 +1150,7 @@ def main():
                         string_root_arguments = "<T, kotlin.Int>" if fixed_hops else forwarded_pair
                         extra_alias = ""
                         extra_hops = ""
+                        late_hop = "LateHop"
                         if wrapped_hops:
                             int_root_arguments = "<T?, kotlin.Int>"
                             string_root_arguments = "<kotlin.collections.List<T>, kotlin.Int>"
@@ -1154,6 +1158,18 @@ def main():
                             extra_alias = "typealias ExternalCustom<T> = CustomHop<T>\n"
                             extra_hops = ("typealias CustomList<T> = kotlin.collections.List<T>\n"
                                           "typealias CustomHop<T> = StringRoot<CustomList<T>, kotlin.Int>\n")
+                        if custom_hops:
+                            string_root_arguments = "<proof.wrapper.ProjectList<T>, kotlin.Int>"
+                            late_hop = "MissingHop"
+                            late_import = "import proof.missing.MissingHop\n"
+                            (sources / "MissingWrapperHop.kt").write_text(
+                                "package proof.missing\nimport proof.target.StringRoot\n"
+                                "typealias MissingHop<T> = StringRoot<proof.late.LateList<T>, kotlin.Int>\n")
+                            (sources / "ProjectList.kt").write_text(
+                                "package proof.wrapper\ntypealias ProjectList<T> = kotlin.collections.List<T>\n")
+                            (sources / "ZZOmittedWrapper.kt").write_text(
+                                "package proof.late\n// " + "x" * 16_384
+                                + "\ntypealias LateList<T> = kotlin.collections.List<T>\n")
                         single_input = "T" if generic_hops else "Int"
                         single_output = "R" if expanded_roots else "Int"
                         pair_input = "T" if generic_hops else "String"
@@ -1165,7 +1181,7 @@ def main():
                             f"{private_alias}{extra_alias}")
                         (sources / "ZZLateRootAlias.kt").write_text(
                             f"package proof.reference\n{late_import}"
-                            f"typealias ExternalLate{single} = LateHop{single}\n")
+                            f"typealias ExternalLate{single} = {late_hop}{single}\n")
                         (sources / "Hops.kt").write_text(
                             f"package {hop_package}\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
                             f"typealias IntHop{single} = IntRoot{int_root_arguments}\n"

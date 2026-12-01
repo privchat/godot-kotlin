@@ -204,6 +204,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "fixed_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetwrappedhopsreference":
 		call_deferred("_kotlin_budget_callable_reference", "wrapped_hops")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcustomhopsreference":
+		call_deferred("_kotlin_budget_callable_reference", "custom_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19706,7 +19708,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var package_hops := mode == "package_hops"
 	var permuted_hops := mode == "permuted_hops"
 	var fixed_hops := mode == "fixed_hops"
-	var wrapped_hops := mode == "wrapped_hops"
+	var custom_hops := mode == "custom_hops"
+	var wrapped_hops := custom_hops or mode == "wrapped_hops"
 	var single_argument := fixed_hops or wrapped_hops
 	var generic := package_hops or permuted_hops or single_argument or mode in ["generic", "generic_hops"]
 	var external := generic or mode in ["external", "chain", "hops"]
@@ -19772,6 +19775,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE"
 	if wrapped_hops:
 		marker = "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE"
+	if custom_hops:
+		marker = "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
@@ -19839,6 +19844,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if external:
 		refusal_prefix = prefix.replace("ExternalInt", "ExternalLate")
 		refusal = "val chosen: ExternalLate<Int> = ::referencePick" if generic else "val chosen: ExternalLate = ::referencePick"
+	if custom_hops:
+		refusal = "val chosen: ExternalLate<String> = ::referencePick"
 	var refusal_row := row
 	if bound:
 		refusal_prefix = prefix + "val preceding = 1\n    "
@@ -19888,6 +19895,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " omitted_alias_refused="
 	if mode in ["hops", "generic_hops", "package_hops", "permuted_hops", "fixed_hops", "wrapped_hops"]:
 		boundary = " omitted_intermediate_refused="
+	if custom_hops:
+		boundary = " omitted_wrapper_refused="
 	if bound:
 		boundary = " preceding_statement_refused="
 	if constructed:

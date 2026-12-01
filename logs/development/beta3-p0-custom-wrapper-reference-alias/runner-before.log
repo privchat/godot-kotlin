@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r102-nav.vIotVB/red/parity/editor_tooling.py", line 2162, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r102-nav.vIotVB/red/parity/editor_tooling.py", line 2031, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetcustomhopsreference (KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r102-nav.vIotVB/red/logs/development/kbudgetcustomhopsreference.log
