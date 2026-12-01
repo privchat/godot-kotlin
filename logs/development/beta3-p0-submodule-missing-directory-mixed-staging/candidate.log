@@ -1,0 +1,34 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-original phase=recover-target-directory cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-original phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-original preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-target phase=recover-original-directory cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-target phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-target preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-stage-foreign phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-stage-foreign preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-hidden phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-hidden preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-stage-split phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-stage-split preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-stage-late phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-stage-late preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-missing-directory-with-mixed-staging-untracked phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-missing-directory-with-mixed-staging-untracked preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=7 failures=0
+harness_exit=0

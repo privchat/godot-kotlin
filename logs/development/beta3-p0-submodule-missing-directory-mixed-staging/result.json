@@ -1,0 +1,244 @@
+{
+  "base_commit": "ef84b68eee7f21332ab95caf5b2e34e571f13318",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "common_native_artifact": {
+    "sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+    "scope": "Same pinned Native debug artifact across every editor lane. No Native source touched."
+  },
+  "before_helper_sha256": "c4aebf778de1522bb1f071b1634ac6db5fe43842ab215c69aff3a3dd72ef80a2",
+  "source_sha256": {
+    "submodule_step_receipt.py": "1df22a166bd00c2a9b800e7fc9935b6e6fd12ecbda03742f4a8c82563d42e53a",
+    "parity/editor_vcs.py": "4a0683927f102676e9fa955e91784477f2290166c12008169468d185871286de",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "5bad43d6ce322d97ce702839040c05a1e732df501c1418acb51a779d8dc4e055"
+  },
+  "runs": {
+    "baseline": {
+      "command": [
+        "python3",
+        "-u",
+        "/tmp/godot-vcs-r68-baseline.1Clnqf/parity/editor_vcs.py",
+        "--submodule-step-recover-directory-with-mixed-staging-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r68-last-baseline.json"
+      ],
+      "exit": 1,
+      "log": "baseline.log",
+      "raw_log_sha256": "2bb975b65cfee24c6fcaa51e62bf16e0318a8ed07473c1a59b30b0729e9ba0d4",
+      "log_sha256": "953912500dd81a7fa02d9cd2bed979c43147c91b8ef7c83bea6e6b96815d9055",
+      "editor_exit": 1,
+      "observation": "Recorded stage-zero entries were mixed; old helper refused before opening a restoration preview."
+    },
+    "candidate": {
+      "command": [
+        "python3",
+        "-u",
+        "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/editor_vcs.py",
+        "--submodule-step-recover-directory-with-mixed-staging-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r68-last-candidate.json"
+      ],
+      "exit": 0,
+      "log": "candidate.log",
+      "raw_log_sha256": "386556ea385690b5b823984b4680550c7e68abc18a2b6bf594efe4e495a6f63b",
+      "log_sha256": "547928ce412a4862d17c52b0fc00bab754b4d7767b9047e59b4da2d6baf43bf7",
+      "cases": 7,
+      "results": {
+        "receipt-before-missing-directory-with-mixed-staging-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "fresh",
+          "files": {
+            "fresh/deep/child.bin": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58",
+            "fresh/deep/lower/more.bin": "1ae943a24cdcbb959ac22b2fc9af5b0210468c305254b78fa32c6c04a8c206af",
+            "fresh/new.txt": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-with-mixed-staging-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "retired/deep",
+          "files": {
+            "retired/deep/child.bin": "bbe8af6aa23750121bf4cb67e617312fc6a5a2e190af90c61e976e943f7a835e",
+            "retired/deep/lower/more.bin": "51e8374eae5753058e8596b71385fb5dd1d4dc696fb22c0b0bfa2a78c0287210"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-with-mixed-staging-stage-foreign": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-with-mixed-staging-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-with-mixed-staging-stage-split": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-with-mixed-staging-stage-late": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "stage_replaced_by_fixture_only": true,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-with-mixed-staging-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        }
+      }
+    },
+    "regression": {
+      "command": [
+        "python3",
+        "-u",
+        "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/editor_vcs.py",
+        "--submodule-step-recover-directory-and-mixed-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r68-last-regression.json"
+      ],
+      "exit": 0,
+      "log": "regression.log",
+      "raw_log_sha256": "c48c5ca95f67c36159f710e8586f2e1a6dbbc2302d9cd719082dd41e52946b1a",
+      "log_sha256": "359accf140c494308b0dc836642330ec1b86c461949d182ef70210adefbb658f",
+      "cases": 7,
+      "results": {
+        "receipt-before-missing-directory-and-mixed-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "fresh",
+          "files": {
+            "fresh/deep/child.bin": "1b6698aeccef7027ee31447f4a657165cf7ce6fa0577eca1e10e1fe34ded0c58",
+            "fresh/deep/lower/more.bin": "1ae943a24cdcbb959ac22b2fc9af5b0210468c305254b78fa32c6c04a8c206af",
+            "fresh/new.txt": "29f43bce95266e9e55fa4ddef06c73af9357b3aba6520c65db334e4e13b13843"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": true,
+          "protected_git_state_preserved": true,
+          "recovered_root": "retired/deep",
+          "files": {
+            "retired/deep/child.bin": "bbe8af6aa23750121bf4cb67e617312fc6a5a2e190af90c61e976e943f7a835e",
+            "retired/deep/lower/more.bin": "51e8374eae5753058e8596b71385fb5dd1d4dc696fb22c0b0bfa2a78c0287210"
+          },
+          "exchange_exit": 0,
+          "restored_tree_preserved": true,
+          "displaced_inode_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-two-original": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "branch",
+            "fresh"
+          ],
+          "loose_file": null,
+          "late_other_root_refused": false,
+          "exchanged": [
+            {
+              "file": "asset.txt",
+              "retained_sha256": "37d9c830e637e2c7878943723f87aa2057db902a960353334ab23a57990e72ee",
+              "displaced_inode_preserved": true
+            },
+            {
+              "file": "variant.txt",
+              "retained_sha256": "738d0cceb5c34599d7c49bc122927cd59f9cc2d8951c13cc917c58778a5ede47",
+              "displaced_inode_preserved": true
+            }
+          ],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-two-target": {
+          "interrupted_exit": -9,
+          "editor_exits": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "restored_roots": [
+            "previous",
+            "retired"
+          ],
+          "loose_file": null,
+          "late_other_root_refused": false,
+          "exchanged": [
+            {
+              "file": "asset.txt",
+              "retained_sha256": "5215a0a41b89cc1e27c68a41a9f8cfc8d29f0a5e3f3ce0a17c07709fd6fa8c6c",
+              "displaced_inode_preserved": true
+            },
+            {
+              "file": "variant.txt",
+              "retained_sha256": "dcfa7da95e32ed98d93558fd617b18513045d6d7827b77aaded30128f16574f5",
+              "displaced_inode_preserved": true
+            }
+          ],
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-edited": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-missing-directory-and-mixed-too-mixed": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "recovered": false,
+          "protected_git_state_preserved": true
+        }
+      }
+    }
+  },
+  "remaining": "Missing paths in recorded trees with file/directory overlaps, split staging, unexpected worktree bytes and unverifiable parents remain refused. Neither directory recovery nor subsequent ordinary file exchanges settle staging or advance detached HEAD."
+}

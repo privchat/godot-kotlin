@@ -1230,7 +1230,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             roots = overlapping_tree_paths(other_tree, files)
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
             if mixed_staging:
-                need(completing_file or (not recover_directory and not roots),
+                need(completing_file or not roots,
                      "stage either complete recorded tree before recovery")
                 # Only accept a single coherent path namespace, even when its
                 # independent stage-zero choices come from both recorded trees.
@@ -1381,7 +1381,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 result["pending_exchange"] = len(pending_exchange) if not remaining_missing else 0
                 result["remaining_missing"] = len(remaining_missing)
                 if recover_directory:
-                    result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
+                    result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose),
+                                  mixed_staging=mixed_staging)
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 

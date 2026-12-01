@@ -1140,6 +1140,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			return
 		if mode in ["recover-target-directory", "recover-original-directory"]:
 			prompt += "\nMissing directory: %s (%d files)" % [file, inspected.get("files", 0)]
+			if inspected.get("mixed_staging", false):
+				prompt += "\nVerified mixed staging stays unchanged."
 		elif mode in ["complete-target-file", "complete-original-file"]:
 			var structural: bool = inspected.get("structural", false)
 			if structural:

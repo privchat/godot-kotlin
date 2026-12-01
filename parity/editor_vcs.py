@@ -2726,7 +2726,20 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
     var expected := "Missing directory: %s (%d files)" % [chosen, plan.expected_file_count]
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Create Missing Directory" \
         or plan.record_name not in dialog.dialog_text or expected not in dialog.dialog_text:
+        print("VCS_MISSING_DIRECTORY_PREVIEW ", _panel())
         return false
+    if plan.get("mixed_staging", false) and "Verified mixed staging stays unchanged." not in dialog.dialog_text:
+        return false
+    if plan.has("late_recovery_index"):
+        var replacement := FileAccess.get_file_as_bytes(plan.late_recovery_index)
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var writer := "import os, sys; os.replace(sys.argv[1], sys.argv[2])"
+        if replacement.is_empty() or OS.execute(python, ["-I", "-S", "-c", writer, plan.late_recovery_index, plan.live_recovery_index]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://" + paths[0] + "/" + chosen)) \
+            and FileAccess.get_file_as_bytes(plan.live_recovery_index) == replacement \
+            and _panel().begins_with(refusal) and "changed after confirmation opened" in _panel()
     if plan.has("follow_up_recovery") and String(plan.follow_up_recovery) not in dialog.dialog_text:
         return false
     if plan.has("late_recovery_directory"):
@@ -4031,7 +4044,7 @@ def verify_missing_submodule_target(engine, root, payload, child, admin, git_sna
 
 
 def verify_missing_submodule_directory(engine, root, payload, child, admin, git_snapshot, options, receipt, *,
-                                       original=False, mixed=False):
+                                       original=False, mixed=False, mixed_staging=False):
     case, target, old = payload["case"], payload["target"], payload["current"]
     index = admin / "index"
     if case.endswith("-target"):
@@ -4075,18 +4088,44 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
         shutil.rmtree(child / chosen)
     if case.endswith("-alias"):
         (child / chosen.upper()).mkdir()
-    if case.endswith("-hidden"):
+    if case.endswith("-hidden") and not mixed_staging:
         git(child, "update-index", "--skip-worktree", "--", "variant.txt")
     if case.endswith("-locked"):
         (admin / "index.lock").write_bytes(b"other user's lock")
     if case.endswith("-edited"):
         (child / "variant.txt").write_bytes(b"protected user edit")
+    late_stage = None
+    if mixed_staging:
+        # The detached HEAD and checked-out bytes already follow the existing fixture.
+        # Mix one stage-zero path from each recorded side without changing those bytes.
+        git(child, "restore", "--staged", f"--source={target}", "--", "asset.txt")
+        git(child, "restore", "--staged", f"--source={old}", "--", "variant.txt")
+        assert git(child, "diff", "--cached", "--name-only", old).strip(), case
+        assert git(child, "diff", "--cached", "--name-only", target).strip(), case
+        if case.endswith("-stage-foreign"):
+            oid = git(child, "rev-parse", f"{old}:variant.txt").strip()
+            git(child, "update-index", "--cacheinfo", "100644", oid, "asset.txt")
+        elif case.endswith("-hidden"):
+            git(child, "update-index", "--skip-worktree", "--", "variant.txt")
+        elif case.endswith("-stage-split"):
+            git(child, "update-index", "--split-index")
+            assert git(child, "rev-parse", "--shared-index-path").strip(), case
+        elif case.endswith("-stage-late"):
+            late_stage = admin / "fixture-late-index"
+            late_stage.write_bytes(index.read_bytes())
+            subprocess.run(["/usr/bin/git", "-C", str(child), "restore", "--staged", f"--source={target}", "--",
+                            "variant.txt"], check=True, env=dict(os.environ, GIT_INDEX_FILE=str(late_stage)), timeout=10)
+            assert late_stage.read_bytes() != index.read_bytes(), case
+            payload.update(late_recovery_index=str(late_stage), live_recovery_index=str(index))
+    expected_index = index.read_bytes(), index.stat().st_ino
+    late_bytes = late_stage.read_bytes() if late_stage else None
     input_file = root / "submodule-checkout.json"
     phase = "recover-original-directory" if original else "recover-target-directory"
     payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="",
                    missing_directory=chosen, expected_file_count=len(expected), restore_original_directory=original,
+                   mixed_staging=mixed_staging,
                    recovery_refused_at_preview=case.endswith(("-partial", "-alias", "-hidden", "-edited",
-                                                             "-untracked", "-too-mixed")),
+                                                             "-untracked", "-too-mixed", "-stage-foreign", "-stage-split")),
                    recover_then_exchange=mixed and case.endswith(("-original", "-target")))
     input_file.write_text(json.dumps(payload))
     before = git_snapshot()
@@ -4097,6 +4136,16 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
     checked = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
     assert f"case={case} phase={phase} cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
     after = git_snapshot()
+    if late_stage:
+        assert after[1:] == before[1:] and index.read_bytes() == late_bytes and receipt.read_bytes() == witness, case
+        assert not late_stage.exists() and not (child / chosen).exists(), case
+        # Git snapshot watches only staged-file paths, children and trust metadata; no product
+        # path may change except the test's deliberately atomically replaced index.
+        assert all(after[0][path] == value for path, value in before[0].items() if path != index), case
+        return {"interrupted_exit": -9, "editor_exit": checked["exit"], "recovered": False,
+                "stage_replaced_by_fixture_only": True, "protected_git_state_preserved": True}
+    if mixed_staging:
+        assert (index.read_bytes(), index.stat().st_ino) == expected_index, case
     recovered = case.endswith(("-original", "-target"))
     changed = {path for path in before[0] if before[0][path] != after[0][path]}
     published = {path for path in after[0] if recovered and path.is_file()
@@ -4118,7 +4167,7 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
             live = child / "asset.txt"
             before_swap = live.read_bytes(), live.stat().st_ino
             payload.update(receipt_phase="complete-original-file" if original else "complete-target-file",
-                           reverse_mixed_file=original)
+                           reverse_mixed_file=original, mixed_stage_preserved=mixed_staging)
             input_file.write_text(json.dumps(payload))
             exchanged = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
             assert "cleanup=true ok=true" in exchanged["output"] and "ERROR:" not in exchanged["output"], case
@@ -4130,6 +4179,8 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
             commit = old if original else target
             assert live.read_bytes() == git(child, "cat-file", "blob", f"{commit}:asset.txt").encode(), case
             assert {name: (child / name).stat().st_ino for name in expected} == before_head_identities, case
+            if mixed_staging:
+                assert (index.read_bytes(), index.stat().st_ino) == expected_index, case
             result.update(exchange_exit=exchanged["exit"], restored_tree_preserved=True, displaced_inode_preserved=True)
         elif case.endswith("-target" if original else "-original"):
             payload.update(case="receipt-before-partial-complete", receipt_phase="inspect",
@@ -5145,11 +5196,12 @@ MacFiles.rename = _rename_after_comparison
         reverse = restage == "complete-original-file" or export_retained and case.endswith("-target")
         return verify_complete_mixed_submodule_file(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                    reverse=reverse, export_retained=export_retained, historical=historical)
-    if restage in ("recover-directory", "recover-original-directory", "recover-directory-and-mixed"):
-        mixed_directory = restage == "recover-directory-and-mixed"
+    if restage in ("recover-directory", "recover-original-directory", "recover-directory-and-mixed", "recover-directory-with-mixed-staging"):
+        mixed_directory = restage in ("recover-directory-and-mixed", "recover-directory-with-mixed-staging")
         original_directory = restage == "recover-original-directory" or mixed_directory and case.endswith("-target")
         return verify_missing_submodule_directory(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
-                                                   original=original_directory, mixed=mixed_directory)
+                                                   original=original_directory, mixed=mixed_directory,
+                                                   mixed_staging=restage == "recover-directory-with-mixed-staging")
     if restage in ("recover-file", "recover-nested-file", "recover-original-file"):
         return verify_missing_submodule_target(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                original_file=restage == "recover-original-file")
@@ -5429,7 +5481,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     differing_export_paths = step_restage == "export-mixed-paths"
     staged_export_fixture = step_restage == "export-mixed-staged"
     nested_recovery_file_fixture = step_restage == "recover-nested-file"
-    missing_mixed_directory_fixture = step_restage == "recover-directory-and-mixed"
+    mixed_staging_directory_fixture = step_restage == "recover-directory-with-mixed-staging"
+    missing_mixed_directory_fixture = step_restage == "recover-directory-and-mixed" or mixed_staging_directory_fixture
     mixed_staging_missing_fixture = step_restage == "recover-missing-with-mixed-staging"
     bounded_missing_fixture = step_restage == "recover-bounded-missing" or mixed_staging_missing_fixture
     paired_missing_mixed_fixture = step_restage == "recover-paired-missing-and-mixed"
@@ -5571,6 +5624,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         elif scattered_missing_fixture:
             all_cases = tuple("receipt-before-scattered-missing-" + suffix for suffix in
                               ("forward", "reverse", "parent-absent", "same-parent", "too-many", "untracked"))
+        elif mixed_staging_directory_fixture:
+            all_cases = tuple("receipt-before-missing-directory-with-mixed-staging-" + suffix for suffix in
+                              ("original", "target", "stage-foreign", "hidden", "stage-split", "stage-late", "untracked"))
         elif missing_mixed_directory_fixture:
             all_cases = tuple("receipt-before-missing-directory-and-mixed-" + suffix for suffix in
                               ("original", "target", "two-original", "two-target", "edited", "untracked", "too-mixed"))
@@ -7234,6 +7290,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-complete-mixed-path-set-only", action="store_true")
     parser.add_argument("--submodule-step-recover-missing-and-mixed-only", action="store_true")
     parser.add_argument("--submodule-step-recover-directory-and-mixed-only", action="store_true")
+    parser.add_argument("--submodule-step-recover-directory-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-recover-scattered-missing-only", action="store_true")
     parser.add_argument("--submodule-step-recover-paired-missing-and-mixed-only", action="store_true")
     parser.add_argument("--submodule-step-recover-bounded-missing-only", action="store_true")
@@ -7282,7 +7339,7 @@ def main() -> int:
                 args.submodule_step_finish_index_before_head_only or args.submodule_step_restore_index_before_rewind_only or
                 args.submodule_step_recover_missing_target_only or args.submodule_step_recover_missing_nested_target_only or
                 args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_file_only or
-                args.submodule_step_recover_missing_original_directory_only or args.submodule_step_complete_target_mixed_file_only or args.submodule_step_complete_two_mixed_files_only or args.submodule_step_complete_bounded_mixed_files_only or args.submodule_step_complete_mixed_path_set_only or args.submodule_step_recover_missing_and_mixed_only or args.submodule_step_recover_directory_and_mixed_only or args.submodule_step_recover_scattered_missing_only or
+                args.submodule_step_recover_missing_original_directory_only or args.submodule_step_complete_target_mixed_file_only or args.submodule_step_complete_two_mixed_files_only or args.submodule_step_complete_bounded_mixed_files_only or args.submodule_step_complete_mixed_path_set_only or args.submodule_step_recover_missing_and_mixed_only or args.submodule_step_recover_directory_with_mixed_staging_only or args.submodule_step_recover_directory_and_mixed_only or args.submodule_step_recover_scattered_missing_only or
                 args.submodule_step_recover_paired_missing_and_mixed_only or args.submodule_step_recover_bounded_missing_only or
                 args.submodule_step_complete_original_mixed_file_only or args.submodule_step_export_retained_exchange_only or args.submodule_step_export_retained_history_only or args.submodule_step_export_retained_exact_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
@@ -7308,6 +7365,7 @@ def main() -> int:
                                                                    "recover-bounded-missing" if args.submodule_step_recover_bounded_missing_only else
                                                                    "recover-paired-missing-and-mixed" if args.submodule_step_recover_paired_missing_and_mixed_only else
                                                                    "recover-scattered-missing" if args.submodule_step_recover_scattered_missing_only else
+                                                                   "recover-directory-with-mixed-staging" if args.submodule_step_recover_directory_with_mixed_staging_only else
                                                                    "recover-directory-and-mixed" if args.submodule_step_recover_directory_and_mixed_only else
                                                                    "recover-missing-and-mixed" if args.submodule_step_recover_missing_and_mixed_only else
                                                                    "complete-mixed-path-set" if args.submodule_step_complete_mixed_path_set_only else
