@@ -1,0 +1,6 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r76.YmCuui/mono-project --script /private/tmp/godot-r76.YmCuui/mono-project/multiplayer_admission_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true
+
+[exit 0]

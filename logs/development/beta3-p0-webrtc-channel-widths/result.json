@@ -1,0 +1,107 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_CHANNEL_WIDTHS_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-channel-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_CHANNEL_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-channel-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "peer_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-admission-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-admission-kotlin.log"
+    },
+    "passed": true,
+    "widths": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+        ],
+        "refusals": [
+          "MULTIPLAYER_PEER_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-multiplayer-peer-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+        ],
+        "refusals": [
+          "MULTIPLAYER_PEER_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-multiplayer-peer-widths-kotlin.log",
+        "passed": true
+      }
+    }
+  },
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_base": "e05da14fc742b3b079ed4a4d6946fb7afcd1a95c",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "ab17c44547333650fb01e013aff84bda5f600305597eeb7ae43f1201d577ad74",
+  "baseline": {
+    "engine_exit": 1,
+    "harness_exit": 1,
+    "refusals": [
+      "WEBRTC_CHANNEL_WIDTHS_REFUSALS false,false,false,false,false,false,false,false,false,false"
+    ],
+    "native_debug_sha256": "80ff072703ffd75f9fa7190229f672649c7e5311d13360adffca8126b93fb545",
+    "log": "kotlin-before.log"
+  },
+  "candidate_harness_exit": 0,
+  "shutdown_instances_alive": 0,
+  "native_build": {
+    "exit": 0,
+    "command": "python3 dev.py build",
+    "log": "native-build.log"
+  },
+  "candidate_source_sha256": {
+    "binding/script-tables.gradle.kts": "efb6df7acab35c3f9067046516254949e26ef1ff68998e2b5f5b46ca7d04ae76",
+    "binding/src/scripts/kotlin/kotlin_webrtc_channel_widths.kt": "d2437813b4999fd2cea96cf03ae068aa0ee74813e4130b7166c94768589e9d2f",
+    "parity/csharp-reference/scripts/WebRtcChannelWidthsReference.cs": "2c14ed796d6dd5e9c3957d4f399f8df19f2eeda9a94000cc417ea7e2ab71279d",
+    "parity/csharp_reference.py": "68db346be8b816bf80b32af54dcdb378b2170d592ade6e0a2f8b291c2b4088e8",
+    "parity/webrtc-channel-widths/probe.gd": "82f8ddf4a2490bf5962e739a24f87b2ec6f6a25751440b4ad5839c7a61e198bc",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  }
+}

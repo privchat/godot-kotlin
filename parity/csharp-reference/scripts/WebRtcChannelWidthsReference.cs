@@ -1,0 +1,38 @@
+using Godot;
+
+public partial class WebRtcChannelWidthsReference : WebRtcDataChannelExtension
+{
+    private int _available;
+    private int _id;
+    private int _lifeTime;
+    private int _retransmits;
+    private int _buffered;
+    private bool _closed;
+    private long _polls;
+
+    public void kotlin_configure_queries(int available, int id, int lifeTime, int retransmits, int buffered)
+    {
+        _available = available;
+        _id = id;
+        _lifeTime = lifeTime;
+        _retransmits = retransmits;
+        _buffered = buffered;
+    }
+
+    public long kotlin_polls() => _polls;
+
+    public override int _GetAvailablePacketCount() => _available;
+    public override int _GetId() => _id;
+    public override int _GetMaxPacketLifeTime() => _lifeTime;
+    public override int _GetMaxRetransmits() => _retransmits;
+    public override int _GetBufferedAmount() => _buffered;
+    public override ChannelState _GetReadyState() => _closed ? ChannelState.Closed : ChannelState.Open;
+
+    public override Error _Poll()
+    {
+        _polls++;
+        return Error.Ok;
+    }
+
+    public override void _Close() => _closed = true;
+}

@@ -9284,6 +9284,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                         (method.name in setOf("_get_available_packet_count", "_get_packet_channel",
                             "_get_packet_peer", "_get_transfer_channel", "_get_unique_id") &&
                             engineDerives(script.baseType, "MultiplayerPeerExtension")) ||
+                        (method.name in setOf("_get_available_packet_count", "_get_id", "_get_max_packet_life_time",
+                            "_get_max_retransmits", "_get_buffered_amount") &&
+                            engineDerives(script.baseType, "WebRTCDataChannelExtension")) ||
                         (method.name in setOf("_get_width", "_get_height", "_get_mipmap_count") &&
                             engineDerives(script.baseType, "Texture2D")) ||
                         (method.name in setOf("_get_width", "_get_height", "_get_layers") &&
