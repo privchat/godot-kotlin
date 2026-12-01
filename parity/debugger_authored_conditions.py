@@ -1790,6 +1790,47 @@ def property_declared_inline_block(source):
     }, expected
 
 
+def property_inline_member_extension_accessors(source):
+    function = "kotlin_debug_inline_member_extension_accessors"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// inline member extension " + label))
+
+    setter, getter, nullable, object_receiver, caller = [
+        marked(label) for label in ("setter", "getter", "nullable", "forbidden object", "caller")
+    ]
+    frames = [
+        (setter, "set inlineMemberExtensionFixture", marked("set invoke"), {"assigned": 31, "shifted": 50}),
+        (getter, "get inlineMemberExtensionFixture", marked("get invoke"), {}),
+        (nullable, "get inlineMemberExtensionNullable", marked("null invoke"), {}),
+        (nullable, "get inlineMemberExtensionNullable", marked("text invoke"), {}),
+    ]
+    caller_values = {"assigned": 93, "foreignResult": 70, "result": 84,
+                     "nullResult": 13, "textResult": 6, "objectResult": 10}
+    names = {"shifted", *caller_values}
+    return {
+        "anchors": [setter, getter, nullable, object_receiver, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, accessor, STORE, invoked, function] for line, accessor, invoked, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {setter: ["assigned", "shifted"], caller: sorted(caller_values)},
+        "absent_locals": {
+            **{line: sorted(names - values.keys()) for line, _, _, values in frames},
+            caller: ["shifted"],
+        },
+        "results": ["84:13:6:70:10:93"],
+    }, [
+        *[([STORE, line, accessor], {name: values.get(name) for name in sorted(names)})
+          for line, accessor, _, values in frames],
+        ([STORE, caller, function], {"shifted": None, **caller_values}),
+    ]
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -5025,6 +5066,7 @@ CASES = {
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
+    "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

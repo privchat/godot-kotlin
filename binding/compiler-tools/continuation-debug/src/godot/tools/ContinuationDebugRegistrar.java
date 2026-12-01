@@ -755,7 +755,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 .findFirst().orElse(null);
             boolean inlineAccessor = accessor.isInline();
             if (inlineAccessor && (accessor.isSuspend() || accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
-                accessor.getParameters().stream().anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver) ||
                 (getter ? !isDebuggerScalar(accessor.getReturnType()) :
                     argument == null || !isDebuggerScalar(argument.getType()) ||
                         !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))))

@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r87-debug/parity/debugger_authored_conditions.py", line 5410, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r87-debug/parity/debugger_authored_conditions.py", line 5404, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r87-debug/parity/debugger_authored_conditions.py", line 5254, in verify
+    raise RuntimeError(f"Wrong callback stack ownership or caller position: {full_stacks}, see {log}")
+RuntimeError: Wrong callback stack ownership or caller position: [[3, 'res://scripts/break_store.kt', 10307, 'kotlin_debug_inline_member_extension_accessors']], see /private/tmp/godot-r87-debug-before.log

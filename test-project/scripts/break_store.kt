@@ -5797,6 +5797,51 @@ class BreakStore : GodotScript() {
         return "$result:$foreignResult:$declaredInlineBlockRaw:$assigned" // declared inline block caller
     }
 
+    private var inlineMemberExtensionTrace = 0L
+
+    private var Long.inlineMemberExtensionFixture: Long
+        inline get() =
+            readInlineMemberExtension(this) // inline member extension getter
+        inline set(assigned) {
+            val shifted = this * 10L
+            inlineMemberExtensionTrace = shifted + assigned // inline member extension setter
+        }
+
+    private val String?.inlineMemberExtensionNullable: Long
+        inline get() =
+            readNullableMemberExtension(this) + 2L // inline member extension nullable
+
+    private val godot.scripting.Node.inlineMemberExtensionObject: Long
+        inline get() =
+            name.length.toLong() // inline member extension forbidden object
+
+    private fun readInlineMemberExtension(receiver: Long): Long = inlineMemberExtensionTrace + receiver
+
+    private fun callInlineMemberExtensionAsForeign(): Long {
+        5L.inlineMemberExtensionFixture = 17L
+        return 3L.inlineMemberExtensionFixture
+    }
+
+    fun kotlin_debug_inline_member_extension_accessors(): String {
+        val assigned = 93L
+        val foreign = BreakStore()
+        val foreignResult = foreign.callInlineMemberExtensionAsForeign()
+        5L.inlineMemberExtensionFixture = 31L // inline member extension set invoke
+        val result = 3L.inlineMemberExtensionFixture // inline member extension get invoke
+        val nullText: String? = null
+        val nullResult = nullText.inlineMemberExtensionNullable // inline member extension null invoke
+        val text: String? = "beta"
+        val textResult = text.inlineMemberExtensionNullable // inline member extension text invoke
+        val objectReceiver = godot.scripting.Godot.instantiate("Node")
+        val objectResult = try {
+            objectReceiver.name = "guard-node"
+            objectReceiver.inlineMemberExtensionObject
+        } finally {
+            objectReceiver.free()
+        }
+        return "$result:$nullResult:$textResult:$foreignResult:$objectResult:$assigned" // inline member extension caller
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing
