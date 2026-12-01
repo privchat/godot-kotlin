@@ -591,9 +591,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             splitOperators = SplitOperators.read(lines);
         }
 
-        // These final Kotlin value classes use the debugger's existing by-value Variant codecs.
-        // RID carries only the server's numeric identity and gives the frame no ownership.
-        private static final Set<FqName> ACCESSOR_VALUE_TYPES = Set.of(
+        // Exact exported type names keep resource references and mutable containers out of accessor snapshots.
+        // RID uses a non-owning numeric identity. Node and Node2D keep only a checked borrowed ID.
+        private static final Set<FqName> ACCESSOR_ARGUMENT_TYPES = Set.of(
             new FqName("godot.scripting.Vector2"), new FqName("godot.scripting.Vector2i"),
             new FqName("godot.scripting.Vector3"), new FqName("godot.scripting.Vector3i"),
             new FqName("godot.scripting.Vector4"), new FqName("godot.scripting.Vector4i"),
@@ -603,7 +603,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.Transform2D"), new FqName("godot.scripting.Basis"),
             new FqName("godot.scripting.Transform3D"), new FqName("godot.scripting.Projection"),
             new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
-            new FqName("godot.scripting.RID"));
+            new FqName("godot.scripting.RID"),
+            new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"));
 
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
@@ -762,7 +763,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean isAccessorArgumentType(IrType type) {
             if (isDebuggerScalar(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
-            return name != null && ACCESSOR_VALUE_TYPES.contains(name);
+            return name != null && ACCESSOR_ARGUMENT_TYPES.contains(name);
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {

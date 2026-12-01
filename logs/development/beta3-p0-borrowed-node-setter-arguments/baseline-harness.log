@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r81-debug/parity/debugger_authored_conditions.py", line 5159, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r81-debug/parity/debugger_authored_conditions.py", line 5153, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r81-debug/parity/debugger_authored_conditions.py", line 5018, in verify
+    raise RuntimeError(f"Wrong typed debugger variables: {actual_variants}, see {log}")
+RuntimeError: Wrong typed debugger variables: [], see /private/tmp/godot-r81-debug-before.log

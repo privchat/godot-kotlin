@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9977, 9979, 9977, 9979, 9985, 9990, 9996, 10038] log=/private/tmp/godot-r81-debug-after.log case=property-node-setter-arguments

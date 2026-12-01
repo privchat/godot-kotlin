@@ -27,7 +27,18 @@ internal fun beginDebugAccessor(
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
-        accessorArgument = argumentName?.let { it to argumentValue },
+        accessorArgument = argumentName?.let {
+            // Keep no Kotlin wrapper or native pointer in the debugger frame.
+            val snapshot = if (argumentValue is godot.scripting.Node) {
+                val id = argumentValue.instanceId
+                // The compiler only admits Node/Node2D formals. The Kotlin wrapper supplies the ID.
+                // Do not cast or dereference the ObjectDB result: an off-tree Node can be freed concurrently.
+                BorrowedDebugNode(if (godot.api.Thread.isMainThread() && NodeAccess.isAlive(id)) id else 0L)
+            } else {
+                argumentValue
+            }
+            it to snapshot
+        },
     )
     ScriptDebugStack.push(frame)
     try {

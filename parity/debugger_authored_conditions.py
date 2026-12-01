@@ -152,12 +152,21 @@ func receive() -> void:
                     var pending: Array = variant_values[data[0]]
                     var literal: Variant = pending.pop_front() if not pending.is_empty() else null
                     var value: Variant = data[3]
-                    var expected: Variant = str_to_var(literal) if literal is String and literal != "<allocated-rid>" else null
+                    var expected: Variant = str_to_var(literal) if literal is String and literal not in ["<allocated-rid>", "<borrowed-node>"] else null
                     var matches: bool = literal is String and typeof(value) == typeof(expected) and value == expected
                     if literal == "<allocated-rid>":
                         matches = typeof(value) == TYPE_RID and value.is_valid()
+                    var type_name := type_string(typeof(value))
+                    var value_text: String
+                    if literal == "<borrowed-node>":
+                        matches = value is Object and value.get_class() == "EncodedObjectAsID"
+                        value_text = str(value.get_object_id()) if matches else ""
+                        matches = matches and not value_text.is_empty() and value_text != "0"
+                        type_name = "EncodedObjectAsID" if matches else type_name
+                    else:
+                        value_text = var_to_str(value)
                     print("AUTHORED_CONDITIONS_REMOTE_VARIANT ", JSON.stringify(
-                        [frame[1], data[0], type_string(typeof(value)), var_to_str(value), matches]))
+                        [frame[1], data[0], type_name, value_text, matches]))
                 if data.size() == 5 and (int(data[1]) == 0 or (int(data[1]) == 1 and not locals.has(data[0]))):
                     locals[data[0]] = data[3]
                 remaining -= 1
@@ -1535,6 +1544,54 @@ def property_handle_setter_arguments(source):
         *[([STORE, line, setter], {"foreignName": None, "radius": None, "changed": None})
           for line, setter, _, _, _ in frames],
         ([STORE, caller, function], {"foreignName": "foreign", "radius": 11, "changed": 13}),
+    ]
+
+
+def property_node_setter_arguments(source):
+    function = "kotlin_debug_node_setter_arguments"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// node setter " + label))
+
+    caller = marked("caller")
+    before, after, second, generic, ref = [marked(label) for label in ("before", "after", "2d", "object", "ref")]
+    frames = [
+        (before, "set borrowedNodeSetter", marked("call node"), "nodeInput", "EncodedObjectAsID"),
+        (after, "set borrowedNodeSetter", marked("call node"), "nodeInput", "Nil"),
+        (before, "set borrowedNodeSetter", marked("call nil"), "nodeInput", "Nil"),
+        (after, "set borrowedNodeSetter", marked("call nil"), "nodeInput", "Nil"),
+        (second, "set borrowedNode2DSetter", marked("call 2d"), "node2DInput", "EncodedObjectAsID"),
+        (generic, "set refusedObjectSetter", marked("call object"), None, None),
+        (ref, "set refusedReferenceSetter", marked("call ref"), None, None),
+    ]
+    names = {"nodeInput", "node2DInput", "objectInput", "referenceInput"}
+    return {
+        "anchors": [before, after, second, generic, ref, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoked, function] for line, setter, invoked, _, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {
+            **{line: [parameter] for line, _, _, parameter, _ in frames if parameter is not None},
+            caller: ["nodeInput", "nameAfterStop", "allReleased"],
+        },
+        "absent_locals": {
+            **{line: sorted((names - {parameter}) | {"allReleased"}) for line, _, _, parameter, _ in frames},
+            caller: sorted(names - {"nodeInput"}),
+        },
+        "variant_values": {
+            "nodeInput": ["<borrowed-node>", "null", "null", "null"],
+            "node2DInput": ["<borrowed-node>"],
+        },
+        "expected_variants": [[line, parameter, variant] for line, _, _, parameter, variant in frames if parameter],
+        "verify_borrowed_nodes": True,
+        "results": [":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:true:73"],
+    }, [
+        *[([STORE, line, setter], {"nameAfterStop": None, "allReleased": None}) for line, setter, _, _, _ in frames],
+        ([STORE, caller, function], {"nameAfterStop": "owner-still-live", "allReleased": True}),
     ]
 
 
@@ -4767,6 +4824,7 @@ CASES = {
     "property-setter-arguments": property_setter_arguments,
     "property-math-setter-arguments": property_math_setter_arguments,
     "property-handle-setter-arguments": property_handle_setter_arguments,
+    "property-node-setter-arguments": property_node_setter_arguments,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
@@ -4965,6 +5023,12 @@ def verify(root, engine, log, case):
         if (len(allocated) != 1 or released != allocated or observed != [f"RID({allocated[0]})", "RID()"]
                 or "RID allocations" in result.stdout):
             raise RuntimeError(f"Borrowed RID identity or ownership changed: {allocated}, {released}, {observed}, see {log}")
+    if fixture.get("verify_borrowed_nodes"):
+        borrowed = re.findall(r"^AUTHORED_CONDITIONS_BORROWED_NODE (\d+)$", result.stdout, re.M)
+        freed = re.findall(r"^AUTHORED_CONDITIONS_FREED_NODE (\d+)$", result.stdout, re.M)
+        observed = [row[3] for row in actual_variants if row[2] == "EncodedObjectAsID"]
+        if len(borrowed) != 2 or borrowed[0] == borrowed[1] or freed != borrowed or observed != borrowed:
+            raise RuntimeError(f"Borrowed Node identity or ownership changed: {borrowed}, {freed}, {observed}, see {log}")
     required_locals = fixture.get("present_locals", {})
     excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:

@@ -5502,6 +5502,77 @@ class BreakStore : GodotScript() {
         return "$setterNameTrace$setterPathTrace$setterRidTrace:$radius:$changed:$nameInput:$foreignName" // handle setter caller resumes
     }
 
+    private var nodeSetterState = ""
+    private var node2DSetterState = ""
+    private var referenceSetterState = false
+
+    private var borrowedNodeSetter: godot.scripting.Node?
+        get() = null
+        set(nodeInput) {
+            nodeSetterState += ":before=${nodeInput?.isAlive == true}" // node setter before
+            if (nodeInput?.isAlive == true) nodeInput.free()
+            nodeSetterState += ":after=${nodeInput?.isAlive == true}" // node setter after
+        }
+
+    private var borrowedNode2DSetter: godot.scripting.Node2D?
+        get() = null
+        set(node2DInput) =
+            readBorrowedNode2D(node2DInput) // node setter 2d
+
+    private var refusedObjectSetter: godot.scripting.GodotObject?
+        get() = null
+        set(objectInput) {
+            check(objectInput?.isAlive == true) // node setter object
+        }
+
+    private var refusedReferenceSetter: godot.scripting.RefCounted?
+        get() = null
+        set(referenceInput) {
+            referenceSetterState = referenceInput?.isAlive == true // node setter ref
+        }
+
+    private fun readBorrowedNode2D(node: godot.scripting.Node2D?) {
+        node2DSetterState = node?.name ?: "nil"
+    }
+
+    fun kotlin_debug_node_setter_arguments(): String {
+        val nodeInput = 73L
+        val foreign = BreakStore()
+        foreign.borrowedNodeSetter = null
+        val node = godot.scripting.Godot.instantiate("Node")
+        try {
+            val id = node.instanceId
+            println("AUTHORED_CONDITIONS_BORROWED_NODE ${id}")
+            borrowedNodeSetter = node // node setter call node
+            check(!node.isAlive)
+            println("AUTHORED_CONDITIONS_FREED_NODE ${id}")
+        } finally {
+            if (node.isAlive) node.free()
+        }
+        borrowedNodeSetter = null // node setter call nil
+        val node2D = godot.scripting.Godot.instantiate2D("Node2D")
+        val nameAfterStop = try {
+            node2D.name = "setter-child"
+            println("AUTHORED_CONDITIONS_BORROWED_NODE ${node2D.instanceId}")
+            borrowedNode2DSetter = node2D // node setter call 2d
+            refusedObjectSetter = node2D // node setter call object
+            node2D.name = "owner-still-live"
+            node2D.name
+        } finally {
+            node2D.free()
+            println("AUTHORED_CONDITIONS_FREED_NODE ${node2D.instanceId}")
+        }
+        val resource = godot.scripting.Godot.instantiateRef("Resource", this)
+        try {
+            refusedReferenceSetter = resource // node setter call ref
+            check(resource.isAlive)
+        } finally {
+            resource.release()
+        }
+        val allReleased = !node.isAlive && !node2D.isAlive && !resource.isAlive
+        return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput" // node setter caller
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

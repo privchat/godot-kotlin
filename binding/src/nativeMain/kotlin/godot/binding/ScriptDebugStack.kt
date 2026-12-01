@@ -242,25 +242,64 @@ internal class ScriptStackFrame(
  * with no Variant form (a data class, a lambda), as GDScript shows an object it cannot expand. Show the type of a
  * Throwable so inspecting a catch parameter does not invoke its overridable toString.
  */
-internal fun debugValue(value: Any?): CValue = when (val arg = signalArgument(value)) {
-    null -> CValue.Text(if (value is Throwable) value::class.simpleName ?: "Throwable" else value.toString())
-    is SArg.Nil -> CValue.Nil
-    is SArg.Number -> CValue.Number(arg.value)
-    is SArg.Decimal -> CValue.Decimal(arg.value)
-    is SArg.Flag -> CValue.Flag(arg.value)
-    is SArg.Text -> CValue.Text(arg.value)
-    is SArg.Name -> CValue.Name(arg.value)
-    // An unattached Kotlin script or a freed engine object has no Variant instance.
-    // Keep its debugger row as NIL so it cannot discard the other local values.
-    is SArg.Object -> if (NodeAccess.isAlive(arg.instanceId)) CValue.Instance(arg.instanceId) else CValue.Nil
-    is SArg.Items -> CValue.Items(arg.values)
-    is SArg.Entries -> CValue.Entries(arg.values.map { (key, item) -> ((key as? CValue.Text)?.value ?: key.toString()) to item })
-    is SArg.Math -> CValue.Prop(mathPropOf(arg.mathKind, arg.components))
-    is SArg.Path -> CValue.Prop(NodePathValue(godot.scripting.NodePath(arg.path)))
-    is SArg.Rid -> CValue.Prop(RidPropValue(arg.id))
-    is SArg.CallableArg -> CValue.Prop(CallableValue(arg.value))
-    is SArg.SignalValue -> CValue.Prop(SignalValue(arg.value))
-    else -> CValue.Text(value.toString())
+internal fun debugValue(value: Any?): CValue {
+    if (value is BorrowedDebugNode) {
+        val id = value.instanceId
+        return if (id != 0L) CValue.Prop(EncodedDebugNodeId(id)) else CValue.Nil
+    }
+    return when (val arg = signalArgument(value)) {
+        null -> CValue.Text(if (value is Throwable) value::class.simpleName ?: "Throwable" else value.toString())
+        is SArg.Nil -> CValue.Nil
+        is SArg.Number -> CValue.Number(arg.value)
+        is SArg.Decimal -> CValue.Decimal(arg.value)
+        is SArg.Flag -> CValue.Flag(arg.value)
+        is SArg.Text -> CValue.Text(arg.value)
+        is SArg.Name -> CValue.Name(arg.value)
+        // An unattached Kotlin script or a freed engine object has no Variant instance.
+        // Keep its debugger row as NIL so it cannot discard the other local values.
+        is SArg.Object -> if (NodeAccess.isAlive(arg.instanceId)) CValue.Instance(arg.instanceId) else CValue.Nil
+        is SArg.Items -> CValue.Items(arg.values)
+        is SArg.Entries -> CValue.Entries(arg.values.map { (key, item) -> ((key as? CValue.Text)?.value ?: key.toString()) to item })
+        is SArg.Math -> CValue.Prop(mathPropOf(arg.mathKind, arg.components))
+        is SArg.Path -> CValue.Prop(NodePathValue(godot.scripting.NodePath(arg.path)))
+        is SArg.Rid -> CValue.Prop(RidPropValue(arg.id))
+        is SArg.CallableArg -> CValue.Prop(CallableValue(arg.value))
+        is SArg.SignalValue -> CValue.Prop(SignalValue(arg.value))
+        else -> CValue.Text(value.toString())
+    }
+}
+
+internal class BorrowedDebugNode(val instanceId: Long)
+
+/** The Godot debugger serializer forwards an EncodedObjectAsID's payload as an object ID. */
+internal class EncodedDebugNodeId(private val id: Long) : PropValue(GDEXTENSION_VARIANT_TYPE_OBJECT) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        if (!godot.api.Thread.isMainThread() || !NodeAccess.isAlive(id)) return variantWriteNil(slot)
+        val construct = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return false
+        val envelopeId = try {
+            NodeAccess.constructRef("EncodedObjectAsID")
+        } catch (_: IllegalStateException) {
+            return variantWriteNil(slot)
+        }
+        // The construction reference keeps only the envelope alive until the Variant owns it.
+        val envelope = RefCountBridge.pointerOf(envelopeId) ?: return variantWriteNil(slot)
+        try {
+            try {
+                godot.api.EncodedObjectAsID.wrap(envelopeId).setObjectId(id)
+            } catch (_: IllegalStateException) {
+                return variantWriteNil(slot)
+            }
+            if (!NodeAccess.isAlive(id)) return variantWriteNil(slot)
+            memScoped {
+                val pointer = alloc<COpaquePointerVar>().also { it.value = envelope }
+                construct.invoke(slot, pointer.ptr)
+            }
+            return true
+        } finally {
+            RefCountBridge.release(envelope)
+        }
+    }
 }
 
 /** Matrix 5.5 (P5-114) — a debug field with no statically named type, written by [debugValue] when the panel reads it. */
