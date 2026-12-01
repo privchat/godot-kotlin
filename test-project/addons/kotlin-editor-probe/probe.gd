@@ -218,6 +218,8 @@ func _enter_tree() -> void:
 		call_deferred("_budget_renamed_expected_reference", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetmultilinealiaschain":
 		call_deferred("_budget_renamed_expected_reference", true, "multiline")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetimportedcollectionchain":
+		call_deferred("_budget_renamed_expected_reference", true, "imported_collection")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultcollectionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "default_collection")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedexpectedalias":
@@ -19992,7 +19994,7 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 	editor.set_caret_line(0)
 	editor.symbol_lookup.emit("referencePick", 3, editor.get_line(3).find("referencePick") + 1)
 	var target := "value: kotlin.collections.Map<Int, kotlin.collections.List<String?>>"
-	if variant == "default_collection":
+	if variant in ["default_collection", "imported_collection"]:
 		target = "value: kotlin.collections.Map<Int, kotlin.collections.List<kotlin.collections.Set<String?>>>"
 	var exact := await _until_ms(func():
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -20008,7 +20010,7 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 	var controls: Array[bool] = []
 	var names := ["QualifiedPrivate", "QualifiedLate", "QualifiedAbsent"] if qualified_chain else [
 		"ExternalPrivate", "ExternalLate", "Absent", "ExternalString"]
-	if variant == "default_collection":
+	if variant in ["default_collection", "imported_collection"]:
 		names[2] = "QualifiedShadow"
 	for name: String in names:
 		editor.text = positive.replace("QualifiedChain" if qualified_chain else "ExternalString", name)
@@ -20022,8 +20024,10 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		marker = "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN"
 	elif variant == "default_collection":
 		marker = "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN"
+	elif variant == "imported_collection":
+		marker = "KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN"
 	var rename_control := "" if qualified_chain else " other_use_refused=" + str(controls[3])
-	var last_refusal := " shadow_refused=" if variant == "default_collection" else " absent_refused="
+	var last_refusal := " shadow_refused=" if variant in ["default_collection", "imported_collection"] else " absent_refused="
 	print(marker, " exact=", exact, " preserved=", preserved,
 		" private_refused=", controls[0], " omitted_refused=", controls[1],
 		last_refusal, controls[2], rename_control,

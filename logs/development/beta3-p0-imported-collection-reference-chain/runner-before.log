@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r111-nav.7ER9p3/stock/parity/editor_tooling.py", line 2290, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r111-nav.7ER9p3/stock/parity/editor_tooling.py", line 2159, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetimportedcollectionchain (KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN_RESULT) exit 1; see /private/tmp/godot-r111-nav.7ER9p3/stock/logs/development/kbudgetimportedcollectionchain.log

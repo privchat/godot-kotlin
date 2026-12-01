@@ -2923,7 +2923,7 @@ def reference_alias_head(spelling):
     return qualified, len(arguments)
 
 
-def reference_alias_arguments(spelling, start, formals, prove_wrapper=None, *, default_collection=None):
+def reference_alias_arguments(spelling, start, formals, prove_wrapper=None, *, resolve_collection=None):
     """Count arguments whose complete type dependencies are provable."""
     if spelling[start:start + 1] != "<" or REFERENCE_ALIAS_ARGUMENT_TEXT.fullmatch(spelling, start) is None:
         return None
@@ -2937,13 +2937,13 @@ def reference_alias_arguments(spelling, start, formals, prove_wrapper=None, *, d
             return name if name in REFERENCE_ALIAS_FIXED_TYPES else None
         if name in formals:
             return None
-        collection = default_collection(name) if default_collection is not None and "." not in name else name
+        collection = resolve_collection(name) if resolve_collection is not None and "." not in name else name
         if REFERENCE_ALIAS_CONTAINER_ARITY.get(collection) == len(arguments):
             return apply_anchor_arguments(collection, arguments)
-        if ("." in name and prove_wrapper is not None
+        if (collection is not None and "." in collection and prove_wrapper is not None
                 and all(argument is not None for argument in arguments)
-                and prove_wrapper(name, len(arguments))):
-            return apply_anchor_arguments(name, arguments)
+                and prove_wrapper(collection, len(arguments))):
+            return apply_anchor_arguments(collection, arguments)
         return None
 
     parsed = anchor_type_arguments(spelling, start, supported_type, 0)
@@ -2988,7 +2988,7 @@ def reference_alias_rhs(masked, start, stop):
     return spelling, line_end, continued
 
 
-def reference_container_alias(masked, name, arity, prove_wrapper=None, *, default_collection=None):
+def reference_container_alias(masked, name, arity, prove_wrapper=None, *, resolve_collection=None):
     """Read a collection hop with closed arguments and every formal accounted for."""
     matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
     if len(matches) != 1:
@@ -3014,14 +3014,14 @@ def reference_container_alias(masked, name, arity, prove_wrapper=None, *, defaul
         return None
     qualified_target = QUALIFIED_SEPARATOR.sub(".", target[0])
     if "." not in qualified_target:
-        if default_collection is None or qualified_target in parameters:
+        if resolve_collection is None or qualified_target in parameters:
             return None
-        qualified_target = default_collection(qualified_target)
+        qualified_target = resolve_collection(qualified_target)
         if qualified_target is None:
             return None
     start = skip_whitespace(spelling, target.end())
     target_arity = reference_alias_arguments(
-        spelling, start, set(parameters), prove_wrapper, default_collection=default_collection)
+        spelling, start, set(parameters), prove_wrapper, resolve_collection=resolve_collection)
     return None if target_arity is None else (qualified_target, target_arity)
 
 
@@ -3436,21 +3436,34 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             imports = readable_reference_imports(alias_text)
             if imports is None or reference_package(alias_text) != package:
                 return False
-            def default_collection(name):
-                # Only names from the pinned default imports are admitted, once all
-                # possible Kotlin and same-package source declarations are known.
-                target = DEFAULT_ANCHOR_TYPES.get(name)
-                if (target not in REFERENCE_ALIAS_CONTAINER_ARITY
-                        or name in kotlin_declarations or (package, name) in declarations
-                        or any(item.endswith(".*") or item.rpartition(".")[2] == name for item in imports)
-                        or not default_collection_scope()):
+            def resolve_collection(name):
+                # A bare name can only bind a single readable import, a single top-level
+                # declaration in this package, or a pinned default with no shadow.
+                explicit = [item for item in imports if item.rpartition(".")[2] == name]
+                local = declarations.get((package, name), ())
+                if (any(item.endswith(".*") for item in imports) or len(explicit) > 1
+                        or len(local) > 1 or explicit and local):
                     return None
-                return target
+                if explicit:
+                    target = explicit[0]
+                    owner, _, leaf = target.rpartition(".")
+                    if target in REFERENCE_ALIAS_CONTAINER_ARITY:
+                        if (owner, leaf) in declarations:
+                            return None
+                    elif not owner or (owner, leaf) not in declarations:
+                        return None
+                elif local:
+                    target = f"{package}.{name}"
+                else:
+                    target = DEFAULT_ANCHOR_TYPES.get(name)
+                    if target not in REFERENCE_ALIAS_CONTAINER_ARITY or name in kotlin_declarations:
+                        return None
+                return target if default_collection_scope() else None
 
             checked[key] = None
             hop = reference_container_alias(
                 alias_text, declared, count, visit,
-                default_collection=default_collection if default_collection_scope is not None else None)
+                resolve_collection=resolve_collection if default_collection_scope is not None else None)
             if hop is None:
                 return False
             target, target_arity = hop

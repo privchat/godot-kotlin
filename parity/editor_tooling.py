@@ -1018,6 +1018,7 @@ def main():
         "kbudgetqualifiedaliaschain": "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN_RESULT",
         "kbudgetmultilinealiaschain": "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN_RESULT",
         "kbudgetdefaultcollectionchain": "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN_RESULT",
+        "kbudgetimportedcollectionchain": "KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN_RESULT",
         "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
@@ -1111,7 +1112,8 @@ def main():
                 elif mode in budget_references:
                     sources = project / "scripts"
                     multiline_chain = mode == "kbudgetmultilinealiaschain"
-                    default_collection_chain = mode == "kbudgetdefaultcollectionchain"
+                    imported_collection_chain = mode == "kbudgetimportedcollectionchain"
+                    default_collection_chain = imported_collection_chain or mode == "kbudgetdefaultcollectionchain"
                     qualified_chain = multiline_chain or default_collection_chain or mode == "kbudgetqualifiedaliaschain"
                     qualified_alias = mode in ("kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias")
                     graph_hops = qualified_chain or qualified_alias or mode == "kbudgetgraphhopsreference"
@@ -1183,6 +1185,18 @@ def main():
                                     "typealias ShadowHop<T> = proof.target.StringRoot<proof.shadow.ShadowItems<T>, kotlin.Int>\n")
                             (sources / "ShadowItems.kt").write_text(
                                 "package proof.shadow\nclass List<T>\ntypealias ShadowItems<T> = List<T>\n")
+                        if imported_collection_chain:
+                            (sources / "ProjectList.kt").write_text(
+                                "package proof.wrapper\n"
+                                "import proof.inner.InnerMap\nimport proof.items.ProjectItems\n"
+                                "typealias ProjectList<T> = InnerMap<ProjectItems<T>, kotlin.Int>\n")
+                            (sources / "ProjectItems.kt").write_text(
+                                "package proof.items\ntypealias ProjectItems<T> = LocalItems<T>\n")
+                            (sources / "LocalItems.kt").write_text(
+                                "package proof.items\ntypealias LocalItems<T> = kotlin.collections.List<kotlin.collections.Set<T?>>\n")
+                            (sources / "InnerMap.kt").write_text(
+                                "package proof.inner\nimport kotlin.collections.Map\n"
+                                "typealias InnerMap<Value, Key> = Map<Key, Value>\n")
                     if mode == "kbudgetaliascallablereference":
                         (sources / "ExternalAlias.kt").write_text(
                             "package proof.reference\ntypealias External = (Int) -> Int\n")
