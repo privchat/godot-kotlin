@@ -1,0 +1,22 @@
+{
+  "frozen_ci_commit": "ef84b68eee7f21332ab95caf5b2e34e571f13318",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "b5b3af437898464051280c56eaa9d4691b04bbda47f071cddbf4b485e3c55b94",
+  "isolated_after_scope": "Copied the same deployed project, changing only the editor probe script.",
+  "commands": [
+    "python3 ci.py --headless --tools <locked archives> --engine-source <locked source> --mono-archive <locked official archive> --analysis-api-dir <locked jars>",
+    "GODOT_KOTLIN_EDITOR_PROBE=koutlinearrayrows Godot --headless --disable-crash-handler --editor --path <isolated copy> --max-fps 60 --quit-after 2400"
+  ],
+  "before": {
+    "exit": 1,
+    "log": "before.log",
+    "ci": "frozen-ci-results.json"
+  },
+  "after": {
+    "exit": 0,
+    "log": "after.log"
+  },
+  "cause": "The first map probe detaches the Inspector; the second never reselected the Resource. Both positive editor paths use the real EditorProperty, undo/redo and widget lifetime gates after reselecting.",
+  "full_suite": "The frozen suite stopped after step four. This targeted rerun does not certify remaining steps."
+}

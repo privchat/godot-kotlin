@@ -3574,6 +3574,8 @@ func _verify_named_mesh_tangents_editor() -> void:
 func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictionary, replacement: Variant,
 		value_type: int, marker: String) -> void:
 	resource.set(name, initial)
+	# Each map case detaches the Inspector at the end; bind the target for the next case.
+	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property(name) != null)
 	var widget := _inspector_property(name)
 	var metadata := resource.get_property_list().any(func(info):
