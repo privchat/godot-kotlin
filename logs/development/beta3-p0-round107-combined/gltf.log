@@ -1,0 +1,2 @@
+glTF import policy: parsed-node edits, file and buffer veto, unregister and cleanup passed
+glTF export conversion: ordered node edits, GLB file and buffer, unregister and cleanup passed

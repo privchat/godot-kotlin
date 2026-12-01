@@ -1,0 +1,25 @@
+{
+  "headless": true,
+  "clean_checkout": "5e976db08229dca9430ce5be663ae86c17b77308",
+  "exits": {
+    "gltf_stages_and_shared": 0,
+    "remote_debugger": 0,
+    "codeedit_navigation": 0,
+    "debug_build": 0
+  },
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "debug_library_sha256": "0f4b60241be11de26841f82f2471a74914003df0d13143e267984501f87cf60a",
+  "codeedit_checks": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS",
+  "engine_glTF_checks": "GLTF_STAGE_ERRORS",
+  "raw_log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "eb81e654a20a343632fcecc625fd88eb8ff070a90c02a844c88e9586e1b369aa",
+    "gltf.log": "ee6d3844a3e00849e617f5029c69826babff30984fc7acbeef2b1817fb45eba2",
+    "gltf-stage-errors.log": "8344c2c422c0f4ac1a7e123e124c70b929ab72230145a4764606f9632aae4398",
+    "debugger.log": "eb0ce91e1f15c9817c3bfd06d3f2650c828764e6459f53f73ad16ca6a3ff7618",
+    "debugger-engine.log": "50502786388acdff20a9398d180ee667b802a480f9964cb1695e253412b6f846",
+    "codeedit.log": "e2faafa9aa4c354e63a9533e9ab1e4066be62b8b3380d319b4b66c4428173121",
+    "kbudgetrenamedexpectedalias.log": "ec2a805cd4f8bacb0d1a78c1739d4f405a15eab38ac288fe62b97c578a5e1a53"
+  }
+}
