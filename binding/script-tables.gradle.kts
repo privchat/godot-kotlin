@@ -9284,6 +9284,18 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             // The native unanswered state starts at zero, never a wrapped connected or negotiating state.
             val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
             line("    frame.returnLong($number.takeIf { it in 0L..godot.api.WebRTCPeerConnection.$endpoint.value } ?: 0L)")
+        } else if (engineDerives(script.baseType, "XRInterfaceExtension") && method.arguments.isEmpty() &&
+            method.name in setOf("_get_tracking_status", "_get_play_area_mode") &&
+            method.returnType in setOf("godot.api.XRInterface.TrackingStatus", "godot.api.XRInterface.PlayAreaMode",
+                "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
+            // XRInterfaceExtension uses UNKNOWN_TRACKING and UNKNOWN when the callback is absent.
+            if (method.name == "_get_tracking_status") {
+                line("    frame.returnLong($number.takeIf { it in 0L..godot.api.XRInterface.TrackingStatus.NOT_TRACKING.value } ?: godot.api.XRInterface.TrackingStatus.UNKNOWN_TRACKING.value)")
+            } else {
+                line("    frame.returnLong($number.takeIf { it in 0L..godot.api.XRInterface.PlayAreaMode.STAGE.value || it == godot.api.XRInterface.PlayAreaMode.CUSTOM.value } ?: godot.api.XRInterface.PlayAreaMode.UNKNOWN.value)")
+            }
         } else if (script.baseType == "TextServerExtension" && method.name == "_shaped_text_get_selection" &&
             method.returnType == "PackedVector2Array" && method.arguments.map { it.type } == listOf("RID", "Long", "Long")
         ) {

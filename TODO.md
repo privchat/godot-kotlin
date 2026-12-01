@@ -20,7 +20,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-09 · 实际窗口悬停**。在独立图形环境验证指针触发、提示框绘制及失效隐藏。
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-11 · 原生界面与应用窗口**。验证断点槽点击与绘制（P5-341）、原生菜单、Gizmo 拖拽、原生对话框、Connections 子窗口指针与 LaunchServices 游戏窗口。
-- [ ] **P0-12 · GPU 与视频输出**。用 RenderingDevice 验原版资源预览实际图像交付、像素读回、等待和取消，在真实设备运行视频双帧像素和 MultiMesh 逐实例变换、颜色、自定义分量读回。[beta3 复验入口和无设备对照](logs/development/beta3-p0-editor-containers-ci/README.md)
+- [ ] **P0-12 · GPU 与视频输出**。用 RenderingDevice 验原版资源预览实际图像交付、像素读回、等待和取消，在真实设备检查 XR VRS 纹理格式派发、视频双帧像素和 MultiMesh 逐实例变换、颜色、自定义分量读回。[beta3 复验入口和无设备对照](logs/development/beta3-p0-editor-containers-ci/README.md)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机未检出有效代码签名身份。取得 Developer ID Application 和发布凭据后给同一候选的独立应用签名及公证。核对与 Debug／Release 产物的来源关系、校验值和实际运行。
 
 ## 第三组 · 待执行的验收与发布
