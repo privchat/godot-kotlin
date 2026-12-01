@@ -1,0 +1,49 @@
+{
+  "built_on_commit": "820a3b91",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "build": 0,
+    "native-suite": 0,
+    "debugger": 0,
+    "vcs-finish": 0,
+    "vcs-restore": 0,
+    "vcs-late-file": 0
+  },
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "0dad5b5653da78f3016a6103a2bf6678b6f6d9f119cd644bc147473f359a4608",
+    "binding/src/scripts/kotlin/export_holder.kt": "90a4c08c7f33b14dfc4b70bf9751f3b42598f8b52606566a7f22708409df85b4",
+    "binding/src/nativeMain/kotlin/godot/binding/CallableBridge.kt": "649c3824f5679e5dcad655165ea5bb5dbf9915b652b4206355aea1cac141a7b8",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "572cc2b39f660ed9eaacbface285f0f9a698505d2d806ce62be52ec4fd1383c2",
+    "parity/debugger_authored_conditions.py": "2b5fa5a83807e134da71f3a9aaf46d004b1e396dcb51e4f28ac2e4b14db39e2e",
+    "binding/src/scripts/kotlin/break_store.kt": "2a3dceb1731c19819262b942d1240cda36c420793341f7d74214497f6f97d9fb",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "cbd68f59a9b8a64866cd4379015e8e86e6f51d771a8772d05ba215232e49ebd3",
+    "submodule_step_receipt.py": "0ca2fee5e443ac8eab64bd89b1f0a464831cddc55105b75aa01aa0fbcbf57a87",
+    "parity/editor_vcs.py": "2657fece8340a9cf482b0770db265e64024feb95e3c04059fa2eaf69fb4c83c1",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "90a7bbe9dabfa08c5890582b7a1d04d173f02d59f14ca8b265f56cdd791c6925",
+    "dev.py": "e6045c6db83c770ba83f31cdc1e67ba4a57fa185bec13aa87d772dee9fb5ca6a",
+    "binding/src/nativeMain/kotlin/godot/binding/CompilerCompletion.kt": "6222867aab5a32d3839b9ec701f694c1c748ab369c61824239eacc9c1b785115",
+    "parity/owned-entry-single-remove/probe.gd": "6df634dcdb7adbb964ad39e80b4b39516eb870acf0573c2318d535d8afe357a0",
+    "parity/owned-entry-single-remove/run.py": "e0dc315e3d18e198490f8e1dde597261ba5a6fb706fb88446b77d50daf63d3d1"
+  },
+  "raw_vcs_log_sha256": {
+    "vcs-finish.log": "fd3d4ab8e2abbed9da1be2c4f8f964d3b2e5ac772c802838a90a649c0bae48c0",
+    "vcs-restore.log": "eab4b8348c2092ef29355934c65fccd9dc9fe03e73b27fd72751dae9caa03b55",
+    "vcs-late-file.log": "4d5dec043cb2b054759ebaaa2ff81a2cd262b31f0f228da9b01017a09973c238"
+  },
+  "file_sha256": {
+    "build.log": "39af5a7a5aa1d5325d9043a788d78f4c53441d847bbf0e04db249fe9c215e598",
+    "debugger-engine.log": "5027bb491f6f81905457248b04613944d27492efa1a72ac0f6652511b4ed8949",
+    "debugger.log": "8477327416d1d9f1d583fd83acb41326206c622d1caf83d7b3b56055c3aee1ce",
+    "entry.json": "2523666810a96da884ae3d6b356c319b548a3840d6a7a0c489bb0f7049003238",
+    "entry.log": "3f0e5eef62d120953506d24702b3ea225b46fcd5f0e3f5c8f9bd0f9d725a9733",
+    "map-bulk.json": "e09988485a8a11fe38b447fc842766906ec855d850da6804a14c1fb105deb675",
+    "map-bulk.log": "3b6bb9be2e98183a59305e9b509333cf0b6ab4f6d0327a96a87331b3db9cdc78",
+    "map-current.json": "8253548c1919918355427b215eb547cf20297b2f2cdd2109f9939e795a278cab",
+    "map-current.log": "5e413b98db3917a9eb6531a24e3c7776179311f9634e8fdae00b6826accc9701",
+    "vcs-finish.log": "f8c85cf9adb774f0bdb6d5c21c1971ddc4f26d6d86ac51f154b0b6622287308c",
+    "vcs-late-file.log": "818ae186a6f4624a331900ed167cb018d713a51811dd72e8415f52f28b99c7d8",
+    "vcs-restore.log": "f8c85cf9adb774f0bdb6d5c21c1971ddc4f26d6d86ac51f154b0b6622287308c"
+  }
+}

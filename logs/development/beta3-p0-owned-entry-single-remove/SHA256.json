@@ -1,0 +1,15 @@
+{
+  "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "0dad5b5653da78f3016a6103a2bf6678b6f6d9f119cd644bc147473f359a4608",
+  "binding/src/scripts/kotlin/export_holder.kt": "90a4c08c7f33b14dfc4b70bf9751f3b42598f8b52606566a7f22708409df85b4",
+  "parity/owned-entry-single-remove/probe.gd": "6df634dcdb7adbb964ad39e80b4b39516eb870acf0573c2318d535d8afe357a0",
+  "parity/owned-entry-single-remove/run.py": "e0dc315e3d18e198490f8e1dde597261ba5a6fb706fb88446b77d50daf63d3d1",
+  "logs/development/beta3-p0-owned-entry-single-remove/README.md": "2657890c11277c270ed0b9144329801dc29a2aca74385eea830beb6107356d03",
+  "logs/development/beta3-p0-owned-entry-single-remove/after/probe.log": "3f0e5eef62d120953506d24702b3ea225b46fcd5f0e3f5c8f9bd0f9d725a9733",
+  "logs/development/beta3-p0-owned-entry-single-remove/after/result.json": "90668dc843f2cf79f60d316cd7f143f218dd1eb19d5a2f3b7e1e78b23e28cbca",
+  "logs/development/beta3-p0-owned-entry-single-remove/before/fixture-source.kt": "90a4c08c7f33b14dfc4b70bf9751f3b42598f8b52606566a7f22708409df85b4",
+  "logs/development/beta3-p0-owned-entry-single-remove/before/probe.log": "cbd2cd2fdc74ba9b1cd494487be615f6798cc31fa11f9def45addf65751af807",
+  "logs/development/beta3-p0-owned-entry-single-remove/before/result.json": "c217933f19776029e06e7c1377855e128c3d25a734a0da3c9cf7bd087235b42c",
+  "logs/development/beta3-p0-owned-entry-single-remove/build.json": "47c34fb0e4e2dc8aced3768aa2c6589c5bffdf1a1ffac3be427f566c39a54a46",
+  "logs/development/beta3-p0-owned-entry-single-remove/pinned-entry.json": "bb7a255f6832fe01226340fd3125157fe1c3cf7fbfdf935524491ed52cda07a1",
+  "deployed test-project/scripts/export_holder.kt": "90a4c08c7f33b14dfc4b70bf9751f3b42598f8b52606566a7f22708409df85b4"
+}

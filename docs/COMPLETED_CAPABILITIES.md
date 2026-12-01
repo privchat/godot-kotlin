@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 引用字典 `entries.remove` 在删除前读取实际当前值，并按仍关联该字典的凭证完成释放。真实导出属性验证正常删除、比较后替换、整份字典更换后的旧视图、拒绝与销毁。[验收](../logs/development/beta3-p0-owned-entry-single-remove/after/result.json)
+
 - 在同一处迅速切换再恢复补全前缀时，过期的排队补全会在任务交接时被丢弃，当前编辑缓冲区可继续核验并显示正确选项。真实 CodeEdit 核对两版未保存依赖缓冲区、选项与原文件完整性，精确标签补全通过。[验收](../logs/development/beta3-p0-stale-completion-queue/README.md)
 
 - 子模块目标或原始树已与 detached HEAD 和工作文件一致时，两项仅索引恢复会复用现有分离索引分片。官方无头菜单验证两向完成，以及分片更换、迟到文件编辑和用户索引锁的拒绝。[验收](../logs/development/beta3-p0-submodule-complete-split-index/manifest.json)

@@ -566,11 +566,14 @@ internal class OwnedEntrySet<K, V>(
         bulkOwnedView(iterator(), elements, retain = true)
 
     override fun remove(element: MutableMap.MutableEntry<K, V>): Boolean {
-        val held = claims.snapshot()
         val current = backing.firstOrNull { it.key == element.key } ?: return false
         if (current.value != element.value) return false
+        // Compare in the original order, then capture the live value: the
+        // query getter may have replaced it without invalidating EntryRef.
+        val value = current.value
         val removed = backing.remove(current)
-        if (removed) ContainerRefs.give(held, current.value)
+        // Author getters may detach this view by replacing its exported map.
+        if (removed) ContainerRefs.give(claims.snapshot(), value)
         return removed
     }
 

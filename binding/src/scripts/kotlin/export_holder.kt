@@ -164,6 +164,7 @@ class ExportHolder : Node2D() {
     // the read did the work.
     private var packAlias: MutableList<RefCounted> = mutableListOf()
     private var stylesAlias: MutableMap<String, RefCounted> = mutableMapOf()
+    private var entryReplacementAlias: MutableMap<String, RefCounted> = mutableMapOf()
 
     fun kotlin_pack_begin(): Long {
         packAlias = mutableListOf()
@@ -921,6 +922,84 @@ class ExportHolder : Node2D() {
         val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
         return "$result contents=$contents balanced=$balanced released=$released keys=$keys"
     }
+    fun kotlin_entry_single_remove(one: RefCounted, two: RefCounted, mode: Long): String {
+        stylesAlias = mutableMapOf("a" to one, "b" to one, "c" to two)
+        styles = stylesAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        entryReplacementAlias = mutableMapOf("a" to one)
+        val entries = stylesAlias.entries
+        val saved = entries.first { it.key == "a" }
+        val snapshot = tmpDetachedMapEntry("a", one)
+        if (mode == 4L || mode == 5L) stylesAlias["a"] = two
+        if (mode == 6L) stylesAlias["d"] = two
+        if (mode == 7L) stylesAlias.remove("b")
+        if (mode == 9L) saved.setValue(two)
+        if (mode == 10L) stylesAlias.remove("a")
+        val custom = object : MutableMap.MutableEntry<String, RefCounted> {
+            override val key: String get() {
+                if (mode == 12L) throw IllegalStateException("entry-failed")
+                if (mode == 16L) stylesAlias["a"] = two
+                return if (mode == 20L) "missing" else "a"
+            }
+            override val value: RefCounted get() {
+                if (mode == 11L || mode == 20L) throw IllegalStateException("entry-failed")
+                if (mode == 13L) stylesAlias["a"] = two
+                if (mode == 14L) stylesAlias["d"] = two
+                if (mode == 15L) stylesAlias.remove("b")
+                if (mode == 21L) styles = entryReplacementAlias
+                return if (mode == 16L) two else one
+            }
+            override fun setValue(newValue: RefCounted): RefCounted = throw UnsupportedOperationException()
+        }
+        var removed = false
+        var failure = "none"
+        try {
+            removed = when (mode) {
+                1L, 5L -> entries.remove(snapshot)
+                2L -> entries.remove(tmpDetachedMapEntry("a", two))
+                3L -> entries.remove(tmpDetachedMapEntry("missing", one))
+                8L -> stylesAlias.entries.remove(saved)
+                11L, 12L, 13L, 14L, 15L, 16L, 20L, 21L -> entries.remove(custom)
+                17L -> stylesAlias.keys.remove("a")
+                18L -> stylesAlias.values.remove(one)
+                19L -> stylesAlias.remove("a") != null
+                else -> entries.remove(saved)
+            }
+        } catch (problem: ConcurrentModificationException) {
+            failure = "structural"
+        } catch (problem: IllegalStateException) {
+            if (problem.message != "entry-failed") throw problem
+            failure = "getter"
+        }
+        val expectedFailure = when (mode) {
+            6L, 7L, 10L, 14L, 15L -> "structural"
+            11L, 12L -> "getter"
+            else -> "none"
+        }
+        val expectedRemoved = mode in listOf(0L, 1L, 4L, 8L, 9L, 13L, 16L, 17L, 18L, 19L, 21L)
+        val protocol = failure == expectedFailure && (failure != "none" || removed == expectedRemoved)
+        val expectedKeys = when {
+            mode == 18L -> "ac"
+            expectedRemoved || mode == 10L -> "bc"
+            mode == 6L || mode == 14L -> "abcd"
+            mode == 7L || mode == 15L -> "ac"
+            else -> "abc"
+        }
+        val expectedA = if (mode == 5L || mode == 13L) two.instanceId else one.instanceId
+        val keys = stylesAlias.keys.joinToString("")
+        val contents = keys == expectedKeys &&
+            (!stylesAlias.containsKey("a") || stylesAlias.getValue("a").instanceId == expectedA) &&
+            (mode != 21L || styles.keys.joinToString("") == "a" && styles.getValue("a").instanceId == one.instanceId)
+        val balanced = one.referenceCount == initialOne - 2 + styles.values.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo - 1 + styles.values.count { it.instanceId == two.instanceId }
+        stylesAlias.clear()
+        val safe = one.referenceCount == initialOne - 2 + styles.values.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo - 1 + styles.values.count { it.instanceId == two.instanceId }
+        styles = mapOf()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released removed=$removed failure=$failure mode=$mode keys=$keys"
+    }
 }
 
 /**
@@ -978,3 +1057,15 @@ private fun <E> tmpMapBulkViews(view: MutableCollection<E>, alias: Collection<E>
     val protocol = failure == expectedFailure && (failure != "none" || changed == expectedChanged)
     return "protocol=$protocol checks=$checks failure=$failure"
 }
+
+private fun <K, V> tmpDetachedMapEntry(storedKey: K, initialValue: V): MutableMap.MutableEntry<K, V> =
+    object : MutableMap.MutableEntry<K, V> {
+        private var stored = initialValue
+        override val key: K get() = storedKey
+        override val value: V get() = stored
+        override fun setValue(newValue: V): V {
+            val old = stored
+            stored = newValue
+            return old
+        }
+    }
