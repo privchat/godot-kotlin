@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r106-nav.G7NrXf/red/parity/editor_tooling.py", line 2200, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r106-nav.G7NrXf/red/parity/editor_tooling.py", line 2069, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetgraphhopsreference (KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r106-nav.G7NrXf/red/logs/development/kbudgetgraphhopsreference.log

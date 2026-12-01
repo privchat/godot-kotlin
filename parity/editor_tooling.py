@@ -1013,6 +1013,7 @@ def main():
         "kbudgetcustomhopsreference": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE_RESULT",
         "kbudgetmappedhopsreference": "KOTLIN_BUDGET_MAPPED_HOPS_REFERENCE_RESULT",
         "kbudgetnestedhopsreference": "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT",
+        "kbudgetgraphhopsreference": "KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1104,7 +1105,8 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
-                    nested_hops = mode == "kbudgetnestedhopsreference"
+                    graph_hops = mode == "kbudgetgraphhopsreference"
+                    nested_hops = graph_hops or mode == "kbudgetnestedhopsreference"
                     mapped_hops = nested_hops or mode == "kbudgetmappedhopsreference"
                     custom_hops = mapped_hops or mode == "kbudgetcustomhopsreference"
                     wrapped_hops = custom_hops or mode == "kbudgetwrappedhopsreference"
@@ -1135,7 +1137,7 @@ def main():
                                 "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
                                 "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference",
                                 "kbudgetcustomhopsreference", "kbudgetmappedhopsreference",
-                                "kbudgetnestedhopsreference"):
+                                "kbudgetnestedhopsreference", "kbudgetgraphhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"
@@ -1181,6 +1183,13 @@ def main():
                                 + "\ntypealias OmittedList<T> = kotlin.collections.List<T>\n")
                         if mapped_hops:
                             value_type = "kotlin.collections.List<T?>" if nested_hops else "T"
+                            if graph_hops:
+                                value_type = "proof.items.ProjectItems<T>"
+                                (sources / "ProjectItems.kt").write_text(
+                                    "package proof.items\ntypealias ProjectItems<T> = kotlin.collections.List<T?>\n")
+                                (sources / "LateList.kt").write_text(
+                                    "package proof.late\n"
+                                    "typealias LateList<T> = kotlin.collections.Map<kotlin.Int, proof.inner.OmittedList<T>>\n")
                             (sources / "ProjectList.kt").write_text(
                                 "package proof.wrapper\n"
                                 f"typealias ProjectList<T> = proof.inner.InnerMap<{value_type}, kotlin.Int>\n")
@@ -1189,6 +1198,11 @@ def main():
                         if nested_hops:
                             extra_hops = (
                                 "private typealias CustomList<T> = kotlin.collections.Map<kotlin.Int, kotlin.collections.List<T?>>\n"
+                                "typealias CustomHop<T> = StringRoot<proof.middle.CustomList<T>, kotlin.Int>\n")
+                        if graph_hops:
+                            extra_hops = (
+                                "private typealias PrivateItems<T> = kotlin.collections.List<T?>\n"
+                                "typealias CustomList<T> = kotlin.collections.Map<kotlin.Int, proof.middle.PrivateItems<T>>\n"
                                 "typealias CustomHop<T> = StringRoot<proof.middle.CustomList<T>, kotlin.Int>\n")
                         single_input = "T" if generic_hops else "Int"
                         single_output = "R" if expanded_roots else "Int"

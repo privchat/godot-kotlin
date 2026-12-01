@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 全限定集合包装可在类型实参中引用另一条已核验的包装。真实 CodeEdit 在超预算时精确定位嵌套 Map 重载，并拒绝私有或缺失依赖。索引专项验证共享依赖、循环和八声明边界。[实跑](../logs/development/beta3-p0-qualified-alias-dependency-graph/result.json)
+
 - 自定义导出平台的五个公开入口拒绝溢出及未定义错误码。Kotlin 和 C# 同一测试核对合法结果、恢复、基础包保全和生命周期。既有 PCK、ZIP 和补丁的实际导出与运行对照通过。[实跑](../logs/development/beta3-p0-custom-export-error-domain/manifest.json)
 
 - 独立的文件与目录结构替换已完整到位时，可以分组恢复其余双方跟踪的缺失普通文件。官方 beta3 Tools 验证正反向恢复，真实 Git 的五种布局各恢复 51 个文件，包括混合暂存与分离索引；六种拒绝保全状态。[实跑](../logs/development/beta3-p0-grouped-missing-completed-structure/manifest.json)

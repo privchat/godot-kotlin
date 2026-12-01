@@ -2920,7 +2920,7 @@ def reference_alias_forward(spelling, formals, prove_wrapper=None):
     return None if arity is None else (target[0], arity)
 
 
-def reference_container_alias(masked, name, arity):
+def reference_container_alias(masked, name, arity, prove_wrapper=None):
     """Read a qualified collection hop with closed arguments and every formal accounted for."""
     matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
     if len(matches) != 1:
@@ -2946,9 +2946,7 @@ def reference_container_alias(masked, name, arity):
     if "." not in qualified_target:
         return None
     start = skip_whitespace(spelling, target.end())
-    # Close the arguments over the formals and standard Kotlin types. The outer
-    # qualified name is proved separately, without admitting other nested aliases.
-    target_arity = reference_alias_arguments(spelling, start, set(parameters))
+    target_arity = reference_alias_arguments(spelling, start, set(parameters), prove_wrapper)
     return None if target_arity is None else (qualified_target, target_arity)
 
 
@@ -3312,12 +3310,16 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     wrapper_dependencies = set()
 
     def prove_wrapper(qualified_name, arity):
-        chain = set()
+        checked = {}
         chain_imports = []
-        for _ in range(REFERENCE_ALIAS_CHAIN_LIMIT):
-            package, _, declared = qualified_name.rpartition(".")
+
+        def visit(name, count):
+            package, _, declared = name.rpartition(".")
             key = (package, declared)
-            if key in chain:
+            if key in checked:
+                # A declaration still being examined cannot complete its own proof.
+                return checked[key] == count
+            if len(checked) >= REFERENCE_ALIAS_CHAIN_LIMIT:
                 return False
             witness = visible_snapshot(key, {package})
             if witness is None:
@@ -3326,20 +3328,26 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             imports = readable_reference_imports(alias_text)
             if imports is None or reference_package(alias_text) != package:
                 return False
-            hop = reference_container_alias(alias_text, declared, arity)
+            checked[key] = None
+            hop = reference_container_alias(alias_text, declared, count, visit)
             if hop is None:
                 return False
-            target, arity = hop
-            chain_imports.extend(imports)
-            chain.add(key)
+            target, target_arity = hop
             if target in REFERENCE_ALIAS_CONTAINER_ARITY:
-                if REFERENCE_ALIAS_CONTAINER_ARITY[target] != arity:
-                    return False
-                additional_imports.extend(chain_imports)
-                wrapper_dependencies.update(chain)
-                return True
-            qualified_name = target
-        return False
+                complete = REFERENCE_ALIAS_CONTAINER_ARITY[target] == target_arity
+            else:
+                complete = visit(target, target_arity)
+            if not complete:
+                return False
+            checked[key] = count
+            chain_imports.extend(imports)
+            return True
+
+        if not visit(qualified_name, arity):
+            return False
+        additional_imports.extend(chain_imports)
+        wrapper_dependencies.update(checked)
+        return True
 
     def follow_alias(key, scope, remaining, arity=0):
         if remaining <= 0 or key in followed_aliases:
