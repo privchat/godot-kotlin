@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "exit": 0,
+  "seconds": 2.6,
+  "shared": [
+    "CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT platform_variants=2 selected=MACOS_ONLY fallback=false",
+    "CSHARP_IMPORT unregistered=true"
+  ],
+  "widths": [],
+  "diagnostics": [],
+  "cleanup": null,
+  "resource_sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1",
+  "generated_sha256": "24bcf7e0be2c353b3e4d8c294820b46d777f7e217cd2abd72ca9e1dd3f188aac",
+  "result": [
+    "CSHARP_IMPORT_RESULT failures=0"
+  ],
+  "csharp": true
+}

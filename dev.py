@@ -15395,6 +15395,9 @@ def main():
         verify_editor_debugger()
         verify_editor_translation()
         verify_editor_import_presets()
+        print(execute([sys.executable, str(ROOT / "parity/editor-import-error-domain/run.py"),
+                       "--out", str(LOGS / "editor-import-error-domain")],
+                      "editor-import-error-domain-driver", timeout=180).strip())
         verify_editor_scene_importer()
         verify_editor_converter()
         verify_editor_post_import()

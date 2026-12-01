@@ -63,6 +63,9 @@ func _run() -> void:
 			return
 		if not _check_rejected_outputs(filesystem, "res://editor_import_throw_output.kimp", "throw"):
 			return
+	if IMPORTER_SCRIPT.get_extension() == "kt" and OS.get_environment("GODOT_KOTLIN_IMPORT_ERROR_WIDTHS") == "1":
+		if not _check_import_error_widths(filesystem):
+			return
 	_unregister()
 	print("CSHARP_IMPORT unregistered=", not registered)
 	_finish(true, "")
@@ -124,19 +127,48 @@ func _import_new_source(filesystem: EditorFileSystem, path: String, text: String
 	filesystem.reimport_files(PackedStringArray([path]))
 	return true
 
-func _check_rejected_outputs(filesystem: EditorFileSystem, path: String, kind: String) -> bool:
-	if not _import_new_source(filesystem, path, "rejected"):
-		return false
+func _rejected_output_state(path: String) -> Array[bool]:
 	var config := ConfigFile.new()
 	var unavailable: bool = config.load(path + ".import") == OK and not bool(config.get_value("remap", "valid", true))
 	var unpublished: bool = unavailable and not config.has_section_key("deps", "files") and \
 		not config.has_section_key("deps", "dest_files") and not config.has_section_key("remap", "path.rejected_platform")
 	var expired: bool = importer.call("rejected_import_closed_outputs")
+	return [unavailable, unpublished, expired]
+
+
+func _check_rejected_outputs(filesystem: EditorFileSystem, path: String, kind: String) -> bool:
+	if not _import_new_source(filesystem, path, "rejected"):
+		return false
+	var state := _rejected_output_state(path)
+	var unavailable := state[0]
+	var unpublished := state[1]
+	var expired := state[2]
 	print("EDITOR_IMPORT_OUTPUT_SCOPE kind=", kind, " invalid=", unavailable, " unpublished=", unpublished, " expired=", expired)
 	if not unpublished or not expired:
 		_finish(false, "failed import published outputs or left its carriers writable")
 		return false
 	return true
+
+func _check_import_error_widths(filesystem: EditorFileSystem) -> bool:
+	var passed := true
+	for index in range(6):
+		var path := "res://editor_import_wide_%d.kimp" % index
+		if not _import_new_source(filesystem, path, "rejected"):
+			return false
+		var state := _rejected_output_state(path)
+		var platform_variants: Array[String] = []
+		var generated: Array[String] = []
+		var code: Variant = importer.call("_import", path, "user://discarded", {}, platform_variants, generated)
+		var direct: bool = (
+			code == FAILED and platform_variants.is_empty() and generated.is_empty()
+			and importer.call("rejected_import_closed_outputs")
+		)
+		print("EDITOR_IMPORT_WIDTHS case=", index, " metadata=", state, " direct=", code, " clean=", direct)
+		passed = passed and state == [true, true, true] and direct
+	if not passed:
+		_finish(false, "invalid callback error or ownership escaped the importer boundary")
+	return passed
+
 
 func _unregister() -> void:
 	if registered:

@@ -1101,7 +1101,10 @@ internal class ScriptCallFrame(
             platformValues = platforms.finish()
             fileValues = files.finish()
         }
-        if (result == godot.api.GodotError.OK &&
+        // Validate the full callback value before the engine narrows it to Error.
+        val code = result.value.takeIf { it in godot.api.GodotError.OK.value..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value }
+            ?: godot.api.GodotError.FAILED.value
+        if (code == godot.api.GodotError.OK.value &&
             (platformValues == null || fileValues == null || !writeEditorImportOutputs(
                 args?.get(3L), args?.get(4L), platforms.initial, platformValues, fileValues,
             ))
@@ -1109,7 +1112,7 @@ internal class ScriptCallFrame(
             KotlinScriptType.count("container_fail")
             returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
         } else {
-            returnLong(result.value)
+            returnLong(code)
         }
     }
 

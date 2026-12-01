@@ -81,12 +81,17 @@ class KotlinImportPlugin : EditorImportPlugin() {
         sourceFile: String, savePath: String, options: Any?,
         platformVariants: EditorImportOutput, genFiles: EditorImportOutput,
     ): GodotError {
-        if (sourceFile == "res://editor_import_rejected_output.kimp" || sourceFile == "res://editor_import_throw_output.kimp") {
+        val malformed = if (sourceFile.startsWith("res://editor_import_wide_")) {
+            val index = sourceFile.removePrefix("res://editor_import_wide_").removeSuffix(".kimp").toIntOrNull()
+            index?.let { listOf(4294967296L, -4294967296L, 4294967300L, -4294967292L, -1L, 49L).getOrNull(it) }
+        } else null
+        if (sourceFile == "res://editor_import_rejected_output.kimp" ||
+            sourceFile == "res://editor_import_throw_output.kimp" || malformed != null) {
             rejectedImportOutputs = platformVariants to genFiles
             rejectedImportStaged = platformVariants.add("rejected_platform") &&
                 genFiles.add("res://rejected_import_artifact.txt")
             if (sourceFile == "res://editor_import_throw_output.kimp") error("editor-import-output-witness")
-            return GodotError.ERR_INVALID_DATA
+            return malformed?.let(::GodotError) ?: GodotError.ERR_INVALID_DATA
         }
         if (sourceFile == "res://editor_import_platform_output.kimp") {
             val windows = saveResource("WINDOWS_ONLY", "$savePath.windows.res")

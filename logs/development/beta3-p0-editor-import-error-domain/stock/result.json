@@ -1,0 +1,41 @@
+{
+  "passed": false,
+  "exit": 1,
+  "seconds": 2.6,
+  "shared": [
+    "CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true",
+    "CSHARP_IMPORT platform_variants=2 selected=MACOS_ONLY fallback=false"
+  ],
+  "widths": [
+    "EDITOR_IMPORT_WIDTHS case=0 metadata=[false, false, true] direct=4294967296 clean=false",
+    "EDITOR_IMPORT_WIDTHS case=1 metadata=[false, false, true] direct=-4294967296 clean=false",
+    "EDITOR_IMPORT_WIDTHS case=2 metadata=[true, true, true] direct=4294967300 clean=false",
+    "EDITOR_IMPORT_WIDTHS case=3 metadata=[true, true, true] direct=-4294967292 clean=false",
+    "EDITOR_IMPORT_WIDTHS case=4 metadata=[true, true, true] direct=-1 clean=false",
+    "EDITOR_IMPORT_WIDTHS case=5 metadata=[true, true, true] direct=49 clean=false"
+  ],
+  "diagnostics": [
+    "ERROR: Condition \"f.is_null()\" is true. Continuing.",
+    "ERROR: Condition \"f.is_null()\" is true. Continuing.",
+    "ERROR: Error importing 'res://editor_import_wide_2.kimp'.",
+    "ERROR: Error importing 'res://editor_import_wide_3.kimp'.",
+    "ERROR: Error importing 'res://editor_import_wide_4.kimp'.",
+    "ERROR: Error importing 'res://editor_import_wide_5.kimp'."
+  ],
+  "cleanup": {
+    "instance_create": "1",
+    "instance_free": "1",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "resource_sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1",
+  "generated_sha256": "24bcf7e0be2c353b3e4d8c294820b46d777f7e217cd2abd72ca9e1dd3f188aac",
+  "result": [
+    "CSHARP_IMPORT_RESULT failures=1"
+  ],
+  "csharp": false
+}

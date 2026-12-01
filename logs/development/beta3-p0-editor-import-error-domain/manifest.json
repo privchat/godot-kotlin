@@ -1,0 +1,31 @@
+{
+  "base": "3e68476cf586838a6281e9b9ca3c7ddbd7ae08ba",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "stock_build_exit": 0,
+  "candidate_build_exit": 0,
+  "stock_editor_exit": 1,
+  "kotlin_editor_exit": 0,
+  "csharp_editor_exit": 0,
+  "native_before_library_sha256": "bc172cb5ac0ffe002124bb55788fd26a852f0a84e140bdff21775c8b3cdea448",
+  "native_after_library_sha256": "57e110e7e8417eef6e058787f077fb757553fb002a9c5637737a0ec2eaf2bf3f",
+  "sources": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt": "c006b283f66095794421a103a29a0fecd047acba6985bbfe870b385ef0fd1c49",
+    "binding/src/scripts/kotlin/kotlin_import_plugin.kt": "3c658c675ebd1d63028a8f8594c07a1a87442df75f575f2a38f2b046cdb036e6",
+    "parity/csharp-import/probe.gd": "2b6266ab8d6251d05c1d9909f708f3fb6f90e7aebf7ea4d3120775b7dab2c126",
+    "parity/editor-import-error-domain/run.py": "9f37a05998ee37326ffb0fad00680b8dd8a4a1067eec73fba660a27cae651c6c",
+    "parity/csharp-reference/scripts/TextImporter.cs": "f4f364dd53a1e04871e575c3f7b7c35c922170da507603471ec835e028782f80",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "artifact_sha256": {
+    "README.md": "7f9f6166e9a21d85605fd6f28a89f64f979cebced12885515d177bdff5cfb0ad",
+    "csharp/editor.log": "dac63ed0f2f5be1ec02f75093c3d9282daae86bdc079ea15e6834c3048a8128b",
+    "csharp/result.json": "270de9efb87826d003a7b2cfa673087fbd871ca23e2586538af851922adecc1a",
+    "csharp-provenance.json": "171065244e15bb39e0c66fb9fd9be51a7f52a69b3822a6d7280d559de6b7998c",
+    "kotlin/editor.log": "985d636e14b3b665de3ccd09cee1c2d3135313b099d4d482ac3d234818216cfd",
+    "kotlin/result.json": "ac69d55b3aef65e532ac0804c847aac86cf876af712742370af0dc4fbca0bb2f",
+    "reproduce-csharp.py": "0ec176f7e1564c8cf4ffee08aec24624b2deb89711d296b14db8bfe8eed9e541",
+    "stock/editor.log": "d753285671c635baf674e652c1f528fd0e3a0ffd3482771374f21252ba22fee9",
+    "stock/result.json": "cb653ddee26729ce95d427eed3b6b9a96194e6b5f7040414ddb3ce7abd9efcec"
+  }
+}

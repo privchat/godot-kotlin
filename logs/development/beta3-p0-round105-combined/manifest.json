@@ -1,0 +1,19 @@
+{
+  "base": "3e68476cf586838a6281e9b9ca3c7ddbd7ae08ba",
+  "setup_exit": 0,
+  "build_exit": 0,
+  "debugger_exit": 0,
+  "export_kotlin_exit": 0,
+  "export_csharp_exit": 0,
+  "artifacts": {
+    "base.sha": "76c14d7723098349142cecc49465418495fea0178e4f7179c11ec1adf4a1a8de",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "bb283699cfa015d910c4a251ab230c400dfcacf143fd3ff281864b9c3b17719a",
+    "debugger.log": "0f1a5439e47e98f6e696dee6090a9e07d95d7cdc0516dc15947e783451d21c7d",
+    "debugger-engine.log": "0404231cc51a678a850bd76dd64e4e8473c533b5febe8ab7d2107a7167410b5e",
+    "export-kotlin/editor.log": "6af9f84d9325c2db105ae7f26b71c55cd9ef3ae895d68272d0c75df046ffdaa8",
+    "export-kotlin/result.json": "cbb2fe71ccc7adb0d09d2a4675721ab96760d99c2ed3ecfb77cc9d9a46ce5da5",
+    "export-csharp/probe/editor.log": "40f35b56ea8f289d4d2f9e0d3f8eef525383d4b482d665b875def8854b17d470",
+    "export-csharp/csharp.json": "8f19d729a8927a9a1577a5df65c9092971a6c916e718084b4b9ad77e87d8c0e5"
+  }
+}

@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 导入插件的错误码越界时，六种实际重导入均标记无效，暂存的两个出参不发布且退出后不可写。正常重导入及生成的文件与官方 C# 对照摘要相同。[实跑](../logs/development/beta3-p0-editor-import-error-domain/manifest.json)
+
 - 全限定集合包装可在类型实参中引用另一条已核验的包装。真实 CodeEdit 在超预算时精确定位嵌套 Map 重载，并拒绝私有或缺失依赖。索引专项验证共享依赖、循环和八声明边界。[实跑](../logs/development/beta3-p0-qualified-alias-dependency-graph/result.json)
 
 - 自定义导出平台的五个公开入口拒绝溢出及未定义错误码。Kotlin 和 C# 同一测试核对合法结果、恢复、基础包保全和生命周期。既有 PCK、ZIP 和补丁的实际导出与运行对照通过。[实跑](../logs/development/beta3-p0-custom-export-error-domain/manifest.json)
