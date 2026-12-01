@@ -3542,6 +3542,9 @@ STRUCTURAL_TARGET = {
     "flatten": b"target flattened file\x00",
 }
 
+STRUCTURAL_EXTRA_ORIGINAL = {"tail-shape": b"third original shape file\x00"}
+STRUCTURAL_EXTRA_TARGET = {"tail-shape/deep/leaf.bin": b"third target shape leaf\x00"}
+
 
 STRUCTURAL_NEIGHBOR = {
     "neighbor/deep/first.bin": b"original ordinary first leaf\x00",
@@ -3568,6 +3571,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     prerequisite_first = "-prerequisite-" in kind
     neighboring = "-neighbor-" in kind
     opposite = "-opposite-" in kind
+    multiple_opposite = "-multi-opposite-" in kind
     file_destination = kind.endswith("-file") or leaf_destination or "-neighbor-file" in kind or "-opposite-file-" in kind
     old, new = payload["current"], payload["target"]
     desired, other = (old, new) if reverse else (new, old)
@@ -3578,6 +3582,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     assert git(child, "diff", "--cached", "--name-only", old).strip(), case
     assert git(child, "diff", "--cached", "--name-only", new).strip(), case
     expected_tree = STRUCTURAL_ORIGINAL if reverse else STRUCTURAL_TARGET
+    if multiple_opposite:
+        expected_tree = expected_tree | (STRUCTURAL_EXTRA_ORIGINAL if reverse else STRUCTURAL_EXTRA_TARGET)
     directory = "flatten" if reverse else "reshape"
     if "-interior-large" in kind:
         expected_tree = expected_tree | structural_interior_files(directory, 32)
@@ -3631,15 +3637,16 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             shutil.rmtree(child / independent)
         assert independent < stem and independent_files, case
     index = admin / "index"
-    opposite_path = None
+    opposite_paths = []
     if opposite:
-        opposite_path = directory if file_destination else ("reshape" if reverse else "flatten")
-        git(child, "restore", f"--source={other}", "--worktree", "--", opposite_path)
-        assert (child / opposite_path).is_file() == file_destination, case
+        opposite_root = directory if file_destination else ("reshape" if reverse else "flatten")
+        opposite_paths = [opposite_root, "tail-shape"] if multiple_opposite else [opposite_root]
+        git(child, "restore", f"--source={other}", "--worktree", "--", *opposite_paths)
+        assert (child / opposite_root).is_file() == file_destination, case
         if kind.endswith("-edited"):
-            (child / opposite_path).write_bytes(b"user edit to opposite-side file")
+            (child / opposite_paths[-1]).write_bytes(b"user edit to opposite-side file")
         if kind.endswith("-foreign"):
-            (child / opposite_path / "untracked-empty").mkdir()
+            (child / opposite_root / "untracked-empty").mkdir()
     stage = index.read_bytes(), index.stat().st_ino
     witness = receipt.read_bytes()
     head_paths = (admin / "HEAD", admin / "logs/HEAD")
@@ -3657,12 +3664,19 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
                    mixed_staging=True, expect_leaf_mixed_staging=leaf_destination or neighboring,
                    recovery_refused_at_preview=not is_positive and not late,
                    recover_more_missing=int(prerequisite_first and file_destination))
+    late_path = None
     if opposite and (is_positive or late):
         label = "Restore Interrupted Submodule Original File" if reverse else "Complete Interrupted Submodule Target File"
-        payload.update(pending_structural=f"Verified file/directory replacement remains at {opposite_path}. Run {label}",
-                       expect_leaf_mixed_staging=True)
+        if multiple_opposite:
+            pending = f"2 verified file/directory replacements remain. Run {label} to review {opposite_paths[0]} next."
+        else:
+            pending = f"Verified file/directory replacement remains at {opposite_paths[0]}. Run {label}"
+        payload.update(pending_structural=pending, expect_leaf_mixed_staging=True)
         if late:
-            payload["late_opposite_file"] = opposite_path
+            late_path = opposite_paths[-1]
+            if (child / late_path).is_dir():
+                late_path = next(path.relative_to(child).as_posix() for path in (child / late_path).rglob("*") if path.is_file())
+            payload["late_opposite_file"] = late_path
     if prerequisite_first and not file_destination:
         payload["follow_up_recovery"] = "1 verified missing directory remains."
     (root / "submodule-checkout.json").write_text(json.dumps(payload))
@@ -3671,9 +3685,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         return {path.relative_to(child).as_posix(): (path.lstat().st_ino, path.read_bytes())
                 for path in child.rglob("*") if path.is_file()}
     unaffected = custody()
-    opposite_directories = ({path: (path.stat().st_dev, path.stat().st_ino) for path in
-                            [child / opposite_path, *(child / opposite_path).rglob("*")] if path.is_dir()}
-                            if opposite else {})
+    opposite_directories = {path: (path.stat().st_dev, path.stat().st_ino) for slot in opposite_paths
+                            for path in [child / slot, *(child / slot).rglob("*")] if path.is_dir()}
     preserved_directory = leaf_destination or interior_subtree or (neighboring and (child / directory).is_dir())
     parent_inode = (child / directory).lstat().st_ino if preserved_directory else None
     neighbor_parent_inode = actual.parent.lstat().st_ino if neighboring else None
@@ -3686,8 +3699,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     if neighboring:
         assert actual.parent.lstat().st_ino == neighbor_parent_inode, case
     observed = custody()
-    assert all(observed.get(path) == item for path, item in unaffected.items()
-               if not (opposite and late and path == opposite_path)), case
+    assert all(observed.get(path) == item for path, item in unaffected.items() if path != late_path), case
     assert all((path.stat().st_dev, path.stat().st_ino) == identity
                for path, identity in opposite_directories.items()), case
     if is_positive:
@@ -3698,41 +3710,46 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         assert {path: observed[path][1] for path in expected} == expected, case
     elif opposite and late:
         assert before == after and set(observed) == set(unaffected), case
-        assert observed[opposite_path] == (unaffected[opposite_path][0], b"user edit after structural preview"), case
+        assert observed[late_path] == (unaffected[late_path][0], b"user edit after structural preview"), case
     else:
         assert before == after and observed == unaffected, case
     result = {"editor_exit": checked["exit"], "recovered": is_positive, "protected_index_refs_and_receipt": True,
               "protected_unaffected_files": True, "published_paths": sorted(expected) if is_positive else []}
     if opposite and is_positive:
-        archives = set(admin.glob("kotlin-submodule-structure-*"))
-        opposite_inode = (child / opposite_path).lstat().st_ino
-        payload.update(receipt_phase="complete-original-file" if reverse else "complete-target-file",
-                       reverse_mixed_file=reverse, mixed_next_file=opposite_path, structural_recovery=True,
-                       mixed_stage_preserved=True)
-        (root / "submodule-checkout.json").write_text(json.dumps(payload))
-        resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
-        assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in resumed["output"], case
-        assert "ERROR:" not in resumed["output"], case
-        [archive] = set(admin.glob("kotlin-submodule-structure-*")) - archives
-        retained = archive / "retained"
-        assert retained.lstat().st_ino == opposite_inode, case
-        retained_files = [retained] if retained.is_file() else [path for path in retained.rglob("*") if path.is_file()]
-        assert {opposite_path if path == retained else f"{opposite_path}/{path.relative_to(retained)}":
-                (path.lstat().st_ino, path.read_bytes()) for path in retained_files} == {
-                    path: data for path, data in unaffected.items()
-                    if path == opposite_path or path.startswith(opposite_path + "/")}, case
-        finished = custody()
-        assert all(finished[path] == data for path, data in observed.items()
-                   if path != opposite_path and not path.startswith(opposite_path + "/")), case
-        assert {path: data[1] for path, data in finished.items()
-                if path == opposite_path or path.startswith(opposite_path + "/")} == {
-                    path: data for path, data in expected_tree.items()
-                    if path == opposite_path or path.startswith(opposite_path + "/")}, case
-        assert git_snapshot()[1:] == before[1:] and receipt.read_bytes() == witness, case
-        assert (index.read_bytes(), index.stat().st_ino) == stage, case
-        assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
-        result.update(resumed_exit=resumed["exit"], retained_opposite_slot=opposite_path,
-                      protected_opposite_directory_identities=True)
+        exchanges = {}
+        for step, slot in enumerate(opposite_paths, 1):
+            archives = set(admin.glob("kotlin-submodule-structure-*"))
+            opposite_inode = (child / slot).lstat().st_ino
+            payload.update(receipt_phase="complete-original-file" if reverse else "complete-target-file",
+                           reverse_mixed_file=reverse, mixed_next_file=slot, structural_recovery=True,
+                           mixed_stage_preserved=True, mixed_remaining=len(opposite_paths) - step)
+            (root / "submodule-checkout.json").write_text(json.dumps(payload))
+            resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+            assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in resumed["output"], case
+            assert "ERROR:" not in resumed["output"], case
+            [archive] = set(admin.glob("kotlin-submodule-structure-*")) - archives
+            retained = archive / "retained"
+            assert retained.lstat().st_ino == opposite_inode, case
+            prefix = slot + "/"
+            retained_paths = [retained, *retained.rglob("*")]
+            assert {slot if path == retained else prefix + path.relative_to(retained).as_posix():
+                    (path.lstat().st_ino, path.read_bytes()) for path in retained_paths if path.is_file()} == {
+                        path: data for path, data in unaffected.items() if path == slot or path.startswith(prefix)}, case
+            assert {child / slot / path.relative_to(retained): (path.stat().st_dev, path.stat().st_ino)
+                    for path in retained_paths if path.is_dir()} == {
+                        path: identity for path, identity in opposite_directories.items()
+                        if path == child / slot or child / slot in path.parents}, case
+            finished = custody()
+            assert {path: data for path, data in finished.items() if path != slot and not path.startswith(prefix)} == {
+                path: data for path, data in observed.items() if path != slot and not path.startswith(prefix)}, case
+            assert {path: data[1] for path, data in finished.items() if path == slot or path.startswith(prefix)} == {
+                path: data for path, data in expected_tree.items() if path == slot or path.startswith(prefix)}, case
+            assert git_snapshot()[1:] == before[1:] and receipt.read_bytes() == witness, case
+            assert (index.read_bytes(), index.stat().st_ino) == stage, case
+            assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
+            observed = finished
+            exchanges[slot] = resumed["exit"]
+        result.update(retained_opposite_slots=exchanges, protected_opposite_directory_identities=True)
     if prerequisite_first:
         assert not (child / independent).exists(), case
         payload.update(missing_file=independent, missing_directory=independent, expected_file_count=len(independent_files),
@@ -5742,6 +5759,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                           if any(marker in case for case in cases or ())), 1)
     neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
     prerequisite_structural_fixture = any("-prerequisite-directory" in case for case in cases or ())
+    multiple_opposite_fixture = any("-multi-opposite-" in case for case in cases or ())
     structural_fixture = structural_completion_fixture or structural_export_fixture or structural_retained_fixture or absent_structural_fixture
     mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
@@ -5799,6 +5817,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "third.txt").write_bytes(b"original third file\x00")
     if structural_fixture:
         initial_structure = STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)
+        if multiple_opposite_fixture:
+            initial_structure |= STRUCTURAL_EXTRA_ORIGINAL
         if neighboring_structural_fixture:
             initial_structure |= STRUCTURAL_NEIGHBOR
         if prerequisite_structural_fixture:
@@ -5817,6 +5837,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "reshape").unlink()
         shutil.rmtree(leaf / "flatten")
         target_structure = STRUCTURAL_TARGET | structural_interior_files("reshape", interior_size)
+        if multiple_opposite_fixture:
+            (leaf / "tail-shape").unlink()
+            target_structure |= STRUCTURAL_EXTRA_TARGET
         if neighboring_structural_fixture:
             target_structure |= STRUCTURAL_NEIGHBOR_TARGET
         if prerequisite_structural_fixture:
@@ -7603,7 +7626,8 @@ def main() -> int:
     parser.add_argument("--submodule-interior-structural-only", action="store_true")
     parser.add_argument("--submodule-large-interior-only", choices=("max", "overflow", "scattered"))
     parser.add_argument("--submodule-structural-neighbor-only",
-                        choices=("files", "directories", "refusals", "prerequisites", "opposite", "opposite-refusals"))
+                        choices=("files", "directories", "refusals", "prerequisites", "opposite", "opposite-refusals",
+                                 "multi-opposite", "multi-opposite-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -7675,6 +7699,11 @@ def main() -> int:
                              "forward-opposite-directory", "reverse-opposite-directory"),
                 "opposite-refusals": ("forward-opposite-file-edited", "forward-opposite-directory-foreign",
                                       "forward-opposite-directory-scattered", "forward-opposite-file-late"),
+                "multi-opposite": ("forward-multi-opposite-file", "reverse-multi-opposite-file",
+                                   "forward-multi-opposite-directory", "reverse-multi-opposite-directory"),
+                "multi-opposite-refusals": ("forward-multi-opposite-file-edited", "forward-multi-opposite-directory-foreign",
+                                            "forward-multi-opposite-directory-scattered",
+                                            "forward-multi-opposite-file-late", "reverse-multi-opposite-file-late"),
             }
             selected_structural_cases = (partial_cases if args.submodule_partial_structural_only else
                                          interior_cases if args.submodule_interior_structural_only else

@@ -1378,8 +1378,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # leaf was selected by missing_directory_plan and the existing
                     # structural root is already the verified destination directory.
                     recovered_raw = recovered_path.encode()
-                    need(not opposite_roots or (len(opposite_roots) == 1 and
-                         recovered_raw in absent_roots and not remaining_missing),
+                    need(not opposite_roots or (recovered_raw in absent_roots and not remaining_missing),
                          "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and
@@ -1465,7 +1464,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             else:
                 result["pending_exchange"] = len(pending_exchange) if not remaining_missing and not opposite_roots else 0
                 if opposite_roots:
-                    result["pending_structural_exchange"] = opposite_roots[0].decode()
+                    result["pending_structural_exchanges"] = [root.decode() for root in opposite_roots]
                 result["remaining_missing"] = len(remaining_missing)
                 result["mixed_staging"] = mixed_staging
                 if recover_directory:

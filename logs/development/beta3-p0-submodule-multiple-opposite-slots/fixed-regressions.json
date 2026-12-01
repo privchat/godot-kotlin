@@ -1,0 +1,58 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten"
+      ],
+      "retained_opposite_slots": {
+        "reshape": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape"
+      ],
+      "retained_opposite_slots": {
+        "flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-forward-opposite-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape/deep/first.bin",
+        "reshape/second.bin"
+      ],
+      "retained_opposite_slots": {
+        "flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-opposite-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten/deep/first.bin",
+        "flatten/second.bin"
+      ],
+      "retained_opposite_slots": {
+        "reshape": 0
+      },
+      "protected_opposite_directory_identities": true
+    }
+  }
+}

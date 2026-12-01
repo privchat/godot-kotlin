@@ -1099,11 +1099,13 @@ func _missing_directory_follow_up(result: Dictionary, mode: String) -> String:
 
 
 func _missing_structural_follow_up(result: Dictionary, mode: String) -> String:
-	var path: String = result.get("pending_structural_exchange", "")
-	if path.is_empty():
+	var paths: Array = result.get("pending_structural_exchanges", [])
+	if paths.is_empty():
 		return ""
 	var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode.begins_with("recover-original-") else SUBMODULE_COMPLETE_FILE_MENU_LABEL
-	return "\nVerified file/directory replacement remains at %s. Run %s to review it." % [path, next]
+	if paths.size() == 1:
+		return "\nVerified file/directory replacement remains at %s. Run %s to review it." % [paths[0], next]
+	return "\n%d verified file/directory replacements remain. Run %s to review %s next." % [paths.size(), next, paths[0]]
 
 
 func _confirm_partial_submodule_step(mode: String = "finish") -> void:
