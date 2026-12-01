@@ -73,6 +73,8 @@
 
 - MultiplayerPeer 的公开发包入口保留合法错误码，同时拒绝脚本虚方法的超宽或未定义返回。普通版和 .NET 同一夹具核对原始字节、回调次数、恢复和释放。[实跑](../logs/development/beta3-p0-multiplayer-packet-errors/manifest.json)
 
+- 引用字典的 `entries.remove` 在遍历前只读取一次查询键。真实导出属性 29 项通过，七项新增反例与 Kotlin/Native 标准字典行为一致，97 张凭证全部释放。 [实跑](../logs/development/beta3-p0-owned-entry-key-order/manifest.json)
+
 - 引用列表移除时，若自定义比较重入且让原匹配项移位，删除会停止，保全比较已执行的变更。原槽仍保有同一对象时可继续，例如在尾部追加。11 个真实导出属性用例中 37 张凭证全部释放，8 个重叠子视图对照通过。[实跑](../logs/development/beta3-p0-list-remove-reentrant-slots/manifest.json)
 
 - 拼接两个字符串模板的多行返回式可在实际续行停下。远程调试依次命中四个访问器和两条返回行，两条返回行均显示调用者局部值 71，脚本输出及两个对照保持一致。[实跑](../logs/development/beta3-p0-split-template-return/result.json)

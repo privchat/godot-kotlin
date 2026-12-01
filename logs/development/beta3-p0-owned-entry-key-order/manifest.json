@@ -1,0 +1,73 @@
+{
+  "base": "17de13231cece01d5dc8f6b8ab8d7601bb5da811",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "inputs_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "0308ecf9af2b2f3449a5353989eba57fef92efbf67c9a12bc5fcd2783b8bd7d0",
+    "binding/src/scripts/kotlin/export_holder.kt": "18560831875fdbd9898250af31ef1c4a9adca709364d1bf318b237d608e93f71",
+    "parity/owned-entry-single-remove/probe.gd": "837c9b2c1f2ff50208787d1c7d63c92f5109cb7b30825b4366d31ae10b5b5c3b",
+    "parity/owned-entry-single-remove/run.py": "5455b61ff5823cdaf4266dcdb7c21efac85066891a602cd93116f94c0443496f"
+  },
+  "native_reference_binary_sha256": "2242adca21523d6f9b8de49e768f7ebee8f1ae530d334d7a2398a9eabb1df265",
+  "native_reference_exit": 0,
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "case_exits": {
+    "before": 1,
+    "after": 0
+  },
+  "case_count": 29,
+  "new_cases": 7,
+  "control_results": {
+    "owned-map-view-current": {
+      "passed": true,
+      "exit": 0,
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "library_sha256": "0136345007f64dd39b9a9df07c26544ac4d4ad0ec801bb2b34a3cf16d36b8516",
+      "log_sha256": "5e413b98db3917a9eb6531a24e3c7776179311f9634e8fdae00b6826accc9701"
+    },
+    "owned-map-view-bulk": {
+      "passed": true,
+      "exit": 0,
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "library_sha256": "0136345007f64dd39b9a9df07c26544ac4d4ad0ec801bb2b34a3cf16d36b8516",
+      "log_sha256": "3b6bb9be2e98183a59305e9b509333cf0b6ab4f6d0327a96a87331b3db9cdc78"
+    },
+    "owned-values-remove-equality": {
+      "passed": true,
+      "exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "library_sha256": "0136345007f64dd39b9a9df07c26544ac4d4ad0ec801bb2b34a3cf16d36b8516",
+      "log_sha256": "062be9f3f2bf418696627dcec8170bc28700bba834acad3f5d0be0f5dcdec07b"
+    }
+  },
+  "library_sha256": {
+    "before": "2d5b6e71a03176c7eb86d52c26db03f8d1636bb3d18c0d444355b8103970adea",
+    "after": "0136345007f64dd39b9a9df07c26544ac4d4ad0ec801bb2b34a3cf16d36b8516"
+  },
+  "log_sha256": {
+    "after-build.log": "d946835f5c533ee498dfdc3b2cf574757ef1e207c963b7932274c04a79a82033",
+    "after-probe.log": "062328023484328e916b9a32a25cbc96da26281b8da7c64503d30d5eb69e05e0",
+    "after-runner.log": "cfa83831bbb7c6bba6764c29d2064ab3431ccde287d74dea44a001b36b8b6ada",
+    "before-build.log": "310d077bcacd947adc0a8ba6efc5767958ea080b76020c0db29be0a655f4e670",
+    "before-probe.log": "36b268b8455c011fe6a93173d5d7df9e8f1b0608e2c23965a847d98e429cfa27",
+    "before-runner.log": "0f39fefcf7f8ff5d8749c57cba501ff4bba8b7414a2eaacd989c64f78508c2d5",
+    "native-reference-version.log": "1078b5642a6c6f9d3d6923f45b1b858811f661b6303ae0bee1c935564bcb25a3",
+    "native-reference.log": "fd644de49b0cd9027e9c0ba1fa2f3e6142fd599b7fbf484237d124d92f404d7a",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

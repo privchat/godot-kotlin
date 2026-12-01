@@ -23,7 +23,7 @@ output = result.stdout + result.stderr
 witnesses = [line for line in output.splitlines() if line.startswith('OWNED_ENTRY_SINGLE_REMOVE ')]
 counters = next((line for line in output.splitlines() if '[godot-kotlin] script counters:' in line), '')
 counts = {key: int(value) for key, value in re.findall(r'(\w+)=(\d+)', counters)}
-valid = (result.returncode == 0 and len(witnesses) == 22
+valid = (result.returncode == 0 and len(witnesses) == 29
          and not any('ERROR:' in line or 'leaked at exit' in line for line in output.splitlines())
          and counts.get('owned_live') == 0 and counts.get('prop_container_unheld') == 0
          and counts.get('prop_reconcile_take') == 0 and counts.get('prop_reconcile_drop') == 0)

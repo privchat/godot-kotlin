@@ -937,19 +937,42 @@ class ExportHolder : Node2D() {
         if (mode == 7L) stylesAlias.remove("b")
         if (mode == 9L) saved.setValue(two)
         if (mode == 10L) stylesAlias.remove("a")
+        if (mode == 25L) stylesAlias.clear()
+        var keyReads = 0
+        var valueReads = 0
         val custom = object : MutableMap.MutableEntry<String, RefCounted> {
             override val key: String get() {
+                keyReads++
+                when (mode) {
+                    22L -> return if (keyReads == 1) "b" else "c"
+                    23L -> return "c"
+                    24L -> return if (keyReads == 1) "missing" else "b"
+                    25L -> return "a"
+                    26L -> {
+                        stylesAlias["d"] = two
+                        return "b"
+                    }
+                    27L -> {
+                        stylesAlias.remove("a")
+                        return "b"
+                    }
+                    28L -> {
+                        styles = entryReplacementAlias
+                        return "b"
+                    }
+                }
                 if (mode == 12L) throw IllegalStateException("entry-failed")
                 if (mode == 16L) stylesAlias["a"] = two
                 return if (mode == 20L) "missing" else "a"
             }
             override val value: RefCounted get() {
-                if (mode == 11L || mode == 20L) throw IllegalStateException("entry-failed")
+                valueReads++
+                if (mode == 24L || mode == 25L || mode == 11L || mode == 20L) throw IllegalStateException("entry-failed")
                 if (mode == 13L) stylesAlias["a"] = two
                 if (mode == 14L) stylesAlias["d"] = two
                 if (mode == 15L) stylesAlias.remove("b")
                 if (mode == 21L) styles = entryReplacementAlias
-                return if (mode == 16L) two else one
+                return if (mode == 16L || mode == 23L) two else one
             }
             override fun setValue(newValue: RefCounted): RefCounted = throw UnsupportedOperationException()
         }
@@ -961,7 +984,7 @@ class ExportHolder : Node2D() {
                 2L -> entries.remove(tmpDetachedMapEntry("a", two))
                 3L -> entries.remove(tmpDetachedMapEntry("missing", one))
                 8L -> stylesAlias.entries.remove(saved)
-                11L, 12L, 13L, 14L, 15L, 16L, 20L, 21L -> entries.remove(custom)
+                11L, 12L, 13L, 14L, 15L, 16L, 20L, 21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L -> entries.remove(custom)
                 17L -> stylesAlias.keys.remove("a")
                 18L -> stylesAlias.values.remove(one)
                 19L -> stylesAlias.remove("a") != null
@@ -978,10 +1001,15 @@ class ExportHolder : Node2D() {
             11L, 12L -> "getter"
             else -> "none"
         }
-        val expectedRemoved = mode in listOf(0L, 1L, 4L, 8L, 9L, 13L, 16L, 17L, 18L, 19L, 21L)
-        val protocol = failure == expectedFailure && (failure != "none" || removed == expectedRemoved)
+        val expectedRemoved = mode in listOf(0L, 1L, 4L, 8L, 9L, 13L, 16L, 17L, 18L, 19L, 21L, 22L, 23L, 26L, 27L, 28L)
+        val reads = mode < 22L || keyReads == 1 && valueReads == if (mode == 24L || mode == 25L) 0 else 1
+        val protocol = failure == expectedFailure && (failure != "none" || removed == expectedRemoved) && reads
         val expectedKeys = when {
-            mode == 18L -> "ac"
+            mode == 18L || mode == 22L || mode == 28L -> "ac"
+            mode == 23L -> "ab"
+            mode == 25L -> ""
+            mode == 26L -> "acd"
+            mode == 27L -> "c"
             expectedRemoved || mode == 10L -> "bc"
             mode == 6L || mode == 14L -> "abcd"
             mode == 7L || mode == 15L -> "ac"
@@ -991,7 +1019,7 @@ class ExportHolder : Node2D() {
         val keys = stylesAlias.keys.joinToString("")
         val contents = keys == expectedKeys &&
             (!stylesAlias.containsKey("a") || stylesAlias.getValue("a").instanceId == expectedA) &&
-            (mode != 21L || styles.keys.joinToString("") == "a" && styles.getValue("a").instanceId == one.instanceId)
+            (mode !in listOf(21L, 28L) || styles.keys.joinToString("") == "a" && styles.getValue("a").instanceId == one.instanceId)
         val balanced = one.referenceCount == initialOne - 2 + styles.values.count { it.instanceId == one.instanceId } &&
             two.referenceCount == initialTwo - 1 + styles.values.count { it.instanceId == two.instanceId }
         stylesAlias.clear()
@@ -999,7 +1027,7 @@ class ExportHolder : Node2D() {
             two.referenceCount == initialTwo - 1 + styles.values.count { it.instanceId == two.instanceId }
         styles = mapOf()
         val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
-        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released removed=$removed failure=$failure mode=$mode keys=$keys"
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released removed=$removed failure=$failure mode=$mode keys=$keys key_reads=$keyReads value_reads=$valueReads"
     }
 
 

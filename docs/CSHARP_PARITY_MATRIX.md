@@ -66,6 +66,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 Kotlin／C# 补验联机发包返回、载荷和清理，Kotlin 六种非法返回均拒绝。[实跑](../logs/development/beta3-p0-multiplayer-packet-errors/manifest.json)
 
+官方 beta3 容器专项验证导出字典查询键的单次读取、重入和引用释放。 [实跑](../logs/development/beta3-p0-owned-entry-key-order/manifest.json)
+
 官方 beta3 容器专项核验列表比较重入后的槽保护及引用释放。[实跑](../logs/development/beta3-p0-list-remove-reentrant-slots/manifest.json)
 
 官方 beta3 远程调试补验字符串模板返回式的续行停点与调用者局部值。[实跑](../logs/development/beta3-p0-split-template-return/result.json)

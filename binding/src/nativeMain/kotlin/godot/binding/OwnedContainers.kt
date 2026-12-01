@@ -548,7 +548,10 @@ internal class OwnedEntrySet<K, V>(
         bulkOwnedView(iterator(), elements, retain = true)
 
     override fun remove(element: MutableMap.MutableEntry<K, V>): Boolean {
-        val current = backing.firstOrNull { it.key == element.key } ?: return false
+        // Read the query key once before opening the backing iterator. A custom
+        // getter can change either its answer or the map itself.
+        val key = element.key
+        val current = backing.firstOrNull { it.key == key } ?: return false
         if (current.value != element.value) return false
         // Compare in the original order, then capture the live value: the
         // query getter may have replaced it without invalidating EntryRef.

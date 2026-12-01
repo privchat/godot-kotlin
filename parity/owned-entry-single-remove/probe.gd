@@ -3,7 +3,7 @@ func _initialize() -> void:
 	_probe.call_deferred()
 func _probe() -> void:
 	var passed := true
-	for mode in range(22):
+	for mode in range(29):
 		var holder = load("res://scripts/export_holder.kt").new()
 		var one := RefCounted.new()
 		var two := RefCounted.new()
