@@ -4,14 +4,18 @@ func _initialize() -> void:
 func _probe() -> void:
 	var passed := true
 	var arguments := OS.get_cmdline_user_args()
-	var cases = range(10) if arguments.is_empty() else [int(arguments[0])]
+	var aliased := "--aliased" in arguments
+	if aliased:
+		arguments.remove_at(arguments.find("--aliased"))
+	var method := "kotlin_list_alias_comparing_bulk" if aliased else "kotlin_list_owning_bulk"
+	var cases = range(8 if aliased else 10) if arguments.is_empty() else [int(arguments[0])]
 	for mode in cases:
 		var holder = load("res://scripts/export_holder.kt").new()
 		var one := RefCounted.new()
 		var two := RefCounted.new()
 		var weak_one: WeakRef = weakref(one)
 		var weak_two: WeakRef = weakref(two)
-		var trace = holder.call("kotlin_list_owning_bulk", one, two, mode)
+		var trace = holder.call(method, one, two, mode)
 		var completed: bool = trace != null
 		if not completed:
 			trace = "protocol=false contents=false balanced=false safe=false released=false mode=%d dispatch_failed=true" % mode

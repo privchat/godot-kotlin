@@ -240,24 +240,6 @@ internal object ContainerRefs {
             KotlinScriptType.count("prop_container_release")
         }
     }
-
-    /**
-     * The bulk-mutation half of [give]: `removeAll`/`retainAll` answer only "something changed", so what was given
-     * back is the difference between the two multisets of ids, counted per occurrence.
-     */
-    fun giveRemoved(claims: List<ContainerClaim>, before: List<Any?>, after: List<Any?>) {
-        val left = HashMap<Long, Int>()
-        for (item in after) refCountedId(item)?.let { left[it] = (left[it] ?: 0) + 1 }
-        for (item in before) {
-            val id = refCountedId(item) ?: continue
-            val remaining = left[id] ?: 0
-            if (remaining > 0) {
-                left[id] = remaining - 1
-                continue
-            }
-            give(claims, item)
-        }
-    }
 }
 
 /**
@@ -358,23 +340,14 @@ internal class OwnedList<E>(
     override fun retainAll(elements: Collection<E>): Boolean = bulk(elements, retain = true)
 
     private fun bulk(elements: Collection<E>, retain: Boolean): Boolean {
-        // Preserve the existing backing implementation only for actual storage
-        // aliases, including this list and its sublists. An independent owning
-        // source can still invoke author equality; settle it through our iterator.
-        if (elements is OwnedList<*> && elements.claims === claims) {
-            val held = claims.snapshot()
-            val before = backing.toList()
-            val changed = if (retain) backing.retainAll(elements) else backing.removeAll(elements)
-            if (changed) ContainerRefs.giveRemoved(held, before, backing)
-            return changed
-        }
-        // A custom Collection.contains may throw or mutate this list. Remove through
-        // the owning iterator so each completed removal settles its reference before
-        // the next callback, without rollback or a second multiset reconciliation.
+        // A view of this storage would see each deletion while it provides
+        // membership. Freeze the view before mutating so it keeps the same
+        // members throughout, and settle every completed removal immediately.
+        val members = if (elements is OwnedList<*> && elements.claims === claims) ArrayList(elements) else elements
         var changed = false
         val cursor = iterator()
         while (cursor.hasNext()) {
-            if (elements.contains(cursor.next()) != retain) {
+            if (members.contains(cursor.next()) != retain) {
                 cursor.remove()
                 changed = true
             }

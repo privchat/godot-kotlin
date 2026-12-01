@@ -14328,6 +14328,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/owned-list-owning-bulk/run.py"),
                        "--out", str(LOGS / "owned-list-owning-bulk-check")],
                       "owned-list-owning-bulk-driver", timeout=120).strip())
+        print(execute([sys.executable, str(ROOT / "parity/owned-list-owning-bulk/run.py"),
+                       "--aliased", "--out", str(LOGS / "owned-list-aliased-bulk-check")],
+                      "owned-list-aliased-bulk-driver", timeout=120).strip())
         # P5-328 (matrix 1.14): the singleton parity cell, shared with the official C# reference run.
         run_scene("singleton_probe", "singleton-probe", expected="SINGLE_RESULT failures=0")
         # P5-329 (matrix 1.3): the node transform parity cell, shared with the official C# reference run.

@@ -1,0 +1,29 @@
+{
+  "base": "788d181fb5cd3e28f6e05cc792e462816fa04eff",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "commands": [
+    "python3 dev.py build",
+    "python3 parity/owned-list-owning-bulk/run.py --aliased --out <evidence>",
+    "python3 parity/owned-list-owning-bulk/run.py --out <evidence>",
+    "python3 parity/owned-bulk-failure/run.py --reentrant --replacement --iterator --out <evidence>"
+  ],
+  "before_library_sha256": "96f0b1f09ea58baa4dcd5ecccdd25c5a63baa8c5e0ea9f34c5c5a43cb25a1be6",
+  "after_library_sha256": "13594f2104b13e2d7ef9e274451d84ec034aac629fdfeacb33fd2604209b4683",
+  "candidate_sources": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "56119b6da62aa625d3915e95ef344b57b62a02d289cc546072e93492176dfb3f",
+    "binding/src/scripts/kotlin/export_holder.kt": "cbba446b999d96ccc83ea1b723ecb95d3e79fcff0b6a322945adaed601e56365",
+    "parity/owned-list-owning-bulk/probe.gd": "875ab5a800ef0fafdfb698a97588fd35906ddd10cebb0901467bae5654752300",
+    "parity/owned-list-owning-bulk/run.py": "4ca06a2790c30d852fa195a21cca72721e0596d706e592f2980ee290bbdd009f"
+  },
+  "evidence_sha256": {
+    "after/probe.log": "c765d1551b68b365923f41cde768d6c2d60d8cb8141f9031a4dd5727123b700e",
+    "after/result.json": "f349ac86c682b01d5c89c8992d33d334ace87a8d58b715d559aa446dfaf4135b",
+    "before/probe.log": "89771ab458ba10dafaab4259d785136c57ad9e15f98d2ec046f315e5e23d6da8",
+    "before/result.json": "83305ac9489c392d78c2f6f7c963e7d54d1696b53deceac83ec6cc431f59f6ca",
+    "bulk-control/probe.log": "e76b3e455b13f8e72d293502ebeca791dad1ec3a9886be6135de3fe97e46d680",
+    "bulk-control/result.json": "6346f8157eb9a0a6a7d53be2b8957e3f403bcc863c87c052389e66f934eef60f",
+    "independent-control/probe.log": "6a266ccec27eb81440b8019b45bca5887c494fac4f1730320a99b21a0626be26",
+    "independent-control/result.json": "5461651c5b28874a467f6e8b2fe874fad1c9c024590a0638888032cd794b49d9"
+  }
+}
