@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 私有内联可空顶层扩展的标量访问器在当前脚本实例上可进入独立调试帧。远程调试核对 setter 两个局部值和调用者栈恢复，空接收者、异实例、对象返回及两项既有工作流通过对照。[实跑](../logs/development/beta3-p0-inline-top-level-accessor-frames/result.json)
+
 - 全限定集合别名链允许用标准 Kotlin 容器嵌套可空类型实参。超预算的真实 CodeEdit 精确跳转到 `Map<Int, List<String?>>` 重载，文件私有包装、内层缺失和精确候选缺失都拒绝。[实跑](../logs/development/beta3-p0-nested-collection-alias-arguments/result.json)
 
 - MultiplayerPeer 的公开发包入口保留合法错误码，同时拒绝脚本虚方法的超宽或未定义返回。普通版和 .NET 同一夹具核对原始字节、回调次数、恢复和释放。[实跑](../logs/development/beta3-p0-multiplayer-packet-errors/manifest.json)

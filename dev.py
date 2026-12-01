@@ -14968,6 +14968,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-top-level-extension-accessors-engine.log")],
                       "debugger-property-top-level-extension-accessors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-inline-top-level-extension-accessors",
+                       "--log", str(LOGS / "debugger-property-inline-top-level-extension-accessors-engine.log")],
+                      "debugger-property-inline-top-level-extension-accessors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-declared-inline-getter",
                        "--log", str(LOGS / "debugger-property-declared-inline-getter-engine.log")],
                       "debugger-property-declared-inline-getter", timeout=150).strip())

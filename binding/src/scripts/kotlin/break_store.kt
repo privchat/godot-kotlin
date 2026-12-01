@@ -37,6 +37,18 @@ private val Long.scalarTopLevelExtensionFixture: Long
     get() =
         this + 3L // top-level extension forbidden scalar
 
+private var BreakStore?.inlineTopLevelFixture: Long
+    inline get() =
+        this?.readTopLevelExtensionFixture() ?: 19L // inline top-level getter
+    inline set(value) {
+        val scaled = value * 2L
+        writeNullableTopLevelExtensionFixture(this, scaled) // inline top-level setter
+    }
+
+private val BreakStore.inlineTopLevelObject: BreakStore
+    inline get() =
+        this // inline top-level forbidden object
+
 class BreakStore : GodotScript() {
     @Export var label: String = "breakstore"
 
@@ -10409,6 +10421,21 @@ class BreakStore : GodotScript() {
         val scalar = 9L.scalarTopLevelExtensionFixture
         return "$result:$foreignResult:$nullableResult:$updated:$foreignNullableResult:$foreignUpdated:" +
             "$missing:$nullTopLevelExtensionWrite:$scalar:$callerLocal" // top-level extension caller
+    }
+
+    fun kotlin_debug_inline_top_level_extension_accessors(): String {
+        val callerLocal = 73L
+        val foreign: BreakStore? = BreakStore()
+        foreign.inlineTopLevelFixture = 2L
+        val foreignResult = foreign.inlineTopLevelFixture
+        val active: BreakStore? = this
+        active.inlineTopLevelFixture = 7L // inline top-level call setter
+        val result = active.inlineTopLevelFixture // inline top-level call getter
+        val absent: BreakStore? = null
+        absent.inlineTopLevelFixture = 8L
+        val nullResult = absent.inlineTopLevelFixture
+        val sameObject = inlineTopLevelObject === this
+        return "$result:$foreignResult:$nullResult:$nullTopLevelExtensionWrite:$sameObject:$callerLocal" // inline top-level caller
     }
 
     private var memberExtensionDigits = 0L

@@ -766,10 +766,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // A scalar member extension still belongs to its dispatch receiver.
                 if (extension != null && !isDebuggerScalar(extension.getType())) return null;
             } else {
-                // A top-level extension can belong only to the actual running script receiver.
-                // A nullable receiver can participate only while it is that same live script object.
-                if (!(property.getParent() instanceof IrFile) || extension == null || accessor.isInline() ||
-                    accessor.isSuspend() ||
+                // The runtime accepts a top-level extension only on the same live script object.
+                // Inline accessors must also satisfy the authored private scalar checks below.
+                if (!(property.getParent() instanceof IrFile) || extension == null || accessor.isSuspend() ||
                     !isClassOrDerivedFrom(extension.getType(), "godot.scripting.GodotScript")) return null;
                 receiver = extension;
             }
