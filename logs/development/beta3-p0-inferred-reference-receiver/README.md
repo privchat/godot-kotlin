@@ -1,0 +1,7 @@
+# Bound callable references with a constructor-inferred local receiver
+
+The official macOS arm64 Godot 4.8-beta3 headless CodeEdit probe issues `symbol_lookup` from an unsaved Kotlin tab. An ordinary function begins with `val subject = Receiver()` and the typed `subject::referencePick` initializer immediately follows. Kotlin infers the receiver type from an explicitly imported source class. The `Int` extension and `String` member must open their exact read-only declarations. A same-name factory imported explicitly from another package, an untyped reference and an omitted winning overload must refuse. The probe verifies the active buffer, caret and saved source and restores the temporary fixture.
+
+Run `python3 parity/editor_tooling.py --only kbudgetinferredreceiver` on `008e1a04` and with the patch. Both share the same engine, native editor bridge, K2 plugin and fixture. `kbudgetclassifierreference` checks the preceding unbound receiver workflow. File, byte, dependency and editor deadlines remain unchanged.
+
+The proof requires a uniquely visible ordinary class in the actual compiler snapshot. A same-name function, callable value or parameter can change the constructor expression, so the proof declines those cases. The independent K2 controls show that a factory can validly produce the exact receiver and that dropping the best overload can lead K2 alone to `Any`. Production refuses both outside its proof. The selected receiver class, all callable candidates and their type dependencies remain subject to the established closure.

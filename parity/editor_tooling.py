@@ -1008,6 +1008,7 @@ def main():
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
+        "kbudgetinferredreceiver": "KOTLIN_BUDGET_INFERRED_RECEIVER_RESULT",
         "kbudgetclassifierreference": "KOTLIN_BUDGET_CLASSIFIER_REFERENCE_RESULT",
     }
     if args.only in budget_references:
@@ -1134,7 +1135,7 @@ def main():
                             "package proof.middle\nimport proof.target.IntRoot\n// " + "x" * 16_384
                             + "\ntypealias LateHop = IntRoot\n")
                     receiver = ""
-                    if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference"):
+                    if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference", "kbudgetinferredreceiver"):
                         receiver = "ExtensionReceiver."
                         (sources / "Receivers.kt").write_text(
                             "package proof.reference\nclass ExtensionReceiver\n"
@@ -1142,6 +1143,10 @@ def main():
                             "    fun referencePick(value: Any): Int = 0\n"
                             "    fun referencePick(value: String): Int = value.length\n"
                             "}\n")
+                    if mode == "kbudgetinferredreceiver":
+                        (sources / "OtherFactory.kt").write_text(
+                            "package proof.factory\nfun ExtensionReceiver(): proof.reference.ExtensionReceiver = "
+                            "proof.reference.ExtensionReceiver()\n")
                     for index in range(260):
                         (sources / f"Filler{index:03}.kt").write_text(
                             f"package proof.reference\nfun unrelatedReference{index:03}() = {index}\n")

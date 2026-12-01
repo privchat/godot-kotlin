@@ -2813,8 +2813,12 @@ REFERENCE_LOCAL_RECEIVER = re.compile(
     r"\s*val[ \t]+(" + IDENTIFIER.pattern + r")[ \t]*:[ \t]*(?P<type_name>"
     + IDENTIFIER.pattern + r")[ \t]*=[ \t]*(?P=type_name)[ \t]*\([ \t]*\)[ \t]*;?\s*"
 )
+REFERENCE_INFERRED_RECEIVER = re.compile(
+    r"\s*val[ \t]+(" + IDENTIFIER.pattern + r")[ \t]*=[ \t]*("
+    + IDENTIFIER.pattern + r")[ \t]*\([ \t]*\)[ \t]*;?\s*"
+)
 REFERENCE_CLASSIFIER = re.compile(
-    r"(?m)^[ \t]*(?:(?:public|internal|open|abstract|final|sealed)[ \t]+)*(?:class|interface)[ \t]+("
+    r"(?m)^[ \t]*(?:(?:public|internal|open|abstract|final|sealed)[ \t]+)*(class|interface)[ \t]+("
     + IDENTIFIER.pattern + r")(?!\w)"
 )
 REFERENCE_COMPANION = re.compile(r"\bcompanion\s+object\b")
@@ -2916,16 +2920,20 @@ def reference_classifier_target(masked, receiver, spelling):
     parameters = anchor_parameter_types(spelling, 0, apply_anchor_arguments, 0)
     if parameters is None or not parameters[0] or parameters[0][0] != receiver:
         return None
-    imports = readable_reference_imports(masked)
+    return reference_import_target(readable_reference_imports(masked), receiver)
+
+
+def reference_import_target(imports, name):
     if imports is None:
         return None
-    packages = [item.rpartition(".")[0] for item in imports if item.rpartition(".")[2] == receiver]
-    return (packages[0], receiver) if len(packages) == 1 and packages[0] else None
+    packages = [item.rpartition(".")[0] for item in imports if item.rpartition(".")[2] == name]
+    return (packages[0], name) if len(packages) == 1 and packages[0] else None
 
 
-def proven_reference_classifier(masked, name):
-    declarations = [item for item in REFERENCE_CLASSIFIER.finditer(masked) if item[1] == name]
-    return (len(declarations) == 1 and enclosing_scopes(masked, masked, declarations[0].start(), "") == ([], None)
+def proven_reference_classifier(masked, name, *, constructor=False):
+    declarations = [item for item in REFERENCE_CLASSIFIER.finditer(masked) if item[2] == name]
+    return (len(declarations) == 1 and (not constructor or declarations[0][1] == "class")
+            and enclosing_scopes(masked, masked, declarations[0].start(), "") == ([], None)
             and not REFERENCE_COMPANION.search(masked)
             and not any(item[1] == name for item in LOCAL_BINDING.finditer(masked)))
 
@@ -3030,14 +3038,22 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             return False
         arguments, imported_alias, receiver, classifier = expected
         if receiver and classifier is None:
-            if not scopes or readable_reference_imports(masked) is None:
+            imports = readable_reference_imports(masked)
+            if not scopes or imports is None:
                 return False
             # Account for the whole prefix so no other statement can narrow or shadow the receiver.
             line_start = masked.rfind("\n", 0, offset) + 1
             prior = masked[scopes[0][1] + 1:line_start]
             if prior.strip():
                 declaration = REFERENCE_LOCAL_RECEIVER.fullmatch(prior)
-                if (declaration is None or declaration[1] != receiver
+                if declaration is None:
+                    declaration = REFERENCE_INFERRED_RECEIVER.fullmatch(prior)
+                    if declaration is None:
+                        return False
+                    classifier = reference_import_target(imports, declaration[2])
+                    if classifier is None:
+                        return False
+                if (declaration[1] != receiver
                         or sum(binding[1] == receiver for binding in LOCAL_BINDING.finditer(masked)) != 1):
                     return False
                 local_reference_receiver = True
@@ -3055,7 +3071,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
                           has_plain_function_parameter(declaration_headers[-1], receiver))
     if reference and receiver and not (parameter_receiver or local_reference_receiver or classifier):
         return False
-    if classifier is not None and receiver in bindings:
+    if classifier is not None and not local_reference_receiver and receiver in bindings:
         return False
     if (safe_call or guarded_receiver or grouped_receiver) and not parameter_receiver:
         # The receiver must keep its binding through the type test. Entering a confirmed branch
@@ -3169,7 +3185,15 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     additional_imports = []
     if classifier is not None:
         witness = visible_snapshot(classifier, call_scope)
-        if witness is None or not proven_reference_classifier(witness[1], receiver):
+        _, classifier_name = classifier
+        if witness is None or not proven_reference_classifier(witness[1], classifier_name,
+                                                               constructor=local_reference_receiver):
+            return False
+        if local_reference_receiver and (classifier_name in bindings
+                or has_plain_function_parameter(declaration_headers[-1], classifier_name)
+                or any(event[0] == "fun" and event[1] == classifier_name
+                       for text in (masked, witness[1]) for event in declaration_scan(text))):
+            # A same-name factory or callable value can change the inferred receiver type.
             return False
         imports = readable_reference_imports(witness[1])
         if imports is None:

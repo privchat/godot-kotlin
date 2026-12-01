@@ -200,6 +200,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "bound")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetlocalboundreference":
 		call_deferred("_kotlin_budget_callable_reference", "local_bound")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinferredreceiver":
+		call_deferred("_kotlin_budget_callable_reference", "inferred")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetclassifierreference":
 		call_deferred("_kotlin_budget_callable_reference", "classifier")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
@@ -19686,7 +19688,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 
 func _kotlin_budget_callable_reference(mode := "") -> void:
 	var classifier := mode == "classifier"
-	var constructed := mode == "local_bound"
+	var inferred := mode == "inferred"
+	var constructed := inferred or mode == "local_bound"
 	var bound := constructed or mode == "bound"
 	var local := bound or mode == "local"
 	var alias := mode == "alias"
@@ -19707,11 +19710,15 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		return
 	var base := get_editor_interface().get_base_control()
 	var header := "package test.project\nimport proof.reference.*\n"
+	if inferred:
+		header += "import proof.reference.ExtensionReceiver\n"
 	var local_header := header + "fun inspectReference() {\n    "
 	if bound:
 		local_header = header + "fun inspectReference(subject: ExtensionReceiver) {\n    "
 	if constructed:
 		local_header = header + "fun inspectReference() {\n    val subject: ExtensionReceiver = ExtensionReceiver()\n    "
+	if inferred:
+		local_header = local_header.replace("subject: ExtensionReceiver", "subject")
 	var receiver := "subject" if bound else ""
 	if classifier:
 		receiver = "ExtensionReceiver"
@@ -19722,6 +19729,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if classifier:
 		prefix += "import proof.reference.ExtensionReceiver\n"
 	if constructed:
+		row += 1
+	if inferred:
 		row += 1
 	if external:
 		prefix = header + "import proof.reference.ExternalInt\n"
@@ -19740,6 +19749,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
 		marker = "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE"
+	if inferred:
+		marker = "KOTLIN_BUDGET_INFERRED_RECEIVER"
 	if classifier:
 		marker = "KOTLIN_BUDGET_CLASSIFIER_REFERENCE"
 	var original := editor.text
@@ -19792,6 +19803,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if constructed:
 		refusal_prefix = prefix.replace("val subject", "var subject")
 		refusal_row = row
+	if inferred:
+		refusal_prefix = prefix.replace("import proof.reference.ExtensionReceiver", "import proof.factory.ExtensionReceiver")
 	if classifier:
 		refusal = "val chosen: (Int) -> Int = ExtensionReceiver()::referencePick"
 	editor.text = refusal_prefix + refusal + ending
@@ -19830,6 +19843,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " preceding_statement_refused="
 	if constructed:
 		boundary = " mutable_receiver_refused="
+	if inferred:
+		boundary = " factory_receiver_refused="
 	if classifier:
 		boundary = " computed_receiver_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],

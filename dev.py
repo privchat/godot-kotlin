@@ -14520,6 +14520,8 @@ def main():
                            "--only", "kbudgetlocalboundreference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-classifier-reference", 180,
                            "--only", "kbudgetclassifierreference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-inferred-receiver", 180,
+                           "--only", "kbudgetinferredreceiver").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-alias-hops", 180,
                            "--only", "kbudgethopsreference").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
