@@ -855,12 +855,14 @@ def verify_commit_pair(root, admin, manifest, *, retain_blobs=False):
     if created:
         need(not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", *created),
              "created checkout directory already exists in the original commit")
-    if larger:
-        saved = trees if retain_blobs else {}
+    if manifest["schema"] in (EXPANDED_SCHEMA, LARGER_SCHEMA):
+        # A bounded literal Git batch proves the complete leaf set for each side.
+        retain_objects = larger and retain_blobs
+        saved = trees if retain_objects else {}
+        limit = manifest_size_limit(manifest["schema"])
         for role, commit in enumerate((old, new)):
-            saved.update(verify_recorded_blobs(root, admin, commit, files, role,
-                                               manifest_size_limit(LARGER_SCHEMA), retain=retain_blobs))
-        return saved
+            saved.update(verify_recorded_blobs(root, admin, commit, files, role, limit, retain=retain_objects))
+        return saved if larger else None
     for leaf, _, pair in files:
         for commit, record in zip((old, new), pair, strict=True):
             leaf_type = git(root, admin, "--literal-pathspecs", "ls-tree", "-z", commit, "--", leaf)

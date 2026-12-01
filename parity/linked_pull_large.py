@@ -27,7 +27,7 @@ DEEP_CASES = ("single", "minimum", "maximum", "resume", "finalize", "rollback", 
 EXPANDED_REFUSED = ("above", "overdepth", "byte-budget", "legacy-option", "over-manifest")
 LARGER_CASES = ("maximum", "wider-bytes", "resume", "rollback", "finalize",
                 "above", "overdepth", "over-file", "byte-budget", "legacy-option", "late-edit")
-EXPANDED_CASES = ("maximum", "wider-bytes", "wide-manifest", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
+EXPANDED_CASES = ("maximum", "wider-bytes", "wide-manifest", "resume", "finalize", "rollback", "late-edit", *EXPANDED_REFUSED)
 
 
 def worker(linked, old, new, interrupt, mode):
@@ -132,7 +132,7 @@ def check(case, *, kind="large"):
                     live[0].write_bytes(LATE)
 
             try:
-                writer.apply(linked, TRACKER, old, new, larger=True, checkpoint=change_active)
+                writer.apply(linked, TRACKER, old, new, expanded=expanded, larger=larger, checkpoint=change_active)
             except recovery.Refused as error:
                 assert "file or index changed during Pull" in str(error), error
             else:

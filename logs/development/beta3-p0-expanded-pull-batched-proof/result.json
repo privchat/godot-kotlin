@@ -1,0 +1,53 @@
+{
+  "base": "6fa549ed59a8af8281a69d46e59bc2665af6293b",
+  "engine_lock": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "scope": "Expanded linked Pull real local Git core routes used by the official beta3 host. The gate drives real APFS worktree swaps and archives.",
+  "frozen_failure": {
+    "step": 4,
+    "step_exit": 1,
+    "apply_watchdog_seconds": 150,
+    "failed_fixture": "128-file expanded maximum",
+    "log": "frozen-failure.log",
+    "result": "frozen-ci-results.json"
+  },
+  "original_quiet_profile": {
+    "scope": "128-file confirmed maximum apply only, after an untimed preview, on a separate quiet rerun",
+    "prepare_seconds": 48.143,
+    "complete_seconds": 68.64,
+    "full_sync_calls": 35100,
+    "full_sync_seconds": 8.934,
+    "log": "profile-before.log"
+  },
+  "candidate": {
+    "command": "python3 -u parity/linked_pull_large.py --expanded",
+    "scope": "Whole 12-case expanded suite. Any total elapsed time in the log covers the suite, not the max-only apply.",
+    "exit": 0,
+    "cases": [
+      "LINKED_PULL_EXPANDED case=maximum files=128 exit=0 slot=completed preserved=true",
+      "LINKED_PULL_EXPANDED case=wider-bytes files=33 exit=0 slot=completed preserved=true",
+      "LINKED_PULL_EXPANDED case=wide-manifest files=128 exit=0 slot=completed preserved=true",
+      "LINKED_PULL_EXPANDED case=resume files=33 exit=0 slot=completed preserved=true",
+      "LINKED_PULL_EXPANDED case=finalize files=33 exit=0 slot=completed preserved=true",
+      "LINKED_PULL_EXPANDED case=rollback files=33 exit=0 slot=rolled-back preserved=true",
+      "LINKED_PULL_EXPANDED case=late-edit files=33 exit=1 preserved=true",
+      "LINKED_PULL_EXPANDED case=above files=129 exit=1 preserved=true",
+      "LINKED_PULL_EXPANDED case=overdepth files=33 exit=1 preserved=true",
+      "LINKED_PULL_EXPANDED case=byte-budget files=33 exit=1 preserved=true",
+      "LINKED_PULL_EXPANDED case=legacy-option files=32 exit=1 preserved=true",
+      "LINKED_PULL_EXPANDED case=over-manifest files=45 exit=1 preserved=true"
+    ],
+    "apply_watchdog_seconds": 150,
+    "log": "expanded-after.log"
+  },
+  "source_sha256": {
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "linked_pull_recovery.py": "59f6ea689078d5a38fb0b685069ef7bada74bf9699a5e569334116af6681897e",
+    "parity/linked_pull_large.py": "883d403929758c13d73459f248bcaea1e1bc282d11ae2409dad0e55731085770",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "log_sha256": {
+    "expanded-after.log": "9a625496e6ef00d4bd4039050868abd4e55590f1c3ca45871e9659357b33eac2",
+    "frozen-failure.log": "36db4886c5a802ad04175f243c70964ba69efd8932a92f08f9cfc083562b1918",
+    "profile-before.log": "ca11d3ba7f20631d998377e4d9b16b72a0afa0db79cb895145cdeecbeb413a70"
+  }
+}

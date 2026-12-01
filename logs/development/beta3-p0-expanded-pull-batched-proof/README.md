@@ -1,0 +1,5 @@
+# Expanded linked Pull verifies recorded Git objects in batches
+
+The suite frozen at `6fa549ed` exceeded the existing 150-second apply watchdog in its first 128-path expanded case. In a separate, quieter rerun, the original maximum-case apply reached the prepared checkpoint after 48.143 seconds and completed after 68.640 seconds. That timing excludes preview and the rest of the suite. All 35,100 full sync calls together took 9 seconds. [Frozen CI failure](frozen-failure.log) · [Timing breakdown](profile-before.log)
+
+Expanded commit-pair verification now reads the literal leaf set, blob sizes and blob hashes in bounded Git batches for both commits. Each recorded path, mode and digest must match. The existing root spelling checks, archive proof construction, transaction checks and file and directory sync barriers remain in use. The following whole-suite probe retains the original 150-second watchdog for each confirmed apply and tests 128 paths, wide payloads and manifests, resume, finalize and rollback after interruption, excess file and byte budgets, and refusal of a late edit. [Results](result.json)
