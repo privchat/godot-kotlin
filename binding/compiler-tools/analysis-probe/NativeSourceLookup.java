@@ -119,6 +119,8 @@ public final class NativeSourceLookup {
     private static final int MEMBER_RECEIVER_HOPS = 3;
     private static final TokenSet CALLABLE_ARITHMETIC_OPERATORS = TokenSet.create(
             KtTokens.PLUS, KtTokens.MINUS, KtTokens.MUL, KtTokens.DIV, KtTokens.PERC);
+    private static final TokenSet CALLABLE_COMPARISON_OPERATORS = TokenSet.create(
+            KtTokens.LT, KtTokens.LTEQ, KtTokens.GT, KtTokens.GTEQ);
     private static final Set<String> NUMERIC_WRITEBACK_OWNERS = Set.of("Byte", "Short", "Int", "Long", "Float", "Double");
     private static final Set<String> NULLABLE_LITERAL_TYPES = Set.of(
             "kotlin.String", "kotlin.Boolean", "kotlin.Char", "kotlin.Byte", "kotlin.Short",
@@ -522,14 +524,16 @@ public final class NativeSourceLookup {
         if (parent instanceof KtBinaryExpression membership && membership.getLeft() == expression
                 && (membership.getOperationToken() == KtTokens.IN_KEYWORD || membership.getOperationToken() == KtTokens.NOT_IN)
                 && session.resolveCall(membership) instanceof KaFunctionCall<?> contains
-                && matchesOperatorReceiver(contains, membership.getRight(), "contains")
-                && contains.getValueArgumentMapping().size() == 1
-                && contains.getSignature().getValueParameters().size() == 1
-                && !contains.getSignature().getValueParameters().get(0).getSymbol().isVararg()) {
+                && matchesSingleArgumentOperator(contains, membership.getRight(), "contains")) {
             return callableArgumentContext(session, contains, expression, reference, expected, membership);
         }
         if (parent instanceof KtBinaryExpression binary && binary.getRight() == expression) {
             var token = binary.getOperationToken();
+            if (CALLABLE_COMPARISON_OPERATORS.contains(token)
+                    && session.resolveCall(binary) instanceof KaFunctionCall<?> compare
+                    && matchesSingleArgumentOperator(compare, binary.getLeft(), "compareTo")) {
+                return callableArgumentContext(session, compare, expression, reference, expected, binary);
+            }
             boolean infix = token == KtTokens.IDENTIFIER;
             if ((infix || CALLABLE_ARITHMETIC_OPERATORS.contains(token))
                     && session.resolveCall(binary) instanceof KaFunctionCall<?> call
@@ -658,6 +662,13 @@ public final class NativeSourceLookup {
     private static boolean matchesIndexedOperatorReceiver(KaFunctionCall<?> resolved, KtArrayAccessExpression indexed,
                                                           String name) {
         return matchesOperatorReceiver(resolved, indexed.getArrayExpression(), name);
+    }
+
+    private static boolean matchesSingleArgumentOperator(KaFunctionCall<?> resolved, KtExpression receiver, String name) {
+        var parameters = resolved.getSignature().getValueParameters();
+        return matchesOperatorReceiver(resolved, receiver, name)
+                && resolved.getValueArgumentMapping().size() == 1
+                && parameters.size() == 1 && !parameters.get(0).getSymbol().isVararg();
     }
 
     private static boolean matchesOperatorReceiver(KaFunctionCall<?> resolved, KtExpression receiverExpression, String name) {

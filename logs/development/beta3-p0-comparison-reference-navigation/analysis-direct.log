@@ -1,0 +1,9 @@
+Note: /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 15'  fun check(order: StringOrder) = order < (::route)
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 16'  fun check(order: IntOrder) = order <= (::route)
+pass 0 'LOOKUP false false\n1 commit indexed-0.kt 13'  fun check(order: StringOrder, worker: OrderWorker) = order > (worker::commit)
+pass 0 'LOOKUP false false\n1 commit indexed-0.kt 13'  fun check(order: UnboundOrder) = order >= (OrderWorker::commit)
+pass 0 ''  fun check(order: IntOrder, worker: OrderWorker) = order < (worker::commit)
+pass 0 ''  fun check(worker: OrderWorker) = 7.0 >= (worker::commit)
+pass 0 ''  fun check(order: PlainOrder, worker: OrderWorker) = order < (worker::commit)

@@ -1,0 +1,44 @@
+godot-r59-compiler-fir.jar 0 'fun check(order: StringOrder) = order < (::route)' GODOT_K2_CALL_SPAN 125 134
+GODOT_K2_MEMBER 1 route indexed-0.kt 15
+godot-r60-compiler-fir.jar 0 'fun check(order: StringOrder) = order < (::route)' GODOT_K2_CALL_SPAN 117 134
+GODOT_K2_MEMBER 1 route indexed-0.kt 15
+godot-r59-compiler-fir.jar 0 'fun check(order: IntOrder) = order <= (::route)' GODOT_K2_CALL_SPAN 123 132
+GODOT_K2_MEMBER 1 route indexed-0.kt 16
+godot-r60-compiler-fir.jar 0 'fun check(order: IntOrder) = order <= (::route)' GODOT_K2_CALL_SPAN 114 132
+GODOT_K2_MEMBER 1 route indexed-0.kt 16
+godot-r59-compiler-fir.jar 1 'fun check(order: IntOrder, worker: OrderWorker) = order < (worker::commit)'  /tmp/godot-r60-nav-fir-direct/buffer.kt:4:68: error: inapplicable candidate(s): fun commit(value: String): String
+fun check(order: IntOrder, worker: OrderWorker) = order < (worker::commit)
+                                                                   ^^^^^^
+godot-r60-compiler-fir.jar 1 'fun check(order: IntOrder, worker: OrderWorker) = order < (worker::commit)'  /tmp/godot-r60-nav-fir-direct/buffer.kt:4:68: error: inapplicable candidate(s): fun commit(value: String): String
+fun check(order: IntOrder, worker: OrderWorker) = order < (worker::commit)
+                                                                   ^^^^^^
+godot-r59-compiler-fir.jar 1 'fun check(worker: OrderWorker) = 7.0 >= (worker::commit)'  /tmp/godot-r60-nav-fir-direct/buffer.kt:4:38: error: none of the following candidates is applicable:
+
+fun compareTo(other: Byte): Int
+fun compareTo(other: Short): Int
+fun compareTo(other: Int): Int
+fun compareTo(other: Long): Int
+fun compareTo(other: Float): Int
+fun compareTo(other: Double): Int
+fun <T> Comparable<T>.compareTo(other: T): Int:
+  'operator' modifier is required on 'fun <T> Comparable<T>.compareTo(other: T): Int'.
+fun check(worker: OrderWorker) = 7.0 >= (worker::commit)
+                                     ^^
+godot-r60-compiler-fir.jar 1 'fun check(worker: OrderWorker) = 7.0 >= (worker::commit)'  /tmp/godot-r60-nav-fir-direct/buffer.kt:4:38: error: none of the following candidates is applicable:
+
+fun compareTo(other: Byte): Int
+fun compareTo(other: Short): Int
+fun compareTo(other: Int): Int
+fun compareTo(other: Long): Int
+fun compareTo(other: Float): Int
+fun compareTo(other: Double): Int
+fun <T> Comparable<T>.compareTo(other: T): Int:
+  'operator' modifier is required on 'fun <T> Comparable<T>.compareTo(other: T): Int'.
+fun check(worker: OrderWorker) = 7.0 >= (worker::commit)
+                                     ^^
+godot-r59-compiler-fir.jar 1 'fun check(order: PlainOrder, worker: OrderWorker) = order < (worker::commit)'  /tmp/godot-r60-nav-fir-direct/buffer.kt:4:59: error: 'operator' modifier is required on 'fun compareTo(value: (String) -> String): Int' defined in 'audit.inherit.PlainOrder'.
+fun check(order: PlainOrder, worker: OrderWorker) = order < (worker::commit)
+                                                          ^
+godot-r60-compiler-fir.jar 1 'fun check(order: PlainOrder, worker: OrderWorker) = order < (worker::commit)'  /tmp/godot-r60-nav-fir-direct/buffer.kt:4:59: error: 'operator' modifier is required on 'fun compareTo(value: (String) -> String): Int' defined in 'audit.inherit.PlainOrder'.
+fun check(order: PlainOrder, worker: OrderWorker) = order < (worker::commit)
+                                                          ^

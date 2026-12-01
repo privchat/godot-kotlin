@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscomparisonreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "comparison_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontainsreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "contains_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdelegatedconstructorreference":
@@ -11319,7 +11321,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference", "comparison_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11663,6 +11665,41 @@ QUERY
 					["fun install(owner: Derived) = (owner::fold).invoke(false)", "fold"],
 					["fun install(owner: Derived) = (Derived::fold)?.invoke(owner, 3)", "fold"],
 				]
+			elif shape == "comparison_reference":
+				source = """package test.project
+import audit.inherit.*
+
+import audit.inherit.orderRoute as route
+QUERY
+"""
+				var comparison := """
+class StringOrder {
+    operator fun compareTo(value: (String) -> String): Int = 0
+}
+class IntOrder {
+    operator fun compareTo(value: (Int) -> String): Int = 0
+}
+class UnboundOrder {
+    operator fun compareTo(value: (OrderWorker, String) -> String): Int = 0
+}
+class OrderWorker {
+    fun commit(value: String): String = value
+}
+fun orderRoute(value: String): String = value
+fun orderRoute(value: Int): String = value.toString()
+"""
+				normal += comparison
+				revised += comparison
+				cases = [
+					['fun check(order: StringOrder) = order < (::route)', "route", normal, 'fun orderRoute(value: String): String = value'],
+					['fun check(order: IntOrder) = order <= (::route)', "route", revised, 'fun orderRoute(value: Int): String = value.toString()'],
+					['fun check(order: StringOrder, worker: OrderWorker) = order > (worker::commit)', "commit", normal, '    fun commit(value: String): String = value'],
+					['fun check(order: UnboundOrder) = order >= (OrderWorker::commit)', "commit", revised, '    fun commit(value: String): String = value'],
+				]
+				invalid_cases = [
+					['fun check(order: IntOrder, worker: OrderWorker) = order < (worker::commit)', "commit"],
+					['fun check(worker: OrderWorker) = 7.0 >= (worker::commit)', "commit"],
+				]
 			elif shape == "contains_reference":
 				source = """package test.project
 import audit.inherit.*
@@ -11910,6 +11947,10 @@ class Single(val value: String)
 		elif shape == "invoked_reference":
 			print(marker, " bound=", results[0], " unbound=", results[1], " alias=", results[2],
 				" suspend_call=", results[3], " bound_refused=", refusals[0], " unbound_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "comparison_reference":
+			print(marker, " string_lt=", results[0], " int_lte=", results[1], " bound_gt=", results[2],
+				" unbound_gte=", results[3], " wrong_slot_refused=", refusals[0], " absent_compare_to_refused=", refusals[1],
 				" disk=", unchanged)
 		elif shape == "contains_reference":
 			print(marker, " string_in=", results[0], " int_not_in=", results[1], " bound_not_in=", results[2],

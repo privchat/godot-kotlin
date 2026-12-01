@@ -1441,7 +1441,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static boolean isCallableBinaryOperator(CharSequence operator) {
-        return (operator.length() == 1 && "+-*/%".indexOf(operator.charAt(0)) >= 0)
+        return (operator.length() == 1 && "+-*/%<>".indexOf(operator.charAt(0)) >= 0)
+                || "<=".contentEquals(operator) || ">=".contentEquals(operator)
                 || IDENTIFIER.matcher(operator).matches();
     }
 
