@@ -1,0 +1,351 @@
+{
+  "baseline": "dfb7ab69bb2ae633a3faff5ac0f8e7d1f1eef7e2",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native_library_sha256": "ba0dae6a9fa6a9df68a0c0158ae340fec532db33b675baf2d6462c8122cb35c1",
+  "native_library_scope": "Identical previously verified debug binary in all editors. No binding changes for this workflow.",
+  "source_sha256": {
+    "submodule_step_receipt.py": "1b9547f7fc2250087a208c0452c55095f5b2081360a19bcbaccc1787159843cf",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "9da98199f540de80b6509820acf911f244383d0e8bb9ecb48fa560fa27866a4e",
+    "parity/editor_vcs.py": "d5ce489f5fd4ece9cb9dd9f2a7484867d0dca4a5fddc7e99b421f0d6843360fa"
+  },
+  "baseline_reproduction": {
+    "command": [
+      "python3",
+      "-u",
+      "/tmp/godot-vcs-r59-red.QbNXTS/parity/editor_vcs.py",
+      "--submodule-step-complete-mixed-path-set-only",
+      "--godot-app",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+      "--extension-dir",
+      "/tmp/p0-vcs-paired-extension"
+    ],
+    "exit_code": 1,
+    "log": "baseline-red.log",
+    "first_failure": "receipt-before-mixed-recovery-paths-leftover",
+    "baseline_helper_sha256": "0b57756c25b1e93932009d369cdd418999e659b49bfada00141d6b49e49f3bee",
+    "fixture_sha256": "d5ce489f5fd4ece9cb9dd9f2a7484867d0dca4a5fddc7e99b421f0d6843360fa"
+  },
+  "case_total": 24,
+  "verification": [
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-complete-mixed-path-set-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension"
+      ],
+      "exit_code": 0,
+      "cases": 10,
+      "log": "paths-final.log",
+      "results": {
+        "receipt-before-mixed-recovery-paths-forward": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": true
+        },
+        "receipt-before-mixed-recovery-paths-reverse": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "reverse": true,
+          "target_path_present": "retired/old.txt",
+          "other_path_absent": "fresh/new.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": true
+        },
+        "receipt-before-mixed-recovery-paths-missing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        },
+        "receipt-before-mixed-recovery-paths-leftover": {
+          "editor_exits": [
+            0,
+            0
+          ],
+          "reverse": false,
+          "retired": "retired/old.txt",
+          "retained_inode_verified": true,
+          "protected_git_state_preserved": true,
+          "export": {
+            "retained_export_exit": 0,
+            "retained_export_copied": true,
+            "retained_export_side": "original",
+            "retained_export_without_write_or_switch_grants": true
+          }
+        },
+        "receipt-before-mixed-recovery-paths-leftover-reverse": {
+          "editor_exits": [
+            0,
+            0
+          ],
+          "reverse": true,
+          "retired": "fresh/new.txt",
+          "retained_inode_verified": true,
+          "protected_git_state_preserved": true,
+          "export": {
+            "retained_export_exit": 0,
+            "retained_export_copied": true,
+            "retained_export_side": "target",
+            "retained_export_without_write_or_switch_grants": true
+          }
+        },
+        "receipt-before-mixed-recovery-paths-leftover-edited": {
+          "editor_exits": [
+            0
+          ],
+          "refused": true,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-recovery-paths-leftover-late-preview": {
+          "editor_exits": [
+            0
+          ],
+          "refused": true,
+          "late_inode_preserved": true,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-recovery-paths-leftover-race": {
+          "editor_exits": [
+            0
+          ],
+          "late_inode_restored": true,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-mixed-recovery-paths-untracked": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        },
+        "receipt-before-mixed-recovery-paths-hidden": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "reverse": false,
+          "target_path_present": "fresh/new.txt",
+          "other_path_absent": "retired/old.txt",
+          "protected_git_state_preserved": true,
+          "retained_inode_verified": false
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-complete-two-mixed-files-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension"
+      ],
+      "exit_code": 0,
+      "cases": 5,
+      "log": "exchange.log",
+      "results": {
+        "receipt-before-two-mixed-files-forward": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-reverse": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": true,
+          "completed_two": true,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": false
+        },
+        "receipt-before-two-mixed-files-limit": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "limit_refused": true,
+          "verified_custody": false,
+          "protected_git_state_preserved": true
+        },
+        "receipt-before-two-mixed-files-edited": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        },
+        "receipt-before-two-mixed-files-untracked": {
+          "interrupted_exit": -9,
+          "first_exit": 0,
+          "reopened_exit": 0,
+          "reverse": false,
+          "completed_two": false,
+          "protected_git_state_preserved": true,
+          "verified_custody": true,
+          "refused_after_first": true
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-export-retained-exchange-only",
+        "--godot-app",
+        "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/p0-vcs-paired-extension"
+      ],
+      "exit_code": 0,
+      "cases": 9,
+      "log": "export.log",
+      "results": {
+        "receipt-before-retained-exchange-original": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-target": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "target",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "target",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-v1": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-existing": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-inside": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-foreign": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-tampered": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-stale": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": true,
+          "protected_git_state_preserved": true,
+          "retained_inode_preserved": true,
+          "retained_side": "original",
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        },
+        "receipt-before-retained-exchange-mixed-file-race": {
+          "interrupted_exit": -9,
+          "editor_exit": 0,
+          "completed": false,
+          "protected_git_state_preserved": true,
+          "final_race_restored": true,
+          "retained_export_exit": 0,
+          "retained_export_copied": false,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        }
+      }
+    }
+  ],
+  "bounds": {
+    "ordinary_opposite_side_files": 2,
+    "files_published_per_confirmation": 1,
+    "single_blob_bytes": 1048576,
+    "complete_working_tree_bytes": 8388608,
+    "requires_all_destination_paths_present": true
+  }
+}

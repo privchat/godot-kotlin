@@ -2733,13 +2733,21 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
     if plan.get("recovery_refused_at_preview", false):
         return dialog == null and _panel().begins_with(refusal)
     var selected: String = plan.get("mixed_next_file", "asset.txt")
+    var prefix := "File to retain and remove from the working tree: " if plan.get("retire_file", false) else "File to exchange: "
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != label \
-        or plan.record_name not in dialog.dialog_text or ("File to exchange: " + selected) not in dialog.dialog_text:
+        or plan.record_name not in dialog.dialog_text or (prefix + selected) not in dialog.dialog_text:
         return false
     if plan.case.ends_with("-late-preview"):
-        var path := "res://" + paths[0] + "/asset.txt"
+        var path := "res://" + paths[0] + "/" + selected
         var saved := FileAccess.get_file_as_bytes(path)
         var change := "late preview edit".to_utf8_buffer()
+        if plan.get("retire_file", false):
+            var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+            var writer := "import sys; f = open(sys.argv[1], 'wb'); f.write(b'late preview edit'); f.close()"
+            if OS.execute(python, ["-I", "-S", "-c", writer, ProjectSettings.globalize_path(path)]) != 0:
+                return false
+            dialog.get_ok_button().pressed.emit()
+            return FileAccess.get_file_as_bytes(path) == change and _panel().begins_with(refusal)
         if not _replace(path, change):
             return false
         dialog.get_ok_button().pressed.emit()
@@ -2795,7 +2803,7 @@ func _export_retained_exchange(plan: Dictionary) -> bool:
     var selected: Dictionary = choices.get_item_metadata(0)
     if selected.get("archive") != plan.archive or selected.get("side") != plan.retained_side \
         or selected.get("receipt") != plan.source_checkpoint or selected.get("submodule") != plan.paths[0] \
-        or selected.get("path") != "asset.txt" or not selected.get("edited", false):
+        or selected.get("path") != plan.get("retained_relative_path", "asset.txt") or not selected.get("edited", false):
         return false
     destination.text = plan.output
     if plan.case.ends_with("-forged"):
@@ -3759,7 +3767,8 @@ def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot
     if case.endswith("-existing"):
         result_file.write_bytes(b"existing user destination")
     payload.update(receipt_phase="export-retained", archive=archive.name, retained_path=str(path),
-                   retained_side=side, output=str(output), source_checkpoint=record["receipt"],
+                   retained_side=side, retained_relative_path=record["path"], output=str(output),
+                   source_checkpoint=record["receipt"],
                    selected_receipt=record["receipt"])
     if payload.get("exact_receipt", False):
         if case.endswith("-other"):
@@ -3788,7 +3797,8 @@ def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot
         assert original_receipt.read_bytes() == receipt_backup + b"\n", case
         original_receipt.write_bytes(receipt_backup)
         os.utime(original_receipt, ns=(receipt_stat.st_atime_ns, receipt_stat.st_mtime_ns))
-    copied = case.endswith(("-original", "-target", "-v1", "-historical", "-exact"))
+    copied = record["schema"] == "godot-kotlin-submodule-file-retirement-v1" or \
+        case.endswith(("-original", "-target", "-v1", "-historical", "-exact"))
     if copied:
         assert result_file.read_bytes() == before_bytes and result_file.stat().st_mode & 0o777 == 0o600, case
     elif case.endswith("-existing"):
@@ -4003,7 +4013,7 @@ def verify_two_file_mixed_recovery(engine, root, payload, child, admin, git_snap
 
 def verify_mixed_recovery_path_set(engine, root, payload, child, admin, git_snapshot, options, receipt):
     case, original, target = payload["case"], payload["current"], payload["target"]
-    reverse = case.endswith("-reverse")
+    reverse = case.endswith(("-reverse", "-leftover-reverse"))
     current, destination = (target, original) if reverse else (original, target)
     live = child / "asset.txt"
     if reverse:
@@ -4023,9 +4033,13 @@ def verify_mixed_recovery_path_set(engine, root, payload, child, admin, git_snap
     assert present.is_file() and not absent.exists(), case
     if case.endswith("-missing"):
         present.unlink()
-    if case.endswith("-leftover"):
+    if "-leftover" in case:
         absent.parent.mkdir(exist_ok=True)
-        absent.write_bytes(b"original tracked path\x00")
+        with absent.open("wb") as output:
+            raw = subprocess.check_output(["/usr/bin/git", "-C", str(child), "cat-file", "blob", f"{current}:{expected_missing}"])
+            output.write(raw if not case.endswith("-edited") else b"protected outside-record bytes")
+        return verify_retire_exclusive_then_exchange(engine, root, payload, child, admin, git_snapshot, options,
+                                                    receipt, absent, present, reverse)
     if case.endswith("-untracked"):
         (child / "user-untracked.txt").write_bytes(b"user data survives")
     if case.endswith("-hidden"):
@@ -4057,13 +4071,86 @@ def verify_mixed_recovery_path_set(engine, root, payload, child, admin, git_snap
         assert not absent.exists(), case
     else:
         assert not archives and live.stat().st_ino == retained_inode and live.read_bytes() == retained_bytes, case
-        if case.endswith("-leftover"):
-            assert absent.read_bytes() == b"original tracked path\x00", case
         if case.endswith("-untracked"):
             assert (child / "user-untracked.txt").read_bytes() == b"user data survives", case
     return {"interrupted_exit": -9, "editor_exit": shown["exit"], "completed": completed, "reverse": reverse,
             "target_path_present": expected_present, "other_path_absent": expected_missing,
             "protected_git_state_preserved": True, "retained_inode_verified": completed}
+
+
+def verify_retire_exclusive_then_exchange(engine, root, payload, child, admin, git_snapshot, options,
+                                         receipt, retired, destination_file, reverse):
+    case = payload["case"]
+    phase = "complete-original-file" if reverse else "complete-target-file"
+    name = retired.relative_to(child).as_posix()
+    payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="", reverse_mixed_file=reverse,
+                   recovery_refused_at_preview=case.endswith("-edited"), mixed_next_file=name, retire_file=True,
+                   mixed_more=True)
+    input_file = root / "submodule-checkout.json"
+    input_file.write_text(json.dumps(payload))
+    before = git_snapshot()
+    receipt_bytes = receipt.read_bytes()
+    identity = retired.stat().st_ino
+    original = retired.read_bytes()
+    protected = (destination_file, child / "asset.txt", child / "variant.txt")
+    preserved = {path: (path.stat().st_ino, path.read_bytes()) for path in protected}
+    with retired.open("r+b") as opened:
+        step = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={phase} cleanup=true ok=true" in step["output"] and "ERROR:" not in step["output"], case
+        after = git_snapshot()
+        assert after[1:3] == before[1:3] and receipt.read_bytes() == receipt_bytes, case
+        assert {path: (path.stat().st_ino, path.read_bytes()) for path in preserved} == preserved, case
+        archives = set(admin.glob("kotlin-submodule-exchange-*"))
+        if case.endswith("-edited"):
+            assert not archives and before == after and retired.stat().st_ino == identity, case
+            return {"editor_exits": [step["exit"]], "refused": True, "protected_git_state_preserved": True}
+        if case.endswith("-late-preview"):
+            changed = {path for path in before[0] if before[0][path] != after[0][path]}
+            assert retired in changed and all(path.parent == retired.parent and
+                                              path.name.casefold() == retired.name.casefold() for path in changed), case
+            assert not archives and before[1:] == after[1:] and retired.stat().st_ino == identity, case
+            assert retired.read_bytes() == b"late preview edit", case
+            return {"editor_exits": [step["exit"]], "refused": True, "late_inode_preserved": True,
+                    "protected_git_state_preserved": True}
+        archive, = archives
+        retained = archive / "retained"
+        record = json.loads((archive / "record.json").read_text())
+        if case.endswith("-race"):
+            changed = {path for path in before[0] if before[0][path] != after[0][path]}
+            assert retired in changed and all(path.parent == retired.parent and
+                                              path.name.casefold() == retired.name.casefold() for path in changed), case
+            assert before[1:] == after[1:] and retired.stat().st_ino == identity, case
+            assert retired.read_bytes() == b"changed after final comparison" and not retained.exists(), case
+            assert record["prepared"] is None and record["retained_file"][1] == identity, case
+            return {"editor_exits": [step["exit"]], "late_inode_restored": True, "protected_git_state_preserved": True}
+        assert record["schema"] == "godot-kotlin-submodule-file-retirement-v1", case
+        assert record["path"] == name and record["receipt"] == receipt.name and record["prepared"] is None, case
+        assert record["destination_blob"] is None and record["retained_file"][1] == identity, case
+        changed = {path for path in before[0] if before[0][path] != after[0][path]}
+        assert retired in changed and all(path.parent == retired.parent and
+                                          path.name.casefold() == retired.name.casefold() for path in changed), case
+        directories = before[3].copy()
+        parent = retired.parent.relative_to(child).as_posix()
+        directories[parent] = [name for name in directories[parent] if name != retired.name]
+        assert after[3] == directories, case
+        assert not retired.exists() and retained.read_bytes() == original and retained.stat().st_ino == identity, case
+        opened.seek(0, os.SEEK_END)
+        opened.write(b"later save through retired inode")
+        opened.flush()
+        assert retained.read_bytes() == original + b"later save through retired inode", case
+    export = verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options)
+    payload.update(receipt_phase=phase, mixed_next_file="asset.txt", retire_file=False, mixed_more=False)
+    input_file.write_text(json.dumps(payload))
+    finished = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+    assert f"case={case} phase={phase} cleanup=true ok=true" in finished["output"] and "ERROR:" not in finished["output"], case
+    final = git_snapshot()
+    assert final[1:] == after[1:] and not retired.exists() and receipt.read_bytes() == receipt_bytes, case
+    assert {path for path in after[0] if after[0][path] != final[0][path]} == {child / "asset.txt"}, case
+    assert all((path.stat().st_ino, path.read_bytes()) == expected for path, expected in preserved.items()
+               if path.name != "asset.txt"), case
+    assert len(list(admin.glob("kotlin-submodule-exchange-*"))) == 2 and retained.stat().st_ino == identity, case
+    return {"editor_exits": [step["exit"], finished["exit"]], "reverse": reverse, "retired": name,
+            "retained_inode_verified": True, "protected_git_state_preserved": True, "export": export}
 
 
 def verify_missing_then_mixed_recovery(engine, root, payload, child, admin, git_snapshot, options, receipt):
@@ -4278,7 +4365,7 @@ def verify_interrupted_submodule_receipt(engine, root, payload, repositories, ad
     tool_home.mkdir(exist_ok=True)
     for name in ("linked_pull_apply.py", "linked_pull_recovery.py", "submodule_step_receipt.py"):
         shutil.copy2(ROOT / name, tool_home / name)
-    if case.endswith("-mixed-file-race"):
+    if case.endswith(("-mixed-file-race", "-leftover-race")):
         tool = tool_home / "submodule_step_receipt.py"
         source = tool.read_text()
         injection = """
@@ -4299,6 +4386,9 @@ def _rename_after_comparison(self, source, source_name, destination, destination
 MacFiles.rename = _rename_after_comparison
 
 """
+        if case.endswith("-leftover-race"):
+            injection = injection.replace('operation == 2 and source_name == "asset.txt"',
+                                          'operation == 4 and source_name == "old.txt"')
         tool.write_text(source.replace("if __name__ == \"__main__\":", injection + "if __name__ == \"__main__\":"))
     options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
     if case != "receipt-no-tool":
@@ -4751,7 +4841,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                               ("forward", "reverse", "edited", "untracked", "too-mixed"))
         elif mixed_recovery_path_fixture:
             all_cases = tuple("receipt-before-mixed-recovery-paths-" + suffix for suffix in
-                              ("forward", "reverse", "missing", "leftover", "untracked", "hidden"))
+                              ("forward", "reverse", "missing", "leftover", "leftover-reverse",
+                               "leftover-edited", "leftover-late-preview", "leftover-race", "untracked", "hidden"))
         elif two_file_fixture:
             all_cases = tuple("receipt-before-two-mixed-files-" + suffix for suffix in
                               ("forward", "reverse", "limit", "edited", "untracked"))

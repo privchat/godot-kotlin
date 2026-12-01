@@ -1131,9 +1131,14 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		if mode in ["recover-target-directory", "recover-original-directory"]:
 			prompt += "\nMissing directory: %s (%d files)" % [file, inspected.get("files", 0)]
 		elif mode in ["complete-target-file", "complete-original-file"]:
-			prompt += "\nFile to exchange: " + file
-			if inspected.get("remaining", 0) == 1:
-				prompt += "\nThis exchange leaves one verified file for a later confirmation."
+			if inspected.get("retire", false):
+				prompt += "\nFile to retain and remove from the working tree: " + file
+				if inspected.get("remaining", 0) == 1:
+					prompt += "\nOne verified file will remain for a later confirmation."
+			else:
+				prompt += "\nFile to exchange: " + file
+				if inspected.get("remaining", 0) == 1:
+					prompt += "\nThis exchange leaves one verified file for a later confirmation."
 		else:
 			prompt += "\nMissing file: " + file
 		var missing_count := int(inspected.get("remaining_missing", 0))
