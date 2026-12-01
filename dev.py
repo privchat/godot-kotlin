@@ -15097,6 +15097,9 @@ def main():
                        "--case", "split-bound-references", "--log", str(LOGS / "debugger-split-bound-references-engine.log")],
                       "debugger-split-bound-references", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "split-unbound-references", "--log", str(LOGS / "debugger-split-unbound-references-engine.log")],
+                      "debugger-split-unbound-references", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "split-class-references", "--log", str(LOGS / "debugger-split-class-references-engine.log")],
                       "debugger-split-class-references", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

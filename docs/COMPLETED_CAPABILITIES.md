@@ -59,6 +59,8 @@
 
 - 可调用引用的预期类型直接写全限定别名时，超预算 CodeEdit 也能从已核验声明找到精确重载。真实编辑器验证不需显式导入别名，且拒绝私有别名、缺失的嵌套依赖与缺失的精确候选。[实跑](../logs/development/beta3-p0-qualified-expected-reference-alias/result.json)
 
+- 跨行 `::` 中的顶层函数、未绑定方法与属性、构造器和静态类引用能停在作者选择器。官方 beta3 实测从 1 个停点恢复到 6 个，局部值、结果和执行顺序一致。 [实跑](../logs/development/beta3-p0-split-unbound-references/result.json)
+
 - 多行插值中的单例、限定的 `kotlin.Unit` 和枚举成员可停在作者操作数。真实远程调试达到 14 个停点，核对局部值、副作用顺序及未进入分支。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 
 - 多行字符串插值中的静态与动态 `::class` 可停在作者操作数。真实远程调试达到 11 个停点，未进入的分支保持不触发，局部值、顺序和返回值保持正确。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)

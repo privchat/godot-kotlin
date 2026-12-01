@@ -9516,6 +9516,30 @@ class BreakStore : GodotScript() {
         return "${first == control}:${second == Long::class}:$observed:$continuationTrace"
     }
 
+    fun kotlin_split_unbound_references(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        if (!enabled) return "disabled:$observed"
+        val top = ::
+            /* split top-level function name */ debugReferenceTop
+        observed += top(3L)
+        continuationTrace += "t"
+        val method = DebugReferenceSample::
+            /* split unbound method name */ add
+        observed += method(DebugReferenceSample(4L), 2L)
+        continuationTrace += "m"
+        val property = DebugReferenceSample::
+            /* split unbound property name */ amount
+        val factory = ::
+            /* split constructor reference name */ DebugReferenceSample
+        observed += property(factory(5L))
+        continuationTrace += "p"
+        val klass = kotlin.String::
+            /* split unbound class name */ class
+        val sameLine = DebugReferenceSample::amount // ordinary reference control
+        return "$observed:$continuationTrace:${klass == String::class}:${sameLine(factory(8L))}"
+    }
+
     fun kotlin_lowest_bit_divisor_continuations(mode: Long): String {
         continuationTrace = ""
         var calls = 0L
@@ -11250,3 +11274,9 @@ private object DebugTemplateSingleton {
 }
 
 private enum class DebugTemplateChoice { READY }
+
+private fun debugReferenceTop(value: Long): Long = value * 2L
+
+private class DebugReferenceSample(val amount: Long) {
+    fun add(delta: Long): Long = amount + delta
+}

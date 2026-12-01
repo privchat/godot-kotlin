@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r110-debug.GT9Vxn/repo/parity/debugger_authored_conditions.py", line 5945, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r110-debug.GT9Vxn/repo/parity/debugger_authored_conditions.py", line 5939, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r110-debug.GT9Vxn/repo/parity/debugger_authored_conditions.py", line 5923, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 9524, 'kotlin_split_unbound_references'], {'continuationTrace': '', 'observed': 1}), (['res://scripts/break_store.kt', 9528, 'kotlin_split_unbound_references'], {'continuationTrace': 't', 'observed': 7}), (['res://scripts/break_store.kt', 9532, 'kotlin_split_unbound_references'], {'continuationTrace': 'tm', 'observed': 13}), (['res://scripts/break_store.kt', 9534, 'kotlin_split_unbound_references'], {'continuationTrace': 'tm', 'observed': 13}), (['res://scripts/break_store.kt', 9538, 'kotlin_split_unbound_references'], {'continuationTrace': 'tmp', 'observed': 18}), (['res://scripts/break_store.kt', 9539, 'kotlin_split_unbound_references'], {'continuationTrace': 'tmp', 'observed': 18})], got [(['res://scripts/break_store.kt', 9539, 'kotlin_split_unbound_references'], {'continuationTrace': 'tmp', 'observed': 18})], see /private/tmp/godot-r110-debug.GT9Vxn/before-engine.log

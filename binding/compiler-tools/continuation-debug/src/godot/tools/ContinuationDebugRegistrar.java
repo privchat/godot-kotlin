@@ -5582,14 +5582,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitCallableReference(IrCallableReference<?> reference) {
             super.visitCallableReference(reference);
             if (reference instanceof IrFunctionReference || reference instanceof IrPropertyReference)
-                instrumentBoundReference(reference, reference.getArguments());
+                return instrumentCallableReference(reference, reference.getArguments());
             return reference;
         }
 
         @Override public IrExpression visitRichCallableReference(IrRichCallableReference<?> reference) {
             super.visitRichCallableReference(reference);
-            instrumentBoundReference(reference, reference.getBoundValues());
-            return reference;
+            return instrumentCallableReference(reference, reference.getBoundValues());
+        }
+
+        @Override public IrExpression visitClassReference(IrClassReference reference) {
+            super.visitClassReference(reference);
+            return instrumentUnboundReference(reference, KtTokens.CLASS_KEYWORD);
         }
 
         @Override public IrExpression visitGetClass(IrGetClass reference) {
@@ -5598,16 +5602,59 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return reference;
         }
 
-        private void instrumentBoundReference(IrExpression reference, List<IrExpression> arguments) {
-            if (scope == null || frameFunction == null || frameFunction.isInline()) return;
+        private IrExpression instrumentCallableReference(IrExpression reference, List<IrExpression> arguments) {
+            if (scope == null || frameFunction == null || frameFunction.isInline()) return reference;
             int receiverIndex = -1;
             for (int i = 0; i < arguments.size(); i++) {
                 if (arguments.get(i) == null) continue;
-                if (receiverIndex >= 0) return;
+                if (receiverIndex >= 0) return reference;
                 receiverIndex = i;
             }
-            if (receiverIndex < 0) return;
+            if (receiverIndex < 0) return instrumentUnboundReference(reference, KtTokens.IDENTIFIER);
             arguments.set(receiverIndex, splitReferenceReceiver(reference, arguments.get(receiverIndex), KtTokens.IDENTIFIER));
+            return reference;
+        }
+
+        private IrExpression instrumentUnboundReference(IrExpression reference, IElementType expected) {
+            if (scope == null || frameFunction == null || frameFunction.isInline()) return reference;
+            var start = site(reference.getStartOffset());
+            var span = sourceSpan(start, site(reference.getEndOffset()));
+            if (span == null) return reference;
+
+            // No receiver value exists. Accept only an authored ::name or a
+            // qualified classifier followed by ::name inside this exact IR span.
+            var lexer = new KotlinLexer();
+            lexer.start(span);
+            SourcePosition operator = null;
+            SourcePosition name = null;
+            boolean qualifier = false;
+            boolean needsIdentifier = true;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (name != null) return reference;
+                if (operator != null) {
+                    if (token != expected) return reference;
+                    name = sourcePosition(start, lexer.getTokenStart());
+                } else if (token == KtTokens.COLONCOLON && (!qualifier || !needsIdentifier)) {
+                    if (!qualifier && expected == KtTokens.CLASS_KEYWORD) return reference;
+                    operator = sourcePosition(start, lexer.getTokenStart());
+                } else if (token == KtTokens.IDENTIFIER && needsIdentifier) {
+                    qualifier = true;
+                    needsIdentifier = false;
+                } else if (token == KtTokens.DOT && !needsIdentifier) {
+                    needsIdentifier = true;
+                } else {
+                    return reference;
+                }
+            }
+            if (name == null || name.line() <= operator.line()) return reference;
+            var location = splitOperandLocation(name);
+            if (location == null || location.offset() >= reference.getEndOffset()) return reference;
+
+            // Keep the original typed reference as the result for Native lowering.
+            // Preserve its source span for the enclosing expression.
+            return BuildersKt.IrBlockImpl(reference.getStartOffset(), reference.getEndOffset(),
+                reference.getType(), null, List.of(continuationCall(location), reference));
         }
 
         private IrExpression splitReferenceReceiver(IrExpression reference, IrExpression receiver, IElementType expected) {

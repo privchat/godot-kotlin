@@ -265,7 +265,21 @@ def split_class_references(source):
     fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
                "results": ["disabled:", "true:true:5:ab"]}
     expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
-                for line, trace, observed in zip(anchors[:2], ("a", "ab"), (3, 5), strict=True)]
+                for line, trace, observed in zip(anchors, ("a", "ab", "ab"), (3, 5, 5), strict=True)]
+    return fixture, expected
+
+
+def split_unbound_references(source):
+    function = "kotlin_split_unbound_references"
+    body = method_lines(source, function)
+    markers = ("split top-level function name", "split unbound method name", "split unbound property name",
+               "split constructor reference name", "split unbound class name", "ordinary reference control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:1", "18:tmp:true:8"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors, ("", "t", "tm", "tm", "tmp", "tmp"),
+                                                  (1, 7, 13, 13, 18, 18), strict=True)]
     return fixture, expected
 
 
@@ -5560,6 +5574,7 @@ CASES = {
     "split-type-operands": split_type_operands,
     "grouped-type-operands": grouped_type_operands,
     "split-bound-references": split_bound_references,
+    "split-unbound-references": split_unbound_references,
     "split-class-references": split_class_references,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,

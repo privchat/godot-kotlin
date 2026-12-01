@@ -1,0 +1,7 @@
+IrFunctionReferenceImpl 213-277 args=0 ::\n        /* split top-level function name */ debugReferenceTop
+IrFunctionReferenceImpl 295-361 args=0 DebugReferenceSample::\n        /* split unbound method name */ add
+IrPropertyReferenceImpl 381-452 args=0 DebugReferenceSample::\n        /* split unbound property name */ amount
+IrFunctionReferenceImpl 471-541 args=0 ::\n        /* split constructor reference name */ DebugReferenceSample
+IrClassReferenceImpl 558-618 static kotlin.String::\n        /* split unbound class name */ class
+IrFunctionReferenceImpl 635-693 args=1 factory(8L)::\n        /* split bound method control */ add
+IrClassReferenceImpl 780-793 static String::class
