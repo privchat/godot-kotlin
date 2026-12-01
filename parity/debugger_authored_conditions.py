@@ -1145,13 +1145,14 @@ def foreign_stored_lambda_snapshot(source):
     unrelated = next(line for line, text in method_lines(source, store) if "unrelated lambda statement" in text)
     caller = method_lines(source, invoke)
     holder = next(index for index, text in enumerate(source) if "private class ContinuationStoredLambda(" in text)
-    # The same-source getter's existing statement hook is the last line recorded before
-    # entering the stored callback. The callback must not repaint it while the nested call stops.
-    before_callback = next(line for line, text in enumerate(source[holder:], holder + 1) if 'effect("l")' in text)
+    getter = next(line for line, text in enumerate(source[holder:], holder + 1) if 'effect("l")' in text)
+    # A direct Kotlin property getter has no engine frame. Stop only in the nested
+    # registered method, and leave its caller positioned at the accessor invocation.
+    before_callback = next(line for line, text in caller if 'val result = holder.recoveringValue +' in text)
     resumed = next(line for line, text in caller if "foreign lambda caller resumed group" in text)
     nested_stop = next(line for line, text in method_lines(source, nested) if "actual nested engine frame" in text)
     fixture = {
-        "anchors": [unrelated, nested_stop, resumed],
+        "anchors": [getter, unrelated, nested_stop, resumed],
         "calls": [[fn, mode] for mode in (1, 2) for fn in (store, invoke)],
         "engine_callbacks": {invoke: nested},
         "record_full_stack": True,
@@ -1166,6 +1167,29 @@ def foreign_stored_lambda_snapshot(source):
     expected = [([STORE, nested_stop, nested], {"continuationTrace": "l", "value": 400, "invokerLocal": None}),
                 ([STORE, resumed, invoke], {"continuationTrace": "ln", "value": None, "invokerLocal": 500})] * 2
     return fixture, expected
+
+
+def property_accessor_invocation(source):
+    function = "kotlin_custom_property_updates"
+    body = method_lines(source, function)
+    compound, delta, prefix, postfix = (
+        next(line for line, text in body if text.strip() == marker)
+        for marker in ("observed +=", "continuationPropertyDelta()", "observed", "observed--")
+    )
+    holder = next(index for index, text in enumerate(source)
+                  if "private class ContinuationPropertyHolder(" in text)
+    getter, setter = (next(line for line, text in enumerate(source[holder:], holder + 1)
+                           if text.strip() == 'effect("' + marker + '")')
+                      for marker in ("g", "s"))
+    fixture = {
+        "anchors": [getter, setter, compound, delta, prefix, postfix],
+        "calls": [[function, False], [function, True]],
+        "results": ["11:11:10:abgisgcgds", "15:15:14:agrpsbgisgcgds"],
+    }
+    lines = (prefix, postfix, compound, delta, prefix, postfix)
+    traces = ("ab", "abgisgc", "a", "ag", "agrpsb", "agrpsbgisgc")
+    return fixture, [([STORE, line, function], {"continuationTrace": trace})
+                     for line, trace in zip(lines, traces, strict=True)]
 
 
 def foreign_returning_lambda_snapshot(source):
@@ -4342,6 +4366,7 @@ CASES = {
     "member-extension-compounds": member_extension_compounds,
     "stored-lambda-snapshot": stored_lambda_snapshot,
     "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
+    "property-accessor-invocation": property_accessor_invocation,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

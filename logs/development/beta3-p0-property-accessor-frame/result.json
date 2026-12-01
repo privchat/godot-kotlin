@@ -1,0 +1,274 @@
+{
+  "baseline_commit": "209d52b3a407369207398e1a61d9b480eda6bb51",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_before_sha256": "f04cae88f7cb3937a54b0b07f8018519d273a39fc00e82354a41f373aeff49d2",
+  "native_after_sha256": "b3c2dfcdaf5f472246efd2c408c9fce1d0b41561f43b978eab6d202c93927c5a",
+  "source_sha256": {
+    "binding/src/scripts/kotlin/break_store.kt": "24bb1107f8d37caa15a10326f6c2110e6aa45a19dbdbe81cd2f5d5277dca2937",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "parity/debugger_authored_conditions.py": "cea1a0b38cb3a8bfd6308f4afcfed499fc929c875a9b52b31f96d142a0246709",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "7af187142c094e8009dba2a99d12f5623353f501d47a2d70fec768ff84dce5a7"
+  },
+  "scenarios": {
+    "foreign-stored-lambda-snapshot": {
+      "baseline": {
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stops": [
+          [
+            "res://scripts/break_store.kt",
+            9616,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9541,
+            "kotlin_foreign_lambda_nested"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9533,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9616,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9541,
+            "kotlin_foreign_lambda_nested"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9533,
+            "kotlin_foreign_lambda_invoke"
+          ]
+        ],
+        "results": [
+          [
+            [
+              "stored",
+              "14:501:lnvp",
+              "stored",
+              "24:502:lnvp"
+            ],
+            "headless",
+            0
+          ]
+        ],
+        "driver_exit": 1,
+        "log": "before.log"
+      },
+      "candidate": {
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stops": [
+          [
+            "res://scripts/break_store.kt",
+            9541,
+            "kotlin_foreign_lambda_nested"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9533,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9541,
+            "kotlin_foreign_lambda_nested"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9533,
+            "kotlin_foreign_lambda_invoke"
+          ]
+        ],
+        "results": [
+          [
+            [
+              "stored",
+              "14:501:lnvp",
+              "stored",
+              "24:502:lnvp"
+            ],
+            "headless",
+            0
+          ]
+        ],
+        "driver_exit": 0,
+        "log": "after.log"
+      },
+      "reproduce": "python3 parity/debugger_authored_conditions.py --case foreign-stored-lambda-snapshot --log /tmp/foreign-stored-lambda-snapshot.log"
+    },
+    "property-accessor-invocation": {
+      "baseline": {
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stops": [
+          [
+            "res://scripts/break_store.kt",
+            2937,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9678,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2940,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9678,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2933,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2934,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9678,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2937,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9678,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2940,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9674,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            9678,
+            "kotlin_custom_property_updates"
+          ]
+        ],
+        "results": [
+          [
+            [
+              "11:11:10:abgisgcgds",
+              "15:15:14:agrpsbgisgcgds"
+            ],
+            "headless",
+            0
+          ]
+        ],
+        "driver_exit": 1,
+        "log": "getter-setter-before.log"
+      },
+      "candidate": {
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stops": [
+          [
+            "res://scripts/break_store.kt",
+            2937,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2940,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2933,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2934,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2937,
+            "kotlin_custom_property_updates"
+          ],
+          [
+            "res://scripts/break_store.kt",
+            2940,
+            "kotlin_custom_property_updates"
+          ]
+        ],
+        "results": [
+          [
+            [
+              "11:11:10:abgisgcgds",
+              "15:15:14:agrpsbgisgcgds"
+            ],
+            "headless",
+            0
+          ]
+        ],
+        "driver_exit": 0,
+        "log": "getter-setter-after.log"
+      },
+      "reproduce": "python3 parity/debugger_authored_conditions.py --case property-accessor-invocation --log /tmp/property-accessor-invocation.log"
+    }
+  },
+  "focused_status": "focused-status.log",
+  "suite": {
+    "exit": 0,
+    "cases": 168,
+    "stops": 1647,
+    "log": "suite-status.log"
+  }
+}

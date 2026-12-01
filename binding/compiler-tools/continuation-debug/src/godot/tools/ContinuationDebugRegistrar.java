@@ -571,12 +571,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             splitOperators = SplitOperators.read(lines);
         }
 
+        private boolean insidePropertyAccessor;
+
         @Override public IrStatement visitFunction(IrFunction function) {
             var body = function.getBody();
             if (body == null) return function;
             var enclosingScope = scope;
             var enclosingFrame = frameFunction;
             var enclosingNamedLocal = namedLocalBody;
+            boolean enclosingAccessor = insidePropertyAccessor;
+            insidePropertyAccessor = function instanceof IrSimpleFunction accessor &&
+                accessor.getCorrespondingPropertySymbol() != null ||
+                enclosingAccessor && enclosingScope != null &&
+                    function.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner();
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
             var enclosingHiddenBindings = hiddenInlineBindings;
@@ -669,6 +676,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 catchBindings = enclosingCatchBindings;
                 frameFunction = enclosingFrame;
                 namedLocalBody = enclosingNamedLocal;
+                insidePropertyAccessor = enclosingAccessor;
                 scope = enclosingScope;
             }
             return function;
@@ -1129,6 +1137,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
+            if (insidePropertyAccessor && expression instanceof IrCall call) {
+                var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
+                // The injected statement hook has no separate engine frame for Kotlin
+                // property dispatch. Do not pollute the invoking method's line or locals.
+                // Only remove the hook itself; called user functions retain their hooks.
+                if (name != null && name.asString().equals("godot.binding.ScriptBreaks.line"))
+                    return BuildersKt.IrBlockImpl(call.getStartOffset(), call.getEndOffset(),
+                        context.getIrBuiltIns().getUnitType(), null, List.of());
+            }
             if (namedLocalBody != null && expression instanceof IrCall statement) {
                 var refreshed = refreshLocalStatement(statement);
                 if (refreshed != statement) return refreshed;

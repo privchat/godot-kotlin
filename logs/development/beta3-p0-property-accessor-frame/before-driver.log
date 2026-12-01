@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/debugger_authored_conditions.py", line 4657, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/debugger_authored_conditions.py", line 4651, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/parity/debugger_authored_conditions.py", line 4529, in verify
+    raise RuntimeError(f"Wrong callback stack ownership or caller position: {full_stacks}, see {log}")
+RuntimeError: Wrong callback stack ownership or caller position: [[3, 'res://scripts/break_store.kt', 9616, 'kotlin_foreign_lambda_invoke'], [6, 'res://scripts/break_store.kt', 9541, 'kotlin_foreign_lambda_nested', 'res://scripts/break_store.kt', 9616, 'kotlin_foreign_lambda_invoke'], [3, 'res://scripts/break_store.kt', 9533, 'kotlin_foreign_lambda_invoke'], [3, 'res://scripts/break_store.kt', 9616, 'kotlin_foreign_lambda_invoke'], [6, 'res://scripts/break_store.kt', 9541, 'kotlin_foreign_lambda_nested', 'res://scripts/break_store.kt', 9616, 'kotlin_foreign_lambda_invoke'], [3, 'res://scripts/break_store.kt', 9533, 'kotlin_foreign_lambda_invoke']], see /private/tmp/r67-getter-baseline.log
