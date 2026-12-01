@@ -2353,6 +2353,16 @@ def caret_names(source, lookup):
 
 
 IMPORT_ALIAS = re.compile(r"(?m)^[ \t]*import\s+[\w.]+\*?[ \t]+as[ \t]+")
+SIMPLE_ALIAS_IMPORT = re.compile(
+    r"(?m)^[ \t]*import[ \t]+((?:" + IDENTIFIER.pattern + r"\.)+" + IDENTIFIER.pattern
+    + r")[ \t]+as[ \t]+(" + IDENTIFIER.pattern + r")[ \t]*;?[ \t]*(?=\r?$)"
+)
+SIMPLE_SOURCE_IMPORT = re.compile(
+    r"(?m)^[ \t]*import[ \t]+(?:" + IDENTIFIER.pattern + r"\.)*" + IDENTIFIER.pattern
+    + r"(?:\.\*)?[ \t]*;?[ \t]*(?=\r?$)"
+)
+IMPORT_KEYWORD = re.compile(r"\bimport\b")
+IMPORT_CONTINUATION = re.compile(r"\.|as\b")
 FUNCTION_SCOPE = re.compile(
     r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|expect|actual|external"
     r"|inline|suspend|operator|infix|tailrec)\s+)*fun\b")
@@ -2412,6 +2422,54 @@ def scope_header(original):
         return " " * len(token)
 
     return PACKAGE_OR_IMPORT.sub(" ", HIDDEN_TEXT.sub(mask_token, original)).strip()
+
+
+def unused_import_alias_scope(masked, original):
+    """Return import targets and offset-preserving proof text for genuinely unused aliases."""
+    aliases = set()
+    targets = []
+    directives = []
+    for occurrence in IMPORT_ALIAS.finditer(masked):
+        directive = SIMPLE_ALIAS_IMPORT.match(original, occurrence.start())
+        if directive is None:
+            return None
+        alias = directive[2]
+        # Kotlin implicit call names (operators, components and delegation) start
+        # lowercase and can bind even when their spelling is absent from the source.
+        if not alias.isascii() or not alias[0].isupper() or alias in aliases:
+            return None
+        aliases.add(alias)
+        package, _, name = directive[1].rpartition(".")
+        targets.append((package, name))
+        directives.append(directive.span())
+    if not aliases:
+        return targets, masked, original
+
+    # Do not let a validated alias hide a different, unreadable import in the same buffer.
+    imports = set()
+    all_directives = [*directives, *(match.span() for match in SIMPLE_SOURCE_IMPORT.finditer(original))]
+    for start, end in all_directives:
+        if IMPORT_CONTINUATION.match(masked, skip_whitespace(masked, end)):
+            return None
+        imports.add(original.index("import", start, end))
+    if any(keyword.start() not in imports for keyword in IMPORT_KEYWORD.finditer(masked)):
+        return None
+
+    def without_directives(text):
+        fragments = []
+        cursor = 0
+        for start, end in directives:
+            fragments.extend((text[cursor:start], " " * (end - start)))
+            cursor = end
+        fragments.append(text[cursor:])
+        return "".join(fragments)
+
+    original_scope = without_directives(original)
+    # Templates can use an alias even though the lexical mask hid the string.
+    # Verbatim scanning can also decline a name mentioned only in a comment.
+    if aliases.intersection(IDENTIFIER.findall(original_scope)):
+        return None
+    return targets, without_directives(masked), original_scope
 
 
 def visible_packages(header):
@@ -2747,16 +2805,20 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     offset = len(units[:start * 2].decode("utf-16-le", errors="replace"))
     stop = len(units[:end * 2].decode("utf-16-le", errors="replace"))
     masked = preserved_mask(active_text)
-    # An alias renames a declaration this reader looks up by name. A member call is provable only through
-    # a receiver whose own declaration the buffer spells out; any other qualifier refuses.
+    # A member call is provable only through a receiver whose own declaration the buffer spells out.
+    # Used aliases rename dependencies and cannot be proven by this reader.
+    alias_scope = unused_import_alias_scope(masked, active_text)
+    if alias_scope is None:
+        return False
+    aliases, masked, scope_text = alias_scope
     qualifier = call_receiver(masked, offset)
-    if (IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or qualifier is None
+    if (DESTRUCTURED.search(masked) or qualifier is None
             or masked[:offset].rstrip().endswith("::")):
         # Callable references also need their expected type. The partial-index proof below
         # accounts for call arguments and receiver types, but not that expected type.
         return False
     receiver, safe_call, grouped_receiver = qualifier
-    scope = enclosing_scopes(masked, active_text, offset, receiver)
+    scope = enclosing_scopes(masked, scope_text, offset, receiver)
     arguments = call_arguments(masked, stop)
     if scope is None or arguments is None:
         return False
@@ -2777,7 +2839,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         if len(declarations_of_receiver) != 1:
             return False
         binding = declarations_of_receiver[0]
-        binding_scope = enclosing_scopes(masked, active_text, binding.start(), receiver)
+        binding_scope = enclosing_scopes(masked, scope_text, binding.start(), receiver)
         binding_scopes = binding_scope[0] if binding_scope is not None else None
         if (not declaration_headers or not masked.startswith("val", binding.start())
                 or not (binding.group(3) or "")[1:].strip() or binding.end() > offset
@@ -2899,6 +2961,11 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An identifier/package pair with no declaration in that census cannot spend a proof slot.
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
+    for package, name in aliases:
+        # Without an enumerated source target the partial scope cannot prove this import.
+        if (package, name) not in declarations:
+            return False
+        queue.append((name, package, 0))
 
     def require_dependencies(view, distance, *, unqualified):
         if any(len(reference) > 17 for reference in view.qualified):

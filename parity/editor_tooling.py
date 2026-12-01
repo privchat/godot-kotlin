@@ -994,6 +994,9 @@ def main():
     if args.only == "kbudgetinlinebound":
         probes.append(("kbudgetinlinebound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INLINE_BOUND_RESULT"))
+    if args.only == "kbudgetexternalalias":
+        probes.append(("kbudgetexternalalias", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_EXTERNAL_ALIAS_RESULT"))
     if args.only == "kbudgetinlinefunctionbound":
         probes.append(("kbudgetinlinefunctionbound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND_RESULT"))
@@ -1010,7 +1013,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1032,12 +1035,20 @@ def main():
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
                 if mode in ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver",
-                            "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound"):
+                            "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound",
+                            "kbudgetinlinefunctionbound", "kbudgetexternalalias"):
                     budget = project / "scripts"
                     for index in range(260):
                         (budget / f"BudgetFiller{index:03}.kt").write_text(
                             f"package proof.grouped\nfun unrelatedBudget{index:03}() = {index}\n")
-                    (budget / "ZGroupedBudgetPick.kt").write_text(
+                    declarations = budget
+                    if mode == "kbudgetexternalalias":
+                        declarations = scratch / "authorized-workspace"
+                        declarations.mkdir()
+                        (declarations / "Unused.kt").write_text("package proof.grouped\nobject ZUnused\n")
+                        (declarations / "ZZOmittedAlias.kt").write_text(
+                            "package proof.grouped\n// " + "x" * 16_384 + "\nobject ZOmittedAlias\n")
+                    (declarations / "ZGroupedBudgetPick.kt").write_text(
                         "package proof.grouped\n"
                         "open class ZGroupedBudgetPick {\n"
                         "    fun budgetPick(input: Int): Int = input\n"
@@ -1624,6 +1635,9 @@ val zoneOutside: String = "different package"
             elif mode in source_modes:
                 env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
+                if mode == "kbudgetexternalalias":
+                    env["GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT"] = str(project.resolve())
+                    env["GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS"] = str((scratch / "authorized-workspace").resolve())
                 if mode in ("kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias"):
                     env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(
                         attached_library(scratch, env, check_invalid_sources=False)

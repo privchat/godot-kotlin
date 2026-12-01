@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引下，已授权外部源码的重载仍可在存在未使用的大写导入别名时精准跳转。完整导入头和别名目标纳入核验，已使用的别名、未知目标及无法识别的混合导入维持拒绝。[CodeEdit 验收](../logs/development/beta3-p0-external-unused-alias/result.json)
+
 - RefCounted 与 Resource setter 支持只读数字对象 ID。实际远程调试核对唯一引用释放后同帧为 Nil，另一持有者的资源保留同一 ID 和读写能力，引用计数 2→1。通过 7 个专项和 73 个回归停点。[调试验收](../logs/development/beta3-p0-borrowed-resource-setter-arguments/result.json)
 
 - 混合暂存的子模块分离索引可在同一共享分片上修复。正反向菜单实测保全工作树、引用和共享分片的内容与身份。迟到替换、锁占用和外来索引条目均拒绝。[专项验收](../logs/development/beta3-p0-submodule-split-index-repair/manifest.json)

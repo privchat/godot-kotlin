@@ -1,0 +1,54 @@
+{
+  "base": "74fcbe1c58a7673ae2390f45475e4165b22d6a07",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "budget_files": 256,
+  "fixture_filler_files": 260,
+  "cases": {
+    "before": {
+      "exit": 1,
+      "engine_seconds": 110.8,
+      "markers": [
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS used_alias_refused=true external_read_only=false",
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS direct=true grouped=false safe=false wrong_argument_refused=true omitted_alias_target_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS_RESULT failures=1"
+      ],
+      "sha256": "9b76d2c95b76c41b19c2cdcf97fa5008ad1194d017e4190a8155da204843f7fa"
+    },
+    "after": {
+      "exit": 0,
+      "engine_seconds": 75.5,
+      "markers": [
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS used_alias_refused=true external_read_only=true",
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS direct=true grouped=true safe=true wrong_argument_refused=true omitted_alias_target_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS_RESULT failures=0"
+      ],
+      "sha256": "72fc432471c7260d2972a6c40185f40c2a53e047585122bf7baadcd4b88610bc"
+    },
+    "review-final": {
+      "exit": 0,
+      "engine_seconds": 74.8,
+      "markers": [
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS used_alias_refused=true external_read_only=true",
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS direct=true grouped=true safe=true wrong_argument_refused=true omitted_alias_target_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_EXTERNAL_ALIAS_RESULT failures=0"
+      ],
+      "sha256": "acd0571fa6f3125066e8bd63179667172347cfa5426895b135a272198ee1c3ef"
+    },
+    "no-alias-control": {
+      "exit": 0,
+      "engine_seconds": 75.2,
+      "markers": [
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND excluded_type_refused=true",
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND direct=true grouped=true safe=true wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND_RESULT failures=0"
+      ],
+      "sha256": "25990a3a3c92acad4ab13e1694f2d8bcc1f9b2d4bd5feef1561a3a866602409f"
+    }
+  },
+  "controls": {
+    "alias-budget-control": "c9513cc79d5bd9b129796e0b9fa270d80c081d859d4c21ac25aabb62d0b4e04b",
+    "lexical-control": "e2361f752f5144c2f6100f0d413cb1739ef7fa5183ebf6103ccc3ae2cc06904e",
+    "index-control": "036027c2ac674675447e837d0455b208d686d690efc8db83343d2e3e81b1b121",
+    "operator-conventions": "a88c5dc047cae4b8169b30370cade465c004f538f2f503e0362e8f2c2fd73d9a"
+  }
+}

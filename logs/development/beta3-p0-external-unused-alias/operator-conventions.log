@@ -1,0 +1,4 @@
+Kotlin/Native 2.4.21 org.jetbrains.kotlin.util.OperatorNameConventions
+Decoded implicit convention name constants: and, compareTo, contains, dec, div, divAssign, equals, get, getValue, hasNext, hashCode, inc, inv, invoke, iterator, minus, minusAssign, next, not, of, or, plus, plusAssign, provideDelegate, rangeTo, rangeUntil, rem, remAssign, set, setValue, shl, shr, times, timesAssign, toByte, toChar, toDouble, toFloat, toInt, toLong, toShort, toString, toUByte, toUInt, toULong, toUShort, unaryMinus, unaryPlus, ushr, xor
+All begin lowercase ASCII.
+Component name pattern: component\\d+

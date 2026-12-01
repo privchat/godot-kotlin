@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "workspace",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "parameter": true
+        }
+      ],
+      "log": "editor-source-root-completion-workspace.log"
+    },
+    {
+      "profile": "ungranted",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true
+        }
+      ],
+      "log": "editor-source-root-completion-ungranted.log"
+    }
+  ]
+}

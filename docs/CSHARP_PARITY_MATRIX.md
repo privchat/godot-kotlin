@@ -128,6 +128,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 - 官方 beta3 无头专项通过同步实例表达式 setter 和缺失结构路径的中断子模块恢复。冻结版编辑器套件另有大型图补全失败与上下文超时两项记录。[调试](../logs/development/beta3-p0-expression-setter-frames/result.json) · [Git](../logs/development/beta3-p0-submodule-absent-opposite-slot/manifest.json) · [冻结版失败](../logs/development/beta3-p0-frozen-compiler-graph-context/README.md)
 - 真实 FileAccess 的混合字典快照补齐嵌套读取后的等值查找，官方 Kotlin 和 C# 七项一致，数值回归通过。[字典对照](../logs/development/beta3-p0-file-dictionary-mixed-values/result.json)
 - 冻结提交 `2cfd9a1e` 通过 Kotlin/Native 门禁、展开 Pull 和 CodeEdit 核心。旧版上下文测试到达 1,080 秒门禁，四组拆分及长缓冲区修复已有独立专项。[冻结日志](../logs/development/beta3-p0-r77-frozen-unified-result/ci-results.json)
+- 256 文件预算内实跑两个已授权外部源码只读跳转，核对未使用导入别名、遗漏目标与混合导入拒绝。[外部源码复验](../logs/development/beta3-p0-external-unused-alias/result.json)
 - 部分索引下的嵌套内联泛型上界通过真实 CodeEdit 验收，覆盖命名与函数类型、精准源码位置和三类拒绝。[命名类型](../logs/development/beta3-p0-inline-receiver-bounds/result.json) · [内嵌函数类型](../logs/development/beta3-p0-inline-callable-receiver-bounds/result.json)
 - 官方 beta3 对照覆盖光标形状与分层纹理类别，含状态相关默认光标、枚举回读和七个超宽结果。[枚举专项](../logs/development/beta3-p0-cursor-layer-extension-widths/result.json)
 - 官方 beta3 通过公开入口验收 2D／3D 物理扩展位宽，覆盖合法值域、超宽拒绝、参数索引和释放。[物理专项](../logs/development/beta3-p0-direct-body-extension-widths/result.json)

@@ -1,0 +1,29 @@
+unused: [('a', 'B')]
+offsets: [('a', 'B')]
+direct_use: None
+interpolation: None
+backtick: None
+duplicate: None
+wildcard: None
+non_ascii: None
+comment_split: None
+quoted_alias: None
+mixed_plain_and_star: [('a', 'B')]
+mixed_backtick_path: None
+mixed_multiline_alias: None
+mixed_multiline_path: None
+mixed_multiline_star: None
+mixed_open_import: None
+mixed_same_line: None
+mixed_malformed: None
+mixed_wildcard_alias: None
+invoke: None
+plus: None
+get: None
+iterator: None
+component1: None
+getValue: None
+setValue: None
+provideDelegate: None
+compareTo: None
+ALIAS_CLOSURE_CONTROL cases=28 failures=0
