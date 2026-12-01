@@ -9281,6 +9281,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                             engineDerives(script.baseType, "Mesh")) ||
                         (method.name in setOf("_get_unique_id", "_get_remote_sender_id") &&
                             engineDerives(script.baseType, "MultiplayerAPIExtension")) ||
+                        (method.name in setOf("_get_available_packet_count", "_get_packet_channel",
+                            "_get_packet_peer", "_get_transfer_channel", "_get_unique_id") &&
+                            engineDerives(script.baseType, "MultiplayerPeerExtension")) ||
                         (method.name in setOf("_get_width", "_get_height", "_get_mipmap_count") &&
                             engineDerives(script.baseType, "Texture2D")) ||
                         (method.name in setOf("_get_width", "_get_height", "_get_layers") &&
@@ -9296,7 +9299,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 else "it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
             val result = if (method.returnType == "ULong") "$call.takeIf { $inRange }?.toLong()"
                 else "$call.toLong().takeIf { $inRange }"
-            val fallback = if (method.name == "_get_unique_id") "1L" else "0L"
+            val fallback = if (method.name == "_get_unique_id" &&
+                engineDerives(script.baseType, "MultiplayerAPIExtension")) "1L" else "0L"
             line("    frame.returnLong($result ?: $fallback)")
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")

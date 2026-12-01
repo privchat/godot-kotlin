@@ -2460,6 +2460,30 @@ def compare_multiplayer_admission(binary, project, env, dev):
                 "reset=true commands=true detached=true disconnected=true"]
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == expected and not item["diagnostics"]
                            for item in result.values())
+    widths = ROOT / "parity/multiplayer-peer-widths/probe.gd"
+    widths_reference = project / "multiplayer_peer_widths_probe.gd"
+    widths_reference.write_text(widths.read_text().replace("kotlin_packet_peer.kt", "MultiplayerAdmissionReference.cs"))
+    result["widths"] = {}
+    expected_widths = ("MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true "
+                       "recovered=true detached=true released=true")
+    for lang, engine, workspace, probe, options in (
+            ("csharp", binary, project, widths_reference, ["--", "--csharp"]),
+            ("kotlin", dev.ENGINE, dev.PROJECT, widths, [])):
+        log = LOGS / f"csharp-reference-multiplayer-peer-widths-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace),
+             "--quit-after", "600", "--script", str(probe), *options], log, env=env, timeout=45)
+        workflow = prefixed(output, "MULTIPLAYER_PEER_WIDTHS_SHARED ")
+        refusals = prefixed(output, "MULTIPLAYER_PEER_WIDTHS_REFUSALS ")
+        expected_refusals = "typed" if lang == "csharp" else ",".join(["true"] * 10)
+        diagnostics = dev.engine_diagnostic_lines(output)
+        result["widths"][lang] = {
+            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "diagnostics": diagnostics,
+            "log": log.name, "passed": code == 0 and workflow == [expected_widths] and not diagnostics
+            and refusals == [f"MULTIPLAYER_PEER_WIDTHS_REFUSALS {expected_refusals}"]
+            and prefixed(output, "MULTIPLAYER_PEER_WIDTHS_RESULT ") == ["MULTIPLAYER_PEER_WIDTHS_RESULT failures=0"],
+        }
+    result["passed"] = result["passed"] and all(item["passed"] for item in result["widths"].values())
     return result
 
 

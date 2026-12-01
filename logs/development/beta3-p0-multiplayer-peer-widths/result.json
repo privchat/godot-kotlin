@@ -1,0 +1,109 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-admission-csharp.log"
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-admission-kotlin.log"
+  },
+  "passed": true,
+  "widths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+      ],
+      "refusals": [
+        "MULTIPLAYER_PEER_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-peer-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+      ],
+      "refusals": [
+        "MULTIPLAYER_PEER_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-peer-widths-kotlin.log",
+      "passed": true
+    }
+  },
+  "api_extension_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "MULTIPLAYER_CALLBACK_ID 42:314",
+        "MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648",
+        "MULTIPLAYER_CALLBACK_ID -2147483648:2147483647"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-callback-ids-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "MULTIPLAYER_CALLBACK_ID 42:314",
+        "MULTIPLAYER_CALLBACK_ID 2147483647:-2147483648",
+        "MULTIPLAYER_CALLBACK_ID -2147483648:2147483647",
+        "MULTIPLAYER_CALLBACK_ID 1:0",
+        "MULTIPLAYER_CALLBACK_ID 1:0",
+        "MULTIPLAYER_CALLBACK_ID 1:314",
+        "MULTIPLAYER_CALLBACK_ID 42:0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-callback-ids-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_base": "9bb34b5543376e5824389a9cf04ed9fdd994b74f",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "d442de7c78bad2875756ebb57671ecea798f0f9888b0d232e6df5dca1dc7752a",
+  "baseline": {
+    "engine_exit": 1,
+    "harness_exit": 1,
+    "refusals": [
+      "MULTIPLAYER_PEER_WIDTHS_REFUSALS false,false,false,false,false,false,false,false,false,false"
+    ],
+    "native_debug_sha256": "c6d6ced3345f49b4e0629c40c9b16a1af61b847cdc42ddfa149cf6dbb53406bc",
+    "log": "kotlin-before.log"
+  },
+  "candidate_harness_exit": 0,
+  "shutdown_instances_alive": 0,
+  "native_build": {
+    "exit": 0,
+    "command": "python3 dev.py build",
+    "log": "native-build.log"
+  },
+  "candidate_source_sha256": {
+    "binding/script-tables.gradle.kts": "d11003e1b154d88bd64ca148be699ef6485f7c413d0979c7c8505a203ca40cf7",
+    "binding/src/scripts/kotlin/kotlin_packet_peer.kt": "4540ed1c3f10c10cfaf7cf4c521cd7355a402362c41db2ec3a11202cf74a873f",
+    "parity/csharp-reference/scripts/MultiplayerAdmissionReference.cs": "922d329ff62fe7168550a57540c3dd0e610bd58586514a42d0a74c1ce80535b2",
+    "parity/csharp_reference.py": "50d7e9d8e6fca8670181d617c97cb5e550dcd796b59ff2e9e267013ce8f1df18",
+    "parity/multiplayer-peer-widths/probe.gd": "44a8e907605c57c2c5617c696d6ff652b99eb0d009c2ae53a309c70d5e1b9c89",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  }
+}

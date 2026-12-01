@@ -11,6 +11,26 @@ class KotlinPacketPeer : MultiplayerPeerExtension() {
     private var refusing = false
     private var commands = 0L
 
+    private var available = 0L
+    private var packetChannel = 0L
+    private var packetSender = 0L
+    private var transferChannelReply = 0L
+    private var uniquePeer = 0L
+
+    fun kotlin_set_packet_widths(available: Long, packetChannel: Long, sender: Long, transfer: Long, unique: Long) {
+        this.available = available
+        this.packetChannel = packetChannel
+        packetSender = sender
+        transferChannelReply = transfer
+        uniquePeer = unique
+    }
+
+    fun _get_available_packet_count(): Long = available
+    fun _get_packet_channel(): Long = packetChannel
+    fun _get_packet_peer(): Long = packetSender
+    fun _get_transfer_channel(): Long = transferChannelReply
+    fun _get_unique_id(): Long = uniquePeer
+
     fun _get_connection_status(): Long = 1L // CONNECTION_CONNECTING
 
     fun _set_refuse_new_connections(enable: Boolean) {
