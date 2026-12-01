@@ -881,7 +881,18 @@ def main():
     parser.add_argument("--compiler", action="store_true", help="also exercise real K2 analysis of an unsaved buffer")
     parser.add_argument("--analysis-api-dir", type=Path, help="run the Analysis API CodeEdit matrix with these pinned jars")
     parser.add_argument("--only", help="run only one configured editor probe by its mode")
+    compiler_sessions = parser.add_mutually_exclusive_group()
+    compiler_sessions.add_argument("--compiler-context", action="store_true",
+                                   help="run just the Native K2 editor context completion sessions")
+    compiler_sessions.add_argument("--skip-compiler-context", action="store_true",
+                                   help="run the remaining editor probes when context is checked separately")
     args = parser.parse_args()
+    if args.compiler_context:
+        if not args.compiler or args.only not in (None, "kcompilercompletion") or args.analysis_api_dir is not None:
+            parser.error("--compiler-context requires --compiler and only supports kcompilercompletion")
+        args.only = "kcompilercompletion"
+    if args.skip_compiler_context and not args.compiler:
+        parser.error("--skip-compiler-context requires --compiler")
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
         parser.error(f"Analysis API jar directory does not exist: {args.analysis_api_dir}")
     probes = [
@@ -998,7 +1009,8 @@ def main():
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
-        log = ROOT / "logs/development" / f"{mode}.log"
+        log_name = "kcompilercompletion-context" if args.compiler_context else mode
+        log = ROOT / "logs/development" / f"{log_name}.log"
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
             analysis = mode in ANALYSIS_PROBES
@@ -1590,6 +1602,10 @@ val zoneOutside: String = "different package"
             if mode == "knativehighlight":
                 (project / "native_highlight_probe.gd").write_text("extends Node # orange\n")
             env = dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode)
+            if args.compiler_context:
+                env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "compiler_context"
+            elif args.skip_compiler_context and env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_context":
+                env.pop("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
             if analysis:
                 for key in tuple(env):
                     if key.startswith("GODOT_KOTLIN_COMPLETION_"):
@@ -1608,7 +1624,8 @@ val zoneOutside: String = "different package"
                     )
             elif mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
-                env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
+                if env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") != "compiler_context":
+                    env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
                 env["GODOT_KOTLIN_COMPLETION_BUILD_DIR"] = str(gradle_dependencies(scratch, project, env))
                 env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX"] = "1"
                 env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB"] = "12"
@@ -1703,9 +1720,9 @@ val String.p5244ExternalLength get() = length
             # a wall-clock deadline for the compiler and can expire while it is still running.
             watchdog = [] if analysis or mode in ("kcompilercompletion", *source_modes) else ["--quit-after", "6000"]
             focus = env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
-            if mode == "kcompilercompletion" and focus == "compiler_context":
-                marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
-            sessions = [(engine, project, env, marker)]
+            sessions = [] if mode == "kcompilercompletion" and focus == "compiler_context" else [
+                (engine, project, env, marker)
+            ]
             if mode == "kparameterlookup" and not focus:
                 env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "parameter_declarations"
                 named = dict(env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="named_arguments")
@@ -1774,25 +1791,28 @@ val String.p5244ExternalLength get() = length
                 prepare_indexed_completion_scope(scope_project)
                 scope_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="kindexedcompletionscope")
                 sessions.append((engine, scope_project, scope_env, "KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT"))
-            if mode == "kcompilercompletion" and not focus:
-                # These two groups edit different buffers. Separate projects and portable editors
-                # keep their build fixtures, editor state and diagnostics independent.
-                context_root = scratch / "context"
-                context_root.mkdir()
-                (context_root / "_sc_").touch()
-                context_app = context_root / "Godot.app"
-                context_project = scratch / "context-project"
-                subprocess.run(["cp", "-cR", app, context_app], check=True)
-                subprocess.run(["cp", "-cR", project, context_project], check=True)
-                priority = context_root / "completion-priority"
-                wrapper = held_navigation_host(priority, env["GODOT_KOTLIN_COMPLETION_HOST"])
-                context_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="compiler_context",
-                                   GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(context_project.resolve()),
-                                   GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
-                                   GODOT_KOTLIN_COMPLETION_HOLD_PREFIX="p5241Hold",
-                                   GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE=str(priority / "state"))
-                sessions.append((context_app / "Contents/MacOS/Godot", context_project, context_env,
-                                 "KOTLIN_COMPILER_CONTEXT_RESULT"))
+            if (mode == "kcompilercompletion" and not args.skip_compiler_context
+                    and focus in (None, "", "compiler_context")):
+                # The context families use fresh portable editors and separate buffers. Keep
+                # the existing per-session and outer deadlines while requiring every family.
+                for group in ("dispatch", "scope", "arguments", "budget"):
+                    context_root = scratch / ("context-" + group)
+                    context_root.mkdir()
+                    (context_root / "_sc_").touch()
+                    context_app = context_root / "Godot.app"
+                    context_project = context_root / "project"
+                    subprocess.run(["cp", "-cR", app, context_app], check=True)
+                    subprocess.run(["cp", "-cR", project, context_project], check=True)
+                    priority = context_root / "completion-priority"
+                    wrapper = held_navigation_host(priority, env["GODOT_KOTLIN_COMPLETION_HOST"])
+                    context_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="compiler_context",
+                                       GODOT_KOTLIN_EDITOR_COMPILER_CONTEXT_GROUP=group,
+                                       GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(context_project.resolve()),
+                                       GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
+                                       GODOT_KOTLIN_COMPLETION_HOLD_PREFIX="p5241Hold",
+                                       GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE=str(priority / "state"))
+                    sessions.append((context_app / "Contents/MacOS/Godot", context_project, context_env,
+                                     f"KOTLIN_COMPILER_CONTEXT_{group.upper()}_RESULT"))
 
             timeout = 120
             if mode == "kanalysisnamedargumentlookup":
@@ -1827,13 +1847,19 @@ val String.p5244ExternalLength get() = length
                 return result, output + f"\n{status}\n[session {terminal}: {duration:.1f}s]\n", terminal
 
             engine_started = time.monotonic()
-            # Both compiler-backed sessions issue fresh Native K2 requests. Preserve
+            # Compiler-backed sessions issue fresh Native K2 requests. Preserve
             # each editor's request deadlines by running the sessions in sequence.
-            outcomes = [run_session(session) for session in sessions]
-            engine_elapsed = time.monotonic() - engine_started
+            outcomes = []
+            with log.open("w") as report:
+                for session in sessions:
+                    outcome = run_session(session)
+                    outcomes.append(outcome)
+                    report.write(outcome[1])
+                    report.flush()
+                engine_elapsed = time.monotonic() - engine_started
+                elapsed = time.monotonic() - started
+                report.write(f"\n[engine {engine_elapsed:.1f}s, total {elapsed:.1f}s]\n")
         output = "".join(capture for _, capture, _ in outcomes)
-        elapsed = time.monotonic() - started
-        log.write_text(output + f"\n[engine {engine_elapsed:.1f}s, total {elapsed:.1f}s]\n")
         for result, _, terminal in outcomes:
             if result is None:
                 raise RuntimeError(f"{mode} ({terminal}) exceeded its headless deadline; see {log}")

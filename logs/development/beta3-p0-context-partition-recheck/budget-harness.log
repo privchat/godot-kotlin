@@ -1,0 +1,4 @@
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3
+KOTLIN_GRADLE_COMPILATION main=true test=true associated_main=true
+KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true
+kcompilercompletion: passed

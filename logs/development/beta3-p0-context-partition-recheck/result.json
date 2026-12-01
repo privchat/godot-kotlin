@@ -1,0 +1,36 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "individual_watchdog_seconds": 1080,
+  "passed": true,
+  "scope": "Four context families in isolated runs. The final ten-step suite is independent.",
+  "dispatch_scope_arguments_base": "bb31e6e5",
+  "budget_base": "bb31e6e5 with the 5f1b4378 lexical regression fix applied",
+  "groups": {
+    "dispatch": {
+      "exit": 0,
+      "engine_seconds": 234.7,
+      "marker": "KOTLIN_COMPILER_CONTEXT_DISPATCH_RESULT"
+    },
+    "scope": {
+      "exit": 0,
+      "engine_seconds": 334.2,
+      "marker": "KOTLIN_COMPILER_CONTEXT_SCOPE_RESULT"
+    },
+    "arguments": {
+      "exit": 0,
+      "engine_seconds": 211.0,
+      "marker": "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT"
+    },
+    "budget": {
+      "exit": 0,
+      "engine_seconds": 173.8,
+      "marker": "KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT"
+    }
+  },
+  "unchanged_assertion_and_fixture_lines": 42,
+  "candidate_sha256": {
+    "parity/editor_tooling.py": "c3c38dd147d530b7f0f855f4d0ed0ff61373004a6fa86a22b322bc4fc95b9e11",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "6fb1dd3c1c06bb248ea60757561f7f1f3f7a66ac6ac32ec5ab3abe5c5b085942",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptCompletion.kt": "59ec8a1fbf230ea0c431f4b94d57bd4c8bd49398ecf4cbaed7026d7f6dd2d5e3"
+  }
+}
