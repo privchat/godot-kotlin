@@ -49,7 +49,11 @@ class FileDictionarySnapshot internal constructor(
 
     private data class MathKey(val kind: MathKind, val components: List<Int>)
 
-    override fun containsValue(value: Any?): Boolean = snapshot.containsValue(value)
+    override fun containsValue(value: Any?): Boolean {
+        if (value !is GodotObject) return snapshot.containsValue(value)
+        // A borrowed wrapper and a retained wrapper can denote the same engine object.
+        return snapshot.values.any { it is GodotObject && it.instanceId == value.instanceId }
+    }
 
     override val entries: Set<Map.Entry<Any?, Any?>> get() = snapshot.map { Entry(it.key, it.value) }.toSet()
 

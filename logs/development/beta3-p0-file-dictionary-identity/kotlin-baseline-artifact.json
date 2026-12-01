@@ -1,0 +1,35 @@
+{
+  "command": [
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/tools/Godot.app/Contents/MacOS/Godot",
+    "--headless",
+    "--disable-crash-handler",
+    "--path",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/test-project",
+    "--script",
+    "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/file-dictionary-identity/probe.gd"
+  ],
+  "exit": 1,
+  "seconds": 1.6,
+  "trace": [
+    "DICTIONARY_VALUE_IDENTITY borrowed=false retained=false distinct=true nil=true owned=true released=true fixture_removed=true"
+  ],
+  "log": "kotlin-baseline.log",
+  "diagnostics": [],
+  "fixture_sha256": "911aa23301dba4ce0d079d93f772fc0ed5cf9457202b267e67ee215e1a5251a8",
+  "native_sha256": "49a181c53a7726703601969639d16693cf2ee4b1ca4880dc216619102c6d356d",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "build_log_sha256": "6771b93df19959e84f04e8f985800a980a568715552bffa73ab8881e8703ae80",
+  "build_log_summary": "native-baseline-build.log",
+  "kotlin_fixture_sha256": "cd8ac15fecde514580aaa9ed64d5cba9ae1c5d548a045c0913bf5500a8f11dd0",
+  "csharp_fixture_sha256": "d605d74658c7a5d37fcd0a98d143e75611088a6317c79a1d2bd590e3a1210e68",
+  "build_command": [
+    "binding/gradlew",
+    "-p",
+    "binding",
+    "--offline",
+    "--no-daemon",
+    "--max-workers=2",
+    "--console=plain",
+    "deployDebugMacos"
+  ]
+}

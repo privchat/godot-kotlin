@@ -1,0 +1,9 @@
+$ /private/tmp/godot-round64-identity-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round64-identity-reference/project --script /private/tmp/godot-round64-identity-reference/project/file_dictionary_types_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+FILE_METADATA_OBJECTS mode=CSharp trusted=true
+FILE_BORROWED_COMPOUND stored=true ids=true freed=true consumed=true cleaned=true readback=true exact=true
+FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true
+FILE_DICTIONARY_TYPES_RESULT failures=0
+
+[exit 0]
