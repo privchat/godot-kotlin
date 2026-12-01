@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9719, 9722, 9730] log=/private/tmp/godot-r76-debug-after.log case=property-expression-getter

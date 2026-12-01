@@ -14781,6 +14781,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-accessor-inline-continuations-engine.log")],
                       "debugger-property-accessor-inline-continuations", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-expression-getter",
+                       "--log", str(LOGS / "debugger-property-expression-getter-engine.log")],
+                      "debugger-property-expression-getter", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "foreign-returning-lambda-snapshot",
                        "--log", str(LOGS / "debugger-foreign-returning-lambda-snapshot-engine.log")],
                       "debugger-foreign-returning-lambda-snapshot", timeout=150).strip())

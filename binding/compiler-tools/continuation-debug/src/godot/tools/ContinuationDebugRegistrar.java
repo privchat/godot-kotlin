@@ -730,10 +730,51 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var start = site(body.getStartOffset());
             var end = site(body.getEndOffset());
             if (receiver == null || start == null || end == null || end.line() < start.line()) return null;
+            boolean getter = property.getGetter() == accessor;
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
-            if (firstHook < 0 || firstHook > end.line()) return null;
-            String prefix = property.getGetter() == accessor ? "get " : "set ";
+            if (firstHook < 0 || firstHook > end.line()) {
+                if (!getter) return null;
+                start = authoredGetterOperand(accessor, block);
+                if (start == null || end.line() < start.line()) return null;
+            }
+            String prefix = getter ? "get " : "set ";
             return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end);
+        }
+
+        private Site authoredGetterOperand(IrSimpleFunction getter, IrBlockBody body) {
+            var statements = body.getStatements();
+            if (statements.size() != 1 || !(statements.get(0) instanceof IrReturn returned) ||
+                returned.getReturnTargetSymbol() != getter.getSymbol()) return null;
+            var declaration = site(getter.getStartOffset());
+            var operand = site(returned.getValue().getStartOffset());
+            if (declaration == null || operand == null || operand.offset() <= declaration.offset()) return null;
+
+            // Require the authored get() = spelling, even if FIR's body is a
+            // single return just like a generated field getter.
+            var header = new StringBuilder();
+            for (int line = declaration.line(); line <= operand.line(); line++) {
+                if (line != declaration.line()) header.append('\n');
+                var row = lines.get(line);
+                int from = line == declaration.line() ? entry.getColumnNumber(declaration.offset()) : 0;
+                int to = line == operand.line() ? entry.getColumnNumber(operand.offset()) : row.length();
+                header.append(row, from, to);
+            }
+            var lexer = new KotlinLexer();
+            lexer.start(header.toString());
+            int matched = 0;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                boolean expected = switch (matched) {
+                    case 0 -> lexer.getTokenStart() == 0 && "get".equals(lexer.getTokenText());
+                    case 1 -> token == KtTokens.LPAR;
+                    case 2 -> token == KtTokens.RPAR;
+                    case 3 -> token == KtTokens.EQ;
+                    default -> token == KtTokens.LPAR;
+                };
+                if (!expected) return null;
+                matched++;
+            }
+            return matched >= 4 ? operand : null;
         }
 
         private void setAccessorIdentity(IrCall call, AccessorFrame frame, int first) {

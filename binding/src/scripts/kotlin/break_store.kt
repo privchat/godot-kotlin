@@ -9712,6 +9712,24 @@ class BreakStore : GodotScript() {
         return "$result:$callerLocal:$foreign" // accessor inline caller resumes
     }
 
+    private var expressionGetterBase = 0L
+
+    private val expressionGetterFixture: Long
+        get() =
+            if (expressionGetterBase > 0L) expressionGetterBase + 21L else 21L // expression getter operand
+
+    private val expressionGetterInlineFixture: Long
+        get() = expressionGetterBase * 2L // expression getter inline operand
+
+    fun kotlin_debug_expression_getter(): String {
+        val callerLocal = 7L
+        expressionGetterBase = 8L
+        val foreign = BreakStore().expressionGetterFixture
+        val result = expressionGetterFixture // expression getter invocation
+        val inlineResult = expressionGetterInlineFixture // expression getter inline invocation
+        return "$result:$inlineResult:$callerLocal:$foreign" // expression getter caller resumes
+    }
+
     private var accessorFixtureRaw = 10L
     private var accessorFixtureThrows = false
     private var debugPropertyFixture: Long

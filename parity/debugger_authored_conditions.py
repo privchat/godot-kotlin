@@ -1316,6 +1316,35 @@ def property_accessor_inline_continuations(source):
     return fixture, expected
 
 
+def property_expression_getter(source):
+    function = "kotlin_debug_expression_getter"
+    getter, inline, invocation, inline_invocation, caller = [
+        next(line for line, text in enumerate(source, 1) if marker in text)
+        for marker in ("// expression getter operand", "// expression getter inline operand",
+                       "// expression getter invocation", "// expression getter inline invocation",
+                       "// expression getter caller resumes")
+    ]
+    frames = [(getter, "get expressionGetterFixture", invocation),
+              (inline, "get expressionGetterInlineFixture", inline_invocation)]
+    caller_locals = {"callerLocal": 7, "foreign": 21, "result": 29, "inlineResult": 16}
+    fixture = {
+        "anchors": [getter, inline, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            *([6, STORE, line, name, STORE, called, function] for line, name, called in frames),
+            [3, STORE, caller, function],
+        ],
+        "absent_locals": {line: list(caller_locals) for line, _, _ in frames},
+        "present_locals": {caller: list(caller_locals)},
+        "results": ["29:16:7:21"],
+    }
+    hidden_callers = dict.fromkeys(caller_locals)
+    expected = [([STORE, line, name], hidden_callers) for line, name, _ in frames]
+    expected.append(([STORE, caller, function], caller_locals))
+    return fixture, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4540,6 +4569,7 @@ CASES = {
     "property-public-accessor-independent-frame": property_public_accessor_independent_frame,
     "property-accessor-transfer-continuations": property_accessor_transfer_continuations,
     "property-accessor-inline-continuations": property_accessor_inline_continuations,
+    "property-expression-getter": property_expression_getter,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
