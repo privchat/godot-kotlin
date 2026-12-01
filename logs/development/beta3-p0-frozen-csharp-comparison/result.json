@@ -1,0 +1,11 @@
+{
+  "frozen_commit": "324939d1e34864522b439246d4ff048acb2a1956",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_sha256": "aeae4d02c466ac5222423f2c4e8c6b9fb5782794e1d40f836ad6532350f738e1",
+  "exit": 0,
+  "shared_scene_probes": 36,
+  "successful_additional_sections": 117,
+  "full_report": "csharp-reference.json",
+  "log": "headless.log",
+  "scope": "Independent C# comparison across the previous frozen SHA. Does not substitute for ten-step acceptance of the newer implementation."
+}
