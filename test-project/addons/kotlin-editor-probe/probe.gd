@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysistypedaliasreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "typed_alias_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisrangereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "range_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscompoundassignreference":
@@ -11298,6 +11300,42 @@ class Labels {
 				["val selection: (Int) -> Int = ::fetch", "fetch"],
 				["val selection: suspend (Labels, Double) -> Int = Labels::refresh", "refresh"],
 			]
+		elif shape == "typed_alias_reference":
+			source = """package test.project
+import audit.callbacks.*
+import audit.callbacks.runAlias as route
+import audit.callbacks.AliasProduct
+QUERY
+"""
+			var aliases := """typealias AliasCallback<T> = (T) -> Int
+typealias NumericCallback = AliasCallback<Int>
+typealias OptionalTextCallback = AliasCallback<String>?
+typealias AliasFactory = (() -> NumericCallback)?
+typealias WrongOutput = (Int) -> String
+fun runAlias(value: Int): Int = value + 11
+fun runAlias(value: String): Int = value.length
+class AliasHandler {
+    fun send(value: Int): Int = value + 17
+    fun send(value: String): Int = value.length
+    fun only(value: Int): Int = value
+}
+class AliasProduct(val value: Int)
+typealias AliasConstructor = (Int) -> AliasProduct
+"""
+			normal = "package audit.callbacks\n" + aliases
+			revised = "package audit.callbacks\n// moved the overloads without saving\n\n" + aliases
+			cases = [
+				["val selection: NumericCallback = ::route", "route", normal, "fun runAlias(value: Int): Int = value + 11"],
+				["fun inspect(active: Boolean): OptionalTextCallback = if (active) ::route else null", "route", revised, "fun runAlias(value: String): Int = value.length"],
+				["fun inspect(handler: AliasHandler): AliasCallback<Int> { return handler::send }", "send", normal, "    fun send(value: Int): Int = value + 17"],
+				["fun select(handler: AliasHandler): AliasFactory = { handler::send }", "send", revised, "    fun send(value: Int): Int = value + 17"],
+				["fun configure(action: AliasConstructor = ::AliasProduct) = action(7)", "AliasProduct", normal, "class AliasProduct(val value: Int)"],
+				["class Setup(val handler: AliasHandler, val action: ((String) -> Int)? = handler::send)", "send", revised, "    fun send(value: String): Int = value.length"],
+			]
+			invalid_cases = [
+				["fun inspect(handler: AliasHandler): AliasCallback<Boolean> = handler::send", "send"],
+				["class Setup(val handler: AliasHandler, val action: WrongOutput = handler::only)", "only"],
+			]
 		elif shape == "generic_reference":
 			source = """package test.project
 import audit.generic.Worker
@@ -11952,7 +11990,7 @@ class Single(val value: String)
 			, 18000)
 			results.append(row >= 0 and exact and editor.text == query and overlay.text == fixture[2])
 			await _frames(3)
-		_check(results.count(true) == 4, "typed lookup missed the exact authored declaration")
+		_check(not cases.is_empty() and results.count(true) == cases.size(), "typed lookup missed the exact authored declaration")
 		EditorInterface.edit_script(load(active_path), 1, 0, false)
 		await _frames(10)
 		var base := EditorInterface.get_base_control()
@@ -11968,6 +12006,10 @@ class Single(val value: String)
 		if shape == "suspend_reference":
 			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " argument=", results[3],
 				" ordinary_type_refused=", refusals[0], " mismatched_receiver_call_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "typed_alias_reference":
+			print(marker, " property=", results[0], " nullable_branch=", results[1], " block_return=", results[2],
+				" lambda_return=", results[3], " function_default=", results[4], " constructor_default=", results[5],
+				" wrong_input_refused=", refusals[0], " wrong_return_refused=", refusals[1], " disk=", unchanged)
 		elif shape == "generic_reference":
 			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " constructor=", results[3],
 				" alias_bound_refused=", refusals[0], " member_bound_refused=", refusals[1], " disk=", unchanged)

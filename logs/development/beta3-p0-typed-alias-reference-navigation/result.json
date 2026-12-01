@@ -1,0 +1,143 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "compiler": "Kotlin 2.4.21 locked Analysis API and Native FIR",
+  "base_commit": "fcd37818bf013eba4bb1629c3a92db21d8284249",
+  "entry_point": "Native CodeEdit symbol_lookup on unsaved Kotlin query and symbol overlay tabs.",
+  "source_sha256": {
+    "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+    "before_sha256": "cc2861eca6bd5eb0f33233ef3f9b27681f07cb8f603a999990156c493b8bc8e0",
+    "after_sha256": "39810dd8de92dc5ee6904cd6f9075973a471afb79f6230000a18abde48891f54"
+  },
+  "fixture_sha256": {
+    "test-project/addons/kotlin-editor-probe/probe.gd": "4d127cf20b0a451c8c7107ef81e3f6ff0675e3aec9aa5f7b02cf9e0e7b4cc025",
+    "parity/editor_tooling.py": "c28dfb2d8ebddbcaa542d27c5a6951142ab78416ee0bc2c63d1443106f45a8a8"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysistypedaliasreference",
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 76.1,
+    "checks": {
+      "property": true,
+      "nullable_branch": true,
+      "block_return": true,
+      "lambda_return": true,
+      "function_default": true,
+      "constructor_default": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 8,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "baseline.log"
+  },
+  "baseline_without_fir": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysistypedaliasreference",
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 156.8,
+    "checks": {
+      "property": false,
+      "nullable_branch": false,
+      "block_return": false,
+      "lambda_return": false,
+      "function_default": false,
+      "constructor_default": false,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 8,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "strict.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysistypedaliasreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 68.0,
+    "checks": {
+      "property": true,
+      "nullable_branch": true,
+      "block_return": true,
+      "lambda_return": true,
+      "function_default": true,
+      "constructor_default": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 6,
+    "standalone_declines": 2,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "fixed.log"
+  },
+  "forced_fir": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysistypedaliasreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 62.1,
+    "checks": {
+      "property": true,
+      "nullable_branch": true,
+      "block_return": true,
+      "lambda_return": true,
+      "function_default": true,
+      "constructor_default": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "forced-fir.log"
+  },
+  "default_reference_regression": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisdefaultreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 61.9,
+    "checks": {
+      "primary": true,
+      "secondary": true,
+      "constructor_default": true,
+      "generic": true,
+      "input_refused": true,
+      "result_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "default-reference-control.log"
+  },
+  "baseline_without_fir_setup": "A temporary test-only host returns the standalone answer without trying FIR for lookup requests. The selected declaration, unsaved source, and engine build remain identical.",
+  "forced_fir_setup": "The isolated editor environment omits the Analysis API directory and the runner expects zero standalone decisions while retaining all destination and refusal checks.",
+  "scope": "PSI proves an explicit type at a property initializer, default parameter or function return. The Analysis API fully expands it and each nested lambda return type before checking concrete callable types, exact K2 resolution and diagnostics. Both invalid overload selection and invalid callback return type remain refusals.",
+  "direct_analysis_base": {
+    "log": "direct-analysis-base.log",
+    "raw_log_sha256": "ee823ef1f1afbaefc240d420d0be3181f7388f8d294dd14f163bbf102786331b",
+    "exact_int_overload_cases": 1,
+    "wrong_input_and_wrong_return_rejected": true
+  },
+  "direct_analysis_updated": {
+    "log": "direct-analysis-updated.log",
+    "raw_log_sha256": "5f02cb10797a5a4d1e8eabb7ea2f8404c5855caa58a4db7d73fa322a7356c10e",
+    "exact_int_overload_cases": 11,
+    "wrong_input_and_wrong_return_rejected": true
+  }
+}

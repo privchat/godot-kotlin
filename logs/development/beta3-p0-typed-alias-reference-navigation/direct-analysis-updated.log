@@ -1,0 +1,15 @@
+Note: /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler) { val target: (Int) -> Int = h::submit }'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler) { val target: IntTransform = h::submit }'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler, enabled: Boolean) { val target: NullableTransform = if (enabled) h::submit else null }'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler): Transform<Int> = h::submit'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler): Transform<Int> { return h::submit }'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler): TransformFactory = { h::submit }'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler, callback: IntTransform = h::submit) = callback(1)'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'class Box(val h: Handler, val callback: IntTransform = h::submit)'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler): ReflectiveTransform = h::submit'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler): ((Int) -> Int)? = h::submit'
+0 'LOOKUP false false\n1 submit indexed-0.kt 9'  'fun check(h: Handler): OptionalFactory = { h::submit }'
+0 ''  'fun check(h: Handler): Transform<Boolean> = h::submit'
+0 ''  'fun check(h: Handler): IntTransform = { true } ?: h::submit'

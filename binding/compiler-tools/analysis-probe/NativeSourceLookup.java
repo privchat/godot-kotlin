@@ -78,7 +78,6 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFunctionLiteral;
 import org.jetbrains.kotlin.psi.KtFile;
-import org.jetbrains.kotlin.psi.KtFunctionType;
 import org.jetbrains.kotlin.psi.KtIfExpression;
 import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtLabeledExpression;
@@ -475,20 +474,17 @@ public final class NativeSourceLookup {
             return invokedReferenceContext(session, invocation, expression, reference, qualified);
         }
         if (parent instanceof KtProperty property && property.getInitializer() == expression
-                && property.getTypeReference() != null
-                && property.getTypeReference().getTypeElement() instanceof KtFunctionType) {
+                && property.getTypeReference() != null) {
             return new CallableReferenceContext(session.getType(property.getTypeReference()), property.getTextRange());
         }
         if (parent instanceof KtParameter parameter && parameter.getDefaultValue() == expression
                 && (parameter.getOwnerFunction() instanceof KtNamedFunction
                         || parameter.getOwnerFunction() instanceof KtConstructor<?>)
-                && parameter.getTypeReference() != null
-                && parameter.getTypeReference().getTypeElement() instanceof KtFunctionType) {
+                && parameter.getTypeReference() != null) {
             return new CallableReferenceContext(session.getType(parameter.getTypeReference()), parameter.getTextRange());
         }
         if (parent instanceof KtNamedFunction function && function.getBodyExpression() == expression
-                && function.getTypeReference() != null
-                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) {
+                && function.getTypeReference() != null) {
             return new CallableReferenceContext(session.getType(function.getTypeReference()), function.getTextRange());
         }
         if (parent instanceof KtPropertyAccessor accessor && accessor.getBodyExpression() == expression) {
@@ -504,8 +500,7 @@ public final class NativeSourceLookup {
             if (target instanceof KaNamedFunctionSymbol functionSymbol
                     && functionSymbol.getPsi() instanceof KtNamedFunction function && function.getBodyExpression() != null
                     && PsiTreeUtil.isAncestor(function.getBodyExpression(), returned, true)
-                    && function.getTypeReference() != null
-                    && function.getTypeReference().getTypeElement() instanceof KtFunctionType) {
+                    && function.getTypeReference() != null) {
                 return new CallableReferenceContext(functionSymbol.getReturnType(), returned.getTextRange());
             }
         }
@@ -787,11 +782,12 @@ public final class NativeSourceLookup {
         }
         var context = callableReferenceContext(session, contextual, expression);
         if (context == null) return "";
-        var expectedType = context.expected();
+        // Resolve explicit type aliases and nullable function syntax before checking the callable shape.
+        var expectedType = session.getFullyExpandedType(context.expected());
         for (int result = 0; result < lambdaResults; result++) {
             if (!(expectedType instanceof KaFunctionType lambda) || !concreteType(lambda)
                     || lambda.getHasContextReceivers() || lambda.getArity() > ARGUMENT_CEILING) return "";
-            expectedType = lambda.getReturnType();
+            expectedType = session.getFullyExpandedType(lambda.getReturnType());
         }
         var actualType = session.getExpressionType(expression);
         if (!(expectedType instanceof KaFunctionType expected)
