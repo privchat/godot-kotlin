@@ -1,0 +1,2 @@
+Build and deployment verified: a157162d9a2cfe1a
+FAILED: missing Godot macOS export template inputs; run dev.py setup --from <archives>

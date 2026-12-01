@@ -1,0 +1,56 @@
+{
+  "tested_commit": "6949b1b1279af5590d276531803f76fee1319a1f",
+  "baseline": "official macOS arm64 Godot 4.8.beta3.c51ff06e8",
+  "mode": "headless",
+  "exits": {
+    "native_only": 0,
+    "export_debug": 0,
+    "export_release": 0,
+    "integrated_weight_csharp": 0
+  },
+  "debug_scene_pass_count": 64,
+  "release_scene_pass_count": 64,
+  "shared_project_state": "c3bfa85e934d1ede16f0ffeb1767c704b5af12d2823d18acce23ff47c7588fd3",
+  "shared_pck_sha256": "53aaaf8119cbb02bb2df549aea192c5ad469a96f3ce2d2919e59ee201a42a343",
+  "artifact_dylib_sha256": {
+    "debug": "13b2a31bcf1e9c3cd030afb00d24879f202c10f4174e28256d91af099c270974",
+    "release": "2263102a6bfbc64680a49c7b1a6c0ce7582f0647983f4f2a56e952c006ecb452"
+  },
+  "templates_sha256": "bd6ee33da077c870f413e8eca82faddf1b5523ee596ff6f032caeba6bb69c3e3",
+  "packaged_kotlin_source_counts": {
+    "debug": 0,
+    "release": 0
+  },
+  "retry": {
+    "debug_initial_exit": 1,
+    "cause": "locked archive was absent from the integration tools directory",
+    "final_exit": 0
+  },
+  "integrity": {
+    "csharp-reference-named-weight-profiles-csharp.log": "0f28b533478e91d53b117623e8c715be7e216e34d42440d74ace9385b8177e7c",
+    "csharp-reference-named-weight-profiles-kotlin.log": "62eb62cc6e2465142d2f76bc07707ce3b720dae869d03f4dcc540bb9c2326148",
+    "debug-retry.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "debug-retry.log": "2b8a6f9a86678579bd2011bdd958c5afceabc0616e3e5ff802f29f66a0546c63",
+    "debug.log": "95a06c7b1c54a19fa78efc42040c4f5a49ed623c5b31b10d5b8d881c2eea1e8f",
+    "editor-named-weight-profiles.log": "65d5f43b5607cb655b9569ecabbace5ef3947bedd07c172dd77307eb3c4f7185",
+    "exits": "7c09be8e4fb9a71c1a7f403d2c69624ee494952021f5e3bcf071394e471d8055",
+    "integrated-weight-csharp.json": "67c05202ef1a4ebd34d9a15fe8f9e2ec06b65aaea44d4988bd74682ef64c7eee",
+    "integrated-weight-result.json": "e174aeb59e97804c56aa0ffc15bc2e2245e4f7d7168d5cb067c806fffb1be13c",
+    "macos-export-without-library.log": "a0c4caf8c6c06b1663cc79a94d9b628b7513448c72bf97445bb484cc2adfc3fd",
+    "macos-export.json": "5482cb5dbc3c7d5dce271a735103b770e12bc4eae57da68fb38ebe769dc0c55b",
+    "macos-release-export-without-library.log": "37ee3249312af9f781eef0a9a5250f54f96c065070978d0d36fe33cc3440f8d7",
+    "macos-release-export.json": "ca7a25f27209ebe2fbeb2b19fcd23bae9829bfecd4316b1d0ecf8a0b6e932130",
+    "named-weight-profiles.log": "ddb31d0348f78d7d304e10f428da07c69e3723972896b2cabe87e8f55f94c4c9",
+    "native-only.json": "06189a17c4d4f0968de566e4515a443d56813f4bc342f38f6f390af1258c04e4",
+    "native.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native.log": "fb3b9c5bc3c7c463cb739e80e9abbfd462bb41b74a233676914c614c2e4e0bfd",
+    "release.log": "b089cac6f0bdb4b9996157f0e622a88cb33fb044af092b3a2ec02d070ab19565"
+  },
+  "separate_unified_regression_commit": "4866dbf14691047ccc426e7f3daa60ca48b2c08f",
+  "remaining": [
+    "unified latest-commit acceptance",
+    "physical GPU and window workflows",
+    "signing and notarization",
+    "GitHub Actions artifact receipt"
+  ]
+}

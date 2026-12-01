@@ -1,0 +1,6 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r84-audit/csharp --script /private/tmp/godot-r84-audit/csharp/named_weight_profiles_probe.gd -- res://scripts/NamedWeightProfilesReference.cs
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true
+
+[exit 0]

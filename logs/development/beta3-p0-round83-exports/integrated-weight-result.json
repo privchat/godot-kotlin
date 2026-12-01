@@ -1,0 +1,14 @@
+{
+  "commit": "6949b1b1279af5590d276531803f76fee1319a1f",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "table_and_runtime_build_exit": 0,
+  "named_weight_profiles_gate_exit": 0,
+  "logs": {
+    "named-weight-profiles.log": {
+      "sha256": "ddb31d0348f78d7d304e10f428da07c69e3723972896b2cabe87e8f55f94c4c9"
+    },
+    "editor-named-weight-profiles.log": {
+      "sha256": "65d5f43b5607cb655b9569ecabbace5ef3947bedd07c172dd77307eb3c4f7185"
+    }
+  }
+}
