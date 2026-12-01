@@ -1,0 +1,1271 @@
+{
+  "base": "e21d836548906f55613605b589eb4181a6f89609",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "df81ed2087933d0076219f8fd7d937ab51c7654f43fa63a6ac084e762b3d0b48",
+    "binding/src/scripts/kotlin/kotlin_gltf_error_edges.kt": "140afa66c3ce6044081ccbd14b97787f4e248eea616e7180f441671422b39f47",
+    "parity/gltf-error-edges/probe.gd": "a58af68a51a09560bed0be2cb86acc902391fbd4b3bed89d2af66653cd34c37b",
+    "dev.py": "cb572486fba04c8af8314d2af5cda30d5efccce28eaec8d51663756580a57fd1"
+  },
+  "library_sha256": {
+    "before": "d384356eba64ea2989181bf8fc68ab3564a39b310bf4c8c2776cd131b575883d",
+    "after": "a01b75201a36959ae651d063048009d3353eb43034b6359351b4fc71cf68342b"
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "stages": {
+    "import_preflight": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "parse_node_extensions": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "parse_image_data": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "parse_texture_json": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "import_pre_generate": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "import_node": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "import_post": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "export_preflight": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          false
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          false
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "export_post": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          false
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          false
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          false
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          false
+        ],
+        [
+          -1,
+          -1,
+          true,
+          false
+        ],
+        [
+          49,
+          49,
+          true,
+          false
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    },
+    "save_image_at_path": {
+      "before": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          -4294967296,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          4294967296,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          -4294967292,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          4294967300,
+          true,
+          true
+        ],
+        [
+          -1,
+          -1,
+          true,
+          true
+        ],
+        [
+          49,
+          49,
+          true,
+          true
+        ]
+      ],
+      "after": [
+        [
+          0,
+          0,
+          true,
+          true
+        ],
+        [
+          30,
+          30,
+          true,
+          true
+        ],
+        [
+          48,
+          48,
+          true,
+          true
+        ],
+        [
+          -4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967296,
+          1,
+          true,
+          true
+        ],
+        [
+          -4294967292,
+          1,
+          true,
+          true
+        ],
+        [
+          4294967300,
+          1,
+          true,
+          true
+        ],
+        [
+          -1,
+          1,
+          true,
+          true
+        ],
+        [
+          49,
+          1,
+          true,
+          true
+        ]
+      ]
+    }
+  },
+  "kotlin_controls": {
+    "gltf-error-edges": {
+      "exit": 0
+    },
+    "gltf-stage-errors": {
+      "exit": 0
+    },
+    "gltf-node-injection": {
+      "exit": 0
+    },
+    "gltf-scene-node": {
+      "exit": 0
+    },
+    "gltf-document-extras": {
+      "exit": 0
+    },
+    "gltf-image-export": {
+      "exit": 0
+    },
+    "gltf-image-decoder": {
+      "exit": 0
+    },
+    "gltf-node-export": {
+      "exit": 0
+    }
+  },
+  "csharp_controls": {
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "dotnet": "10.0.403",
+    "build": {
+      "exit": 0,
+      "seconds": 1.9
+    },
+    "warmup": {
+      "exit": 0,
+      "seconds": 3.0
+    },
+    "gltf-node-injection": {
+      "exit": 0,
+      "seconds": 0.3,
+      "passed": true
+    },
+    "gltf-scene-node": {
+      "exit": 0,
+      "seconds": 0.3,
+      "passed": true
+    },
+    "gltf-document-extras": {
+      "exit": 0,
+      "seconds": 0.3,
+      "passed": true
+    },
+    "gltf-image-export": {
+      "exit": 0,
+      "seconds": 0.3,
+      "passed": true
+    },
+    "assembly_sha256": "61afab546f624393e0d301a5f8518e5e88e3dc708dab16c3388c752217440414"
+  },
+  "probe_exits": {
+    "before": 1,
+    "after": 0
+  },
+  "shared_marker_match": {
+    "gltf-node-injection": 2,
+    "gltf-scene-node": 2,
+    "gltf-document-extras": 2,
+    "gltf-image-export": 10
+  },
+  "kotlin_only_image_output_guard": "GLTF_IMAGE_EXPORT_REFUSAL mime=true texture=true",
+  "log_sha256": {
+    "after-build.log": "b81fdd8da1809f23776b7b4857ca82e8ab3d150fcea274a76fbd49727b11a2a7",
+    "after-workflow.log": "24d6f7fe53ce616c8446ccd84a72df2525a32a51eabf2aaac2ec908a53fd7e02",
+    "before-build.log": "375a307fc531491553c22a0eac991314eb54aa60faf00e416cb6d7436da503c7",
+    "before-workflow.log": "71dda73117bb3b4c96b2b49c13626c2513371f85e57886f41f6a23ff9f6c21ff",
+    "controls.log": "594d219af03463beaabc320949561914f12fd03f68ab95ee92348f48abeb057f",
+    "gate.log": "ed951d883861e3fe9c89014e1980fcd8565da590ac3fd42d442d0edf8346271d",
+    "gltf-document-extras-csharp.log": "ec74c21ac71cfe6ea05dd3ee271b86e637d1fb9545416750ec7a65dda20c613a",
+    "gltf-document-extras-kotlin.log": "19cd8430e8af75fc0ee2f71a7ec0584e9c41a726daa720a75f3ff5f8adf6778b",
+    "gltf-image-export-csharp.log": "c15ecc25f22ff924fef940d2c92e79fde431dcc7069950896b5ffa9ced59e0b6",
+    "gltf-image-export-kotlin.log": "5af9af551383b1dbe122a8c1466f415fe6fc2967f38dbda7d1e95f5026399616",
+    "gltf-node-injection-csharp.log": "e2a0be5b4c3f81b92f5303efd62a1c39862c9be8dfcefd6cc3b4475095562446",
+    "gltf-node-injection-kotlin.log": "8c7287c0f63dc0195d69474ea23d78d748745a0c40a7123a58001e8257aa8e11",
+    "gltf-scene-node-csharp.log": "e80c3534d19ea8499e695016cc559109ea8de5368b27d947bcf6124356aaf466",
+    "gltf-scene-node-kotlin.log": "27f178df6b721cc08493008a9fb03636cb6de0d84bc56991be4ae1a1f3ff8013"
+  }
+}

@@ -1,0 +1,7 @@
+glTF callback errors: 90 exact status and engine workflow cases passed
+GLTF node injection: stock scene mapping, placement, persistence, unregister and release passed
+GLTF scene nodes: authored root and child, stock fallback, PackedScene, unregister and cleanup passed
+glTF document extras: staged GLB metadata, refusal and release passed
+glTF image export: embedded and external pixels, fallback, atomic rejection and release passed
+glTF image decoder: bytes, file type callback, built-in fallback and cleanup passed
+glTF node export: staged extras, refusal and extension cleanup passed

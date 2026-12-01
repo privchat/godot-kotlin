@@ -1,0 +1,7 @@
+$ /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/project --script /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/project/gltf-scene-node.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true
+GLTF_SCENE_NODE_RESULT failures=0
+
+[exit 0]

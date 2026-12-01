@@ -1,0 +1,15 @@
+$ /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/project --script /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/project/gltf-image-export.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GLTF_IMAGE_EXPORT_CALLBACK embedded
+GLTF_IMAGE_EXPORT_CALLBACK texture
+GLTF_IMAGE_EXPORT_CALLBACK external
+GLTF_IMAGE_EXPORT_CALLBACK texture
+GLTF_IMAGE_EXPORT_CALLBACK embedded
+GLTF_IMAGE_EXPORT_CALLBACK texture
+GLTF_IMAGE_EXPORT_CALLBACK external
+GLTF_IMAGE_EXPORT_CALLBACK texture
+GLTF_IMAGE_EXPORT_WORKFLOW embedded=true external=true fallback=true unregistered=true released=true
+GLTF_IMAGE_EXPORT_RESULT failures=0
+
+[exit 0]

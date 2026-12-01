@@ -1,0 +1,7 @@
+$ /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/project --script /private/tmp/godot-r108-gltf.D3eRoM/csharp/work/project/gltf-node-injection.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GLTF_NODE_INJECTION_WORKFLOW injected=true mapped=true detached=true persisted=true refused=true disabled=true repeated=true released=true
+GLTF_NODE_INJECTION_RESULT failures=0
+
+[exit 0]

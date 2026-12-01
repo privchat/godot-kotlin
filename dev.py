@@ -11897,6 +11897,29 @@ def verify_gltf_stage_errors():
         raise RuntimeError(f"glTF stage error probe failed; see logs/development/{name}.log")
 
 
+def verify_gltf_error_edges():
+    name = "gltf-error-edges"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-error-edges/probe.gd")], name, timeout=90)
+    diagnostics = export_log_errors(output)
+    expected = (
+        (r'ERROR: Condition "err != OK" is true\. Continuing\.', 24),
+        (r'ERROR: Condition "err != OK" is true\. Returning: err', 16),
+        (r'ERROR: Condition "err != OK" is true\. Returning: PackedByteArray\(\)', 8),
+        (r'ERROR: glTF: Encountered error (?:1|30|48) when parsing image 0 in file .*\. Continuing\.', 8),
+        (r'ERROR: glTF: Encountered error (?:1|30|48) when parsing node extensions for node ErrorEdge in file .*\. Continuing\.', 8),
+        (r'ERROR: glTF: Encountered error (?:1|30|48) when parsing texture JSON .* in file .*\. Continuing\.', 8),
+        (r"ERROR: glTF: Failed to save image in 'EdgePNG' format as a separate file, error (?:1|30|48)\.", 8),
+    )
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_ERROR_EDGE stage=")]
+    if ("GLTF_ERROR_EDGE_RESULT failures=0 stock=true released=true" not in output.splitlines()
+            or len(trace) != 90 or len(diagnostics) != sum(count for _, count in expected)
+            or any(sum(re.fullmatch(pattern, item) is not None for item in diagnostics) != count for pattern, count in expected)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"glTF callback error edges failed; see logs/development/{name}.log")
+    print("glTF callback errors: 90 exact status and engine workflow cases passed")
+
+
 GLTF_SCENE_NODE_WORKFLOW = (
     "GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true"
 )
@@ -14164,6 +14187,7 @@ def main():
         verify_gltf_import_policy()
         verify_gltf_export_conversion()
         verify_gltf_stage_errors()
+        verify_gltf_error_edges()
         verify_gltf_node_injection()
         print(execute([sys.executable, str(ROOT / "parity/gridmap_resource_rows.py"),
                        "--evidence", str(LOGS / "gridmap-resource-rows.json")],

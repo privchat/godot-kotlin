@@ -9343,13 +9343,24 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                         listOf("Image", "FileAccess", "godot.api.ImageFormatLoader.LoaderFlags", "Double")
                 "_put_packet_script" -> engineDerives(script.baseType, "MultiplayerPeerExtension") &&
                     method.arguments.singleOrNull()?.type == "PackedByteArray"
-                "_import_post_parse", "_export_preserialize" ->
+                "_import_post_parse", "_import_pre_generate", "_export_preserialize", "_export_post" ->
                     engineDerives(script.baseType, "GLTFDocumentExtension") &&
                         method.returnType == "godot.api.GodotError" && method.arguments.singleOrNull()?.type == "GLTFState"
-                "_export_post_convert" ->
+                "_import_post", "_export_preflight", "_export_post_convert" ->
                     engineDerives(script.baseType, "GLTFDocumentExtension") &&
                         method.returnType == "godot.api.GodotError" &&
-                        method.arguments.map { it.type } == listOf("GLTFState", "Node")
+                        method.arguments.map { it.type } in listOf(listOf("GLTFState", "Node"), listOf("GLTFState", "Node?"))
+                "_import_preflight", "_parse_image_data", "_parse_node_extensions", "_parse_texture_json",
+                "_import_node", "_save_image_at_path" ->
+                    engineDerives(script.baseType, "GLTFDocumentExtension") && method.returnType == "godot.api.GodotError" &&
+                        method.arguments.map { it.type } == when (method.name) {
+                            "_import_preflight" -> listOf("GLTFState", "PackedStringArray")
+                            "_parse_image_data" -> listOf("GLTFState", "PackedByteArray", "String", "Image")
+                            "_parse_node_extensions" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson")
+                            "_parse_texture_json" -> listOf("GLTFState", "GltfNodeJson", "GLTFTexture")
+                            "_import_node" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node")
+                            else -> listOf("GLTFState", "Image", "String", "String", "Float")
+                        }
                 "_export_project", "_export_pack", "_export_zip", "_export_pack_patch", "_export_zip_patch" ->
                     engineDerives(script.baseType, "EditorExportPlatformExtension") &&
                         method.arguments.map { it.type }.let { args ->

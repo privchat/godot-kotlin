@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- glTF 其余十个导入及导出回调错误签名实跑 90 格，保留三个合法状态，拒绝六类非法值。验证真实场景、PNG、GLB、回退与注销，四组官方 C# 共享工作流一致。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
+
 - glTF 解析后处理、场景转换后处理和预序列化在原生窄化前将六种非法错误码映射为 FAILED。文件和缓冲区导入均拒绝错误；导出保留引擎的继续行为。官方 .NET 和 Kotlin 共享对照通过。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)
 
 - glTF 纹理回调六种非法错误码均拒绝，真实 GLB 缓冲与文件均未生成。成功和恢复时产物包含正确的纹理来源。节点回调仍按引擎规则继续并保全原数据。[实跑](../logs/development/beta3-p0-gltf-export-error-domain/manifest.json)
