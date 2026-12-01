@@ -1,0 +1,479 @@
+{
+  "baseline_commit": "4ed73cab1dd08e69911b7990a5b6cafa8fc21a45",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_debug_sha256": "f04cae88f7cb3937a54b0b07f8018519d273a39fc00e82354a41f373aeff49d2",
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "1eca50d9dd471ee3f254288e686e5b72c0b04408f60b60b4d937af8f1cd603f7",
+    "binding/src/scripts/kotlin/break_store.kt": "24bb1107f8d37caa15a10326f6c2110e6aa45a19dbdbe81cd2f5d5277dca2937",
+    "parity/debugger_authored_conditions.py": "2f4d0e588b9b574ba65ae27b1de13983655cb277e57eea3089476ceac20cd7c1",
+    "dev.py": "f96256f2c42cc9bd4b4a7c5d0fdc67be5590647f2766e44034d4d844085db900"
+  },
+  "compiler_control": {
+    "baseline": {
+      "compiler_version": "2.4.21",
+      "compile_exit": 0,
+      "runtime_exit": 1,
+      "source_sha256": "201db3288ed01c010f99bd86fbc9b1e5ef4c081074d732aac519cf7342c5f250",
+      "binary_sha256": "30cd85c799f71be951c0b395621f0935aec2e9d543a019c977d07ce98f22907e",
+      "log": "compiler-before.log",
+      "log_sha256": "2d7b846838952bc6b0189f67396acda600d4a5e18386a40c748a8c2727718916"
+    },
+    "candidate": {
+      "compiler_version": "2.4.21",
+      "compile_exit": 0,
+      "runtime_exit": 0,
+      "source_sha256": "1eca50d9dd471ee3f254288e686e5b72c0b04408f60b60b4d937af8f1cd603f7",
+      "binary_sha256": "a6bcf7e0bf3cc50d821508355a74e18eb709afb23821d72d86e3acf91206a6fe",
+      "log": "compiler-after.log",
+      "log_sha256": "cd00be5310d90968ee2c87a36bdcd6c47ebd116b76f9d03bc1a6a03085beccf3"
+    }
+  },
+  "headless": {
+    "foreign-returning-lambda-snapshot": {
+      "command": [
+        "python3",
+        "parity/debugger_authored_conditions.py",
+        "--case",
+        "foreign-returning-lambda-snapshot",
+        "--log",
+        "/tmp/godot66-debug/foreign-returning-lambda-snapshot.log"
+      ],
+      "harness_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9575,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9575,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9575,
+          "kotlin_returning_lambda_invoke"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9565,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9575,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9565,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9575,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9565,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9575,
+          "kotlin_returning_lambda_invoke"
+        ]
+      ],
+      "results": [
+        "stored-returning",
+        "49:501:qnvp",
+        "stored-returning",
+        "-3:502:qnvp",
+        "stored-returning",
+        "-4:503:qnvp"
+      ],
+      "display": "headless",
+      "live_instances": 0,
+      "log": "foreign-returning-lambda-snapshot.log",
+      "log_sha256": "4856eb0802df7ed871a4a41844b2ab038487efb10c131c0433d876ea7b9f6f04"
+    },
+    "foreign-stored-lambda-snapshot": {
+      "command": [
+        "python3",
+        "parity/debugger_authored_conditions.py",
+        "--case",
+        "foreign-stored-lambda-snapshot",
+        "--log",
+        "/tmp/godot66-debug/foreign-stored-lambda-snapshot.log"
+      ],
+      "harness_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9533,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9533,
+          "kotlin_foreign_lambda_invoke"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9616,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9533,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9616,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9533,
+          "kotlin_foreign_lambda_invoke"
+        ]
+      ],
+      "results": [
+        "stored",
+        "14:501:lnvp",
+        "stored",
+        "24:502:lnvp"
+      ],
+      "display": "headless",
+      "live_instances": 0,
+      "log": "foreign-stored-lambda-snapshot.log",
+      "log_sha256": "c154ccd77e743a1e9badf4ac8660126fc5b41a5f7180d6c54e8877214b264282"
+    },
+    "stored-lambda-snapshot": {
+      "command": [
+        "python3",
+        "parity/debugger_authored_conditions.py",
+        "--case",
+        "stored-lambda-snapshot",
+        "--log",
+        "/tmp/godot66-debug/stored-lambda-snapshot.log"
+      ],
+      "harness_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9495,
+          "kotlin_stored_lambda_snapshot"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9504,
+          "kotlin_stored_lambda_snapshot"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9495,
+          "kotlin_stored_lambda_snapshot"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9504,
+          "kotlin_stored_lambda_snapshot"
+        ]
+      ],
+      "full_stacks": [],
+      "results": [
+        "14:306:lvp",
+        "24:306:lvp"
+      ],
+      "display": "headless",
+      "live_instances": 0,
+      "log": "stored-lambda-snapshot.log",
+      "log_sha256": "f9c24db81ef933c4894672067bc762cd67e619f22e474ea1a183409c30cabe03"
+    },
+    "inline-scope-snapshot": {
+      "command": [
+        "python3",
+        "parity/debugger_authored_conditions.py",
+        "--case",
+        "inline-scope-snapshot",
+        "--log",
+        "/tmp/godot66-debug/inline-scope-snapshot.log"
+      ],
+      "harness_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          6659,
+          "kotlin_inline_scope_returns"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6662,
+          "kotlin_inline_scope_returns"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6677,
+          "kotlin_inline_scope_throws"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6680,
+          "kotlin_inline_scope_throws"
+        ]
+      ],
+      "full_stacks": [],
+      "results": [
+        "98:5:outer:i",
+        "5:3:outer:t",
+        "5:return:r"
+      ],
+      "display": "headless",
+      "live_instances": 0,
+      "log": "inline-scope-snapshot.log",
+      "log_sha256": "7b51a51bb10249988211ef524668cfa05cc73bec87714add7e3bd73b1256b1f8"
+    },
+    "nested-callback-bindings": {
+      "command": [
+        "python3",
+        "parity/debugger_authored_conditions.py",
+        "--case",
+        "nested-callback-bindings",
+        "--log",
+        "/tmp/godot66-debug/nested-callback-bindings.log"
+      ],
+      "harness_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          7969,
+          "kotlin_nested_callback_bindings"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7974,
+          "kotlin_nested_callback_bindings"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7969,
+          "kotlin_nested_callback_bindings"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7974,
+          "kotlin_nested_callback_bindings"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7982,
+          "kotlin_nested_callback_bindings"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7982,
+          "kotlin_nested_callback_bindings"
+        ]
+      ],
+      "full_stacks": [],
+      "results": [
+        "[22, 34]:n0=13;r0=3;d0=3;f0=3;n1=15;r1=5;d1=5;f1=5;",
+        "[]:"
+      ],
+      "display": "headless",
+      "live_instances": 0,
+      "log": "nested-callback-bindings.log",
+      "log_sha256": "5acec2881c464481e7fea0480118f0732604085924cf4c694c0d5e45f7e4cfa7"
+    },
+    "collection-required-selection": {
+      "command": [
+        "python3",
+        "parity/debugger_authored_conditions.py",
+        "--case",
+        "collection-required-selection",
+        "--log",
+        "/tmp/godot66-debug/collection-required-selection.log"
+      ],
+      "harness_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          7105,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7105,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7112,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7112,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7112,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7119,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7119,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7126,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7126,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7126,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7133,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7133,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7142,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7142,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7142,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7150,
+          "kotlin_collection_required_selection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7150,
+          "kotlin_collection_required_selection"
+        ]
+      ],
+      "full_stacks": [],
+      "results": [
+        "b:b:b:b:multiple:missing:a:ababccbabcababca",
+        "missing:missing:missing:missing:missing:missing:null:"
+      ],
+      "display": "headless",
+      "live_instances": 0,
+      "log": "collection-required-selection.log",
+      "log_sha256": "bbe127d47b1e83b0ad8f0b83d218d2d489db51111ec96196748703db0cee41cb"
+    }
+  },
+  "boundary": [
+    "Only synchronous non-Unit stored lambdas with an explicit return to their own IR function and authored statement hooks.",
+    "Independent detached callback frames, suspend callbacks and IR-only callbacks remain outside this proof."
+  ],
+  "full_authored_debugger_suite": {
+    "cases": 168,
+    "failures": 0,
+    "stops": 1647,
+    "log": "suite-status.log",
+    "log_sha256": "815a54b86bac514d7c56144dfa53a329f3784e597e31348c32ffab9f2a1bd8d4"
+  }
+}

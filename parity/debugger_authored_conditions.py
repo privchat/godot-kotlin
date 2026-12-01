@@ -1168,6 +1168,34 @@ def foreign_stored_lambda_snapshot(source):
     return fixture, expected
 
 
+def foreign_returning_lambda_snapshot(source):
+    store = "kotlin_returning_lambda_store"
+    invoke = "kotlin_returning_lambda_invoke"
+    nested = "kotlin_foreign_lambda_nested"
+    unrelated = next(line for line, text in method_lines(source, store) if "unrelated value lambda statement" in text)
+    caller = method_lines(source, invoke)
+    before_callback = next(line for line, text in caller if 'action("q", nested) ?: -8L' in text)
+    resumed = next(line for line, text in caller if "returning lambda caller resumed group" in text)
+    nested_stop = next(line for line, text in method_lines(source, nested) if "actual nested engine frame" in text)
+    fixture = {
+        "anchors": [unrelated, nested_stop, resumed],
+        "calls": [[fn, mode] for mode in (1, 2, 3) for fn in (store, invoke)],
+        "engine_callbacks": {invoke: nested},
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, nested_stop, nested, STORE, before_callback, invoke],
+                                 [3, STORE, resumed, invoke]] * 3,
+        "integer_arguments": True,
+        "present_locals": {nested_stop: ["value"], resumed: ["invokerLocal"]},
+        "absent_locals": {nested_stop: ["foreignMarker", "captured", "invokerLocal"],
+                          resumed: ["foreignMarker", "captured", "value"]},
+        "results": ["stored-returning", "49:501:qnvp", "stored-returning", "-3:502:qnvp",
+                    "stored-returning", "-4:503:qnvp"],
+    }
+    expected = [([STORE, nested_stop, nested], {"continuationTrace": "q", "value": 40, "invokerLocal": None}),
+                ([STORE, resumed, invoke], {"continuationTrace": "qn", "value": None, "invokerLocal": 500})] * 3
+    return fixture, expected
+
+
 def structured_elvis_when(source):
     function = "kotlin_structured_elvis_when"
     body = method_lines(source, function)
@@ -4314,6 +4342,7 @@ CASES = {
     "member-extension-compounds": member_extension_compounds,
     "stored-lambda-snapshot": stored_lambda_snapshot,
     "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
+    "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,

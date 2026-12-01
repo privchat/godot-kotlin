@@ -14666,6 +14666,10 @@ def main():
                        "--log", str(LOGS / "debugger-foreign-stored-lambda-snapshot-engine.log")],
                       "debugger-foreign-stored-lambda-snapshot", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "foreign-returning-lambda-snapshot",
+                       "--log", str(LOGS / "debugger-foreign-returning-lambda-snapshot-engine.log")],
+                      "debugger-foreign-returning-lambda-snapshot", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "structured-elvis-when",
                        "--log", str(LOGS / "debugger-structured-elvis-when-engine.log")],
                       "debugger-structured-elvis-when", timeout=150).strip())

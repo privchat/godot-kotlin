@@ -1,0 +1,18 @@
+EXACT_NATIVE_SHA256 f04cae88f7cb3937a54b0b07f8018519d273a39fc00e82354a41f373aeff49d2
+DEBUG_EXIT foreign-stored-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9533, 9541, 9533] log=/private/tmp/godot66-debug/foreign-stored-lambda-snapshot.log case=foreign-stored-lambda-snapshot
+
+DEBUG_EXIT foreign-returning-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9575, 9541, 9575, 9541, 9575] log=/private/tmp/godot66-debug/foreign-returning-lambda-snapshot.log case=foreign-returning-lambda-snapshot
+
+DEBUG_EXIT stored-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9495, 9504, 9495, 9504] log=/private/tmp/godot66-debug/stored-lambda-snapshot.log case=stored-lambda-snapshot
+
+DEBUG_EXIT inline-scope-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6659, 6662, 6677, 6680] log=/private/tmp/godot66-debug/inline-scope-snapshot.log case=inline-scope-snapshot
+
+DEBUG_EXIT nested-callback-bindings 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7969, 7974, 7969, 7974, 7982, 7982] log=/private/tmp/godot66-debug/nested-callback-bindings.log case=nested-callback-bindings
+
+DEBUG_EXIT collection-required-selection 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7105, 7105, 7112, 7112, 7112, 7119, 7119, 7126, 7126, 7126, 7133, 7133, 7142, 7142, 7142, 7150, 7150] log=/private/tmp/godot66-debug/collection-required-selection.log case=collection-required-selection

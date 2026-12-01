@@ -644,7 +644,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !local.isSuspend() && local.getVisibility() == DescriptorVisibilities.LOCAL &&
                 local.getOrigin() == IrDeclarationOrigin.Companion.getLOCAL_FUNCTION_FOR_LAMBDA() &&
                 local.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner() &&
-                local.getReturnType().equals(context.getIrBuiltIns().getUnitType());
+                body instanceof IrBlockBody callbackBody && canIsolateStoredBody(local, callbackBody);
             var enclosingResult = scopedCallbackBlock;
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
@@ -711,6 +711,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !isDestructuredLambdaComponent(variable, function)) return null;
             }
             return block;
+        }
+
+        private boolean canIsolateStoredBody(IrSimpleFunction function, IrBlockBody body) {
+            if (function.getReturnType().equals(context.getIrBuiltIns().getUnitType())) return true;
+            var statements = body.getStatements();
+            // The Unit-typed try must not swallow a trailing value expression. FIR's explicit
+            // return keeps its value and target, and executes the finally on every return path.
+            return !statements.isEmpty() && statements.get(statements.size() - 1) instanceof IrReturn returned &&
+                returned.getReturnTargetSymbol() == function.getSymbol();
         }
 
         private void isolateStatementSnapshot(IrBlockBody body, IrFunction ownerFunction, boolean stored) {

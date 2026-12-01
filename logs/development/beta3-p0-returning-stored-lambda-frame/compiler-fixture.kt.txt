@@ -1,0 +1,36 @@
+package control
+
+import godot.binding.*
+import kotlin.system.exitProcess
+
+private var saved: ((Int) -> Int?)? = null
+private fun runOwner(install: Boolean, mode: Int): Int? {
+    if (install) {
+        var counter = 0
+        saved = value@{ choice ->
+            if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(81, "res://scripts/control.kt", emptyArray()); counter += 1
+            trace += "action:$counter:$choice"
+            if (choice == 2) error("expected")
+            if (choice == 3) return@value null
+            counter + 40
+        }
+    }
+    return checkNotNull(saved).invoke(mode)
+}
+
+fun main() {
+    current = Identity("first")
+    val same = runOwner(true, 1)
+    current = Identity("second")
+    val foreign = runOwner(false, 1)
+    val thrown = runCatching { runOwner(false, 2) }.exceptionOrNull()?.message
+    val nullable = runOwner(false, 3)
+    println(trace.joinToString("|"))
+    println("same=$same foreign=$foreign exception=$thrown nullable=$nullable blocked=$blocked")
+    check(same == 41 && foreign == 42 && thrown == "expected" && nullable == null && !blocked)
+    check(trace.filter { it.startsWith("action:") } == listOf("action:1:1","action:2:1","action:3:2","action:4:3"))
+    check(trace.contains("line:first:81"))
+    if (trace.contains("line:second:81")) exitProcess(1)
+    check(trace.count { it == "scope:first:second" } == 3)
+    check(trace.count { it == "restored:false" } == 4)
+}

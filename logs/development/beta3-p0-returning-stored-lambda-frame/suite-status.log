@@ -1,0 +1,340 @@
+ARTIFACT_SHA256 f04cae88f7cb3937a54b0b07f8018519d273a39fc00e82354a41f373aeff49d2
+AUTHOR_SHA256 24bb1107f8d37caa15a10326f6c2110e6aa45a19dbdbe81cd2f5d5277dca2937
+ENGINE_SHA256 23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2887, 2889] log=/private/tmp/godot66-debug/suite/custom-range.log case=custom-range
+PROOF_EXIT custom-range 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[3003, 3008, 3003, 3008, 3009, 3003, 3008, 3009] log=/private/tmp/godot66-debug/suite/authored-conditions.log case=authored-conditions
+PROOF_EXIT authored-conditions 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2898, 2900] log=/private/tmp/godot66-debug/suite/grouped-custom-ranges.log case=grouped-custom-ranges
+PROOF_EXIT grouped-custom-ranges 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[456, 459, 462, 465] log=/private/tmp/godot66-debug/suite/grouped-index-operands.log case=grouped-index-operands
+PROOF_EXIT grouped-index-operands 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[495, 498, 500] log=/private/tmp/godot66-debug/suite/grouped-index-assignments.log case=grouped-index-assignments
+PROOF_EXIT grouped-index-assignments 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[538, 543, 546, 549, 552, 555] log=/private/tmp/godot66-debug/suite/grouped-index-compound.log case=grouped-index-compound
+PROOF_EXIT grouped-index-compound 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[578, 582, 584, 586, 588, 591, 593, 578, 582, 584, 586, 588, 593] log=/private/tmp/godot66-debug/suite/grouped-property-compound.log case=grouped-property-compound
+PROOF_EXIT grouped-property-compound 0 stops=13
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[578, 582, 584, 586, 588, 591, 593, 573, 574, 594, 578, 582, 584, 586, 588, 593, 573, 574, 594] log=/private/tmp/godot66-debug/suite/named-local-capture.log case=named-local-capture
+PROOF_EXIT named-local-capture 0 stops=19
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[538, 543, 546, 549, 552, 555, 533, 534, 556] log=/private/tmp/godot66-debug/suite/named-local-capture-index.log case=named-local-capture-index
+PROOF_EXIT named-local-capture-index 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9392, 9393, 9398, 9392, 9393, 9398] log=/private/tmp/godot66-debug/suite/named-local-capture-shadow.log case=named-local-capture-shadow
+PROOF_EXIT named-local-capture-shadow 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[682, 686, 689, 693, 695, 682, 686, 689, 693] log=/private/tmp/godot66-debug/suite/grouped-elvis.log case=grouped-elvis
+PROOF_EXIT grouped-elvis 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[711, 718, 729] log=/private/tmp/godot66-debug/suite/grouped-transfers.log case=grouped-transfers
+PROOF_EXIT grouped-transfers 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[756, 769, 781, 791] log=/private/tmp/godot66-debug/suite/grouped-try-transfers.log case=grouped-try-transfers
+PROOF_EXIT grouped-try-transfers 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[819, 826, 835, 841, 853] log=/private/tmp/godot66-debug/suite/conditional-assignments.log case=conditional-assignments
+PROOF_EXIT conditional-assignments 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[878, 884, 893, 899] log=/private/tmp/godot66-debug/suite/conditional-arguments.log case=conditional-arguments
+PROOF_EXIT conditional-arguments 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[921, 928, 938, 948] log=/private/tmp/godot66-debug/suite/reordered-conditionals.log case=reordered-conditionals
+PROOF_EXIT reordered-conditionals 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[965, 965, 969, 969, 976, 976, 981, 981, 991, 991, 1006, 1006, 1011, 1018] log=/private/tmp/godot66-debug/suite/conditional-loops.log case=conditional-loops
+PROOF_EXIT conditional-loops 0 stops=14
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1042, 1052, 1060, 1069] log=/private/tmp/godot66-debug/suite/conditional-arms.log case=conditional-arms
+PROOF_EXIT conditional-arms 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1100, 1109, 1121, 1130] log=/private/tmp/godot66-debug/suite/conditional-subjects.log case=conditional-subjects
+PROOF_EXIT conditional-subjects 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1162, 1169, 1179, 1179, 1179, 1189] log=/private/tmp/godot66-debug/suite/conditional-headers.log case=conditional-headers
+PROOF_EXIT conditional-headers 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1221, 1221, 1231, 1231, 1243, 1243] log=/private/tmp/godot66-debug/suite/conditional-do-tails.log case=conditional-do-tails
+PROOF_EXIT conditional-do-tails 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1292, 1301, 1312] log=/private/tmp/godot66-debug/suite/conditional-for-sources.log case=conditional-for-sources
+PROOF_EXIT conditional-for-sources 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1340, 1346, 1353, 1363, 1372] log=/private/tmp/godot66-debug/suite/boolean-return-groups.log case=boolean-return-groups
+PROOF_EXIT boolean-return-groups 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1404, 1410, 1416, 1423, 1431] log=/private/tmp/godot66-debug/suite/elvis-transfer-groups.log case=elvis-transfer-groups
+PROOF_EXIT elvis-transfer-groups 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1477, 1483, 1489, 1496, 1504] log=/private/tmp/godot66-debug/suite/safe-transfer-groups.log case=safe-transfer-groups
+PROOF_EXIT safe-transfer-groups 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1620, 1626, 1633, 1639, 1646] log=/private/tmp/godot66-debug/suite/elvis-argument-groups.log case=elvis-argument-groups
+PROOF_EXIT elvis-argument-groups 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1695, 1704, 1713, 1723, 1732] log=/private/tmp/godot66-debug/suite/null-control-operands.log case=null-control-operands
+PROOF_EXIT null-control-operands 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1778, 1785, 1792, 1792, 1792, 1802] log=/private/tmp/godot66-debug/suite/null-boolean-headers.log case=null-boolean-headers
+PROOF_EXIT null-boolean-headers 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1848, 1854, 1860, 1862, 1871] log=/private/tmp/godot66-debug/suite/structured-template-operands.log case=structured-template-operands
+PROOF_EXIT structured-template-operands 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1919, 1922, 1929, 1935, 1942, 1945, 1953] log=/private/tmp/godot66-debug/suite/structured-index-operands.log case=structured-index-operands
+PROOF_EXIT structured-index-operands 0 stops=7
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2021, 2027, 2036, 2044, 2053] log=/private/tmp/godot66-debug/suite/structured-index-updates.log case=structured-index-updates
+PROOF_EXIT structured-index-updates 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2093, 2100, 2110, 2117, 2132] log=/private/tmp/godot66-debug/suite/structured-operator-operands.log case=structured-operator-operands
+PROOF_EXIT structured-operator-operands 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2161, 2168, 2175] log=/private/tmp/godot66-debug/suite/structured-spreads.log case=structured-spreads
+PROOF_EXIT structured-spreads 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2233, 2238, 2212, 2233, 2238, 2217, 2223, 2228, 2233, 2238] log=/private/tmp/godot66-debug/suite/catch-scope.log case=catch-scope
+PROOF_EXIT catch-scope 0 stops=10
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2281, 2287, 2293, 2304, 2314] log=/private/tmp/godot66-debug/suite/structured-writes.log case=structured-writes
+PROOF_EXIT structured-writes 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2385, 2392, 2399] log=/private/tmp/godot66-debug/suite/structured-prefix.log case=structured-prefix
+PROOF_EXIT structured-prefix 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2337, 2337, 2340, 2341, 2337, 2340, 2341, 2343, 2337, 2340, 2341, 2343, 2350, 2337, 2340, 2341, 2343, 2350] log=/private/tmp/godot66-debug/suite/structured-when-labels.log case=structured-when-labels
+PROOF_EXIT structured-when-labels 0 stops=18
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2445, 2452, 2459, 2471] log=/private/tmp/godot66-debug/suite/structured-infix.log case=structured-infix
+PROOF_EXIT structured-infix 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2495, 2502, 2509, 2521] log=/private/tmp/godot66-debug/suite/structured-short-circuit.log case=structured-short-circuit
+PROOF_EXIT structured-short-circuit 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2595, 2603, 2612, 2612, 2627] log=/private/tmp/godot66-debug/suite/structured-arithmetic.log case=structured-arithmetic
+PROOF_EXIT structured-arithmetic 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2546, 2553, 2560, 2567, 2546, 2553, 2560, 2567, 2546, 2553, 2560, 2567, 2546, 2553, 2560, 2567] log=/private/tmp/godot66-debug/suite/signed-bound-divisors.log case=signed-bound-divisors
+PROOF_EXIT signed-bound-divisors 0 stops=16
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9426, 9434, 9450, 9458, 9482] log=/private/tmp/godot66-debug/suite/member-extension-compounds.log case=member-extension-compounds
+PROOF_EXIT member-extension-compounds 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9495, 9504, 9495, 9504] log=/private/tmp/godot66-debug/suite/stored-lambda-snapshot.log case=stored-lambda-snapshot
+PROOF_EXIT stored-lambda-snapshot 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9533, 9541, 9533] log=/private/tmp/godot66-debug/suite/foreign-stored-lambda-snapshot.log case=foreign-stored-lambda-snapshot
+PROOF_EXIT foreign-stored-lambda-snapshot 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9575, 9541, 9575, 9541, 9575] log=/private/tmp/godot66-debug/suite/foreign-returning-lambda-snapshot.log case=foreign-returning-lambda-snapshot
+PROOF_EXIT foreign-returning-lambda-snapshot 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1546, 1553, 1560, 1566, 1572] log=/private/tmp/godot66-debug/suite/safe-values.log case=safe-values
+PROOF_EXIT safe-values 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2651, 2661, 2675, 2677, 2675, 2688, 2695, 2700] log=/private/tmp/godot66-debug/suite/structured-elvis-when.log case=structured-elvis-when
+PROOF_EXIT structured-elvis-when 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2870, 2874, 2870, 2874, 2876] log=/private/tmp/godot66-debug/suite/grouped-membership.log case=grouped-membership
+PROOF_EXIT grouped-membership 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2839, 2841, 2843, 2846, 2839, 2841, 2843, 2846, 2852] log=/private/tmp/godot66-debug/suite/split-type-operands.log case=split-type-operands
+PROOF_EXIT split-type-operands 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9306, 9308] log=/private/tmp/godot66-debug/suite/split-bound-references.log case=split-bound-references
+PROOF_EXIT split-bound-references 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9224, 9226, 9228, 9231, 9224, 9226, 9228, 9231, 9237] log=/private/tmp/godot66-debug/suite/grouped-type-operands.log case=grouped-type-operands
+PROOF_EXIT grouped-type-operands 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9322, 9324] log=/private/tmp/godot66-debug/suite/split-class-references.log case=split-class-references
+PROOF_EXIT split-class-references 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5343, 5343, 5344, 5346, 5344] log=/private/tmp/godot66-debug/suite/grouped-boolean.log case=grouped-boolean
+PROOF_EXIT grouped-boolean 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5368, 5370, 5372, 5375, 5378, 5380] log=/private/tmp/godot66-debug/suite/local-updates.log case=local-updates
+PROOF_EXIT local-updates 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5411, 5418, 5425, 5432, 5411, 5418, 5425, 5432, 5411, 5418, 5425, 5432, 5411, 5418, 5425, 5432, 5411, 5418, 5425, 5432] log=/private/tmp/godot66-debug/suite/odd-divisors.log case=odd-divisors
+PROOF_EXIT odd-divisors 0 stops=20
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5465, 5472, 5479, 5486, 5465, 5472, 5479, 5486, 5465, 5472, 5479, 5486, 5465, 5472, 5479, 5486] log=/private/tmp/godot66-debug/suite/parity-divisors.log case=parity-divisors
+PROOF_EXIT parity-divisors 0 stops=16
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5509, 5516, 5523, 5530, 5537, 5509, 5516, 5523, 5530, 5537, 5509, 5516, 5523, 5530, 5537] log=/private/tmp/godot66-debug/suite/forced-bit-divisors.log case=forced-bit-divisors
+PROOF_EXIT forced-bit-divisors 0 stops=15
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6057, 6064, 6071, 6057, 6064, 6071, 6057, 6064, 6071, 6057, 6064, 6071] log=/private/tmp/godot66-debug/suite/cross-width-divisors.log case=cross-width-divisors
+PROOF_EXIT cross-width-divisors 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6086, 6093, 6100, 6086, 6093, 6100, 6086, 6093, 6100] log=/private/tmp/godot66-debug/suite/bounded-arithmetic-divisors.log case=bounded-arithmetic-divisors
+PROOF_EXIT bounded-arithmetic-divisors 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6113, 6120, 6127, 6113, 6120, 6127, 6113, 6120, 6127, 6113, 6120, 6127] log=/private/tmp/godot66-debug/suite/wrap-and-product-divisors.log case=wrap-and-product-divisors
+PROOF_EXIT wrap-and-product-divisors 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9339, 9346, 9353, 9356, 9339, 9346, 9353, 9356, 9339, 9346, 9353, 9356] log=/private/tmp/godot66-debug/suite/lowest-bit-divisors.log case=lowest-bit-divisors
+PROOF_EXIT lowest-bit-divisors 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9368, 9375, 9382, 9385, 9368, 9375, 9382, 9385, 9368, 9375, 9382, 9385] log=/private/tmp/godot66-debug/suite/offset-xor-divisors.log case=offset-xor-divisors
+PROOF_EXIT offset-xor-divisors 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6145, 6152, 6159, 6166, 6172, 6177, 6183, 6188, 6194, 6197, 6172, 6177, 6197, 6197, 6207, 6210] log=/private/tmp/godot66-debug/suite/inline-fallback-locals.log case=inline-fallback-locals
+PROOF_EXIT inline-fallback-locals 0 stops=16
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6224, 6224, 6224, 6229, 6229, 6229, 6234, 6234, 6234, 6240, 6240, 6240, 6242, 6229, 6240, 6242, 6242] log=/private/tmp/godot66-debug/suite/inline-extrema-locals.log case=inline-extrema-locals
+PROOF_EXIT inline-extrema-locals 0 stops=17
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6253, 6260, 6267, 6274, 6281, 6284, 6253, 6260, 6267, 6274, 6281, 6284] log=/private/tmp/godot66-debug/suite/inline-computed-callback-locals.log case=inline-computed-callback-locals
+PROOF_EXIT inline-computed-callback-locals 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6294, 6301, 6308, 6317, 6317, 6320] log=/private/tmp/godot66-debug/suite/crossinline-callback-locals.log case=crossinline-callback-locals
+PROOF_EXIT crossinline-callback-locals 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6330, 6337, 6344, 6347, 6330, 6337, 6344, 6347, 6330, 6337, 6344, 6347] log=/private/tmp/godot66-debug/suite/inline-derived-binding-locals.log case=inline-derived-binding-locals
+PROOF_EXIT inline-derived-binding-locals 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6357, 6366, 6376, 6381, 6357, 6366, 6376, 6376, 6381, 6357, 6366, 6376, 6381] log=/private/tmp/godot66-debug/suite/inline-try-callback-locals.log case=inline-try-callback-locals
+PROOF_EXIT inline-try-callback-locals 0 stops=13
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6392, 6399, 6406, 6409, 6392, 6399, 6406, 6409] log=/private/tmp/godot66-debug/suite/inline-nullable-callback-locals.log case=inline-nullable-callback-locals
+PROOF_EXIT inline-nullable-callback-locals 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6429, 6443, 6446, 6429, 6443, 6446] log=/private/tmp/godot66-debug/suite/inline-typed-scalar-locals.log case=inline-typed-scalar-locals
+PROOF_EXIT inline-typed-scalar-locals 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6458, 6461, 6458, 6461] log=/private/tmp/godot66-debug/suite/immutable-callback-step.log case=immutable-callback-step
+PROOF_EXIT immutable-callback-step 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6471, 6484, 6490, 6493, 6477, 6484, 6490, 6493] log=/private/tmp/godot66-debug/suite/selected-authored-callback-locals.log case=selected-authored-callback-locals
+PROOF_EXIT selected-authored-callback-locals 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6503, 6516, 6525, 6509, 6516, 6522, 6525, 6503, 6516, 6522, 6525] log=/private/tmp/godot66-debug/suite/nested-authored-callback-locals.log case=nested-authored-callback-locals
+PROOF_EXIT nested-authored-callback-locals 0 stops=11
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8828, 8841, 8850, 8828, 8841, 8850, 8834, 8847, 8850, 8828, 8841, 8850] log=/private/tmp/godot66-debug/suite/subject-selected-callback-locals.log case=subject-selected-callback-locals
+PROOF_EXIT subject-selected-callback-locals 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8862, 8869, 8872, 8862, 8869, 8872, 8862, 8869, 8872] log=/private/tmp/godot66-debug/suite/ordered-guard-argument-locals.log case=ordered-guard-argument-locals
+PROOF_EXIT ordered-guard-argument-locals 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8884, 8891, 8894, 8884, 8891, 8894, 8884, 8891, 8894] log=/private/tmp/godot66-debug/suite/branch-guard-divisors.log case=branch-guard-divisors
+PROOF_EXIT branch-guard-divisors 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8906, 8913, 8916, 8906, 8913, 8916, 8906, 8913, 8916] log=/private/tmp/godot66-debug/suite/relay-guard-divisors.log case=relay-guard-divisors
+PROOF_EXIT relay-guard-divisors 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8928, 8935, 8938, 8928, 8935, 8938, 8928, 8935, 8938] log=/private/tmp/godot66-debug/suite/alias-guard-divisors.log case=alias-guard-divisors
+PROOF_EXIT alias-guard-divisors 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8950, 8957, 8960, 8950, 8957, 8960, 8950, 8957, 8960] log=/private/tmp/godot66-debug/suite/subject-guard-divisors.log case=subject-guard-divisors
+PROOF_EXIT subject-guard-divisors 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8972, 8979, 8982, 8972, 8979, 8982, 8972, 8979, 8982] log=/private/tmp/godot66-debug/suite/range-guard-divisors.log case=range-guard-divisors
+PROOF_EXIT range-guard-divisors 0 stops=9
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5551, 5560, 5568, 5577, 5585, 5585, 5594] log=/private/tmp/godot66-debug/suite/earlier-inline.log case=earlier-inline
+PROOF_EXIT earlier-inline 0 stops=7
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5613, 5620, 5627, 5634, 5643, 5643] log=/private/tmp/godot66-debug/suite/standard-inline.log case=standard-inline
+PROOF_EXIT standard-inline 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6774, 6769, 6769, 6774, 6774] log=/private/tmp/godot66-debug/suite/repeat-inline-locals.log case=repeat-inline-locals
+PROOF_EXIT repeat-inline-locals 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6793, 6804, 6800, 6804] log=/private/tmp/godot66-debug/suite/result-inline-branches.log case=result-inline-branches
+PROOF_EXIT result-inline-branches 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6884, 6884, 6889, 6889] log=/private/tmp/godot66-debug/suite/iterable-inline-locals.log case=iterable-inline-locals
+PROOF_EXIT iterable-inline-locals 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6823, 6831, 6835, 6860, 6827, 6840, 6845, 6850, 6860, 6823, 6831, 6835, 6860, 6827, 6840, 6845, 6850, 6860] log=/private/tmp/godot66-debug/suite/result-selected-callbacks.log case=result-selected-callbacks
+PROOF_EXIT result-selected-callbacks 0 stops=18
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6944, 6944, 6946, 6946] log=/private/tmp/godot66-debug/suite/iterable-map-expression.log case=iterable-map-expression
+PROOF_EXIT iterable-map-expression 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6912, 6914, 6912, 6914, 6919, 6919] log=/private/tmp/godot66-debug/suite/fold-inline-locals.log case=fold-inline-locals
+PROOF_EXIT fold-inline-locals 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6966, 6966, 6968, 6968] log=/private/tmp/godot66-debug/suite/iterable-map-indexed.log case=iterable-map-indexed
+PROOF_EXIT iterable-map-indexed 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6991, 6991, 6994, 6994, 6996, 6996] log=/private/tmp/godot66-debug/suite/iterable-filter-results.log case=iterable-filter-results
+PROOF_EXIT iterable-filter-results 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7013, 7013, 7013, 7016, 7016, 7019, 7019, 7023, 7023, 7023, 7026, 7026, 7026, 7028, 7028] log=/private/tmp/godot66-debug/suite/collection-prefix-predicates.log case=collection-prefix-predicates
+PROOF_EXIT collection-prefix-predicates 0 stops=15
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7042, 7042, 7045, 7045, 7048, 7048, 7051, 7051, 7055, 7055, 7058, 7058, 7061, 7061, 7063, 7063] log=/private/tmp/godot66-debug/suite/collection-quantified-predicates.log case=collection-quantified-predicates
+PROOF_EXIT collection-quantified-predicates 0 stops=16
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7105, 7105, 7112, 7112, 7112, 7119, 7119, 7126, 7126, 7126, 7133, 7133, 7142, 7142, 7142, 7150, 7150] log=/private/tmp/godot66-debug/suite/collection-required-selection.log case=collection-required-selection
+PROOF_EXIT collection-required-selection 0 stops=17
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7072, 7072, 7075, 7075, 7078, 7078, 7078, 7081, 7081, 7084, 7084, 7087, 7087, 7087, 7090, 7090, 7093, 7095, 7095] log=/private/tmp/godot66-debug/suite/collection-selection-predicates.log case=collection-selection-predicates
+PROOF_EXIT collection-selection-predicates 0 stops=19
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7158, 7158, 7161, 7161, 7164, 7164, 7164, 7167, 7167, 7167, 7170, 7170, 7170, 7173, 7173, 7173, 7176, 7176] log=/private/tmp/godot66-debug/suite/collection-lookup-counts.log case=collection-lookup-counts
+PROOF_EXIT collection-lookup-counts 0 stops=18
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7184, 7184, 7188, 7188, 7188, 7194, 7194, 7197, 7197, 7200, 7200, 7203, 7203, 7206, 7206, 7209, 7209, 7209, 7215, 7215] log=/private/tmp/godot66-debug/suite/sequence-terminal-predicates.log case=sequence-terminal-predicates
+PROOF_EXIT sequence-terminal-predicates 0 stops=20
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7402, 7402, 7402, 7405, 7329, 7405, 7329, 7405, 7329, 7409, 7409, 7416, 7416, 7422, 7422, 7425, 7425, 7433, 7402, 7405, 7329, 7433, 7433] log=/private/tmp/godot66-debug/suite/sequence-terminal-accumulation.log case=sequence-terminal-accumulation
+PROOF_EXIT sequence-terminal-accumulation 0 stops=23
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7522, 7522, 7522, 7525, 7525, 7525, 7529, 7533, 7529, 7533, 7529, 7533, 7538, 7541, 7538, 7541, 7538, 7541, 7547, 7522, 7522, 7522, 7525, 7525, 7525, 7529, 7533, 7529, 7547] log=/private/tmp/godot66-debug/suite/sequence-materializing-callbacks.log case=sequence-materializing-callbacks
+PROOF_EXIT sequence-materializing-callbacks 0 stops=29
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7561, 7561, 7561, 7565, 7565, 7565, 7569, 7569, 7569, 7572, 7572, 7576, 7576, 7576, 7585, 7585] log=/private/tmp/godot66-debug/suite/sequence-destination-transforms.log case=sequence-destination-transforms
+PROOF_EXIT sequence-destination-transforms 0 stops=16
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7594, 7594, 7594, 7599, 7603, 7599, 7603, 7599, 7603, 7609, 7612, 7481, 7609, 7612, 7481, 7609, 7612, 7481, 7619, 7594, 7594, 7594, 7599, 7603, 7599, 7619] log=/private/tmp/godot66-debug/suite/sequence-map-destinations.log case=sequence-map-destinations
+PROOF_EXIT sequence-map-destinations 0 stops=26
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7632, 7632, 7632, 7635, 7635, 7635, 7635, 7638, 7638, 7638, 7638, 7641, 7641, 7641, 7641, 7645, 7645, 7645, 7645, 7650, 7650] log=/private/tmp/godot66-debug/suite/text-predicates.log case=text-predicates
+PROOF_EXIT text-predicates 0 stops=21
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7668, 7668, 7668, 7668, 7671, 7654, 7671, 7654, 7671, 7654, 7671, 7654, 7675, 7675, 7675, 7675, 7678, 7678, 7678, 7678, 7683, 7683] log=/private/tmp/godot66-debug/suite/text-transforms.log case=text-transforms
+PROOF_EXIT text-transforms 0 stops=22
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7704, 7704, 7704, 7707, 7687, 7707, 7687, 7707, 7687, 7710, 7710, 7714, 7714, 7720, 7720, 7720, 7725, 7704, 7707, 7687, 7720, 7725, 7725] log=/private/tmp/godot66-debug/suite/text-accumulation.log case=text-accumulation
+PROOF_EXIT text-accumulation 0 stops=23
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7742, 7742, 7742, 7742, 7745, 7745, 7745, 7745, 7750, 7754, 7750, 7754, 7750, 7754, 7750, 7754, 7760, 7742, 7742, 7742, 7742, 7745, 7745, 7745, 7745, 7750, 7754, 7750, 7754, 7750, 7760] log=/private/tmp/godot66-debug/suite/text-associations.log case=text-associations
+PROOF_EXIT text-associations 0 stops=31
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7780, 7780, 7780, 7780, 7784, 7784, 7784, 7784, 7790, 7764, 7790, 7764, 7790, 7764, 7790, 7764, 7795, 7784, 7790, 7764, 7795, 7795] log=/private/tmp/godot66-debug/suite/text-extrema.log case=text-extrema
+PROOF_EXIT text-extrema 0 stops=22
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7803, 7803, 7803, 7808, 7808, 7808, 7813, 7813, 7813, 7819, 7819, 7819, 7827, 7803, 7803, 7803, 7808, 7808, 7808, 7813, 7813, 7813, 7819, 7827] log=/private/tmp/godot66-debug/suite/text-actions.log case=text-actions
+PROOF_EXIT text-actions 0 stops=24
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7836, 7836, 7836, 7843, 7843, 7843, 7850, 7836, 7836, 7836, 7843, 7850] log=/private/tmp/godot66-debug/suite/sequence-actions.log case=sequence-actions
+PROOF_EXIT sequence-actions 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7885, 7896, 7885, 7892, 7898, 7885, 7888, 7896] log=/private/tmp/godot66-debug/suite/callback-transfers.log case=callback-transfers
+PROOF_EXIT callback-transfers 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7859, 7859, 7859, 7867, 7867, 7867, 7871, 7859, 7859, 7859, 7867, 7871] log=/private/tmp/godot66-debug/suite/collection-unit-actions.log case=collection-unit-actions
+PROOF_EXIT collection-unit-actions 0 stops=12
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7915, 7926, 7915, 7926, 7928, 7915, 7920, 7926, 7915, 7920, 7926, 7928, 7928] log=/private/tmp/godot66-debug/suite/callback-branch-locals.log case=callback-branch-locals
+PROOF_EXIT callback-branch-locals 0 stops=13
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7952, 7954, 7956, 7952, 7954, 7956, 7959, 7952, 7954, 7956, 7954, 7956, 7959, 7959] log=/private/tmp/godot66-debug/suite/callback-operands.log case=callback-operands
+PROOF_EXIT callback-operands 0 stops=14
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7969, 7974, 7969, 7974, 7982, 7982] log=/private/tmp/godot66-debug/suite/nested-callback-bindings.log case=nested-callback-bindings
+PROOF_EXIT nested-callback-bindings 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7992, 7996, 7992, 7996, 8000, 7992, 7996, 7992, 7996, 8000, 8000] log=/private/tmp/godot66-debug/suite/inline-parameter-shadow.log case=inline-parameter-shadow
+PROOF_EXIT inline-parameter-shadow 0 stops=11
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8010, 8013, 8017, 8019, 8010, 8013, 8017, 8019] log=/private/tmp/godot66-debug/suite/standalone-inline-formals.log case=standalone-inline-formals
+PROOF_EXIT standalone-inline-formals 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8029, 8032, 8036, 8038, 8029, 8032, 8036, 8038] log=/private/tmp/godot66-debug/suite/standalone-destructured-formals.log case=standalone-destructured-formals
+PROOF_EXIT standalone-destructured-formals 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8047, 8050, 8053, 8055] log=/private/tmp/godot66-debug/suite/unsupported-inline-shadows.log case=unsupported-inline-shadows
+PROOF_EXIT unsupported-inline-shadows 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8064, 8067, 8070, 8072] log=/private/tmp/godot66-debug/suite/inline-local-shadows.log case=inline-local-shadows
+PROOF_EXIT inline-local-shadows 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8080, 8083, 8085, 8080, 8083, 8085] log=/private/tmp/godot66-debug/suite/inline-initialized-values.log case=inline-initialized-values
+PROOF_EXIT inline-initialized-values 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8093, 8095, 8098, 8100, 8093, 8095, 8098, 8100] log=/private/tmp/godot66-debug/suite/inline-assignment-visibility.log case=inline-assignment-visibility
+PROOF_EXIT inline-assignment-visibility 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7227, 7227, 7227, 7230, 7230, 7230, 7234, 7234, 7234, 7237, 7237, 7240, 7240, 7240, 7244, 7244, 7244, 7251, 7251, 7259, 7259] log=/private/tmp/godot66-debug/suite/collection-nullable-transforms.log case=collection-nullable-transforms
+PROOF_EXIT collection-nullable-transforms 0 stops=21
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7269, 6974, 7275, 7278, 7280, 7280] log=/private/tmp/godot66-debug/suite/collection-labeled-results.log case=collection-labeled-results
+PROOF_EXIT collection-labeled-results 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7342, 7342, 7349, 7349, 7356, 7356, 7363, 7363, 7369, 7369, 7372, 7372, 7375, 7375, 7378, 7378, 7381, 7381, 7384, 7329, 7384, 7329, 7389, 7389, 7389] log=/private/tmp/godot66-debug/suite/reduction-results.log case=reduction-results
+PROOF_EXIT reduction-results 0 stops=25
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7298, 7298, 7298, 7301, 7301, 7301, 7304, 7304, 7304, 7307, 7290, 7307, 7290, 7307, 7290, 7310, 7310, 7310, 7313, 7313, 7313, 7316, 7316, 7316, 7319, 7319, 7319, 7324, 7324] log=/private/tmp/godot66-debug/suite/fold-accumulation-results.log case=fold-accumulation-results
+PROOF_EXIT fold-accumulation-results 0 stops=29
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7451, 7451, 7451, 7454, 7454, 7454, 7457, 7457, 7457, 7460, 7460, 7460, 7463, 7463, 7463, 7466, 7442, 7466, 7442, 7466, 7442, 7469, 7471, 7471] log=/private/tmp/godot66-debug/suite/association-results.log case=association-results
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7490, 7494, 7490, 7494, 7490, 7494, 7499, 7502, 7481, 7499, 7502, 7481, 7499, 7502, 7481, 7507, 7510, 7513, 7490, 7494, 7490, 7513] log=/private/tmp/godot66-debug/suite/paired-collection-results.log case=paired-collection-results
+PROOF_EXIT association-results 0 stops=24
+PROOF_EXIT paired-collection-results 0 stops=22
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8181, 8181, 8188, 8188, 8195, 8195, 8202, 8202, 8207, 8210, 8210] log=/private/tmp/godot66-debug/suite/iteration-callbacks.log case=iteration-callbacks
+PROOF_EXIT iteration-callbacks 0 stops=11
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8141, 8141, 8141, 8144, 8144, 8144, 8147, 8114, 8147, 8114, 8147, 8114, 8150, 8150, 8153, 8153, 8156, 8156, 8161, 8161] log=/private/tmp/godot66-debug/suite/array-callback-results.log case=array-callback-results
+PROOF_EXIT array-callback-results 0 stops=20
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8247, 8247, 8247, 8250, 8250, 8254, 8254, 8260, 8260, 8260, 8263, 8225, 8263, 8225, 8266, 8266, 8266, 8268, 8247, 8260, 8266, 8268, 8268] log=/private/tmp/godot66-debug/suite/array-accumulation-results.log case=array-accumulation-results
+PROOF_EXIT array-accumulation-results 0 stops=23
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8288, 8288, 8288, 8288, 8291, 8273, 8291, 8273, 8291, 8273, 8291, 8273, 8294, 8294, 8294, 8296, 8288, 8291, 8273, 8294, 8296, 8296] log=/private/tmp/godot66-debug/suite/collection-partition-results.log case=collection-partition-results
+PROOF_EXIT collection-partition-results 0 stops=22
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8315, 8315, 8318, 8318, 8321, 8321, 8324, 8324, 8327, 8327, 8332, 8315, 8318, 8321, 8324, 8332, 8332] log=/private/tmp/godot66-debug/suite/collection-zip-results.log case=collection-zip-results
+PROOF_EXIT collection-zip-results 0 stops=17
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8415, 8415, 8419, 8419, 8423, 8423, 8428, 8428, 8432, 8432, 8441, 8415, 8419, 8423, 8428, 8432, 8441, 8441] log=/private/tmp/godot66-debug/suite/collection-flattening-results.log case=collection-flattening-results
+PROOF_EXIT collection-flattening-results 0 stops=18
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8367, 8367, 8367, 8370, 8370, 8370, 8373, 8373, 8373, 8376, 8376, 8376, 8379, 8367, 8370, 8373, 8376, 8379, 8379] log=/private/tmp/godot66-debug/suite/destination-collection-results.log case=destination-collection-results
+PROOF_EXIT destination-collection-results 0 stops=19
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8479, 8479, 8479, 8483, 8483, 8483, 8486, 8486, 8486, 8490, 8490, 8490, 8493, 8495, 8493, 8495, 8495, 8501, 8499, 8501, 8501, 8504, 8508, 8508, 8511, 8479, 8483, 8486, 8490, 8493, 8495, 8501, 8508, 8511, 8511] log=/private/tmp/godot66-debug/suite/collection-grouping-results.log case=collection-grouping-results
+PROOF_EXIT collection-grouping-results 0 stops=35
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8814, 8814, 8816] log=/private/tmp/godot66-debug/suite/iterable-map-translation.log case=iterable-map-translation
+PROOF_EXIT iterable-map-translation 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5659, 5661] log=/private/tmp/godot66-debug/suite/custom-infix.log case=custom-infix
+PROOF_EXIT custom-infix 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5670, 5672] log=/private/tmp/godot66-debug/suite/grouped-infix.log case=grouped-infix
+PROOF_EXIT grouped-infix 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9273, 9275, 9279, 9282] log=/private/tmp/godot66-debug/suite/grouped-operator-receivers.log case=grouped-operator-receivers
+PROOF_EXIT grouped-operator-receivers 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5702, 5705, 5702, 5705, 5707] log=/private/tmp/godot66-debug/suite/assignment-setters.log case=assignment-setters
+PROOF_EXIT assignment-setters 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5735, 5731, 5733] log=/private/tmp/godot66-debug/suite/commented-destructuring.log case=commented-destructuring
+PROOF_EXIT commented-destructuring 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5824, 5824, 5826] log=/private/tmp/godot66-debug/suite/scoped-loop-tail.log case=scoped-loop-tail
+PROOF_EXIT scoped-loop-tail 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5753, 5760, 5765, 5766, 5775, 5776, 5753, 5754, 5760, 5761, 5765, 5766, 5765, 5775, 5802] log=/private/tmp/godot66-debug/suite/composite-control.log case=composite-control
+PROOF_EXIT composite-control 0 stops=15
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8532, 8532, 8534] log=/private/tmp/godot66-debug/suite/initialized-continue-tail.log case=initialized-continue-tail
+PROOF_EXIT initialized-continue-tail 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8561, 8561, 8563, 8590, 8590, 8592] log=/private/tmp/godot66-debug/suite/late-initialized-tail.log case=late-initialized-tail
+PROOF_EXIT late-initialized-tail 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8620, 8622, 8630, 8632, 8636, 8638, 8642, 8645] log=/private/tmp/godot66-debug/suite/when-subject-entry.log case=when-subject-entry
+PROOF_EXIT when-subject-entry 0 stops=8
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8698, 8700, 8709, 8712, 8715, 8716, 8719] log=/private/tmp/godot66-debug/suite/when-grouped-subject.log case=when-grouped-subject
+PROOF_EXIT when-grouped-subject 0 stops=7
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8662, 8669, 8670, 8662, 8663, 8669, 8662, 8663, 8664, 8669, 8670, 8662, 8663, 8664, 8665, 8669, 8670, 8662, 8663, 8664, 8665, 8669, 8670, 8686, 8686, 8687] log=/private/tmp/godot66-debug/suite/when-dynamic-labels.log case=when-dynamic-labels
+PROOF_EXIT when-dynamic-labels 0 stops=26
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8727, 8729, 8738, 8741, 8743, 8745] log=/private/tmp/godot66-debug/suite/when-bound-continuation.log case=when-bound-continuation
+PROOF_EXIT when-bound-continuation 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8753, 8755, 8765, 8768, 8770, 8772] log=/private/tmp/godot66-debug/suite/when-typed-continuation.log case=when-typed-continuation
+PROOF_EXIT when-typed-continuation 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8786, 8789, 8801, 8806, 8808] log=/private/tmp/godot66-debug/suite/when-parameterized-continuation.log case=when-parameterized-continuation
+PROOF_EXIT when-parameterized-continuation 0 stops=5
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5855, 5863] log=/private/tmp/godot66-debug/suite/commented-inline-entry.log case=commented-inline-entry
+PROOF_EXIT commented-inline-entry 0 stops=2
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5910, 5902, 5906] log=/private/tmp/godot66-debug/suite/nullable-inline-scope.log case=nullable-inline-scope
+PROOF_EXIT nullable-inline-scope 0 stops=3
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5941, 5942, 5943, 5945] log=/private/tmp/godot66-debug/suite/reordered-inline-scope.log case=reordered-inline-scope
+PROOF_EXIT reordered-inline-scope 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5977, 5984, 5998, 6004, 6018, 6024] log=/private/tmp/godot66-debug/suite/when-inline-scope.log case=when-inline-scope
+PROOF_EXIT when-inline-scope 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6532, 6534, 6536, 6537, 6532, 6534, 6536, 6537, 6532, 6534, 6536, 6537, 6548, 6552, 6554, 6548, 6552, 6554, 6548, 6552, 6554] log=/private/tmp/godot66-debug/suite/split-comparisons.log case=split-comparisons
+PROOF_EXIT split-comparisons 0 stops=21
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6567, 6569, 6567, 6569] log=/private/tmp/godot66-debug/suite/split-literal-null.log case=split-literal-null
+PROOF_EXIT split-literal-null 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6601, 6605, 6601, 6605] log=/private/tmp/godot66-debug/suite/split-comparison-inline-guard.log case=split-comparison-inline-guard
+PROOF_EXIT split-comparison-inline-guard 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6579, 6581, 6583, 6579, 6581, 6583] log=/private/tmp/godot66-debug/suite/split-floating-comparisons.log case=split-floating-comparisons
+PROOF_EXIT split-floating-comparisons 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6633, 6634, 6642, 6643] log=/private/tmp/godot66-debug/suite/selector-chain-locals.log case=selector-chain-locals
+PROOF_EXIT selector-chain-locals 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6613, 6617, 6621, 6623, 6625, 6626, 6613, 6617, 6619, 6621, 6623, 6625, 6626] log=/private/tmp/godot66-debug/suite/split-prefix-operands.log case=split-prefix-operands
+PROOF_EXIT split-prefix-operands 0 stops=13
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6659, 6662, 6677, 6680] log=/private/tmp/godot66-debug/suite/inline-scope-snapshot.log case=inline-scope-snapshot
+PROOF_EXIT inline-scope-snapshot 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6717, 6722, 6717, 6722] log=/private/tmp/godot66-debug/suite/finally-definite-assignment.log case=finally-definite-assignment
+PROOF_EXIT finally-definite-assignment 0 stops=4
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8993, 9011, 8993, 9011, 8993, 9011] log=/private/tmp/godot66-debug/suite/do-while-definite-assignment.log case=do-while-definite-assignment
+PROOF_EXIT do-while-definite-assignment 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9028, 9046, 9028, 9046, 9028, 9046] log=/private/tmp/godot66-debug/suite/nonreturning-definite-assignment.log case=nonreturning-definite-assignment
+PROOF_EXIT nonreturning-definite-assignment 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9069, 9090, 9069, 9090, 9069, 9090] log=/private/tmp/godot66-debug/suite/labeled-loop-definite-assignment.log case=labeled-loop-definite-assignment
+PROOF_EXIT labeled-loop-definite-assignment 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9104, 9127, 9110, 9127, 9110, 9127] log=/private/tmp/godot66-debug/suite/branch-loop-definite-assignment.log case=branch-loop-definite-assignment
+PROOF_EXIT branch-loop-definite-assignment 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9153, 9170, 9153, 9170, 9153, 9170] log=/private/tmp/godot66-debug/suite/finally-loop-definite-assignment.log case=finally-loop-definite-assignment
+PROOF_EXIT finally-loop-definite-assignment 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9187, 9208, 9187, 9208, 9187, 9208] log=/private/tmp/godot66-debug/suite/constant-while-definite-assignment.log case=constant-while-definite-assignment
+PROOF_EXIT constant-while-definite-assignment 0 stops=6
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6738, 6740, 6750, 6752] log=/private/tmp/godot66-debug/suite/indexed-update-locals.log case=indexed-update-locals
+PROOF_EXIT indexed-update-locals 0 stops=4
+SUMMARY 168 cases 0 failures 1647 remote stops

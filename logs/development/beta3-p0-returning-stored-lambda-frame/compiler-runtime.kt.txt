@@ -1,0 +1,33 @@
+package godot.binding
+
+internal class Identity(val id: String)
+internal var current = Identity("unset")
+internal val trace = mutableListOf<String>()
+internal class Snapshot(val blocked: Boolean)
+internal var blocked = false
+internal fun debugContinuationActive() = true
+internal fun debugContinuationLine(line: Int, source: String) {
+    if (!blocked) trace += "line:${current.id}:$line"
+}
+internal fun debugContinuationWithLocals(line: Int, source: String, function: String, declarationLine: Int, vararg values: Any?) =
+    debugContinuationLine(line, source)
+internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): Snapshot? = Snapshot(blocked)
+internal fun captureDebugContinuationFrame(source: String, function: String, declarationLine: Int): Identity? {
+    trace += "capture:${current.id}:$function:$declarationLine"
+    return current
+}
+internal fun saveStoredDebugContinuationScope(owner: Identity?): Snapshot? {
+    val result = Snapshot(blocked)
+    trace += "scope:${owner?.id}:${current.id}"
+    if (owner !== current) blocked = true
+    return result
+}
+internal fun restoreDebugContinuationScope(scope: Snapshot?) {
+    blocked = scope?.blocked ?: false
+    trace += "restored:$blocked"
+}
+
+internal object ScriptBreaks {
+    val on = true
+    fun line(line: Int, source: String, locals: Array<Any?>) = debugContinuationLine(line, source)
+}
