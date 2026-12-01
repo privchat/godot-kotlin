@@ -300,7 +300,7 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
 
 
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
-                    structural_roots=None, parent_identities=None, absent_structural=()):
+                    structural_roots=None, parent_identities=None, absent_structural=(), partial_structural=False):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
     if index is not None or paths == expected.keys() and (alternate is None or paths == alternate.keys()):
         need(not git(checkout, admin, "ls-files", "--others", "-z", index=index), "submodule contains untracked files")
@@ -365,7 +365,10 @@ def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=N
                 continue
             file_present = captured[root.decode()][1] is not None
             need(root in directories or file_present, "a recorded file or directory is absent")
-            need(all((captured.get(path.decode(), (None, None))[1] is not None) == (root in directories) for path in descendants),
+            need(all((captured.get(path.decode(), (None, None))[1] is not None) == (root in directories)
+                     or (partial_structural and root in directories and alternate is not None and
+                         root not in alternate and path in missing and path in alternate)
+                     for path in descendants),
                  "a recorded file or directory is incomplete")
     if parent_identities is not None:
         for path, descriptor in parents.items():
@@ -420,11 +423,12 @@ def capture_mixed_recovery_paths(stack, checkout, admin, before, after, probe, *
 
 
 def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=(), structural_roots=None,
-                            parent_identities=None, absent_structural=()):
+                            parent_identities=None, absent_structural=(), partial_structural=False):
     if structural_roots is None:
         verify_nonoverlapping_tree_paths(before, after)
     captured = verify_worktree(stack, checkout, admin, before, alternate=after, missing=missing,
-                               structural_roots=structural_roots, parent_identities=parent_identities, absent_structural=absent_structural)
+                               structural_roots=structural_roots, parent_identities=parent_identities,
+                               absent_structural=absent_structural, partial_structural=partial_structural)
     if before.keys() == after.keys():
         return captured, None
     index = new_probe_index(stack)
@@ -440,7 +444,7 @@ def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=()
     checked_parents = {} if parent_identities is not None else None
     need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after, missing=missing,
                          structural_roots=structural_roots, parent_identities=checked_parents,
-                         absent_structural=absent_structural) == captured
+                         absent_structural=absent_structural, partial_structural=partial_structural) == captured
          and checked_parents == parent_identities,
          "the observed mixed files changed while building an isolated index")
     return captured, index
@@ -1298,7 +1302,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 verify_absent_directory_roots(checkout_fd, absent_names, absent_parents)
                 parents = {}
                 captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files, missing=missing_files,
-                    structural_roots=structural_roots, parent_identities=parents, absent_structural=absent_roots)
+                    structural_roots=structural_roots, parent_identities=parents, absent_structural=absent_roots,
+                    partial_structural=not recover_directory)
                 need(all(parents.get(path, known) == known for path, known in absent_parents.items()),
                      "a structural slot parent changed identity")
                 parents.update(absent_parents)
@@ -1345,8 +1350,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                  for root, descendants in structural_roots.items()),
                          "use the directory recovery action for a missing structural directory")
                 captured, layout_parents, absent_roots = capture_missing(missing)
-                need(not structural_roots or recovered_path.encode() in absent_roots,
-                     "only a wholly missing structural slot can be recovered in this layout")
+                if structural_roots:
+                    # Recover a leaf only within the recorded destination directory. The
+                    # subsequent parent capture binds every existing ancestor for publication.
+                    partial_leaf = not recover_directory and any(
+                        root not in absent_roots and root not in files and candidate in descendants
+                        for root, descendants in structural_roots.items())
+                    need(recovered_path.encode() in absent_roots or partial_leaf,
+                         "only a wholly missing structural slot or a verified destination leaf can be recovered")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
                      "the remaining files do not match the verified missing-path recovery shape")
@@ -1421,9 +1432,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             else:
                 result["pending_exchange"] = len(pending_exchange) if not remaining_missing else 0
                 result["remaining_missing"] = len(remaining_missing)
+                result["mixed_staging"] = mixed_staging
                 if recover_directory:
-                    result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose),
-                                  mixed_staging=mixed_staging)
+                    result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 

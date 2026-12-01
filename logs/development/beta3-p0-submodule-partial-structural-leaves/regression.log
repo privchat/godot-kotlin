@@ -1,0 +1,42 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/reshape
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-directory phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-directory preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/flatten
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-directory phase=recover-original-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-directory preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/flatten
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-file preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/reshape
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-file preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-partial preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-other-shape phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-other-shape preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-hidden phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-hidden preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-untracked phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-untracked preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-late phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-late preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=9 failures=0
+[harness exit 0]

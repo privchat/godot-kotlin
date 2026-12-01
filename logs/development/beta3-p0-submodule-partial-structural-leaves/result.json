@@ -1,0 +1,169 @@
+{
+  "parent_commit": "952e75d37257e85f606128ef1a411fc4797089b7",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+  "native_scope": "Byte-identical existing Kotlin artifact in all editor runs; change is in the helper and addon.",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "fixture_sha256": "7ed68db991cbed8298c597a69d2f9ca79399cad0c2dc5e24f114c15cd7cd2039",
+  "baseline_helper_sha256": "780108b4619e234a93dd8f9b373a0ccb59b33f2966eb26bdd61abe083fbd662a",
+  "candidate_source_sha256": {
+    "submodule_step_receipt.py": "57c252ede8ccfc8b30ecceed23968b7ccbaafd7e474638c4d4414979fb3c1f51",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ee695896d7b4c38c3fd68847fe47925fd916ad8494aac0e41d29b8cb853780de",
+    "parity/editor_vcs.py": "7ed68db991cbed8298c597a69d2f9ca79399cad0c2dc5e24f114c15cd7cd2039"
+  },
+  "entry": "Project > Tools > Recover Missing Submodule Target/Original File",
+  "baseline": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-partial-structural-only --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 1,
+    "cases": {
+      "forward-leaf": {
+        "editor_exit": 1,
+        "reason": "a recorded file or directory is incomplete"
+      }
+    },
+    "markers": "baseline.log",
+    "markers_sha256": "454d92a78c1590de70bf4af9cffb3306aa2e6a49eb1cc35be5694849a67ac2a0"
+  },
+  "candidate": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-partial-structural-only --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-leaf": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape/second.bin"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-leaf": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten/second.bin"
+        ]
+      },
+      "receipt-before-absent-structural-forward-leaf-late": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-leaf-parent-replaced": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-leaf-edited": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-leaf-missing-parent": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "markers": "candidate.log",
+    "markers_sha256": "203c1987b86b323c01a08633c2feafbefac6d6938a8ede2838f1fb9a1232f1d4"
+  },
+  "regression": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-absent-structural-only --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-directory": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape/deep/first.bin",
+          "reshape/second.bin"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-directory": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten/deep/first.bin",
+          "flatten/second.bin"
+        ]
+      },
+      "receipt-before-absent-structural-forward-file": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-file": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape"
+        ]
+      },
+      "receipt-before-absent-structural-forward-partial": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-other-shape": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-hidden": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-untracked": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-late": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "markers": "regression.log",
+    "markers_sha256": "ff1ad516be50e13e2a0d6e6dbfc3ebab3565d51ab05327b62605255267b4368e"
+  },
+  "remaining": [
+    "Missing or replaced ancestors",
+    "Other structural slot still at alternate layout",
+    "Nested structural replacement roots",
+    "Cross-repository atomic rollback"
+  ]
+}

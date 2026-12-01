@@ -1163,6 +1163,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 					prompt += "\nVerified files remaining after this confirmation: %d." % remaining
 		else:
 			prompt += "\nMissing file: " + file
+			if inspected.get("mixed_staging", false):
+				prompt += "\nVerified mixed staging stays unchanged."
 		var missing_count := int(inspected.get("remaining_missing", 0))
 		if mode.ends_with("-directory"):
 			prompt += _missing_directory_follow_up(inspected, mode)
