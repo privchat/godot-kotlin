@@ -1,0 +1,10 @@
+$ /tmp/godot71-mesh-mono/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /tmp/godot71-mesh-mono/project --quit-after 600 --script /tmp/godot71-mesh-mono/project/mesh_callback_counts_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+ERROR: Cannot instantiate C# script because the associated class could not be found. Script: 'res://scripts/BlendShapeMeshReference.cs'. Make sure the script exists and contains a class definition with a name that matches the filename of the script exactly (it's case-sensitive).
+   at: can_instantiate (modules/mono/csharp_script.cpp:2551)
+   GDScript backtrace (most recent call first):
+       [0] _probe (/tmp/godot71-mesh-mono/project/mesh_callback_counts_probe.gd:36)
+MESH_CALLBACK_COUNTS_RESULT unavailable
+
+[exit 1]

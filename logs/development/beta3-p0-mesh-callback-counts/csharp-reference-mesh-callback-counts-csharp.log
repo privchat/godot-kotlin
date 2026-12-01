@@ -1,0 +1,7 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /private/tmp/godot71-mesh-mono-clean/project --quit-after 600 --script /private/tmp/godot71-mesh-mono-clean/project/mesh_callback_counts_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MESH_CALLBACK_COUNTS range=true real_shape=true recovered=true wide_guard=not_applicable
+MESH_CALLBACK_COUNTS_RESULT failures=0
+
+[exit 0]

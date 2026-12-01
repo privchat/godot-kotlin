@@ -1,0 +1,51 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "MESH_BLEND_SHAPES_SHARED exact=true detached=true imported=true surface=true empty=true released=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-mesh-blend-shapes-csharp.log"
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "MESH_BLEND_SHAPES_SHARED exact=true detached=true imported=true surface=true empty=true released=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-mesh-blend-shapes-kotlin.log"
+  },
+  "passed": true,
+  "counts": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "MESH_CALLBACK_COUNTS range=true real_shape=true recovered=true wide_guard=not_applicable"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-mesh-callback-counts-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "MESH_CALLBACK_COUNTS range=true real_shape=true recovered=true wide_guard=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-mesh-callback-counts-kotlin.log",
+      "passed": true
+    }
+  },
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "8ef605ede604de903b7c437d8b4a10f1ebb8218351add86dd43fd5f2eeb8279e",
+  "stock_reproduction": {
+    "exit": 0,
+    "log": "stock.log"
+  },
+  "scope": "Native Mesh count getters and real MeshInstance3D shape enumeration; no GPU dependent rendering or mesh allocation with overwide values."
+}

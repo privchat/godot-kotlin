@@ -2032,6 +2032,24 @@ def compare_mesh_blend_shapes(binary, project, env, dev):
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.MESH_BLEND_SHAPES_SHARED_RESULT]
                            and not item["diagnostics"] for item in result.values())
+    counts = ROOT / "parity/mesh-callback-counts/probe.gd"
+    counts_reference = project / "mesh_callback_counts_probe.gd"
+    counts_reference.write_text(counts.read_text().replace("kotlin_blend_shape_mesh.kt", "BlendShapeMeshReference.cs"))
+    result["counts"] = {}
+    for lang, engine, workspace, probe, options in (
+            ("csharp", binary, project, counts_reference, ["--", "--csharp"]),
+            ("kotlin", dev.ENGINE, dev.PROJECT, counts, [])):
+        log = LOGS / f"csharp-reference-mesh-callback-counts-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace),
+                                    "--quit-after", "600", "--script", str(probe), *options], log, env=env, timeout=45)
+        trace = prefixed(output, "MESH_CALLBACK_COUNTS ")
+        expected = "MESH_CALLBACK_COUNTS range=true real_shape=true recovered=true wide_guard=" + (
+            "true" if lang == "kotlin" else "not_applicable")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        result["counts"][lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics, "log": log.name,
+                                  "passed": code == 0 and trace == [expected] and not diagnostics and
+                                  prefixed(output, "MESH_CALLBACK_COUNTS_RESULT ") == ["MESH_CALLBACK_COUNTS_RESULT failures=0"]}
+    result["passed"] = result["passed"] and all(item["passed"] for item in result["counts"].values())
     return result
 
 

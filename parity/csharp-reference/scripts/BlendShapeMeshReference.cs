@@ -15,7 +15,16 @@ public partial class BlendShapeMeshReference : Mesh
         return arrays;
     }
 
-    public override int _GetSurfaceCount() => 1;
+    private int _surfaceCount = 1;
+    private int _blendCount = 2;
+
+    public void kotlin_set_width_counts(int surfaces, int shapes)
+    {
+        _surfaceCount = surfaces;
+        _blendCount = shapes;
+    }
+
+    public override int _GetSurfaceCount() => _surfaceCount;
     public override int _SurfaceGetArrayLen(int index) => index == 0 ? 3 : 0;
     public override int _SurfaceGetArrayIndexLen(int index) => index == 0 ? 3 : 0;
     public override uint _SurfaceGetPrimitiveType(int index) => (uint)PrimitiveType.Triangles;
@@ -23,7 +32,7 @@ public partial class BlendShapeMeshReference : Mesh
         index == 0 ? (uint)(ArrayFormat.FormatBlendShapeMask | ArrayFormat.FormatIndex) : 0;
     public override Material _SurfaceGetMaterial(int index) => null;
     public override Dictionary _SurfaceGetLods(int index) => new();
-    public override int _GetBlendShapeCount() => 2;
+    public override int _GetBlendShapeCount() => _blendCount;
     public override StringName _GetBlendShapeName(int index) => index switch { 0 => new("Tall"), 1 => new("Raised"), _ => new("") };
 
     public override Array _SurfaceGetArrays(int index) => index == 0 ? Surface(1, 0, true) : new();

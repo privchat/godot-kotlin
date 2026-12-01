@@ -24,7 +24,15 @@ class KotlinBlendShapeMesh : Mesh() {
         testMode = mode
     }
 
-    fun _get_surface_count(): Long = 1
+    private var widthSurfaceCount = 1L
+    private var widthBlendCount = 2L
+
+    fun kotlin_set_width_counts(surfaces: Long, shapes: Long) {
+        widthSurfaceCount = surfaces
+        widthBlendCount = shapes
+    }
+
+    fun _get_surface_count(): Long = widthSurfaceCount
     fun _surface_get_array_len(index: Long): Long = if (index == 0L) 3 else 0
     fun _surface_get_array_index_len(index: Long): Long = if (index == 0L) 3 else 0
     fun _surface_get_primitive_type(index: Long): Long = Mesh.PrimitiveType.TRIANGLES.value
@@ -32,7 +40,7 @@ class KotlinBlendShapeMesh : Mesh() {
         (Mesh.ArrayFormat.FORMAT_BLEND_SHAPE_MASK or Mesh.ArrayFormat.FORMAT_INDEX).value else 0
     fun _surface_get_material(index: Long): Material? = null
     fun _surface_get_lods(index: Long): Any? = emptyMap<String, Long>()
-    fun _get_blend_shape_count(): Long = 2
+    fun _get_blend_shape_count(): Long = widthBlendCount
     fun _get_blend_shape_name(index: Long): StringName =
         StringName(when (index) { 0L -> "Tall"; 1L -> "Raised"; else -> "" })
 
