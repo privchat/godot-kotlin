@@ -1,0 +1,5 @@
+Baseline strict acceptance refused: regression-1l: missing success marker 'PHASE1L_RESULT failures=0'
+regression-1l: passed
+regression-1l: verified 228 mounted paths and 44 editor-only paths
+Mutation refused: regression-1l: generated and mounted classes differ at kotlin_animation_track_values.kt
+Mutation refused: regression-1l: generated and mounted classes differ at kotlin_float32_rows.kt

@@ -1,0 +1,49 @@
+{
+  "commit_under_test": "324939d1e34864522b439246d4ff048acb2a1956",
+  "official_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "aeae4d02c466ac5222423f2c4e8c6b9fb5782794e1d40f836ad6532350f738e1",
+  "generated_registry_sha256": "888cdf7fcd03ce5dfeed55bfb3a0a184dd84e3b36ec0333096b8386e0bef5571",
+  "command": "GODOT_KOTLIN_MANUAL_LOADER=1 Godot --headless --disable-crash-handler --path <same isolated project> --quit-after 600 res://scene/phase1l.tscn",
+  "before": {
+    "engine_exit": 0,
+    "strict_acceptance": "refused: missing success marker; nonexistent authored kotlin_state call",
+    "log": "before.log",
+    "original_frozen_ci": "frozen-ci-results.json"
+  },
+  "after": {
+    "engine_exit": 0,
+    "strict_acceptance": "passed",
+    "log": "after.log",
+    "mounted": 228,
+    "editor_only_loaded": 44,
+    "deployed_kotlin_files": 274,
+    "tail_counters": {
+      "created": 274,
+      "freed": 272,
+      "instance_create": 228,
+      "instance_free": 228,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "pending_release": 0,
+      "bind_miss": 0,
+      "unbound": 0
+    }
+  },
+  "registry_negative_controls": {
+    "kind": "mutated report replay, not a second engine run",
+    "rejects": [
+      "rewritten runtime class",
+      "rewritten intentional C# shared state label"
+    ],
+    "log": "strict-validation.log"
+  },
+  "export_input_scope": {
+    "before_project_state": "846f5b44574617874a25c57add1270affdeeeb62475d6d52705841fb2d7a1c0c",
+    "after_project_state": "1a5e0c5e236d655334e8c27d2932a51dac6528fa5bd09fb386163959ce005a02",
+    "changed_paths": [
+      "scene/phase1l.gd"
+    ],
+    "deployed_kotlin_sources_changed": false,
+    "note": "Both variants export the same changed driver; the previous frozen digest is deliberately stale, and this scene replay is not an export."
+  }
+}

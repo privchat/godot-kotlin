@@ -574,6 +574,63 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
                           error_lines=error_lines)
 
 
+
+def verify_phase1l_registry(output, registry):
+    """Compare the mounted script instances with the path table used to build the library."""
+    tables = {}
+    current = None
+    for line in registry.splitlines():
+        if line.startswith("internal val generatedScriptClasses:"):
+            current = "classes"
+        elif line.startswith("internal val generatedScriptPaths:"):
+            current = "paths"
+        elif current and line == ")":
+            current = None
+        elif current:
+            match = re.fullmatch(r'    "([^"]+)" to ([A-Za-z_][A-Za-z0-9_]*),', line)
+            if not match:
+                raise RuntimeError(f"regression-1l: invalid generated {current} entry: {line}")
+            tables.setdefault(current, []).append(match.groups())
+
+    def unique_pairs(pairs, context):
+        indexed = dict(pairs)
+        if not indexed or len(indexed) != len(pairs):
+            raise RuntimeError(f"regression-1l: expected distinct {context}")
+        return indexed
+
+    def report_line(prefix):
+        lines = [line.removeprefix(prefix) for line in output.splitlines() if line.startswith(prefix)]
+        if len(lines) != 1:
+            raise RuntimeError(f"regression-1l: expected one {prefix} line")
+        return lines[0].split(",") if lines[0] else []
+
+    classes = unique_pairs([(symbol, name) for name, symbol in tables.get("classes", [])], "class symbols")
+    prefix = "res://scripts/"
+    paths = unique_pairs(tables.get("paths", []), "generated paths")
+    if any(not path.startswith(prefix) or symbol not in classes for path, symbol in paths.items()):
+        raise RuntimeError("regression-1l: generated path does not name a script class")
+    expected = {path.removeprefix(prefix): classes[symbol] for path, symbol in paths.items()}
+    # These fixtures deliberately share their non-prefixed state labels with the C# probes.
+    shared_state_labels = {
+        "kotlin_float32_rows.kt", "kotlin_int32_rows.kt", "kotlin_keyed_ulong_rows.kt",
+        "kotlin_ulong_key_rows.kt", "kotlin_ulong_rows.kt", "kotlin_unsigned_boolean_rows.kt",
+        "kotlin_unsigned_enum_rows.kt", "kotlin_unsigned_integral_rows.kt", "kotlin_unsigned_narrow_rows.kt",
+        "kotlin_unsigned_string_rows.kt",
+    }
+    for path in shared_state_labels & expected.keys():
+        expected[path] = expected[path].removeprefix("Kotlin")
+    editor_only = set(report_line("PHASE1L_EDITOR_ONLY="))
+    if not editor_only <= expected.keys():
+        raise RuntimeError("regression-1l: editor-only path missing from generated registry")
+    for path in editor_only:
+        del expected[path]
+    actual = unique_pairs([entry.split("=", 1) for entry in report_line("PHASE1L_MAP=")], "mounted paths")
+    if actual != expected:
+        mismatch = sorted(path for path in actual.keys() | expected.keys() if actual.get(path) != expected.get(path))
+        raise RuntimeError(f"regression-1l: generated and mounted classes differ at {', '.join(mismatch[:8])}")
+    print(f"regression-1l: verified {len(actual)} mounted paths and {len(editor_only)} editor-only paths")
+
+
 def validate_scene_output(scene, name, output, *, expected=None, extra_env=None, residue=None, error_lines=None):
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
@@ -12732,9 +12789,7 @@ def export_macos(release=False):
     entry_dir = "bin/release" if release else "bin/debug"
 
     template = TEMPLATE_DIR / "macos.zip"
-    if not template.exists():
-        raise RuntimeError(f"macOS export template missing at {template}; it comes out of the same official TPZ "
-                           f"as the iOS one — see logs/development/ios-template-source.json")
+    template_tpz_sha256, template_zip_sha256 = verify_macos_export_template(template)
     deployment = json.loads((LOGS / manifest_name).read_text())
     # A release product that carries the debug library would pass every behavioural scene below — the two
     # binaries do the same work — while being the wrong artifact. The two UUIDs are only comparable once both
@@ -12948,11 +13003,13 @@ def export_macos(release=False):
         raise RuntimeError(f"the {preset!r} PCK hashes {pck_sha256[:16]} but the other variant's is "
                            f"{other_record['pck_sha256'][:16]} — same project, same export filters, so a differing "
                            "package means the variant flag reached into the packer")
+    if digest(template) != template_zip_sha256:
+        raise RuntimeError("the verified macOS template changed during export")
     summary = LOGS / (tag + "-export.json")
     summary.write_text(json.dumps({
         "preset": preset,
-        "template_zip_sha256": digest(template),
-        "template_tpz_sha256": json.loads((LOGS / "ios-template-source.json").read_text())["sha256"],
+        "template_zip_sha256": template_zip_sha256,
+        "template_tpz_sha256": template_tpz_sha256,
         "export_without_library_log": f"logs/development/{tag}-export-without-library.log",
         "app": str(app.relative_to(ROOT)),
         "binary": binary.name, "binary_arch": arch,
@@ -13759,6 +13816,33 @@ def find_locked_archives(source, lock):
     return found
 
 
+def verify_macos_export_template(template):
+    # Hash the archive we actually inspect and tie the installed ZIP to its member.
+    # Historical iOS evidence can refer to an entirely different Godot release.
+    pinned = json.loads(TOOLS_LOCK.read_text())["required"]["export_templates"]
+    archive = ROOT / "tools" / pinned["name"]
+
+    def stream_digest(reader):
+        sha = hashlib.sha256()
+        for block in iter(lambda: reader.read(1 << 20), b""):
+            sha.update(block)
+        return sha.hexdigest()
+
+    if not archive.is_file() or not template.is_file():
+        raise RuntimeError("missing Godot macOS export template inputs; run dev.py setup --from <archives>")
+    with archive.open("rb") as archive_file:
+        archive_size = os.fstat(archive_file.fileno()).st_size
+        archive_sha = stream_digest(archive_file)
+        if archive_size != pinned["size"] or archive_sha != pinned["sha256"]:
+            raise RuntimeError("macOS template archive does not match tools.lock.json; rerun dev.py setup")
+        with zipfile.ZipFile(archive_file) as bundle, bundle.open("templates/macos.zip") as member:
+            member_sha = stream_digest(member)
+    with template.open("rb") as installed:
+        if stream_digest(installed) != member_sha:
+            raise RuntimeError("installed macOS template differs from the pinned archive; rerun dev.py setup")
+    return archive_sha, member_sha
+
+
 def setup(source_dir):
     """P5-4: populate tools/ in a fresh checkout from archives in `source_dir`, verified against tools.lock.json.
 
@@ -14226,6 +14310,8 @@ def main():
         for suffix in ("b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"):
             run_scene("phase1" + suffix, "regression-1" + suffix, manual=True,
                       expected="PHASE1" + suffix.upper() + "_RESULT failures=0")
+        registry = BINDING / "build/generated/godotScripts/generated-script-registry.kt"
+        verify_phase1l_registry((LOGS / "regression-1l.log").read_text(), registry.read_text())
         for i in range(3):
             env = os.environ.copy()
             env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)

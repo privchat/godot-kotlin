@@ -1,0 +1,4 @@
+PINNED_ARCHIVE bd6ee33da077c870f413e8eca82faddf1b5523ee596ff6f032caeba6bb69c3e3
+VERIFIED_MACOS_MEMBER 9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7
+WRONG_INSTALLED_ZIP_REFUSED installed macOS template differs from the pinned archive; rerun dev.py setup
+WRONG_ARCHIVE_REFUSED macOS template archive does not match tools.lock.json; rerun dev.py setup
