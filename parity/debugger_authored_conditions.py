@@ -152,13 +152,13 @@ func receive() -> void:
                     var pending: Array = variant_values[data[0]]
                     var literal: Variant = pending.pop_front() if not pending.is_empty() else null
                     var value: Variant = data[3]
-                    var expected: Variant = str_to_var(literal) if literal is String and literal not in ["<allocated-rid>", "<borrowed-node>"] else null
+                    var expected: Variant = str_to_var(literal) if literal is String and literal not in ["<allocated-rid>", "<borrowed-object>"] else null
                     var matches: bool = literal is String and typeof(value) == typeof(expected) and value == expected
                     if literal == "<allocated-rid>":
                         matches = typeof(value) == TYPE_RID and value.is_valid()
                     var type_name := type_string(typeof(value))
                     var value_text: String
-                    if literal == "<borrowed-node>":
+                    if literal == "<borrowed-object>":
                         matches = value is Object and value.get_class() == "EncodedObjectAsID"
                         value_text = str(value.get_object_id()) if matches else ""
                         matches = matches and not value_text.is_empty() and value_text != "0"
@@ -1583,8 +1583,8 @@ def property_node_setter_arguments(source):
             caller: sorted(names - {"nodeInput"}),
         },
         "variant_values": {
-            "nodeInput": ["<borrowed-node>", "null", "null", "null"],
-            "node2DInput": ["<borrowed-node>"],
+            "nodeInput": ["<borrowed-object>", "null", "null", "null"],
+            "node2DInput": ["<borrowed-object>"],
         },
         "expected_variants": [[line, parameter, variant] for line, _, _, parameter, variant in frames if parameter],
         "verify_borrowed_nodes": True,
@@ -1592,6 +1592,55 @@ def property_node_setter_arguments(source):
     }, [
         *[([STORE, line, setter], {"nameAfterStop": None, "allReleased": None}) for line, setter, _, _, _ in frames],
         ([STORE, caller, function], {"nameAfterStop": "owner-still-live", "allReleased": True}),
+    ]
+
+
+def property_resource_setter_arguments(source):
+    function = "kotlin_debug_resource_setter_arguments"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// ref setter " + label))
+
+    caller, before, after, retained, resumed = [
+        marked(label) for label in ("caller", "sole before", "sole after", "retained before", "retained after")
+    ]
+    fixtures = [
+        (before, "set soleReferenceSetter", marked("call nil"), "refInput", "Nil"),
+        (after, "set soleReferenceSetter", marked("call nil"), "refInput", "Nil"),
+        (before, "set soleReferenceSetter", marked("call sole"), "refInput", "EncodedObjectAsID"),
+        (after, "set soleReferenceSetter", marked("call sole"), "refInput", "Nil"),
+        (retained, "set retainedResourceSetter", marked("call retained"), "resourceInput", "EncodedObjectAsID"),
+        (resumed, "set retainedResourceSetter", marked("call retained"), "resourceInput", "EncodedObjectAsID"),
+    ]
+    return {
+        "anchors": [before, after, retained, resumed, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": ["refInput", "resourceInput"],
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoked, function] for line, setter, invoked, _, _ in fixtures),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {
+            **{line: [argument] for line, _, _, argument, _ in fixtures},
+            caller: ["refInput", "ownerWasReleased", "released"],
+        },
+        "absent_locals": {
+            **{line: ["ownerWasReleased", "released", "refInput" if argument == "resourceInput" else "resourceInput"]
+               for line, _, _, argument, _ in fixtures},
+            caller: ["resourceInput"],
+        },
+        "variant_values": {
+            "refInput": ["null", "null", "<borrowed-object>", "null"],
+            "resourceInput": ["<borrowed-object>", "<borrowed-object>"],
+        },
+        "expected_variants": [[line, argument, variant] for line, _, _, argument, variant in fixtures],
+        "verify_borrowed_resource": True,
+        "results": ["true:survived-the-original-owner:true:true:83"],
+    }, [
+        *[([STORE, line, setter], {"ownerWasReleased": None, "released": None})
+          for line, setter, _, _, _ in fixtures],
+        ([STORE, caller, function], {"ownerWasReleased": True, "released": True}),
     ]
 
 
@@ -4825,6 +4874,7 @@ CASES = {
     "property-math-setter-arguments": property_math_setter_arguments,
     "property-handle-setter-arguments": property_handle_setter_arguments,
     "property-node-setter-arguments": property_node_setter_arguments,
+    "property-resource-setter-arguments": property_resource_setter_arguments,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
@@ -5029,6 +5079,15 @@ def verify(root, engine, log, case):
         observed = [row[3] for row in actual_variants if row[2] == "EncodedObjectAsID"]
         if len(borrowed) != 2 or borrowed[0] == borrowed[1] or freed != borrowed or observed != borrowed:
             raise RuntimeError(f"Borrowed Node identity or ownership changed: {borrowed}, {freed}, {observed}, see {log}")
+    if fixture.get("verify_borrowed_resource"):
+        def ids(label):
+            return re.findall(rf"^AUTHORED_CONDITIONS_REFERENCE_{label} (-?\d+)$", result.stdout, re.M)
+
+        sole, retained = ids("SOLE"), ids("RETAINED")
+        observed = [row[3] for row in actual_variants if row[2] == "EncodedObjectAsID"]
+        if (len(sole) != 1 or len(retained) != 1 or sole == retained or ids("SOLE_DEAD") != sole
+                or ids("RETAINED_DEAD") != retained or observed != sole + retained * 2):
+            raise RuntimeError(f"Borrowed reference identity or cleanup changed: {sole}, {retained}, {observed}, see {log}")
     required_locals = fixture.get("present_locals", {})
     excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:

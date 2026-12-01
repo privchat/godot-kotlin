@@ -9990,7 +9990,7 @@ class BreakStore : GodotScript() {
             check(objectInput?.isAlive == true) // node setter object
         }
 
-    private var refusedReferenceSetter: godot.scripting.RefCounted?
+    private var refusedReferenceSetter: godot.api.LabelSettings?
         get() = null
         set(referenceInput) {
             referenceSetterState = referenceInput?.isAlive == true // node setter ref
@@ -10027,15 +10027,76 @@ class BreakStore : GodotScript() {
             node2D.free()
             println("AUTHORED_CONDITIONS_FREED_NODE ${node2D.instanceId}")
         }
-        val resource = godot.scripting.Godot.instantiateRef("Resource", this)
+        val resource = godot.scripting.Godot.instantiateRef("LabelSettings", this)
         try {
-            refusedReferenceSetter = resource // node setter call ref
+            refusedReferenceSetter = godot.api.LabelSettings.wrap(resource.instanceId) // node setter call ref
             check(resource.isAlive)
         } finally {
             resource.release()
         }
         val allReleased = !node.isAlive && !node2D.isAlive && !resource.isAlive
         return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput" // node setter caller
+    }
+
+    private var releaseSetterOriginal: (() -> Boolean)? = null
+    private var soleSetterReleased = false
+    private var retainedSetterName = ""
+
+    private var soleReferenceSetter: godot.scripting.RefCounted?
+        get() = null
+        set(refInput) {
+            check(refInput == null || refInput.referenceCount == 1L) // ref setter sole before
+            if (refInput != null) check(refInput.release())
+            check(refInput?.isAlive != true) // ref setter sole after
+            soleSetterReleased = refInput != null
+        }
+
+    private var retainedResourceSetter: godot.api.Resource?
+        get() = null
+        set(resourceInput) {
+            check(resourceInput != null && resourceInput.referenceCount == 2L) // ref setter retained before
+            check(releaseSetterOriginal?.invoke() == false)
+            releaseSetterOriginal = null
+            check(resourceInput.referenceCount == 1L) // ref setter retained after
+            resourceInput.resourceName = "survived-the-original-owner"
+            retainedSetterName = resourceInput.resourceName
+        }
+
+    fun kotlin_debug_resource_setter_arguments(): String {
+        val refInput = 83L
+        val foreign = BreakStore()
+        foreign.soleReferenceSetter = null
+        soleReferenceSetter = null // ref setter call nil
+        val sole = godot.scripting.Godot.instantiateRef("RefCounted", this)
+        val soleId = sole.instanceId
+        try {
+            println("AUTHORED_CONDITIONS_REFERENCE_SOLE $soleId")
+            soleReferenceSetter = sole // ref setter call sole
+            check(!sole.isAlive && !sole.ownsReference)
+            println("AUTHORED_CONDITIONS_REFERENCE_SOLE_DEAD $soleId")
+        } finally {
+            sole.release()
+        }
+        val original = godot.scripting.Godot.instantiateRef("Resource", this)
+        val retained = original.retainFor(this)
+        val retainedId = retained.instanceId
+        var ownerWasReleased = false
+        try {
+            releaseSetterOriginal = original::release
+            println("AUTHORED_CONDITIONS_REFERENCE_RETAINED $retainedId")
+            retainedResourceSetter = godot.api.Resource.wrap(retainedId) // ref setter call retained
+            check(!original.ownsReference && retained.ownsReference && retained.referenceCount == 1L)
+            ownerWasReleased = !original.ownsReference
+            check(godot.api.Resource.wrap(retainedId).resourceName == "survived-the-original-owner")
+        } finally {
+            releaseSetterOriginal = null
+            original.release()
+            retained.release()
+        }
+        val released = !sole.isAlive && !retained.isAlive
+        check(released)
+        println("AUTHORED_CONDITIONS_REFERENCE_RETAINED_DEAD $retainedId")
+        return "$soleSetterReleased:$retainedSetterName:$ownerWasReleased:$released:$refInput" // ref setter caller
     }
 
     private var accessorFixtureRaw = 10L

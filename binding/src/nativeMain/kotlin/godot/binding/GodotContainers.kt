@@ -474,7 +474,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NodePathValue -> CValue.Prop(default)
                     is RidPropValue -> CValue.Prop(default)
                     // P5-114 — a debugger-only value is never a property default.
-                    is DynamicDebugValue, is EncodedDebugNodeId, is CompoundSignalValue,
+                    is DynamicDebugValue, is EncodedDebugObjectId, is CompoundSignalValue,
                     EmptyCompoundCallableValue -> return@mapNotNull null
                     is StringNameValue -> CValue.Name(default.value.text)
                     // P5-92 — the empty `Callable()` / `Signal()` an unset export holds, written by its own value class.

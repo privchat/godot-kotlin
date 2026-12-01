@@ -243,9 +243,9 @@ internal class ScriptStackFrame(
  * Throwable so inspecting a catch parameter does not invoke its overridable toString.
  */
 internal fun debugValue(value: Any?): CValue {
-    if (value is BorrowedDebugNode) {
+    if (value is BorrowedDebugObject) {
         val id = value.instanceId
-        return if (id != 0L) CValue.Prop(EncodedDebugNodeId(id)) else CValue.Nil
+        return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil
     }
     return when (val arg = signalArgument(value)) {
         null -> CValue.Text(if (value is Throwable) value::class.simpleName ?: "Throwable" else value.toString())
@@ -269,10 +269,10 @@ internal fun debugValue(value: Any?): CValue {
     }
 }
 
-internal class BorrowedDebugNode(val instanceId: Long)
+internal class BorrowedDebugObject(val instanceId: Long)
 
 /** The Godot debugger serializer forwards an EncodedObjectAsID's payload as an object ID. */
-internal class EncodedDebugNodeId(private val id: Long) : PropValue(GDEXTENSION_VARIANT_TYPE_OBJECT) {
+internal class EncodedDebugObjectId(private val id: Long) : PropValue(GDEXTENSION_VARIANT_TYPE_OBJECT) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
         if (slot == null) return false
         if (!godot.api.Thread.isMainThread() || !NodeAccess.isAlive(id)) return variantWriteNil(slot)

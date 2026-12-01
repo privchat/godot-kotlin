@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10048, 10050, 10048, 10050, 10057, 10060, 10099] log=/private/tmp/godot-r82-debug-after.log case=property-resource-setter-arguments
