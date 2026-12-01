@@ -2806,6 +2806,10 @@ REFERENCE_ALIAS_DECLARATION = re.compile(
     + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
     + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>[ \t]*)?=[ \t]*"
 )
+REFERENCE_ALIAS_FORWARD = re.compile(
+    r"(" + IDENTIFIER.pattern + r")[ \t]*<[ \t]*(" + IDENTIFIER.pattern
+    + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>"
+)
 REFERENCE_ALIAS_CHAIN_LIMIT = 8
 REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
 REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
@@ -2885,23 +2889,27 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         spelling = masked[alias.end():offset if line_end < 0 else line_end].strip()
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
-        hop = IDENTIFIER.fullmatch(spelling) is not None
-        needs_boundary = arity or hop or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
+        hop = spelling if not arity and IDENTIFIER.fullmatch(spelling) is not None else None
+        if arity:
+            # Each hop must pass all parameters through unchanged and in order.
+            forward = REFERENCE_ALIAS_FORWARD.fullmatch(spelling)
+            if (forward is not None and forward[1] not in parameters
+                    and IDENTIFIER.findall(forward[2]) == parameters):
+                hop = forward[1]
+        needs_boundary = arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
             if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
                 return None
-        if hop:
-            if arity:
-                return None
-            if spelling in explicit_imports:
-                packages = explicit_imports[spelling]
+        if hop is not None:
+            if hop in explicit_imports:
+                packages = explicit_imports[hop]
                 if (follow_import is None or len(packages) != 1 or not packages[0]
-                        or spelling in declarations):
+                        or hop in declarations):
                     return None
-                imported = follow_import((packages[0], spelling), remaining - len(visited))
+                imported = follow_import((packages[0], hop), remaining - len(visited), arity)
                 return None if imported is None else visited | imported
-            name = spelling
+            name = hop
             continue
         if not spelling.startswith("("):
             return None
@@ -3218,7 +3226,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         alias_scope = visible_packages(entries[index][0])
         return reference_alias_dependencies(
             alias_text, len(alias_text), alias_name, imports, arity,
-            follow_import=lambda next_key, budget: follow_alias(next_key, alias_scope, budget),
+            follow_import=lambda next_key, budget, next_arity: follow_alias(next_key, alias_scope, budget, next_arity),
             remaining=remaining)
 
     if imported_alias is not None:

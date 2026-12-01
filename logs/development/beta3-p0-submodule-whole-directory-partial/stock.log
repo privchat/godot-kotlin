@@ -1,0 +1,5 @@
+reverse False None --stage 0 {'record': '62653dcdf0e70dc70e247ae860f27ecbc67ab61f461e1cedc0fea7ac3f992e72'}
+reverse False None --inspect-missing-target-directory 1 {'reason': 'complete present structural replacements before recovering other missing paths'}
+reverse True None --stage 0 {'record': 'ae621b2bea3f6b47e315c2f77748580102898b60bee703e06e62a9d62699132c'}
+reverse True None --inspect-missing-original-directory 1 {'reason': 'complete present structural replacements before recovering other missing paths'}
+R97_DIRECT_HELPER_COMPLETE True

@@ -1,0 +1,77 @@
+{
+  "base": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "scope": "An absent structural directory, a separate witnessed partial destination directory and a currently verified opposite slot within a mixed-staged submodule.",
+  "native_git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "verification": "Native Git fixture plus focused official beta3 macOS headless native Tools menu. Extension reused without compiling.",
+  "verdict": {
+    "stock": "forward and reverse first preview both exit 1 without change",
+    "candidate": "forward and reverse all three actions exit 0; final entire tracked tree matches recorded side; retained opposite slot keeps its inode and contents",
+    "candidate_refusals": [
+      "untracked directory in other partial slot",
+      "late change of existing witness in partial slot",
+      "late user file in other partial slot"
+    ],
+    "protected": [
+      "checkout files outside separately confirmed exchange",
+      "known parent inode",
+      "root and child references and index",
+      "HEAD and reflog inodes and content",
+      "receipt",
+      "lock cleanup"
+    ]
+  },
+  "stock_submodule_step_receipt_sha256": "0ca2fee5e443ac8eab64bd89b1f0a464831cddc55105b75aa01aa0fbcbf57a87",
+  "source_sha256": {
+    "submodule_step_receipt.py": "34cf0c190c2c84cf3ca7fd9a6f0c409b4b754302af89bf0ec34e77703c9e9cc4",
+    "parity/editor_vcs.py": "3788fdebf578baf68cfade67c4227fe75d5ba0dacfe055640f79ee5ff2138d4b"
+  },
+  "patch_sha256": "ff0b8586682f85d2c7c09e88a35aa498a440d5b11e38c5bc9888ce6b5ada7030",
+  "artifact_sha256": {
+    "candidate.log": "3ffde60d341f0527e57fcae63f06a0d04e0705eab7def442df02e93cb645bccf",
+    "menu-candidate.json": "b8e02507ef88d4035f4f406bf3ff51cf4111020b80d80e1b9fc252f61a3e036d",
+    "menu-candidate.log": "1346e917fa0d72068da68adb1fe455aed8f47a6ab2844d863944fb8a901df6c0",
+    "menu-refusal.json": "1caf8ae828b65901651555bf44d3943e62d22093e31c6ee46688642518ed96ae",
+    "menu-refusal.log": "38791aad0ace3fbd0df168b07138c605a7ce0473fa6014abffbc7849c2729b9c",
+    "menu-stock.log": "812ee78a3772e666ee75d44bd452981f194d9700c90a52bc8c8062aed1a69778",
+    "reproduce.py": "8f94aab0fb1924e7caf7f7d733bd182db57fa805915bff651eabd8f02058d168",
+    "stock.log": "1ebe94cb335e61a8598b2706ea3cf54d87298f19f20a6df911c71758184d6ee7"
+  },
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_locked_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81"
+  },
+  "menu_runs": {
+    "menu-stock": {
+      "exit": 1,
+      "confirmed_editor_phases": [],
+      "raw_log_sha256": "72d407b441fe415915088cedba1baf77a2cc8a26c4f6e18b3964e0405c7ab883"
+    },
+    "menu-candidate": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-whole-directory phase=recover-target-directory cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-whole-directory phase=recover-target-file cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-whole-directory phase=complete-target-file cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-whole-directory phase=recover-original-directory cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-whole-directory phase=recover-original-file cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-whole-directory phase=complete-original-file cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "6a06fffb20e003b62cf6e7487cd27fd0ca4518895d219ffefa7a090aaf5454ec"
+    },
+    "menu-refusal": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-whole-directory-destination-extra phase=recover-target-directory cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-whole-directory-late phase=recover-original-directory cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "f88a6daa238198b482a8b8fa670e8748b356a6e33b77708b88bc0c234136d55d"
+    }
+  },
+  "restricted_attempts": "Initial restricted editor acquisitions reached engine startup but were refused by macOS system CA access. A permitted headless rerun with identical engine and artifact inputs reached the menus."
+}

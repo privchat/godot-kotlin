@@ -1472,16 +1472,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
-                        whole_file_first = not recover_directory and recovered_raw in absent_roots
                         partial_candidates = uncovered & structural_paths
-                        if (not absent_roots or whole_file_first) and partial_candidates and (
+                        if (not absent_roots or whole_slot) and partial_candidates and (
                                 not recover_directory or partial_candidates == uncovered):
                             by_destination = {raw_root: descendants & partial_candidates
                                               for raw_root, descendants in structural_roots.items()
                                               if raw_root not in files and raw_root not in absent_roots and
                                               descendants & partial_candidates}
                             if (set().union(*by_destination.values()) == partial_candidates and
-                                    (whole_file_first or any(candidates <= group for group in by_destination.values()))):
+                                    (whole_slot or any(candidates <= group for group in by_destination.values()))):
                                 # Each missing file belongs to a witnessed, already present
                                 # destination directory. The menu still restores one slot at a time.
                                 partial_destination_roots = tuple(sorted(by_destination))

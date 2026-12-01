@@ -9989,10 +9989,12 @@ class BreakStore : GodotScript() {
         set(node2DInput) =
             readBorrowedNode2D(node2DInput) // node setter 2d
 
-    private var refusedObjectSetter: godot.scripting.GodotObject?
+    private var objectSetterTrace = ""
+
+    private var borrowedObjectSetter: godot.scripting.GodotObject?
         get() = null
         set(objectInput) {
-            check(objectInput?.isAlive == true) // node setter object
+            objectSetterTrace += ":${objectInput?.isAlive == true}" // node setter object
         }
 
     private var refusedReferenceSetter: godot.api.LabelSettings?
@@ -10025,13 +10027,15 @@ class BreakStore : GodotScript() {
             node2D.name = "setter-child"
             println("AUTHORED_CONDITIONS_BORROWED_NODE ${node2D.instanceId}")
             borrowedNode2DSetter = node2D // node setter call 2d
-            refusedObjectSetter = node2D // node setter call object
+            borrowedObjectSetter = node2D // node setter call object
             node2D.name = "owner-still-live"
             node2D.name
         } finally {
             node2D.free()
             println("AUTHORED_CONDITIONS_FREED_NODE ${node2D.instanceId}")
         }
+        borrowedObjectSetter = node2D // node setter call dead object
+        borrowedObjectSetter = null // node setter call nil object
         val resource = godot.scripting.Godot.instantiateRef("LabelSettings", this)
         try {
             refusedReferenceSetter = godot.api.LabelSettings.wrap(resource.instanceId) // node setter call ref
@@ -10040,7 +10044,7 @@ class BreakStore : GodotScript() {
             resource.release()
         }
         val allReleased = !node.isAlive && !node2D.isAlive && !resource.isAlive
-        return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput" // node setter caller
+        return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput$objectSetterTrace" // node setter caller
     }
 
     private var callableSetterTrace = ""

@@ -1,0 +1,54 @@
+{
+  "baseline": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "before": 1,
+    "property-node-setter-arguments": 0,
+    "property-resource-setter-arguments": 0,
+    "property-callable-setter-arguments": 0
+  },
+  "direct_godot_and_receiver_exits": {
+    "before": [
+      0,
+      0
+    ],
+    "property-node-setter-arguments": [
+      0,
+      0
+    ],
+    "property-resource-setter-arguments": [
+      0,
+      0
+    ],
+    "property-callable-setter-arguments": [
+      0,
+      0
+    ]
+  },
+  "object_argument": "Kotlin GodotObject? with live Node2D, freed Node2D, and null input",
+  "observed_generic_argument_types": [
+    "EncodedObjectAsID",
+    "Nil",
+    "Nil"
+  ],
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "bef8ccae1a6a150b959ff73a8674ac89e034934579875fce12c8adf208ae9df2",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "2c5c8a8c7b26a492bd272854f24e05c8e5f20983897bebfc9b1ba1475cc187fe",
+    "binding/src/scripts/kotlin/break_store.kt": "392e7a70915d03decac5c024e87c272b43715c144378d95c2e323c47812578c9",
+    "parity/debugger_authored_conditions.py": "5cfff8104e5143cd346f1f52a86a781a0cde7e9fe66491993b9b2592fb928364"
+  },
+  "file_sha256": {
+    "before.log": "60717ce0487b204abc0eab9c1c16fca7f4b4c0d631d0b9c49c305f84800aeb0f",
+    "before-engine.log": "c36b81a7320add46e31b918441708de00cedde8b95b7f7c4ac58790b18496936",
+    "property-node-setter-arguments.log": "5fdb4474d109a51897914c6f6c94ba4594893bfb9f48e6e6f0ede0663be7a800",
+    "property-node-setter-arguments-engine.log": "c5dc0fed59e3d47c989d8e66e4c556aee5dd1fb8194c96c7735c7d3c2157019d",
+    "property-resource-setter-arguments.log": "8e6525786d820c90eb8c4a75a6eafba52ca78c92d1d96e460614d2947a2c3a22",
+    "property-resource-setter-arguments-engine.log": "4edc03371d5e00986ba0d1e33cd1de014a474129aa8c139b7068bc4736aff7c4",
+    "property-callable-setter-arguments.log": "435e001ff3f3d3f7be88a9668b7a3c0e9da030953bc2739dee07b829215a2c25",
+    "property-callable-setter-arguments-engine.log": "6678357aad037b54a566662fd39d4aa2b1c2f640be3077b815ce3e13e7a7bb72",
+    "before-build.log": "2c882836f6272663051ea9913e1e43cebf1be45034a6376c4c621fb49a1c618c",
+    "after-build.log": "f63d8516365325817af153af12efa1aa436cb32a6e7962924bb5d27db4b4d8f1"
+  }
+}

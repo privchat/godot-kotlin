@@ -14530,6 +14530,11 @@ def main():
                            "--only", "kbudgetinferredreceiver").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-alias-hops", 180,
                            "--only", "kbudgethopsreference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-generic-alias-hops", 180,
+                           "--only", "kbudgetgenerichopsreference").strip())
+        for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
+            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
+                               "--submodule-structural-neighbor-only", case).strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
             # The full beta3 run hit 960 seconds after 728 launches, before the final
             # directory, discard and history checks. Each editor still has its own 45-second limit.

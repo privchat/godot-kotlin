@@ -1580,7 +1580,9 @@ def property_node_setter_arguments(source):
         (before, "set borrowedNodeSetter", marked("call nil"), "nodeInput", "Nil"),
         (after, "set borrowedNodeSetter", marked("call nil"), "nodeInput", "Nil"),
         (second, "set borrowedNode2DSetter", marked("call 2d"), "node2DInput", "EncodedObjectAsID"),
-        (generic, "set refusedObjectSetter", marked("call object"), None, None),
+        (generic, "set borrowedObjectSetter", marked("call object"), "objectInput", "EncodedObjectAsID"),
+        (generic, "set borrowedObjectSetter", marked("call dead object"), "objectInput", "Nil"),
+        (generic, "set borrowedObjectSetter", marked("call nil object"), "objectInput", "Nil"),
         (ref, "set refusedReferenceSetter", marked("call ref"), None, None),
     ]
     names = {"nodeInput", "node2DInput", "objectInput", "referenceInput"}
@@ -1604,10 +1606,11 @@ def property_node_setter_arguments(source):
         "variant_values": {
             "nodeInput": ["<borrowed-object>", "null", "null", "null"],
             "node2DInput": ["<borrowed-object>"],
+            "objectInput": ["<borrowed-object>", "null", "null"],
         },
         "expected_variants": [[line, parameter, variant] for line, _, _, parameter, variant in frames if parameter],
         "verify_borrowed_nodes": True,
-        "results": [":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:true:73"],
+        "results": [":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:true:73:true:false:false"],
     }, [
         *[([STORE, line, setter], {"nameAfterStop": None, "allReleased": None}) for line, setter, _, _, _ in frames],
         ([STORE, caller, function], {"nameAfterStop": "owner-still-live", "allReleased": True}),
@@ -5518,7 +5521,7 @@ def verify(root, engine, log, case):
         borrowed = re.findall(r"^AUTHORED_CONDITIONS_BORROWED_NODE (\d+)$", result.stdout, re.M)
         freed = re.findall(r"^AUTHORED_CONDITIONS_FREED_NODE (\d+)$", result.stdout, re.M)
         observed = [row[3] for row in actual_variants if row[2] == "EncodedObjectAsID"]
-        if len(borrowed) != 2 or borrowed[0] == borrowed[1] or freed != borrowed or observed != borrowed:
+        if len(borrowed) != 2 or borrowed[0] == borrowed[1] or freed != borrowed or observed != [borrowed[0], borrowed[1], borrowed[1]]:
             raise RuntimeError(f"Borrowed Node identity or ownership changed: {borrowed}, {freed}, {observed}, see {log}")
     if fixture.get("verify_borrowed_resource"):
         def ids(label):

@@ -1005,6 +1005,7 @@ def main():
         "kbudgetexternalcallablereference": "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE_RESULT",
         "kbudgetchaincallablereference": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE_RESULT",
         "kbudgethopsreference": "KOTLIN_BUDGET_HOPS_REFERENCE_RESULT",
+        "kbudgetgenerichopsreference": "KOTLIN_BUDGET_GENERIC_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1119,21 +1120,31 @@ def main():
                         (sources / "Alias.kt").write_text("package proof.reference\n" + aliases)
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
-                    if mode == "kbudgethopsreference":
+                    if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference"):
+                        generic_hops = mode == "kbudgetgenerichopsreference"
+                        single = "<T>" if generic_hops else ""
+                        pair = "<T, R>" if generic_hops else ""
+                        single_input = "T" if generic_hops else "Int"
+                        pair_input = "T" if generic_hops else "String"
+                        pair_output = "R" if generic_hops else "Int"
                         (sources / "Alias.kt").write_text(
                             "package proof.reference\nimport proof.middle.IntHop\nimport proof.middle.StringHop\n"
-                            "typealias ExternalInt = IntHop\ntypealias ExternalString = StringHop\n")
+                            f"typealias ExternalInt{single} = IntHop{single}\n"
+                            f"typealias ExternalString{pair} = StringHop{pair}\n")
                         (sources / "ZZLateRootAlias.kt").write_text(
-                            "package proof.reference\nimport proof.middle.LateHop\ntypealias ExternalLate = LateHop\n")
+                            "package proof.reference\nimport proof.middle.LateHop\n"
+                            f"typealias ExternalLate{single} = LateHop{single}\n")
                         (sources / "Hops.kt").write_text(
                             "package proof.middle\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
-                            "typealias IntHop = IntRoot\ntypealias StringHop = StringRoot\n")
+                            f"typealias IntHop{single} = IntRoot{single}\n"
+                            f"typealias StringHop{pair} = StringRoot{pair}\n")
                         (sources / "Roots.kt").write_text(
-                            "package proof.target\ntypealias IntRoot = (Int) -> Int\n"
-                            "typealias StringRoot = (String) -> Int\n")
+                            "package proof.target\n"
+                            f"typealias IntRoot{single} = ({single_input}) -> Int\n"
+                            f"typealias StringRoot{pair} = ({pair_input}) -> {pair_output}\n")
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.middle\nimport proof.target.IntRoot\n// " + "x" * 16_384
-                            + "\ntypealias LateHop = IntRoot\n")
+                            + f"\ntypealias LateHop{single} = IntRoot{single}\n")
                     receiver = ""
                     if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference", "kbudgetinferredreceiver"):
                         receiver = "ExtensionReceiver."

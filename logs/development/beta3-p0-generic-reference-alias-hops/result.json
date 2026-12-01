@@ -1,0 +1,45 @@
+{
+  "baseline": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "native_rebuilt": false,
+  "command": "python3 parity/editor_tooling.py --only kbudgetgenerichopsreference",
+  "identical_inputs_sha256": {
+    "godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "editor_compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "deployment": "8fb0d5209be507357b94c1655f05c65ccb2902219a8ccc26d1f9f6eca30b3c6e",
+    "harness": "ccb72ec72a4578f90be74117181b5fc949b9c84884895c1e0ea83802364e48d8",
+    "fixture": "94551808962a6b6ef5b608fe81b5976d902408085784b7230631adebac63a30a"
+  },
+  "host_sha256": {
+    "before": "9f1d0f49dd9fdb2ed5945df5837a669ad5caebc95ac8260c6ad0835d394812e3",
+    "after": "f66db036f7c54f85863de493d8bf315b0168fc9e4eb618dec00c49acc8f22a00"
+  },
+  "before": {
+    "engine_exit": 1,
+    "engine_s": 108.7,
+    "int": false,
+    "string": false
+  },
+  "after": {
+    "engine_exit": 0,
+    "engine_s": 74.9,
+    "int": true,
+    "string": true
+  },
+  "both": {
+    "omitted_intermediate_refused": true,
+    "omitted_winner_refused": true,
+    "untyped_refused": true,
+    "disk_and_caret_preserved": true,
+    "over_budget": true
+  },
+  "non_generic_control": {
+    "command": "python3 parity/editor_tooling.py --only kbudgethopsreference",
+    "engine_exit": 0,
+    "engine_s": 73.2,
+    "int": true,
+    "string": true,
+    "refusals_preserved": true
+  }
+}

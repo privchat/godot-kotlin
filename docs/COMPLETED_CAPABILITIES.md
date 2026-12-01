@@ -33,6 +33,12 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 显式导入的跨文件函数类型别名可原位转发最多四个有序泛型参数。超过索引文件预算时，CodeEdit 在八段证明范围内正确区分 Int 与 String 重载，缺中间别名、精确重载未入选和无预期类型时拒绝跳转。磁盘和光标位置通过保全检查。[实跑](../logs/development/beta3-p0-generic-reference-alias-hops/result.json)
+
+- 私有属性的 `GodotObject?` setter 可在独立调试帧显示通用对象形参。真实远程调试验证存活 Node2D 显示只读对象 ID、销毁后的同一对象和空参数显示 NIL，现有 Resource 与 Callable 对照通过。[实跑](../logs/development/beta3-p0-debugger-generic-object-setter/result.json)
+
+- 混合暂存的子模块同时有整棵缺失结构目录、有见证的缺失文件和仍待交换的异侧结构时，可分三次确认恢复。正反向的原生 Tools 菜单保护用户文件、索引、引用、回执及保留原件。[实跑](../logs/development/beta3-p0-submodule-whole-directory-partial/manifest.json)
+
 - 引用字典 `entries.remove` 在删除前读取实际当前值，并按仍关联该字典的凭证完成释放。真实导出属性验证正常删除、比较后替换、整份字典更换后的旧视图、拒绝与销毁。[验收](../logs/development/beta3-p0-owned-entry-single-remove/after/result.json)
 
 - 在同一处迅速切换再恢复补全前缀时，过期的排队补全会在任务交接时被丢弃，当前编辑缓冲区可继续核验并显示正确选项。真实 CodeEdit 核对两版未保存依赖缓冲区、选项与原文件完整性，精确标签补全通过。[验收](../logs/development/beta3-p0-stale-completion-queue/README.md)

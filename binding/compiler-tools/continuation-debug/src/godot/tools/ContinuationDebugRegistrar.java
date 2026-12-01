@@ -607,7 +607,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.Transform3D"), new FqName("godot.scripting.Projection"),
             new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
             new FqName("godot.scripting.RID"), new FqName("godot.scripting.GodotSignal"),
-            new FqName("godot.scripting.Callable"),
+            new FqName("godot.scripting.Callable"), new FqName("godot.scripting.GodotObject"),
             new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
             new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
 

@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.Callable
+import godot.scripting.GodotObject
 import godot.scripting.Node
 import godot.scripting.RefCounted
 import kotlinx.cinterop.*
@@ -43,7 +44,8 @@ internal fun beginDebugAccessor(
 }
 
 private fun snapshotAccessorArgument(value: Any?): Any? {
-    if (value !is Callable) return snapshotAuthoredObject(value)
+    if (value is GodotObject) return snapshotAuthoredObject(value)
+    if (value !is Callable) return value
     // Godot's debugger packets discard Callable targets. Keep only an entry-time description.
     if (value.isHandout) return "Callable(handout)"
     val kind = if (value.isRetained) "retained" else "borrowed"
@@ -51,19 +53,16 @@ private fun snapshotAccessorArgument(value: Any?): Any? {
     else "Callable($kind, unavailable)"
 }
 
-private fun snapshotAuthoredObject(value: Any?): Any? {
-    val id = when (value) {
-        is Node -> value.instanceId
-        is RefCounted -> value.instanceId
-        else -> return value
-    }
+private fun snapshotAuthoredObject(value: GodotObject): BorrowedDebugObject {
+    val id = value.instanceId
     // Record only an ID. The paused frame does not keep the wrapper, cast the target or acquire a reference.
     return BorrowedDebugObject(if (godot.api.Thread.isMainThread() && NodeAccess.isAlive(id)) id else 0L)
 }
 
 internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
     is BorrowedDebugObject -> value
-    is Node, is RefCounted -> snapshotAuthoredObject(value)
+    is Node -> snapshotAuthoredObject(value)
+    is RefCounted -> snapshotAuthoredObject(value)
     // Containers can hold live objects too. Keep the local name without serializing their contents.
     else -> value.takeIf(::mapComponentScalar)
 }

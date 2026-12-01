@@ -2826,6 +2826,16 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
         return false
     if plan.get("require_no_structural_follow_up", false) and "verified file/directory replacement" in dialog.dialog_text.to_lower():
         return false
+    if plan.has("late_partial_file"):
+        var late_path := "res://" + paths[0] + "/" + str(plan.late_partial_file)
+        var selected := ProjectSettings.globalize_path("res://" + paths[0] + "/" + chosen)
+        var content := "late user's partial file".to_utf8_buffer()
+        if not _replace(late_path, content):
+            return false
+        dialog.get_ok_button().pressed.emit()
+        var refused := _panel().begins_with(refusal) and not DirAccess.dir_exists_absolute(selected) \
+            and FileAccess.get_file_as_bytes(late_path) == content
+        return DirAccess.remove_absolute(ProjectSettings.globalize_path(late_path)) == OK and refused
     if plan.has("late_recovery_directory"):
         var other := ProjectSettings.globalize_path("res://" + paths[0] + "/" + str(plan.late_recovery_directory))
         var selected := ProjectSettings.globalize_path("res://" + paths[0] + "/" + chosen)
@@ -8209,7 +8219,8 @@ def main() -> int:
                                  "partial-opposite", "partial-opposite-refusals",
                                  "ordinary-dir", "ordinary-dir-refusals", "ordinary-dir-one-sided",
                                  "file-ordinary-dir", "file-ordinary-dir-refusals", "partial-pair", "partial-pair-refusals",
-                                 "partial-whole-pair", "partial-whole-pair-refusals", "partial-mixed-ordinary",
+                                 "partial-whole-pair", "partial-whole-pair-refusals", "partial-whole-directory",
+                                 "partial-whole-directory-refusals", "partial-mixed-ordinary",
                                  "partial-mixed-ordinary-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
@@ -8341,6 +8352,10 @@ def main() -> int:
                 "partial-whole-pair": ("forward-whole-partial-pair-opposite-file", "reverse-whole-partial-pair-opposite-file"),
                 "partial-whole-pair-refusals": ("forward-whole-partial-pair-opposite-file-destination-extra",
                                                 "reverse-whole-partial-pair-opposite-file-late"),
+                "partial-whole-directory": ("forward-partial-pair-opposite-whole-directory",
+                                            "reverse-partial-pair-opposite-whole-directory"),
+                "partial-whole-directory-refusals": ("forward-partial-pair-opposite-whole-directory-destination-extra",
+                                                     "reverse-partial-pair-opposite-whole-directory-late"),
                 "partial-pair": ("forward-partial-pair-opposite-leaf-file", "reverse-partial-pair-opposite-leaf-file"),
                 "partial-pair-refusals": ("forward-partial-pair-opposite-leaf-file-destination-extra",
                                           "reverse-partial-pair-opposite-leaf-file-late"),
