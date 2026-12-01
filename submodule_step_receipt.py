@@ -1464,17 +1464,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
-                        if len(uncovered) == 1 and structural_paths.isdisjoint(uncovered):
-                            [leaf] = uncovered
-                            parent = leaf.decode().rpartition("/")[0]
-                            # A separate recorded sibling must witness the exact
-                            # existing parent before this ordinary leaf is offered.
-                            if parent and parent in layout_parents and leaf in files and leaf in other_tree and any(
-                                    data is not None and path.rpartition("/")[0] == parent and
-                                    path.encode() in files and path.encode() in other_tree and
-                                    path.encode() not in structural_paths
-                                    for path, (_, data, _) in captured.items()):
-                                ordinary_missing = uncovered
+                        if uncovered and structural_paths.isdisjoint(uncovered):
+                            # Each ordinary missing leaf needs a surviving tracked file
+                            # from the same existing parent in the verified capture.
+                            witnessed_parents = {path.rpartition("/")[0] for path, (_, data, _) in captured.items()
+                                                 if data is not None and path.encode() in files and
+                                                 path.encode() in other_tree and path.encode() not in structural_paths}
+                            witnessed_parents.intersection_update(layout_parents)
+                            witnessed_parents.discard("")
+                            ordinary_missing = {leaf for leaf in uncovered if leaf in files and leaf in other_tree and
+                                                leaf.decode().rpartition("/")[0] in witnessed_parents}
                         need(uncovered == ordinary_missing and
                              (whole_slot or (not absent_roots and recovered_raw in ordinary_missing)),
                              "complete present structural replacements before recovering other missing paths")

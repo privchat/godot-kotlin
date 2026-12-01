@@ -1,0 +1,31 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/reshape
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-trusted-ordinary-batch-opposite-directory phase=recover-target-directory cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/neighbor/deep/first.bin
+1 verified missing file remains under an existing parent. Run Recover Missing Submodule Target File.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-trusted-ordinary-batch-opposite-directory phase=recover-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/neighbor/sibling/first.bin
+Verified file/directory replacement remains at flatten. Run Complete Interrupted Submodule Target File to review it.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-trusted-ordinary-batch-opposite-directory phase=recover-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-trusted-ordinary-batch-opposite-directory phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-trusted-ordinary-batch-opposite-directory preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/reshape
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-trusted-ordinary-batch-opposite-file phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/neighbor/deep/first.bin
+1 verified missing file remains under an existing parent. Run Recover Missing Submodule Original File.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-trusted-ordinary-batch-opposite-file phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/neighbor/sibling/first.bin
+Verified file/directory replacement remains at flatten. Run Restore Interrupted Submodule Original File to review it.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-trusted-ordinary-batch-opposite-file phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-trusted-ordinary-batch-opposite-file phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-trusted-ordinary-batch-opposite-file preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=2 failures=0

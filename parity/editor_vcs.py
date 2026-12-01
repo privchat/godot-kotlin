@@ -3625,6 +3625,16 @@ STRUCTURAL_NEIGHBOR_TARGET = {
 }
 
 
+STRUCTURAL_TRUSTED_SECOND_PARENT = {
+    "neighbor/sibling/first.bin": b"original ordinary second-parent leaf\x00",
+    "neighbor/sibling/witness.bin": b"unchanged tracked second-parent witness\x00",
+}
+STRUCTURAL_TRUSTED_SECOND_PARENT_TARGET = {
+    **STRUCTURAL_TRUSTED_SECOND_PARENT,
+    "neighbor/sibling/first.bin": b"target ordinary second-parent leaf\x00",
+}
+
+
 def structural_interior_files(directory, count):
     return {f"{directory}/deep/leaf-{index:02}.bin": f"tracked leaf {index}\0".encode()
             for index in range(count - 1)}
@@ -3642,6 +3652,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     multiple_opposite = "-multi-opposite-" in kind
     multiple_missing = "-multi-missing-" in kind
     trusted_leaf = "-trusted-ordinary-" in kind
+    trusted_batch = "-trusted-ordinary-batch-" in kind
     parent_chain = "-parent-chain-" in kind
     chain_review = "-parent-chain-review-" in kind
     file_shape = parent_chain and "-file-shape" in kind
@@ -3750,22 +3761,28 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         if kind.endswith("-foreign"):
             foreign = next(child / path for path in opposite_paths if (child / path).is_dir())
             (foreign / "untracked-empty").mkdir()
-    ordinary_leaf = None
-    ordinary_parent_state = None
+    ordinary_leaves = {}
     if trusted_leaf:
         ordinary_tree = STRUCTURAL_NEIGHBOR if reverse else STRUCTURAL_NEIGHBOR_TARGET
         ordinary_leaf = "solo/only.bin" if kind.endswith("-unbound") else "neighbor/deep/first.bin"
-        ordinary_actual = child / ordinary_leaf
-        ordinary_content = ordinary_actual.read_bytes()
-        if not kind.endswith("-unbound"):
-            assert ordinary_content == ordinary_tree[ordinary_leaf], case
-        ordinary_actual.unlink()
-        ordinary_parent = ordinary_actual.parent
-        ordinary_parent_state = (ordinary_parent.stat().st_dev, ordinary_parent.stat().st_ino)
+        ordinary_paths = [ordinary_leaf]
+        if trusted_batch:
+            ordinary_tree = ordinary_tree | (STRUCTURAL_TRUSTED_SECOND_PARENT if reverse else STRUCTURAL_TRUSTED_SECOND_PARENT_TARGET)
+            ordinary_paths.append("neighbor/sibling/first.bin")
+        for path in ordinary_paths:
+            actual_leaf = child / path
+            content = actual_leaf.read_bytes()
+            if path in ordinary_tree:
+                assert content == ordinary_tree[path], case
+            actual_leaf.unlink()
+            parent = actual_leaf.parent.stat()
+            ordinary_leaves[path] = (content, (parent.st_dev, parent.st_ino))
         if kind.endswith("-scattered"):
             (child / "neighbor/keep.bin").unlink()
         if kind.endswith("-unknown"):
             (child / "neighbor/deep/second.bin").write_bytes(b"unrecorded sibling bytes")
+        if kind.endswith("-no-second-witness"):
+            (child / "neighbor/sibling/witness.bin").unlink()
     stage = index.read_bytes(), index.stat().st_ino
     witness = receipt.read_bytes()
     head_paths = (admin / "HEAD", admin / "logs/HEAD")
@@ -3793,7 +3810,9 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         payload["expect_leaf_mixed_staging"] = True
         if multiple_missing or trusted_leaf:
             title = "Original" if reverse else "Target"
-            file_follow_up = f"1 verified missing file remains under an existing parent. Run Recover Missing Submodule {title} File."
+            next_label = f"Recover Missing Submodule {title} File"
+            file_follow_up = (f"2 verified missing files remain under existing parents. Run {next_label}."
+                              if trusted_batch else f"1 verified missing file remains under an existing parent. Run {next_label}.")
             if not multiple_missing:
                 follow_up = file_follow_up
             elif next_is_file:
@@ -3812,7 +3831,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         if chain_review and kind.endswith("-parent-replaced"):
             payload["late_ancestor_identity"] = True
         if late and trusted_leaf and kind.endswith("-parent-replaced"):
-            payload["late_trusted_parent"] = ordinary_parent.relative_to(child).as_posix()
+            payload["late_trusted_parent"] = ordinary_leaf.rpartition("/")[0]
         elif late and not parent_chain:
             late_path = "neighbor/deep/second.bin" if trusted_leaf else opposite_paths[-1]
             if (child / late_path).is_dir():
@@ -3842,9 +3861,10 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         assert (actual.parent.lstat().st_dev, actual.parent.lstat().st_ino) == ancestor_identity, case
     if neighboring:
         assert actual.parent.lstat().st_ino == neighbor_parent_inode, case
-    if trusted_leaf:
-        assert not ordinary_actual.exists(), case
-        assert (ordinary_parent.stat().st_dev, ordinary_parent.stat().st_ino) == ordinary_parent_state, case
+    for path, (_, parent_identity) in ordinary_leaves.items():
+        assert not (child / path).exists(), case
+        parent = (child / path).parent.stat()
+        assert (parent.st_dev, parent.st_ino) == parent_identity, case
     observed = custody()
     assert all(observed.get(path) == item for path, item in unaffected.items() if path != late_path), case
     assert all((path.stat().st_dev, path.stat().st_ino) == identity
@@ -3892,27 +3912,50 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
                    for path, identity in opposite_directories.items()), case
         observed = restored
         result.update(follow_up_exit=resumed["exit"], follow_up_published_paths=sorted(follow_up_paths))
-    if trusted_leaf and is_positive:
-        assert not ordinary_actual.exists(), case
+    if ordinary_leaves and is_positive:
         payload.pop("follow_up_recovery")
         payload.pop("require_no_structural_follow_up")
-        payload.update(receipt_phase=phase.rsplit("-", 1)[0] + "-file", missing_file=ordinary_leaf,
-                       pending_structural=pending)
-        (root / "submodule-checkout.json").write_text(json.dumps(payload))
-        resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
-        assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in resumed["output"], case
-        assert "ERROR:" not in resumed["output"], case
-        assert git_snapshot()[1:] == before[1:] and receipt.read_bytes() == witness, case
-        assert (index.read_bytes(), index.stat().st_ino) == stage, case
-        assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
-        restored = custody()
-        assert all(restored.get(path) == data for path, data in observed.items()), case
-        assert set(restored) - set(observed) == {ordinary_leaf} and restored[ordinary_leaf][1] == ordinary_content, case
-        assert (ordinary_parent.stat().st_dev, ordinary_parent.stat().st_ino) == ordinary_parent_state, case
-        assert all((path.stat().st_dev, path.stat().st_ino) == identity
-                   for path, identity in opposite_directories.items()), case
-        observed = restored
-        result.update(ordinary_leaf_exit=resumed["exit"], ordinary_leaf=ordinary_leaf, protected_ordinary_parent=True)
+        completed_leaves = {}
+        for step, (path, (content, parent_identity)) in enumerate(ordinary_leaves.items(), 1):
+            assert not (child / path).exists(), case
+            remaining = len(ordinary_leaves) - step
+            payload.update(receipt_phase=phase.rsplit("-", 1)[0] + "-file", missing_file=path,
+                           recover_more_missing=0)
+            if remaining:
+                payload.update(require_no_structural_follow_up=True,
+                               follow_up_recovery=f"1 verified missing file remains under an existing parent. Run Recover Missing Submodule {title} File.")
+            else:
+                payload.pop("follow_up_recovery", None)
+                payload.pop("require_no_structural_follow_up", None)
+                payload["pending_structural"] = pending
+            late_other_parent = step == 1 and "-late-other-parent-" in kind
+            if late_other_parent:
+                payload["late_trusted_parent"] = list(ordinary_leaves)[-1].rpartition("/")[0]
+            (root / "submodule-checkout.json").write_text(json.dumps(payload))
+            resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+            assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in resumed["output"], case
+            assert "ERROR:" not in resumed["output"], case
+            assert git_snapshot()[1:] == before[1:] and receipt.read_bytes() == witness, case
+            assert (index.read_bytes(), index.stat().st_ino) == stage, case
+            assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
+            restored = custody()
+            for trusted_path, (_, trusted_parent_identity) in ordinary_leaves.items():
+                parent = (child / trusted_path).parent.stat()
+                assert (parent.st_dev, parent.st_ino) == trusted_parent_identity, case
+            assert all((path.stat().st_dev, path.stat().st_ino) == identity
+                       for path, identity in opposite_directories.items()), case
+            if late_other_parent:
+                assert observed == restored, case
+                return {**result, "refused_late_other_parent": True, "protected_ordinary_parents": True}
+            assert all(restored.get(item) == data for item, data in observed.items()), case
+            assert set(restored) - set(observed) == {path} and restored[path][1] == content, case
+            observed = restored
+            completed_leaves[path] = resumed["exit"]
+        if trusted_batch:
+            result.update(ordinary_leaves=completed_leaves, protected_ordinary_parents=True)
+        else:
+            [(path, exit_code)] = completed_leaves.items()
+            result.update(ordinary_leaf_exit=exit_code, ordinary_leaf=path, protected_ordinary_parent=True)
     if opposite and is_positive:
         exchanges = {}
         for step, slot in enumerate(opposite_paths, 1):
@@ -6047,6 +6090,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                           if any(marker in case for case in cases or ())), 1)
     neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
     trusted_leaf_fixture = any("-trusted-ordinary-" in case for case in cases or ())
+    trusted_batch_fixture = any("-trusted-ordinary-batch-" in case for case in cases or ())
     prerequisite_structural_fixture = any("-prerequisite-directory" in case for case in cases or ())
     multiple_opposite_fixture = any("-multi-opposite-" in case for case in cases or ())
     multiple_missing_fixture = any("-multi-missing-" in case for case in cases or ())
@@ -6117,6 +6161,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             initial_structure |= STRUCTURAL_VAULT_ORIGINAL
         if neighboring_structural_fixture or trusted_leaf_fixture:
             initial_structure |= STRUCTURAL_NEIGHBOR
+        if trusted_batch_fixture:
+            initial_structure |= STRUCTURAL_TRUSTED_SECOND_PARENT
         if trusted_leaf_fixture:
             initial_structure["solo/only.bin"] = b"tracked leaf without direct siblings\x00"
         if prerequisite_structural_fixture:
@@ -6148,6 +6194,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             target_structure |= STRUCTURAL_VAULT_TARGET
         if neighboring_structural_fixture or trusted_leaf_fixture:
             target_structure |= STRUCTURAL_NEIGHBOR_TARGET
+        if trusted_batch_fixture:
+            target_structure |= STRUCTURAL_TRUSTED_SECOND_PARENT_TARGET
         if prerequisite_structural_fixture:
             target_structure |= {path.replace("neighbor/", "ahead/", 1): data for path, data in STRUCTURAL_NEIGHBOR_TARGET.items()}
         for path, contents in target_structure.items():
@@ -7936,7 +7984,7 @@ def main() -> int:
     parser.add_argument("--submodule-structural-neighbor-only",
                         choices=("files", "directories", "refusals", "prerequisites", "opposite", "opposite-refusals",
                                  "multi-opposite", "multi-opposite-refusals", "multi-missing", "multi-missing-refusals",
-                                 "trusted-leaf", "trusted-leaf-refusals", "parent-chain", "parent-chain-refusals",
+                                 "trusted-leaf", "trusted-leaf-refusals", "trusted-leaf-batch", "trusted-leaf-batch-refusals", "parent-chain", "parent-chain-refusals",
                                  "parent-chain-review"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
@@ -8034,6 +8082,10 @@ def main() -> int:
                                           "forward-trusted-ordinary-opposite-directory-scattered",
                                           "forward-trusted-ordinary-opposite-file-late", "reverse-trusted-ordinary-opposite-file-late",
                                           "forward-trusted-ordinary-opposite-file-parent-replaced"),
+                "trusted-leaf-batch": ("forward-trusted-ordinary-batch-opposite-directory",
+                                       "reverse-trusted-ordinary-batch-opposite-file"),
+                "trusted-leaf-batch-refusals": ("forward-trusted-ordinary-batch-opposite-directory-no-second-witness",
+                                               "reverse-trusted-ordinary-batch-late-other-parent-opposite-file"),
                 "parent-chain": ("forward-parent-chain-opposite-directory-shape", "reverse-parent-chain-opposite-directory-shape",
                                  "forward-parent-chain-opposite-file-shape", "reverse-parent-chain-opposite-file-shape",
                                  "forward-parent-chain-inner-opposite-directory-shape", "reverse-parent-chain-inner-opposite-file-shape"),

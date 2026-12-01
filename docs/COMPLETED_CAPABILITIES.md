@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 混合暂存中，可先恢复已核验的结构槽，再逐个恢复同目录有有效见证的普通文件，最后交换另一处旧结构。正反向菜单各通过四次确认，缺少见证或父目录被替换均拒绝。 [验收](../logs/development/beta3-p0-submodule-two-witnessed-files/manifest.json)
+
 - 普通顶层函数体内的局部变量声明有明确函数类型时，部分索引可解析未绑定的重载函数引用。实际 CodeEdit 验证两种类型精确跳转、最优候选缺失及隐式接收者场景拒绝。 [验收](../logs/development/beta3-p0-local-callable-reference-budget/result.json)
 
 - 主线 `6949b1b1` 的 Debug 和 Release 导出各通过 64 个产物内场景。两包来自同一项目状态，PCK 相同，原生库各自匹配且压包中无 Kotlin 源码。合入后的权重专项与官方 .NET 对照均通过。 [验收记录](../logs/development/beta3-p0-round83-exports/result.json)

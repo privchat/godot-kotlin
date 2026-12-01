@@ -1,0 +1,22 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-trusted-ordinary-batch-opposite-directory-no-second-witness": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    },
+    "receipt-before-absent-structural-reverse-trusted-ordinary-batch-late-other-parent-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape"
+      ],
+      "refused_late_other_parent": true,
+      "protected_ordinary_parents": true
+    }
+  }
+}

@@ -629,3 +629,5 @@ The mixed-index repair menu can use Git to generate a new split delta against th
 目标目录路径可以包含缺失的上层目录。目录恢复先锁定最近已存在的祖先，验证待建目录内所需的每个路径都来自已记录的结构替换，并按整棵子树提交。随后从菜单继续交换仍保留旧布局的独立路径。回滚可以按同样步骤执行。确认后出现的新目录、陌生内容、无法核验的无关路径以及尝试单独恢复缺失祖先下的文件都会被拒绝。[菜单验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
 
 同一个缺失祖先下的两个结构槽也可一起恢复。实际菜单通过正向目录形状、反向文件形状、迟到占用及上层目录 inode 更换，并复验普通目录和散文件恢复。[专项证据](../logs/development/beta3-p0-submodule-shared-structural-ancestor/manifest.json)
+
+结构恢复与异侧交换之间，可逐个恢复多处普通文件。每一处都需要同目录内一个可通过原树和目标树核验的已跟踪文件作为见证。每次确认检查父目录身份。真实菜单通过两个文件分属不同父目录的正反向流程，并验证缺少见证及迟到替换的拒绝。 [验收](../logs/development/beta3-p0-submodule-two-witnessed-files/manifest.json)

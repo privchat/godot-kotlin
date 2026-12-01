@@ -1,0 +1,74 @@
+{
+  "base_commit": "9571310ea237f98f85a97da55bc902988f3acad3",
+  "source_sha256": {
+    "submodule_step_receipt.py": "5e59a56f530f70737c24a896707ff229a48ebea2a25ea15f13c1d63f88d13a8c",
+    "parity/editor_vcs.py": "b59cc2eccc37a6787f63d0393463920b833f28d5cff41877999b398dbb5d4d87",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "68f0619ac05c1f78c9e711270f761802442ceffabf80d3c0dcf0ad8357a13822"
+  },
+  "patch_sha256": "f95b584a367fa6cd5e80d5c19a3a75c9be929cf9b3e1e2ba982ad6b140ce1593",
+  "stock_helper_sha256": "4e5afd6268a492f83577d2c5dfc112ba45b3bfde2b7b0b6fd05c9c06db6db53a",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "9888c7664bba490a6a4657f336c7e947074b511fe3765734de2d9758330c7eee"
+  },
+  "runs": {
+    "stock-exact": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf-batch",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "ac7503062391789d33d0d8854c96594caca198d9c683e2bbfd16f8c9346e7ee8",
+      "log_excerpt": "stock-exact.log"
+    },
+    "fixed-exact": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf-batch",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 8,
+      "probe_result": "fixed-exact.json",
+      "raw_log_sha256": "8ebd07ea62d024f0b1294e1fd88d2959f268b71da3c612e19fb009addaee1216",
+      "log_excerpt": "fixed-exact.log"
+    },
+    "refusals-exact": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf-batch-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 3,
+      "probe_result": "refusals-exact.json",
+      "raw_log_sha256": "d52e71eeef0feabd0af037c73ef42a06e0c64a503c37adbaf4115c221656e898",
+      "log_excerpt": "refusals-exact.log"
+    },
+    "trusted-leaf": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 17,
+      "probe_result": "trusted-leaf.json",
+      "raw_log_sha256": "6f82a99a2ca45d20d633b925497b6d538227822389cdd10716bd2c5e5e4b4440",
+      "log_excerpt": "trusted-leaf.log"
+    },
+    "trusted-leaf-refusals": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 6,
+      "menu_actions": 6,
+      "probe_result": "trusted-leaf-refusals.json",
+      "raw_log_sha256": "9050d4eb0e1c22fbc144220c2efd8251bf832c4a27a29e7aef88a3b50d620d25",
+      "log_excerpt": "trusted-leaf-refusals.log"
+    }
+  },
+  "guards": {
+    "proof": "each missing file belongs to both recorded trees and has a present, verified nonstructural immediate sibling belonging to both trees; verified parent identity stays in the confirmation token",
+    "count": "existing max 32 missing files",
+    "contents": "existing 1 MiB per file and 8 MiB complete capture",
+    "publication": "the existing exclusive restore plus one later confirmed structural swap; mixed staging, detached HEAD/reflog, and receipt stay in place"
+  }
+}
