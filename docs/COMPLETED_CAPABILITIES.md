@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 引用字典的键、值、条目视图通过持有引用的迭代器完成批量删除与保留。48 项实际导出属性覆盖别名、异常、当前值替换、结构重入和空输入，核对既有集合行为及 150 次引用释放。[验收](../logs/development/beta3-p0-owned-map-view-bulk/after/result.json)
+
 - 远程调试可在 Kotlin setter 的作者栈帧查看可空 Signal 形参。实测取得现场信号名及对象 ID，参数为空时显示 NIL，唯一所有者释放后显示空 Signal，调用方局部值恢复。[验收](../logs/development/beta3-p0-debugger-signal-setter/result.json)
 
 - 部分索引下可从首条 `val subject = Receiver()` 推断已证明的显式导入无参构造，再准确跳转有预期类型的方法引用。实际 CodeEdit 核对 Int 扩展、String 成员、同名工厂和遗漏赢家拒绝，上一轮类引用及 790 项索引回归通过。[验收](../logs/development/beta3-p0-inferred-reference-receiver/result.json)

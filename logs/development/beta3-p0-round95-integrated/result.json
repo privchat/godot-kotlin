@@ -1,0 +1,46 @@
+{
+  "built_on_commit": "cffd06cb",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "build": 0,
+    "native-suite": 0,
+    "debugger": 0,
+    "codeedit": 0,
+    "vcs-partial-mixed-ordinary": 0,
+    "vcs-partial-mixed-ordinary-refusals": 0
+  },
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "41750db8179321109cad4ed607f242e7ea65f4f154f9f0f03aa18bb9cedb98a7",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "d5b821c39fc86f25036f54dcc8c6d8f189586fb4edba1bdd26b910d277756bd6",
+    "binding/src/scripts/kotlin/export_holder.kt": "7071f9c74983bb842db681a6a7b94ed38f77ae1df6564f1421363f4eae1b4466",
+    "parity/owned-map-view-bulk/probe.gd": "5e1e95991763ee0ca63e68ed15af838b0940ca08fdfd695d1b968c478ef2a82e",
+    "parity/owned-map-view-bulk/run.py": "3c94ce53e6f007f0b8fcee1f0ca861faa47354a5c5c820b2b3faee2095eef31b",
+    "parity/debugger_authored_conditions.py": "74b0aaa5268a7258fb1f1cb9432d77259eacb9998d5a7185023805ac6297c392",
+    "binding/src/scripts/kotlin/break_store.kt": "1ba50123e71d25b20434c36b0e598e6cbd33b307e3f3926b76112d7d0a412c7e",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "cff929a6c84056ff8df781685bd4a0f74e66d6a5065fbef6edebce0c4576b4fd",
+    "binding/compiler-tools/editor-completion/host.py": "9f1d0f49dd9fdb2ed5945df5837a669ad5caebc95ac8260c6ad0835d394812e3",
+    "parity/editor_tooling.py": "5c35b3d73f34654ab5d12eccdecf5a4960015725c8376bb7084954a5e2709774",
+    "submodule_step_receipt.py": "c7f78bcc547ca3a425fc60c32fa816ad89743165820c737488445705e13aff28",
+    "parity/editor_vcs.py": "cbd2de08f568ed4f88efc2441c272f34636b7ea637b29ebd0376fde83ba78787",
+    "dev.py": "2652c808bcfa66fa33b195c6dfbca14d3e480ec19812037634c741212ae2ddca"
+  },
+  "raw_vcs_log_sha256": {
+    "vcs-partial-mixed-ordinary.log": "15a31315341f6521b2c13ce39db640aef3a9cfe01a73dcf575853b965450d987",
+    "vcs-partial-mixed-ordinary-refusals.log": "5135920bee6a9b0b41cecb9a6f18af00de8fdd52f3268b26be6371e5bd742015"
+  },
+  "file_sha256": {
+    "build.log": "e508ffdb07fd37792b1a3d6c125309c2d01e96b0f119adc1a0bcbfe61bd42e22",
+    "codeedit-engine.log": "eb35086d5f5281d322608fe1fad769cbcb595eeb695dadaa47b18983ad7b004f",
+    "debugger-engine.log": "4a687739e95adb33437da8c8b2240cc4cb707e6dced1b08ab990c7e9aa4c04ae",
+    "debugger.log": "086002eb849db4a3e5a3a047da0bb4801a712c768eeaafeec89eea7e6f536452",
+    "list.json": "df7a8246efca4d17dc9c14a78c93452c42c497bc2fd0a11f33494635f9810163",
+    "list.log": "fa616b0a25ba1f2b53df13fcacf53127172fe5e62a6897e4ecd7c19ce761a6b9",
+    "map-bulk.json": "f4b2391017492ab2b670a008dfcfb19e0b2e25e09ef36403334a7df6e728ae04",
+    "map-bulk.log": "3b6bb9be2e98183a59305e9b509333cf0b6ab4f6d0327a96a87331b3db9cdc78",
+    "map-current.json": "cfb130946aec9b3713c8bfb9578c5db22613944b361a63a63908bc27ad66ed2c",
+    "map-current.log": "5e413b98db3917a9eb6531a24e3c7776179311f9634e8fdae00b6826accc9701",
+    "vcs-partial-mixed-ordinary-refusals.log": "52c03212741bc0310fe1e2a25f2cedd3ad43898b7c87208a79b7020d826fb276",
+    "vcs-partial-mixed-ordinary.log": "c35c7cfc963623db1f6c3973fc4cf818fb0217a33175e20b56917ba7e5cac964"
+  }
+}

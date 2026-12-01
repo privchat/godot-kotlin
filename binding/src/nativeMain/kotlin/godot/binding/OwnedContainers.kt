@@ -537,6 +537,18 @@ internal class OwnedMap<K, V>(
     override fun toString(): String = backing.toString()
 }
 
+/** Settle each completed view removal before calling author membership code again. */
+private fun <E> bulkOwnedView(cursor: MutableIterator<E>, elements: Collection<E>, retain: Boolean): Boolean {
+    var changed = false
+    while (cursor.hasNext()) {
+        if (elements.contains(cursor.next()) != retain) {
+            cursor.remove()
+            changed = true
+        }
+    }
+    return changed
+}
+
 /** `entries` as a mutating surface: `setValue` on an entry, `remove` on the set, `remove` on its iterator. */
 internal class OwnedEntrySet<K, V>(
     private val backing: MutableSet<MutableMap.MutableEntry<K, V>>,
@@ -546,6 +558,12 @@ internal class OwnedEntrySet<K, V>(
 
     override fun iterator(): MutableIterator<MutableMap.MutableEntry<K, V>> =
         OwnedEntryIterator(backing.iterator(), claims)
+
+    override fun removeAll(elements: Collection<MutableMap.MutableEntry<K, V>>): Boolean =
+        bulkOwnedView(iterator(), elements, retain = false)
+
+    override fun retainAll(elements: Collection<MutableMap.MutableEntry<K, V>>): Boolean =
+        bulkOwnedView(iterator(), elements, retain = true)
 
     override fun remove(element: MutableMap.MutableEntry<K, V>): Boolean {
         val held = claims.snapshot()
@@ -631,6 +649,12 @@ internal class OwnedKeySet<K, V>(
 
     override fun iterator(): MutableIterator<K> = OwnedKeyIterator(map.entries.iterator(), claims)
 
+    override fun removeAll(elements: Collection<K>): Boolean =
+        bulkOwnedView(iterator(), elements, retain = false)
+
+    override fun retainAll(elements: Collection<K>): Boolean =
+        bulkOwnedView(iterator(), elements, retain = true)
+
     override fun remove(element: K): Boolean {
         val held = claims.snapshot()
         val value = map[element]
@@ -686,6 +710,12 @@ internal class OwnedValues<K, V>(
 ) : MutableCollection<V> by backing {
 
     override fun iterator(): MutableIterator<V> = OwnedValueIterator(map.entries.iterator(), claims)
+
+    override fun removeAll(elements: Collection<V>): Boolean =
+        bulkOwnedView(iterator(), elements, retain = false)
+
+    override fun retainAll(elements: Collection<V>): Boolean =
+        bulkOwnedView(iterator(), elements, retain = true)
 
     override fun remove(element: V): Boolean {
         val held = claims.snapshot()

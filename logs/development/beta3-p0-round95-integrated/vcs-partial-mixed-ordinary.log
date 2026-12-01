@@ -1,0 +1,13 @@
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=complete-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-partial-pair-opposite-mixed-ordinary-dir-leaf-file preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-original-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file phase=complete-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-partial-pair-opposite-mixed-ordinary-dir-leaf-file preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=2 failures=0

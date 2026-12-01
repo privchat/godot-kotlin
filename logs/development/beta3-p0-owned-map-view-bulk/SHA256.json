@@ -1,0 +1,15 @@
+{
+  "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "d5b821c39fc86f25036f54dcc8c6d8f189586fb4edba1bdd26b910d277756bd6",
+  "binding/src/scripts/kotlin/export_holder.kt": "7071f9c74983bb842db681a6a7b94ed38f77ae1df6564f1421363f4eae1b4466",
+  "parity/owned-map-view-bulk/probe.gd": "5e1e95991763ee0ca63e68ed15af838b0940ca08fdfd695d1b968c478ef2a82e",
+  "parity/owned-map-view-bulk/run.py": "3c94ce53e6f007f0b8fcee1f0ca861faa47354a5c5c820b2b3faee2095eef31b",
+  "logs/development/beta3-p0-owned-map-view-bulk/README.md": "1996a8f99034207215a85d4e9980abc5265c7baf4dcd8e9ced2f82b145a4a4d9",
+  "logs/development/beta3-p0-owned-map-view-bulk/after/probe.log": "3b6bb9be2e98183a59305e9b509333cf0b6ab4f6d0327a96a87331b3db9cdc78",
+  "logs/development/beta3-p0-owned-map-view-bulk/after/result.json": "856feadb9ddf9895ec1603a15785830263f1bcd8cee3685266f545129d141d69",
+  "logs/development/beta3-p0-owned-map-view-bulk/before/fixture-source.kt": "7071f9c74983bb842db681a6a7b94ed38f77ae1df6564f1421363f4eae1b4466",
+  "logs/development/beta3-p0-owned-map-view-bulk/before/probe.log": "a057afc47adf5fb92783812f557f184b57d8690eb4d520abd886d109314e2384",
+  "logs/development/beta3-p0-owned-map-view-bulk/before/result.json": "eb3cc223a06cc033f5960db1f83290e62e7eb26c2878af6dcc5270df8617432a",
+  "logs/development/beta3-p0-owned-map-view-bulk/build.json": "4c18ff440047a7d2dabfda494e4a26d0996183206fb0704dea96aef91f93d12c",
+  "logs/development/beta3-p0-owned-map-view-bulk/pinned-views.json": "5c61178a768e7a4d3062e69397ce1b63c8a40dab867dcdccec016a3dbf6d67c1",
+  "deployed test-project/scripts/export_holder.kt": "7071f9c74983bb842db681a6a7b94ed38f77ae1df6564f1421363f4eae1b4466"
+}

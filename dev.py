@@ -14307,6 +14307,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/owned-map-view-current/run.py"),
                        "--out", str(LOGS / "owned-map-view-current-check")],
                       "owned-map-view-current-driver", timeout=90).strip())
+        print(execute([sys.executable, str(ROOT / "parity/owned-map-view-bulk/run.py"),
+                       "--out", str(LOGS / "owned-map-view-bulk-check")],
+                      "owned-map-view-bulk-driver", timeout=90).strip())
         # P5-328 (matrix 1.14): the singleton parity cell, shared with the official C# reference run.
         run_scene("singleton_probe", "singleton-probe", expected="SINGLE_RESULT failures=0")
         # P5-329 (matrix 1.3): the node transform parity cell, shared with the official C# reference run.

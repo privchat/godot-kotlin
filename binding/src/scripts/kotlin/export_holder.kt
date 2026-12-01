@@ -892,6 +892,35 @@ class ExportHolder : Node2D() {
         val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo
         return "balanced=$balanced released=$released refused=$refused mode=$mode"
     }
+    fun kotlin_map_bulk_views(one: RefCounted, two: RefCounted, view: Long, retain: Boolean, scenario: Long): String {
+        stylesAlias = mutableMapOf("a" to one, "b" to one, "c" to two)
+        styles = stylesAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        val mutate: (Boolean) -> Unit = { replace ->
+            if (replace) stylesAlias["a"] = two else stylesAlias.remove("a")
+        }
+        val result = when (view) {
+            0L -> tmpMapBulkViews(stylesAlias.keys, stylesAlias.keys, retain, scenario, { it == "a" }, mutate)
+            1L -> tmpMapBulkViews(stylesAlias.values, stylesAlias.values, retain, scenario,
+                { it.instanceId == one.instanceId }, mutate)
+            else -> tmpMapBulkViews(stylesAlias.entries, stylesAlias.entries, retain, scenario, { it.key == "a" }, mutate)
+        }
+        val expected = when (scenario) {
+            1L, 2L -> if (retain) "abc" else ""
+            3L, 4L, 6L -> "bc"
+            7L -> if (retain) "" else "abc"
+            5L -> if (view == 1L) "c" else "bc"
+            else -> if (view == 1L) { if (retain) "ab" else "c" } else { if (retain) "a" else "bc" }
+        }
+        val keys = stylesAlias.keys.joinToString("")
+        val contents = keys == expected
+        val balanced = one.referenceCount == initialOne - 2 + stylesAlias.values.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo - 1 + stylesAlias.values.count { it.instanceId == two.instanceId }
+        stylesAlias.clear()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        return "$result contents=$contents balanced=$balanced released=$released keys=$keys"
+    }
 }
 
 /**
@@ -913,4 +942,39 @@ private fun <K, V> tmpPutGeneric(xs: Map<K, V>, key: K, value: V) {
 private fun <T> tmpClearGeneric(xs: List<T>) {
     (xs as MutableList<T>).clear()
 
+}
+
+private fun <E> tmpMapBulkViews(view: MutableCollection<E>, alias: Collection<E>, retain: Boolean,
+    scenario: Long, matches: (E) -> Boolean, mutate: (Boolean) -> Unit): String {
+    var checks = 0
+    val members = view.filter { if (scenario in 3L..6L) matches(it) != retain else matches(it) }
+    val filter = object : AbstractCollection<E>() {
+        override val size: Int get() = members.size
+        override fun iterator(): Iterator<E> = members.iterator()
+        override fun contains(element: E): Boolean {
+            checks++
+            if (scenario == 3L && checks == 2) throw IllegalStateException("membership-failed")
+            if (checks == 1) {
+                if (scenario == 4L || scenario == 6L) mutate(false)
+                if (scenario == 5L) mutate(true)
+                if (scenario == 6L) throw IllegalStateException("membership-failed")
+            }
+            return if (scenario in 3L..6L) matches(element) != retain else matches(element)
+        }
+    }
+    val input = when (scenario) { 1L -> view; 2L -> alias; 7L -> emptyList<E>(); else -> filter }
+    var changed = false
+    var failure = "none"
+    try {
+        changed = if (retain) view.retainAll(input) else view.removeAll(input)
+    } catch (problem: ConcurrentModificationException) {
+        failure = "structural"
+    } catch (problem: IllegalStateException) {
+        if (problem.message != "membership-failed") throw problem
+        failure = "membership"
+    }
+    val expectedFailure = when (scenario) { 3L, 6L -> "membership"; 4L -> "structural"; else -> "none" }
+    val expectedChanged = !(scenario == 7L && !retain || scenario in 1L..2L && retain)
+    val protocol = failure == expectedFailure && (failure != "none" || changed == expectedChanged)
+    return "protocol=$protocol checks=$checks failure=$failure"
 }

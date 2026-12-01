@@ -1,0 +1,11 @@
+{
+  "compiler": "2.4.21",
+  "archive_path": "/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/sources/kotlin-stdlib-native-sources.zip",
+  "archive_sha256": "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
+  "entries_sha256": {
+    "nativeWasmMain/kotlin/collections/HashMap.kt": "9c0f7c31ab894a0391dde2b81d83e7296f5ebdb51c87f84ba56df7fdd11fd626",
+    "nativeWasmMain/kotlin/collections/AbstractMutableCollection.kt": "828d303aa4fa8201fbb3be8f82586c29a7ca27ff256d481de1a8936c393e013a",
+    "nativeWasmMain/kotlin/collections/AbstractMutableSet.kt": "0b29a994b36f4e89c55e20c9bc77e7f153e979b118e92dc6e4fa320e44b284c7"
+  },
+  "finding": "All three backing views delegate bulk methods to AbstractMutableCollection, which iterates the backing target and queries membership; owning-view delegation bypassed owning removal."
+}
