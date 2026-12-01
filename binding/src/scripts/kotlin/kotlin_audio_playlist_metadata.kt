@@ -5,13 +5,13 @@ import godot.api.Thread
 
 class KotlinAudioPlaylistMetadata : AudioStream() {
     private var bpm = 0.0
-    private var beats = 0
+    private var beats = 0L
     private var duration = 0.0
     private val calls = mutableListOf<String>()
 
     fun kotlin_state(): String = "script=KotlinAudioPlaylistMetadata"
 
-    fun kotlin_configure_metadata(bpm: Double, beats: Int, duration: Double) {
+    fun kotlin_configure_metadata(bpm: Double, beats: Long, duration: Double) {
         this.bpm = bpm
         this.beats = beats
         this.duration = duration
@@ -27,8 +27,8 @@ class KotlinAudioPlaylistMetadata : AudioStream() {
         return bpm
     }
 
-    fun _get_beat_count(): Int {
-        if (!Thread.isMainThread()) return 0
+    fun _get_beat_count(): Long {
+        if (!Thread.isMainThread()) return 0L
         calls.add("beats")
         return beats
     }

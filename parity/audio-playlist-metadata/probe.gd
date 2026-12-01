@@ -5,6 +5,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var script := load("res://scripts/kotlin_audio_playlist_metadata.kt") as Script
+	if script == null or not script.can_instantiate():
+		print("AUDIO_PLAYLIST_METADATA_RESULT failures=1")
+		quit(1)
+		return
 	var metered := script.new() as AudioStream
 	var fallback := script.new() as AudioStream
 	if metered == null or fallback == null:
@@ -37,6 +41,21 @@ func _run() -> void:
 	var slots_cleared: bool = playlist.get_list_stream(0) == null and playlist.get_list_stream(1) == null \
 		and fallback.call("kotlin_metadata_trace") == "bpm,beats,length"
 
+	# Keep the same public engine route for native-width checks. C# accepts Int32 only.
+	playlist.set_list_stream(0, metered)
+	metered.call("kotlin_configure_metadata", 120.0, 2147483647, 2.5)
+	var int_max: bool = playlist.get_length() == 1073741823.5 and metered.call("kotlin_metadata_trace") == "bpm,beats"
+	metered.call("kotlin_configure_metadata", 120.0, -2147483648, 2.5)
+	var int_min: bool = playlist.get_length() == 2.5 and metered.call("kotlin_metadata_trace") == "bpm,beats,length"
+	var wide_guard := true
+	var check_wide := not ResourceLoader.exists("res://scripts/BuildProfileLifetime.cs")
+	if check_wide:
+		for beats: int in [4294967304, -4294967288]:
+			metered.call("kotlin_configure_metadata", 120.0, beats, 2.5)
+			wide_guard = wide_guard and playlist.get_length() == 2.5 \
+				and metered.call("kotlin_metadata_trace") == "bpm,beats,length"
+	playlist.set_list_stream(0, null)
+	print("AUDIO_PLAYLIST_BEAT_WIDTH int_min=", int_min, " int_max=", int_max, " wide_guard=", str(wide_guard) if check_wide else "not_applicable")
 	var metered_ref: WeakRef = weakref(metered)
 	var fallback_ref: WeakRef = weakref(fallback)
 	metered = null
@@ -56,6 +75,6 @@ func _run() -> void:
 		" derived=", derived, " zero_beats=", zero_beats, " zero_bpm=", zero_bpm, " detached_trace=", detached_trace,
 		" slots_cleared=", slots_cleared, " released=", released)
 	var passed: bool = mounted and retained and derived and zero_beats and zero_bpm and detached == 2.5 \
-		and emptied == 0.0 and detached_trace and slots_cleared and released
+		and emptied == 0.0 and detached_trace and slots_cleared and released and int_min and int_max and wide_guard
 	print("AUDIO_PLAYLIST_METADATA_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

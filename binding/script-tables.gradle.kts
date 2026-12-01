@@ -9256,6 +9256,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
                 (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
+                (method.name == "_get_beat_count" && engineDerives(script.baseType, "AudioStream")) ||
                 (method.name in setOf("_get_unique_id", "_get_remote_sender_id") &&
                     engineDerives(script.baseType, "MultiplayerAPIExtension")) ||
                 (method.name in setOf("_get_width", "_get_height", "_get_mipmap_count") &&

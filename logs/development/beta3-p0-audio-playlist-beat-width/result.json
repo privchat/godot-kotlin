@@ -1,0 +1,36 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.4,
+    "workflow": [
+      "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+    ],
+    "width": [
+      "AUDIO_PLAYLIST_BEAT_WIDTH int_min=true int_max=true wide_guard=not_applicable"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-audio-playlist-metadata-csharp.log"
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+    ],
+    "width": [
+      "AUDIO_PLAYLIST_BEAT_WIDTH int_min=true int_max=true wide_guard=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-audio-playlist-metadata-kotlin.log"
+  },
+  "passed": true,
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "51914f553839075e36f71a9b85640ffae7adf0f41a5c3b44549d26dd50ce5f41",
+  "stock_width_reproduction": {
+    "exit": 0,
+    "log": "stock-width.log"
+  },
+  "official_mono_archive_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+  "scope": "AudioStream beat-count callback through AudioStreamPlaylist.get_length, no playback or audio thread. Signed boundaries shared with C#; overflow via Kotlin only."
+}
