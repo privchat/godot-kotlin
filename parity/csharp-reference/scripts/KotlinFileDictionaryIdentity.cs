@@ -1,4 +1,5 @@
 using Godot;
+using FileAccess = Godot.FileAccess;
 using Godot.Collections;
 
 public partial class KotlinFileDictionaryIdentity : Node
@@ -51,6 +52,40 @@ public partial class KotlinFileDictionaryIdentity : Node
         var owned = GodotObject.IsInstanceValid(assetAlias);
         node.Free();
         return $"borrowed={Flag(borrowed)} retained={Flag(retained)} distinct={Flag(distinct)} nil={Flag(nil)} owned={Flag(owned)}";
+    }
+
+    public string verify_numeric_values(string path)
+    {
+        using var input = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        if (input == null)
+            return "open_failed";
+        using var scalarRecord = input.GetVar();
+        using var mathRecord = input.GetVar();
+        using var scalar = scalarRecord.AsGodotDictionary();
+        using var math = mathRecord.AsGodotDictionary();
+        using var scalarValues = (Array)scalar.Values;
+        using var mathValues = (Array)math.Values;
+        var zeros = Contains(scalarValues, Variant.From(-0.0));
+        var nan = Contains(scalarValues, Variant.From(System.BitConverter.Int64BitsToDouble(0x7ff8000000000001L))) &&
+            Contains(mathValues, Variant.From(new Vector2(float.NaN, -0.0f)));
+        var width = Contains(scalarValues, Variant.From(0.1)) &&
+            !Contains(scalarValues, Variant.From((double)0.1f));
+        // The engine's typed Array accepts numeric coercion; an untyped copy preserves each Variant tag.
+        using var untyped = new Array { scalar["zero"], scalar["nan"], scalar["decimal"] };
+        width = width && !Contains(untyped, Variant.From(0L));
+        var matches = Contains(mathValues, Variant.From(new Vector2(0.1f, 0.0f))) &&
+            Contains(mathValues, Variant.From(new Color(0.1f, 0.2f, 0.3f, 1.0f)));
+        using var list = new Array { 0.1, 0.0 };
+        var distinct = !Contains(mathValues, Variant.From(new Vector2(0.1001f, 0.0f))) &&
+            !Contains(mathValues, Variant.From(new Color(0.1f, 0.2f, 0.31f, 1.0f))) &&
+            !Contains(mathValues, Variant.From(list)) && !mathValues.Contains(default);
+        return $"zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
+    }
+
+    private static bool Contains(Array values, Variant candidate)
+    {
+        using var owned = candidate;
+        return values.Contains(owned);
     }
 
     private static string Flag(bool value) => value ? "true" : "false";

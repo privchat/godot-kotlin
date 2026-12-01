@@ -1,0 +1,179 @@
+{
+  "candidate": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "DICTIONARY_NUMERIC_VALUES zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-numeric-values-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "DICTIONARY_NUMERIC_VALUES zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-numeric-values-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "object_identity": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "DICTIONARY_VALUE_IDENTITY borrowed=true retained=true distinct=true nil=true owned=true released=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-identity-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "DICTIONARY_VALUE_IDENTITY borrowed=true retained=true distinct=true nil=true owned=true released=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-identity-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "typed_dictionary": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+        "FILE_DICTIONARY_TYPES_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "FILE_BORROWED_COMPOUND stored=true ids=true freed=true consumed=true cleaned=true readback=true exact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-types-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+        "FILE_DICTIONARY_TYPES_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "FILE_BORROWED_COMPOUND stored=true ids=true freed=true consumed=true cleaned=true readback=true exact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-types-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "dictionary_keys": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-keys-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-keys-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "packed_file": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true keyed=true identical=true snapshot=true cleanup=true",
+        "PACKED_FILE_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-packed-file-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true keyed=true identical=true snapshot=true cleanup=true",
+        "PACKED_FILE_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-packed-file-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "stream_packet": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "BORROWED_PEER_KEYS written=true freed=true stream=true packet=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "BORROWED_PEER_KEYS written=true freed=true stream=true packet=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "native_sha256": "2f5a3eab6beeb1c9ede312fb6051101ff65ae0e3084c803b1a6181bdffe56d83",
+  "passed": true,
+  "baseline": "baseline-artifact.json",
+  "native_candidate": "candidate-artifact.json",
+  "official_csharp": "csharp-artifact.json",
+  "native_builds": {
+    "baseline": {
+      "exit": 0,
+      "command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+      "raw_log_sha256": "917c93710fd8f5aea3ede358260ec4b8d7a546fd19c8dd40fa268692403c108e",
+      "summary": "native-baseline-build-summary.log"
+    },
+    "candidate": {
+      "exit": 0,
+      "command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+      "raw_log_sha256": "1cadc911f450d76db7a33fbd9e04a827aad3affc26d9a76e21361848edc37dee",
+      "summary": "native-candidate-build-summary.log"
+    }
+  }
+}

@@ -50,9 +50,13 @@ class FileDictionarySnapshot internal constructor(
     private data class MathKey(val kind: MathKind, val components: List<Int>)
 
     override fun containsValue(value: Any?): Boolean {
-        if (value !is GodotObject) return snapshot.containsValue(value)
         // A borrowed wrapper and a retained wrapper can denote the same engine object.
-        return snapshot.values.any { it is GodotObject && it.instanceId == value.instanceId }
+        if (value is GodotObject) return snapshot.values.any { it is GodotObject && it.instanceId == value.instanceId }
+        // Scalar FLOAT keeps its double precision, but Godot does not distinguish the signs of zero.
+        if (value is Double && value == 0.0) return snapshot.values.any { it is Double && it == 0.0 }
+        // Compare compound reals at the beta3 engine width, without changing the decoded values.
+        val math = mathLookupKey(value) ?: return snapshot.containsValue(value)
+        return snapshot.values.any { mathLookupKey(it) == math }
     }
 
     override val entries: Set<Map.Entry<Any?, Any?>> get() = snapshot.map { Entry(it.key, it.value) }.toSet()
