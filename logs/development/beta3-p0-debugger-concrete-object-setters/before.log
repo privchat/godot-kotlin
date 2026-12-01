@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r99-wrappers.7mjr0O/repo/parity/debugger_authored_conditions.py", line 5731, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r99-wrappers.7mjr0O/repo/parity/debugger_authored_conditions.py", line 5725, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r99-wrappers.7mjr0O/repo/parity/debugger_authored_conditions.py", line 5561, in verify
+    raise RuntimeError(f"Wrong typed debugger variables: {actual_variants}, see {log}")
+RuntimeError: Wrong typed debugger variables: [[9983, 'nodeInput', 'EncodedObjectAsID', '27866957320', True], [9985, 'nodeInput', 'Nil', 'null', True], [9983, 'nodeInput', 'Nil', 'null', True], [9985, 'nodeInput', 'Nil', 'null', True], [9991, 'node2DInput', 'EncodedObjectAsID', '27900511752', True], [9998, 'objectInput', 'EncodedObjectAsID', '27900511752', True], [9998, 'objectInput', 'Nil', 'null', True], [9998, 'objectInput', 'Nil', 'null', True]], see /private/tmp/godot-r77.jTr85R/round99-debugger-wrappers-run/before-engine.log

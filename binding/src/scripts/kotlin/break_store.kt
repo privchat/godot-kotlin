@@ -9974,7 +9974,8 @@ class BreakStore : GodotScript() {
 
     private var nodeSetterState = ""
     private var node2DSetterState = ""
-    private var referenceSetterState = false
+    private var referenceSetterTrace = ""
+    private var engineSetterObserved = false
 
     private var borrowedNodeSetter: godot.scripting.Node?
         get() = null
@@ -9997,10 +9998,16 @@ class BreakStore : GodotScript() {
             objectSetterTrace += ":${objectInput?.isAlive == true}" // node setter object
         }
 
-    private var refusedReferenceSetter: godot.api.LabelSettings?
+    private var concreteReferenceSetter: godot.api.LabelSettings?
         get() = null
         set(referenceInput) {
-            referenceSetterState = referenceInput?.isAlive == true // node setter ref
+            referenceSetterTrace += ":${referenceInput?.isAlive == true}" // node setter ref
+        }
+
+    private var engineMainLoopSetter: godot.api.MainLoop?
+        get() = null
+        set(loopInput) {
+            engineSetterObserved = loopInput?.isAlive == true // node setter loop
         }
 
     private fun readBorrowedNode2D(node: godot.scripting.Node2D?) {
@@ -10037,14 +10044,25 @@ class BreakStore : GodotScript() {
         borrowedObjectSetter = node2D // node setter call dead object
         borrowedObjectSetter = null // node setter call nil object
         val resource = godot.scripting.Godot.instantiateRef("LabelSettings", this)
+        val reference = godot.api.LabelSettings.wrap(resource.instanceId)
+        val referenceId = reference.instanceId
         try {
-            refusedReferenceSetter = godot.api.LabelSettings.wrap(resource.instanceId) // node setter call ref
+            println("AUTHORED_CONDITIONS_CONCRETE_REFERENCE $referenceId")
+            concreteReferenceSetter = reference // node setter call ref
             check(resource.isAlive)
         } finally {
             resource.release()
         }
+        check(!reference.isAlive)
+        println("AUTHORED_CONDITIONS_CONCRETE_REFERENCE_FREED $referenceId")
+        concreteReferenceSetter = reference // node setter call dead ref
+        concreteReferenceSetter = null // node setter call nil ref
+        val loop = checkNotNull(godot.api.Engine.getMainLoop())
+        println("AUTHORED_CONDITIONS_CONCRETE_LOOP ${loop.instanceId}")
+        engineMainLoopSetter = loop // node setter call loop
+        check(loop.isAlive)
         val allReleased = !node.isAlive && !node2D.isAlive && !resource.isAlive
-        return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput$objectSetterTrace" // node setter caller
+        return "$nodeSetterState:$node2DSetterState:$nameAfterStop$referenceSetterTrace:$engineSetterObserved:$allReleased:$nodeInput$objectSetterTrace" // node setter caller
     }
 
     private var packedSetterCount = 0

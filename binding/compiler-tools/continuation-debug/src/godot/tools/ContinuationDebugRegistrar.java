@@ -790,7 +790,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean isAccessorArgumentType(IrType type) {
             if (isDebuggerScalar(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
-            return name != null && ACCESSOR_ARGUMENT_TYPES.contains(name);
+            if (name == null) return false;
+            if (ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
+            if (!name.parent().asString().equals("godot.api")) return false;
+
+            // Generated wrapper subclasses carry the same borrowed instance ID as GodotObject.
+            var pending = new ArrayDeque<IrType>();
+            var visited = new HashSet<IrClassSymbol>();
+            pending.add(type);
+            while (!pending.isEmpty()) {
+                var next = pending.removeFirst();
+                if (!(next instanceof IrSimpleType simple) ||
+                    !(simple.getClassifier() instanceof IrClassSymbol symbol) ||
+                    !symbol.isBound() || !visited.add(symbol)) continue;
+                var owner = IrTypesKt.getClassFqName(next);
+                if (owner != null && owner.asString().equals("godot.scripting.GodotObject")) return true;
+                pending.addAll(symbol.getOwner().getSuperTypes());
+            }
+            return false;
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {

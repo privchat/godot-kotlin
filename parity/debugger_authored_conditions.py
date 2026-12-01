@@ -1573,7 +1573,7 @@ def property_node_setter_arguments(source):
         return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// node setter " + label))
 
     caller = marked("caller")
-    before, after, second, generic, ref = [marked(label) for label in ("before", "after", "2d", "object", "ref")]
+    before, after, second, generic, ref, loop = [marked(label) for label in ("before", "after", "2d", "object", "ref", "loop")]
     frames = [
         (before, "set borrowedNodeSetter", marked("call node"), "nodeInput", "EncodedObjectAsID"),
         (after, "set borrowedNodeSetter", marked("call node"), "nodeInput", "Nil"),
@@ -1583,11 +1583,14 @@ def property_node_setter_arguments(source):
         (generic, "set borrowedObjectSetter", marked("call object"), "objectInput", "EncodedObjectAsID"),
         (generic, "set borrowedObjectSetter", marked("call dead object"), "objectInput", "Nil"),
         (generic, "set borrowedObjectSetter", marked("call nil object"), "objectInput", "Nil"),
-        (ref, "set refusedReferenceSetter", marked("call ref"), None, None),
+        (ref, "set concreteReferenceSetter", marked("call ref"), "referenceInput", "EncodedObjectAsID"),
+        (ref, "set concreteReferenceSetter", marked("call dead ref"), "referenceInput", "Nil"),
+        (ref, "set concreteReferenceSetter", marked("call nil ref"), "referenceInput", "Nil"),
+        (loop, "set engineMainLoopSetter", marked("call loop"), "loopInput", "EncodedObjectAsID"),
     ]
-    names = {"nodeInput", "node2DInput", "objectInput", "referenceInput"}
+    names = {"nodeInput", "node2DInput", "objectInput", "referenceInput", "loopInput"}
     return {
-        "anchors": [before, after, second, generic, ref, caller],
+        "anchors": [before, after, second, generic, ref, loop, caller],
         "calls": [[function]],
         "record_full_stack": True,
         "unique_locals": sorted(names),
@@ -1607,10 +1610,12 @@ def property_node_setter_arguments(source):
             "nodeInput": ["<borrowed-object>", "null", "null", "null"],
             "node2DInput": ["<borrowed-object>"],
             "objectInput": ["<borrowed-object>", "null", "null"],
+            "referenceInput": ["<borrowed-object>", "null", "null"],
+            "loopInput": ["<borrowed-object>"],
         },
         "expected_variants": [[line, parameter, variant] for line, _, _, parameter, variant in frames if parameter],
         "verify_borrowed_nodes": True,
-        "results": [":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:true:73:true:false:false"],
+        "results": [":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:false:false:true:true:73:true:false:false"],
     }, [
         *[([STORE, line, setter], {"nameAfterStop": None, "allReleased": None}) for line, setter, _, _, _ in frames],
         ([STORE, caller, function], {"nameAfterStop": "owner-still-live", "allReleased": True}),
@@ -5571,8 +5576,13 @@ def verify(root, engine, log, case):
         borrowed = re.findall(r"^AUTHORED_CONDITIONS_BORROWED_NODE (\d+)$", result.stdout, re.M)
         freed = re.findall(r"^AUTHORED_CONDITIONS_FREED_NODE (\d+)$", result.stdout, re.M)
         observed = [row[3] for row in actual_variants if row[2] == "EncodedObjectAsID"]
-        if len(borrowed) != 2 or borrowed[0] == borrowed[1] or freed != borrowed or observed != [borrowed[0], borrowed[1], borrowed[1]]:
-            raise RuntimeError(f"Borrowed Node identity or ownership changed: {borrowed}, {freed}, {observed}, see {log}")
+        concrete_ref = re.findall(r"^AUTHORED_CONDITIONS_CONCRETE_REFERENCE (-?\d+)$", result.stdout, re.M)
+        freed_ref = re.findall(r"^AUTHORED_CONDITIONS_CONCRETE_REFERENCE_FREED (-?\d+)$", result.stdout, re.M)
+        concrete_loop = re.findall(r"^AUTHORED_CONDITIONS_CONCRETE_LOOP (-?\d+)$", result.stdout, re.M)
+        if (len(borrowed) != 2 or borrowed[0] == borrowed[1] or freed != borrowed or
+                len(concrete_ref) != 1 or freed_ref != concrete_ref or len(concrete_loop) != 1 or
+                observed != [borrowed[0], borrowed[1], borrowed[1], concrete_ref[0], concrete_loop[0]]):
+            raise RuntimeError(f"Borrowed accessor identity or ownership changed: {observed}, see {log}")
     if fixture.get("verify_borrowed_resource"):
         def ids(label):
             return re.findall(rf"^AUTHORED_CONDITIONS_REFERENCE_{label} (-?\d+)$", result.stdout, re.M)

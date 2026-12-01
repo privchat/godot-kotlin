@@ -1,0 +1,81 @@
+{
+  "baseline": "1adbc836a7118a50b14052c8cffa64faf824a97a",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "a47500e2127b0fc13492c3fcf032abed9105b800ca7c986a46f9dd92552e5a09",
+  "exits": {
+    "before": 1,
+    "property-node-setter-arguments": 0,
+    "property-resource-setter-arguments": 0,
+    "property-packed-setter-arguments": 0
+  },
+  "direct_game_and_receiver": {
+    "before": [
+      0,
+      0
+    ],
+    "property-node-setter-arguments": [
+      0,
+      0
+    ],
+    "property-resource-setter-arguments": [
+      0,
+      0
+    ],
+    "property-packed-setter-arguments": [
+      0,
+      0
+    ]
+  },
+  "concrete_object_arguments": [
+    "godot.api.LabelSettings?",
+    "godot.api.MainLoop?"
+  ],
+  "tested_raw_packet_rows": [
+    [
+      10004,
+      "referenceInput",
+      "EncodedObjectAsID",
+      "-9223372008903932408",
+      true
+    ],
+    [
+      10004,
+      "referenceInput",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      10004,
+      "referenceInput",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      10010,
+      "loopInput",
+      "EncodedObjectAsID",
+      "27380418038",
+      true
+    ]
+  ],
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "65cbceade54609a30da3cd5b17d1e5bbffa0d0710a9dcf8ec5849059a9fc5721",
+    "binding/src/scripts/kotlin/break_store.kt": "8f865080ab7eebc19bc5bff5c0012616b1ee3c31d5b4833a797155847fb4ec4c",
+    "parity/debugger_authored_conditions.py": "1707a126cf2b8f022948d928c927702b332db2a9bed9b9befd93cec1bad79841"
+  },
+  "artifact_sha256": {
+    "before-engine.log": "11dde065b218256c6c10c139786f803f6e1c0b55caff51aba23465a266074a3f",
+    "before.log": "87ad1db9d85e79172743c9fc0be2d5c16f9fce5ed890f6dbacd7ea8fe9b92a1a",
+    "property-node-setter-arguments-engine.log": "fd6e640df7484090c03cb9d38136419a13f42b73f43b6d5fe6273570ded5d247",
+    "property-node-setter-arguments.log": "4e10cfc535abf57300743bf1001a831465ffdecced8488b4942fc09feb10f30e",
+    "property-resource-setter-arguments-engine.log": "74116dec92d2030c9bab8af6beacbbd296fd108897894072d89fe7f6e66404d4",
+    "property-resource-setter-arguments.log": "7c8cb5df781b80f17a783c4b807308ca5c1a1564294e586c9ebbaa1a46aafea1",
+    "property-packed-setter-arguments-engine.log": "2a8dd39e9605ec3367b079a3bebff4ec128844b47888adc0d68cb90bf003c1c8",
+    "property-packed-setter-arguments.log": "275941877081dc1699b633bb15dd3e22b243271c1f2d08a5179b8d368e86c527",
+    "before-build.log": "74c86416dc2bc9874efe2af8769e8815e61f04d6b8e06b32c8aa302a02e5d64b",
+    "after-build.log": "f87896eaba21cf7d2dc3d09ebee1ece51cf0279d022c45fd7c312c54f619e841"
+  }
+}
