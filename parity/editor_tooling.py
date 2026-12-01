@@ -994,6 +994,9 @@ def main():
     if args.only == "kbudgetinlinebound":
         probes.append(("kbudgetinlinebound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INLINE_BOUND_RESULT"))
+    if args.only == "kbudgetinlinefunctionbound":
+        probes.append(("kbudgetinlinefunctionbound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND_RESULT"))
     if args.analysis_api_dir is not None:
         probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
                       for mode, markers in ANALYSIS_PROBES.items())
@@ -1007,7 +1010,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1029,7 +1032,7 @@ def main():
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
                 if mode in ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver",
-                            "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound"):
+                            "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound"):
                     budget = project / "scripts"
                     for index in range(260):
                         (budget / f"BudgetFiller{index:03}.kt").write_text(
@@ -1041,7 +1044,7 @@ def main():
                         "    fun budgetPick(input: String): Int = input.length\n"
                         "}\n"
                         "fun budgetFactory(value: ZGroupedBudgetPick) = value\n")
-                    if mode in ("kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound"):
+                    if mode in ("kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound"):
                         (budget / "ZGroupedBudgetGeneric.kt").write_text(
                             "package proof.grouped\n"
                             "open class ZGroupedBudgetGeneric<T> {\n"

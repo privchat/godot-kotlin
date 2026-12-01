@@ -1,0 +1,45 @@
+{
+  "baseline": "dad93ea7",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "debug_dylib_sha256": "abb96cc31f9a5e77501eee0b874b04d7afdb01b8bc157d77b9572d21d0993ef8",
+  "filler_sources": 260,
+  "budget_files": 256,
+  "cases": {
+    "before": {
+      "exit": 1,
+      "engine_seconds": 111.6,
+      "markers": [
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND excluded_type_refused=true",
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND direct=true grouped=false safe=false wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND_RESULT failures=1"
+      ],
+      "sha256": "9a0ea47dd1fcada9f19180eeea4cc503cf94661ccdc0c7ae9f413a8c225b1fa3"
+    },
+    "after": {
+      "exit": 0,
+      "engine_seconds": 76.3,
+      "markers": [
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND excluded_type_refused=true",
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND direct=true grouped=true safe=true wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND_RESULT failures=0"
+      ],
+      "sha256": "6eb9129f806dd26bac714bd2af069975f194b288accd8b44f9b4829af74f4c75"
+    },
+    "named-inline-control": {
+      "exit": 0,
+      "engine_seconds": 76.1,
+      "markers": [
+        "KOTLIN_BUDGET_INLINE_BOUND excluded_type_refused=true",
+        "KOTLIN_BUDGET_INLINE_BOUND direct=true grouped=true safe=true wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_INLINE_BOUND_RESULT failures=0"
+      ],
+      "sha256": "3679089eb17359ffa939bb538dbfeb3cf3bea53e4b73ad0a121ffe8527f64af0"
+    }
+  },
+  "index": {
+    "cases": 111,
+    "checks": 790,
+    "failures": 0,
+    "sha256": "036027c2ac674675447e837d0455b208d686d690efc8db83343d2e3e81b1b121"
+  }
+}

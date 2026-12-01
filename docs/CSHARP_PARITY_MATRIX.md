@@ -127,7 +127,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 - 官方 beta3 的 1,116 文件真实 CodeEdit 重现补全为空。修复后补全、只读源码跳转、未保存内容保全，以及普通缓存过期拒绝通过。分组复验通过派发、作用域和上下文实参。长未保存缓冲区的补全与跳转通过专项和七项相关回归，修复后的预算组也完整通过。[四组上下文专项](../logs/development/beta3-p0-context-partition-recheck/result.json)[上下文复验](../logs/development/beta3-p0-context-budget-recheck/result.json) · [长缓冲区专项](../logs/development/beta3-p0-late-buffer-codeedit/result.json)[源码专项](../logs/development/beta3-p0-frozen-compiler-graph-context/README.md)
 - 官方 beta3 无头专项通过同步实例表达式 setter 和缺失结构路径的中断子模块恢复。冻结版编辑器套件另有大型图补全失败与上下文超时两项记录。[调试](../logs/development/beta3-p0-expression-setter-frames/result.json) · [Git](../logs/development/beta3-p0-submodule-absent-opposite-slot/manifest.json) · [冻结版失败](../logs/development/beta3-p0-frozen-compiler-graph-context/README.md)
 - 真实 FileAccess 的混合字典快照补齐嵌套读取后的等值查找，官方 Kotlin 和 C# 七项一致，数值回归通过。[字典对照](../logs/development/beta3-p0-file-dictionary-mixed-values/result.json)
-- 部分索引下的嵌套内联泛型上界通过真实 CodeEdit 验收，覆盖精准源码位置和三类拒绝。[源码专项](../logs/development/beta3-p0-inline-receiver-bounds/result.json)
+- 部分索引下的嵌套内联泛型上界通过真实 CodeEdit 验收，覆盖命名与函数类型、精准源码位置和三类拒绝。[命名类型](../logs/development/beta3-p0-inline-receiver-bounds/result.json) · [内嵌函数类型](../logs/development/beta3-p0-inline-callable-receiver-bounds/result.json)
 - 官方 beta3 通过公开入口验收 2D／3D 物理扩展位宽，覆盖合法值域、超宽拒绝、参数索引和释放。[物理专项](../logs/development/beta3-p0-direct-body-extension-widths/result.json)
 - 官方 beta3 的渲染视图数量和文本运行段字号已通过公开方法 Kotlin/C# 对照及超宽返回拒绝。[API 专项](../logs/development/beta3-p0-render-text-extension-widths/result.json)
 - 官方 beta3 的可用包数与字节数查询通过 Kotlin 和 C# 公开入口对照，Kotlin 修复前四个超宽用例失败，修复后全部通过。[API 专项](../logs/development/beta3-p0-stream-packet-extension-widths/result.json)

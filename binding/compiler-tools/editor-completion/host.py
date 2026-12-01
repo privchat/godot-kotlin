@@ -2549,9 +2549,10 @@ def call_arguments(masked, offset):
 
 
 def plain_type_parameters(text):
-    """Read the name and optional full nested named bound of each inline type parameter."""
-    # Keep unsupported annotations, function types and braced expressions outside this proof.
-    if any(char in text for char in "()[]{}"):
+    """Read the name and optional fully parsed bound of each inline type parameter."""
+    # The bounded type parser must consume each bound, including its callable type
+    # arguments. Bracketed and braced expressions stay outside the proof.
+    if any(char in text for char in "[]{}"):
         return None
     names = set()
     cursor = skip_whitespace(text, 0)

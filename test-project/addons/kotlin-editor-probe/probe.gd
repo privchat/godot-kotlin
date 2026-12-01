@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_grouped_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
+		call_deferred("_kotlin_budget_grouped_receiver", false, false, true, false, true, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinebound":
 		call_deferred("_kotlin_budget_grouped_receiver", false, false, true, false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetwherereceiver":
@@ -19481,7 +19483,7 @@ func _kotlin_native_highlighter() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false, generic: bool = false, parameterized_where: bool = false, parameterized_inline: bool = false) -> void:
+func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = false, generic: bool = false, parameterized_where: bool = false, parameterized_inline: bool = false, inline_function: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19515,6 +19517,11 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		prefix = "package test.project\nimport proof.grouped.*\n"
 		prefix += "fun <T : ZGroupedBudgetGeneric<Map<String, List<ZGroupedBudgetPayload>?>>, V> inspect("
 		prefix += "subject: T, optional: T?, value: Map<String, List<ZGroupedBudgetPayload>?>, unused: V) {\n"
+	if inline_function:
+		var value_type := "Map<String, (List<ZGroupedBudgetPayload>) -> Int>"
+		prefix = "package test.project\nimport proof.grouped.*\n"
+		prefix += "fun <T : ZGroupedBudgetGeneric<" + value_type + ">> inspect(subject: T, optional: T?) {\n"
+		prefix += "    val value: " + value_type + " = emptyMap()\n"
 	var cases := [
 		[plain_prefix, "subject.budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
 		[prefix, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
@@ -19544,7 +19551,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		var source := str(fixture[0]) + query + (ending if fixture[0] == prefix else "\n}\n")
 		editor.text = source
 		editor.set_caret_line(0)
-		editor.symbol_lookup.emit("budgetPick", 3, query.find("budgetPick") + 1)
+		editor.symbol_lookup.emit("budgetPick", str(fixture[0]).count("\n"), query.find("budgetPick") + 1)
 		var found := await _until_ms(func():
 			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[3])):
@@ -19562,26 +19569,26 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	for call in ["((subject)).budgetPick(true)", factory + "(subject).budgetPick(1)"]:
 		var query := "    val result = " + str(call)
 		editor.text = prefix + query + ending
-		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", prefix.count("\n"), query.find("budgetPick") + 1))
 	if defaulted:
 		var query := "    val result = ((subject)).budgetPick(1)"
 		editor.text = prefix.replace("flag: Boolean = true", "flag: Boolean = (1 < 2)") + query + "\n}\n"
-		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", prefix.count("\n"), query.find("budgetPick") + 1))
 		var template := prefix.replace("flag: Boolean = true, count: Long = -1L",
 			"label: String = \"fixed\", message: String = \"$label\"")
 		editor.text = template + query + "\n}\n"
-		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", prefix.count("\n"), query.find("budgetPick") + 1))
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	if bounded:
 		var query := "    val result = ((subject)).budgetPick(1)"
 		var unproved_header := where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, U : List<String> {")
 		editor.text = unproved_header + query + "\n}\n"
-		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", prefix.count("\n"), query.find("budgetPick") + 1))
 	if generic:
 		var query := "    val result = ((optional))?.budgetPick(value)"
 		editor.text = prefix.replace("ZGroupedBudgetPayload", "ZLateType") + query + ending
-		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", prefix.count("\n"), query.find("budgetPick") + 1))
 	var expected_refusals := [true, true, true, true] if defaulted else (
 		[true, true, true] if bounded or generic else [true, true])
 	var marker := "KOTLIN_BUDGET_GROUPED_RECEIVER"
@@ -19591,6 +19598,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		marker = "KOTLIN_BUDGET_BOUNDED_RECEIVER"
 	elif parameterized_where:
 		marker = "KOTLIN_BUDGET_WHERE_RECEIVER"
+	elif inline_function:
+		marker = "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND"
 	elif parameterized_inline:
 		marker = "KOTLIN_BUDGET_INLINE_BOUND"
 	elif generic:
