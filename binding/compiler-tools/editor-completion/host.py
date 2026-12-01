@@ -2369,12 +2369,15 @@ PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern 
 PLAIN_PARAMETER_DEFAULT = r"(?:[+-]?[0-9]+(?:[lL]|[uU][lL]?)?|true|false|null)"
 PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE
                              + r"(?:\s*=\s*" + PLAIN_PARAMETER_DEFAULT + r")?\s*")
-# Unqualified, non-reified type parameters with one plain upper bound have no hidden
-# dependency: scope_types already adds the bound to the required source closure.
-PLAIN_TYPE_PARAMETER = IDENTIFIER.pattern + r"\s*:\s*" + PLAIN_PARAMETER_TYPE
-PLAIN_TYPE_PARAMETERS = r"<\s*" + PLAIN_TYPE_PARAMETER + r"(?:\s*,\s*" + PLAIN_TYPE_PARAMETER + r")*\s*,?\s*>"
-PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+(?:" + PLAIN_TYPE_PARAMETERS + r"\s*)?" + IDENTIFIER.pattern
-                                   + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
+# Only plain named bounds enter the lexical proof. scope_types includes both
+# inline and where-clause bounds in the required source closure.
+PLAIN_TYPE_BOUND = IDENTIFIER.pattern + r"\s*:\s*" + PLAIN_PARAMETER_TYPE
+PLAIN_TYPE_PARAMETER = r"\s*(" + IDENTIFIER.pattern + r")(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*"
+PLAIN_FUNCTION_HEADER = re.compile(
+    FUNCTION_SCOPE.pattern + r"\s+(?:<(?P<type_parameters>[^<>]*)>\s*)?" + IDENTIFIER.pattern
+    + r"\s*\((?P<parameters>[^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?"
+    + r"(?:\s+where\s+(?P<constraints>" + PLAIN_TYPE_BOUND + r"(?:\s*,\s*" + PLAIN_TYPE_BOUND + r")*))?\s*"
+)
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
                              + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
 GUARD_LITERAL = r'(?:null|true|false|-?[0-9]+|"[^"\\$\r\n]*")'
@@ -2530,8 +2533,20 @@ def has_plain_function_parameter(header, name):
     function = PLAIN_FUNCTION_HEADER.fullmatch(header)
     if function is None:
         return False
+    if function["type_parameters"] is not None:
+        type_names = set()
+        for part in function["type_parameters"].strip().removesuffix(",").split(","):
+            parameter = re.fullmatch(PLAIN_TYPE_PARAMETER, part)
+            if parameter is None or parameter[1] in type_names or parameter[1] in KOTLIN_HARD_KEYWORDS:
+                return False
+            type_names.add(parameter[1])
+        for constraint in (function["constraints"] or "").split(","):
+            if constraint and constraint.split(":", 1)[0].strip() not in type_names:
+                return False
+    elif function["constraints"] is not None:
+        return False
     names = set()
-    for part in function[1].strip().removesuffix(",").split(","):
+    for part in function["parameters"].strip().removesuffix(",").split(","):
         parameter = PLAIN_PARAMETER.fullmatch(part)
         if parameter is None or parameter[1] in names or parameter[1] in KOTLIN_HARD_KEYWORDS:
             return False

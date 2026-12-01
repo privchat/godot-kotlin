@@ -19435,23 +19435,31 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		prefix = "package test.project\nimport proof.grouped.*\nfun inspect(subject: ZGroupedBudgetPick, optional: ZGroupedBudgetPick? = null, flag: Boolean = true, count: Long = -1L) {\n"
 	if bounded:
 		prefix = "package test.project\nimport proof.grouped.*\nfun <T : ZGroupedBudgetPick> inspect(subject: T, optional: T?) {\n"
+	var cases := [
+		[plain_prefix, "subject.budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
+		[prefix, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"],
+		[prefix, "(optional)?.budgetPick(\"one\")", "input: String", "ZGroupedBudgetPick.kt"],
+	]
+	var where_prefix := prefix.replace("<T : ZGroupedBudgetPick>", "<T>").replace("optional: T?) {", "optional: T?) where T : ZGroupedBudgetPick {")
+	if bounded:
+		cases.append([where_prefix, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"])
+		cases.append([
+			where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, T : ZGroupedBudgetOther {"),
+			"(optional)?.budgetPick(1.5)", "input: Double", "ZGroupedBudgetOther.kt"
+		])
 	var matches: Array[bool] = []
-	for fixture in [
-		["subject.budgetPick(1)", "input: Int"],
-		["((subject)).budgetPick(1)", "input: Int"],
-		["(optional)?.budgetPick(\"one\")", "input: String"],
-	]:
-		var query := "    val result = " + str(fixture[0])
-		var source := (plain_prefix if matches.is_empty() else prefix) + query + "\n}\n"
+	for fixture in cases:
+		var query := "    val result = " + str(fixture[1])
+		var source := str(fixture[0]) + query + "\n}\n"
 		editor.text = source
 		editor.set_caret_line(0)
 		editor.symbol_lookup.emit("budgetPick", 3, query.find("budgetPick") + 1)
 		var found := await _until_ms(func():
 			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if preview == null or not preview.visible or not preview.title.ends_with("/ZGroupedBudgetPick.kt"):
+			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[3])):
 				return false
 			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[1])
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[2])
 		, 20000)
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview != null:
@@ -19471,7 +19479,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	if bounded:
 		var query := "    val result = ((subject)).budgetPick(1)"
-		var unproved_header := prefix.replace("<T : ZGroupedBudgetPick>", "<T>").replace("optional: T?) {", "optional: T?) where T : ZGroupedBudgetPick {")
+		var unproved_header := where_prefix.replace("ZGroupedBudgetPick {", "ZGroupedBudgetPick, T : List<String> {")
 		editor.text = unproved_header + query + "\n}\n"
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	var expected_refusals := [true, true, true] if defaulted or bounded else [true, true]
@@ -19480,12 +19488,13 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 		marker = "KOTLIN_BUDGET_DEFAULTED_RECEIVER"
 	elif bounded:
 		marker = "KOTLIN_BUDGET_BOUNDED_RECEIVER"
-	_check(matches == [true, true, true] and refusals == expected_refusals and unchanged and indexed,
+	_check(not matches.has(false) and refusals == expected_refusals and unchanged and indexed,
 		"over-budget grouped receiver missed an exact target or bypassed refusal")
 	if defaulted:
 		print(marker, " computed_default_refused=", refusals[2])
 	elif bounded:
-		print(marker, " where_bound_refused=", refusals[2])
+		print(marker, " where_bound=", matches[3], " where_intersection=", matches[4],
+			" parameterized_bound_refused=", refusals[2])
 	print(marker, " direct=", matches[0], " grouped=", matches[1],
 		" safe=", matches[2], " wrong_argument_refused=", refusals[0], " computed_refused=", refusals[1],
 		" disk=", unchanged, " over_budget=", indexed)

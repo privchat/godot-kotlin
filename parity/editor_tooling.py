@@ -1021,6 +1021,12 @@ def main():
                         "    fun budgetPick(input: String): Int = input.length\n"
                         "}\n"
                         "fun budgetFactory(value: ZGroupedBudgetPick) = value\n")
+                    if mode == "kbudgetboundedreceiver":
+                        (budget / "ZGroupedBudgetOther.kt").write_text(
+                            "package proof.grouped\n"
+                            "interface ZGroupedBudgetOther {\n"
+                            "    fun budgetPick(input: Double): Int\n"
+                            "}\n")
                 elif mode == "kobjectextensioncompletion":
                     (project / "scripts/ObjectExtensions.kt").write_text("""package audit.objectext
 

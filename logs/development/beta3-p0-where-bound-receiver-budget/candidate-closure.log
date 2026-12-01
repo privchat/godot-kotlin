@@ -1,0 +1,6 @@
+single census=262 proof=True
+intersection census=262 proof=True
+missing_first_bound census=262 proof=False
+missing_second_bound census=262 proof=False
+parameterized_bound census=262 proof=False
+foreign_constraint census=262 proof=False

@@ -1,0 +1,99 @@
+{
+  "base_sha": "453861dcc64baef705fdc4842f87536ad064c2a7",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "entry": "Godot ScriptEditor CodeEdit.symbol_lookup with default Kotlin/Native FIR and unsaved buffer",
+  "scope": "Plain named upper bounds in a function where clause, including multiple bounds. Missing, parameterized or foreign constraints do not prove a truncated source closure.",
+  "analysis_api_enabled": false,
+  "unchanged_inputs": "Same official engine, native debug library, FIR plugin, fixture and harness. Only the Python source-closure host differs.",
+  "compiler_file_budget": 256,
+  "fixture_same_package_files": 262,
+  "engine_results": {
+    "baseline": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetboundedreceiver"
+      ],
+      "engine_exit": 1,
+      "harness_exit": 1,
+      "checks": {
+        "where_bound": false,
+        "where_intersection": false,
+        "parameterized_bound_refused": true,
+        "direct": true,
+        "grouped": false,
+        "safe": false,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "engine_seconds": 111.6,
+      "sha256": {
+        "binding/compiler-tools/editor-completion/host.py": "8c5f8832d4212b5365a2d1d811abe3aefe3129e6365a2a34eeff2f3756e26e23",
+        "parity/editor_tooling.py": "9776158e65192d9f1c68af9e434b2860acfe624e5c8d74a0427a7bc3e773ade5",
+        "test-project/addons/kotlin-editor-probe/probe.gd": "659aee9ab0dddf2860ffde09cbca26cc316df48664ffa5a9b8bc08b078f8edf9",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "51914f553839075e36f71a9b85640ffae7adf0f41a5c3b44549d26dd50ce5f41",
+        "binding/build/compiler-tools/godot-editor-completion.jar": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8"
+      },
+      "engine_log": "baseline.log",
+      "closure_log": "baseline-closure.log"
+    },
+    "candidate": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetboundedreceiver"
+      ],
+      "engine_exit": 0,
+      "harness_exit": 0,
+      "checks": {
+        "where_bound": true,
+        "where_intersection": true,
+        "parameterized_bound_refused": true,
+        "direct": true,
+        "grouped": true,
+        "safe": true,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "engine_seconds": 76.4,
+      "sha256": {
+        "binding/compiler-tools/editor-completion/host.py": "7754a419c32b5f57d430bfafb72c3b96e00b29d79efa527687e6746f13e5931f",
+        "parity/editor_tooling.py": "9776158e65192d9f1c68af9e434b2860acfe624e5c8d74a0427a7bc3e773ade5",
+        "test-project/addons/kotlin-editor-probe/probe.gd": "659aee9ab0dddf2860ffde09cbca26cc316df48664ffa5a9b8bc08b078f8edf9",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "51914f553839075e36f71a9b85640ffae7adf0f41a5c3b44549d26dd50ce5f41",
+        "binding/build/compiler-tools/godot-editor-completion.jar": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8"
+      },
+      "engine_log": "candidate.log",
+      "closure_log": "candidate-closure.log"
+    }
+  },
+  "index_regression": {
+    "command": [
+      "python3",
+      "parity/editor_index_selection.py"
+    ],
+    "exit": 0,
+    "log": "index.log"
+  },
+  "integrated_inline_and_where_regression": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetboundedreceiver",
+    "engine_exit": 0,
+    "harness_exit": 0,
+    "checks": [
+      "KOTLIN_BUDGET_BOUNDED_RECEIVER where_bound=true where_intersection=true parameterized_bound_refused=true",
+      "KOTLIN_BUDGET_BOUNDED_RECEIVER direct=true grouped=true safe=true wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_BOUNDED_RECEIVER_RESULT failures=0"
+    ],
+    "log": "integrated-inline-and-where.log",
+    "fixture_sha256": "1e0448fa26ba930134c5caa1f09f8e4f88161555faf98c0bdc391e9c0aecb25c",
+    "log_sha256": "49454a0060b6e883199b841ab5968822d86edca5f1fe195a31d23f3b3601e90d"
+  }
+}
