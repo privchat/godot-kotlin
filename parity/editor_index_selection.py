@@ -823,6 +823,8 @@ def main():
                                       "class Leaf { fun memberPick() = 1 }\n"))
         long_body = (f"package {PACKAGE}\nfun inspect() {{\n    val chosen = chain000()\n"
                      "    chosen.memberPick()\n}\n")
+        generic_files = [(name, text + "class GenericLeaf<T> { fun memberPick() = 2 }\n"
+                          if name == "Leaf.kt" else text) for name, text in chain_files]
         for label, base, body, name, call, proven in (
                 ("present", chain_files, member_body, "memberPick", "    chosen.memberPick(", True),
                 ("closure_dropped", long_chain, long_body, "memberPick", "    chosen.memberPick(", False),
@@ -893,6 +895,19 @@ def main():
                 ("parameter_numeric_defaults", chain_files, parameter_body.replace("count: Int,",
                     "amount: Float = -.2e+3F, mask: UInt = 0xAB_CDu, flags: Long = 0b01_10L,"),
                  "memberPick", "    chosen?.memberPick(", True),
+                ("parameter_applied_type", generic_files, parameter_body.replace("Leaf?,",
+                    "GenericLeaf<Map<String, List<Int>?>>? = null,"),
+                 "memberPick", "    chosen?.memberPick(", True),
+                ("parameter_applied_type_projection", generic_files, parameter_body.replace("Leaf?,",
+                    "GenericLeaf<Map<String, *>>?,"),
+                 "memberPick", "    chosen?.memberPick(", True),
+                ("parameter_applied_type_unclosed", generic_files, parameter_body.replace("Leaf?,",
+                    "GenericLeaf<Map<String, List<Int>?,"),
+                 "memberPick", "    chosen?.memberPick(", False),
+                ("parameter_applied_type_dropped", [*generic_files, ("ZLateType.kt", f"package {PACKAGE}\n// " +
+                    "x" * 16_384 + "\nclass ZLateType\n")], parameter_body.replace("Leaf?,",
+                    "GenericLeaf<Map<String, List<ZLateType>>>?,"),
+                 "memberPick", "    chosen?.memberPick(", False),
                 ("parameter_template_default", chain_files, parameter_body.replace("count: Int,",
                     """label: String = "parcel", message: String = "$label","""),
                  "memberPick", "    chosen?.memberPick(", False),
@@ -941,6 +956,8 @@ def main():
                     check(case, "receiver_closure_selected",
                           all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))
+            if label == "parameter_applied_type_dropped":
+                check(case, "type_argument_excluded", "res://scripts/ZLateType.kt" not in resources(selected))
             cases[case].update(files=len(base), selected=len(selected), jump_scope=scope)
 
         # 24. A type parameter list may wrap before the function name, and the review's Int overload does.

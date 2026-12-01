@@ -2380,8 +2380,8 @@ PLAIN_PARAMETER_DEFAULT = (r"(?:[+-]?(?:" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]
 LITERAL_ESCAPE = r"""\\(?:[btnr"'\\$]|u[0-9a-fA-F]{4})"""
 PLAIN_STRING_LITERAL = re.compile(r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r')*"')
 PLAIN_CHAR_LITERAL = re.compile(r"'(?:[^'\\\r\n]|" + LITERAL_ESCAPE + r")'")
-PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE
-                             + r"(?:\s*=\s*" + PLAIN_PARAMETER_DEFAULT + r")?\s*")
+PLAIN_PARAMETER = re.compile(r"(" + IDENTIFIER.pattern + r")\s*:\s*")
+PARAMETER_END = re.compile(r"(?:=\s*" + PLAIN_PARAMETER_DEFAULT + r"\s*)?(?:,\s*|$)")
 # Only plain named bounds enter the lexical proof. scope_types includes both
 # inline and where-clause bounds in the required source closure.
 PLAIN_TYPE_BOUND = IDENTIFIER.pattern + r"\s*:\s*" + PLAIN_PARAMETER_TYPE
@@ -2574,11 +2574,22 @@ def has_plain_function_parameter(header, name):
     elif function["constraints"] is not None:
         return False
     names = set()
-    for part in function["parameters"].strip().removesuffix(",").split(","):
-        parameter = PLAIN_PARAMETER.fullmatch(part)
+    parameters = function["parameters"]
+    cursor = skip_whitespace(parameters, 0)
+    while cursor < len(parameters):
+        parameter = PLAIN_PARAMETER.match(parameters, cursor)
         if parameter is None or parameter[1] in names or parameter[1] in KOTLIN_HARD_KEYWORDS:
             return False
+        # Reuse the bounded type parser so generic commas remain inside their type. This
+        # checks syntax only; scope_types supplies the names for the source closure.
+        declared_type = anchor_type(parameters, parameter.end(), apply_anchor_arguments)
+        if declared_type is None or declared_type[0] is None:
+            return False
+        end = PARAMETER_END.match(parameters, declared_type[1])
+        if end is None:
+            return False
         names.add(parameter[1])
+        cursor = end.end()
     return name in names
 
 
