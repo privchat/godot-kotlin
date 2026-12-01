@@ -1,0 +1,12 @@
+{
+  "commit": "9bb34b5543376e5824389a9cf04ed9fdd994b74f",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "mode": "headless",
+  "scope": "expanded linked Pull sub-gate inside the frozen ten-step suite",
+  "command": "python3 parity/linked_pull_large.py --expanded",
+  "cases": 12,
+  "failures": 0,
+  "exit": 0,
+  "log": "linked-pull-expanded.log",
+  "log_sha256": "643198a20e9a8a574b8461e741ecb7949f54a84226d8d80f57da5650a39c3ecd"
+}
