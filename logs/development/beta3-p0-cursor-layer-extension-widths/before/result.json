@@ -1,0 +1,34 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+    ],
+    "refusals": [
+      "CURSOR_LAYER_WIDTHS_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-cursor-layer-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 1,
+    "seconds": 0.8,
+    "workflow": [
+      "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+    ],
+    "refusals": [
+      "CURSOR_LAYER_WIDTHS_REFUSALS [false, false, false, false, false, false, false]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-cursor-layer-widths-kotlin.log",
+    "passed": false
+  },
+  "passed": false,
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "base": "74fcbe1c58a7673ae2390f45475e4165b22d6a07",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "5d9c34458425a1ff79fb4d026943148e778aeec31054efb4b846f26d8be9f34b"
+}

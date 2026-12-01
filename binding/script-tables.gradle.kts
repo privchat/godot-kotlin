@@ -9241,7 +9241,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             ((method.arguments.isEmpty() &&
                 ((method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
                     engineDerives(script.baseType, "XRInterfaceExtension")) ||
-                    (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")))) ||
+                    (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")) ||
+                    (method.name == "_get_layered_type" && engineDerives(script.baseType, "TextureLayered")))) ||
+                (method.name == "_get_cursor_shape" && method.arguments.singleOrNull()?.type == "Vector2" &&
+                    engineDerives(script.baseType, "Control")) ||
                 (((method.arguments.isEmpty() &&
                     method.name in setOf("_get_collision_layer", "_get_collision_mask", "_get_contact_count")) ||
                     (method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
@@ -9249,12 +9252,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                     (engineDerives(script.baseType, "PhysicsDirectBodyState2DExtension") ||
                         engineDerives(script.baseType, "PhysicsDirectBodyState3DExtension"))))
         ) {
-            // The native XR, render and physics receivers narrow these Variant integers.
+            // Match each receiver's native return width and no-override value.
             val signed = method.name in setOf("_get_camera_feed_id", "_get_contact_count",
-                "_get_contact_local_shape", "_get_contact_collider_shape")
+                "_get_contact_local_shape", "_get_contact_collider_shape", "_get_cursor_shape")
             val maximum = if (signed) "Int.MAX_VALUE" else "UInt.MAX_VALUE"
-            val fallback = if (method.name == "_get_view_count" &&
-                engineDerives(script.baseType, "XRInterfaceExtension")) "1L" else "0L"
+            val fallback = when {
+                method.name == "_get_cursor_shape" -> "state.user.getDefaultCursorShape().value"
+                method.name == "_get_view_count" && engineDerives(script.baseType, "XRInterfaceExtension") -> "1L"
+                else -> "0L"
+            }
             if (method.returnType == "ULong") {
                 line("    frame.returnLong($call.takeIf { it <= $maximum.toULong() }?.toLong() ?: $fallback)")
             } else {

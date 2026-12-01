@@ -1,0 +1,108 @@
+{
+  "before": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+      ],
+      "refusals": [
+        "CURSOR_LAYER_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-cursor-layer-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 1,
+      "seconds": 0.8,
+      "workflow": [
+        "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+      ],
+      "refusals": [
+        "CURSOR_LAYER_WIDTHS_REFUSALS [false, false, false, false, false, false, false]"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-cursor-layer-widths-kotlin.log",
+      "passed": false
+    },
+    "passed": false,
+    "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+    "base": "74fcbe1c58a7673ae2390f45475e4165b22d6a07",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_debug_sha256": "5d9c34458425a1ff79fb4d026943148e778aeec31054efb4b846f26d8be9f34b"
+  },
+  "after": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 1.2,
+      "workflow": [
+        "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+      ],
+      "refusals": [
+        "CURSOR_LAYER_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-cursor-layer-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.7,
+      "workflow": [
+        "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+      ],
+      "refusals": [
+        "CURSOR_LAYER_WIDTHS_REFUSALS [true, true, true, true, true, true, true]"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-cursor-layer-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true,
+    "direct_body_regression": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "DIRECT_BODY_WIDTHS_SHARED ordinary=true signed=true unsigned=true indices=true recovered=true released=true"
+        ],
+        "refusals": [
+          "DIRECT_BODY_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-direct-body-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "DIRECT_BODY_WIDTHS_SHARED ordinary=true signed=true unsigned=true indices=true recovered=true released=true"
+        ],
+        "refusals": [
+          "DIRECT_BODY_WIDTHS_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-direct-body-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+    "base": "74fcbe1c58a7673ae2390f45475e4165b22d6a07",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_debug_sha256": "16e8b783652b6a19d6b36cea982513b33dc392e418d6ec194eb8ec5612886051"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "c537cc7e93eca93cb1b5caf88bb56868292f6eb27d26e39508ab70e7eb704a02",
+    "binding/src/scripts/kotlin/kotlin_cursor_width.kt": "17e86deeb5b58d2ac0bccc8e01281bf8ca255ab01f1231e77184f2d2a9fa89d3",
+    "binding/src/scripts/kotlin/kotlin_layer_type_width.kt": "78cfe516b60b4ee38fd631fb6a696846f9dbaffff7d4519e9ce33595d188c41e",
+    "parity/csharp-reference/scripts/CursorWidthReference.cs": "48883cb04ef0306ee1421e515ae79f3fb07e11b49488cb1ad398824f8e33bad8",
+    "parity/csharp-reference/scripts/LayerTypeWidthReference.cs": "92c824d47b98425922ac057946ec891deeca7fb0b5edac6ca237cbc953390370",
+    "parity/csharp_reference.py": "c139763e83e17941a306eb76dcc7c7a66562577ff880908135c8864457d65eec",
+    "parity/cursor-layer-extension-widths/probe.gd": "e297b7d643af3e7febc815854ced07be63da5b64a259d85d51b1337afc83cfb1"
+  }
+}
