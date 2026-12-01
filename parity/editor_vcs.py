@@ -5016,6 +5016,9 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
     parents = tuple((child / path).parent for path in (first, second)) if grouped else ()
+    if "-mixed-completed-structure-" in case:
+        parents += tuple(child / path for path in ("reshape", "reshape/deep", "flatten", "flatten/deep")
+                         if (child / path).is_dir())
     parent_identities = {parent: parent.lstat().st_ino for parent in parents}
     missing = {}
     directories = {}
@@ -6442,7 +6445,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     shared_ancestor_fixture = any("-parent-chain-ordinary-" in case for case in cases or ())
     shared_ancestor_one_sided = any("-parent-chain-ordinary-" in case and case.endswith("-one-sided")
                                     for case in cases or ())
-    structural_fixture = structural_completion_fixture or structural_export_fixture or structural_retained_fixture or absent_structural_fixture
+    grouped_structural_fixture = step_restage == "recover-grouped-mixed" and any(
+        "-mixed-completed-structure-" in case for case in cases or ())
+    structural_fixture = (structural_completion_fixture or structural_export_fixture or structural_retained_fixture
+                          or absent_structural_fixture or grouped_structural_fixture)
     mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
     staged_export_fixture = step_restage == "export-mixed-staged"
@@ -6968,6 +6974,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             leaf_paths += [child / "retired/deep/child.bin", child / "retired/deep/lower/more.bin", child / "previous/another.txt"]
         leaf_paths += [child / part / name for part in ("branch", "previous") for name in wide_directory_names]
         leaf_paths.extend(child / path for path in grouped_paths)
+        if grouped_structural_fixture:
+            leaf_paths.extend(child / path for path in initial_structure.keys() | target_structure.keys())
         if recovery_file_fixture or bounded_exchange_fixture or two_file_fixture:
             leaf_paths.extend(child / name for name in batch_files)
         if bounded_missing_fixture or missing_mixed_fixture or missing_mixed_directory_fixture:
@@ -6996,6 +7004,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                     directory_paths += ("retired/deep", "retired/deep/lower", "previous")
                 if grouped_directory_fixture:
                     directory_paths += GROUPED_DIRECTORY_ROOTS
+                if grouped_structural_fixture:
+                    directory_paths += ("reshape", "reshape/deep", "flatten", "flatten/deep")
                 names = {part: sorted(os.listdir(child / part)) for part in directory_paths
                          if (child / part).is_dir()} if path_set_fixture or grouped_directory_fixture else {}
                 return (snapshot((*protected, *leaf_paths)),
@@ -8356,7 +8366,7 @@ def main() -> int:
     parser.add_argument("--wide-missing-directory-case", choices=("roots-and-loose", "limit-roots-and-loose", "late-other-root"))
     parser.add_argument("--grouped-missing-directory-case", choices=("complete", "late"))
     parser.add_argument("--grouped-missing-file-case", choices=("complete", "late"))
-    parser.add_argument("--grouped-missing-mixed-case", choices=("complete", "late", "path-set"))
+    parser.add_argument("--grouped-missing-mixed-case", choices=("complete", "late", "path-set", "completed-structure"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8569,7 +8579,9 @@ def main() -> int:
             elif args.grouped_missing_mixed_case:
                 suffixes = {"complete": ("target-direction", "original-direction"),
                             "late": ("original-direction-late",),
-                            "path-set": ("path-set-target-direction", "path-set-original-direction")}
+                            "path-set": ("path-set-target-direction", "path-set-original-direction"),
+                            "completed-structure": ("completed-structure-target-direction",
+                                                    "completed-structure-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:

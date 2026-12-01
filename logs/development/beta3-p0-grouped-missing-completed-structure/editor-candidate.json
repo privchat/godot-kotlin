@@ -1,0 +1,48 @@
+{
+  "group_preflight": {
+    "receipt-before-missing-grouped-mixed-completed-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "witness-a/content"
+      ],
+      "requested_files": 40,
+      "restored_files": 22,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true
+    },
+    "receipt-before-missing-grouped-mixed-completed-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "witness-a/content"
+      ],
+      "requested_files": 40,
+      "restored_files": 22,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true
+    }
+  }
+}

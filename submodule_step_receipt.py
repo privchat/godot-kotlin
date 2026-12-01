@@ -1429,6 +1429,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 parents.update(absent_parents)
                 opposite_roots = tuple(sorted(root for root in structural_roots if root not in absent_roots and
                                               captured[root.decode()][0] == "original"))
+                if grouped_ordinary:
+                    need(not absent_roots and not opposite_roots,
+                         "complete all structural replacements before grouped ordinary recovery")
+                    destination_roots = tuple(sorted(structural_roots))
                 verify_captured_slots(captured, parents, (*opposite_roots, *destination_roots))
                 need(all(captured[path.decode()][0] == "target" for path in (files.keys() ^ other_tree.keys()) -
                          structural_paths - missing_files),
@@ -1444,7 +1448,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         missing.difference_update(descendants)
             retiring = False
             grouped_ordinary = (not completing_file and len(missing) > MAX_MISSING_FILES and
-                                not structural_roots and missing <= other_tree.keys())
+                                structural_paths.isdisjoint(missing) and missing <= other_tree.keys())
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
                 captured, layout_parents = capture_completion()
