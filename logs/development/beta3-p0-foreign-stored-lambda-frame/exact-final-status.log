@@ -1,0 +1,17 @@
+EXACT_FINAL_NATIVE_SHA256 3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59
+EXACT_FINAL_REMOTE_EXIT foreign-stored-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9541, 9533, 9541, 9533] log=/private/tmp/godot65-debug-source/final-foreign-stored-lambda-snapshot.log case=foreign-stored-lambda-snapshot
+
+EXACT_FINAL_REMOTE_EXIT stored-lambda-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9495, 9504, 9495, 9504] log=/private/tmp/godot65-debug-source/final-stored-lambda-snapshot.log case=stored-lambda-snapshot
+
+EXACT_FINAL_REMOTE_EXIT member-extension-compounds 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9426, 9434, 9450, 9458, 9482] log=/private/tmp/godot65-debug-source/final-member-extension-compounds.log case=member-extension-compounds
+
+EXACT_FINAL_REMOTE_EXIT inline-scope-snapshot 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[6659, 6662, 6677, 6680] log=/private/tmp/godot65-debug-source/final-inline-scope-snapshot.log case=inline-scope-snapshot
+
+EXACT_FINAL_REMOTE_EXIT nested-callback-bindings 0
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[7969, 7974, 7969, 7974, 7982, 7982] log=/private/tmp/godot65-debug-source/final-nested-callback-bindings.log case=nested-callback-bindings
+
+EXACT_FINAL_TERMINAL_EXIT 1 exact-final-terminal: expected custom-inline-locals stops ["res://scripts/break_store.kt:3301 in function 'kotlin_continuation_custom_inline_locals'", "res://scripts/break_store.kt:3308 in function 'kotlin_continuation_custom_inline_locals'"] with ['n: 3\nshared: 9\ntotal: 10\ndelta: 7', 'n: 3\ntotal: 3\nshared: 9\ndirect: 36\nvalue: 12'], got ["res://scripts/break_store.kt:3301 in function 'kotlin_continuation_custom_inline_locals'", "res://scripts/break_store.kt:3308 in function 'kotlin_continuation_custom_inline_locals'"] with ['n: 3\nshared: 9\ntotal: 10\ndelta: 7', 'n: 3\ntotal: 5\nshared: 9\ndirect: 36\nvalue: 12']; see /tmp/godot65-debug-source/terminal-raw/exact-final-terminal-custom-inline-locals.log

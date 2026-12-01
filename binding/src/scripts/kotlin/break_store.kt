@@ -9506,6 +9506,41 @@ class BreakStore : GodotScript() {
             )
         return "${result.number}:$observed:$continuationTrace"
     }
+    private var foreignLambda: ((String, Callable) -> Unit)? = null
+
+    fun kotlin_foreign_lambda_store(mode: Long): String {
+        continuationTrace = ""
+        var captured = 400L
+        foreignLambda = { foreignMarker, nested ->
+            continuationTrace += foreignMarker // unrelated lambda statement
+            nested.callWith(captured)
+            captured += 5L
+            if (mode == 2L) throw IllegalStateException("fixture handled")
+        }
+        return "stored"
+    }
+
+    fun kotlin_foreign_lambda_invoke(mode: Long, nested: Callable): String {
+        var invokerLocal = 500L
+        val action = checkNotNull(foreignLambda)
+        val holder = ContinuationStoredLambda { action(it, nested) }
+        fun rhs(): Long {
+            continuationTrace += "v"
+            invokerLocal += mode
+            return 4L
+        }
+        val result = holder.recoveringValue +
+            (/* foreign lambda caller resumed group */
+                rhs()
+            )
+        foreignLambda = null
+        return "${result.number}:$invokerLocal:$continuationTrace"
+    }
+
+    fun kotlin_foreign_lambda_nested(value: Long): String {
+        continuationTrace += "n" // actual nested engine frame
+        return value.toString()
+    }
 }
 
 private class ContinuationMemberAmount(val number: Long)

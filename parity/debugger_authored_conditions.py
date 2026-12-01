@@ -50,6 +50,8 @@ func run_probe() -> void:
                 arguments[index] = int(arguments[index])
         if translation != null:
             arguments.append(translation.get_instance_id())
+        if fixture.get("engine_callbacks", {}).has(invocation[0]):
+            arguments.append(Callable(store, fixture.engine_callbacks[invocation[0]]))
         values.append(store.callv(StringName(invocation[0]), arguments))
     store.free()
     var state: String = KotlinScript.new().probe_state()
@@ -74,6 +76,7 @@ var locals := {}
 var step_after: Array[int] = []
 var unique_locals: Array = []
 var seen_locals := {}
+var record_full_stack := false
 
 func _initialize() -> void:
     receive.call_deferred()
@@ -114,6 +117,7 @@ func receive() -> void:
                 thread = int(msg[1])
                 var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
                 unique_locals = fixture.get("unique_locals", [])
+                record_full_stack = fixture.get("record_full_stack", false)
                 for line in fixture.get("step_after", []):
                     step_after.append(int(line))
                 for line in fixture.anchors:
@@ -123,6 +127,8 @@ func receive() -> void:
                 send("get_stack_dump", [])
             "stack_dump":
                 frame = data.slice(1, 4)
+                if record_full_stack:
+                    print("AUTHORED_CONDITIONS_REMOTE_STACK ", JSON.stringify(data))
                 send("get_stack_frame_vars", [0])
             "stack_frame_vars":
                 remaining = int(data[0])
@@ -1129,6 +1135,36 @@ def stored_lambda_snapshot(source):
     }
     expected = [([STORE, line, function], {"continuationTrace": "l", "observed": observed, "privateMarker": marker})
                 for _ in (1, 2) for line, observed, marker in ((inner, 300, "l"), (resumed, 305, None))]
+    return fixture, expected
+
+
+def foreign_stored_lambda_snapshot(source):
+    store = "kotlin_foreign_lambda_store"
+    invoke = "kotlin_foreign_lambda_invoke"
+    nested = "kotlin_foreign_lambda_nested"
+    unrelated = next(line for line, text in method_lines(source, store) if "unrelated lambda statement" in text)
+    caller = method_lines(source, invoke)
+    holder = next(index for index, text in enumerate(source) if "private class ContinuationStoredLambda(" in text)
+    # The same-source getter's existing statement hook is the last line recorded before
+    # entering the stored callback. The callback must not repaint it while the nested call stops.
+    before_callback = next(line for line, text in enumerate(source[holder:], holder + 1) if 'effect("l")' in text)
+    resumed = next(line for line, text in caller if "foreign lambda caller resumed group" in text)
+    nested_stop = next(line for line, text in method_lines(source, nested) if "actual nested engine frame" in text)
+    fixture = {
+        "anchors": [unrelated, nested_stop, resumed],
+        "calls": [[fn, mode] for mode in (1, 2) for fn in (store, invoke)],
+        "engine_callbacks": {invoke: nested},
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, nested_stop, nested, STORE, before_callback, invoke],
+                                 [3, STORE, resumed, invoke]] * 2,
+        "integer_arguments": True,
+        "present_locals": {nested_stop: ["value"], resumed: ["invokerLocal"]},
+        "absent_locals": {nested_stop: ["foreignMarker", "captured", "invokerLocal"],
+                          resumed: ["foreignMarker", "captured", "value"]},
+        "results": ["stored", "14:501:lnvp", "stored", "24:502:lnvp"],
+    }
+    expected = [([STORE, nested_stop, nested], {"continuationTrace": "l", "value": 400, "invokerLocal": None}),
+                ([STORE, resumed, invoke], {"continuationTrace": "ln", "value": None, "invokerLocal": 500})] * 2
     return fixture, expected
 
 
@@ -4277,6 +4313,7 @@ CASES = {
     "structured-arithmetic": structured_arithmetic,
     "member-extension-compounds": member_extension_compounds,
     "stored-lambda-snapshot": stored_lambda_snapshot,
+    "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
@@ -4455,6 +4492,11 @@ def verify(root, engine, log, case):
         raise RuntimeError(f"Wrong callback sequence, display server or ownership state: {done}, see {log}")
     stops = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_STOP ")[2]) for line in output.splitlines()
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
+    if fixture.get("record_full_stack"):
+        key = "AUTHORED_CONDITIONS_REMOTE_STACK "
+        full_stacks = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]
+        if full_stacks != fixture["expected_full_stacks"]:
+            raise RuntimeError(f"Wrong callback stack ownership or caller position: {full_stacks}, see {log}")
     required_locals = fixture.get("present_locals", {})
     excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:

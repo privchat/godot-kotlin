@@ -1,0 +1,5 @@
+EXACT_FINAL_NATIVE_SHA256 3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59
+exact-final-terminal: passed (breakpoint at break_store.kt:17, step through :18/:19 into kotlin_inner:23; body-line breakpoint :19, next over the call to :20)
+BOOLEAN_CHOICE_STEP exit=0 stops=5 log=/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-terminal-final-6sn0tqro/logs/development/boolean-choice-debug-step.log
+BOOLEAN_CHOICE_DEBUG green exit=0 stops=12 log=/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-terminal-final-6sn0tqro/logs/development/boolean-choice-debug.log
+EXACT_FINAL_TERMINAL_EXIT 0

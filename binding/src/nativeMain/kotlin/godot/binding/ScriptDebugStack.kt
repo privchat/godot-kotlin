@@ -74,6 +74,13 @@ internal class ScriptStackFrame(
     var bodyLocals: List<Pair<String, Any?>> = emptyList()
     var maskedLocalNames: Set<String> = emptySet()
 
+    var continuationLinesBlocked: Boolean = false
+    var continuationIdentity: DebugContinuationFrameIdentity? = null
+        private set
+
+    fun getOrCreateContinuationIdentity(): DebugContinuationFrameIdentity =
+        continuationIdentity ?: DebugContinuationFrameIdentity().also { continuationIdentity = it }
+
     /**
      * The parameters this call actually supplied, in declaration order, as aligned name/value pairs.
      *

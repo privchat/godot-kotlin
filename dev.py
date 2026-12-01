@@ -7943,7 +7943,8 @@ def verify_debugger_break(log_name="debugger-break"):
                                                "continuationCrossInlineScalar(total + value),"))
     verify_continuation_locals(
         "custom-inline-locals", "kotlin_continuation_custom_inline_locals", custom_inline_sites,
-        ["n: 3\nshared: 9\ntotal: 10\ndelta: 7", "n: 3\ntotal: 3\nshared: 9\ndirect: 36\nvalue: 12"],
+        # The crossinline callback has already evaluated its first list item: outer total += 2.
+        ["n: 3\nshared: 9\ntotal: 10\ndelta: 7", "n: 3\ntotal: 5\nshared: 9\ndirect: 36\nvalue: 12"],
         "BREAK_CONTINUATION_CUSTOM_INLINE_LOCALS 79")
 
     cross_file_sites = tuple(next(i + 1 for i, line in enumerate(source) if line.strip() == anchor)
@@ -14660,6 +14661,10 @@ def main():
                        "--case", "stored-lambda-snapshot",
                        "--log", str(LOGS / "debugger-stored-lambda-snapshot-engine.log")],
                       "debugger-stored-lambda-snapshot", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "foreign-stored-lambda-snapshot",
+                       "--log", str(LOGS / "debugger-foreign-stored-lambda-snapshot-engine.log")],
+                      "debugger-foreign-stored-lambda-snapshot", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "structured-elvis-when",
                        "--log", str(LOGS / "debugger-structured-elvis-when-engine.log")],

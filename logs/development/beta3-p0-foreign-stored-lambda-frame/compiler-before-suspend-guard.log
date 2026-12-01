@@ -1,0 +1,4 @@
+compile_exit=0
+capture:first:runOwner:8|scope:first:first|line:first:11|action|line:first:12|restored:false|capture:second:runOwner:8|scope:first:second|action|restored:false
+suspend-refusal-failed: yielding callback blocked its current invoker
+runtime_exit=1

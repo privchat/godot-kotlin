@@ -12,18 +12,54 @@ internal fun debugContinuationLine(line: Int, source: String) {
 
 internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
 
+/**
+ * A stored lambda may capture this identity, but it never retains the engine frame or its borrowed
+ * Variant arguments. Each actual engine entry gets a different identity, even on recursion.
+ */
+internal class DebugContinuationFrameIdentity
+
 internal class DebugContinuationScope(
     private val frame: ScriptStackFrame,
-    private val callerLocals: List<Pair<String, Any?>>,
+    blockForeignLines: Boolean = false,
 ) {
-    fun restore() { frame.bodyLocals = callerLocals }
+    private val callerLine = frame.currentLine
+    private val callerLocals = frame.bodyLocals
+    private val callerMask = frame.maskedLocalNames
+    private val callerLinesBlocked = frame.continuationLinesBlocked
+
+    init {
+        if (blockForeignLines) frame.continuationLinesBlocked = true
+    }
+
+    fun restore() {
+        frame.currentLine = callerLine
+        frame.bodyLocals = callerLocals
+        frame.maskedLocalNames = callerMask
+        frame.continuationLinesBlocked = callerLinesBlocked
+    }
 }
 
-internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): DebugContinuationScope? {
+private fun activeContinuationFrame(source: String, function: String, declarationLine: Int): ScriptStackFrame? {
     if (!ScriptBreaks.on) return null
     val frame = ScriptDebugStack.frameAt(0) ?: return null
-    if (frame.source != source || frame.function != function || frame.method.line != declarationLine) return null
-    return DebugContinuationScope(frame, frame.bodyLocals)
+    if (frame.source != source || frame.function != function || frame.method.line != declarationLine ||
+        frame.continuationLinesBlocked) return null
+    return frame
+}
+
+internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): DebugContinuationScope? =
+    activeContinuationFrame(source, function, declarationLine)?.let { DebugContinuationScope(it) }
+
+internal fun captureDebugContinuationFrame(source: String, function: String, declarationLine: Int): DebugContinuationFrameIdentity? =
+    activeContinuationFrame(source, function, declarationLine)?.getOrCreateContinuationIdentity()
+
+internal fun saveStoredDebugContinuationScope(owner: DebugContinuationFrameIdentity?): DebugContinuationScope? {
+    if (!ScriptBreaks.on) return null
+    val frame = ScriptDebugStack.frameAt(0) ?: return null
+    // A returned callback may run under a different registered method, or under a later invocation
+    // of the same method. Neither frame can report these authored locals. A real nested engine
+    // entry pushes another frame and keeps its own statement/continuation hooks.
+    return DebugContinuationScope(frame, blockForeignLines = owner == null || owner !== frame.continuationIdentity)
 }
 
 internal fun restoreDebugContinuationScope(scope: DebugContinuationScope?) {
@@ -54,6 +90,7 @@ internal fun debugContinuationWithLocals(
     vararg values: Any?,
 ) {
     val frame = ScriptDebugStack.frameAt(0)
+    if (frame?.continuationLinesBlocked == true) return
     if (frame == null || frame.source != source || frame.function != function || frame.method.line != declarationLine) {
         ScriptBreaks.line(line, source)
         return
@@ -222,6 +259,7 @@ internal object ScriptBreaks {
     /** P5-112 — [line] with the body's locals in scope, as alternating name/value pairs. */
     fun line(line: Int, source: String, locals: Array<Any?>) {
         val frame = ScriptDebugStack.frameAt(0)
+        if (frame?.continuationLinesBlocked == true) return
         if (frame != null && frame.source == source) {
             frame.bodyLocals = (locals.indices step 2).map { index -> (locals[index] as String) to locals[index + 1] }
         }
@@ -231,7 +269,7 @@ internal object ScriptBreaks {
     fun line(line: Int, source: String) {
         if (!isActive()) return
         val frame = ScriptDebugStack.frameAt(0) ?: return
-        if (frame.source != source) return
+        if (frame.source != source || frame.continuationLinesBlocked) return
         frame.currentLine = line
         var stop = false
         var stepped = false

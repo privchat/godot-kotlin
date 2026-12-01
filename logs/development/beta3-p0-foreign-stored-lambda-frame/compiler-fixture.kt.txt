@@ -1,0 +1,64 @@
+package control
+
+import godot.binding.*
+import kotlin.coroutines.*
+import kotlin.system.exitProcess
+
+private var saved: (() -> Unit)? = null
+private fun runOwner(mode: Int, action: () -> Unit) {
+    if (mode == 0) {
+        saved = {
+            if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(11, "res://scripts/control.kt", emptyArray()); action()
+            if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(12, "res://scripts/control.kt", emptyArray()); error("expected")
+        }
+    }
+    check(runCatching { checkNotNull(saved).invoke() }.exceptionOrNull()?.message == "expected")
+}
+
+private var delayed: (suspend () -> Unit)? = null
+private var pending: Continuation<Unit>? = null
+
+private fun recordSuspend() {
+    delayed = suspend {
+        if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(23, "res://scripts/control.kt", emptyArray()); trace += "suspend:enter"
+        suspendCoroutine<Unit> { pending = it }
+        if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(25, "res://scripts/control.kt", emptyArray()); trace += "suspend:resume"
+    }
+}
+
+fun main() {
+    current = Identity("first")
+    runOwner(0) { trace += "action" }
+    current = Identity("second")
+    runOwner(1) { error("stored action must survive") }
+    val observed = trace.toList()
+    val expected = listOf(
+        "capture:first:runOwner:8", "scope:first:first", "line:first:11", "action", "line:first:12", "restored:false",
+        "capture:second:runOwner:8", "scope:first:second", "action", "restored:false",
+    )
+    check(observed == expected) { "unexpected trace: $observed" }
+    println(observed.joinToString("|"))
+    trace.clear()
+    current = Identity("suspend-author")
+    recordSuspend()
+    current = Identity("suspend-invoker")
+    checkNotNull(delayed).startCoroutine(object : Continuation<Unit> {
+        override val context = EmptyCoroutineContext
+        override fun resumeWith(result: Result<Unit>) {
+            result.getOrThrow()
+            trace += "suspend:done"
+        }
+    })
+    if (blocked || pending == null) {
+        println("suspend-refusal-failed: yielding callback blocked its current invoker")
+        exitProcess(1)
+    }
+    current = Identity("suspend-resumer")
+    checkNotNull(pending).resume(Unit)
+    val suspension = trace.toList()
+    check(!blocked)
+    check(suspension.none { it.startsWith("scope:") || it.startsWith("capture:") })
+    check(suspension.filter { it.startsWith("suspend:") } ==
+        listOf("suspend:enter", "suspend:resume", "suspend:done"))
+    println(suspension.joinToString("|"))
+}

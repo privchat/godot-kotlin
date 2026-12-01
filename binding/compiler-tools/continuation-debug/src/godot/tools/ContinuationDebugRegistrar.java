@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -122,11 +123,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var localsHook = debugHook(context, "debugContinuationWithLocals");
             var activeHook = debugHook(context, "debugContinuationActive");
             var saveScope = debugHook(context, "saveDebugContinuationScope");
+            var captureFrame = debugHook(context, "captureDebugContinuationFrame");
+            var saveStoredScope = debugHook(context, "saveStoredDebugContinuationScope");
             var restoreScope = debugHook(context, "restoreDebugContinuationScope");
             for (IrFile file : files) {
                 var path = Path.of(file.getFileEntry().getName());
                 try {
-                    file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope, restoreScope,
+                    file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope,
+                        captureFrame, saveStoredScope, restoreScope,
                         scriptFiles, file.getFileEntry(), Files.readAllLines(path),
                         "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
@@ -526,7 +530,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol localsHook;
         private final IrSimpleFunctionSymbol activeHook;
         private final IrSimpleFunctionSymbol saveScope;
+        private final IrSimpleFunctionSymbol captureFrame;
+        private final IrSimpleFunctionSymbol saveStoredScope;
         private final IrSimpleFunctionSymbol restoreScope;
+        private final Map<IrFunction, IrVariable> storedCallbackOwners = new IdentityHashMap<>();
         private final Set<IrFile> scriptFiles;
         private final IrFileEntry entry;
         private final List<String> lines;
@@ -546,6 +553,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
                       IrSimpleFunctionSymbol activeHook, IrSimpleFunctionSymbol saveScope,
+                      IrSimpleFunctionSymbol captureFrame, IrSimpleFunctionSymbol saveStoredScope,
                       IrSimpleFunctionSymbol restoreScope, Set<IrFile> scriptFiles, IrFileEntry entry,
                       List<String> lines, String source) {
             this.context = context;
@@ -553,6 +561,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.localsHook = localsHook;
             this.activeHook = activeHook;
             this.saveScope = saveScope;
+            this.captureFrame = captureFrame;
+            this.saveStoredScope = saveStoredScope;
             this.restoreScope = restoreScope;
             this.scriptFiles = scriptFiles;
             this.entry = entry;
@@ -627,9 +637,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 liveScalars = Map.of();
                 catchBindings = Map.of();
             }
+            // The saved runtime state belongs to this synchronous call's stack frame.
+            // A suspendable callback may yield without executing finally.
             boolean scopedStoredLambda = !inlineFrameBodies.contains(function) &&
                 enclosingScope != null && enclosingFrame != null && function instanceof IrSimpleFunction local &&
-                local.getVisibility() == DescriptorVisibilities.LOCAL &&
+                !local.isSuspend() && local.getVisibility() == DescriptorVisibilities.LOCAL &&
                 local.getOrigin() == IrDeclarationOrigin.Companion.getLOCAL_FUNCTION_FOR_LAMBDA() &&
                 local.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner() &&
                 local.getReturnType().equals(context.getIrBuiltIns().getUnitType());
@@ -641,11 +653,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         if (destructured != null) scopedCallbackBlock = destructured;
                     }
                     transformScopedStatements(block.getStatements(), false, scopedResultBodies.contains(function) ? function : null);
-                    if (inlineFrameBodies.contains(function)) isolateStatementSnapshot(block, frameFunction);
+                    if (inlineFrameBodies.contains(function)) isolateStatementSnapshot(block, frameFunction, false);
+                    var ownerIdentity = storedCallbackOwners.remove(function);
+                    if (ownerIdentity != null) block.getStatements().add(0, ownerIdentity);
                 } else {
                     body.transformChildren(this, null);
                     if (scopedStoredLambda && body instanceof IrBlockBody block)
-                        isolateStatementSnapshot(block, enclosingFrame);
+                        isolateStatementSnapshot(block, enclosingFrame, true);
                 }
             } finally {
                 scopedCallbackBlock = enclosingResult;
@@ -699,7 +713,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return block;
         }
 
-        private void isolateStatementSnapshot(IrBlockBody body, IrFunction ownerFunction) {
+        private void isolateStatementSnapshot(IrBlockBody body, IrFunction ownerFunction, boolean stored) {
             var start = site(body.getStartOffset());
             var end = site(body.getEndOffset());
             var owner = site(ownerFunction.getStartOffset());
@@ -712,13 +726,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             var types = context.getIrBuiltIns();
             int offset = start.offset();
-            var save = BuildersKt.IrCallImpl(offset, offset, saveScope.getOwner().getReturnType(),
-                saveScope, 0, null, null);
-            save.getArguments().set(0, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
-            save.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
-                ownerFunction.getName().asString()));
-            save.getArguments().set(2, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
-                IrConstKind.Int.INSTANCE, owner.line() + 1));
+            var scopeHook = stored ? saveStoredScope : saveScope;
+            var save = BuildersKt.IrCallImpl(offset, offset, scopeHook.getOwner().getReturnType(),
+                scopeHook, 0, null, null);
+            if (stored) {
+                var identity = storedCallbackOwners.computeIfAbsent(ownerFunction, ignored -> {
+                    int begin = owner.offset();
+                    var capture = BuildersKt.IrCallImpl(begin, begin, captureFrame.getOwner().getReturnType(),
+                        captureFrame, 0, null, null);
+                    setFrameIdentityArguments(capture, ownerFunction, owner);
+                    return new Scope(ownerFunction.getSymbol()).createTemporaryVariable(capture, "godotFrameToken", false,
+                        IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), capture.getType(), begin, begin, false);
+                });
+                save.getArguments().set(0, BuildersKt.IrGetValueImpl(offset, offset, identity.getSymbol(), null));
+            } else {
+                setFrameIdentityArguments(save, ownerFunction, owner);
+            }
             var saved = scope.createTemporaryVariable(save, "debugScope", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), save.getType(), offset, offset, false);
 
@@ -727,12 +750,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             var statements = body.getStatements();
             var authored = BuildersKt.IrBlockImpl(offset, end.offset(), types.getUnitType(), null, List.copyOf(statements));
-            // The runtime saves only the matching engine frame. Restoring in
-            // finally also covers exceptions and non-local returns.
+            // A stored callback carries the owner invocation's identity, never the frame.
+            // On an unrelated invocation, temporarily refuse to report its lines as the active method.
+            // Restoring in finally also covers exceptions and non-local returns.
             var isolated = BuildersKt.IrTryImpl(offset, end.offset(), types.getUnitType(), authored, List.of(), restore);
             statements.clear();
             statements.add(saved);
             statements.add(isolated);
+        }
+
+        private void setFrameIdentityArguments(IrCall call, IrFunction ownerFunction, Site owner) {
+            int offset = call.getStartOffset();
+            var types = context.getIrBuiltIns();
+            call.getArguments().set(0, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
+            call.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                ownerFunction.getName().asString()));
+            call.getArguments().set(2, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
+                IrConstKind.Int.INSTANCE, owner.line() + 1));
         }
 
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals) {

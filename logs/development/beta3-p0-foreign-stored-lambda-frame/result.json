@@ -1,0 +1,465 @@
+{
+  "baseline_commit": "369d388f9974fa789e7e7e084247477a966b397c",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "baseline_native_sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+  "baseline_generated_fixture_sha256": "ccbecbe955f9d0c7c02963a65edd1900d7901ebc51080fcb1fabf361b0ce11c5",
+  "final_native_sha256": "3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59",
+  "native_build_command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+  "native_build_exit": 0,
+  "native_build_raw_sha256": "fee100689f5eae47a599f9b35f812fd926322457ec4157b5122f0226322496bc",
+  "tested_source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "2cd342c043a4ed17dbd461e8e1a9477413d6314fa356e4b38f12fb0246032588",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "5c53efc6c8664765af8afaa09dbe5a9090b29be4108f54ac967c09136bbb0865",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "201db3288ed01c010f99bd86fbc9b1e5ef4c081074d732aac519cf7342c5f250",
+    "binding/src/scripts/kotlin/break_store.kt": "dab5f0bb2bc85c20bf273e54995627f34362d248a68f31b9432edde266a39596",
+    "parity/debugger_authored_conditions.py": "fcbc2463d049c215cae571b0e751ec0b0a16ef03da0ba754906f22cb38aaaf35",
+    "dev.py": "c3738611725ab2eb6576d1bfbaf4e43cc9d1cf7fdcfca9f67e51f58c5ca30898"
+  },
+  "remote": {
+    "before": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "driver_exit": 1,
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9515,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9532,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9515,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9532,
+          "kotlin_foreign_lambda_invoke"
+        ]
+      ],
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            9515,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          {
+            "captured": 400,
+            "continuationTrace": "",
+            "foreignMarker": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "mode": 1,
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9532,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          {
+            "captured": 405,
+            "continuationTrace": "l",
+            "foreignMarker": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "mode": 1,
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9515,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          {
+            "captured": 400,
+            "continuationTrace": "",
+            "foreignMarker": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "mode": 2,
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9532,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          {
+            "captured": 405,
+            "continuationTrace": "l",
+            "foreignMarker": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "mode": 2,
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "stored",
+            "14:501:lvp",
+            "stored",
+            "24:502:lvp"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "before.log",
+      "raw_sha256": "1c46d21fc5ca69fe0d54c9a5293b6c240cdd442f535449a55406279a6dfa85c1"
+    },
+    "after": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "driver_exit": 0,
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9579,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9533,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9541,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9579,
+          "kotlin_foreign_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9533,
+          "kotlin_foreign_lambda_invoke"
+        ]
+      ],
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            9541,
+            "kotlin_foreign_lambda_nested"
+          ],
+          {
+            "continuationTrace": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "value": 400,
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9533,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          {
+            "action": "test.project.BreakStore$kotlin_foreign_lambda_store$1@7b7c708",
+            "continuationTrace": "ln",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "holder": "test.project.ContinuationStoredLambda@173ff5f8",
+            "invokerLocal": 500,
+            "label": "breakstore",
+            "mode": 1,
+            "nested": "null::null",
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9541,
+            "kotlin_foreign_lambda_nested"
+          ],
+          {
+            "continuationTrace": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "value": 400,
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9533,
+            "kotlin_foreign_lambda_invoke"
+          ],
+          {
+            "action": "test.project.BreakStore$kotlin_foreign_lambda_store$1@7b7ca68",
+            "continuationTrace": "ln",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "holder": "test.project.ContinuationStoredLambda@17b4b1f0",
+            "invokerLocal": 500,
+            "label": "breakstore",
+            "mode": 2,
+            "nested": "null::null",
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "stored",
+            "14:501:lnvp",
+            "stored",
+            "24:502:lnvp"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "after.log",
+      "raw_sha256": "21e265fd6a02b48033c545b5e0c788c53b48b926f646bd495a2839dff6663cc8"
+    },
+    "same_author_invocation": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "driver_exit": 0,
+      "stacks": [],
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            9495,
+            "kotlin_stored_lambda_snapshot"
+          ],
+          {
+            "continuationTrace": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "mode": 1,
+            "observed": 300,
+            "origin": "(spawn, 7)",
+            "privateMarker": "l",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9504,
+            "kotlin_stored_lambda_snapshot"
+          ],
+          {
+            "continuationTrace": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "holder": "test.project.ContinuationStoredLambda@1962a740",
+            "label": "breakstore",
+            "mode": 1,
+            "observed": 305,
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9495,
+            "kotlin_stored_lambda_snapshot"
+          ],
+          {
+            "continuationTrace": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "label": "breakstore",
+            "mode": 2,
+            "observed": 300,
+            "origin": "(spawn, 7)",
+            "privateMarker": "l",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            9504,
+            "kotlin_stored_lambda_snapshot"
+          ],
+          {
+            "continuationTrace": "l",
+            "heavy": "<lazy: not initialized>",
+            "hits": 0,
+            "holder": "test.project.ContinuationStoredLambda@198b0e90",
+            "label": "breakstore",
+            "mode": 2,
+            "observed": 305,
+            "origin": "(spawn, 7)",
+            "recent": [
+              "first"
+            ],
+            "warm": "<lazy: not initialized>"
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "14:306:lvp",
+            "24:306:lvp"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "log": "same-frame.log",
+      "raw_sha256": "b899bd5b6b02f54f93018581df558bb78cdd03c4f88c475f21816a168bae554b"
+    },
+    "final_case_exits": {
+      "foreign-stored-lambda-snapshot": 0,
+      "stored-lambda-snapshot": 0,
+      "member-extension-compounds": 0,
+      "inline-scope-snapshot": 0,
+      "nested-callback-bindings": 0
+    },
+    "final_status": {
+      "log": "exact-final-status.log",
+      "sha256": "207ccbd3a516342d3f8d54a085c2f391d82d6e97bc05388482a7701aa5947dc7"
+    }
+  },
+  "terminal": {
+    "base_contract_exit": 0,
+    "boolean_companion_exit": 0,
+    "final_status": {
+      "log": "terminal-final-status.log",
+      "sha256": "62c75ce97553bc74f6d182bfd94bf1c886b500f9be9f49a71f61b9277ac02350"
+    },
+    "old_golden_comparison": {
+      "log": "terminal-old-golden-comparison.log",
+      "sha256": "391659a6bb44e0136cdfd4c123d3b107afb7ed43fecdbccfa5fdd22b8e60a7fc"
+    },
+    "old_golden_before": {
+      "log": "terminal-old-golden-before.log",
+      "sha256": "8b02953f7e934f769a615910b51af9251abc64e45b6f812d24e47e37618089ae"
+    },
+    "old_golden_after": {
+      "log": "terminal-old-golden-after.log",
+      "sha256": "8b02953f7e934f769a615910b51af9251abc64e45b6f812d24e47e37618089ae"
+    },
+    "declaration_and_step": {
+      "log": "terminal-declaration-and-step.log",
+      "sha256": "2e299e9005bd5546783a0fa4b3246ae70e3b5489d71589670fcb4fadffd858e8",
+      "raw_sha256": "94e588e96e7c6130ad4a5488a92eb9c1bb48189ba918fde1df20e6bc9e08156b"
+    },
+    "body_next_and_locals": {
+      "log": "terminal-body-next-and-locals.log",
+      "sha256": "2ea609dd777b1baf8c87bdbae20336d1440f8955f5217bbf389e8c0a6c6bc927",
+      "raw_sha256": "23aa8457f1334d8dc0467cdcd85b2788312ac83fb71e1991c15c4c4229768f81"
+    },
+    "companion_status": {
+      "log": "terminal-companion-status.log",
+      "sha256": "daa62d90e423102cd8f86670c55aecc197b81af5402ddbdd8087cef855dd2ed2"
+    }
+  },
+  "compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21",
+    "scope": "Recording hooks verify per-invocation identity, throw restoration and refusal to retain a frame across a coroutine yield. Official probes above verify actual remote stack state.",
+    "fixture_sha256": "6d751ee7ea83e9fac670b4d135dd3b8c731b831ca0f423ef39583507f046222f",
+    "runtime_sha256": "3222e961999516ed9dbf53e81560f1652ec7706cc58e85a97b5eae778c586893",
+    "before_suspend_guard": {
+      "compile_exit": 0,
+      "runtime_exit": 1,
+      "log": "compiler-before-suspend-guard.log",
+      "sha256": "b136338285be9cd4ca03a5699c8fc1a4c7a926e8e575205b981b2551d255d035"
+    },
+    "after_suspend_guard": {
+      "compile_exit": 0,
+      "runtime_exit": 0,
+      "log": "compiler-control.log",
+      "sha256": "b5f7008126f5ca8897ba56489e3115525916fdc59e2b67c1161203378230adfa"
+    }
+  },
+  "authored_suite": {
+    "cases": 167,
+    "translation_companion_included": true,
+    "recorded_stops": 1641,
+    "native_sha256": "2f5a3eab6beeb1c9ede312fb6051101ff65ae0e3084c803b1a6181bdffe56d83",
+    "scope": "Initial synchronous ownership patch, before excluding suspend lambdas. None of these fixture cases suspends.",
+    "log": "suite-status.log",
+    "sha256": "e5f169ad6da9ba85d321c6d489dc403fcae7a4842d1d3dad45f31b7bdd66cb85"
+  }
+}

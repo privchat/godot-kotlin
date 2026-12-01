@@ -1,0 +1,2 @@
+BOOLEAN_CHOICE_STEP exit=0 stops=5 log=/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-terminal-companion-8mbl4ivm/logs/development/boolean-choice-debug-step.log
+BOOLEAN_CHOICE_DEBUG green exit=0 stops=12 log=/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-terminal-companion-8mbl4ivm/logs/development/boolean-choice-debug.log
