@@ -1,0 +1,19 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /tmp/godot-r77.jTr85R/mono-project --script /tmp/godot-r77.jTr85R/mono-project/image_format_loader_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+IMAGE_INT32_SHARED dimensions=true
+ERROR: Error loading image: 'user://parity-loader-error-98237.kpix'.
+   at: load_image (core/io/image_loader.cpp:102)
+   GDScript backtrace (most recent call first):
+       [0] _check_reply (/tmp/godot-r77.jTr85R/mono-project/image_format_loader_probe.gd:25)
+       [1] _probe (/tmp/godot-r77.jTr85R/mono-project/image_format_loader_probe.gd:65)
+IMAGE_LOADER_ERROR_SHARED preserved=true
+ERROR: Error loading image: 'user://parity-loader-corrupt-98237.kpix'.
+   at: load_image (core/io/image_loader.cpp:102)
+   GDScript backtrace (most recent call first):
+       [0] _probe (/tmp/godot-r77.jTr85R/mono-project/image_format_loader_probe.gd:75)
+IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true
+IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true
+IMAGE_LOADER_RESULT failures=0
+
+[exit 0]

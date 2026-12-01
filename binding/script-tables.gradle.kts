@@ -9324,6 +9324,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                         listOf("Resource", "String", "UInt"), listOf("Resource", "String", "Long"))
                 "_set_uid" -> engineDerives(script.baseType, "ResourceFormatSaver") &&
                     method.arguments.map { it.type } == listOf("String", "Long")
+                "_load_image" -> engineDerives(script.baseType, "ImageFormatLoaderExtension") &&
+                    method.arguments.map { it.type } ==
+                        listOf("Image", "FileAccess", "godot.api.ImageFormatLoader.LoaderFlags", "Double")
                 else -> false
             }
         ) {

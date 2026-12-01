@@ -13,6 +13,11 @@ class KotlinImageFormatLoader : ImageFormatLoaderExtension() {
     private var recognized = 0
     private var loaded = 0
     private var rejected = 0
+    private var loadReply = GodotError.OK
+
+    fun configure_load_reply(value: Long) {
+        loadReply = GodotError(value)
+    }
 
     fun kotlin_state(): String = "script=KotlinImageFormatLoader installed=$installed recognized=${recognized > 0} " +
         "loaded=$loaded rejected=$rejected"
@@ -104,6 +109,7 @@ class KotlinImageFormatLoader : ImageFormatLoaderExtension() {
             rejected++
             return GodotError.ERR_FILE_CORRUPT
         }
+        if (loadReply != GodotError.OK) return loadReply
         image.setData(1L, 1L, false, Image.Format.RGBA8, fileaccess.getBuffer(4L))
         loaded++
         return GodotError.OK

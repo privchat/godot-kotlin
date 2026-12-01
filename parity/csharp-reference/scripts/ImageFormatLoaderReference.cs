@@ -6,6 +6,9 @@ public partial class ImageFormatLoaderReference : ImageFormatLoaderExtension
     private bool recognized;
     private int loaded;
     private int rejected;
+    private Error loadReply;
+
+    public void configure_load_reply(long value) => loadReply = (Error)value;
 
     public string kotlin_state() =>
         $"script=KotlinImageFormatLoader installed={Bits(installed)} recognized={Bits(recognized)} loaded={loaded} rejected={rejected}";
@@ -69,6 +72,8 @@ public partial class ImageFormatLoaderReference : ImageFormatLoaderExtension
             rejected++;
             return Error.FileCorrupt;
         }
+        if (loadReply != Error.Ok)
+            return loadReply;
         image.SetData(1, 1, false, Image.Format.Rgba8, file.GetBuffer(4));
         loaded++;
         return Error.Ok;

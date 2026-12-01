@@ -1,0 +1,89 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+    ],
+    "result": [
+      "IMAGE_LOADER_RESULT failures=0"
+    ],
+    "lifetime": [
+      "IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"
+    ],
+    "dimensions": [
+      "IMAGE_INT32_SHARED dimensions=true"
+    ],
+    "width_refusal": [],
+    "errors": [
+      "IMAGE_LOADER_ERROR_SHARED preserved=true"
+    ],
+    "invalid_errors": [],
+    "diagnostics": [
+      "ERROR: Error loading image: 'user://parity-loader-error-98237.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-corrupt-98237.kpix'."
+    ],
+    "expected_diagnostics": true,
+    "log": "csharp-reference-image-format-loader-csharp.log",
+    "leaks": false
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+    ],
+    "result": [
+      "IMAGE_LOADER_RESULT failures=0"
+    ],
+    "lifetime": [
+      "IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"
+    ],
+    "dimensions": [
+      "IMAGE_INT32_SHARED dimensions=true"
+    ],
+    "width_refusal": [
+      "IMAGE_INT32_KOTLIN refused_without_mutation=true"
+    ],
+    "errors": [
+      "IMAGE_LOADER_ERROR_SHARED preserved=true"
+    ],
+    "invalid_errors": [
+      "IMAGE_LOADER_ERROR_KOTLIN rejected_invalid=true"
+    ],
+    "diagnostics": [
+      "ERROR: Error loading image: 'user://parity-loader-error-98238.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-98238.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-98238.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-98238.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-98238.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-98238.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-corrupt-98238.kpix'."
+    ],
+    "expected_diagnostics": true,
+    "log": "csharp-reference-image-format-loader-kotlin.log",
+    "leaks": false
+  },
+  "passed": true,
+  "baseline": "a60bf7eca5464cbc7689bce43dc85baaf023105c",
+  "platform": "macOS arm64 headless",
+  "stock_exit": 1,
+  "stock_native_sha256": "2a4f43a346ef917554bfe8900849ae7906f04e875324dcbbdc97d2d85e726a10",
+  "candidate_native_sha256": "8d510efc7577b5d52044e6f816f6cbce138a7f24ab2a15259d19661d21b39b1d",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "c0302b4d261933050212f792f24eaa5818ce1e4feeac2309088ed9c5e8fd19b0",
+    "binding/src/scripts/kotlin/kotlin_image_format_loader.kt": "9886e53e2e585362e71fb4388fde0c7b99d62d618308fb4ceeaff7ea24fa869c",
+    "parity/csharp-reference/scripts/ImageFormatLoaderReference.cs": "2f4798696ed38386ca17fc131c2e6bda59ee2a5c0d130e235227f59370077fd7",
+    "parity/csharp_reference.py": "64ad30c1e7ce162f10b01e3fb45194e68a310c006b8faac00cdc102fe5770a9e",
+    "parity/image-format-loader/probe.gd": "218020d6cc5dd63e8078b85203033402d578de05d936cbe96424c31ceedcc500"
+  },
+  "log_sha256": {
+    "before-build.log": "c6b58a5adba3deef2dcbe13c9f76b49d7d1b9c3bf270a451eee1bd97d80ac8d4",
+    "after-build.log": "5833dc21124d179de094462aba26004d3e17751f5b57d4b6689129be1dbd15a0",
+    "before.log": "78ecdc29f19e8f4f35d47eacf27665e0aa04153e3cdec5c03ca99f3f1e4fbf6c",
+    "csharp-reference-image-format-loader-kotlin.log": "0bed42c0fa136d520b98a9c38c735d4e3798f9f124c5e457171cc70e7fd97613",
+    "csharp-reference-image-format-loader-csharp.log": "ade7262b6189b75120dc558300dcc16f5dc4658636ca6ca996defe6977ae07d8"
+  }
+}

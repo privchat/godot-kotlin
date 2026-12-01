@@ -17,6 +17,20 @@ func _write_fixture(path: String, magic: int) -> bool:
 func _decoded(image: Image, path: String) -> bool:
 	return image.load(path) == OK and image.get_size() == Vector2i.ONE 		and image.get_format() == Image.FORMAT_RGBA8 and image.get_data() == PackedByteArray(EXPECTED)
 
+func _check_reply(loader: ImageFormatLoaderExtension, image: Image, path: String,
+		value: int, expected: int) -> bool:
+	loader.call("configure_load_reply", value)
+	var data := image.get_data()
+	var refs := image.get_reference_count()
+	var result := image.load(path)
+	if loader.has_method("release_image_wrapper"):
+		loader.call("release_image_wrapper", image)
+	var retained := image.get_size() == Vector2i.ONE and image.get_format() == Image.FORMAT_RGBA8 \
+		and image.get_data() == data and image.get_reference_count() == refs
+	if result != expected or not retained:
+		print("IMAGE_LOADER_ERROR_MISMATCH value=", value, " expected=", expected, " observed=", result, " retained=", retained)
+	return result == expected and retained
+
 func _probe() -> void:
 	var valid := "user://parity-loader-valid-%d.kpix" % OS.get_process_id()
 	var corrupt := "user://parity-loader-corrupt-%d.kpix" % OS.get_process_id()
@@ -39,12 +53,23 @@ func _probe() -> void:
 	print("IMAGE_INT32_SHARED dimensions=", dimensions)
 	var id := loader.get_instance_id()
 	var baseline := loader.get_reference_count()
+	var feedback := "user://parity-loader-error-%d.kpix" % OS.get_process_id()
+	wrote = _write_fixture(feedback, 49)
+	var error_image := Image.create_from_data(1, 1, false, Image.FORMAT_RGBA8, PackedByteArray([7, 9, 11, 91]))
 	var image := Image.new()
 	var image_refs := image.get_reference_count()
 	var unavailable := image.load(valid) == ERR_FILE_UNRECOGNIZED
 	loader.call("install")
 	loader.call("install")
 	var held := loader.get_reference_count() == baseline + 1
+	var shared_error := _check_reply(loader, error_image, feedback, ERR_BUSY, ERR_BUSY)
+	var invalid_errors := true
+	if not loader.has_method("release_image_wrapper"):
+		for value: int in [4294967296, -4294967296, 4294967296 + ERR_BUSY, -1, ERR_PRINTER_ON_FIRE + 1]:
+			invalid_errors = _check_reply(loader, error_image, feedback, value, FAILED) and invalid_errors
+		print("IMAGE_LOADER_ERROR_KOTLIN rejected_invalid=", invalid_errors)
+	print("IMAGE_LOADER_ERROR_SHARED preserved=", shared_error)
+	loader.call("configure_load_reply", OK)
 	var decoded := _decoded(image, valid)
 	var invalid_image := Image.new()
 	var rejected := invalid_image.load(corrupt) == ERR_FILE_CORRUPT and invalid_image.is_empty()
@@ -75,6 +100,7 @@ func _probe() -> void:
 		" image_refs_released=", image_refs_released, " removed=", removed, " reinstalled=", reinstalled, " counted=", counted,
 		" freed=", freed, " fixtures_removed=", fixtures_removed)
 	var passed := unavailable and held and decoded and rejected and image_refs_released and removed and reinstalled 		and counted and freed and fixtures_removed
-	passed = passed and dimensions and width_refusal
+	passed = passed and dimensions and width_refusal and wrote and shared_error and invalid_errors
+	passed = DirAccess.remove_absolute(feedback) == OK and passed
 	print("IMAGE_LOADER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

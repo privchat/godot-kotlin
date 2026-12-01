@@ -2297,6 +2297,11 @@ def compare_image_format_loader(binary, project, env, dev):
                 "image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true")
     for lang, engine, workspace, probe in (("csharp", binary, project, reference),
                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        diagnostic_paths = ["error"] * (6 if lang == "kotlin" else 1) + ["corrupt"]
+        expected_diagnostics = [
+            rf"ERROR: Error loading image: 'user://parity-loader-{kind}-[0-9]+\.kpix'\."
+            for kind in diagnostic_paths
+        ]
         log = LOGS / f"csharp-reference-image-format-loader-{lang}.log"
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=45)
@@ -2306,16 +2311,22 @@ def compare_image_format_loader(binary, project, env, dev):
                         "lifetime": prefixed(output, "IMAGE_LOADER_LIFETIME "),
                         "dimensions": prefixed(output, "IMAGE_INT32_SHARED "),
                         "width_refusal": prefixed(output, "IMAGE_INT32_KOTLIN "),
-                        "diagnostics": diagnostics, "log": log.name,
+                        "errors": prefixed(output, "IMAGE_LOADER_ERROR_SHARED "),
+                        "invalid_errors": prefixed(output, "IMAGE_LOADER_ERROR_KOTLIN "),
+                        "diagnostics": diagnostics,
+                        "expected_diagnostics": len(diagnostics) == len(expected_diagnostics) and all(
+                            re.fullmatch(pattern, line) for pattern, line in zip(expected_diagnostics, diagnostics)),
+                        "log": log.name,
                         "leaks": bool(re.search(r"ObjectDB instances were leaked|RIDs? .*were leaked|RID allocations.*leaked", output))}
     result["passed"] = all(
         row["exit"] == 0 and row["workflow"] == [expected] and row["result"] == ["IMAGE_LOADER_RESULT failures=0"]
-        and len(row["diagnostics"]) == 1 and re.fullmatch(
-            r"ERROR: Error loading image: 'user://parity-loader-corrupt-[0-9]+\.kpix'\.", row["diagnostics"][0])
+        and row["expected_diagnostics"] and row["errors"] == ["IMAGE_LOADER_ERROR_SHARED preserved=true"]
         and not row["leaks"] and row["dimensions"] == ["IMAGE_INT32_SHARED dimensions=true"]
         for row in result.values()) and (
         result["kotlin"]["width_refusal"] == ["IMAGE_INT32_KOTLIN refused_without_mutation=true"]
         and not result["csharp"]["width_refusal"]
+        and result["kotlin"]["invalid_errors"] == ["IMAGE_LOADER_ERROR_KOTLIN rejected_invalid=true"]
+        and not result["csharp"]["invalid_errors"]
         and result["kotlin"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"]
         and result["csharp"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"])
     return result

@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 自定义图片加载器通过 `Image.load` 对照官方 beta3 .NET。Kotlin 拒绝五个越界回调，保留目标图片数据和引用，原解码、重复注册及注销继续通过。[验收](../logs/development/beta3-p0-image-loader-errors/result.json)
+
 - 混合暂存下，两处独立且有存留跟踪文件可核验的结构目录可分次恢复缺失文件，再单独交换另一处异侧结构。无头菜单验证正反向、额外目录及确认后用户占位拒绝，保留索引、引用和现存目录身份。[验收](../logs/development/beta3-p0-submodule-verified-partial-pair/manifest.json)
 
 - 部分索引下，普通顶层函数开头的显式类型局部 `val` 可绑定到直接无参构造得到的接收者。无头 CodeEdit 定位 Int 扩展和 String 成员，对可变声明及缺失的精确重载拒绝跳转。原形参接收者及 790 项索引断言通过。[验收](../logs/development/beta3-p0-local-bound-reference/result.json)
