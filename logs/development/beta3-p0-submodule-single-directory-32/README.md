@@ -1,0 +1,5 @@
+# Restore 32 files in one missing submodule directory
+
+The official macOS arm64 beta3 editor runs the **Project > Tools > Recover Missing Submodule Target/Original Directory** commands headlessly. The positive cases restore one wholly absent interior subtree containing 32 Git blobs. The editor shows the exact path and count before publishing. Forward and reverse cases verify the resulting bytes and unchanged surviving files, index bytes and inode, refs, and receipt. The baseline helper refuses the same 32-file request at its old 16-file limit. Both versions use the same fixture and native artifact.
+
+The candidate refuses a tree with 33 files and a plan with 31 subtree files plus a loose file in either direction. It preserves a path occupied after confirmation and refuses an unrecorded edit to a surviving sibling. The previous one-leaf interior cases run as a separate regression. The higher bound applies only when one exclusive rename publishes the entire missing path set. Multiple roots or loose files keep the 16-file limit. The per-file and complete worktree byte limits and existing ancestry checks still apply.

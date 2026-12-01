@@ -1,0 +1,214 @@
+{
+  "parent_commit": "453861dcc64baef705fdc4842f87536ad064c2a7",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+  "native_scope": "Same preexisting Kotlin artifact in all lanes. No Native implementation changed.",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "fixture_sha256": "b00e62bb1fb0eec78917f94c1b6f7890c61e93061e39aa16498abad5ce9a79f3",
+  "baseline_helper_sha256": "0a8d4df7ae0a8bc1cba62805538dd086ab27c4e97b8315c5ba8bea7f9983b3b0",
+  "candidate_source_sha256": {
+    "submodule_step_receipt.py": "e0f1df80dba83fc39aa6add400b07f94c1ba246fbc6d9675db2cfdd208cbfb8a",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "ee695896d7b4c38c3fd68847fe47925fd916ad8494aac0e41d29b8cb853780de",
+    "parity/editor_vcs.py": "b00e62bb1fb0eec78917f94c1b6f7890c61e93061e39aa16498abad5ce9a79f3"
+  },
+  "entry": "Project > Tools > Recover Missing Submodule Target/Original Directory",
+  "baseline": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-large-interior-only max --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 1,
+    "cases": {
+      "forward-interior-large": {
+        "editor_exit": 1,
+        "reason": "directory recovery requires between 1 and 16 missing files"
+      }
+    },
+    "markers": "baseline.log",
+    "markers_sha256": "5eb9f0064e723aa7e1c8d8cd9988f6b894d256bb77efe51d2f1702b47544c7be"
+  },
+  "candidate": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-large-interior-only max --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-interior-large": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape/deep/first.bin",
+          "reshape/deep/leaf-00.bin",
+          "reshape/deep/leaf-01.bin",
+          "reshape/deep/leaf-02.bin",
+          "reshape/deep/leaf-03.bin",
+          "reshape/deep/leaf-04.bin",
+          "reshape/deep/leaf-05.bin",
+          "reshape/deep/leaf-06.bin",
+          "reshape/deep/leaf-07.bin",
+          "reshape/deep/leaf-08.bin",
+          "reshape/deep/leaf-09.bin",
+          "reshape/deep/leaf-10.bin",
+          "reshape/deep/leaf-11.bin",
+          "reshape/deep/leaf-12.bin",
+          "reshape/deep/leaf-13.bin",
+          "reshape/deep/leaf-14.bin",
+          "reshape/deep/leaf-15.bin",
+          "reshape/deep/leaf-16.bin",
+          "reshape/deep/leaf-17.bin",
+          "reshape/deep/leaf-18.bin",
+          "reshape/deep/leaf-19.bin",
+          "reshape/deep/leaf-20.bin",
+          "reshape/deep/leaf-21.bin",
+          "reshape/deep/leaf-22.bin",
+          "reshape/deep/leaf-23.bin",
+          "reshape/deep/leaf-24.bin",
+          "reshape/deep/leaf-25.bin",
+          "reshape/deep/leaf-26.bin",
+          "reshape/deep/leaf-27.bin",
+          "reshape/deep/leaf-28.bin",
+          "reshape/deep/leaf-29.bin",
+          "reshape/deep/leaf-30.bin"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-interior-large": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten/deep/first.bin",
+          "flatten/deep/leaf-00.bin",
+          "flatten/deep/leaf-01.bin",
+          "flatten/deep/leaf-02.bin",
+          "flatten/deep/leaf-03.bin",
+          "flatten/deep/leaf-04.bin",
+          "flatten/deep/leaf-05.bin",
+          "flatten/deep/leaf-06.bin",
+          "flatten/deep/leaf-07.bin",
+          "flatten/deep/leaf-08.bin",
+          "flatten/deep/leaf-09.bin",
+          "flatten/deep/leaf-10.bin",
+          "flatten/deep/leaf-11.bin",
+          "flatten/deep/leaf-12.bin",
+          "flatten/deep/leaf-13.bin",
+          "flatten/deep/leaf-14.bin",
+          "flatten/deep/leaf-15.bin",
+          "flatten/deep/leaf-16.bin",
+          "flatten/deep/leaf-17.bin",
+          "flatten/deep/leaf-18.bin",
+          "flatten/deep/leaf-19.bin",
+          "flatten/deep/leaf-20.bin",
+          "flatten/deep/leaf-21.bin",
+          "flatten/deep/leaf-22.bin",
+          "flatten/deep/leaf-23.bin",
+          "flatten/deep/leaf-24.bin",
+          "flatten/deep/leaf-25.bin",
+          "flatten/deep/leaf-26.bin",
+          "flatten/deep/leaf-27.bin",
+          "flatten/deep/leaf-28.bin",
+          "flatten/deep/leaf-29.bin",
+          "flatten/deep/leaf-30.bin"
+        ]
+      },
+      "receipt-before-absent-structural-forward-interior-large-late": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-interior-large-edited": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "markers": "candidate.log",
+    "markers_sha256": "7fa79deb14a15c9aa9748145de32c65da2eab759d7b8fd53133543bdb364a23d"
+  },
+  "overflow": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-large-interior-only overflow --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-interior-oversized": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-reverse-interior-oversized": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "markers": "overflow.log",
+    "markers_sha256": "3cf4c298b993b954edac076604896e24ec05a1ff65bf4f39ad27e92a5c48b52f"
+  },
+  "scattered": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-large-interior-only scattered --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-interior-scattered": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-reverse-interior-scattered": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "markers": "scattered.log",
+    "markers_sha256": "08740508b227cf7139cf1e8553e2cbf8ac1c6bc622c1b79f549feffb0c93f0aa"
+  },
+  "regression": {
+    "command": "python3 -u parity/editor_vcs.py --submodule-interior-structural-only --godot-app <official beta3> --extension-dir <same Native extension>",
+    "harness_exit": 0,
+    "cases": {
+      "receipt-before-absent-structural-forward-interior": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "reshape/deep/first.bin"
+        ]
+      },
+      "receipt-before-absent-structural-reverse-interior": {
+        "editor_exit": 0,
+        "recovered": true,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": [
+          "flatten/deep/first.bin"
+        ]
+      },
+      "receipt-before-absent-structural-forward-interior-late": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      },
+      "receipt-before-absent-structural-forward-interior-edited": {
+        "editor_exit": 0,
+        "recovered": false,
+        "protected_index_refs_and_receipt": true,
+        "protected_unaffected_files": true,
+        "published_paths": []
+      }
+    },
+    "markers": "regression.log",
+    "markers_sha256": "d95809224126db559dda25275198edc03eb44c12cbb092e9c1f72e510d4371dd"
+  }
+}

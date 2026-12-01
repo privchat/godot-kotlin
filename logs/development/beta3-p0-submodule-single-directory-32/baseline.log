@@ -1,0 +1,5 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_MISSING_DIRECTORY_PREVIEW Git refused to recover the missing target directory. directory recovery requires between 1 and 16 missing files
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-interior-large phase=recover-target-directory cleanup=true ok=false
+RuntimeError: Unexpected Godot run result (1)
