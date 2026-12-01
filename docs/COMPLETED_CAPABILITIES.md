@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分源码索引下，CodeEdit 支持带嵌套泛型参数的接收者，正确选择普通与可空调用的重载。缺失类型依赖、错误实参与计算式接收者仍拒绝。[导航验收](../logs/development/beta3-p0-generic-parameter-receiver-budget/result.json)
+- 自定义访问器中已证明同步执行的内联 lambda 停点归入该访问器。实际远程调试验证作者行、局部值和恢复，调用其他接收者时未出现误停。[调试验收](../logs/development/beta3-p0-accessor-inline-frames/result.json)
+- 中断的子模块可正反向恢复合计 32 个散落文件或分布在多个缺失子树的文件。每次确认仍只处理一个文件或一棵完整子树，保全索引与引用。[Git 验收](../logs/development/beta3-p0-submodule-scattered-missing-32/result.json)
+- `MultiplayerPeerExtension` 的五个公开数据包与频道查询按引擎 Int32 校验。实际 `SceneMultiplayer` 挂载验证正负溢出、有效边界、解除连接和引用释放。[官方 C# 对照](../logs/development/beta3-p0-multiplayer-peer-widths/result.json)
 - 展开关联工作树 Pull 以 Git 批处理逐侧核验文件对象。保留原写入和持久化流程，现有超时内通过含 128 文件、续跑、回滚与迟到编辑拒绝的 12 项专项。[验收](../logs/development/beta3-p0-expanded-pull-batched-proof/result.json)
 - 部分源码索引能核验带字符串、字符和数字字面量默认值的参数接收者。实际 CodeEdit 复验补齐两处精确重载，插值、计算式及错参拒绝。[导航验收](../logs/development/beta3-p0-literal-default-receiver-budget/result.json)
 - 自定义 getter 的分组返回和抛出操作数可停在自己的调试帧。真实远程调试核对局部值和恢复，其他接收者和调试器读取都未触发额外停点。[调试验收](../logs/development/beta3-p0-accessor-transfer-frames/result.json)

@@ -226,6 +226,8 @@ Mesh 表面的 `_surface_get_array_len` 和 `_surface_get_array_index_len` 使�
 
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
 
+`MultiplayerPeerExtension` 的可用数据包数、包频道、包发送端、传输频道和唯一对端 ID 的虚方法使用有符号 Int32，超宽结果按原生默认值 0 处理。已通过真实 `SceneMultiplayer` 挂载和公开 getter 验证。[官方 C# 对照](../logs/development/beta3-p0-multiplayer-peer-widths/result.json)
+
 自定义 `MultiplayerAPIExtension._rpc` 可接收 `MultiplayerRpcPayload`。引擎的 Array 转成与对象生命周期无关的 Kotlin 快照，支持嵌套数组、字符串键字典、标量、PackedByteArray 和 PackedInt32Array。非法值、过深或超限输入在运行 Kotlin 回调前返回 ERR_INVALID_DATA。原有 Any? 签名仍可用。 `_get_unique_id` 和 `_get_remote_sender_id` 按引擎原生 Int32 校验 Kotlin 返回值；超宽值分别回退为 1 和 0，不截断成其他对端 ID。[回调位宽对照](../logs/development/beta3-p0-multiplayer-callback-ids/result.json)官方 .NET 的进程内对照覆盖 MultiplayerAPI.rpc、节点 rpc_id、路径注册／注销、快照独立性和释放。
 
 `AudioStreamWAV.importWav` 提供带 `WavImportOptions` 的运行时缓冲区与路径导入。支持重采样上限、声道和位深转换、归一化、修剪、音频循环以及 PCM、IMA ADPCM、QOA。自定义循环使用处理后的帧位置，超出输出长度会释放临时采样并返回空结果。正式 .NET 对照从实际 RIFF PCM 输入运行相同的 Godot 加载器，覆盖三类编码、错误选项和文本／二进制资源往返。测试只处理样本数据，无需音频设备。
