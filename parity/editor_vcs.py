@@ -2772,11 +2772,21 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
         prefix = "Path to exchange: "
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != label \
         or plan.record_name not in dialog.dialog_text or (prefix + selected) not in dialog.dialog_text:
+        print("VCS_STRUCTURAL_COMPLETION_PREVIEW ", _panel())
         return false
     var expected_remaining := int(plan.get("mixed_remaining", int(plan.get("mixed_more", false))))
     var more_text := "Verified file/directory replacements remaining after this confirmation: %d." if structural else "Verified files remaining after this confirmation: %d."
     if expected_remaining > 0 and more_text % expected_remaining not in dialog.dialog_text:
         return false
+    if ("Verified mixed staging stays unchanged." in dialog.dialog_text) != bool(plan.get("mixed_stage_preserved", false)):
+        return false
+    if structural and plan.has("late_stage_file"):
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var writer := "import os, sys; os.replace(sys.argv[1], sys.argv[2])"
+        if OS.execute(python, ["-I", "-S", "-c", writer, plan.late_stage_file, plan.live_stage_file]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return _panel().begins_with(refusal) and "changed after confirmation opened" in _panel()
     if structural and plan.case.ends_with("-late-preview"):
         var path := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.structure_late_path))
         var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
@@ -3488,14 +3498,49 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
     case = payload["case"]
     prefix = "receipt-before-structural-retained-" if export_retained else "receipt-before-structural-completion-"
     kind = case.removeprefix(prefix)
-    reverse = kind in ("reverse", "file")
+    repair_after_restore = kind == "mixed-stage-restore-repair"
+    reverse = kind in ("reverse", "file", "mixed-stage-reverse") or repair_after_restore
+    run_series = kind in ("forward", "reverse", "mixed-stage-forward", "mixed-stage-reverse") or repair_after_restore
     old, new = payload["current"], payload["target"]
     if reverse:
         git(child, "read-tree", "--reset", "-u", new)
-        git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
+        if repair_after_restore:
+            git(child, "read-tree", "--reset", old)
+        else:
+            git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
         git(child, "restore", f"--source={old}", "--worktree", "--", "variant.txt")
     else:
         git(child, "restore", f"--source={new}", "--worktree", "--", "asset.txt")
+    mixed_staging = kind.startswith("mixed-stage-")
+    late_stage_bytes = None
+    if mixed_staging:
+        stage = admin / "index"
+        starting_index = git(child, "ls-files", "--stage")
+        stage_target = not reverse or repair_after_restore
+        git(child, "restore", "--staged", f"--source={new if stage_target else old}", "--", "flatten")
+        recorded_stage = git(child, "ls-files", "--stage")
+        assert recorded_stage != starting_index and git(child, "diff", "--cached", "--name-only").splitlines(), case
+        assert ("\tflatten\n" in recorded_stage) == stage_target and ("\treshape\n" in recorded_stage) == stage_target, case
+        if kind == "mixed-stage-foreign":
+            unknown = child / "foreign-stage.tmp"
+            unknown.write_bytes(b"a user's unrelated staged bytes")
+            oid = git(child, "hash-object", "-w", str(unknown)).strip()
+            unknown.unlink()
+            git(child, "update-index", "--cacheinfo", "100644", oid, "asset.txt")
+        elif kind == "mixed-stage-hidden":
+            git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
+        elif kind == "mixed-stage-split":
+            git(child, "update-index", "--split-index")
+            assert git(child, "rev-parse", "--shared-index-path").strip(), case
+        elif kind == "mixed-stage-late":
+            original = stage.read_bytes()
+            git(child, "restore", "--staged", f"--source={new}", "--", "asset.txt")
+            late_stage_bytes = stage.read_bytes()
+            assert late_stage_bytes != original, case
+            stage.write_bytes(original)
+            late_stage = admin / "fixture-prepared-late-index"
+            late_stage.write_bytes(late_stage_bytes)
+            payload.update(late_stage_file=str(late_stage), live_stage_file=str(stage))
     if kind == "partial":
         (child / "flatten/deep/first.bin").unlink()
     elif kind == "untracked":
@@ -3545,10 +3590,12 @@ MacFiles.rename = _rename_after_verified_shape
     regular = "asset.txt" if reverse else "variant.txt"
     regular_content = b"before\x00" if reverse else b"target second side\x00"
     stage_bytes = (admin / "index").read_bytes()
+    stage_inode = (admin / "index").stat().st_ino
     receipt_bytes = receipt.read_bytes()
-    refused_at_preview = kind in ("no-grant", "partial", "untracked", "edited")
+    refused_at_preview = kind in ("no-grant", "partial", "untracked", "edited", "mixed-stage-foreign",
+                                  "mixed-stage-hidden", "mixed-stage-split")
     completed = []
-    for index, name in enumerate(("flatten", "reshape", regular) if kind in ("forward", "reverse") else ("flatten",)):
+    for index, name in enumerate(("flatten", "reshape", regular) if run_series else ("flatten",)):
         is_structural = name != regular
         prefix = "kotlin-submodule-structure-*" if is_structural else "kotlin-submodule-exchange-*"
         before_git = git_snapshot()
@@ -3560,22 +3607,27 @@ MacFiles.rename = _rename_after_verified_shape
         payload.update(receipt_phase="complete-original-file" if reverse else "complete-target-file",
                        reverse_mixed_file=reverse, mixed_next_file=name, structural_recovery=is_structural,
                        mixed_remaining=int(index == 0), recovery_refused_at_preview=refused_at_preview,
-                       structure_then_regular=kind in ("forward", "reverse") and index == 1,
+                       mixed_stage_preserved=mixed_staging, structure_then_regular=run_series and index == 1,
                        structure_late_path="flatten/deep/first.bin", record_name=receipt.name, expected_receipt="",
                        structure_parked_root=str(root.parent / (root.name + "-parked-structural-root")))
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         result = run(engine, root, "--editor", write=True, launch_options=run_options, timeout=90)
         assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in result["output"], case
         assert "ERROR:" not in result["output"], case
-        assert (admin / "index").read_bytes() == stage_bytes and receipt.read_bytes() == receipt_bytes, case
+        assert (admin / "index").read_bytes() == (late_stage_bytes if late_stage_bytes is not None else stage_bytes), case
+        assert ((admin / "index").stat().st_ino == stage_inode) == (late_stage_bytes is None), case
+        assert receipt.read_bytes() == receipt_bytes, case
         after_git = git_snapshot()
         assert after_git[1:] == before_git[1:], case
         changed = {path for path in before_git[0] if before_git[0][path] != after_git[0][path]}
-        assert changed == (set() if is_structural else {child / regular}), case
+        assert changed == ({admin / "index"} if late_stage_bytes is not None
+                           else set() if is_structural else {child / regular}), (case, changed)
         assert all(custody(child / field) == state for field, state in before.items() if field != name), case
-        if refused_at_preview or kind in ("late-preview", "late-parent", "locked"):
+        if refused_at_preview or kind in ("late-preview", "late-parent", "locked", "mixed-stage-late"):
             assert set(admin.glob(prefix)) == archives, case
-            if kind == "late-preview":
+            if kind == "mixed-stage-late":
+                assert custody(child / name) == before[name] and not late_stage.exists(), case
+            elif kind == "late-preview":
                 assert (child / "flatten/deep/first.bin").read_bytes() == b"late structural preview edit", case
                 assert custody(child / name)[:3] == before[name][:3], case
                 assert (child / "flatten/deep/first.bin").stat().st_ino == before[name][3]["deep"][3]["first.bin"][1], case
@@ -3609,15 +3661,32 @@ MacFiles.rename = _rename_after_verified_shape
                                                      options, receipt, archive, kind, reverse, custody, leaves)
     if kind == "locked":
         assert (admin / "index.lock").read_bytes() == b"existing user lock", case
-    if kind in ("forward", "reverse"):
+    if run_series:
         expected_worktree = {**desired, "asset.txt": b"before\x00" if reverse else b"after\x00",
                              "variant.txt": b"original second side\x00" if reverse else b"target second side\x00"}
         files = {path.relative_to(child).as_posix(): path.read_bytes()
                  for path in child.rglob("*") if path.is_file() and path != child / ".git"}
         assert files == expected_worktree, case
+    repair = None
+    if repair_after_restore:
+        protected = custody(child)
+        before_git = git_snapshot()
+        payload.update(receipt_phase="inspect", partial=True, repair_index=True, finish_index=False,
+                       record_name=receipt.name)
+        (root / "submodule-checkout.json").write_text(json.dumps(payload))
+        repaired = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase=inspect cleanup=true ok=true" in repaired["output"], case
+        assert "ERROR:" not in repaired["output"] and receipt.read_bytes() == receipt_bytes, case
+        after_git = git_snapshot()
+        assert {path for path in before_git[0] if before_git[0][path] != after_git[0][path]} == {admin / "index"}, case
+        assert after_git[1:] == before_git[1:] and custody(child) == protected, case
+        assert git(child, "write-tree").strip() == git(child, "rev-parse", f"{old}^{{tree}}").strip(), case
+        repair = {"editor_exit": repaired["exit"], "only_index_changed": True,
+                  "index_sha256": hashlib.sha256((admin / "index").read_bytes()).hexdigest()}
     return {"editor_exit": result["exit"], "interrupted_exit": -9, "direction": "original" if reverse else "target",
-            "refused": kind not in ("forward", "reverse"), "exchanges": completed,
-            "protected_index_sha256": hashlib.sha256(stage_bytes).hexdigest(), "receipt_preserved": True,
+            "refused": not run_series, "exchanges": completed, "mixed_stage_zero": mixed_staging, "separate_repair": repair,
+            "protected_index_sha256": hashlib.sha256(late_stage_bytes if late_stage_bytes is not None else stage_bytes).hexdigest(),
+            "index_changed_by_fixture_only": late_stage_bytes is not None, "receipt_preserved": True,
             "unchanged_siblings_index_and_refs": True}
 
 
@@ -5491,8 +5560,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                                "added", "removed", "symlink", "prepared", "tampered", "inside", "existing"))
         elif structural_completion_fixture:
             all_cases = tuple("receipt-before-structural-completion-" + kind for kind in
-                              ("forward", "reverse", "partial", "untracked", "edited", "late-preview", "late-parent",
-                               "no-grant", "locked", "swap-boundary"))
+                              ("mixed-stage-forward", "mixed-stage-reverse", "mixed-stage-restore-repair", "mixed-stage-foreign",
+                               "mixed-stage-hidden", "mixed-stage-split", "mixed-stage-late", "forward", "reverse", "partial", "untracked", "edited", "late-preview",
+                               "late-parent", "no-grant", "locked", "swap-boundary"))
         elif structural_export_fixture:
             all_cases = tuple("receipt-before-structural-export-" + kind for kind in
                               ("target-shape", "original-shape", "partial", "edited", "untracked", "empty", "symlink", "late", "late-parent"))

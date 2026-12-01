@@ -1,0 +1,742 @@
+{
+  "baseline": "369d388f9974fa789e7e7e084247477a966b397c",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_library_sha256": "1e4bfe7cdae4e5615daa03926a5e577761bdf63b12fc4e42b5facda171c43800",
+  "native_library_scope": "Same freshly built Native debug artifact in all editor lanes. The VCS Native bindings are unchanged; this fix changes only the trusted Python recovery helper and editor addon prompt.",
+  "source_sha256": {
+    "submodule_step_receipt.py": "1de1c71c85d7278dfcd9c7e36fc07530f647fefcac4a65f34d7c43a246da0875",
+    "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "bddf1bfbddee4ff4b16c8377267351ba2f040c34d990b36d3369f23583da721a",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "b0bb8ff4881b99de987d6f57b29496428c941d59542fe66f89ef7079492b2b5f",
+    "parity/editor_vcs.py": "3b1d8d1f263a93e891600c9c47ab7bc956f74c870f4e7d9e7f8b24af14c1740d"
+  },
+  "baseline_reproduction": {
+    "command": [
+      "python3",
+      "-u",
+      "/tmp/godot-vcs-r65-baseline.DSoxsd/parity/editor_vcs.py",
+      "--submodule-structural-completion-only",
+      "--godot-app",
+      "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+      "--extension-dir",
+      "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+      "--evidence",
+      "/tmp/godot-vcs-r65-baseline.json"
+    ],
+    "cwd": "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration",
+    "exit_code": 1,
+    "log": "baseline.log",
+    "log_sha256": "aedacc765fb8c0f4a22e06e4906f03556446b1c1a260ce1d52aa48f1c0afcc99",
+    "editor_exit": 1,
+    "case": "receipt-before-structural-completion-mixed-stage-forward",
+    "refusal": "stage either complete recorded tree before recovery",
+    "baseline_sources": {
+      "submodule_step_receipt.py": "39a50ad1513d50ab28610182bb5158d9f9eef6bdcc3647d44336fed19766d2c2",
+      "linked_pull_apply.py": "d4c78121918601c1ce2295a24fe7a0a578f9efc782a4b77d7b7e4b9da4f04bda",
+      "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+      "editor-addons/kotlin-buffer-diff/plugin.gd": "cd5a41d00b733e7ab191c03c88c9df0d499bb4e265c64b7a671dc26e977c4556",
+      "editor-addons/kotlin-buffer-diff/linked_pull.gd": "b0bb8ff4881b99de987d6f57b29496428c941d59542fe66f89ef7079492b2b5f",
+      "parity/editor_vcs.py": "3b1d8d1f263a93e891600c9c47ab7bc956f74c870f4e7d9e7f8b24af14c1740d"
+    }
+  },
+  "editor_cases": 41,
+  "verification": [
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-structural-completion-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r65-candidate.json"
+      ],
+      "cwd": "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration",
+      "exit_code": 0,
+      "log": "candidate.log",
+      "log_sha256": "c608e28721d6656f7020af51ef71f9cf7b57602405ea5381ed677956f2d0bf89",
+      "case_count": 17,
+      "cases": {
+        "receipt-before-structural-completion-mixed-stage-forward": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": false,
+          "exchanges": [
+            {
+              "path": "flatten",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158097996,
+              "installed_inode": 158100510,
+              "late_edit_retained": false
+            },
+            {
+              "path": "reshape",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158098000,
+              "installed_inode": 158100999,
+              "late_edit_retained": false
+            },
+            {
+              "path": "variant.txt",
+              "structural": false,
+              "editor_exit": 0,
+              "retained_original_inode": 158098001,
+              "installed_inode": 158101490,
+              "late_edit_retained": false
+            }
+          ],
+          "mixed_stage_zero": true,
+          "separate_repair": null,
+          "protected_index_sha256": "82499aafafb81fabe23840b23caa862ba0b90f6b12674273f1cdb3a35faf6bd1",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-mixed-stage-reverse": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "original",
+          "refused": false,
+          "exchanges": [
+            {
+              "path": "flatten",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158103597,
+              "installed_inode": 158105398,
+              "late_edit_retained": false
+            },
+            {
+              "path": "reshape",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158103598,
+              "installed_inode": 158118363,
+              "late_edit_retained": false
+            },
+            {
+              "path": "asset.txt",
+              "structural": false,
+              "editor_exit": 0,
+              "retained_original_inode": 158103596,
+              "installed_inode": 158129121,
+              "late_edit_retained": false
+            }
+          ],
+          "mixed_stage_zero": true,
+          "separate_repair": null,
+          "protected_index_sha256": "83d4e960cddd5c4d385f528f45fe9377db2af913dce034d1be150d96b50b71ec",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-mixed-stage-restore-repair": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "original",
+          "refused": false,
+          "exchanges": [
+            {
+              "path": "flatten",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158138674,
+              "installed_inode": 158139102,
+              "late_edit_retained": false
+            },
+            {
+              "path": "reshape",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158138675,
+              "installed_inode": 158139802,
+              "late_edit_retained": false
+            },
+            {
+              "path": "asset.txt",
+              "structural": false,
+              "editor_exit": 0,
+              "retained_original_inode": 158138673,
+              "installed_inode": 158140593,
+              "late_edit_retained": false
+            }
+          ],
+          "mixed_stage_zero": true,
+          "separate_repair": {
+            "editor_exit": 0,
+            "only_index_changed": true,
+            "index_sha256": "651c679d65a7e444a467ac0184dd43ca747c9fb154598fd3cfaa9921e0ced61c"
+          },
+          "protected_index_sha256": "59950d1065c7c46f7b58751db42926fe784ef0a267f1f1bade2d13155f0c151c",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-mixed-stage-foreign": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": true,
+          "separate_repair": null,
+          "protected_index_sha256": "c958b9e542d6de1fad25721900c33dd30eb3ec79d8cc6028e3d37f286647e29e",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-mixed-stage-hidden": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": true,
+          "separate_repair": null,
+          "protected_index_sha256": "6e3303d5670c76a8085ebd4a1a935d07abed21d67ef506e6dc5b435525520a03",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-mixed-stage-split": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": true,
+          "separate_repair": null,
+          "protected_index_sha256": "0c35993628952e5886fa118a51228cda8c29808fe1c258da4fea3cf70ada6033",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-mixed-stage-late": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": true,
+          "separate_repair": null,
+          "protected_index_sha256": "da8ad2fec70bb946a0c70cadc9dfdc843e056beb292a1c32aa0db7d16965ddb0",
+          "index_changed_by_fixture_only": true,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-forward": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": false,
+          "exchanges": [
+            {
+              "path": "flatten",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158149966,
+              "installed_inode": 158150493,
+              "late_edit_retained": false
+            },
+            {
+              "path": "reshape",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158149970,
+              "installed_inode": 158150538,
+              "late_edit_retained": false
+            },
+            {
+              "path": "variant.txt",
+              "structural": false,
+              "editor_exit": 0,
+              "retained_original_inode": 158149971,
+              "installed_inode": 158150604,
+              "late_edit_retained": false
+            }
+          ],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "9d095df6580c3f43357615cb1aa7f13ad7e1da2c0539d83004def5af73e14117",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-reverse": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "original",
+          "refused": false,
+          "exchanges": [
+            {
+              "path": "flatten",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158151935,
+              "installed_inode": 158152165,
+              "late_edit_retained": false
+            },
+            {
+              "path": "reshape",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158151936,
+              "installed_inode": 158152620,
+              "late_edit_retained": false
+            },
+            {
+              "path": "asset.txt",
+              "structural": false,
+              "editor_exit": 0,
+              "retained_original_inode": 158151934,
+              "installed_inode": 158153463,
+              "late_edit_retained": false
+            }
+          ],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "e3d2d473b90b2482da6040cb9eae39b4b7918fa8948a107d07c098a5bd2eadca",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-partial": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "a4d2fa3415957c9292c99ad430acfde18cc0078add9d082279dc1582cff21ad5",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-untracked": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "f3f7c71e2df84e6f186f7795666f29a0ead480931283199a7e5318e2d012caf8",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-edited": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "ba649dcdf070ee621dd6b6b8f4bfe3ca4c769f8b34bf4f01ded3a3f81891a908",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-late-preview": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "1f3e7743ea2639c592f68adc7e0b9a92ae334a43f0256945abe3280899ea74f6",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-late-parent": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "7bc059f9dae687730f65206cc46f7901cabdfc42e3d28faccd7b8b33ce500910",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-no-grant": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "d03baa83f3e17660a223386c90cb0841f955044d28bf30870aa8a4a3cd44f91e",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-locked": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "3da93304120899c7d10c44724226297ea9b23474174dbea452d7cf9673e7d9e0",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        },
+        "receipt-before-structural-completion-swap-boundary": {
+          "editor_exit": 0,
+          "interrupted_exit": -9,
+          "direction": "target",
+          "refused": true,
+          "exchanges": [
+            {
+              "path": "flatten",
+              "structural": true,
+              "editor_exit": 0,
+              "retained_original_inode": 158171038,
+              "installed_inode": 158171297,
+              "late_edit_retained": true
+            }
+          ],
+          "mixed_stage_zero": false,
+          "separate_repair": null,
+          "protected_index_sha256": "75f1cec39b8fc13c4c59d8476a25aaa7a99739715b37f2d84bcd013f845bd09e",
+          "index_changed_by_fixture_only": false,
+          "receipt_preserved": true,
+          "unchanged_siblings_index_and_refs": true
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-structural-retained-export-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r65-retained.json"
+      ],
+      "cwd": "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration",
+      "exit_code": 0,
+      "log": "retained.log",
+      "log_sha256": "2a34bdd9f8d8fac475e9121d53908021bd868b5fc52bf766b347f709c0e68e18",
+      "case_count": 14,
+      "cases": {
+        "receipt-before-structural-retained-directory": {
+          "editor_exit": 0,
+          "zip_copy": true,
+          "contents": {
+            "flatten/second.bin": {
+              "size": 21,
+              "sha256": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af",
+              "edited": false
+            },
+            "flatten/deep/first.bin": {
+              "size": 21,
+              "sha256": "751790177073a02d0c4947d739103e4c41a2c105c9fe43cf976a5ea6080f0bca",
+              "edited": false
+            }
+          },
+          "retained_original_inode": 158096312,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-file": {
+          "editor_exit": 0,
+          "raw_copy": true,
+          "contents": {},
+          "retained_original_inode": 158100370,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-exact": {
+          "editor_exit": 0,
+          "zip_copy": true,
+          "contents": {
+            "flatten/second.bin": {
+              "size": 21,
+              "sha256": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af",
+              "edited": false
+            },
+            "flatten/deep/first.bin": {
+              "size": 21,
+              "sha256": "751790177073a02d0c4947d739103e4c41a2c105c9fe43cf976a5ea6080f0bca",
+              "edited": false
+            }
+          },
+          "retained_original_inode": 158100926,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-swap-boundary": {
+          "editor_exit": 0,
+          "zip_copy": true,
+          "contents": {
+            "flatten/second.bin": {
+              "size": 21,
+              "sha256": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af",
+              "edited": false
+            },
+            "flatten/deep/first.bin": {
+              "size": 28,
+              "sha256": "42a309b93bd538ae441c8e538d9c4371a5f0ed876feee160d181e01e24fac8ae",
+              "edited": true
+            }
+          },
+          "retained_original_inode": 158104339,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-stale": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158138591,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-foreign": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158141937,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-foreign-child": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158143286,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-added": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158147419,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-removed": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158149113,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-symlink": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158150431,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-prepared": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158152239,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-tampered": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158153322,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-inside": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158155574,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        },
+        "receipt-before-structural-retained-existing": {
+          "editor_exit": 0,
+          "zip_copy": false,
+          "contents": {},
+          "retained_original_inode": 158157276,
+          "protected_state_preserved": true,
+          "read_only_without_write_or_switch_grants": true
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-u",
+        "parity/editor_vcs.py",
+        "--submodule-step-repair-target-index-only",
+        "--godot-app",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+        "--extension-dir",
+        "/tmp/godot-vcs-r65-paired-input.myJ5cU",
+        "--evidence",
+        "/tmp/godot-vcs-r65-repair.json"
+      ],
+      "cwd": "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration",
+      "exit_code": 0,
+      "log": "repair.log",
+      "log_sha256": "1a113b5a1d923d2d1823481a2648896d5888ccc287191d7c62622de708d430c8",
+      "case_count": 10,
+      "cases": {
+        "receipt-before-partial-complete": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": [
+            "100644 98b49f27a55d7da13bdc54aa0e3b0e63fb3c545d 0\tasset.txt\n",
+            "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tfresh/new.txt\n"
+          ],
+          "receipt_name": "a4409505b2bae17b115d67554378a2b13f6ebbd7cd683a160c0de495311a637b",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": true
+        },
+        "receipt-before-partial-foreign-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "9fbf021405adf6a0634007ed080a0be9e15e4f378124bbdf7fd8ce7f8af150c9",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-unmerged": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "16f97b0b25bae694b1c052fb306342cedd3be9117730f5999446d9a8211b2341",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-changed-index": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "6861c4bcfe712309a31e3fa4c168561af15ab0826d6eaf54f8dcfce00076ff55",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-mixed": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "170ed1051bc3a6e65dc5b3ca33bd4030f6ea0966bc36426c500cdc8643e9dc60",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-late": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "4283e31412fd0f155bf8befaf855d66613ca1014a3304ed91512265e2dcc1df9",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-locked": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "7180b66a5a3d6d563cb596e40296d09d38fd186c60d066dc0c14d653c9996dcd",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-attached": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "3bb4614a455679ea328135c84510c68eeb4709d6d59bce25587f442799001f42",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-intent-to-add": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "1122d0c1693acc20bbaf9670958851e42b85c8a932992af153f38274e6f4ff1f",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        },
+        "receipt-before-partial-stale-reflog": {
+          "interrupted_exit": -9,
+          "inspect_exit": 0,
+          "displayed": "The current state does not match the recorded submodule step.",
+          "receipt_name": "1431cc3e8491367b968271a172150e5eaccc21d6519f14cbee6417334d91d6ed",
+          "protected_git_state_preserved": true,
+          "advanced_on_retry": false,
+          "restored_on_rollback": false,
+          "finished_partial": false
+        }
+      }
+    }
+  ],
+  "separate_cli_proof": {
+    "scope": "Real local Git submodule and production receipt helper with an independently constructed fixture witness. Separate from the editor case count.",
+    "command": [
+      "python3",
+      "/tmp/godot-vcs-r65-cli.py",
+      "/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration",
+      "forward",
+      "reverse",
+      "restore-then-repair",
+      "foreign-index",
+      "hidden-index",
+      "split-index",
+      "late-index"
+    ],
+    "exit_code": 0,
+    "case_count": 7,
+    "log": "cli.log",
+    "log_sha256": "dfa8006ab32b7a901487635896a13827e8d58dd302b0dcd8cafcb7655e900ec0"
+  },
+  "remaining": [
+    "Mixed staging for worktree recovery with no recorded structural replacement.",
+    "Split, unmerged, hidden, overlapping or unrecorded stage entries.",
+    "Nested or whole-group structural transactions; unknown worktree bytes and path custody."
+  ]
+}

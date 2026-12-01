@@ -1227,12 +1227,19 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             other_tree = plain_tree(checkout, admin, target if recover_original else original)
             verify_tree_spellings(other_tree, files)
             staged = verify_mixed_index(checkout, admin, other_tree, files, require_mixed=False)
-            need(staged in (stage_zero(other_tree), stage_zero(files)), "stage either complete recorded tree before recovery")
+            roots = overlapping_tree_paths(other_tree, files)
+            mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
+            if mixed_staging:
+                need(completing_file and roots, "stage either complete recorded tree before recovery")
+                # Only accept a single coherent path namespace, even when its
+                # independent stage-zero choices come from both recorded trees.
+                verify_nonoverlapping_tree_paths(staged, {})
+                need(not git(checkout, admin, "rev-parse", "--shared-index-path").strip(),
+                     "mixed structural recovery does not support a split Git index")
             checkout_fd = owned_directory(stack, checkout)
             checkout_info = os.fstat(checkout_fd)
             need(f"{checkout_info.st_dev}:{checkout_info.st_ino}" == leaf["checkout_identity"],
                  "the recorded checkout changed during file recovery")
-            roots = overlapping_tree_paths(other_tree, files)
             if completing_file and roots:
                 def verify_structure_metadata():
                     need(os.path.samestat(checkout_info, checkout.lstat()) and
@@ -1249,13 +1256,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
 
                 context = {"receipt": name, "head": previous, "index": index,
                            "destination": "original" if recover_original else "target"}
+                if mixed_staging:
+                    context["mixed_index"] = fingerprint
                 result = complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, other_tree, files,
                                                   roots=roots, context=context, expected=expected,
                                                   verify_metadata=verify_structure_metadata)
                 if result is not None:
                     if expected is not None:
                         transaction.release()
-                    return result
+                    return {**result, "mixed_staging": mixed_staging}
             probe = replacement_index(stack, checkout, admin, destination, files)
 
             def capture_completion():
@@ -1334,6 +1343,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             snapshot.append({path: fingerprint for path, (_, _, fingerprint) in captured.items()})
             if completing_file and layout_parents:
                 snapshot.append(layout_parents)
+            if mixed_staging:
+                snapshot.append(fingerprint)
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
@@ -1364,7 +1375,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                  "the latest recovery record changed")
             result = {"file": recovered_path, "files": len(data)}
             if completing_file:
-                result.update(remaining=remaining_files, retire=retiring)
+                result.update(remaining=remaining_files, retire=retiring, mixed_staging=mixed_staging)
             else:
                 result["pending_exchange"] = len(pending_exchange) if not remaining_missing else 0
                 result["remaining_missing"] = len(remaining_missing)
@@ -1376,8 +1387,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if completing_file:
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()),
                      f"the recorded checkout changed; see {archive}")
+                if mixed_staging:
+                    verify_structure_metadata()
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
+                    if mixed_staging:
+                        verify_structure_metadata()
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
                     observed, observed_layout = capture_completion()
                     need(observed_layout == layout_parents and observed[recovered_path][0] == "target" and

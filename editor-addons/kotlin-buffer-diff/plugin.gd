@@ -1151,6 +1151,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 				prompt += "\nFile to retain and remove from the working tree: " + file
 			else:
 				prompt += "\nFile to exchange: " + file
+			if inspected.get("mixed_staging", false):
+				prompt += "\nVerified mixed staging stays unchanged."
 			var remaining := int(inspected.get("remaining", 0))
 			if remaining > 0:
 				if structural:
