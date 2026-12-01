@@ -33,6 +33,7 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 展开关联工作树 Pull 以 Git 批处理逐侧核验文件对象。保留原写入和持久化流程，现有超时内通过含 128 文件、续跑、回滚与迟到编辑拒绝的 12 项专项。[验收](../logs/development/beta3-p0-expanded-pull-batched-proof/result.json)
 - 部分源码索引能核验带字符串、字符和数字字面量默认值的参数接收者。实际 CodeEdit 复验补齐两处精确重载，插值、计算式及错参拒绝。[导航验收](../logs/development/beta3-p0-literal-default-receiver-budget/result.json)
 - 自定义 getter 的分组返回和抛出操作数可停在自己的调试帧。真实远程调试核对局部值和恢复，其他接收者和调试器读取都未触发额外停点。[调试验收](../logs/development/beta3-p0-accessor-transfer-frames/result.json)
 - 中断子模块的正反向恢复各支持 32 个已核验的异侧工作文件。每次确认处理一个路径，保全索引、引用以及被换出的 inode。覆盖 33 文件拒绝和保留文件导出。[Git 验收](../logs/development/beta3-p0-submodule-opposite-files-32/result.json)
