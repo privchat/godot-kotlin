@@ -1,0 +1,191 @@
+{
+  "scope": "targeted real engine run of the default linked-worktree file suite, plus selection checks",
+  "source_base": "525972d34e47676bef2205eb9277397b61fa7cc0",
+  "source_patch_sha256": "b744339f6b8fee69a64c52e623dc98d5d153a9e4a99d3302463e1f946e1517ae",
+  "source_sha256": {
+    "dev.py": "80f69eececd3298f3cc545a2ff921f9db2f6b0a12f52fad9fffd16fd47f69db5",
+    "parity/editor_vcs_linked_file.py": "3df5215ae80217e64c7eedef9c8daa11da5ddc75095c3a81f6c7c65f7a0163c0",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline": {
+    "frozen_sha": "6de226f5c97a41251b7509383a200c3eec430470",
+    "completed_cases": 62,
+    "aggregate_timeout_seconds": 540,
+    "prior_evidence_sha256": "643177bdef658f6e0b81a29505f063f7a2c985b4c1cf01e4d73fd5ecb101371c"
+  },
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_artifact_built_from": "648883ab6ee7499227c449b90d65076879c7abc0",
+    "native_library_sha256": "0a3c9e8eece65a2a1a8cd1e512c37fbf65fdcf498d3cf80edcd0ca892e8959a4"
+  },
+  "limits": {
+    "shared_parallel_workers": 4,
+    "shard_seconds": 540,
+    "engine_normal_seconds": 45,
+    "engine_expanded_max_and_larger_max_seconds": 240
+  },
+  "status": {
+    "checks": 0,
+    "cases": 98,
+    "distinct_cases": 98,
+    "failures": 0,
+    "same_case_union": true,
+    "standalone_default_order_unchanged": true,
+    "cli_selection_compatibility": true
+  },
+  "initial_parallel_pressure": {
+    "timed_out_case": "full-root-set",
+    "case_cap_seconds": 45,
+    "recheck_with_unchanged_cap_exit": 0,
+    "failed_shard_exit": 1
+  },
+  "measurements": {
+    "wall_seconds": 314.39,
+    "parallel_seconds": 113.94,
+    "shards": [
+      {
+        "shard": 1,
+        "elapsed_seconds": 113.33,
+        "exit": 0,
+        "cases": [
+          "tab-kt-local-redo-reader",
+          "tab-json-local-batch",
+          "tab-json-local-late-reader",
+          "tab-reader-redo",
+          "tab-json-undo",
+          "tab-json-late-data",
+          "tab-kt-mismatch",
+          "tab-gd-scene",
+          "tab-filtered",
+          "tab-builtin-dirty",
+          "tab-redo",
+          "apply",
+          "dirty",
+          "aliased-tool",
+          "wide-set",
+          "new-parent",
+          "deep-over-depth",
+          "expanded-over-count",
+          "expanded-late-disk",
+          "larger-open",
+          "larger-missing-parent",
+          "larger-case-rename-open",
+          "larger-multi-new-dir"
+        ]
+      },
+      {
+        "shard": 2,
+        "elapsed_seconds": 111.19,
+        "exit": 0,
+        "cases": [
+          "tab-kt-local-late-edit",
+          "tab-json-local-batch-late-second",
+          "tab-json-local-late-target",
+          "tab-reader-undo",
+          "tab-json-invalid",
+          "tab-kt-undo",
+          "tab-gd-undo",
+          "tab-gd-scene-external",
+          "tab-undo",
+          "tab-replace",
+          "tab-global-redo-boundary",
+          "cancel",
+          "late-disk",
+          "no-grant",
+          "extended-set",
+          "unsupported-type",
+          "deep-mixed",
+          "expanded-over-depth",
+          "expanded-no-grant",
+          "larger-empty-parent",
+          "larger-mixed-nested-dir",
+          "larger-folded-batch",
+          "larger-dir-collision"
+        ]
+      },
+      {
+        "shard": 3,
+        "elapsed_seconds": 113.94,
+        "exit": 0,
+        "cases": [
+          "tab-kt-local-late-external",
+          "tab-json-local-batch-switch",
+          "tab-json-local-target-history",
+          "tab-reader-late-edit",
+          "tab-json-redo",
+          "tab-kt-redo",
+          "tab-gd-redo",
+          "tab-gd-scene-kotlin",
+          "tab-multi",
+          "tab-other-dirty",
+          "tab-late-edit",
+          "open",
+          "no-tool",
+          "mixed",
+          "open-batch",
+          "deep-open",
+          "deep-remove-parent",
+          "expanded-open",
+          "expanded-payload",
+          "larger-underscore-parent",
+          "larger-case-rename",
+          "larger-new-dir",
+          "larger-retain-last-dir"
+        ]
+      },
+      {
+        "shard": 4,
+        "elapsed_seconds": 112.64,
+        "exit": 0,
+        "cases": [
+          "tab-kt-local-mismatch",
+          "tab-json-local-redo-reader",
+          "tab-reader-retime",
+          "json-closed",
+          "tab-json-budget",
+          "tab-kt-late-edit",
+          "tab-gd-late-edit",
+          "tab-gd-scene-kotlin-external",
+          "tab-crlf",
+          "tab-unrelated",
+          "tab-timestamp",
+          "late-open",
+          "foreign-tool",
+          "small-set",
+          "over-limit",
+          "deep-late-disk",
+          "expanded-legacy-limit",
+          "expanded-late-open",
+          "expanded-payload-over",
+          "larger-last-file",
+          "larger-unicode-rename",
+          "larger-mixed-new-dir",
+          "larger-keep-dir"
+        ]
+      },
+      {
+        "shard": "heavy",
+        "elapsed_seconds": 200.45,
+        "exit": 0,
+        "cases": [
+          "full-root-set",
+          "nested-large-mixed",
+          "deep-set",
+          "deep-large-mixed",
+          "expanded-max",
+          "larger-max"
+        ]
+      }
+    ]
+  },
+  "log_sha256": {
+    "shard-1.log": "728fed1ce5cafda4a22d1dcdf70892357531a485a346f242a670d6c140924e6a",
+    "shard-2.log": "1208f2b1b3c9ed1d3ea851eb69dfd39bac61deed1ac7ecfa9487517d4c41680d",
+    "shard-3.log": "ca6bb0d2af3d6087c443e879b7835418f6bf6c4812705098f399451a3b027de0",
+    "shard-4.log": "fab46027e8aab0d6dd4477b269a3c602b8ca6d570728f06f1935f55b2e0d3fdd",
+    "shard-heavy.log": "d831c5903dc10f54ab1503da5b1de8b5238a91b2a671a69c14d0418f84452824"
+  },
+  "archive_sha256": "3bbc3fd00d39393940f257ddc08c2f524f0886afed3a7cb7e5554d77ff09177b"
+}

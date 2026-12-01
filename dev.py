@@ -14659,8 +14659,11 @@ def main():
                                            "editor-vcs-linked-preview", 180)
             linked_apply = suites.submit(editor_suite, "parity/editor_vcs_linked_apply.py",
                                          "editor-vcs-linked-apply", 360)
-            linked_file = suites.submit(editor_suite, "parity/editor_vcs_linked_file.py",
-                                        "editor-vcs-linked-file", 540)
+            # The serial linked-file run exceeded 540 seconds after 62 cases.
+            # Separate project and HOME per case allow four shards in this same pool.
+            linked_files = tuple(suites.submit(editor_suite, "parity/editor_vcs_linked_file.py",
+                                               f"editor-vcs-linked-file-{shard}", 540, "--shard", str(shard))
+                                 for shard in range(1, 5))
             linked_recovery = suites.submit(editor_suite, "parity/editor_vcs_linked_recovery.py",
                                             "editor-vcs-linked-recovery", 420)
             linked_export = suites.submit(editor_suite, "parity/editor_vcs_linked_export.py",
@@ -14748,7 +14751,7 @@ def main():
             print(protocols.result().rstrip().splitlines()[-1])
             print(linked_preview.result().rstrip().splitlines()[-1])
             print(linked_apply.result().rstrip().splitlines()[-1])
-            print(linked_file.result().rstrip().splitlines()[-1])
+            linked_file_outputs = tuple(task.result() for task in linked_files)
             print(linked_recovery.result().rstrip().splitlines()[-1])
             print(linked_export.result().rstrip().splitlines()[-1])
             print(linked_retire.result().rstrip().splitlines()[-1])
@@ -14777,6 +14780,18 @@ def main():
             print(hover_repath.result().rstrip().splitlines()[-1])
             print(visibility.result().rstrip().splitlines()[-1])
             print(constructors.result().rstrip().splitlines()[-1])
+        # The 64-file apply timed out at 45 seconds alongside other linked-file
+        # cases. Keep established per-case caps and run large applies apart.
+        linked_file_heavy = editor_suite("parity/editor_vcs_linked_file.py", "editor-vcs-linked-file-serial-heavy",
+                                         540, "--serial-heavy")
+        linked_file_total = 0
+        for output in (*linked_file_outputs, linked_file_heavy):
+            result = output.rstrip().splitlines()[-1]
+            match = re.fullmatch(r"VCS_LINKED_FILE_RESULT cases=([1-9][0-9]*) failures=0", result)
+            if match is None:
+                raise RuntimeError(f"Missing linked-file result: {result}")
+            linked_file_total += int(match[1])
+        print(f"VCS_LINKED_FILE_RESULT cases={linked_file_total} failures=0")
         # Give the linked HTTPS fixture its own deadline instead of extending the parallel VCS matrix.
         print(editor_suite("parity/editor_vcs_advanced.py", "editor-vcs-linked-https", 180,
                            "--linked-https-receive-only", "--evidence", str(LOGS / "editor-vcs-linked-https.json")).rstrip().splitlines()[-1])

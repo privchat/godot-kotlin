@@ -688,6 +688,7 @@ CASES = ("tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-lat
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
+SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
 APPLIED = {"tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
@@ -1067,11 +1068,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, default=ROOT / "tools/Godot.app/Contents/MacOS/Godot")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
-    parser.add_argument("--case", choices=(*CASES, *CSHARP_TAB_CASES), action="append")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", choices=(*CASES, *CSHARP_TAB_CASES), action="append")
+    selection.add_argument("--shard", type=int, choices=range(1, 5),
+                           help="select one of four round-robin groups excluding the serial cases")
+    selection.add_argument("--serial-heavy", action="store_true",
+                           help="select the large verified file batches for a separate serial phase")
     args = parser.parse_args()
     cases = args.case or CASES
+    if args.shard is not None:
+        parallel = tuple(case for case in CASES if case not in SERIAL_CASES)
+        cases = parallel[args.shard - 1::4]
+    elif args.serial_heavy:
+        cases = [case for case in CASES if case in SERIAL_CASES]
     for case in cases:
         check(case, args.engine, args.extension_dir)
+        print(f"VCS_LINKED_FILE_CASE case={case} passed", flush=True)
     print(f"VCS_LINKED_FILE_RESULT cases={len(cases)} failures=0")
 
 
