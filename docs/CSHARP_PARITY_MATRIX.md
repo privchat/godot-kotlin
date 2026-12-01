@@ -30,6 +30,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 补验 glTF 纹理回调的无效错误拒绝、真实 GLB 产物及节点暂存数据保全。[实跑](../logs/development/beta3-p0-gltf-export-error-domain/manifest.json)
 
+官方 beta3 Git 补验多处完整缺失的结构槽，正反向恢复保全原索引、引用和用户文件。 [实跑](../logs/development/beta3-p0-grouped-missing-multiple-absent-structure/manifest.json)
+
 官方 beta3 Git 补验一处完整缺失的结构槽联合普通文件分组恢复，保全分离索引和异侧结构。 [实跑](../logs/development/beta3-p0-grouped-missing-absent-structure/manifest.json)
 
 官方 beta3 Git 补验暂保完整异侧结构槽时的普通文件分组恢复及后续交换。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)

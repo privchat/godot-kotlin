@@ -1,0 +1,429 @@
+{
+  "source_base": "e21d836548906f55613605b589eb4181a6f89609",
+  "source_patch_sha256": "c90f54bc6d29c6f68a1134502766718510a763296ec7ee4150e567161e352862",
+  "source_sha256": {
+    "submodule_step_receipt.py": "41c56c417035c965909792a9e53165438d329332e6ccbcb92772e07355676485",
+    "parity/editor_vcs.py": "814b4a60c5c5f099cb7b6c32a4ba657f8ef69120f3c659116e79477f2245f243",
+    "docs/LINKED_PULL_RECOVERY.md": "c04726410357a948045b70f06a790a1c42c17b7abf74139b77e7451beab39555",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "09be2b5f101670602ba581a3d6a63795c477ae401f70f564d787151107579411",
+  "direct_fixture_sha256": "e365b0639080bb6b43dbd97b9abbb2b2684de67c080fafa7b0cc192a2ab98c7e",
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_build_source": "5e976db08229dca9430ce5be663ae86c17b77308",
+    "native_library_sha256": "0f4b60241be11de26841f82f2471a74914003df0d13143e267984501f87cf60a"
+  },
+  "run_exits": {
+    "editor-stock": 1,
+    "editor-candidate": 0,
+    "direct-stock": 0,
+    "direct-forward": 0,
+    "direct-reverse": 0,
+    "direct-refusals": 0
+  },
+  "tools_cases": {
+    "receipt-before-missing-grouped-mixed-multiple-absent-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "reshape",
+        "witness-a/content"
+      ],
+      "requested_files": 43,
+      "restored_files": 25,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    },
+    "receipt-before-missing-grouped-mixed-multiple-absent-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "flatten",
+        "witness-a/content"
+      ],
+      "requested_files": 43,
+      "restored_files": 25,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    }
+  },
+  "direct": {
+    "direct-stock": {
+      "cases": [
+        "forward-file",
+        "forward-directory",
+        "reverse-file",
+        "reverse-directory"
+      ],
+      "helper_exits": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "late_or_refused": [
+        {
+          "case": "forward-file",
+          "action": "--inspect-missing-target-file",
+          "exit": 1,
+          "result": {
+            "reason": "grouped recovery requires one independently missing structural slot under an existing parent"
+          }
+        },
+        {
+          "case": "forward-directory",
+          "action": "--inspect-missing-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "grouped directory recovery requires at most 32 files per subtree or loose parent"
+          }
+        },
+        {
+          "case": "reverse-file",
+          "action": "--inspect-missing-original-file",
+          "exit": 1,
+          "result": {
+            "reason": "grouped recovery requires one independently missing structural slot under an existing parent"
+          }
+        },
+        {
+          "case": "reverse-directory",
+          "action": "--inspect-missing-original-directory",
+          "exit": 1,
+          "result": {
+            "reason": "grouped directory recovery requires at most 32 files per subtree or loose parent"
+          }
+        }
+      ]
+    },
+    "direct-focused": {
+      "cases": [
+        "forward-file",
+        "forward-directory",
+        "reverse-file",
+        "reverse-directory",
+        "late-slot"
+      ],
+      "helper_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "late_or_refused": [
+        {
+          "case": "late-slot",
+          "action": "--recover-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "working path, staging or detached HEAD changed after confirmation opened"
+          }
+        }
+      ]
+    },
+    "direct-forward": {
+      "cases": [
+        "forward-directory"
+      ],
+      "helper_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "late_or_refused": []
+    },
+    "direct-reverse": {
+      "cases": [
+        "reverse-file"
+      ],
+      "helper_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "late_or_refused": []
+    },
+    "direct-refusals": {
+      "cases": [
+        "max-total",
+        "combined-limit",
+        "incomplete-directory",
+        "edited-slot",
+        "untracked-slot",
+        "no-witness"
+      ],
+      "helper_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "late_or_refused": [
+        {
+          "case": "combined-limit",
+          "action": "--inspect-missing-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "directory recovery requires between 1 and 64 missing files"
+          }
+        },
+        {
+          "case": "incomplete-directory",
+          "action": "--inspect-missing-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "restore incomplete structural slots before grouped ordinary recovery"
+          }
+        },
+        {
+          "case": "edited-slot",
+          "action": "--inspect-missing-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "submodule file bytes differ from the recorded trees"
+          }
+        },
+        {
+          "case": "untracked-slot",
+          "action": "--inspect-missing-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "submodule contains untracked files"
+          }
+        },
+        {
+          "case": "no-witness",
+          "action": "--inspect-missing-target-directory",
+          "exit": 1,
+          "result": {
+            "reason": "each existing subtree or loose-file parent needs an unchanged tracked witness"
+          }
+        }
+      ]
+    }
+  },
+  "logs_sha256": {
+    "editor-stock.log": "a44fd53c138dae74b9b16233996424f45231cdd0fc763a73811fce2e5f2cfa2f",
+    "editor-candidate.log": "64aeba8a510906f7b0c14b915e56a01cb13ea1838956d427068cd74c82b929d6",
+    "direct-stock.log": "12185a1ea9fc32d97820d57865c5c0208ed6bf0689be58d0e904ae482f55507e",
+    "direct-forward.log": "c8f6fc8c48d17a3a650681bc85ccacf8e3fb5e0886234cf44595bae86a748996",
+    "direct-reverse.log": "095fb2ded003859bbd5633a2c5341d6799531120c8a78bff268c98f1f3e46093",
+    "direct-refusals.log": "c8b3ad6129ff82dcc1c05001cd77702301068b57bed06f1cc6ad6bf419a432b0",
+    "direct-focused.log": "6caad934bafefd0ef4113fa0b351429d3c5a21a8096a7f5c851b472f4fea09ce"
+  },
+  "archive_sha256": "5e74d8abc1b6c7bc65ded4fc7e8df59ee441449dead65787a3cec8d0368fa3c5"
+}
