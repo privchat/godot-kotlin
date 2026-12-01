@@ -1,0 +1,88 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-prerequisite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten"
+      ],
+      "resumed_exit": 0,
+      "independent_paths": [
+        "asset.txt"
+      ]
+    },
+    "receipt-before-absent-structural-reverse-prerequisite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape"
+      ],
+      "resumed_exit": 0,
+      "independent_paths": [
+        "asset.txt"
+      ]
+    },
+    "receipt-before-absent-structural-forward-prerequisite-leaf": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape/second.bin"
+      ],
+      "resumed_exit": 0,
+      "independent_paths": [
+        "asset.txt"
+      ]
+    },
+    "receipt-before-absent-structural-reverse-prerequisite-leaf": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten/second.bin"
+      ],
+      "resumed_exit": 0,
+      "independent_paths": [
+        "asset.txt"
+      ]
+    },
+    "receipt-before-absent-structural-forward-prerequisite-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape/deep/first.bin",
+        "reshape/second.bin"
+      ],
+      "resumed_exit": 0,
+      "independent_paths": [
+        "ahead/deep/first.bin",
+        "ahead/deep/second.bin",
+        "ahead/keep.bin"
+      ]
+    },
+    "receipt-before-absent-structural-reverse-prerequisite-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten/deep/first.bin",
+        "flatten/second.bin"
+      ],
+      "resumed_exit": 0,
+      "independent_paths": [
+        "ahead/deep/first.bin",
+        "ahead/deep/second.bin",
+        "ahead/keep.bin"
+      ]
+    }
+  }
+}

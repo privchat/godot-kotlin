@@ -951,6 +951,7 @@ func _apply_submodule_step() -> void:
 					var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode in ["recover-original-file", "recover-original-directory"] else SUBMODULE_COMPLETE_FILE_MENU_LABEL
 					detail += "\nOne verified file still needs exchanging." if exchange_count == 1 else "\n%d verified files still need exchanging." % exchange_count
 					detail += " Run " + next + "."
+				detail += _missing_structural_follow_up(result, mode)
 				var success: String = action["success"]
 				if result.get("structural", false):
 					success = "Restored the recorded original layout in " if mode == "complete-original-file" else "Completed the recorded target layout in "
@@ -1097,6 +1098,14 @@ func _missing_directory_follow_up(result: Dictionary, mode: String) -> String:
 	return ""
 
 
+func _missing_structural_follow_up(result: Dictionary, mode: String) -> String:
+	var path: String = result.get("pending_structural_exchange", "")
+	if path.is_empty():
+		return ""
+	var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode.begins_with("recover-original-") else SUBMODULE_COMPLETE_FILE_MENU_LABEL
+	return "\nVerified file/directory replacement remains at %s. Run %s to review it." % [path, next]
+
+
 func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 	_submodule_step.clear()
 	var receipt := _verified_submodule_step_receipt()
@@ -1173,6 +1182,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		var exchange_count := int(inspected.get("pending_exchange", 0))
 		if exchange_count > 0:
 			prompt += "\nVerified files still needing exchange afterward: %d." % exchange_count
+		prompt += _missing_structural_follow_up(inspected, mode)
 	_open_submodule_step_dialog(action["title"], prompt + "\nRecovery record: " + str(receipt["record"]), reverse)
 	if mode == "restore-index":
 		_submodule_step_dialog.ok_button_text = "Restore Original Index"

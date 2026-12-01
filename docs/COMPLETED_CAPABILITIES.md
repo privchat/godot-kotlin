@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 中断的子模块可正反向恢复唯一缺失的结构路径，随后经第二次确认交换另一处已核验的异侧结构。实测文件和目录、迟到用户编辑拒绝、原文件标识及 Git 引用保全。[Git 验收](../logs/development/beta3-p0-submodule-absent-opposite-slot/manifest.json)
+
 - 同步实例表达式 setter 的同一行和续行操作数可在独立栈帧停住，返回后恢复调用方局部值。实际远程调试核验作者行、赋值顺序及其他接收者的无误停行为。[调试验收](../logs/development/beta3-p0-expression-setter-frames/result.json)
 
 - `PacketPeerExtension` 和 `StreamPeerExtension` 的可用包数和字节数按原生 Int32 校验。公开查询经官方 C# 对照验证，有效边界、恢复与释放一致，Kotlin 的四个超宽返回均按引擎默认值处理。[专项验收](../logs/development/beta3-p0-stream-packet-extension-widths/result.json)

@@ -1292,7 +1292,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             def capture_missing(missing_files):
                 if not structural_roots:
                     return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe,
-                                                        missing=missing_files), {}, ()
+                                                        missing=missing_files), {}, (), ()
                 absent_roots = tuple(sorted(root for root in structural_roots if not os.path.lexists(checkout / root.decode())))
                 need(all(not descendants & structural_roots.keys() for descendants in structural_roots.values()),
                      "nested structural replacement roots are unsupported")
@@ -1308,14 +1308,27 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(all(parents.get(path, known) == known for path, known in absent_parents.items()),
                      "a structural slot parent changed identity")
                 parents.update(absent_parents)
-                need(all(captured[root.decode()][0] == "target" for root in structural_roots if root not in absent_roots),
-                     "complete present structural replacements before recovering missing paths")
+                opposite_roots = tuple(sorted(root for root in structural_roots if root not in absent_roots and
+                                              captured[root.decode()][0] == "original"))
+                fingerprints = {path: fingerprint for path, (_, _, fingerprint) in captured.items()
+                                if fingerprint is not None}
+                for root in opposite_roots:
+                    stem = root.decode()
+                    with worktree_target(checkout_fd, stem, parents) as (parent, leaf):
+                        verify_structural_slot(stem, parent, leaf, structural_fingerprints(stem, fingerprints),
+                                               structural_fingerprints(stem, parents), MacFiles())
                 need(all(captured[path.decode()][0] == "target" for path in (files.keys() ^ other_tree.keys()) -
                          structural_paths - missing_files),
                      "working additions or deletions changed outside the recovery plan")
-                return captured, parents, absent_roots
+                return captured, parents, absent_roots, opposite_roots
 
             missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
+            if not completing_file:
+                # Descendants blocked by a present opposite-side file belong to
+                # its eventual exchange, not the missing-path menu.
+                for structural_root, descendants in structural_roots.items():
+                    if structural_root not in files and (checkout / structural_root.decode()).is_file():
+                        missing.difference_update(descendants)
             retiring = False
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
@@ -1354,7 +1367,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     need(not any(candidate in descendants and not os.path.lexists(checkout / root.decode())
                                  for root, descendants in structural_roots.items()),
                          "use the directory recovery action for a missing structural directory")
-                captured, layout_parents, absent_roots = capture_missing(missing)
+                captured, layout_parents, absent_roots, opposite_roots = capture_missing(missing)
                 if structural_roots:
                     # Recover a leaf only within the recorded destination directory. The
                     # subsequent parent capture binds every existing ancestor for publication.
@@ -1365,6 +1378,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # leaf was selected by missing_directory_plan and the existing
                     # structural root is already the verified destination directory.
                     recovered_raw = recovered_path.encode()
+                    need(not opposite_roots or (len(opposite_roots) == 1 and
+                         recovered_raw in absent_roots and not remaining_missing),
+                         "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and
                         recovered_raw.startswith(root + b"/") and candidates <= descendants
@@ -1374,7 +1390,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     independent = structural_paths.isdisjoint(missing)
                     need(recovered_raw in absent_roots or partial_leaf or interior_subtree or independent,
                          "complete structural replacements before restoring independent missing paths")
-                pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
+                pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original" and
+                                    not (opposite_roots and path.encode() in structural_paths)]
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
@@ -1431,7 +1448,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     prepared, inode = prepare_missing_file(stack, admin_fd, data[recovered_path])
                     source = admin_fd
                 if not completing_file:
-                    need(capture_missing(missing) == (captured, layout_parents, absent_roots),
+                    need(capture_missing(missing) == (captured, layout_parents, absent_roots, opposite_roots),
                          "the checkout changed during missing-path recovery preparation")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint,
@@ -1446,7 +1463,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if completing_file:
                 result.update(remaining=remaining_files, retire=retiring, mixed_staging=mixed_staging)
             else:
-                result["pending_exchange"] = len(pending_exchange) if not remaining_missing else 0
+                result["pending_exchange"] = len(pending_exchange) if not remaining_missing and not opposite_roots else 0
+                if opposite_roots:
+                    result["pending_structural_exchange"] = opposite_roots[0].decode()
                 result["remaining_missing"] = len(remaining_missing)
                 result["mixed_staging"] = mixed_staging
                 if recover_directory:
@@ -1503,8 +1522,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if recover_directory:
                 verify_absent_directory_roots(checkout_fd, (root for root in roots if root != recovered_path),
                                               parent_identities)
-            observed, observed_parents, observed_absent = capture_missing(remaining_missing)
+            observed, observed_parents, observed_absent, observed_opposite = capture_missing(remaining_missing)
             need(all(observed_parents.get(path) == identity for path, identity in layout_parents.items()) and
+                 observed_opposite == opposite_roots and
                  observed_absent == tuple(root for root in absent_roots if root.decode() != recovered_path),
                  "a structural slot or verified directory changed after publication")
             need(all(observed[path][1] == content for path, content in data.items()) and

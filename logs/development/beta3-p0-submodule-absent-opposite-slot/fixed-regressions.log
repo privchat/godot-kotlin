@@ -1,0 +1,49 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/flatten
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-file phase=recover-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/asset.txt
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-prerequisite-file preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/reshape
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-file phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/asset.txt
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-prerequisite-file preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/reshape/second.bin
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-leaf phase=recover-target-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/asset.txt
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-leaf phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-prerequisite-leaf preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/flatten/second.bin
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-leaf phase=recover-original-file cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/asset.txt
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-leaf phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-prerequisite-leaf preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/reshape
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-directory phase=recover-target-directory cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/ahead
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-directory phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-prerequisite-directory preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/flatten
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-directory phase=recover-original-directory cleanup=true ok=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/ahead
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-directory phase=recover-original-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-prerequisite-directory preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=6 failures=0

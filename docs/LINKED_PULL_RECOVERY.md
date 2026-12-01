@@ -609,3 +609,9 @@ A single-file archive can still use the original binary copy command.
 ```sh
 python3 parity/linked_pull_bundle.py
 ```
+
+### Restore a missing structural slot before exchanging the retained slot
+
+When exactly one recorded file or directory is absent and one independent slot still has the other recorded layout, choose the corresponding **Recover Missing** file or directory action. The dialog names the remaining replacement. Recover the missing path first, then review and confirm the named slot using **Complete Interrupted Submodule File** or the matching restore action.
+
+The second confirmation checks the retained slot again. Recovery refuses an unrelated missing path, extra directory entries, or a change to the retained layout. [Headless editor evidence](../logs/development/beta3-p0-submodule-absent-opposite-slot/manifest.json)

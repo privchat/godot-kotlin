@@ -1,0 +1,39 @@
+Starting a Gradle Daemon, 3 busy and 1 stopped Daemons could not be reused, use --status for details
+> Task :workspaceProbe:kmpPartiallyResolvedDependenciesChecker
+> Task :workspaceProbe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :writeEditorCompletionSourceRoots
+> Task :workspaceProbe:downloadKotlinNativeDistribution
+> Task :workspaceProbe:compileKotlinMacosArm64 FROM-CACHE
+> Task :workspaceProbe:macosArm64SourcesJar
+
+> Task :writeEditorCompletionDependencyAttachments
+KOTLIN_GRADLE_DEPENDENCIES binaries=3 sources=3
+
+[Incubating] Problems report is available at: file:///var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-h4piiq3y/editor-build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 12s
+6 actionable tasks: 5 executed, 1 from cache
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+
+[exit 0]
+> Task :writeEditorCompletionSourceRoots
+
+[Incubating] Problems report is available at: file:///var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-h4piiq3y/editor-build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 5s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+
+[test compilation exit 0]
