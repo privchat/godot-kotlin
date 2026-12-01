@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可在显式函数类型别名、可空函数类型和返回函数的 lambda 中准确跳转，保留错型拒绝和未保存缓冲区。[CodeEdit 验收](../logs/development/beta3-p0-typed-alias-reference-navigation/result.json)
+- 单步进入命名局部函数时，按当前符号读取捕获的标量及局部参数，返回调用者时恢复原帧。[远程调试验收](../logs/development/beta3-p0-named-local-capture/result.json)
+- 子模块工作树可双向逐个交换已核验的文件与完整目录，并继续处理剩余同路径文件。保持 HEAD、索引和引用，迟到修改留在可定位的保全位置。[工作树恢复验收](../logs/development/beta3-p0-submodule-structural-completion/result.json)
+- Godot 能按原有 Unicode 名称读取 Kotlin 方法和导出属性、连接并发射信号。官方 C# 对照核对信号值身份和释放。[Unicode 元数据与 C# 对照](../logs/development/beta3-p0-unicode-script-metadata/result.json)
 - CodeEdit 可解析两个区间运算符右侧的函数引用。即使错误诊断落在接收者，仍拒绝整条表达式有错误的跳转。[CodeEdit 验收](../logs/development/beta3-p0-range-reference-navigation/result.json)
 - 分行属性复合赋值的 RHS 支持作者断点，保留接收者、getter、运算和 setter 的顺序及可证明的局部值。[调试验收](../logs/development/beta3-p0-grouped-property-compound/result.json)
 - 子模块恢复导出允许同一路径在两棵记录树中分别为文件和目录。分别保全工作文件与暂存内容并拒绝不完整子树和确认后的变化。[Git 恢复验收](../logs/development/beta3-p0-submodule-structural-export/result.json)

@@ -158,6 +158,8 @@ StringName 分组覆盖全部十种打包数组。Float32、Float64、Vector2、
 
 `TextServerExtension._shaped_text_get_objects(shaped: RID)` 可返回 `ShapedTextObjectKeys`，生成的 `TextServer.shapedTextGetObjects(shaped)` 保留 StringName、NodePath、字符串与 Int64 的键类型。官方对照验证公开入口、分离数组、外来 RID、释放及内置 TextServer 的内嵌对象查找和区间。[官方 C# 对照](../logs/development/beta3-p0-shaped-text-object-keys/result.json)
 
+Godot 从 Kotlin 脚本公开的方法、参数、导出属性和信号名称以 UTF-8 创建 StringName。官方 beta3 的共享调用方可以读取非 ASCII 名称，读写导出属性，按原名调用方法，并在 Signal 值往返后保持对象与信号身份。两次发射及对象释放通过官方 C# 对照。[Unicode 元数据与 C# 对照](../logs/development/beta3-p0-unicode-script-metadata/result.json)
+
 手写 Node.getChild、Node.getChild2D 和 MeshLibrary.getItemShapes 在调用引擎前按原生 Int32 检查索引或条目 ID。合法负索引、内部子节点、形状坐标和独立引用照常工作。Animation 的手写采样入口按真实轨道及键数量拒绝越界。[手写绑定与 C# 对照](../logs/development/beta3-p0-handwritten-integer-widths/result.json)
 
 生成的公开 API 对声明为 int 的窄标量统一按锁定元数据校验。覆盖 Int／UInt 的 8、16、32 位及原生 char32 位宽，共 3,558 个方法入参和 492 个属性写入。Kotlin 继续接收 Long，64 位 signed／unsigned 保留位型。官方 beta3 实跑核对 StreamPeerBuffer 字节、InputEventKey、Node 属性、拒绝后状态和对象释放。[生成清单与 C# 对照](../logs/development/beta3-p0-native-integer-width-census/result.json)
