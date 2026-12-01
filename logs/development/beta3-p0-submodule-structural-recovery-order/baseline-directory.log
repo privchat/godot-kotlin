@@ -1,0 +1,4 @@
+VCS_MISSING_DIRECTORY_PREVIEW Git refused to recover the missing target directory. complete structural replacements before restoring independent missing paths
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-directory phase=recover-target-directory cleanup=true ok=false
+Traceback (most recent call last):
+RuntimeError: Unexpected Godot run result (1)

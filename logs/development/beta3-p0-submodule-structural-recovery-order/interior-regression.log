@@ -1,0 +1,13 @@
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/reshape/deep
+Recovery record: 7742c5d62dbe0c0fce3b3bbc566d445a0d4f6c62ea039d3fee5c442254e0b116
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-interior phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-interior preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/flatten/deep
+Recovery record: 2850c93691cd028d0d151f674b153ca92e6daaa59f0c535a7381562ca52790d7
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-interior phase=recover-original-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-interior preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-interior-late phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-interior-late preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-interior-edited phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-interior-edited preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=4 failures=0

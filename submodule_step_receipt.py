@@ -1334,12 +1334,17 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 old_file = captured[recovered_path][2]
             elif recover_directory:
                 roots, loose = missing_directory_plan(checkout, missing, files)
-                recovered_path = min(roots)
+                # Independent paths can only resume after structural recovery. Do not
+                # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
+                structural_directories = [path for path in roots if any(
+                    path.encode() == stem or path.encode().startswith(stem + b"/") for stem in structural_roots)]
+                recovered_path = min(structural_directories or roots)
                 candidates = roots[recovered_path]
             else:
                 need(1 <= len(missing) <= MAX_MISSING_FILES,
                      f"file recovery requires between 1 and {MAX_MISSING_FILES} missing files")
-                candidate = min(missing)
+                structural_missing = missing & structural_paths
+                candidate = min(structural_missing or missing)
                 recovered_path = candidate.decode()
                 candidates = {candidate}
             remaining_missing = missing - candidates

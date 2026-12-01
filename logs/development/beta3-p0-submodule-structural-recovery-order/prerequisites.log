@@ -1,0 +1,49 @@
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/flatten
+Recovery record: 369ca54af91448e6436ec7338e7cf13fa908eb92ac1cb25fe6283f3dd61e024f
+One verified missing file remains. Run this action again to review it.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-file phase=recover-target-file cleanup=true ok=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/asset.txt
+Recovery record: 369ca54af91448e6436ec7338e7cf13fa908eb92ac1cb25fe6283f3dd61e024f
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-file phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-prerequisite-file preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/reshape
+Recovery record: 5a8e275a3db42590806e1d204591a4af0f12c015a30c53e73f92e272254f930a
+One verified missing file remains. Run this action again to review it.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-file phase=recover-original-file cleanup=true ok=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/asset.txt
+Recovery record: 5a8e275a3db42590806e1d204591a4af0f12c015a30c53e73f92e272254f930a
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-file phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-prerequisite-file preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/reshape/second.bin
+Recovery record: abd25f2fe23ee2e246672d3e05019146a30b3967abe80dd2f8a55e53b1c3b468
+One verified missing file remains. Run this action again to review it.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-leaf phase=recover-target-file cleanup=true ok=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target file in modules/outer/internal/leaf/asset.txt
+Recovery record: abd25f2fe23ee2e246672d3e05019146a30b3967abe80dd2f8a55e53b1c3b468
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-leaf phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-prerequisite-leaf preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/flatten/second.bin
+Recovery record: 0a3c8dbc8cf690c62c3a860464b6522dc548f0aa76a0d6cc8cbbd4067a633ed0
+One verified missing file remains. Run this action again to review it.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-leaf phase=recover-original-file cleanup=true ok=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original file in modules/outer/internal/leaf/asset.txt
+Recovery record: 0a3c8dbc8cf690c62c3a860464b6522dc548f0aa76a0d6cc8cbbd4067a633ed0
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-leaf phase=recover-original-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-prerequisite-leaf preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/reshape
+Recovery record: bd47110b4c3bc770a4c3ff06b9a4e25736abbf1999ffddef2e7157a7e674ad28
+1 verified missing directory remains. Run this action again to review the next subtree.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-directory phase=recover-target-directory cleanup=true ok=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing target directory in modules/outer/internal/leaf/ahead
+Recovery record: bd47110b4c3bc770a4c3ff06b9a4e25736abbf1999ffddef2e7157a7e674ad28
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-directory phase=recover-target-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-prerequisite-directory preserved=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/flatten
+Recovery record: ffbe57e3cb0926d2db6e8b21038806c255731903155bbe04d6b97e7d87f2856b
+1 verified missing directory remains. Run this action again to review the next subtree.
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-directory phase=recover-original-directory cleanup=true ok=true
+VCS_ABSENT_STRUCTURAL_PANEL Recovered the missing original directory in modules/outer/internal/leaf/ahead
+Recovery record: ffbe57e3cb0926d2db6e8b21038806c255731903155bbe04d6b97e7d87f2856b
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-reverse-prerequisite-directory phase=recover-original-directory cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-reverse-prerequisite-directory preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=6 failures=0

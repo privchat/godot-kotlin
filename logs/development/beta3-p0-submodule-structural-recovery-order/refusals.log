@@ -1,0 +1,7 @@
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-neighbor-file-late phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-neighbor-file-late preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-neighbor-file-structural-edited phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-neighbor-file-structural-edited preserved=true
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-neighbor-file-structural-absent phase=recover-target-file cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-absent-structural-forward-neighbor-file-structural-absent preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=3 failures=0

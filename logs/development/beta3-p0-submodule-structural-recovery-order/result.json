@@ -1,0 +1,168 @@
+{
+  "parent_commit": "e05da14fc742b3b079ed4a4d6946fb7afcd1a95c",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_debug_sha256": "d442de7c78bad2875756ebb57671ecea798f0f9888b0d232e6df5dca1dc7752a",
+  "pin_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "entry": "Project > Tools > Recover Missing Submodule Target/Original File/Directory",
+  "source_sha256": {
+    "parity/editor_vcs.py": "92c4fd9519d54d4adef3c29a8c9d8ea279d55c7362727448307098d7fc657fd1",
+    "submodule_step_receipt.py": "a42be437a437b9cd97ff116eccc705c85b1c9ca9f076a1943a332bb6e477cbab"
+  },
+  "runs": {
+    "baseline-file": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only prerequisites (file case first)",
+      "harness_exit": 1,
+      "editor_cases": [
+        {
+          "case": "forward-prerequisite-file",
+          "menu_phase": "recover-target-file",
+          "passed": false
+        }
+      ],
+      "log": "baseline-file.log",
+      "log_sha256": "72d24b7d2f5cfdf78b2a1c27dbb59c0d42c4065baa62dedd24ec04031aed68f4",
+      "reason": "complete structural replacements before restoring independent missing paths"
+    },
+    "baseline-directory": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only prerequisites (directory case selected)",
+      "harness_exit": 1,
+      "editor_cases": [
+        {
+          "case": "forward-prerequisite-directory",
+          "menu_phase": "recover-target-directory",
+          "passed": false
+        }
+      ],
+      "log": "baseline-directory.log",
+      "log_sha256": "fd31be084aea751e1ddc8bd093861bf793c480d59cc744119d06f3fe666f371d",
+      "reason": "complete structural replacements before restoring independent missing paths"
+    },
+    "prerequisites": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only prerequisites",
+      "harness_exit": 0,
+      "editor_cases": [
+        {
+          "case": "forward-prerequisite-file",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        },
+        {
+          "case": "forward-prerequisite-file",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        },
+        {
+          "case": "reverse-prerequisite-file",
+          "menu_phase": "recover-original-file",
+          "passed": true
+        },
+        {
+          "case": "reverse-prerequisite-file",
+          "menu_phase": "recover-original-file",
+          "passed": true
+        },
+        {
+          "case": "forward-prerequisite-leaf",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        },
+        {
+          "case": "forward-prerequisite-leaf",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        },
+        {
+          "case": "reverse-prerequisite-leaf",
+          "menu_phase": "recover-original-file",
+          "passed": true
+        },
+        {
+          "case": "reverse-prerequisite-leaf",
+          "menu_phase": "recover-original-file",
+          "passed": true
+        },
+        {
+          "case": "forward-prerequisite-directory",
+          "menu_phase": "recover-target-directory",
+          "passed": true
+        },
+        {
+          "case": "forward-prerequisite-directory",
+          "menu_phase": "recover-target-directory",
+          "passed": true
+        },
+        {
+          "case": "reverse-prerequisite-directory",
+          "menu_phase": "recover-original-directory",
+          "passed": true
+        },
+        {
+          "case": "reverse-prerequisite-directory",
+          "menu_phase": "recover-original-directory",
+          "passed": true
+        }
+      ],
+      "log": "prerequisites.log",
+      "log_sha256": "ba057dfc3d39d90534298e8e3a003daf615072cc058fde456724b0fcc6deacb1"
+    },
+    "refusals": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-structural-neighbor-only refusals",
+      "harness_exit": 0,
+      "editor_cases": [
+        {
+          "case": "forward-neighbor-file-late",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        },
+        {
+          "case": "forward-neighbor-file-structural-edited",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        },
+        {
+          "case": "forward-neighbor-file-structural-absent",
+          "menu_phase": "recover-target-file",
+          "passed": true
+        }
+      ],
+      "log": "refusals.log",
+      "log_sha256": "f8a1906d64aa0430b17f97500f24171ff60afddf0336764c46350f5be39c7ba2"
+    },
+    "interior-regression": {
+      "command": "python3 -u parity/editor_vcs.py --submodule-interior-structural-only",
+      "harness_exit": 0,
+      "editor_cases": [
+        {
+          "case": "forward-interior",
+          "menu_phase": "recover-target-directory",
+          "passed": true
+        },
+        {
+          "case": "reverse-interior",
+          "menu_phase": "recover-original-directory",
+          "passed": true
+        },
+        {
+          "case": "forward-interior-late",
+          "menu_phase": "recover-target-directory",
+          "passed": true
+        },
+        {
+          "case": "forward-interior-edited",
+          "menu_phase": "recover-target-directory",
+          "passed": true
+        }
+      ],
+      "log": "interior-regression.log",
+      "log_sha256": "8086f2fddda43dc5d108a1af98ae4807168c15db5641ea84a3b91d42a519bd9a"
+    }
+  },
+  "checks": {
+    "selected_structural_before_sorted_independent": true,
+    "new_confirmation_for_independent_path": true,
+    "original_and_target_directions": true,
+    "preserved_other_bytes_and_inodes_index_refs_receipt": true,
+    "still_refuses_edited_or_incompatible_shapes": true
+  }
+}

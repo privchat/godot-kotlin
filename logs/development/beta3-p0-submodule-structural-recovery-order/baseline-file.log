@@ -1,0 +1,4 @@
+VCS_MISSING_FILE_PREVIEW Git refused to recover the missing target file. complete structural replacements before restoring independent missing paths
+VCS_SUBMODULE_RECEIPT case=receipt-before-absent-structural-forward-prerequisite-file phase=recover-target-file cleanup=true ok=false
+Traceback (most recent call last):
+RuntimeError: Unexpected Godot run result (1)
