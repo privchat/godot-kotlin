@@ -5011,7 +5011,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
 
 
 def verify_sequential_missing_submodule_directories(engine, root, payload, child, admin, git_snapshot, options,
-                                                    receipt, *, original, exchange_paths=(), grouped=False):
+                                                    receipt, *, original, exchange_paths=(), grouped=False, mixed_grouped=False):
     case = payload["case"]
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
@@ -5019,15 +5019,21 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     parent_identities = {parent: parent.lstat().st_ino for parent in parents}
     missing = {}
     directories = {}
-    for name in (first, second):
+    chosen_roots = (first,) if mixed_grouped else (first, second)
+    for name in chosen_roots:
         directory = child / name
         files = sorted(path for path in directory.rglob("*") if path.is_file())
         assert files, (case, name)
         directories[name] = {path.relative_to(child).as_posix(): path.read_bytes() for path in files}
         missing.update(directories[name])
         shutil.rmtree(directory)
-    loose = "extra/file-00.txt" if case.endswith("-roots-and-loose") else None
-    if loose:
+    loose_files = ["extra/file-00.txt"] if case.endswith("-roots-and-loose") else []
+    if mixed_grouped:
+        loose_files = sorted(path.relative_to(child).as_posix() for path in (child / second).glob("asset-*.bin"))
+        assert len(loose_files) == GROUPED_DIRECTORY_FILE_COUNT
+        if case.endswith("-late"):
+            payload["late_partial_file"] = loose_files[-1]
+    for loose in loose_files:
         leaf = child / loose
         missing[loose] = leaf.read_bytes()
         leaf.unlink()
@@ -5054,12 +5060,14 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     for index, (name, files) in enumerate(directories.items()):
         last_root = index == len(directories) - 1
         payload.update(missing_directory=name, expected_file_count=len(files),
-                       recover_then_exchange=len(exchange_paths) if last_root and not loose else 0)
-        if index == 0:
+                       recover_then_exchange=len(exchange_paths) if last_root and not loose_files else 0)
+        if mixed_grouped:
+            payload["follow_up_recovery"] = f"{len(loose_files)} verified missing files remain under existing parents."
+        elif index == 0:
             payload["follow_up_recovery"] = "1 verified missing directory remains."
             if case.endswith("-late-other-root"):
                 payload["late_recovery_directory"] = second
-        elif loose:
+        elif loose_files:
             payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
         else:
             payload.pop("follow_up_recovery")
@@ -5072,8 +5080,10 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
         assert {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in unchanged} == unchanged, case
         assert {parent: parent.lstat().st_ino for parent in parents} == parent_identities, case
-        if "late_recovery_directory" in payload:
-            assert after == before and not (child / first).exists() and not (child / second).exists(), case
+        if "late_recovery_directory" in payload or "late_partial_file" in payload:
+            assert after == before and not (child / first).exists(), case
+            assert not any((child / path).exists() for path in loose_files), case
+            assert mixed_grouped or not (child / second).exists(), case
             break
         changed = {path for path, data in before[0].items() if after[0][path] != data}
         expected = {child / path for path in files}
@@ -5091,10 +5101,15 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         restored.update({path: (child / path).stat().st_ino for path in files})
         assert all((child / path).stat().st_ino == inode for path, inode in restored.items()), case
         before = after
-    if loose:
-        payload.pop("follow_up_recovery")
+    if loose_files:
+        payload.pop("follow_up_recovery", None)
+    follow_up_files = [] if case.endswith("-late") else loose_files[:2]
+    for offset, loose in enumerate(follow_up_files):
         payload.update(receipt_phase="recover-original-file" if original else "recover-target-file",
-                       restore_original_file=original, missing_file=loose)
+                       restore_original_file=original, missing_file=loose,
+                       recover_more_missing=len(loose_files) - offset - 1)
+        if mixed_grouped:
+            payload["expect_grouped_missing_count"] = True
         input_file.write_text(json.dumps(payload))
         step = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
         assert "cleanup=true ok=true" in step["output"] and "ERROR:" not in step["output"], case
@@ -5107,6 +5122,9 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         assert {path for path, data in before[0].items() if after[0][path] != data} == {child / loose}, case
         assert (child / loose).read_bytes() == missing[loose], case
         assert all((child / path).stat().st_ino == inode for path, inode in restored.items()), case
+        assert not any((child / name).exists() for name in loose_files[offset + 1:]), case
+        restored[loose] = (child / loose).stat().st_ino
+        before = after
     exchanged = []
     previous_archives = set(admin.glob("kotlin-submodule-exchange-*"))
     for index, name in enumerate(exchange_paths):
@@ -5136,8 +5154,11 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         before = after
     assert not list(admin.glob("kotlin-submodule-tree-*")), case
     return {"interrupted_exit": -9, "editor_exits": exits, "restored_roots": list(directories) if restored else [],
-            "requested_files": len(missing), "restored_files": len(restored) + int(loose is not None),
-            "loose_file": loose, "late_other_root_refused": not restored,
+            "requested_files": len(missing), "restored_files": len(restored),
+            "loose_file": loose_files[0] if len(loose_files) == 1 else None,
+            "restored_loose_files": [path for path in loose_files if path in restored],
+            "late_other_root_refused": not restored and not mixed_grouped,
+            "late_loose_file_refused": not restored and mixed_grouped,
             "exchanged": exchanged, "protected_git_state_preserved": True}
 
 
@@ -6027,7 +6048,7 @@ MacFiles.rename = _rename_after_comparison
         reverse = restage == "complete-original-file" or export_retained and case.endswith("-target")
         return verify_complete_mixed_submodule_file(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                    reverse=reverse, export_retained=export_retained, historical=historical)
-    if restage in ("recover-grouped-directories", "recover-grouped-files"):
+    if restage in ("recover-grouped-directories", "recover-grouped-files", "recover-grouped-mixed"):
         original = "-original-direction" in case
         if original:
             git(child, "update-ref", "--no-deref", "-m", "fixture published target", "HEAD", target, payload["current"])
@@ -6037,7 +6058,8 @@ MacFiles.rename = _rename_after_comparison
             return verify_grouped_missing_submodule_files(
                 engine, root, payload, child, admins[2], git_snapshot, options, saved[0], original=original)
         return verify_sequential_missing_submodule_directories(
-            engine, root, payload, child, admins[2], git_snapshot, options, saved[0], original=original, grouped=True)
+            engine, root, payload, child, admins[2], git_snapshot, options, saved[0], original=original, grouped=True,
+            mixed_grouped=restage == "recover-grouped-mixed")
     if restage in ("recover-directory", "recover-original-directory", "recover-directory-and-mixed", "recover-directory-with-mixed-staging"):
         mixed_directory = restage in ("recover-directory-and-mixed", "recover-directory-with-mixed-staging")
         original_directory = restage == "recover-original-directory" or mixed_directory and case.endswith("-target")
@@ -6433,7 +6455,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     scattered_missing_fixture = (step_restage == "recover-scattered-missing" or paired_missing_mixed_fixture
                                  or bounded_missing_fixture)
     grouped_file_fixture = step_restage == "recover-grouped-files"
-    grouped_directory_fixture = step_restage in ("recover-grouped-directories", "recover-grouped-files")
+    grouped_mixed_fixture = step_restage == "recover-grouped-mixed"
+    grouped_directory_fixture = grouped_file_fixture or grouped_mixed_fixture or step_restage == "recover-grouped-directories"
     recovery_directory_fixture = step_restage == "recover-directory" or missing_mixed_directory_fixture or scattered_missing_fixture
     recovery_original_directory_fixture = step_restage == "recover-original-directory" or missing_mixed_directory_fixture or scattered_missing_fixture
     missing_mixed_fixture = step_restage == "recover-missing-and-mixed"
@@ -6482,7 +6505,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         for directory in GROUPED_DIRECTORY_ROOTS:
             subtree = leaf / directory
             subtree.mkdir(parents=True)
-            witness = (subtree if grouped_file_fixture else subtree.parent) / "witness.bin"
+            keeps_loose_parent = grouped_file_fixture or (grouped_mixed_fixture and directory == GROUPED_DIRECTORY_ROOTS[1])
+            witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             witness.write_bytes(b"unchanged ordinary parent witness")
             grouped_paths.append(witness.relative_to(leaf).as_posix())
             for index in range(GROUPED_DIRECTORY_FILE_COUNT):
@@ -8329,6 +8353,7 @@ def main() -> int:
     parser.add_argument("--wide-missing-directory-case", choices=("roots-and-loose", "limit-roots-and-loose", "late-other-root"))
     parser.add_argument("--grouped-missing-directory-case", choices=("complete", "late"))
     parser.add_argument("--grouped-missing-file-case", choices=("complete", "late"))
+    parser.add_argument("--grouped-missing-mixed-case", choices=("complete", "late"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8422,6 +8447,7 @@ def main() -> int:
                 args.submodule_structural_neighbor_only or args.submodule_ordinary_mixed_staging_only or args.submodule_step_recover_missing_with_mixed_staging_only or
                 args.submodule_structural_retained_export_only or
                 args.submodule_staged_files_export_only or args.grouped_missing_directory_case or args.grouped_missing_file_case or
+                args.grouped_missing_mixed_case or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             partial_cases = ("forward-leaf", "reverse-leaf", "forward-leaf-late", "forward-leaf-parent-replaced",
                              "forward-leaf-edited", "forward-leaf-missing-parent")
@@ -8537,6 +8563,10 @@ def main() -> int:
                 suffixes = (("target-direction", "original-direction") if args.grouped_missing_file_case == "complete"
                             else ("original-direction-late",))
                 cases = tuple("receipt-before-missing-grouped-file-" + suffix for suffix in suffixes)
+            elif args.grouped_missing_mixed_case:
+                suffixes = (("target-direction", "original-direction") if args.grouped_missing_mixed_case == "complete"
+                            else ("original-direction-late",))
+                cases = tuple("receipt-before-missing-grouped-mixed-" + suffix for suffix in suffixes)
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:
@@ -8575,6 +8605,7 @@ def main() -> int:
                                                                    "recover-original-file" if args.submodule_step_recover_missing_original_file_only else
                                                                    "recover-grouped-directories" if args.grouped_missing_directory_case else
                                                                    "recover-grouped-files" if args.grouped_missing_file_case else
+                                                                   "recover-grouped-mixed" if args.grouped_missing_mixed_case else
                                                                    "recover-directory" if args.submodule_step_recover_missing_target_directory_only else
                                                                    "recover-nested-file" if args.submodule_step_recover_missing_nested_target_only else
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else

@@ -1,0 +1,42 @@
+{
+  "group_preflight": {
+    "receipt-before-missing-grouped-directory-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "restored_roots": [
+        "witness-a/content",
+        "witness-b/content"
+      ],
+      "requested_files": 40,
+      "restored_files": 40,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true
+    },
+    "receipt-before-missing-grouped-directory-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "restored_roots": [
+        "witness-a/content",
+        "witness-b/content"
+      ],
+      "requested_files": 40,
+      "restored_files": 40,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true
+    }
+  }
+}

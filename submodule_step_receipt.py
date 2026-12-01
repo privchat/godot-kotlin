@@ -648,8 +648,11 @@ def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=Fal
             roots.setdefault(root, set()).add(raw)
     need(bool(roots) or allow_no_directories, "the missing target files have no absent directory root")
     if len(missing) > MAX_MISSING_FILES:
-        need(len(roots) > 1 and not loose and all(len(files) <= MAX_MISSING_FILES for files in roots.values()),
-             f"grouped directory recovery requires complete subtrees of at most {MAX_MISSING_FILES} files and no loose files")
+        loose_groups = Counter(name.rpartition("/")[0] for name in loose)
+        need(len(roots) + len(loose_groups) > 1 and
+             all(len(files) <= MAX_MISSING_FILES for files in roots.values()) and
+             all(parent and count <= MAX_MISSING_FILES for parent, count in loose_groups.items()),
+             f"grouped directory recovery requires at most {MAX_MISSING_FILES} files per subtree or loose parent")
     for root, files in roots.items():
         prefix = root.encode() + b"/"
         need({path for path in paths if path.startswith(prefix)} == files,
@@ -1495,9 +1498,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     witnessed = {path.rpartition("/")[0] for path, (side, content, _) in captured.items()
                                  if side == "shared" and content is not None}
                     if recover_directory:
-                        required = {root.rpartition("/")[0] for root in roots}
+                        required = {path.rpartition("/")[0] for path in (*roots, *loose)}
                         need(all(parent and parent in witnessed for parent in required),
-                             "each existing subtree parent needs an unchanged tracked witness")
+                             "each existing subtree or loose-file parent needs an unchanged tracked witness")
                     else:
                         groups = Counter(path.decode().rpartition("/")[0] for path in missing)
                         need(len(groups) > 1 and all(parent and count <= MAX_MISSING_FILES

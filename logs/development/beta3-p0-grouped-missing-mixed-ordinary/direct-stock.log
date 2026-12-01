@@ -1,0 +1,4 @@
+{"case": "forward", "action": "--stage", "exit": 0, "result": {"record": "7437b9769f40135c23d5a241b5d8cf928a1b277bc9ac652543c459e9eadea866"}}
+{"case": "forward", "action": "--inspect-missing-target-directory", "exit": 1, "result": {"reason": "grouped directory recovery requires complete subtrees of at most 32 files and no loose files"}}
+{"case": "reverse", "action": "--stage", "exit": 0, "result": {"record": "30c4f90c88db9ded5f231e8775ad234dc5edea28a3d6b35e42c6cc762ebad633"}}
+{"case": "reverse", "action": "--inspect-missing-original-directory", "exit": 1, "result": {"reason": "grouped directory recovery requires complete subtrees of at most 32 files and no loose files"}}

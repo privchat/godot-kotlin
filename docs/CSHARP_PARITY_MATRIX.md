@@ -26,6 +26,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 切换到外部 Kotlin 编辑器时取消活动分析，内置模式恢复后真实 CodeEdit 可重新跳转。真实 Inspector 两个 Container 尺寸标志虚方法与官方 C# 在两轮中行为一致。[实跑证据](../logs/development/beta3-editor-mode/README.md)
 
+官方 beta3 Tools 和真实 Git 补验同一恢复计划中的整棵普通子树、散文件与核验后占位的拒绝。[实跑](../logs/development/beta3-p0-grouped-missing-mixed-ordinary/manifest.json)
+
 官方 beta3 容器专项验证重叠列表视图的批量成员比较、异常保全与引用释放。[实跑](../logs/development/beta3-p0-owned-list-aliased-bulk/manifest.json)
 
 官方 beta3 补验了全限定自定义集合别名跳转、顶层同步扩展属性调试、列表批量所有权，以及有见证的多父目录散文件恢复。冻结候选的四组编译器上下文也通过。[导航](../logs/development/beta3-p0-custom-wrapper-reference-alias/result.json) · [调试](../logs/development/beta3-p0-top-level-debug-accessors/result.json) · [容器](../logs/development/beta3-p0-owned-list-owning-bulk/after/result.json) · [Git](../logs/development/beta3-p0-grouped-missing-ordinary-files/manifest.json) · [冻结上下文](../logs/development/beta3-p0-frozen-context-recheck/result.json)
