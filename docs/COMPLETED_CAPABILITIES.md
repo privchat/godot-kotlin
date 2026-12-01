@@ -33,9 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- WebRTC 对等连接扩展的连接、收集与信令状态会在原生转换前检查完整返回值。官方 Kotlin 与 C# 的合法状态、恢复、关闭和释放结果一致，Kotlin 另核对十二个越界或未知回调值。既有 DataChannel 状态与宽度探针通过。[验收](../logs/development/beta3-p0-webrtc-peer-enums/result.json)
+
 - 私有 inline 成员扩展属性的标量接收者支持独立调试帧。官方 beta3 无头远程调试覆盖块体 setter、表达式 getter、可空接收者及调用方局部值恢复，异实例和 Node 接收者不会误停。专项 5 个停点，16 项回归共 99 个停点。[验收](../logs/development/beta3-p0-inline-member-extension-accessors/result.json)
 
-- 部分索引下，当前缓冲区中唯一先出现的非泛型顶层函数类型别名可以为未绑定重载引用提供预期类型。官方 CodeEdit 核对两个精确重载、候选超预算、外部别名拒绝以及默认导航不回归。 [验收](../logs/development/" + "beta3-p0-typealias-callable-reference-budget/result.json)
+- 部分索引下，当前缓冲区中唯一先出现的非泛型顶层函数类型别名可以为未绑定重载引用提供预期类型。官方 CodeEdit 核对两个精确重载、候选超预算、外部别名拒绝以及默认导航不回归。 [验收](../logs/development/beta3-p0-typealias-callable-reference-budget/result.json)
 
 - 目标结构目录已有可核验的跟踪文件时，恢复可先补齐该目录内缺失的子树或普通文件，再单独交换另一处仍保留旧布局的槽。正反向菜单、额外目录和迟到占用拒绝均通过。 [验收](../logs/development/beta3-p0-submodule-verified-partial-layout/manifest.json)
 

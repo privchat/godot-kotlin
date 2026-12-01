@@ -9270,6 +9270,20 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val endpoint = if (method.name == "_get_connection_status") "ConnectionStatus.CONNECTED" else "TransferMode.RELIABLE"
             val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
             line("    frame.returnLong($number.takeIf { it in 0L..godot.api.MultiplayerPeer.$endpoint.value } ?: 0L)")
+        } else if (engineDerives(script.baseType, "WebRTCPeerConnectionExtension") && method.arguments.isEmpty() &&
+            method.name in setOf("_get_connection_state", "_get_gathering_state", "_get_signaling_state") &&
+            method.returnType in setOf("godot.api.WebRTCPeerConnection.ConnectionState",
+                "godot.api.WebRTCPeerConnection.GatheringState", "godot.api.WebRTCPeerConnection.SignalingState",
+                "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            val endpoint = when (method.name) {
+                "_get_connection_state" -> "ConnectionState.CLOSED"
+                "_get_gathering_state" -> "GatheringState.COMPLETE"
+                else -> "SignalingState.CLOSED"
+            }
+            // The native unanswered state starts at zero, never a wrapped connected or negotiating state.
+            val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
+            line("    frame.returnLong($number.takeIf { it in 0L..godot.api.WebRTCPeerConnection.$endpoint.value } ?: 0L)")
         } else if (script.baseType == "TextServerExtension" && method.name == "_shaped_text_get_selection" &&
             method.returnType == "PackedVector2Array" && method.arguments.map { it.type } == listOf("RID", "Long", "Long")
         ) {

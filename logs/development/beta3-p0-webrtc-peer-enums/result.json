@@ -1,0 +1,78 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "WEBRTC_PEER_ENUM_SHARED stock=true exact=true recovered=true closed=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_PEER_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-peer-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "WEBRTC_PEER_ENUM_SHARED stock=true exact=true recovered=true closed=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_PEER_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-peer-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "baseline": "16520791cadcd04cc7e418f9fd2ed6d424e3e319",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "c4d6392b5a62ceee3f65e335a625ecfcb2f46eb832009e0eb87a5aa4006d32c6",
+  "candidate_native_sha256": "53fd283b67348f5b298e2a7ad0effd1f97ea2f634bf843f084628a4db9494f57",
+  "editor_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_editor_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "channel_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+      ],
+      "refusals": [
+        "WEBRTC_CHANNEL_WIDTHS_REFUSALS typed"
+      ],
+      "enums": [
+        "WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals=typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-webrtc-channel-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+      ],
+      "refusals": [
+        "WEBRTC_CHANNEL_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+      ],
+      "enums": [
+        "WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals=true,true,true,true,true,true,true,true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-webrtc-channel-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "3e7b57d920ab93c9cda5889bad140c5edcbcd542cf3b3c99da4c8f7bf9305017",
+    "binding/src/scripts/kotlin/kotlin_webrtc_peer_states.kt": "841718e3209dac469dacc5d907bcbd1ef9a08aefdf284d31a583cda7eea79266",
+    "parity/csharp-reference/scripts/WebRtcPeerStatesReference.cs": "151ff8117846891bc2a75b03758ef2cd3037f279b85550c3853ff3458f9eff90",
+    "parity/webrtc-peer-extension-widths/probe.gd": "e549e7e7a72b2010600347cb287ca786af72b9f3c8475df7a331739682bdb167",
+    "parity/csharp_reference.py": "4b60a0984b2be799305e47a597eacfeabbd1084f5215a0906791fdd88c82af27"
+  }
+}
