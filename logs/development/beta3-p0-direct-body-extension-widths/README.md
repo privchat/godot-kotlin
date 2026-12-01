@@ -1,0 +1,3 @@
+# Direct body state width checks
+
+Official Godot beta3 arm64 Kotlin/Native and C# drivers called the public methods on PhysicsDirectBodyState2D and PhysicsDirectBodyState3D extension instances. Collision layers and masks use native UInt32. Contact counts and local and collider shape numbers use native Int32. Stock Kotlin failed all fourteen overflow assertions. The candidate matched the intended defaults, maintained the adjacent fields, and agreed with C# on both signed and unsigned limits, the actual contact index, recovery and releasing both instances. The render/text callback comparison also passed using the shared test runner.

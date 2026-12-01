@@ -228,6 +228,8 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 `WebRTCDataChannelExtension` 的可用包数、频道 ID、最大包寿命、最大重传次数及已缓冲字节数使用原生有符号 Int32。超宽返回按引擎默认值 0 处理，合法的可靠性哨兵 −1 保留。官方 beta3 对照使用公开查询及轮询、状态和关闭入口。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)
 
+`PhysicsDirectBodyState2DExtension` 和 `PhysicsDirectBodyState3DExtension` 的碰撞层、掩码使用 UInt32，接触数和双方接触形状使用 Int32。超宽 Kotlin 返回按引擎默认值 0 处理。[官方对照](../logs/development/beta3-p0-direct-body-extension-widths/result.json)
+
 `RenderSceneDataExtension` 视图数量按 UInt32 校验，`TextServerExtension` 的运行段字体大小按 Int32 校验。超宽结果回到原生默认值 0，运行段索引仍为 Int64。[官方对照](../logs/development/beta3-p0-render-text-extension-widths/result.json)
 
 `PacketPeerExtension.get_available_packet_count()` 与 `StreamPeerExtension.get_available_bytes()` 的虚方法结果使用有符号 Int32。Kotlin 返回超宽整数时公开查询得到引擎默认值 0。[C# 对照](../logs/development/beta3-p0-stream-packet-extension-widths/result.json)

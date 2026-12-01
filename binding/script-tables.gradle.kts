@@ -9237,14 +9237,21 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
-        } else if (method.arguments.isEmpty() &&
-            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
-            ((method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
-                engineDerives(script.baseType, "XRInterfaceExtension")) ||
-                (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")))
+        } else if (method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
+            ((method.arguments.isEmpty() &&
+                ((method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
+                    engineDerives(script.baseType, "XRInterfaceExtension")) ||
+                    (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")))) ||
+                (((method.arguments.isEmpty() &&
+                    method.name in setOf("_get_collision_layer", "_get_collision_mask", "_get_contact_count")) ||
+                    (method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
+                        method.name in setOf("_get_contact_local_shape", "_get_contact_collider_shape"))) &&
+                    (engineDerives(script.baseType, "PhysicsDirectBodyState2DExtension") ||
+                        engineDerives(script.baseType, "PhysicsDirectBodyState3DExtension"))))
         ) {
-            // The native XR and render receivers narrow these Variant integers.
-            val signed = method.name == "_get_camera_feed_id"
+            // The native XR, render and physics receivers narrow these Variant integers.
+            val signed = method.name in setOf("_get_camera_feed_id", "_get_contact_count",
+                "_get_contact_local_shape", "_get_contact_collider_shape")
             val maximum = if (signed) "Int.MAX_VALUE" else "UInt.MAX_VALUE"
             val fallback = if (method.name == "_get_view_count" &&
                 engineDerives(script.baseType, "XRInterfaceExtension")) "1L" else "0L"
