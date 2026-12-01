@@ -1445,6 +1445,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             ordinary_missing = set()
             ordinary_directories = {}
             partial_destination_roots = ()
+            partial_missing = set()
             if not completing_file:
                 if not recover_directory:
                     # Do not publish a single descendant of a wholly missing structural directory.
@@ -1469,20 +1470,22 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
-                        if not absent_roots and uncovered == candidates:
-                            partial_destination_roots = tuple(
-                                root for root, descendants in structural_roots.items()
-                                if root not in files and candidates <= descendants
-                            )
-                            if partial_destination_roots:
-                                # Recover the complete missing portion of one existing
-                                # destination directory, witnessed by its remaining files.
-                                [partial_root] = partial_destination_roots
-                                need(any(captured.get(path.decode(), (None, None))[1] is not None
-                                         for path in structural_roots[partial_root]),
-                                     "the destination structural directory has no verified remaining file")
+                        if not absent_roots and uncovered and uncovered <= structural_paths:
+                            by_destination = {raw_root: descendants & uncovered
+                                              for raw_root, descendants in structural_roots.items()
+                                              if raw_root not in files and descendants & uncovered}
+                            if (set().union(*by_destination.values()) == uncovered and
+                                    any(candidates <= group for group in by_destination.values())):
+                                # Each missing file belongs to a witnessed, already present
+                                # destination directory. The menu still restores one slot at a time.
+                                partial_destination_roots = tuple(sorted(by_destination))
+                                for raw_root in partial_destination_roots:
+                                    need(any(captured.get(path.decode(), (None, None))[1] is not None
+                                             for path in structural_roots[raw_root]),
+                                         "a destination structural directory has no verified remaining file")
                                 verify_captured_slots(captured, layout_parents, partial_destination_roots)
-                                uncovered -= candidates
+                                partial_missing = uncovered
+                                uncovered = set()
                         if uncovered and structural_paths.isdisjoint(uncovered):
                             # Each ordinary missing leaf needs a surviving tracked file
                             # from the same existing parent in the verified capture.
@@ -1627,7 +1630,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     next_names = structural_anchors(next_roots) | ordinary_directories.keys()
                     remaining_files = sum(path.encode() in files for path in next_names)
                     result.update(remaining_directories=len(next_names) - remaining_files,
-                                  remaining_loose_files=remaining_files + len(ordinary_missing & remaining_missing))
+                                  remaining_loose_files=remaining_files + len((ordinary_missing | partial_missing) & remaining_missing))
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 

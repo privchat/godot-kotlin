@@ -1,0 +1,74 @@
+{
+  "base_commit": "a60bf7eca5464cbc7689bce43dc85baaf023105c",
+  "source_sha256": {
+    "submodule_step_receipt.py": "aec9e67f558085197c885cdc275036ead4f0d778e8148f07f32ad6d7b7080001",
+    "parity/editor_vcs.py": "9abedc42f174a7bd9e28823f3e2b90965f5e282e22b1ea24a1ef209bea4f5abb",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "68f0619ac05c1f78c9e711270f761802442ceffabf80d3c0dcf0ad8357a13822"
+  },
+  "patch_sha256": "f23afda68d462bec9fdc44bca87b0a08c610c0e1f8d39ec1ce1d64fb9d36f48d",
+  "stock_helper_sha256": "1010f0bbdacc561bee3109adea4dcf27ebb50f55b8e478a23483de0bdf3c7133",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "4d1c0fef11930ef220a2212ed4d59e5f1517157448865d7cfa658aeae9d2250c"
+  },
+  "runs": {
+    "stock-exact": {
+      "argument": "--submodule-structural-neighbor-only partial-pair",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "920492040b83353106b91011b8dced4533705f6886a7e83d19dd5632d61d93e3",
+      "log_excerpt": "stock-exact.log"
+    },
+    "fixed-exact": {
+      "argument": "--submodule-structural-neighbor-only partial-pair",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 6,
+      "probe_result": "fixed-exact.json",
+      "raw_log_sha256": "075916c4d3d50925277791164bd8d1078ec0cfc6db4ea48cafff66c6a5426f55",
+      "log_excerpt": "fixed-exact.log"
+    },
+    "refusals-exact": {
+      "argument": "--submodule-structural-neighbor-only partial-pair-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 2,
+      "probe_result": "refusals-exact.json",
+      "raw_log_sha256": "a0be888de88ebad4ab8ffe80c97470a4b15daaf8d0ef14a1e0fe5c44d83a11c5",
+      "log_excerpt": "refusals-exact.log"
+    },
+    "prior-partial": {
+      "argument": "--submodule-structural-neighbor-only partial-opposite",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 4,
+      "probe_result": "prior-partial.json",
+      "raw_log_sha256": "ae70304ac412910d797aa90cc9c87a79ac3d939da94afbbdc60f7d7480a3f3d2",
+      "log_excerpt": "prior-partial.log"
+    },
+    "prior-prerequisites": {
+      "argument": "--submodule-structural-neighbor-only file-ordinary-dir",
+      "harness_exit": 0,
+      "cases_confirmed": 2,
+      "menu_actions": 8,
+      "probe_result": "prior-prerequisites.json",
+      "raw_log_sha256": "d3dc674bc616555adef3cab98e09adbce0a58e885162381e4485517cc0162f7f",
+      "log_excerpt": "prior-prerequisites.log"
+    }
+  },
+  "guards": {
+    "proof": "every remaining missing path resolves to a still-present verified destination structural directory with a surviving tracked file; all those layouts are checked before and after each separate recovery",
+    "count": "existing max 32 missing files",
+    "contents": "existing 1 MiB per file and 8 MiB complete capture",
+    "publication": "the existing exclusive restore plus one later confirmed structural swap; mixed staging, detached HEAD/reflog, and receipt stay in place"
+  }
+}

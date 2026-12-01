@@ -1,0 +1,50 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-file-ordinary-dir-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "records/notes/deep/step.bin",
+        "records/notes/summary.bin"
+      ],
+      "ordinary_directory_recovered": "records/notes",
+      "preserved_ordinary_parent": true,
+      "ordinary_leaf_exit": 0,
+      "ordinary_leaf": "neighbor/deep/first.bin",
+      "protected_ordinary_parent": true,
+      "retained_opposite_slots": {
+        "reshape": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-file-ordinary-dir-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "records/notes/deep/step.bin",
+        "records/notes/summary.bin"
+      ],
+      "ordinary_directory_recovered": "records/notes",
+      "preserved_ordinary_parent": true,
+      "ordinary_leaf_exit": 0,
+      "ordinary_leaf": "neighbor/deep/first.bin",
+      "protected_ordinary_parent": true,
+      "retained_opposite_slots": {
+        "flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    }
+  }
+}
