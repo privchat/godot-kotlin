@@ -1,0 +1,20 @@
+{
+  "implementation_sha": "7d22711a652aa554c2c8341d38bd55e4c38d7367",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "1753a1e68f3112689970977279b6e488bc57bda92c8c8a69012cebae63d1015a",
+  "native_build": {
+    "exit": 0,
+    "source_log_sha256": "069ebfde06df33d541fdcb96500be3c7a1963af6b5316ca5b39814cfd2af5143",
+    "log": "native-build-summary.log",
+    "command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos"
+  },
+  "dictionary_aliases": {
+    "exit": 0,
+    "trace": "DICTIONARY_VALUE_IDENTITY borrowed=true retained=true distinct=true nil=true owned=true released=true fixture_removed=true",
+    "command": "Godot --headless --disable-crash-handler --path test-project --script parity/file-dictionary-identity/probe.gd",
+    "log": "dictionary-identity.log",
+    "source_log_sha256": "94f26d29a51a5a021940812ccd57cc4203d040c6b11189f5d8529312997e5ecc"
+  },
+  "debugger": "beta3-p0-stored-lambda-snapshots/result.json",
+  "scope": "Final combined headless Debug smoke and debugger acceptance."
+}

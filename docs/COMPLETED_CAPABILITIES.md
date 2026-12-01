@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可在带接收者的函数类型中准确解析重载引用，通过错误接收者、参数和结果类型的拒绝用例。[CodeEdit 验收](../logs/development/beta3-p0-receiver-function-reference-navigation/result.json)
+- 成员扩展运算符的分行表达式支持作者断点。实际远程调试覆盖直接运算、局部、属性、索引和原地赋值的值与副作用。[远程调试验收](../logs/development/beta3-p0-member-extension-compounds/result.json)
+- 已存储的 `Unit` lambda 在匹配的引擎调用帧中保留自己的局部参数，并在正常返回或抛出异常后恢复调用者的快照。[回调作用域验收](../logs/development/beta3-p0-stored-lambda-snapshots/result.json)
+- 编辑器可按当前记录或完整记录 ID 导出已保全的结构文件与目录。目录 ZIP 含逐文件摘要，已识别的原位修改可保全，缺失、替换和未知成员会拒绝。[保全目录导出验收](../logs/development/beta3-p0-submodule-retained-structural-export/result.json)
+- 类型化字典快照按原生实例 ID 查找对象值，能识别不同包装指向的同一 Node 或 Resource。官方 C# 对照核对不同实例、NIL 和引用释放。[字典对象值与 C# 对照](../logs/development/beta3-p0-file-dictionary-identity/result.json)
 - CodeEdit 可在显式函数类型别名、可空函数类型和返回函数的 lambda 中准确跳转，保留错型拒绝和未保存缓冲区。[CodeEdit 验收](../logs/development/beta3-p0-typed-alias-reference-navigation/result.json)
 - 单步进入命名局部函数时，按当前符号读取捕获的标量及局部参数，返回调用者时恢复原帧。[远程调试验收](../logs/development/beta3-p0-named-local-capture/result.json)
 - 子模块工作树可双向逐个交换已核验的文件与完整目录，并继续处理剩余同路径文件。保持 HEAD、索引和引用，迟到修改留在可定位的保全位置。[工作树恢复验收](../logs/development/beta3-p0-submodule-structural-completion/result.json)
