@@ -1,0 +1,8 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /private/tmp/godot-r72.5y2xwP/mono-project --quit-after 600 --script /private/tmp/godot-r72.5y2xwP/mono-project/mesh_surface_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MESH_SURFACE_WIDTHS_SHARED indexed=true unindexed=true uint32_format=true empty=true skipped=true recovered=true
+MESH_SURFACE_WIDTHS_REFUSALS typed
+MESH_SURFACE_WIDTHS_RESULT failures=0
+
+[exit 0]

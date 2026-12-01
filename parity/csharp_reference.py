@@ -2050,6 +2050,31 @@ def compare_mesh_blend_shapes(binary, project, env, dev):
                                   "passed": code == 0 and trace == [expected] and not diagnostics and
                                   prefixed(output, "MESH_CALLBACK_COUNTS_RESULT ") == ["MESH_CALLBACK_COUNTS_RESULT failures=0"]}
     result["passed"] = result["passed"] and all(item["passed"] for item in result["counts"].values())
+    surface = ROOT / "parity/mesh-surface-widths/probe.gd"
+    surface_reference = project / "mesh_surface_widths_probe.gd"
+    surface_reference.write_text(surface.read_text().replace("kotlin_blend_shape_mesh.kt", "BlendShapeMeshReference.cs"))
+    result["surface_widths"] = {}
+    expected_surface = (
+        "MESH_SURFACE_WIDTHS_SHARED indexed=true unindexed=true uint32_format=true empty=true skipped=true recovered=true"
+    )
+    for lang, engine, workspace, probe, options in (
+            ("csharp", binary, project, surface_reference, ["--", "--csharp"]),
+            ("kotlin", dev.ENGINE, dev.PROJECT, surface, [])):
+        log = LOGS / f"csharp-reference-mesh-surface-widths-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace),
+                                    "--quit-after", "600", "--script", str(probe), *options], log, env=env, timeout=45)
+        workflow = prefixed(output, "MESH_SURFACE_WIDTHS_SHARED ")
+        refusals = prefixed(output, "MESH_SURFACE_WIDTHS_REFUSALS ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        expected_refusals = "typed" if lang == "csharp" else ",".join(["true"] * 8)
+        result["surface_widths"][lang] = {
+            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "diagnostics": diagnostics,
+            "log": log.name,
+            "passed": code == 0 and workflow == [expected_surface] and not diagnostics
+            and refusals == [f"MESH_SURFACE_WIDTHS_REFUSALS {expected_refusals}"]
+            and prefixed(output, "MESH_SURFACE_WIDTHS_RESULT ") == ["MESH_SURFACE_WIDTHS_RESULT failures=0"],
+        }
+    result["passed"] = result["passed"] and all(item["passed"] for item in result["surface_widths"].values())
     return result
 
 

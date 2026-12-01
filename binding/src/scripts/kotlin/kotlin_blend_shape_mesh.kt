@@ -32,12 +32,23 @@ class KotlinBlendShapeMesh : Mesh() {
         widthBlendCount = shapes
     }
 
+    private var vertexCount = 3L
+    private var indexCount = 3L
+    private var surfaceFormat = (Mesh.ArrayFormat.FORMAT_BLEND_SHAPE_MASK or Mesh.ArrayFormat.FORMAT_INDEX).value
+    private var primitive = Mesh.PrimitiveType.TRIANGLES.value
+
+    fun kotlin_set_surface_values(vertices: Long, indices: Long, format: Long, type: Long) {
+        vertexCount = vertices
+        indexCount = indices
+        surfaceFormat = format
+        primitive = type
+    }
+
     fun _get_surface_count(): Long = widthSurfaceCount
-    fun _surface_get_array_len(index: Long): Long = if (index == 0L) 3 else 0
-    fun _surface_get_array_index_len(index: Long): Long = if (index == 0L) 3 else 0
-    fun _surface_get_primitive_type(index: Long): Long = Mesh.PrimitiveType.TRIANGLES.value
-    fun _surface_get_format(index: Long): Long = if (index == 0L)
-        (Mesh.ArrayFormat.FORMAT_BLEND_SHAPE_MASK or Mesh.ArrayFormat.FORMAT_INDEX).value else 0
+    fun _surface_get_array_len(index: Long): Long = if (index == 0L) vertexCount else 0
+    fun _surface_get_array_index_len(index: Long): Long = if (index == 0L) indexCount else 0
+    fun _surface_get_primitive_type(index: Long): Long = primitive
+    fun _surface_get_format(index: Long): Long = if (index == 0L) surfaceFormat else 0
     fun _surface_get_material(index: Long): Material? = null
     fun _surface_get_lods(index: Long): Any? = emptyMap<String, Long>()
     fun _get_blend_shape_count(): Long = widthBlendCount

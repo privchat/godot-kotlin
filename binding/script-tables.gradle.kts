@@ -9252,6 +9252,19 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 val minimum = if (signed) "Int.MIN_VALUE.toLong()" else "0L"
                 line("    frame.returnLong($call.toLong().takeIf { it in $minimum..$maximum.toLong() } ?: $fallback)")
             }
+        } else if (engineDerives(script.baseType, "Mesh") && method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
+            method.name in setOf("_surface_get_array_len", "_surface_get_array_index_len",
+                "_surface_get_format", "_surface_get_primitive_type") &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // Mesh narrows these Variants to int or uint32_t before selecting and reading geometry.
+            val signed = method.name == "_surface_get_array_len" || method.name == "_surface_get_array_index_len"
+            val minimum = if (signed) "Int.MIN_VALUE.toLong()" else "0L"
+            val maximum = if (signed) "Int.MAX_VALUE" else "UInt.MAX_VALUE"
+            val fallback = if (method.name == "_surface_get_primitive_type") "(godot.api.Mesh.PrimitiveType.TRIANGLE_STRIP.value + 1L)" else "0L"
+            val result = if (method.returnType == "ULong") "$call.takeIf { it <= $maximum.toULong() }?.toLong()"
+                else "$call.toLong().takeIf { it in $minimum..$maximum.toLong() }"
+            line("    frame.returnLong($result ?: $fallback)")
         } else if (method.arguments.isEmpty() &&
             method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||

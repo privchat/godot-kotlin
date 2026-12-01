@@ -24,12 +24,24 @@ public partial class BlendShapeMeshReference : Mesh
         _blendCount = shapes;
     }
 
+    private int _vertexCount = 3;
+    private int _indexCount = 3;
+    private uint _surfaceFormat = (uint)(ArrayFormat.FormatBlendShapeMask | ArrayFormat.FormatIndex);
+    private uint _primitive = (uint)PrimitiveType.Triangles;
+
+    public void kotlin_set_surface_values(int vertices, int indices, uint format, uint type)
+    {
+        _vertexCount = vertices;
+        _indexCount = indices;
+        _surfaceFormat = format;
+        _primitive = type;
+    }
+
     public override int _GetSurfaceCount() => _surfaceCount;
-    public override int _SurfaceGetArrayLen(int index) => index == 0 ? 3 : 0;
-    public override int _SurfaceGetArrayIndexLen(int index) => index == 0 ? 3 : 0;
-    public override uint _SurfaceGetPrimitiveType(int index) => (uint)PrimitiveType.Triangles;
-    public override uint _SurfaceGetFormat(int index) =>
-        index == 0 ? (uint)(ArrayFormat.FormatBlendShapeMask | ArrayFormat.FormatIndex) : 0;
+    public override int _SurfaceGetArrayLen(int index) => index == 0 ? _vertexCount : 0;
+    public override int _SurfaceGetArrayIndexLen(int index) => index == 0 ? _indexCount : 0;
+    public override uint _SurfaceGetPrimitiveType(int index) => _primitive;
+    public override uint _SurfaceGetFormat(int index) => index == 0 ? _surfaceFormat : 0;
     public override Material _SurfaceGetMaterial(int index) => null;
     public override Dictionary _SurfaceGetLods(int index) => new();
     public override int _GetBlendShapeCount() => _blendCount;
