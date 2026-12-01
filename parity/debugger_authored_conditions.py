@@ -1105,11 +1105,30 @@ def member_extension_compounds(source):
         "anchors": anchors,
         "calls": [[function, mode] for mode in range(7)],
         "integer_arguments": True,
+        "absent_locals": {anchors[2]: ["mark"], anchors[5]: ["mark"]},
         "results": ["disabled", "15:202:abp", "15:202:cdp", "25:206:ogxps", "13:201:ym", "11:202:uvp", "25:206:rgzps"],
     }
     expected = [([STORE, line, function], {"continuationTrace": trace, "observed": count})
                 for line, trace, count in zip([*anchors[:4], anchors[5]], ("a", "c", "og", "", "rg"),
                                                (201, 201, 203, 200, 203), strict=True)]
+    return fixture, expected
+
+
+def stored_lambda_snapshot(source):
+    function = "kotlin_stored_lambda_snapshot"
+    body = method_lines(source, function)
+    inner = next(line for line, text in body if "stored lambda inner" in text)
+    resumed = next(line for line, text in body if "stored lambda return group" in text)
+    fixture = {
+        "anchors": [inner, resumed],
+        "calls": [[function, mode] for mode in (1, 2)],
+        "integer_arguments": True,
+        "present_locals": {inner: ["privateMarker"]},
+        "absent_locals": {resumed: ["privateMarker"]},
+        "results": ["14:306:lvp", "24:306:lvp"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": "l", "observed": observed, "privateMarker": marker})
+                for _ in (1, 2) for line, observed, marker in ((inner, 300, "l"), (resumed, 305, None))]
     return fixture, expected
 
 
@@ -4257,6 +4276,7 @@ CASES = {
     "signed-bound-divisors": signed_bound_divisor_continuations,
     "structured-arithmetic": structured_arithmetic,
     "member-extension-compounds": member_extension_compounds,
+    "stored-lambda-snapshot": stored_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,

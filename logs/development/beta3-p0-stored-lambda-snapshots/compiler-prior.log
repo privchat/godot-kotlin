@@ -1,0 +1,9 @@
+statement|kotlin_stored_lambda_snapshot|9495|300|null|null|l|l
+local|kotlin_stored_lambda_snapshot|9504|305|null|null|l|l
+result|1|14:306:lvp
+statement|kotlin_stored_lambda_snapshot|9495|300|null|null|l|l
+local|kotlin_stored_lambda_snapshot|9504|305|null|null|l|l
+result|2|24:306:lvp
+statement|another_engine_method|9495|300|null|null|l|l
+detached|14:306:lvp
+scopes|0|0

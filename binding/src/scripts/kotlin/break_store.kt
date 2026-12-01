@@ -9486,6 +9486,26 @@ class BreakStore : GodotScript() {
         }
         return "disabled"
     }
+
+    fun kotlin_stored_lambda_snapshot(mode: Long): String {
+        continuationTrace = ""
+        var observed = 300L
+        val holder = ContinuationStoredLambda { privateMarker ->
+            continuationTrace += privateMarker
+            observed += 5L // stored lambda inner
+            if (mode == 2L) throw IllegalStateException("fixture handled")
+        }
+        fun rhs(): Long {
+            continuationTrace += "v"
+            observed += 1L
+            return 4L
+        }
+        val result = holder.recoveringValue +
+            (/* stored lambda return group */
+                rhs()
+            )
+        return "${result.number}:$observed:$continuationTrace"
+    }
 }
 
 private class ContinuationMemberAmount(val number: Long)
@@ -9516,6 +9536,17 @@ private class ContinuationMemberBoard(private val effect: (String) -> Unit) {
         effect("s")
         stored = value
     }
+}
+
+private class ContinuationStoredLambda(private val effect: (String) -> Unit) {
+    val recoveringValue: ContinuationMemberAmount
+        get() = try {
+            effect("l")
+            ContinuationMemberAmount(10L)
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "fixture handled")
+            ContinuationMemberAmount(20L)
+        }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

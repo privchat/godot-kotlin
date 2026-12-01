@@ -627,6 +627,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 liveScalars = Map.of();
                 catchBindings = Map.of();
             }
+            boolean scopedStoredLambda = !inlineFrameBodies.contains(function) &&
+                enclosingScope != null && enclosingFrame != null && function instanceof IrSimpleFunction local &&
+                local.getVisibility() == DescriptorVisibilities.LOCAL &&
+                local.getOrigin() == IrDeclarationOrigin.Companion.getLOCAL_FUNCTION_FOR_LAMBDA() &&
+                local.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner() &&
+                local.getReturnType().equals(context.getIrBuiltIns().getUnitType());
             var enclosingResult = scopedCallbackBlock;
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
@@ -635,9 +641,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         if (destructured != null) scopedCallbackBlock = destructured;
                     }
                     transformScopedStatements(block.getStatements(), false, scopedResultBodies.contains(function) ? function : null);
-                    if (inlineFrameBodies.contains(function)) isolateInlineSnapshot(block);
+                    if (inlineFrameBodies.contains(function)) isolateStatementSnapshot(block, frameFunction);
                 } else {
                     body.transformChildren(this, null);
+                    if (scopedStoredLambda && body instanceof IrBlockBody block)
+                        isolateStatementSnapshot(block, enclosingFrame);
                 }
             } finally {
                 scopedCallbackBlock = enclosingResult;
@@ -691,10 +699,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return block;
         }
 
-        private void isolateInlineSnapshot(IrBlockBody body) {
+        private void isolateStatementSnapshot(IrBlockBody body, IrFunction ownerFunction) {
             var start = site(body.getStartOffset());
             var end = site(body.getEndOffset());
-            var owner = site(frameFunction.getStartOffset());
+            var owner = site(ownerFunction.getStartOffset());
             if (start == null || end == null || owner == null || end.line() < start.line() ||
                 body.getStatements().isEmpty()) return;
             // The source statement hooks store their snapshot on the caller's frame.
@@ -708,7 +716,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 saveScope, 0, null, null);
             save.getArguments().set(0, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
             save.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
-                frameFunction.getName().asString()));
+                ownerFunction.getName().asString()));
             save.getArguments().set(2, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
                 IrConstKind.Int.INSTANCE, owner.line() + 1));
             var saved = scope.createTemporaryVariable(save, "debugScope", false,
@@ -719,7 +727,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             var statements = body.getStatements();
             var authored = BuildersKt.IrBlockImpl(offset, end.offset(), types.getUnitType(), null, List.copyOf(statements));
-            // Restoring in finally also covers an exception or a non-local return from the inline body.
+            // The runtime saves only the matching engine frame. Restoring in
+            // finally also covers exceptions and non-local returns.
             var isolated = BuildersKt.IrTryImpl(offset, end.offset(), types.getUnitType(), authored, List.of(), restore);
             statements.clear();
             statements.add(saved);

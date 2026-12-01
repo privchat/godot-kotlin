@@ -1,0 +1,101 @@
+{
+  "baseline_commit": "0b81114dd93db9adf0f58b08b51fea9a51191208",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "baseline_native_sha256": "43abfb9a87e6704ed9cb2a910429d1020bf459f7291f5b402e4e2e6d31cf6559",
+  "final_native_sha256": "1753a1e68f3112689970977279b6e488bc57bda92c8c8a69012cebae63d1015a",
+  "native_build_command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+  "native_build_exit": 0,
+  "native_build_raw_sha256": "069ebfde06df33d541fdcb96500be3c7a1963af6b5316ca5b39814cfd2af5143",
+  "tested_source_sha256": {
+    "binding/src/scripts/kotlin/break_store.kt": "8f870e03fc923bf4c8d3ce9e10b6861a175593938a37b3275b8afa4c4b02f299",
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "9f4127e326f67292fbd96f363bf1ed8daf63539d6d3723ae94c6d46ba6eefd6f",
+    "parity/debugger_authored_conditions.py": "d60d5ca6115d1e3f80218f41d623cfc34067ffe1cabf9af0c1975b385054b948",
+    "dev.py": "0bc7021aedf1bda319487cca1ed5191ec3f0dcabd736bb6ad2d4e6c29f305961"
+  },
+  "remote": {
+    "same_authored_member_extension_method": {
+      "before": {
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "driver_exit": 1,
+        "leaked_callback_lines": [
+          9450,
+          9482
+        ],
+        "log": "getter-before.log",
+        "raw_sha256": "ae0d77ef46e7317339c78dfeea48af058530d1d8e913450334a8fd05ee1e36a8"
+      },
+      "after": {
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "driver_exit": 0,
+        "leaked_callback_lines": [],
+        "log": "getter-after.log",
+        "raw_sha256": "29cf2f4311c0df10bc840fef48179f02cbc08974ba39b19a882f3a14238ade70"
+      }
+    },
+    "stored_lambda_regular_and_throw": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "driver_exit": 0,
+      "stops": [
+        {
+          "line": 9495,
+          "observed": 300,
+          "privateMarker": "l",
+          "continuationTrace": "l"
+        },
+        {
+          "line": 9504,
+          "observed": 305,
+          "privateMarker": null,
+          "continuationTrace": "l"
+        },
+        {
+          "line": 9495,
+          "observed": 300,
+          "privateMarker": "l",
+          "continuationTrace": "l"
+        },
+        {
+          "line": 9504,
+          "observed": 305,
+          "privateMarker": null,
+          "continuationTrace": "l"
+        }
+      ],
+      "results": [
+        "14:306:lvp",
+        "24:306:lvp"
+      ],
+      "log": "normal-and-throw.log",
+      "raw_sha256": "e47c2a247e28bf91c3f4806451c2d87509f47eab663e84777fd0ff56ec8a1423"
+    }
+  },
+  "same_source_native_compiler": {
+    "fixture_sha256": "81d256b07861550a8ba9ee22d1848614c3a7519fb7ffb9d59f111b008f60e06f",
+    "scope": "Exact generated statements and original authored line numbers with a scoped test runtime. The mismatched active-method control acquires no scope. Official game and receiver provide the runtime proof.",
+    "results": {
+      "prior": {
+        "compile_exit": 0,
+        "runtime_exit": 0,
+        "log": "compiler-prior.log",
+        "raw_sha256": "55fce01b9f2aa8a0262edb710d3b21626f9b52b6d4e333220eefa88fe2eebac4"
+      },
+      "final": {
+        "compile_exit": 0,
+        "runtime_exit": 0,
+        "log": "compiler-final.log",
+        "raw_sha256": "388beeac38ae043f4f498f4db7ef14744c71b1beab85e46198b502b49a18d9bd"
+      }
+    }
+  },
+  "authored_suite": {
+    "cases": 166,
+    "translation_companion": true,
+    "recorded_stops": 1640,
+    "log": "suite-status.log",
+    "raw_sha256": "afd70334da06446424a7a3349cb5bedc65e1093baa3637f4303a1c07a8218149"
+  }
+}
