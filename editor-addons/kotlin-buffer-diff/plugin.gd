@@ -933,8 +933,13 @@ func _apply_submodule_step() -> void:
 				var detail := "" if retained.is_empty() else "\nRetained %s: %s" % [result.get("retained_side", "original"), retained]
 				var remaining := int(result.get("remaining", 0))
 				if remaining > 0:
-					detail += "\n1 verified file remains." if remaining == 1 else "\n%d verified files remain." % remaining
+					if result.get("structural", false):
+						detail += "\n%d verified file/directory replacements remain." % remaining
+					else:
+						detail += "\n1 verified file remains." if remaining == 1 else "\n%d verified files remain." % remaining
 					detail += " Run this action again to review it."
+				elif int(result.get("remaining_regular", 0)) > 0:
+					detail += "\nRun this action again to review the next verified ordinary file."
 				var missing_count := int(result.get("remaining_missing", 0))
 				if mode.ends_with("-directory"):
 					detail += _missing_directory_follow_up(result, mode)
@@ -946,7 +951,10 @@ func _apply_submodule_step() -> void:
 					var next := SUBMODULE_REWIND_FILE_MENU_LABEL if mode in ["recover-original-file", "recover-original-directory"] else SUBMODULE_COMPLETE_FILE_MENU_LABEL
 					detail += "\nOne verified file still needs exchanging." if exchange_count == 1 else "\n%d verified files still need exchanging." % exchange_count
 					detail += " Run " + next + "."
-				_show_result(action["success"] + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
+				var success: String = action["success"]
+				if result.get("structural", false):
+					success = "Restored the recorded original layout in " if mode == "complete-original-file" else "Completed the recorded target layout in "
+				_show_result(success + str(step["entry"]["path"]) + "/" + file + "\nRecovery record: " + receipt + detail)
 				return
 			_show_result(action["success"] + str(step["entry"]["path"]) + "\nRecovery record: " + receipt)
 		else:
@@ -1133,13 +1141,22 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		if mode in ["recover-target-directory", "recover-original-directory"]:
 			prompt += "\nMissing directory: %s (%d files)" % [file, inspected.get("files", 0)]
 		elif mode in ["complete-target-file", "complete-original-file"]:
-			if inspected.get("retire", false):
+			var structural: bool = inspected.get("structural", false)
+			if structural:
+				var old_kind := "directory" if inspected.get("retained_directory", false) else "file"
+				var new_kind := "directory" if inspected.get("replacement_directory", false) else "file"
+				prompt = "Replace the verified %s with the recorded %s and retain the displaced %s. The index and HEAD stay in place." % [old_kind, new_kind, old_kind]
+				prompt += "\nPath to exchange: " + file
+			elif inspected.get("retire", false):
 				prompt += "\nFile to retain and remove from the working tree: " + file
 			else:
 				prompt += "\nFile to exchange: " + file
 			var remaining := int(inspected.get("remaining", 0))
 			if remaining > 0:
-				prompt += "\nVerified files remaining after this confirmation: %d." % remaining
+				if structural:
+					prompt += "\nVerified file/directory replacements remaining after this confirmation: %d." % remaining
+				else:
+					prompt += "\nVerified files remaining after this confirmation: %d." % remaining
 		else:
 			prompt += "\nMissing file: " + file
 		var missing_count := int(inspected.get("remaining_missing", 0))
@@ -1160,9 +1177,9 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 	elif mode in ["recover-target-file", "recover-original-file"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing File"
 	elif mode == "complete-target-file":
-		_submodule_step_dialog.ok_button_text = "Complete Target File"
+		_submodule_step_dialog.ok_button_text = "Complete Target Layout" if inspected.get("structural", false) else "Complete Target File"
 	elif mode == "complete-original-file":
-		_submodule_step_dialog.ok_button_text = "Restore Original File"
+		_submodule_step_dialog.ok_button_text = "Restore Original Layout" if inspected.get("structural", false) else "Restore Original File"
 	elif mode in ["recover-target-directory", "recover-original-directory"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing Directory"
 

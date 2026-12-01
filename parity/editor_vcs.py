@@ -2765,13 +2765,34 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
     if plan.get("recovery_refused_at_preview", false):
         return dialog == null and _panel().begins_with(refusal)
     var selected: String = plan.get("mixed_next_file", "asset.txt")
+    var structural: bool = plan.get("structural_recovery", false)
     var prefix := "File to retain and remove from the working tree: " if plan.get("retire_file", false) else "File to exchange: "
+    if structural:
+        label = "Restore Original Layout" if reversing else "Complete Target Layout"
+        prefix = "Path to exchange: "
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != label \
         or plan.record_name not in dialog.dialog_text or (prefix + selected) not in dialog.dialog_text:
         return false
     var expected_remaining := int(plan.get("mixed_remaining", int(plan.get("mixed_more", false))))
-    if expected_remaining > 0 and "Verified files remaining after this confirmation: %d." % expected_remaining not in dialog.dialog_text:
+    var more_text := "Verified file/directory replacements remaining after this confirmation: %d." if structural else "Verified files remaining after this confirmation: %d."
+    if expected_remaining > 0 and more_text % expected_remaining not in dialog.dialog_text:
         return false
+    if structural and plan.case.ends_with("-late-preview"):
+        var path := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.structure_late_path))
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var writer := "import sys; f = open(sys.argv[1], 'wb'); f.write(b'late structural preview edit'); f.close()"
+        if OS.execute(python, ["-I", "-S", "-c", writer, path]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return FileAccess.get_file_as_bytes(path) == "late structural preview edit".to_utf8_buffer() and _panel().begins_with(refusal)
+    if structural and plan.case.ends_with("-late-parent"):
+        var path := ProjectSettings.globalize_path("res://" + paths[0] + "/" + selected)
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var writer := "import os, sys; src, dst = sys.argv[1:]; os.rename(src, dst); os.mkdir(src); [os.rename(dst + '/' + entry, src + '/' + entry) for entry in os.listdir(dst)]"
+        if OS.execute(python, ["-I", "-S", "-c", writer, path, plan.structure_parked_root]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        return _panel().begins_with(refusal) and "changed after confirmation opened" in _panel()
     if plan.case.ends_with("-late-preview"):
         var path := "res://" + paths[0] + "/" + selected
         var saved := FileAccess.get_file_as_bytes(path)
@@ -2788,6 +2809,8 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
         dialog.get_ok_button().pressed.emit()
         return FileAccess.get_file_as_bytes(path) == change and _replace(path, saved) and _panel().begins_with(refusal)
     dialog.get_ok_button().pressed.emit()
+    if plan.case.ends_with("-swap-boundary"):
+        return _panel().begins_with(refusal) and "See retained structural recovery slots at " in _panel()
     if plan.case.ends_with("-race"):
         return _panel().begins_with(refusal) and "the later file was restored" in _panel()
     if plan.case.ends_with("-locked"):
@@ -2795,8 +2818,12 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
     var success := "Restored the interrupted original file in " if reversing else "Completed the interrupted target file in "
     var retained := "Retained target:" if reversing else "Retained original:"
     var remaining := "1 verified file remains." if expected_remaining == 1 else "%d verified files remain." % expected_remaining
+    if structural:
+        remaining = "%d verified file/directory replacements remain." % expected_remaining
+        success = "Restored the recorded original layout in " if reversing else "Completed the recorded target layout in "
     return _panel().begins_with(success + paths[0] + "/" + selected) and retained in _panel() \
-        and (remaining in _panel() if expected_remaining > 0 else "Run this action again to review it." not in _panel())
+        and (remaining in _panel() if expected_remaining > 0 else "Run this action again to review it." not in _panel()) \
+        and (not plan.get("structure_then_regular", false) or "review the next verified ordinary file" in _panel())
 
 
 func _export_retained_exchange(plan: Dictionary) -> bool:
@@ -3443,6 +3470,139 @@ STRUCTURAL_TARGET = {
     "reshape/second.bin": b"target second leaf\x00",
     "flatten": b"target flattened file\x00",
 }
+
+
+def verify_structural_submodule_completion(engine, root, payload, child, admin, git_snapshot, options, receipt):
+    case = payload["case"]
+    kind = case.removeprefix("receipt-before-structural-completion-")
+    reverse = kind == "reverse"
+    old, new = payload["current"], payload["target"]
+    if reverse:
+        git(child, "read-tree", "--reset", "-u", new)
+        git(child, "update-ref", "--no-deref", "-m", "fixture published HEAD", "HEAD", new, old)
+        git(child, "restore", f"--source={old}", "--worktree", "--", "variant.txt")
+    else:
+        git(child, "restore", f"--source={new}", "--worktree", "--", "asset.txt")
+    if kind == "partial":
+        (child / "flatten/deep/first.bin").unlink()
+    elif kind == "untracked":
+        (child / "flatten/untracked.bin").write_bytes(b"user content")
+    elif kind == "edited":
+        (child / "flatten/deep/first.bin").write_bytes(b"local edited bytes")
+    elif kind == "locked":
+        (admin / "index.lock").write_bytes(b"existing user lock")
+    elif kind == "swap-boundary":
+        tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
+        source = tool.read_text()
+        injection = """
+_real_rename = MacFiles.rename
+def _rename_after_verified_shape(self, source, source_name, destination, destination_name, operation):
+    if operation == 2 and source_name == "flatten" and destination_name == "retained":
+        root = os.open(source_name, DIR_FLAGS, dir_fd=source)
+        try:
+            nested = os.open("deep", DIR_FLAGS, dir_fd=root)
+            try:
+                fd = os.open("first.bin", os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW, dir_fd=nested)
+                try:
+                    os.write(fd, b"save after last verification")
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+            finally:
+                os.close(nested)
+        finally:
+            os.close(root)
+    return _real_rename(self, source, source_name, destination, destination_name, operation)
+MacFiles.rename = _rename_after_verified_shape
+
+"""
+        tool.write_text(source.replace('if __name__ == "__main__":', injection + 'if __name__ == "__main__":'))
+
+    def custody(path):
+        info = path.lstat()
+        contents = {entry.name: custody(entry) for entry in sorted(path.iterdir())} if path.is_dir() else path.read_bytes()
+        return info.st_dev, info.st_ino, info.st_mode, contents
+
+    def leaves(path, prefix):
+        if path.is_file():
+            return {prefix: path.read_bytes()}
+        return {f"{prefix}/{file.relative_to(path)}": file.read_bytes() for file in path.rglob("*") if file.is_file()}
+
+    desired = STRUCTURAL_ORIGINAL if reverse else STRUCTURAL_TARGET
+    regular = "asset.txt" if reverse else "variant.txt"
+    regular_content = b"before\x00" if reverse else b"target second side\x00"
+    stage_bytes = (admin / "index").read_bytes()
+    receipt_bytes = receipt.read_bytes()
+    refused_at_preview = kind in ("no-grant", "partial", "untracked", "edited")
+    completed = []
+    for index, name in enumerate(("flatten", "reshape", regular) if kind in ("forward", "reverse") else ("flatten",)):
+        is_structural = name != regular
+        prefix = "kotlin-submodule-structure-*" if is_structural else "kotlin-submodule-exchange-*"
+        before_git = git_snapshot()
+        before = {entry.name: custody(entry) for entry in child.iterdir()}
+        archives = set(admin.glob(prefix))
+        run_options = dict(options)
+        if kind == "no-grant":
+            run_options.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
+        payload.update(receipt_phase="complete-original-file" if reverse else "complete-target-file",
+                       reverse_mixed_file=reverse, mixed_next_file=name, structural_recovery=is_structural,
+                       mixed_remaining=int(index == 0), recovery_refused_at_preview=refused_at_preview,
+                       structure_then_regular=kind in ("forward", "reverse") and index == 1,
+                       structure_late_path="flatten/deep/first.bin", record_name=receipt.name, expected_receipt="",
+                       structure_parked_root=str(root.parent / (root.name + "-parked-structural-root")))
+        (root / "submodule-checkout.json").write_text(json.dumps(payload))
+        result = run(engine, root, "--editor", write=True, launch_options=run_options, timeout=90)
+        assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in result["output"], case
+        assert "ERROR:" not in result["output"], case
+        assert (admin / "index").read_bytes() == stage_bytes and receipt.read_bytes() == receipt_bytes, case
+        after_git = git_snapshot()
+        assert after_git[1:] == before_git[1:], case
+        changed = {path for path in before_git[0] if before_git[0][path] != after_git[0][path]}
+        assert changed == (set() if is_structural else {child / regular}), case
+        assert all(custody(child / field) == state for field, state in before.items() if field != name), case
+        if refused_at_preview or kind in ("late-preview", "late-parent", "locked"):
+            assert set(admin.glob(prefix)) == archives, case
+            if kind == "late-preview":
+                assert (child / "flatten/deep/first.bin").read_bytes() == b"late structural preview edit", case
+                assert custody(child / name)[:3] == before[name][:3], case
+                assert (child / "flatten/deep/first.bin").stat().st_ino == before[name][3]["deep"][3]["first.bin"][1], case
+            elif kind == "late-parent":
+                parked = Path(payload["structure_parked_root"])
+                assert custody(parked) == (*before[name][:3], {}), case
+                replacement = custody(child / name)
+                assert replacement[1] != before[name][1] and replacement[3] == before[name][3], case
+            else:
+                assert custody(child / name) == before[name] and git_snapshot() == before_git, case
+            continue
+        archive, = set(admin.glob(prefix)) - archives
+        retained = archive / "retained"
+        expected_leaves = ({path: data for path, data in desired.items() if path == name or path.startswith(name + "/")}
+                           if is_structural else {name: regular_content})
+        assert leaves(child / name, name) == expected_leaves, case
+        if kind == "swap-boundary":
+            assert (retained / "deep/first.bin").read_bytes() == b"save after last verification", case
+            assert (retained / "deep/first.bin").stat().st_ino == before[name][3]["deep"][3]["first.bin"][1], case
+            assert custody(retained)[:3] == before[name][:3], case
+        else:
+            assert custody(retained) == before[name], case
+        record = json.loads((archive / "record.json").read_text())
+        schema = "godot-kotlin-submodule-structural-swap-v1" if is_structural else "godot-kotlin-submodule-file-exchange-v2"
+        assert record["schema"] == schema and record["path"] == name and record["receipt"] == receipt.name, case
+        completed.append({"path": name, "structural": is_structural, "editor_exit": result["exit"],
+                          "retained_original_inode": retained.stat().st_ino, "installed_inode": (child / name).stat().st_ino,
+                          "late_edit_retained": kind == "swap-boundary"})
+    if kind == "locked":
+        assert (admin / "index.lock").read_bytes() == b"existing user lock", case
+    if kind in ("forward", "reverse"):
+        expected_worktree = {**desired, "asset.txt": b"before\x00" if reverse else b"after\x00",
+                             "variant.txt": b"original second side\x00" if reverse else b"target second side\x00"}
+        files = {path.relative_to(child).as_posix(): path.read_bytes()
+                 for path in child.rglob("*") if path.is_file() and path != child / ".git"}
+        assert files == expected_worktree, case
+    return {"editor_exit": result["exit"], "interrupted_exit": -9, "direction": "original" if reverse else "target",
+            "refused": kind not in ("forward", "reverse"), "exchanges": completed,
+            "protected_index_sha256": hashlib.sha256(stage_bytes).hexdigest(), "receipt_preserved": True,
+            "unchanged_siblings_index_and_refs": True}
 
 
 def verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, receipt):
@@ -4752,6 +4912,8 @@ MacFiles.rename = _rename_after_comparison
     if restage in ("recover-file", "recover-nested-file", "recover-original-file"):
         return verify_missing_submodule_target(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                original_file=restage == "recover-original-file")
+    if restage == "complete-mixed-structural":
+        return verify_structural_submodule_completion(engine, root, payload, child, admins[2], git_snapshot, options, saved[0])
     if restage == "export-mixed-structural":
         return verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0])
     if restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged"):
@@ -5015,8 +5177,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "init", "-qb", "main")
     (leaf / "asset.txt").write_bytes(b"before\x00")
     mixed_fixture = step_restage in ("repair-original", "repair-target")
+    structural_completion_fixture = step_restage == "complete-mixed-structural"
     structural_export_fixture = step_restage == "export-mixed-structural"
-    mixed_export_fixture = structural_export_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
+    structural_fixture = structural_completion_fixture or structural_export_fixture
+    mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
     staged_export_fixture = step_restage == "export-mixed-staged"
     nested_recovery_file_fixture = step_restage == "recover-nested-file"
@@ -5061,7 +5225,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         (leaf / "tail.txt").write_bytes(b"original extra tracked file\x00")
     if missing_mixed_fixture:
         (leaf / "third.txt").write_bytes(b"original third file\x00")
-    if structural_export_fixture:
+    if structural_fixture:
         for path, contents in STRUCTURAL_ORIGINAL.items():
             destination = leaf / path
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -5072,7 +5236,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     seed = scratch / "nested-leaf-seed.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
-    if structural_export_fixture:
+    if structural_fixture:
         (leaf / "reshape").unlink()
         shutil.rmtree(leaf / "flatten")
         for path, contents in STRUCTURAL_TARGET.items():
@@ -5205,6 +5369,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         elif recovery_file_fixture:
             all_cases = tuple("receipt-before-missing-target-" + suffix for suffix in
                               ("original", "target", "too-many", "edited", "hidden", "alias", "late", "locked"))
+        elif structural_completion_fixture:
+            all_cases = tuple("receipt-before-structural-completion-" + kind for kind in
+                              ("forward", "reverse", "partial", "untracked", "edited", "late-preview", "late-parent",
+                               "no-grant", "locked", "swap-boundary"))
         elif structural_export_fixture:
             all_cases = tuple("receipt-before-structural-export-" + kind for kind in
                               ("target-shape", "original-shape", "partial", "edited", "untracked", "empty", "symlink", "late", "late-parent"))
@@ -6819,6 +6987,7 @@ def main() -> int:
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
+    parser.add_argument("--submodule-structural-completion-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
@@ -6856,7 +7025,7 @@ def main() -> int:
                 args.submodule_step_complete_original_mixed_file_only or args.submodule_step_export_retained_exchange_only or args.submodule_step_export_retained_history_only or args.submodule_step_export_retained_exact_only or
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
-                args.submodule_mixed_files_export_structural_only or
+                args.submodule_mixed_files_export_structural_only or args.submodule_structural_completion_only or
                 args.submodule_staged_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
             results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True,
@@ -6889,6 +7058,7 @@ def main() -> int:
                                                                    "recover-directory" if args.submodule_step_recover_missing_target_directory_only else
                                                                    "recover-nested-file" if args.submodule_step_recover_missing_nested_target_only else
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else
+                                                                   "complete-mixed-structural" if args.submodule_structural_completion_only else
                                                                    "export-mixed-structural" if args.submodule_mixed_files_export_structural_only else
                                                                    "export-mixed-staged" if args.submodule_staged_files_export_only else
                                                                    "export-mixed-paths" if args.submodule_mixed_files_export_paths_only else

@@ -19,7 +19,7 @@ import sys
 import tempfile
 from zipfile import ZIP_STORED, ZipFile
 
-from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL, absent, new_file, stage_directory_tree
+from linked_pull_apply import MacFiles, PreparedRefTransaction, RENAME_EXCL, RENAME_SWAP, absent, new_file, stage_directory_tree
 from linked_pull_recovery import (
     DIGEST, DIR_FLAGS, OID, Refused, archive_copy, canonical, capture_parents, check_directory_tree,
     exact_spelling, folded_spelling, git, identity, leaf_name, need, owned_directory, owned_file,
@@ -838,6 +838,137 @@ def publish_mixed_file_export(stack, root, output, manifest, files, staged):
     return {"state": "exported", "bundle": bundle, "sha256": hashlib.sha256(bytes_to_copy).hexdigest()}
 
 
+def structural_fingerprints(path, fingerprints):
+    return {name: value for name, value in fingerprints.items() if name == path or name.startswith(path + "/")}
+
+
+def verify_structural_slot(stem, directory, leaf, files, parents, fs):
+    if stem in files:
+        fs.ordinary(directory, leaf, files[stem], flush=False)
+        need(owned_file(directory, leaf, limit=files[stem][4])[1] == files[stem],
+             "structural file identity or bytes changed")
+        return
+    manifest = {"parents": parents}
+    check_directory_tree(directory, leaf, manifest, stem, names=tuple(files))
+    descriptor = os.open(leaf, DIR_FLAGS, dir_fd=directory)
+    try:
+        need(identity(os.fstat(descriptor)) == parents[stem], "structural directory was replaced")
+        for name, fingerprint in files.items():
+            with worktree_target(descriptor, name[len(stem) + 1:]) as (parent, basename):
+                fs.ordinary(parent, basename, fingerprint, flush=False)
+                need(owned_file(parent, basename, limit=fingerprint[4])[1] == fingerprint,
+                     "structural directory file identity or bytes changed")
+    finally:
+        os.close(descriptor)
+    check_directory_tree(directory, leaf, manifest, stem, names=tuple(files))
+
+
+def prepare_structural_slot(stack, admin, admin_fd, stem, incoming, witness, fs):
+    folder = "kotlin-submodule-structure-" + secrets.token_hex(16)
+    os.mkdir(folder, mode=0o700, dir_fd=admin_fd)
+    archive = admin / folder
+    directory = owned_directory(stack, archive, private=True)
+    files, parents = {}, {}
+    if stem in incoming:
+        new_file(fs, directory, "retained", incoming[stem], mode=0o644)
+        files[stem] = owned_file(directory, "retained", limit=len(incoming[stem]))[1]
+    else:
+        manifest = {"parents": {path: None for path in required_parents(tuple(incoming))
+                                if path == stem or path.startswith(stem + "/")}}
+        stage_directory_tree(fs, directory, "retained", manifest, stem)
+        parents = manifest["parents"]
+        descriptor = os.open("retained", DIR_FLAGS, dir_fd=directory)
+        stack.callback(os.close, descriptor)
+        for name, content in incoming.items():
+            with worktree_target(descriptor, name[len(stem) + 1:], allow_absent=True) as (parent, leaf):
+                new_file(fs, parent, leaf, content, mode=0o644)
+                fs.sync(parent)
+                files[name] = owned_file(parent, leaf, limit=len(content))[1]
+    record = {**witness, "prepared_files": files, "prepared_directories": parents}
+    new_file(fs, directory, "record.json", json.dumps(record, sort_keys=True, indent=2).encode() + b"\n")
+    fs.sync(directory)
+    fs.sync(admin_fd)
+    return archive, directory, files, parents
+
+
+def complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, before, after, *, roots, context,
+                             expected, verify_metadata):
+    need(os.fstat(checkout_fd).st_dev == os.fstat(admin_fd).st_dev,
+         "structural recovery requires checkout and Git administration on the same volume")
+    need(all(not descendants & roots.keys() for descendants in roots.values()),
+         "nested structural replacement roots are unsupported")
+    parents = {}
+    captured, _ = mixed_worktree_snapshot(stack, checkout, admin, before, after, structural_roots=roots,
+                                          parent_identities=parents)
+    candidates = [root for root in sorted(roots) if captured[root.decode()][0] == "original"]
+    if not candidates:
+        return None
+    stem = candidates[0].decode()
+    paths = {candidates[0], *roots[candidates[0]]}
+    remaining = 8 * 1024 * 1024 - sum(len(data) for name, (_, data, _) in captured.items()
+                                      if data is not None and name.encode() not in paths)
+    incoming = {}
+    for path in sorted(paths & after.keys()):
+        data = read_git_blob(checkout, admin, after[path], min(1_048_576, remaining))
+        incoming[path.decode()] = data
+        remaining -= len(data)
+    old_files = structural_fingerprints(stem, {name: fingerprint for name, (_, _, fingerprint) in captured.items()
+                                              if fingerprint is not None})
+    old_dirs = structural_fingerprints(stem, parents)
+    witness = {"schema": "godot-kotlin-submodule-structural-swap-v1", "receipt": context["receipt"],
+               "path": stem, "destination": context["destination"], "retained_files": old_files,
+               "retained_directories": old_dirs}
+    snapshot = [context, witness, parents, {name: fingerprint for name, (_, _, fingerprint) in captured.items()}]
+    token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+    fs = MacFiles()
+    with worktree_target(checkout_fd, stem, parents) as (parent, leaf):
+        verify_structural_slot(stem, parent, leaf, old_files, old_dirs, fs)
+    verify_metadata()
+    structural_names = set(roots) | {path for descendants in roots.values() for path in descendants}
+    remaining_regular = sum(side == "original" and name.encode() not in structural_names
+                            for name, (side, _, _) in captured.items())
+    result = {"file": stem, "structural": True, "files": len(incoming),
+              "retained_directory": stem not in old_files, "replacement_directory": stem not in incoming,
+              "remaining": len(candidates) - 1, "remaining_regular": remaining_regular}
+    if expected is None:
+        return {"state": "ready", "index": token, "head": context["head"], **result}
+    need(token == expected, "structural workspace changed after confirmation opened")
+    archive, directory, new_files, new_dirs = prepare_structural_slot(stack, admin, admin_fd, stem, incoming, witness, fs)
+    def verify_archive():
+        need(os.path.samestat(os.fstat(directory), archive.lstat()), "retained structural directory changed identity")
+
+    try:
+        fresh_parents = {}
+        current, _ = mixed_worktree_snapshot(stack, checkout, admin, before, after, structural_roots=roots,
+                                             parent_identities=fresh_parents)
+        need(current == captured and fresh_parents == parents, "worktree changed during structural recovery preparation")
+        verify_metadata()
+        with worktree_target(checkout_fd, stem, parents) as (parent, leaf):
+            verify_structural_slot(stem, parent, leaf, old_files, old_dirs, fs)
+            verify_structural_slot(stem, directory, "retained", new_files, new_dirs, fs)
+            verify_archive()
+            # One same-volume exchange keeps either inode in a named slot even
+            # if publication or its postcondition is interrupted.
+            fs.rename(parent, leaf, directory, "retained", RENAME_SWAP)
+            verify_structural_slot(stem, parent, leaf, new_files, new_dirs, fs)
+            verify_structural_slot(stem, directory, "retained", old_files, old_dirs, fs)
+        current_parents = {}
+        current, _ = mixed_worktree_snapshot(stack, checkout, admin, before, after, structural_roots=roots,
+                                             parent_identities=current_parents)
+        need(all(current[path.decode()][0] == "target" for path in paths) and
+             all(current[path] == value for path, value in captured.items() if path.encode() not in paths) and
+             {name: value for name, value in current_parents.items() if not (name == stem or name.startswith(stem + "/"))} ==
+             {name: value for name, value in parents.items() if not (name == stem or name.startswith(stem + "/"))},
+             "unexpected worktree change during structural exchange")
+        verify_metadata()
+        verify_archive()
+    except (OSError, Refused) as error:
+        raise Refused(f"{error}. See retained structural recovery slots at {archive}.") from error
+    retained = "target" if context["destination"] == "original" else "original"
+    return {"state": f"{context['destination']}-file-completed", "retained": str(archive / "retained"),
+            "retained_side": retained, **result}
+
+
 def recover_partial(root, name, expected=None, *, operation, output=None):
     rewind = operation == "rewind"
     finish_index = operation == "finish-index"
@@ -977,12 +1108,47 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             checkout_info = os.fstat(checkout_fd)
             need(f"{checkout_info.st_dev}:{checkout_info.st_ino}" == leaf["checkout_identity"],
                  "the recorded checkout changed during file recovery")
+            roots = overlapping_tree_paths(other_tree, files)
+            if completing_file and roots:
+                def verify_structure_metadata():
+                    need(os.path.samestat(checkout_info, checkout.lstat()) and
+                         owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
+                         owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                         (expected is None or owns_lock()), "recorded checkout metadata or lock changed")
+                    if published_head:
+                        need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history,
+                             "HEAD history changed during structural recovery")
+                    verify_directory_binding(root, root_fd, directory)
+                    _, receipts = records(directory)
+                    need(receipts and max(receipts)[1] == name and read_chain(directory, name, root) == chain,
+                         "the latest recovery record changed")
+
+                context = {"receipt": name, "head": previous, "index": index,
+                           "destination": "original" if recover_original else "target"}
+                result = complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, other_tree, files,
+                                                  roots=roots, context=context, expected=expected,
+                                                  verify_metadata=verify_structure_metadata)
+                if result is not None:
+                    if expected is not None:
+                        transaction.release()
+                    return result
             probe = replacement_index(stack, checkout, admin, destination, files)
+
+            def capture_completion():
+                if not roots:
+                    return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe), {}
+                layouts = {}
+                captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files, structural_roots=roots,
+                                                      parent_identities=layouts)
+                need(all(captured[path.decode()][0] == "target" for path in roots),
+                     "all structural replacements must be completed before exchanging ordinary files")
+                return captured, layouts
+
             missing = {path for path in files if not os.path.lexists(checkout / path.decode())}
             retiring = False
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
-                captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
+                captured, layout_parents = capture_completion()
                 unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
                 source_only = [path for path in unchanged if path.encode() not in files]
                 counterpart = "target" if recover_original else "original"
@@ -1042,6 +1208,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             missing_blobs = {path.decode(): files[path].decode() for path in sorted(missing)}
             snapshot = [operation, name, previous, index, recovered_path, blobs, parent_identities, missing_blobs]
             snapshot.append({path: fingerprint for path, (_, _, fingerprint) in captured.items()})
+            if completing_file and layout_parents:
+                snapshot.append(layout_parents)
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
@@ -1051,8 +1219,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                "retained_side": counterpart, "retained_file": old_file, "destination_side": desired_side,
                                "destination_blob": blobs.get(recovered_path)}
                     archive, source, replacement = prepare_file_exchange(stack, admin, admin_fd, data.get(recovered_path), witness)
-                    checked = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
-                    need(checked == captured, f"the checkout changed during preparation; see {archive}")
+                    need(capture_completion() == (captured, layout_parents),
+                         f"the checkout changed during preparation; see {archive}")
                 elif recover_directory:
                     source, prepared, manifest = prepare_missing_directory(stack, admin, admin_fd, recovered_path, data)
                 else:
@@ -1087,8 +1255,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
-                    observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
-                    need(observed[recovered_path][0] == "target" and
+                    observed, observed_layout = capture_completion()
+                    need(observed_layout == layout_parents and observed[recovered_path][0] == "target" and
                          all(observed[path] == original for path, original in captured.items() if path != recovered_path),
                          "another working file changed during recovery")
                 except (OSError, Refused) as error:

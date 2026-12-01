@@ -1,0 +1,37 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-target-shape phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-target-shape preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-original-shape phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-original-shape preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-partial phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-partial preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-edited phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-edited preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-untracked phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-untracked preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-empty phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-empty preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-symlink phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-symlink preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-late phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-late preserved=true
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+VCS_SUBMODULE_RECEIPT case=receipt-before-structural-export-late-parent phase=export-mixed cleanup=true ok=true
+VCS_SUBMODULE_RECEIPT_RESULT case=receipt-before-structural-export-late-parent preserved=true
+VCS_SUBMODULE_GROUP_RESULT cases=9 failures=0
