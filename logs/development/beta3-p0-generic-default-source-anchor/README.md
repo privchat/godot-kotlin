@@ -1,0 +1,7 @@
+# Godot beta3 attached constructor source anchors
+
+The unified headless run frozen at `5e9dee55` failed at step 4. The completion host called a one-argument default resolver with the two arguments now supplied by the type scanner. An isolated run at `5928fbc4` reproduced the same failure with the existing compiled KLIB and an attached source archive that changed the constructor parameter type. The process exited 1 before the expected source refusal could be returned. [Frozen CI](frozen-ci-results.json) · [Frozen failure](frozen-editor-completion.log) · [Baseline reproduction](attachment-baseline.log)
+
+The fix gives the default resolver the same name-and-type-arguments contract as the constructor scanner. The parser continues to skip commas inside well-formed generic call arguments without absorbing comparison expressions or an incomplete default. It preserves the existing type-identity checks, including the refusal when the attached constructor's declared type differs from the KLIB. [Parser controls](parser-controls.log)
+
+On official beta3 the focused CodeEdit run first executed the existing KLIB/source refusal fixtures and then exercised all 18 existing constructor lookups. Each positive opened its exact read-only declaration, including the generic default constructor. The unsaved fixture left the file unchanged and the engine exited 0. The existing full entry point is `python3 parity/editor_tooling.py --compiler --only kcompilercompletion`. [Actual CodeEdit log](codeedit.log)

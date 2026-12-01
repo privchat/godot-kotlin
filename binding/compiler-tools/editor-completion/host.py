@@ -623,8 +623,9 @@ def anchor_type_arguments(text, stop, resolve_name, depth):
     return arguments, stop
 
 
-def default_anchor_name(name):
-    return name if "." in name else DEFAULT_ANCHOR_TYPES.get(name)
+def default_anchor_name(name, arguments):
+    qualified = name if "." in name else DEFAULT_ANCHOR_TYPES.get(name)
+    return apply_anchor_arguments(qualified, arguments)
 
 
 def generic_default_call_end(text, angle):
@@ -1078,7 +1079,7 @@ def constructor_anchor_types(declaration, source, read_siblings, *, require_alia
 
     def collect_name(name, arguments):
         type_names.add(name)
-        return apply_anchor_arguments(default_anchor_name(name), arguments)
+        return default_anchor_name(name, arguments)
 
     for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
         parameter = params[left:right].strip()
@@ -1101,7 +1102,7 @@ def constructor_anchor_types(declaration, source, read_siblings, *, require_alia
         if resolve_parameterized is not None:
             return resolve_parameterized(name, arguments)
         if name not in imports:
-            return apply_anchor_arguments(default_anchor_name(name), arguments)
+            return default_anchor_name(name, arguments)
         choices = imports[name]
         value = next(iter(choices)) if len(choices) == 1 else None
         return apply_anchor_arguments(value, arguments)

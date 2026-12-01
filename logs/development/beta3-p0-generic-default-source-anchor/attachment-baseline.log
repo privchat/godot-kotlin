@@ -1,0 +1,45 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r73-attached-ycoysb5y/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r73-attached-ycoysb5y/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+Traceback (most recent call last):
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 3554, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 3514, in main
+    result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
+                   complete and root_model_complete, attachment_drops, attachments, prefix,
+                   standalone_scope=standalone_scope)
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 1976, in infer
+    attached = binary_source(compiler, pin, binary.pop(), attachments, members[0][0] == "4")
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 1228, in binary_source
+    anchor_types = constructor_anchor_types(parameter_declaration, source_text, read_siblings,
+                                            require_alias_proof=identifier != "stdlib")
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 1062, in constructor_anchor_types
+    skip_until = generic_default_call_end(params, index)
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 636, in generic_default_call_end
+    parsed = anchor_type_arguments(text, angle, default_anchor_name, 0)
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 609, in anchor_type_arguments
+    parsed = anchor_type(text, stop, resolve_name, depth + 1)
+  File "/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py", line 577, in anchor_type
+    name = resolve_name(raw_name, arguments)
+TypeError: default_anchor_name() takes 1 positional argument but 2 were given
+Traceback (most recent call last):
+  File "/tmp/godot-r73-ci-baseline/check-attached.py", line 15, in <module>
+    manifest = editor_tooling.attached_library(Path(directory), env)
+  File "/private/tmp/godot-r73-ci/parity/editor_tooling.py", line 374, in attached_library
+    refuse_source("wrong-constructor-type-before-generic-default.zip", wrong_type, default_call, name, 1)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r73-ci/parity/editor_tooling.py", line 307, in refuse_source
+    subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    f"--lookup={start}:{start + len(name)}", "res://scripts/debug_store.kt"],
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['/tmp/godot-r73-ci/binding/compiler-tools/editor-completion/.baseline-host.py', PosixPath('/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r73-attached-ycoysb5y/buffer.kt'), PosixPath('/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r73-attached-ycoysb5y/answer'), PosixPath('/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r73-attached-ycoysb5y/empty-project'), '--lookup=59:79', 'res://scripts/debug_store.kt'] returned non-zero exit status 1.

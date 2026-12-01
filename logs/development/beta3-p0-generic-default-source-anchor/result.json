@@ -1,0 +1,44 @@
+{
+  "integration_base": "5928fbc492d8511e69ceb0c57babbc248a09df82",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "3b5ef0ffdafd6976b074aaabc350abbe9dafba0d787abe62cb45313417bd9ec0",
+  "candidate_host_sha256": "5b3e3a4310cab621b822bcee78745656a440a0a56b23b3019651b4ae50af4df5",
+  "baseline_host_sha256": "7754a419c32b5f57d430bfafb72c3b96e00b29d79efa527687e6746f13e5931f",
+  "frozen_suite": {
+    "commit": "5e9dee55ff3a3e59ae986e54770f215a958e66c7",
+    "step": 4,
+    "exit": 1,
+    "results": "frozen-ci-results.json",
+    "failure": "frozen-editor-completion.log"
+  },
+  "isolated_baseline": {
+    "exit": 1,
+    "failure": "default resolver takes one argument but received two",
+    "fixture": "wrong-constructor-type-before-generic-default.zip",
+    "log": "attachment-baseline.log"
+  },
+  "candidate": {
+    "scope": "existing attachment refusals and _p5248_attached_library_constructors",
+    "fixture_engine": "Godot --headless --editor --disable-crash-handler --path <temporary project>",
+    "engine_exit": 0,
+    "runner_exit": 0,
+    "elapsed_seconds": 109.3,
+    "constructor_lookups": 18,
+    "generic_default": true,
+    "stale_generic_constructor_refused": true,
+    "disk_unchanged": true,
+    "log": "codeedit.log"
+  },
+  "structural_parser_controls": {
+    "checks": 9,
+    "exit": 0,
+    "log": "parser-controls.log"
+  },
+  "log_sha256": {
+    "attachment-baseline.log": "cf23c00d2f092d43b1a0955b03b197cb75387d1343d79c43ffe769d0fcf0fb89",
+    "codeedit.log": "2ab9916586a337f27ea2b3f0f58bbfc02ff1a929fb4df8337e0ab365abf23cfc",
+    "frozen-editor-completion.log": "4152e0c4b04480762f41d8c863d798fb22f24ea74e846696641f40340616eff6",
+    "parser-controls.log": "3244dcb07578c742ea1eb30e0d77157529d9601ea62ffc0c61db9cc8a0521b6a"
+  }
+}

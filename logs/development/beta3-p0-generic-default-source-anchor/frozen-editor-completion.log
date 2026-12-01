@@ -1,0 +1,51 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cny24c7r/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cny24c7r/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+Traceback (most recent call last):
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 3535, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 3495, in main
+    result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
+                   complete and root_model_complete, attachment_drops, attachments, prefix,
+                   standalone_scope=standalone_scope)
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 1976, in infer
+    attached = binary_source(compiler, pin, binary.pop(), attachments, members[0][0] == "4")
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 1228, in binary_source
+    anchor_types = constructor_anchor_types(parameter_declaration, source_text, read_siblings,
+                                            require_alias_proof=identifier != "stdlib")
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 1062, in constructor_anchor_types
+    skip_until = generic_default_call_end(params, index)
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 636, in generic_default_call_end
+    parsed = anchor_type_arguments(text, angle, default_anchor_name, 0)
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 609, in anchor_type_arguments
+    parsed = anchor_type(text, stop, resolve_name, depth + 1)
+  File "/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py", line 577, in anchor_type
+    name = resolve_name(raw_name, arguments)
+TypeError: default_anchor_name() takes 1 positional argument but 2 were given
+kcompletion: passed
+Traceback (most recent call last):
+  File "/private/tmp/godot70-unified.OPrqIs/repo/parity/editor_tooling.py", line 1946, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot70-unified.OPrqIs/repo/parity/editor_tooling.py", line 1586, in main
+    env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
+                                                             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/private/tmp/godot70-unified.OPrqIs/repo/parity/editor_tooling.py", line 374, in attached_library
+    refuse_source("wrong-constructor-type-before-generic-default.zip", wrong_type, default_call, name, 1)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot70-unified.OPrqIs/repo/parity/editor_tooling.py", line 307, in refuse_source
+    subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    f"--lookup={start}:{start + len(name)}", "res://scripts/debug_store.kt"],
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['/private/tmp/godot70-unified.OPrqIs/repo/binding/compiler-tools/editor-completion/host.py', PosixPath('/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cny24c7r/buffer.kt'), PosixPath('/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cny24c7r/answer'), PosixPath('/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-cny24c7r/empty-project'), '--lookup=59:79', 'res://scripts/debug_store.kt'] returned non-zero exit status 1.
+DEVELOPMENT_EXIT_CODE=1
