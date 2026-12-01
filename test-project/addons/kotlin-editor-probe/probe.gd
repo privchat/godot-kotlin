@@ -214,6 +214,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "graph_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedaliasreference":
 		call_deferred("_kotlin_budget_callable_reference", "qualified_alias")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedexpectedalias":
+		call_deferred("_budget_renamed_expected_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19957,4 +19959,59 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	_check(scripts.close_file(path) == OK, "failed to close budget callable reference probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _budget_renamed_expected_reference() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "renamed expected alias CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var header := "package test.project\nimport proof.reference.referencePick\n"
+	var original := editor.text
+	var positive := header + "import proof.reference.ExternalString as Selected\nval chosen: Selected<String> = ::referencePick\n"
+	editor.text = positive
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("referencePick", 3, editor.get_line(3).find("referencePick") + 1)
+	var exact := await _until_ms(func():
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview == null or not preview.visible or not preview.title.ends_with("/ZString.kt"):
+			return false
+		var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(
+			"value: kotlin.collections.Map<Int, kotlin.collections.List<String?>>")
+	, 20000)
+	var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if preview != null:
+		preview.hide()
+	var preserved := editor.text == positive and editor.get_caret_line() == 0
+	var controls: Array[bool] = []
+	for name in ["ExternalPrivate", "ExternalLate", "Absent", "ExternalString"]:
+		editor.text = positive.replace("ExternalString", name)
+		if name == "ExternalString":
+			editor.text += "val other: Selected<String>? = null\n"
+		controls.append(await _p5295_lookup_refused(editor, base, "referencePick", 3, editor.get_line(3).find("referencePick") + 1))
+	var disk_preserved := FileAccess.get_file_as_string(path) == disk
+	var over_budget := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS exact=", exact, " preserved=", preserved,
+		" private_refused=", controls[0], " omitted_refused=", controls[1],
+		" absent_refused=", controls[2], " other_use_refused=", controls[3],
+		" disk=", disk_preserved, " over_budget=", over_budget)
+	_check(exact and preserved and not controls.has(false) and disk_preserved and over_budget,
+		"renamed expected type lost its exact reference or bypassed a boundary")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close renamed expected alias probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT failures=", failures)
 	get_tree().quit(failures)

@@ -1015,6 +1015,7 @@ def main():
         "kbudgetnestedhopsreference": "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT",
         "kbudgetgraphhopsreference": "KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE_RESULT",
         "kbudgetqualifiedaliasreference": "KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE_RESULT",
+        "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1106,7 +1107,7 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
-                    qualified_alias = mode == "kbudgetqualifiedaliasreference"
+                    qualified_alias = mode in ("kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias")
                     graph_hops = qualified_alias or mode == "kbudgetgraphhopsreference"
                     nested_hops = graph_hops or mode == "kbudgetnestedhopsreference"
                     mapped_hops = nested_hops or mode == "kbudgetmappedhopsreference"
@@ -1140,7 +1141,7 @@ def main():
                                 "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference",
                                 "kbudgetcustomhopsreference", "kbudgetmappedhopsreference",
                                 "kbudgetnestedhopsreference", "kbudgetgraphhopsreference",
-                                "kbudgetqualifiedaliasreference"):
+                                "kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"

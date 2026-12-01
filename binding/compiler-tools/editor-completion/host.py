@@ -2439,9 +2439,10 @@ def scope_header(original):
     return PACKAGE_OR_IMPORT.sub(" ", HIDDEN_TEXT.sub(mask_token, original)).strip()
 
 
-def unused_import_alias_scope(masked, original):
-    """Return import targets and offset-preserving proof text for genuinely unused aliases."""
-    aliases = set()
+def import_alias_scope(masked, original, expected_alias=None):
+    """Return the proof text and accept a rename only at a callable's expected type."""
+    aliases = {}
+    used = {}
     targets = []
     directives = []
     for occurrence in IMPORT_ALIAS.finditer(masked):
@@ -2453,12 +2454,12 @@ def unused_import_alias_scope(masked, original):
         # lowercase and can bind even when their spelling is absent from the source.
         if not alias.isascii() or not alias[0].isupper() or alias in aliases:
             return None
-        aliases.add(alias)
         package, _, name = directive[1].rpartition(".")
+        aliases[alias] = (package, name)
         targets.append((package, name))
         directives.append(directive.span())
     if not aliases:
-        return targets, masked, original
+        return targets, masked, original, used
 
     # Do not let a validated alias hide a different, unreadable import in the same buffer.
     imports = set()
@@ -2482,9 +2483,14 @@ def unused_import_alias_scope(masked, original):
     original_scope = without_directives(original)
     # Templates can use an alias even though the lexical mask hid the string.
     # Verbatim scanning can also decline a name mentioned only in a comment.
-    if aliases.intersection(IDENTIFIER.findall(original_scope)):
-        return None
-    return targets, without_directives(masked), original_scope
+    for occurrence in IDENTIFIER.finditer(original_scope):
+        name = occurrence[0]
+        if name not in aliases:
+            continue
+        if occurrence.span() != expected_alias:
+            return None
+        used[name] = aliases[name]
+    return targets, without_directives(masked), original_scope, used
 
 
 def visible_packages(header):
@@ -3039,7 +3045,22 @@ def proven_reference_classifier(masked, name, *, constructor=False):
             and not any(item[1] == name for item in LOCAL_BINDING.finditer(masked)))
 
 
-def explicit_reference_types(masked, offset, stop, *, local=False):
+def reference_alias_use(masked, offset):
+    """Find the one leading annotation identifier an explicit callable proof may bind."""
+    if not masked[:offset].rstrip().endswith("::"):
+        return None
+    line_start = masked.rfind("\n", 0, offset) + 1
+    declaration = REFERENCE_VALUE.match(masked[line_start:offset])
+    if declaration is None:
+        return None
+    token = IDENTIFIER.match(masked, line_start + declaration.end(), offset)
+    if token is None:
+        return None
+    following = skip_whitespace(masked, token.end())
+    return token.span() if masked[following:following + 1] in ("<", "=") else None
+
+
+def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None):
     """Dependencies and receiver of a reference that is the full initializer of a typed val."""
     head = masked[masked.rfind("\n", 0, offset) + 1:offset]
     declaration = REFERENCE_VALUE.match(head)
@@ -3062,7 +3083,12 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
         alias_type, arity = alias_head
         alias_package, _, alias_name = alias_type.rpartition(".")
         targets = [imported.rpartition(".")[0] for imported in imports if imported.rpartition(".")[2] == alias_name]
-        if alias_package:
+        if renamed and alias_name in renamed:
+            if alias_package or targets:
+                return None
+            package, name = renamed[alias_name]
+            external_alias = (package, name, arity)
+        elif alias_package:
             external_alias = (alias_package, alias_name, arity)
         elif targets:
             if len(targets) != 1 or not targets[0]:
@@ -3118,11 +3144,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     stop = len(units[:end * 2].decode("utf-16-le", errors="replace"))
     masked = preserved_mask(active_text)
     # A member call is provable only through a receiver whose own declaration the buffer spells out.
-    # Used aliases rename dependencies and cannot be proven by this reader.
-    alias_scope = unused_import_alias_scope(masked, active_text)
+    alias_scope = import_alias_scope(masked, active_text, reference_alias_use(masked, offset))
     if alias_scope is None:
         return False
-    aliases, masked, scope_text = alias_scope
+    aliases, masked, scope_text, renamed = alias_scope
     qualifier = call_receiver(masked, offset)
     if DESTRUCTURED.search(masked) or qualifier is None:
         return False
@@ -3143,7 +3168,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             if (len(scopes) != 1 or header is None or REFERENCE_LOCAL_FUNCTION.match(header) is None
                     or plain_function_parameters(header) is None):
                 return False
-        expected = explicit_reference_types(masked, offset, stop, local=bool(scopes))
+        expected = explicit_reference_types(masked, offset, stop, local=bool(scopes), renamed=renamed)
         if expected is None:
             return False
         arguments, external_alias, receiver, classifier = expected
@@ -3292,7 +3317,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         except OSError:
             return None
 
-    additional_imports = []
+    additional_imports = [f"{package}.{name}" for package, name in renamed.values()]
     if classifier is not None:
         witness = visible_snapshot(classifier, call_scope)
         _, classifier_name = classifier

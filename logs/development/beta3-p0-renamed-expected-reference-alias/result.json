@@ -1,0 +1,37 @@
+{
+  "baseline_commit": "482c7e81329752d2caf5cda753ec4822f406b26d",
+  "native_artifacts_commit": "3e68476cf586838a6281e9b9ca3c7ddbd7ae08ba",
+  "command": "python3 -B parity/editor_tooling.py --only kbudgetrenamedexpectedalias",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "host_sha256": {
+    "stock": "9a5cb4498e75d67c0464d8b664623f35a9cd17bfcb2ab36265f66ccb8727f350",
+    "candidate": "2dc5c1a168f08d042be64473ae603128523c005ec35bff2d8d2b2aa01eb80e72"
+  },
+  "identical_input_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "debug_library": "56cd0d2bd1dd9746f8596629940d66791f2c157513b908f89e87af8132fbbdaf",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "probe": "f20061543b16dcc789eaa6dde772eefe39e68d3d0c9add581ab990bdcdfb4df1",
+    "runner": "07c3d1bc1884641185f9413a06b8b19630d21a9c565cea140db5c21d10383f37"
+  },
+  "identical_native_input_tree_sha256": "ac5918870eec01de6a7c966f624cebec68a70568de70f66bb1dae49d99364fb9",
+  "runs": {
+    "before": {
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 108.0,
+      "marker": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS exact=false preserved=true private_refused=true omitted_refused=true absent_refused=true other_use_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "11ae8fde626d288b6ad36dd3c15141ba35212a1a53c2bfd5fe6817b6ced79064"
+    },
+    "after": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 92.0,
+      "marker": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS exact=true preserved=true private_refused=true omitted_refused=true absent_refused=true other_use_refused=true disk=true over_budget=true",
+      "engine_log_sha256": "abcd5535c0821fb861d9dda418ac6cf78c368399cdeefe6575e32f50abc1a12a"
+    }
+  },
+  "index_cases_per_host": 11,
+  "candidate_patch_sha256": "8eb9a084deefa1f736f44c618df026322c8f6eaf2cef50b9899ab4c66db871f3"
+}

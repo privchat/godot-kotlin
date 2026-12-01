@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r107-renamed-nav.UNgfPy/red/parity/editor_tooling.py", line 2206, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r107-renamed-nav.UNgfPy/red/parity/editor_tooling.py", line 2075, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetrenamedexpectedalias (KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT) exit 1; see /private/tmp/godot-r107-renamed-nav.UNgfPy/red/logs/development/kbudgetrenamedexpectedalias.log
