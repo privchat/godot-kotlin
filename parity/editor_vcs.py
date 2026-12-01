@@ -2780,7 +2780,7 @@ func _complete_mixed_file(plan: Dictionary, paths: PackedStringArray) -> bool:
         return false
     if ("Verified mixed staging stays unchanged." in dialog.dialog_text) != bool(plan.get("mixed_stage_preserved", false)):
         return false
-    if structural and plan.has("late_stage_file"):
+    if plan.has("late_stage_file"):
         var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
         var writer := "import os, sys; os.replace(sys.argv[1], sys.argv[2])"
         if OS.execute(python, ["-I", "-S", "-c", writer, plan.late_stage_file, plan.live_stage_file]) != 0:
@@ -3494,9 +3494,10 @@ STRUCTURAL_TARGET = {
 }
 
 
-def verify_structural_submodule_completion(engine, root, payload, child, admin, git_snapshot, options, receipt, *, export_retained=False):
+def verify_structural_submodule_completion(engine, root, payload, child, admin, git_snapshot, options, receipt, *, export_retained=False, ordinary=False):
     case = payload["case"]
-    prefix = "receipt-before-structural-retained-" if export_retained else "receipt-before-structural-completion-"
+    prefix = ("receipt-before-ordinary-completion-" if ordinary else
+              "receipt-before-structural-retained-" if export_retained else "receipt-before-structural-completion-")
     kind = case.removeprefix(prefix)
     repair_after_restore = kind == "mixed-stage-restore-repair"
     reverse = kind in ("reverse", "file", "mixed-stage-reverse") or repair_after_restore
@@ -3517,10 +3518,15 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
         stage = admin / "index"
         starting_index = git(child, "ls-files", "--stage")
         stage_target = not reverse or repair_after_restore
-        git(child, "restore", "--staged", f"--source={new if stage_target else old}", "--", "flatten")
+        git(child, "restore", "--staged", f"--source={new if stage_target else old}", "--", "asset.txt" if ordinary else "flatten")
         recorded_stage = git(child, "ls-files", "--stage")
         assert recorded_stage != starting_index and git(child, "diff", "--cached", "--name-only").splitlines(), case
-        assert ("\tflatten\n" in recorded_stage) == stage_target and ("\treshape\n" in recorded_stage) == stage_target, case
+        if ordinary:
+            asset, variant = recorded_stage.splitlines()
+            assert asset.split()[1] == git(child, "rev-parse", f"{new if stage_target else old}:asset.txt").strip(), case
+            assert variant.split()[1] == git(child, "rev-parse", f"{old if stage_target else new}:variant.txt").strip(), case
+        else:
+            assert ("\tflatten\n" in recorded_stage) == stage_target and ("\treshape\n" in recorded_stage) == stage_target, case
         if kind == "mixed-stage-foreign":
             unknown = child / "foreign-stage.tmp"
             unknown.write_bytes(b"a user's unrelated staged bytes")
@@ -3534,7 +3540,7 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
             assert git(child, "rev-parse", "--shared-index-path").strip(), case
         elif kind == "mixed-stage-late":
             original = stage.read_bytes()
-            git(child, "restore", "--staged", f"--source={new}", "--", "asset.txt")
+            git(child, "restore", "--staged", f"--source={new}", "--", "variant.txt" if ordinary else "asset.txt")
             late_stage_bytes = stage.read_bytes()
             assert late_stage_bytes != original, case
             stage.write_bytes(original)
@@ -3586,7 +3592,7 @@ MacFiles.rename = _rename_after_verified_shape
             return {prefix: path.read_bytes()}
         return {f"{prefix}/{file.relative_to(path)}": file.read_bytes() for file in path.rglob("*") if file.is_file()}
 
-    desired = STRUCTURAL_ORIGINAL if reverse else STRUCTURAL_TARGET
+    desired = {} if ordinary else STRUCTURAL_ORIGINAL if reverse else STRUCTURAL_TARGET
     regular = "asset.txt" if reverse else "variant.txt"
     regular_content = b"before\x00" if reverse else b"target second side\x00"
     stage_bytes = (admin / "index").read_bytes()
@@ -3595,7 +3601,8 @@ MacFiles.rename = _rename_after_verified_shape
     refused_at_preview = kind in ("no-grant", "partial", "untracked", "edited", "mixed-stage-foreign",
                                   "mixed-stage-hidden", "mixed-stage-split")
     completed = []
-    for index, name in enumerate(("flatten", "reshape", regular) if run_series else ("flatten",)):
+    exchanges = (regular,) if ordinary else ("flatten", "reshape", regular) if run_series else ("flatten",)
+    for index, name in enumerate(exchanges):
         is_structural = name != regular
         prefix = "kotlin-submodule-structure-*" if is_structural else "kotlin-submodule-exchange-*"
         before_git = git_snapshot()
@@ -3606,7 +3613,7 @@ MacFiles.rename = _rename_after_verified_shape
             run_options.pop("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")
         payload.update(receipt_phase="complete-original-file" if reverse else "complete-target-file",
                        reverse_mixed_file=reverse, mixed_next_file=name, structural_recovery=is_structural,
-                       mixed_remaining=int(index == 0), recovery_refused_at_preview=refused_at_preview,
+                       mixed_remaining=int(is_structural and index == 0), recovery_refused_at_preview=refused_at_preview,
                        mixed_stage_preserved=mixed_staging, structure_then_regular=run_series and index == 1,
                        structure_late_path="flatten/deep/first.bin", record_name=receipt.name, expected_receipt="",
                        structure_parked_root=str(root.parent / (root.name + "-parked-structural-root")))
@@ -3621,7 +3628,7 @@ MacFiles.rename = _rename_after_verified_shape
         assert after_git[1:] == before_git[1:], case
         changed = {path for path in before_git[0] if before_git[0][path] != after_git[0][path]}
         assert changed == ({admin / "index"} if late_stage_bytes is not None
-                           else set() if is_structural else {child / regular}), (case, changed)
+                           else set() if is_structural or refused_at_preview else {child / regular}), (case, changed)
         assert all(custody(child / field) == state for field, state in before.items() if field != name), case
         if refused_at_preview or kind in ("late-preview", "late-parent", "locked", "mixed-stage-late"):
             assert set(admin.glob(prefix)) == archives, case
@@ -5095,9 +5102,10 @@ MacFiles.rename = _rename_after_comparison
     if restage in ("recover-file", "recover-nested-file", "recover-original-file"):
         return verify_missing_submodule_target(engine, root, payload, child, admins[2], git_snapshot, options, saved[0],
                                                original_file=restage == "recover-original-file")
-    if restage in ("complete-mixed-structural", "export-retained-structural"):
+    if restage in ("complete-mixed-ordinary", "complete-mixed-structural", "export-retained-structural"):
         return verify_structural_submodule_completion(engine, root, payload, child, admins[2], git_snapshot, options,
-                                                      saved[0], export_retained=restage == "export-retained-structural")
+                                                      saved[0], export_retained=restage == "export-retained-structural",
+                                                      ordinary=restage == "complete-mixed-ordinary")
     if restage == "export-mixed-structural":
         return verify_structural_submodule_export(engine, root, payload, child, admins, git_snapshot, options, saved[0])
     if restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged"):
@@ -5361,6 +5369,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "init", "-qb", "main")
     (leaf / "asset.txt").write_bytes(b"before\x00")
     mixed_fixture = step_restage in ("repair-original", "repair-target")
+    ordinary_completion_fixture = step_restage == "complete-mixed-ordinary"
     structural_completion_fixture = step_restage == "complete-mixed-structural"
     structural_export_fixture = step_restage == "export-mixed-structural"
     structural_retained_fixture = step_restage == "export-retained-structural"
@@ -5381,7 +5390,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     two_file_fixture = step_restage == "complete-two-mixed-files"
     bounded_exchange_fixture = step_restage == "complete-bounded-mixed-files"
     mixed_recovery_path_fixture = step_restage == "complete-mixed-path-set"
-    complete_file_fixture = two_file_fixture or bounded_exchange_fixture or mixed_recovery_path_fixture or step_restage in ("complete-target-file", "complete-original-file", "export-retained-exchange", "export-exchange-history", "export-exact-receipt")
+    complete_file_fixture = ordinary_completion_fixture or two_file_fixture or bounded_exchange_fixture or mixed_recovery_path_fixture or step_restage in ("complete-target-file", "complete-original-file", "export-retained-exchange", "export-exchange-history", "export-exact-receipt")
     recovery_file_fixture = (step_restage == "recover-file" or nested_recovery_file_fixture or recovery_directory_fixture
                              or recovery_original_fixture or recovery_original_directory_fixture or missing_mixed_fixture)
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture:
@@ -5534,6 +5543,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         elif step_restage == "export-retained-exchange":
             all_cases = tuple("receipt-before-retained-exchange-" + suffix for suffix in
                               ("original", "target", "v1", "existing", "inside", "foreign", "tampered", "stale", "mixed-file-race"))
+        elif ordinary_completion_fixture:
+            all_cases = tuple("receipt-before-ordinary-completion-" + kind for kind in
+                              ("mixed-stage-forward", "mixed-stage-reverse", "mixed-stage-restore-repair",
+                               "mixed-stage-foreign", "mixed-stage-hidden", "mixed-stage-split", "mixed-stage-late"))
         elif complete_file_fixture:
             prefix = "receipt-before-reverse-mixed-file-" if step_restage == "complete-original-file" else "receipt-before-mixed-file-"
             all_cases = tuple(prefix + suffix for suffix in
@@ -7178,6 +7191,7 @@ def main() -> int:
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
     parser.add_argument("--submodule-structural-completion-only", action="store_true")
+    parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
@@ -7217,6 +7231,7 @@ def main() -> int:
                 args.submodule_step_repair_target_index_only or args.submodule_step_repair_original_index_only or
                 args.submodule_mixed_files_export_only or args.submodule_mixed_files_export_paths_only or
                 args.submodule_mixed_files_export_structural_only or args.submodule_structural_completion_only or
+                args.submodule_ordinary_mixed_staging_only or
                 args.submodule_structural_retained_export_only or
                 args.submodule_staged_files_export_only or
                 args.submodule_group_receipt_only or args.submodule_group_rollback_only):
@@ -7251,6 +7266,7 @@ def main() -> int:
                                                                    "recover-nested-file" if args.submodule_step_recover_missing_nested_target_only else
                                                                    "recover-file" if args.submodule_step_recover_missing_target_only else
                                                                    "export-retained-structural" if args.submodule_structural_retained_export_only else
+                                                                   "complete-mixed-ordinary" if args.submodule_ordinary_mixed_staging_only else
                                                                    "complete-mixed-structural" if args.submodule_structural_completion_only else
                                                                    "export-mixed-structural" if args.submodule_mixed_files_export_structural_only else
                                                                    "export-mixed-staged" if args.submodule_staged_files_export_only else

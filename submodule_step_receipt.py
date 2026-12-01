@@ -1230,37 +1230,37 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             roots = overlapping_tree_paths(other_tree, files)
             mixed_staging = staged not in (stage_zero(other_tree), stage_zero(files))
             if mixed_staging:
-                need(completing_file and roots, "stage either complete recorded tree before recovery")
+                need(completing_file, "stage either complete recorded tree before recovery")
                 # Only accept a single coherent path namespace, even when its
                 # independent stage-zero choices come from both recorded trees.
                 verify_nonoverlapping_tree_paths(staged, {})
                 need(not git(checkout, admin, "rev-parse", "--shared-index-path").strip(),
-                     "mixed structural recovery does not support a split Git index")
+                     "mixed-staging file recovery does not support a split Git index")
             checkout_fd = owned_directory(stack, checkout)
             checkout_info = os.fstat(checkout_fd)
             need(f"{checkout_info.st_dev}:{checkout_info.st_ino}" == leaf["checkout_identity"],
                  "the recorded checkout changed during file recovery")
-            if completing_file and roots:
-                def verify_structure_metadata():
-                    need(os.path.samestat(checkout_info, checkout.lstat()) and
-                         owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
-                         owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
-                         (expected is None or owns_lock()), "recorded checkout metadata or lock changed")
-                    if published_head:
-                        need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history,
-                             "HEAD history changed during structural recovery")
-                    verify_directory_binding(root, root_fd, directory)
-                    _, receipts = records(directory)
-                    need(receipts and max(receipts)[1] == name and read_chain(directory, name, root) == chain,
-                         "the latest recovery record changed")
+            def verify_completion_metadata():
+                need(os.path.samestat(checkout_info, checkout.lstat()) and
+                     owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
+                     owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                     (expected is None or owns_lock()), "recorded checkout metadata or lock changed")
+                if published_head:
+                    need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history,
+                         "HEAD history changed during file completion")
+                verify_directory_binding(root, root_fd, directory)
+                _, receipts = records(directory)
+                need(receipts and max(receipts)[1] == name and read_chain(directory, name, root) == chain,
+                     "the latest recovery record changed")
 
+            if completing_file and roots:
                 context = {"receipt": name, "head": previous, "index": index,
                            "destination": "original" if recover_original else "target"}
                 if mixed_staging:
                     context["mixed_index"] = fingerprint
                 result = complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, other_tree, files,
                                                   roots=roots, context=context, expected=expected,
-                                                  verify_metadata=verify_structure_metadata)
+                                                  verify_metadata=verify_completion_metadata)
                 if result is not None:
                     if expected is not None:
                         transaction.release()
@@ -1388,11 +1388,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()),
                      f"the recorded checkout changed; see {archive}")
                 if mixed_staging:
-                    verify_structure_metadata()
+                    verify_completion_metadata()
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
                     if mixed_staging:
-                        verify_structure_metadata()
+                        verify_completion_metadata()
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
                     observed, observed_layout = capture_completion()
                     need(observed_layout == layout_parents and observed[recovered_path][0] == "target" and
