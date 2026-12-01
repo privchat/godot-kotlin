@@ -4013,7 +4013,7 @@ def verify_two_file_mixed_recovery(engine, root, payload, child, admin, git_snap
 
 def verify_mixed_recovery_path_set(engine, root, payload, child, admin, git_snapshot, options, receipt):
     case, original, target = payload["case"], payload["current"], payload["target"]
-    reverse = case.endswith(("-reverse", "-leftover-reverse"))
+    reverse = case.endswith("-reverse")
     current, destination = (target, original) if reverse else (original, target)
     live = child / "asset.txt"
     if reverse:
@@ -4038,8 +4038,17 @@ def verify_mixed_recovery_path_set(engine, root, payload, child, admin, git_snap
         with absent.open("wb") as output:
             raw = subprocess.check_output(["/usr/bin/git", "-C", str(child), "cat-file", "blob", f"{current}:{expected_missing}"])
             output.write(raw if not case.endswith("-edited") else b"protected outside-record bytes")
-        return verify_retire_exclusive_then_exchange(engine, root, payload, child, admin, git_snapshot, options,
-                                                    receipt, absent, present, reverse)
+        recovery = None
+        if "-paired-" in case:
+            recovery = verify_restore_paired_exclusive(
+                engine, root, payload, child, admin, git_snapshot, options, receipt, absent, present, reverse)
+            if recovery["refused"]:
+                return recovery
+        finished = verify_retire_exclusive_then_exchange(engine, root, payload, child, admin, git_snapshot, options,
+                                                          receipt, absent, present, reverse)
+        if recovery is not None:
+            finished["paired_recovery"] = recovery
+        return finished
     if case.endswith("-untracked"):
         (child / "user-untracked.txt").write_bytes(b"user data survives")
     if case.endswith("-hidden"):
@@ -4076,6 +4085,53 @@ def verify_mixed_recovery_path_set(engine, root, payload, child, admin, git_snap
     return {"interrupted_exit": -9, "editor_exit": shown["exit"], "completed": completed, "reverse": reverse,
             "target_path_present": expected_present, "other_path_absent": expected_missing,
             "protected_git_state_preserved": True, "retained_inode_verified": completed}
+
+
+def verify_restore_paired_exclusive(engine, root, payload, child, admin, git_snapshot, options,
+                                    receipt, retained, destination_file, reverse):
+    case = payload["case"]
+    directory = "-paired-tree-" in case
+    refused = case.endswith(("-untracked", "-edited"))
+    if case.endswith("-untracked"):
+        (child / "extra-user-file").write_bytes(b"untracked contents")
+    source = retained.read_bytes()
+    source_inode = retained.stat().st_ino
+    expected = destination_file.read_bytes()
+    destination_file.unlink()
+    if directory:
+        destination_file.parent.rmdir()
+    side = "original" if reverse else "target"
+    phase = f"recover-{side}-{'directory' if directory else 'file'}"
+    payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="",
+                   recovery_refused_at_preview=refused, recover_then_exchange=2)
+    if directory:
+        payload.update(missing_directory=destination_file.parent.relative_to(child).as_posix(),
+                       expected_file_count=1, restore_original_directory=reverse)
+    else:
+        payload.update(missing_file=destination_file.relative_to(child).as_posix(),
+                       restore_original_file=reverse)
+    (root / "submodule-checkout.json").write_text(json.dumps(payload))
+    before = git_snapshot()
+    record = receipt.read_bytes()
+    ran = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+    assert f"case={case} phase={phase} cleanup=true ok=true" in ran["output"] and "ERROR:" not in ran["output"], case
+    after = git_snapshot()
+    assert after[1:3] == before[1:3] and receipt.read_bytes() == record, case
+    assert retained.stat().st_ino == source_inode and retained.read_bytes() == source, case
+    assert not list(admin.glob("kotlin-submodule-exchange-*")), case
+    if refused:
+        assert after == before and not destination_file.exists(), case
+        if case.endswith("-untracked"):
+            assert (child / "extra-user-file").read_bytes() == b"untracked contents", case
+    else:
+        change = {path for path in before[0] if before[0][path] != after[0][path]}
+        assert destination_file in change and all(path.parent == destination_file.parent and
+                                                   os.path.samefile(path, destination_file) for path in change), case
+        directories = before[3] | {destination_file.parent.relative_to(child).as_posix(): [destination_file.name]}
+        assert after[3] == directories and destination_file.read_bytes() == expected, case
+    return {"restore_exit": ran["exit"], "refused": refused, "subtree": directory, "reverse": reverse,
+            "destination_path": destination_file.relative_to(child).as_posix(),
+            "source_inode_preserved": True, "protected_git_state_preserved": True}
 
 
 def verify_retire_exclusive_then_exchange(engine, root, payload, child, admin, git_snapshot, options,
@@ -4842,7 +4898,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         elif mixed_recovery_path_fixture:
             all_cases = tuple("receipt-before-mixed-recovery-paths-" + suffix for suffix in
                               ("forward", "reverse", "missing", "leftover", "leftover-reverse",
-                               "leftover-edited", "leftover-late-preview", "leftover-race", "untracked", "hidden"))
+                               "leftover-edited", "leftover-late-preview", "leftover-race", "untracked", "hidden",
+                               "leftover-paired-file-forward", "leftover-paired-file-reverse",
+                               "leftover-paired-tree-forward", "leftover-paired-tree-reverse",
+                               "leftover-paired-file-untracked", "leftover-paired-file-edited"))
         elif two_file_fixture:
             all_cases = tuple("receipt-before-two-mixed-files-" + suffix for suffix in
                               ("forward", "reverse", "limit", "edited", "untracked"))

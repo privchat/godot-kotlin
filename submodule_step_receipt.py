@@ -362,17 +362,24 @@ def verify_nonoverlapping_tree_paths(before, after):
 
 
 def capture_mixed_recovery_paths(stack, checkout, admin, before, after, probe, *, missing=()):
-    verify_nonoverlapping_tree_paths(before, after)
-    captured = verify_worktree(stack, checkout, admin, before, index=probe, alternate=after, missing=missing)
-    exclusive = (before.keys() ^ after.keys()) - set(missing)
-    need(all(captured[path.decode()][0] == "target" for path in exclusive),
-         "working additions and deletions must already match the destination")
+    # A destination-only index would misclassify a verified source-only file as
+    # untracked. Build an isolated index of the observed paths in that case.
+    source_only = before.keys() - after.keys()
+    if any(os.path.lexists(checkout / path.decode()) for path in source_only):
+        captured, _ = mixed_worktree_snapshot(stack, checkout, admin, before, after, missing=missing)
+        exclusive = after.keys() - before.keys()
+    else:
+        verify_nonoverlapping_tree_paths(before, after)
+        captured = verify_worktree(stack, checkout, admin, before, index=probe, alternate=after, missing=missing)
+        exclusive = before.keys() ^ after.keys()
+    need(all(captured[path.decode()][0] == "target" for path in exclusive - set(missing)),
+         "working additions or deletions changed outside the recovery plan")
     return captured
 
 
-def mixed_worktree_snapshot(stack, checkout, admin, before, after):
+def mixed_worktree_snapshot(stack, checkout, admin, before, after, *, missing=()):
     verify_nonoverlapping_tree_paths(before, after)
-    captured = verify_worktree(stack, checkout, admin, before, alternate=after)
+    captured = verify_worktree(stack, checkout, admin, before, alternate=after, missing=missing)
     if before.keys() == after.keys():
         return captured, None
     index = new_probe_index(stack)
@@ -385,7 +392,7 @@ def mixed_worktree_snapshot(stack, checkout, admin, before, after):
     if rows:
         git(checkout, admin, *options, "update-index", "-z", "--index-info", index=index, input_data=rows)
     verify_index(checkout, admin, observed, index=index)
-    need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after) == captured,
+    need(verify_worktree(stack, checkout, admin, before, index=index, alternate=after, missing=missing) == captured,
          "the observed mixed files changed while building an isolated index")
     return captured, index
 
@@ -925,19 +932,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             retiring = False
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
-                pending_retirement = any(os.path.lexists(checkout / path.decode()) for path in other_tree.keys() - files.keys())
-                if pending_retirement:
-                    captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files)
-                else:
-                    captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
+                captured = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
                 unchanged = [path for path, (side, _, _) in captured.items() if side == "original"]
+                source_only = [path for path in unchanged if path.encode() not in files]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
                 need(1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES and
-                     (pending_retirement or any(side == "target" for side, _, _ in captured.values())),
+                     (source_only or any(side == "target" for side, _, _ in captured.values())),
                      f"one or two {counterpart} files and at least one {desired_side} file must be present")
                 remaining_files = len(unchanged) - 1
-                recovered_path = next((path for path in unchanged if path.encode() not in files), unchanged[0])
+                recovered_path = source_only[0] if source_only else unchanged[0]
                 retiring = recovered_path.encode() not in files
                 candidates = set() if retiring else {recovered_path.encode()}
                 old_file = captured[recovered_path][2]
@@ -997,8 +1001,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                "retained_side": counterpart, "retained_file": old_file, "destination_side": desired_side,
                                "destination_blob": blobs.get(recovered_path)}
                     archive, source, replacement = prepare_file_exchange(stack, admin, admin_fd, data.get(recovered_path), witness)
-                    checked = (mixed_worktree_snapshot(stack, checkout, admin, other_tree, files)[0] if retiring else
-                               verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files))
+                    checked = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
                     need(checked == captured, f"the checkout changed during preparation; see {archive}")
                 elif recover_directory:
                     source, prepared, manifest = prepare_missing_directory(stack, admin, admin_fd, recovered_path, data)
@@ -1034,8 +1037,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
-                    observed = (mixed_worktree_snapshot(stack, checkout, admin, other_tree, files)[0] if retiring else
-                                verify_worktree(stack, checkout, admin, other_tree, index=probe, alternate=files))
+                    observed = capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe)
                     need(observed[recovered_path][0] == "target" and
                          all(observed[path] == original for path, original in captured.items() if path != recovered_path),
                          "another working file changed during recovery")
