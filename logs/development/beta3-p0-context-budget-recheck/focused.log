@@ -1,0 +1,10 @@
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3
+KOTLIN_GRADLE_COMPILATION main=true test=true associated_main=true
+KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true
+Traceback (most recent call last):
+  File "/private/tmp/godot-r77-context-fixed.I0sG7O/repo/parity/editor_tooling.py", line 1998, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r77-context-fixed.I0sG7O/repo/parity/editor_tooling.py", line 1865, in main
+    raise RuntimeError(f"{mode} ({terminal}) exceeded its headless deadline; see {log}")
+RuntimeError: kcompilercompletion (KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT) exceeded its headless deadline; see /private/tmp/godot-r77-context-fixed.I0sG7O/repo/logs/development/kcompilercompletion-context.log

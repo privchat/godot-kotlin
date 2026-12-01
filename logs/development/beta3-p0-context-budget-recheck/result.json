@@ -1,0 +1,41 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "base_commit": "bb31e6e5e2bb10e674728715d98c2f9d9249f34d",
+  "runner": "unmerged partitioned test harness; no deadline changes within sessions",
+  "runner_source_sha256": {
+    "parity/editor_tooling.py": "c3c38dd147d530b7f0f855f4d0ed0ff61373004a6fa86a22b322bc4fc95b9e11",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "3880b21f9bce49ebe9d415475b134cd33dc57391bbc1b532812c94f714c1dcaf",
+    "binding/src/nativeMain/kotlin/godot/binding/CompilerCompletion.kt": "62c345d5c1dad4a7ee5a22cfdd7b94d7e123cccce0ff52807dc446673338b018"
+  },
+  "harness_exit": 1,
+  "passed": false,
+  "groups": {
+    "dispatch": {
+      "passed": true,
+      "seconds": 234.7,
+      "state": "exited_zero"
+    },
+    "scope": {
+      "passed": true,
+      "seconds": 334.2,
+      "state": "exited_zero"
+    },
+    "arguments": {
+      "passed": true,
+      "seconds": 211.0,
+      "state": "exited_zero"
+    },
+    "budget": {
+      "passed": false,
+      "seconds": 1080.0,
+      "state": "timeout"
+    }
+  },
+  "last_completed_assertion": {
+    "case": "P5-261 late unsaved buffer reference",
+    "completion": false,
+    "lookup": false
+  },
+  "engine_seconds": 1859.9,
+  "total_seconds": 1878.5
+}
