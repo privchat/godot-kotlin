@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 受支持的私有实例 getter 与 setter 可在实际脚本实例上停驻自己的帧，并在返回或异常后恢复调用方；不匹配实例或无法确认的访问器继续拒绝归属。[专项证据](../logs/development/beta3-p0-registered-accessor-frames/result.json)
+- 类型化文件字典可在有界嵌套 Array 内按元素顺序及严格 Variant 类型查值。官方 C# 对照覆盖原生向量精度、正负零、嵌套标量 NaN 不匹配、StringName 类型保全和打包数组拒绝。[专项证据](../logs/development/beta3-p0-nested-array-dictionary-values/result.json)
+- 混合暂存下可逐个恢复有界的普通整目录，保全原索引字节、inode 和引用；未验证索引或结构重叠仍拒绝。[专项证据](../logs/development/beta3-p0-submodule-missing-directory-mixed-staging/result.json)
+- MultiplayerAPIExtension 的两个 ID 回调保留有符号 32 位输入范围，超宽返回值回退到对应的引擎默认值，防止变成其他有效对端 ID。官方 beta3 经公开引擎 getter 验证。[专项证据](../logs/development/beta3-p0-multiplayer-callback-ids/result.json)
 - 默认 FIR 在文件数超限时可解析带括号的已核验命名接收者，含可空安全调用；实测精确重载、错参拒绝、计算式接收者拒绝及缓冲区保全。[超预算 CodeEdit 验收](../logs/development/beta3-p0-grouped-receiver-budget/result.json)
 - 直接 Kotlin getter 和 setter 的语句不会冒充调用方法的断点或污染行号；真正经 Godot 调用的嵌套方法仍有自己的栈帧。[远程调试验收](../logs/development/beta3-p0-property-accessor-frame/result.json)
 - 有界普通文件缺失时，关联工作树支持在混合暂存下正反向恢复，每次恢复一个文件并保全索引和引用。会拒绝未知索引、路径父目录无从核验等情况。[Git 恢复验收](../logs/development/beta3-p0-submodule-missing-file-mixed-staging/result.json)

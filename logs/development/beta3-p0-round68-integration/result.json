@@ -1,0 +1,29 @@
+{
+  "implementation_commit": "163303acd2be9c2f3e85f02e18d902289ef5a1b9",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "native_debug_sha256": "70c5305f8f127ee77cedc081dbe2b3d349722ebb481a7cc79057c42c4c24011c",
+  "build": {
+    "exit": 0,
+    "log": "native-build.log"
+  },
+  "serialization": {
+    "exit": 0,
+    "paired_cases": 6,
+    "report": "serialization-results.json"
+  },
+  "multiplayer": {
+    "exit": 0,
+    "log": "multiplayer-final.log",
+    "csharp_and_original_width_report": "../beta3-p0-multiplayer-callback-ids/result.json"
+  },
+  "accessor": {
+    "focused_cases": 8,
+    "report": "../beta3-p0-registered-accessor-frames/result.json"
+  },
+  "vcs": {
+    "headless_cases": 14,
+    "report": "../beta3-p0-submodule-missing-directory-mixed-staging/result.json"
+  },
+  "final_full_suite": "Not certified by this record. The preceding frozen SHA stopped in step four; Inspector fix reproductions have their own manifest.",
+  "inspector_before_and_after": "../beta3-p0-inspector-map-sequential/result.json"
+}

@@ -1,0 +1,162 @@
+{
+  "candidate": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-numeric-values-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-numeric-values-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "object_identity": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "DICTIONARY_VALUE_IDENTITY borrowed=true retained=true distinct=true nil=true owned=true released=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-identity-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "DICTIONARY_VALUE_IDENTITY borrowed=true retained=true distinct=true nil=true owned=true released=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-identity-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "typed_dictionary": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+        "FILE_DICTIONARY_TYPES_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "FILE_BORROWED_COMPOUND stored=true ids=true freed=true consumed=true cleaned=true readback=true exact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-types-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "FILE_DICTIONARY_TYPES_SHARED copied=true typed=true empty=true nested=true partial=true identical=true cleanup=true",
+        "FILE_DICTIONARY_TYPES_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "FILE_BORROWED_COMPOUND stored=true ids=true freed=true consumed=true cleaned=true readback=true exact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-types-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "dictionary_keys": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-keys-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-keys-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "packed_file": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true keyed=true identical=true snapshot=true cleanup=true",
+        "PACKED_FILE_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-packed-file-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true keyed=true identical=true snapshot=true cleanup=true",
+        "PACKED_FILE_VARIANTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-packed-file-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "stream_packet": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "BORROWED_PEER_KEYS written=true freed=true stream=true packet=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "borrowed_keys": [
+        "BORROWED_PEER_KEYS written=true freed=true stream=true packet=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-stream-packet-variants-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "native_sha256": "70c5305f8f127ee77cedc081dbe2b3d349722ebb481a7cc79057c42c4c24011c",
+  "passed": true
+}

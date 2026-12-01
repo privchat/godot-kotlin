@@ -124,6 +124,9 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 官方 beta3 无头专项归档：[访问器栈帧](../logs/development/beta3-p0-registered-accessor-frames/result.json)。
+- 冻结基线的整库回归在第四步暴露 Inspector 连续探针没有重新选择资源的问题。修复后真实 Inspector 的编辑、撤销、重做和控件清理通过；本证据不覆盖后续门禁。[整库记录与专项复验](../logs/development/beta3-p0-inspector-map-sequential/result.json)
+- 官方 beta3 无头专项归档：[嵌套数组](../logs/development/beta3-p0-nested-array-dictionary-values/result.json) · [混合暂存目录](../logs/development/beta3-p0-submodule-missing-directory-mixed-staging/result.json) · [对端 ID](../logs/development/beta3-p0-multiplayer-callback-ids/result.json)。
 - 默认 FIR 的超预算索引验证通过带括号接收者的重载跳转及不安全推断拒绝。[超预算 CodeEdit 验收](../logs/development/beta3-p0-grouped-receiver-budget/result.json)
 - 官方 beta3 无头专项验证属性访问器的调用方帧、混合暂存下缺失普通文件恢复，以及字典文本值匹配。[远程调试验收](../logs/development/beta3-p0-property-accessor-frame/result.json) · [Git 恢复验收](../logs/development/beta3-p0-submodule-missing-file-mixed-staging/result.json) · [C# 对照](../logs/development/beta3-p0-stringlike-dictionary-values/result.json)
 - 官方 beta3 无头专项补齐带括号接收者的扩展函数引用、值回调帧保全、普通文件混合暂存恢复及字典打包数组比较。[CodeEdit 验收](../logs/development/beta3-p0-grouped-bound-receiver-navigation/result.json) · [远程调试验收](../logs/development/beta3-p0-returning-stored-lambda-frame/result.json) · [Git 恢复验收](../logs/development/beta3-p0-submodule-ordinary-mixed-staging/result.json) · [C# 对照](../logs/development/beta3-p0-packed-dictionary-values/result.json)
