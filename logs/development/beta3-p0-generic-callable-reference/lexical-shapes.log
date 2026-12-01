@@ -1,0 +1,20 @@
+Alias=('Alias', 0)
+Alias<Int>=('Alias', 1)
+Alias <String, Int>=('Alias', 2)
+Alias<List<String>, (String) -> Int>=('Alias', 2)
+Alias<A,B,C,D>=('Alias', 4)
+Alias<A,B,C,D,E>=None
+Alias<*>=None
+Alias<out Int>=None
+Alias<List<in Int>>=None
+Alias<Int>?=None
+pkg.Alias<Int>=None
+Alias<Int>.() -> Unit=None
+arity=1 declaration='typealias Alias<T> = (T) -> Int' proven=True
+arity=2 declaration='typealias Alias<T, R> = (T) -> R' proven=True
+arity=0 declaration='typealias Alias<T> = (T) -> Int' proven=False
+arity=2 declaration='typealias Alias<T> = (T) -> Int' proven=False
+arity=2 declaration='typealias Alias<T,T> = (T) -> Int' proven=False
+arity=1 declaration='typealias Alias<T> = Other<T>' proven=False
+arity=1 declaration='typealias Alias<T> = Other' proven=False
+arity=1 declaration='typealias Alias<T> = (T) -> Int\n?' proven=False

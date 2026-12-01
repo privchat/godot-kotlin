@@ -2802,7 +2802,8 @@ REFERENCE_VALUE = re.compile(r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ 
                              + IDENTIFIER.pattern + r"[ \t]*:[ \t]*")
 REFERENCE_ALIAS_DECLARATION = re.compile(
     r"(?m)^[ \t]*(?:(?:public|private|internal)[ \t]+)?typealias[ \t]+("
-    + IDENTIFIER.pattern + r")[ \t]*=[ \t]*"
+    + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
+    + r"(?:[ \t]*,[ \t]*" + IDENTIFIER.pattern + r"){0,3})[ \t]*>[ \t]*)?=[ \t]*"
 )
 REFERENCE_ALIAS_CHAIN_LIMIT = 8
 REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
@@ -2824,7 +2825,27 @@ def readable_reference_imports(masked):
     return IMPORT.findall(masked)
 
 
-def reference_alias_dependencies(masked, offset, name, imports):
+def reference_alias_head(spelling):
+    """Read a bare alias or an application with up to four explicit, concrete type arguments."""
+    name = IDENTIFIER.match(spelling)
+    if name is None:
+        return None
+    if name.end() == len(spelling):
+        return name[0], 0
+    start = skip_whitespace(spelling, name.end())
+    if spelling[start:start + 1] != "<":
+        return None
+    parsed = anchor_type_arguments(spelling, start, apply_anchor_arguments, 0)
+    if parsed is None:
+        return None
+    arguments, stop = parsed
+    if (stop != len(spelling) or len(arguments) > 4
+            or any(argument is None or any(mark in argument for mark in "*+-") for argument in arguments)):
+        return None
+    return name[0], len(arguments)
+
+
+def reference_alias_dependencies(masked, offset, name, imports, arity=0):
     """Prove a short chain of names in one file ending in an ordinary function type."""
     declarations = defaultdict(list)
     for declaration in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset):
@@ -2837,6 +2858,9 @@ def reference_alias_dependencies(masked, offset, name, imports):
             return None
         visited.add(name)
         alias = aliases[0]
+        parameters = IDENTIFIER.findall(alias[2] or "")
+        if len(parameters) != arity or len(set(parameters)) != arity or KOTLIN_HARD_KEYWORDS.intersection(parameters):
+            return None
         if enclosing_scopes(masked, masked, alias.start(), "") != ([], None):
             return None
         line_end = masked.find("\n", alias.end(), offset)
@@ -2844,11 +2868,13 @@ def reference_alias_dependencies(masked, offset, name, imports):
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
         hop = IDENTIFIER.fullmatch(spelling) is not None
-        if (hop or len(visited) > 1) and not semicolon and line_end >= 0:
+        if (arity or hop or len(visited) > 1) and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
             if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
                 return None
         if hop:
+            if arity:
+                return None
             name = spelling
             continue
         if not spelling.startswith("("):
@@ -2874,18 +2900,18 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
     dependencies = set(INDEX_IDENTIFIER.findall(spelling))
     imported_alias = None
     if not (spelling.startswith("(") and REFERENCE_FUNCTION_TYPE.fullmatch(expected[0])):
-        if not IDENTIFIER.fullmatch(spelling):
-            return None
+        alias_head = reference_alias_head(spelling)
         imports = readable_reference_imports(masked)
-        if imports is None:
+        if alias_head is None or imports is None:
             return None
-        targets = [imported.rpartition(".")[0] for imported in imports if imported.rpartition(".")[2] == spelling]
+        alias_name, arity = alias_head
+        targets = [imported.rpartition(".")[0] for imported in imports if imported.rpartition(".")[2] == alias_name]
         if targets:
             if len(targets) != 1 or not targets[0]:
                 return None
-            imported_alias = (targets[0], spelling)
+            imported_alias = (targets[0], alias_name, arity)
         else:
-            alias_dependencies = reference_alias_dependencies(masked, offset, spelling, imports)
+            alias_dependencies = reference_alias_dependencies(masked, offset, alias_name, imports, arity)
             if alias_dependencies is None:
                 return None
             dependencies.update(alias_dependencies)
@@ -3058,8 +3084,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
 
     alias_imports = []
     if imported_alias is not None:
-        alias_package, alias_name = imported_alias
-        matches = declarations[imported_alias]
+        alias_package, alias_name, arity = imported_alias
+        matches = declarations[alias_package, alias_name]
         if len(matches) != 1 or any((package, alias_name) in declarations for package in call_scope - {alias_package}):
             return False
         index = matches[0]
@@ -3071,7 +3097,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         except OSError:
             return False
         alias_imports = readable_reference_imports(alias_text)
-        if alias_imports is None or reference_alias_dependencies(alias_text, len(alias_text), alias_name, alias_imports) is None:
+        if alias_imports is None or reference_alias_dependencies(alias_text, len(alias_text), alias_name, alias_imports, arity) is None:
             return False
 
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an

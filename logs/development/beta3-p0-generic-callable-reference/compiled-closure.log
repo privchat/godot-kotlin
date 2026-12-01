@@ -1,0 +1,9 @@
+unique_import selected=256 alias_file=True argument_type=True callable=True jump=True
+K2 destination=res://scripts/Targets.kt line=2
+same_buffer selected=256 alias_file=False argument_type=True callable=True jump=True
+K2 destination=res://scripts/Targets.kt line=2
+omitted_alias selected=256 alias_file=False argument_type=True callable=True jump=False
+omitted_argument selected=256 alias_file=True argument_type=False callable=True jump=False
+arity_mismatch selected=256 alias_file=True argument_type=True callable=True jump=False
+star_projection selected=256 alias_file=True argument_type=True callable=True jump=False
+generic_link selected=256 alias_file=True argument_type=True callable=True jump=False

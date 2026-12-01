@@ -192,6 +192,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "external")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetchaincallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "chain")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
+		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
@@ -19677,7 +19679,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 func _kotlin_budget_callable_reference(mode := "") -> void:
 	var local := mode == "local"
 	var alias := mode == "alias"
-	var external := mode in ["external", "chain"]
+	var generic := mode == "generic"
+	var external := generic or mode in ["external", "chain"]
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19707,6 +19710,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE"
 	if mode == "chain":
 		marker = "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE"
+	if generic:
+		marker = "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
@@ -19715,7 +19720,10 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		if alias:
 			source = header + alias_line.replace("(Int)", "(" + kind + ")") + "val chosen: Expected = ::referencePick\n"
 		if external:
-			source = prefix.replace("ExternalInt", "External" + kind) + "val chosen: External" + kind + " = ::referencePick\n"
+			var expected_arguments := ""
+			if generic:
+				expected_arguments = "<Int>" if kind == "Int" else "<String, Int>"
+			source = prefix.replace("ExternalInt", "External" + kind) + "val chosen: External" + kind + expected_arguments + " = ::referencePick\n"
 		editor.text = source
 		editor.set_caret_line(0)
 		editor.symbol_lookup.emit("referencePick", row, editor.get_line(row).find("referencePick") + 1)
@@ -19739,7 +19747,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		refusal = "val chosen: External = ::referencePick"
 	if external:
 		refusal_prefix = prefix.replace("ExternalInt", "ExternalLate")
-		refusal = "val chosen: ExternalLate = ::referencePick"
+		refusal = "val chosen: ExternalLate<Int> = ::referencePick" if generic else "val chosen: ExternalLate = ::referencePick"
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var winner := "res://scripts/ZInt.kt"
@@ -19751,7 +19759,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		tail.close()
 	var expected_type := "Expected" if alias else "(Int) -> Int"
 	if external:
-		expected_type = "ExternalInt"
+		expected_type = "ExternalInt<Int>" if generic else "ExternalInt"
 	editor.text = prefix + "val chosen: " + expected_type + " = ::referencePick" + ending
 	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)

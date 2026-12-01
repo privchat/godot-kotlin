@@ -1,0 +1,50 @@
+{
+  "baseline": "4a01d49f",
+  "platform": "macOS arm64 headless",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "command": "python3 parity/editor_tooling.py --only kbudgetgenericcallablereference",
+  "runs": {
+    "stock": {
+      "exit_code": 1,
+      "engine_seconds": 108.7,
+      "marker": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE int=false string=false untyped_refused=true omitted_alias_refused=true omitted_refused=true disk=true over_budget=true"
+    },
+    "candidate": {
+      "exit_code": 0,
+      "engine_seconds": 74.4,
+      "marker": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE int=true string=true untyped_refused=true omitted_alias_refused=true omitted_refused=true disk=true over_budget=true"
+    },
+    "chain": {
+      "exit_code": 0,
+      "engine_seconds": 74.4,
+      "marker": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE int=true string=true untyped_refused=true omitted_alias_refused=true omitted_refused=true disk=true over_budget=true"
+    }
+  },
+  "index_control": {
+    "cases": 111,
+    "checks": 790,
+    "failures": 0
+  },
+  "closure_control_cases": 7,
+  "alias_shape_control_cases": 20,
+  "inputs_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "25f3566cec92785e0a27ea43f87960fe302982ac81ce6d905d1c032e4cdde233"
+  },
+  "sources_sha256": {
+    "binding/compiler-tools/editor-completion/host.py": "5f9b538c17baadcdb284f03c609265a278c6aac2f9ccdfb36db8d008f2d0d800",
+    "binding/compiler-tools/editor-completion/README.md": "38ac0be37b3d1d7ddbeda4559b381cd1193991e153cc9fa3c073cf10b04e64e2",
+    "parity/editor_tooling.py": "ef8b1e2bb2cabed3ce1d6ccee25abc537846d438ba3dbe899d5943f8b37c76a5",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "1bf0a650f1c216ca207784224318dd9589dd0fe039015d6c2128634cda29ae03"
+  },
+  "patch_sha256": "38ab776a4eb0ac0f2fb88b90ffa7eeddaf53e961c64057f5daa1516797a8199e",
+  "logs_sha256": {
+    "codeedit-candidate.log": "5c68d47740c22f066b79d56e046f152bc83941c4b2fdc7e0d1de5fdb720732b3",
+    "codeedit-chain.log": "23fdaf6a9571d8b96b1c5c2d2e12a121e658c0a005058345babaa6deb9fb4742",
+    "codeedit-stock.log": "67d19fce43df77e3c42a5cd4334fbe518c16a62dbefd760929b905c8c9f2edfa",
+    "compiled-closure.log": "e1b37c52f7124422a35f723dc254d2bf2bd147797c51dc84bda4536b50c35338",
+    "index-regression.log": "036027c2ac674675447e837d0455b208d686d690efc8db83343d2e3e81b1b121",
+    "lexical-shapes.log": "d3a5123ac8b8bbce383487c8375982a5337faaa1fbcf936ca7c4341d796db5b2"
+  }
+}
