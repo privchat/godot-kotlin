@@ -1,0 +1,62 @@
+{
+  "expected": [
+    "exact-int64-inspector-wrong-type",
+    "exact-int64-inspector-wrong-map-key",
+    "exact-int64-inspector-nonnullable-enum-list",
+    "exact-int64-inspector-nonnullable-enum-map",
+    "exact-int64-inspector-nonnullable-key-enum-map"
+  ],
+  "passed": {
+    "exact-int64-inspector-wrong-type": {
+      "file": "tmp_exact_int64_inspector_wrong_type.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_exact_int64_inspector_wrong_type.kt"
+      ]
+    },
+    "exact-int64-inspector-wrong-map-key": {
+      "file": "tmp_exact_int64_inspector_wrong_map_key.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_exact_int64_inspector_wrong_map_key.kt"
+      ]
+    },
+    "exact-int64-inspector-nonnullable-enum-list": {
+      "file": "tmp_exact_int64_inspector_nonnullable_enum_list.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_exact_int64_inspector_nonnullable_enum_list.kt"
+      ]
+    },
+    "exact-int64-inspector-nonnullable-enum-map": {
+      "file": "tmp_exact_int64_inspector_nonnullable_enum_map.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_exact_int64_inspector_nonnullable_enum_map.kt"
+      ]
+    },
+    "exact-int64-inspector-nonnullable-key-enum-map": {
+      "file": "tmp_exact_int64_inspector_nonnullable_key_enum_map.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_exact_int64_inspector_nonnullable_key_enum_map.kt"
+      ]
+    }
+  },
+  "failures": {}
+}

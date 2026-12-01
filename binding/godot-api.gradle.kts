@@ -1328,25 +1328,22 @@ fun writesOpenTypeDictionary(declaring: String, method: String): Boolean = when 
     else -> false
 }
 
-// Audit the entire plain-integer method surface of these classes together.
-private val checkedIntegerClasses = setOf(
-    "AStarGrid2D", "Animation", "ArrayMesh", "Camera3D", "CanvasItem", "CollisionObject2D",
-    "CollisionObject3D", "Curve", "Curve2D", "Curve3D", "Image", "ImporterMesh", "Light2D", "Light3D", "Line2D",
-    "Mesh", "MeshDataTool", "Polygon2D", "RenderingServer", "SurfaceTool", "TileData", "TileMapLayer", "TileSet",
-    "TileSetAtlasSource", "TileSetScenesCollectionSource", "TileSetSource", "Viewport", "VisualInstance3D", "XRInterface",
+// Use the native width from the pinned API dump. Variant INT and Kotlin Long can both carry
+// any 64-bit pattern, so 64-bit bindings must keep that transport unchanged.
+private val checkedIntegerRanges = mapOf(
+    "int8" to (Byte.MIN_VALUE.toLong() to Byte.MAX_VALUE.toLong()),
+    "uint8" to (0L to UByte.MAX_VALUE.toLong()),
+    "int16" to (Short.MIN_VALUE.toLong() to Short.MAX_VALUE.toLong()),
+    "uint16" to (0L to UShort.MAX_VALUE.toLong()),
+    "int32" to (Int.MIN_VALUE.toLong() to Int.MAX_VALUE.toLong()),
+    "uint32" to (0L to UInt.MAX_VALUE.toLong()),
+    "char32" to (0L to UInt.MAX_VALUE.toLong()),
 )
 
-private fun checksIntegerWidths(declaring: String): Boolean =
-    declaring in checkedIntegerClasses || declaring.startsWith("Physics") || declaring.startsWith("Navigation")
-
 fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): String? {
-    if (!checksIntegerWidths(declaring) || argument.type != "int") return null
-    val (label, range) = when (argument.meta) {
-        "int32" -> "an Int32" to "Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()"
-        "uint32" -> "a UInt32" to "0L..UInt.MAX_VALUE.toLong()"
-        else -> return null
-    }
-    return "SArg.Number($name.also { require(it in $range) { \"$declaring $name must fit $label\" } })"
+    if (argument.type != "int") return null
+    val (minimum, maximum) = checkedIntegerRanges[argument.meta] ?: return null
+    return "godot.binding.checkedIntegerSArg($name, ${minimum}L, ${maximum}L, \"$declaring $name\", \"${argument.meta}\")"
 }
 
 fun generatedMethod(
@@ -1434,7 +1431,7 @@ fun signatureOf(className: String, method: ApiMethod): String {
     )
     return "method $className.${method.name}(" +
         method.arguments.joinToString(", ") { argument ->
-            val width = argument.meta?.takeIf { checksIntegerWidths(className) && argument.type == "int" }
+            val width = argument.meta?.takeIf { argument.type == "int" }
             argument.type + (width?.let { "[$it]" } ?: "") + " " + argument.name +
                 (argument.default?.let { " = $it" } ?: "")
         } +

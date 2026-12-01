@@ -1,0 +1,312 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "steps": [
+    {
+      "command": [
+        "/usr/local/share/dotnet/dotnet",
+        "build",
+        "/private/tmp/godot-round60-native-integer-reference/project/CSharpReference.csproj",
+        "-c",
+        "Debug"
+      ],
+      "exit": 0,
+      "seconds": 3.5,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "/private/tmp/godot-round60-native-integer-reference/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-round60-native-integer-reference/project",
+        "--import",
+        "--quit-after",
+        "120"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "log": "import.log"
+    }
+  ],
+  "native_deploy": {
+    "command": [
+      "binding/gradlew",
+      "-p",
+      "binding",
+      "--offline",
+      "--console=plain",
+      "deployDebugMacos"
+    ],
+    "exit": 0,
+    "full_log_sha256": "45d8ac19639391882f01a128b74491891f3b3eeb2bcf8f43cb8aa932b93bc8ce",
+    "log": "native-build-summary.log"
+  },
+  "native_integer_widths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "workflow": [
+        "NATIVE_INTEGER_WIDTHS exact_and_refused=true released=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-native-integer-widths-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.8,
+      "workflow": [
+        "NATIVE_INTEGER_WIDTHS exact_and_refused=true released=true"
+      ],
+      "passed": true,
+      "log": "csharp-reference-native-integer-widths-kotlin.log"
+    },
+    "passed": true
+  },
+  "specialized_exit": 0,
+  "pinned_dump_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "api_coverage_report_sha256": "cc70b045b28e4fbb6b642512d138ead96ed76f369d9710e3376620fe4f2e5ebf",
+  "generated_method_argument_widths": {
+    "char32": 10,
+    "int16": 1,
+    "int32": 3230,
+    "int8": 1,
+    "uint16": 5,
+    "uint32": 307,
+    "uint8": 4
+  },
+  "generated_guards_including_properties": {
+    "char32": 11,
+    "int16": 1,
+    "int32": 3616,
+    "int8": 1,
+    "uint16": 6,
+    "uint32": 409,
+    "uint8": 6
+  },
+  "engine_width_control": {
+    "command": [
+      "tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "test-project",
+      "--script",
+      "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/logs/development/beta3-p0-native-integer-width-census/engine-width-baseline.gd"
+    ],
+    "exit": 0,
+    "log": "engine-width-baseline.log"
+  },
+  "related_same_engine_workflows": {
+    "rendering": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "RENDERING_INTEGER_WIDTHS exact_and_refused=true released=true"
+        ],
+        "passed": true,
+        "log": "csharp-reference-rendering-integer-widths-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "RENDERING_INTEGER_WIDTHS exact_and_refused=true released=true"
+        ],
+        "passed": true,
+        "log": "csharp-reference-rendering-integer-widths-kotlin.log"
+      },
+      "passed": true
+    },
+    "navigation": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 2d linked=true partial=true omitted=true refused=true empty=true",
+          "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 3d linked=true partial=true omitted=true refused=true empty=true",
+          "NAVIGATION_PATH_SNAPSHOTS_SHARED 2d=true 3d=true detached=true",
+          "NAVIGATION_PATH_SNAPSHOTS_RESULT failures=0"
+        ],
+        "widths": [
+          "NAVIGATION_INTEGER_WIDTHS 2d exact_and_refused=true",
+          "NAVIGATION_INTEGER_WIDTHS 3d exact_and_refused=true"
+        ],
+        "passed": true,
+        "log": "csharp-reference-navigation-path-snapshots-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 2d linked=true partial=true omitted=true refused=true empty=true",
+          "NAVIGATION_PATH_SNAPSHOTS_DIMENSION 3d linked=true partial=true omitted=true refused=true empty=true",
+          "NAVIGATION_PATH_SNAPSHOTS_SHARED 2d=true 3d=true detached=true",
+          "NAVIGATION_PATH_SNAPSHOTS_RESULT failures=0"
+        ],
+        "widths": [
+          "NAVIGATION_INTEGER_WIDTHS 2d exact_and_refused=true",
+          "NAVIGATION_INTEGER_WIDTHS 3d exact_and_refused=true"
+        ],
+        "passed": true,
+        "log": "csharp-reference-navigation-path-snapshots-kotlin.log"
+      },
+      "passed": true
+    },
+    "physics": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "PHYSICS_RAY_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true invalid=true reused=true missed=true preserved=true stale=true released=true"
+        ],
+        "widths": [
+          "PHYSICS_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-ray-snapshots-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "PHYSICS_RAY_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true invalid=true reused=true missed=true preserved=true stale=true released=true"
+        ],
+        "widths": [
+          "PHYSICS_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-physics-ray-snapshots-kotlin.log"
+      },
+      "passed": true
+    },
+    "tile": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "TILE_RUNTIME mounted=true accepted=true collisions=true unchanged=true cleanup_notice=true declined=true restored=true removed=true"
+        ],
+        "widths": [
+          "TILE_RUNTIME_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-tile-runtime-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "TILE_RUNTIME mounted=true accepted=true collisions=true unchanged=true cleanup_notice=true declined=true restored=true removed=true"
+        ],
+        "widths": [
+          "TILE_RUNTIME_INTEGER_WIDTHS valid_and_refused_without_mutation=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-tile-runtime-kotlin.log"
+      },
+      "passed": true
+    },
+    "packet_variants": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+          "STREAM_PACKET_VARIANTS_RESULT failures=0"
+        ],
+        "borrowed_keys": [
+          "BORROWED_PEER_KEYS written=true freed=true stream=true packet=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-stream-packet-variants-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+          "STREAM_PACKET_VARIANTS_RESULT failures=0"
+        ],
+        "borrowed_keys": [
+          "BORROWED_PEER_KEYS written=true freed=true stream=true packet=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-stream-packet-variants-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "native_debug_library_sha256": "e639b13d0ed4a7335a0236a1abafb95b0d4c91ea42eb6d5eb71c64bfc8442570",
+  "assembly_sha256": "2bcb14a50cc241f17d7f7b2aaf96c5d82494719d578354ff4c25dccc0538d798",
+  "api_coverage_gate": {
+    "command": [
+      "python3",
+      "dev.py",
+      "verify-coverage"
+    ],
+    "exit": 0,
+    "log": "verify-coverage.log",
+    "independent_input_sha256": "fc16f79d930697d570893ba4ca27fb30388b900084d9a6fcadbf5a0dc05c21fb",
+    "generated_sources_sha256": "5cdd040f9e12ab710edff2878739e978e3aecd09d42a90e5368965f4c986303f"
+  },
+  "script_generator_gate": {
+    "baseline_failure": "Existing kerning refusal text differed from the verified generator diagnostic.",
+    "strategy": "Isolated copies execute the repository verifier with each negative assigned to one lane; separate positive, rewrite, and deployment-protection controls use the same verifier.",
+    "negative_cases_passed": 288,
+    "corrected_negative_fixtures": [
+      "exact-int64-inspector-nonnullable-enum-list",
+      "exact-int64-inspector-nonnullable-enum-map",
+      "exact-int64-inspector-nonnullable-key-enum-map",
+      "exact-int64-inspector-wrong-map-key",
+      "exact-int64-inspector-wrong-type"
+    ],
+    "positive_controls_exit": 0,
+    "inspector_positive_exit": 0,
+    "logs": [
+      "verify-generator-0.log",
+      "verify-generator-1.log",
+      "verify-generator-2.log",
+      "verify-generator-inspector-positive.log",
+      "verify-generator-inspector-retry.log",
+      "verify-generator-positive.log"
+    ],
+    "source": "generator-verifier-lanes.py"
+  },
+  "source_sha256": {
+    "binding/godot-api.gradle.kts": "e4fe00fa68881caf166b3e2c7bc012959af9b5cd46d3df0eb4115400947752ea",
+    "binding/src/nativeMain/kotlin/godot/binding/SignalArguments.kt": "e1b1a6b5b07c077a3da47510e4ad08e828edc4a6145f06e42b4bf3aa4c28404b",
+    "binding/src/scripts/kotlin/kotlin_native_integer_widths.kt": "b95fd71344240b91c0d03d0e5bf543dfdcb367b72dace8a5c0ea89995d1fb8cf",
+    "parity/native-integer-widths/probe.gd": "5c33cc8619113b28bb57971020f7fc7d56b3500d091abd6675b1687b95f5aa40",
+    "parity/csharp-reference/scripts/NativeIntegerWidthsReference.cs": "dd22c5d5f316dcb12b22e7fd162bf6afdafedfc8ab647d341b5cb69c20a26a65",
+    "parity/csharp_reference.py": "fceb3dbeecdb4cc8e448ef5aceb40e64ac7318e1162ae0297f955940f2409b6d",
+    "dev.py": "681b6d9cdc1112436ee2c772ff187cf00978519f0c824fa5fc7c3283d0d37fe5"
+  },
+  "raw_log_sha256_before_trailing_whitespace_normalization": {
+    "verify-coverage.log": "834ae6fef6c8a5890ee8fa210d0bd0c46b83f26dbe8d5b6d870d95b7b3df7b21",
+    "generator-protected-deploy-refusal.log": "7b67f2e02576d2780f14943486684955886ff6972b01f6407f83903903b7b514"
+  }
+}

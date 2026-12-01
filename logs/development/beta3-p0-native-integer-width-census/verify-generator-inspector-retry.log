@@ -1,0 +1,6 @@
+generator-exact-int64-inspector-wrong-type: refused at tmp_exact_int64_inspector_wrong_type.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-wrong-map-key: refused at tmp_exact_int64_inspector_wrong_map_key.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-nonnullable-enum-list: refused at tmp_exact_int64_inspector_nonnullable_enum_list.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-nonnullable-enum-map: refused at tmp_exact_int64_inspector_nonnullable_enum_map.kt:8; deployed artifacts unchanged
+generator-exact-int64-inspector-nonnullable-key-enum-map: refused at tmp_exact_int64_inspector_nonnullable_key_enum_map.kt:8; deployed artifacts unchanged
+GENERATOR_LANE checked=5 passed=5 failures=0

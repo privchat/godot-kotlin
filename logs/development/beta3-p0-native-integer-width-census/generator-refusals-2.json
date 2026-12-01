@@ -1,0 +1,1052 @@
+{
+  "expected": [
+    "syntax-highlighting-argument",
+    "code-completion-options-parameter",
+    "textserver-font-glyph-contours-wrong-result",
+    "xr-system-info-outside-virtual",
+    "textserver-open-type-names-outside-virtual",
+    "textserver-font-kerning-list-wrong-result",
+    "visual-shader-global-wrong-mode",
+    "gltf-export-post-convert-wrong-root",
+    "gltf-import-post-parse-wrong-result",
+    "animation-node-parameters-on-audio-stream",
+    "animation-node-children-on-blend-tree",
+    "default-object-type",
+    "default-expression",
+    "export-collection-default-unsigned-overflow",
+    "export-collection-default-narrow-overflow",
+    "nullable-ulong-list-default-overflow",
+    "nullable-short-collection-default-overflow",
+    "nullable-ushort-collection-default-overflow",
+    "nullable-string-name-collection-default-interpolated",
+    "nullable-vector2i-collection-default-computed",
+    "nullable-double-int-key-collection-default-integer",
+    "engine-enum-collection-export-int-key-text",
+    "engine-bitfield-export-or-wrong-owner",
+    "engine-bitfield-default-wrong-owner",
+    "engine-bitfield-collection-default-ungrouped-pair",
+    "default-int-as-double",
+    "overload-same-arity",
+    "override-restates-default",
+    "annotation-typo",
+    "second-script-class",
+    "chain-cycle",
+    "chain-override-final-implicit",
+    "chain-export-override-final",
+    "exact-int64-inspector-wrong-type",
+    "exact-int64-inspector-wrong-map-value",
+    "nonnull-int64-row-map-inspector-read-only",
+    "exact-int64-inspector-nonnullable-key-enum-map",
+    "packed-string-rows-too-many-cells",
+    "generated-string-row-map-wrong-key",
+    "generated-enum-key-map-wrong-value-owner",
+    "nested-enum-row-map-too-many-cells",
+    "nullable-enum-row-map-inspector-read-only",
+    "value-rows-inspector-wrong-type",
+    "audio-stream-parameters-argument",
+    "gltf-node-json-parse-texture-wrong-order",
+    "gltf-node-export-nonnullable-node",
+    "nested-int64-group-map-wrong-outer-key",
+    "nested-ulong-index-map-signed-key",
+    "float-array-row-overflow-default",
+    "int8-row-key-out-of-range-default",
+    "uint16-row-key-out-of-range-default",
+    "uint32-row-map-out-of-range-default",
+    "nested-boolean-row-map-export-null-cell",
+    "nested-string-row-map-inspector-read-only",
+    "nested-boolean-row-map-inspector-wrong-cell",
+    "nested-int-key-long-row-map-export-wrong-key",
+    "nested-int-key-nullable-long-row-map-export-computed-key",
+    "nested-int-key-nullable-long-row-map-export-too-many-cells",
+    "nested-nullable-long-row-map-export-too-many-cells",
+    "nested-long-row-map-export-too-many-cells",
+    "nested-nullable-long-rows-export-too-many-cells",
+    "nested-nullable-string-rows-export-too-many-cells",
+    "nested-nullable-boolean-rows-export-too-many-cells",
+    "nested-long-rows-export-too-many-cells",
+    "callable-export-not-nullable",
+    "short-parameter-default-out-of-range",
+    "vararg-not-last",
+    "nullable-object-container-parameter",
+    "accessor-private-set",
+    "accessor-on-refcounted-expression",
+    "globalclass-with-args",
+    "tool-on-member",
+    "export-wrapped-object",
+    "export-wrapped-not-null",
+    "export-script-container-not-global",
+    "enum-export-bare-entry",
+    "wrapped-singleton-parameter",
+    "rpc-unknown-argument",
+    "rpc-on-private",
+    "where-clause-script",
+    "math-default-wrong-type",
+    "math-default-int-kind-decimal",
+    "rid-export",
+    "icon-computed",
+    "init-block",
+    "interpolated-export-default",
+    "refused-factory-callable-reference",
+    "refused-raw-list-constructor",
+    "refused-widened-factory",
+    "refused-view-of-alias",
+    "refused-qualified-own-listof",
+    "refused-generic-helper-answer",
+    "refused-expression-tail-minus",
+    "refused-expression-tail-local",
+    "refused-nonlocal-return-apply",
+    "refused-nonlocal-return-at-write"
+  ],
+  "passed": {
+    "syntax-highlighting-argument": {
+      "file": "tmp_syntax_highlighting_argument.kt",
+      "line": 10,
+      "phrase": "SyntaxHighlighting is a return-only value: it answers _get_line_syntax_highlighting on SyntaxHighlighter or on a @Tool EditorSyntaxHighlighter, and is never a parameter",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_syntax_highlighting_argument.kt"
+      ]
+    },
+    "code-completion-options-parameter": {
+      "file": "tmp_code_completion_options_parameter.kt",
+      "line": 11,
+      "phrase": "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape on a CodeEdit chain",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_code_completion_options_parameter.kt"
+      ]
+    },
+    "textserver-font-glyph-contours-wrong-result": {
+      "file": "tmp_textserver_font_glyph_contours_wrong_result.kt",
+      "line": 11,
+      "phrase": "FontGlyphContours requires TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long): FontGlyphContours",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_textserver_font_glyph_contours_wrong_result.kt"
+      ]
+    },
+    "xr-system-info-outside-virtual": {
+      "file": "tmp_xr_system_info_outside_virtual.kt",
+      "line": 10,
+      "phrase": "XrSystemInfo requires XRInterfaceExtension._get_system_info(): XrSystemInfo",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_xr_system_info_outside_virtual.kt"
+      ]
+    },
+    "textserver-open-type-names-outside-virtual": {
+      "file": "tmp_textserver_open_type_names_outside_virtual.kt",
+      "line": 10,
+      "phrase": "FontOpenTypeNames requires TextServerExtension._font_get_ot_name_strings(font: RID): FontOpenTypeNames",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_textserver_open_type_names_outside_virtual.kt"
+      ]
+    },
+    "textserver-font-kerning-list-wrong-result": {
+      "file": "tmp_textserver_font_kerning_list_wrong_result.kt",
+      "line": 11,
+      "phrase": "TextServerExtension._font_get_kerning_list requires (RID, Long): List<Vector2i>",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_textserver_font_kerning_list_wrong_result.kt"
+      ]
+    },
+    "visual-shader-global-wrong-mode": {
+      "file": "tmp_visual_shader_global_wrong_mode.kt",
+      "line": 10,
+      "phrase": "VisualShaderNodeCustom._get_global_code requires (mode: Shader.Mode): String",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_visual_shader_global_wrong_mode.kt"
+      ]
+    },
+    "gltf-export-post-convert-wrong-root": {
+      "file": "tmp_gltf_export_post_convert_wrong_root.kt",
+      "line": 13,
+      "phrase": "GLTFDocumentExtension._export_post_convert requires (state: GLTFState, root: Node): GodotError",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_gltf_export_post_convert_wrong_root.kt"
+      ]
+    },
+    "gltf-import-post-parse-wrong-result": {
+      "file": "tmp_gltf_import_post_parse_wrong_result.kt",
+      "line": 11,
+      "phrase": "GLTFDocumentExtension._import_post_parse requires (state: GLTFState): GodotError",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_gltf_import_post_parse_wrong_result.kt"
+      ]
+    },
+    "animation-node-parameters-on-audio-stream": {
+      "file": "tmp_animation_node_parameters_on_audio_stream.kt",
+      "line": 11,
+      "phrase": "AnimationNodeParameters requires AnimationNode._get_parameter_list()",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_animation_node_parameters_on_audio_stream.kt"
+      ]
+    },
+    "animation-node-children-on-blend-tree": {
+      "file": "tmp_animation_node_children_on_blend_tree.kt",
+      "line": 11,
+      "phrase": "AnimationNodeChildren requires AnimationNode._get_child_nodes()",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_animation_node_children_on_blend_tree.kt"
+      ]
+    },
+    "default-object-type": {
+      "file": "tmp_default_object_type.kt",
+      "line": 8,
+      "phrase": "names an object",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_default_object_type.kt"
+      ]
+    },
+    "default-expression": {
+      "file": "tmp_default_expression.kt",
+      "line": 8,
+      "phrase": "is only part of an expression",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_default_expression.kt"
+      ]
+    },
+    "export-collection-default-unsigned-overflow": {
+      "file": "tmp_export_collection_default_unsigned_overflow.kt",
+      "line": 8,
+      "phrase": "at most Long.MAX_VALUE",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_export_collection_default_unsigned_overflow.kt"
+      ]
+    },
+    "export-collection-default-narrow-overflow": {
+      "file": "tmp_export_collection_default_narrow_overflow.kt",
+      "line": 8,
+      "phrase": "must be Byte literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_export_collection_default_narrow_overflow.kt"
+      ]
+    },
+    "nullable-ulong-list-default-overflow": {
+      "file": "tmp_nullable_ulong_list_default_overflow.kt",
+      "line": 8,
+      "phrase": "must be ULong literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_ulong_list_default_overflow.kt"
+      ]
+    },
+    "nullable-short-collection-default-overflow": {
+      "file": "tmp_nullable_short_collection_default_overflow.kt",
+      "line": 8,
+      "phrase": "must be Short literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_short_collection_default_overflow.kt"
+      ]
+    },
+    "nullable-ushort-collection-default-overflow": {
+      "file": "tmp_nullable_ushort_collection_default_overflow.kt",
+      "line": 8,
+      "phrase": "must be UShort literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_ushort_collection_default_overflow.kt"
+      ]
+    },
+    "nullable-string-name-collection-default-interpolated": {
+      "file": "tmp_nullable_string_name_collection_default_interpolated.kt",
+      "line": 9,
+      "phrase": "with a plain string literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_string_name_collection_default_interpolated.kt"
+      ]
+    },
+    "nullable-vector2i-collection-default-computed": {
+      "file": "tmp_nullable_vector2i_collection_default_computed.kt",
+      "line": 9,
+      "phrase": "integer literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_vector2i_collection_default_computed.kt"
+      ]
+    },
+    "nullable-double-int-key-collection-default-integer": {
+      "file": "tmp_nullable_double_int_key_collection_default_integer.kt",
+      "line": 8,
+      "phrase": "must be a decimal literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_double_int_key_collection_default_integer.kt"
+      ]
+    },
+    "engine-enum-collection-export-int-key-text": {
+      "file": "tmp_engine_enum_collection_export_int_key_text.kt",
+      "line": 8,
+      "phrase": "must be an integer literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_engine_enum_collection_export_int_key_text.kt"
+      ]
+    },
+    "engine-bitfield-export-or-wrong-owner": {
+      "file": "tmp_engine_bitfield_export_or_wrong_owner.kt",
+      "line": 8,
+      "phrase": "must name a constant as",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_engine_bitfield_export_or_wrong_owner.kt"
+      ]
+    },
+    "engine-bitfield-default-wrong-owner": {
+      "file": "tmp_engine_bitfield_default_wrong_owner.kt",
+      "line": 8,
+      "phrase": "must name a constant as",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_engine_bitfield_default_wrong_owner.kt"
+      ]
+    },
+    "engine-bitfield-collection-default-ungrouped-pair": {
+      "file": "tmp_engine_bitfield_collection_default_ungrouped_pair.kt",
+      "line": 8,
+      "phrase": "must parenthesize a bitfield combination",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_engine_bitfield_collection_default_ungrouped_pair.kt"
+      ]
+    },
+    "default-int-as-double": {
+      "file": "tmp_default_int_as_double.kt",
+      "line": 8,
+      "phrase": "must be a decimal literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_default_int_as_double.kt"
+      ]
+    },
+    "overload-same-arity": {
+      "file": "tmp_overload_same_arity.kt",
+      "line": 9,
+      "phrase": "a call with 1 argument(s) reaches both",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_overload_same_arity.kt"
+      ]
+    },
+    "override-restates-default": {
+      "file": "tmp_override_restates_default.kt",
+      "line": 8,
+      "phrase": "declares a default argument on top of",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_override_restates_default.kt",
+        "tmp_override_default_root.kt"
+      ]
+    },
+    "annotation-typo": {
+      "file": "tmp_annotation_typo.kt",
+      "line": 8,
+      "phrase": "`@Exportt` is not one of the annotations this generator reads",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_annotation_typo.kt"
+      ]
+    },
+    "second-script-class": {
+      "file": "tmp_second_script_class.kt",
+      "line": 11,
+      "phrase": "a second script class in one file is outside the subset",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_second_script_class.kt"
+      ]
+    },
+    "chain-cycle": {
+      "file": "tmp_chain_cycle_b.kt",
+      "line": 7,
+      "phrase": "which leads back to a class already in this chain",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_chain_cycle.kt",
+        "tmp_chain_cycle_b.kt"
+      ]
+    },
+    "chain-override-final-implicit": {
+      "file": "tmp_chain_override_final_implicit.kt",
+      "line": 8,
+      "phrase": "is marked `final override`, which closes the chain",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_chain_override_final_implicit.kt",
+        "tmp_chain_implicit_middle.kt",
+        "tmp_chain_implicit_root.kt"
+      ]
+    },
+    "chain-export-override-final": {
+      "file": "tmp_chain_export_override_final.kt",
+      "line": 8,
+      "phrase": "is marked `override` but `TmpChainExportFinalRoot.seed`",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_chain_export_override_final.kt",
+        "tmp_chain_export_final_root.kt"
+      ]
+    },
+    "exact-int64-inspector-wrong-map-value": {
+      "file": "tmp_exact_int64_inspector_wrong_map_value.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_exact_int64_inspector_wrong_map_value.kt"
+      ]
+    },
+    "nonnull-int64-row-map-inspector-read-only": {
+      "file": "tmp_nonnull_int64_row_map_inspector_read_only.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nonnull_int64_row_map_inspector_read_only.kt"
+      ]
+    },
+    "packed-string-rows-too-many-cells": {
+      "file": "tmp_packed_string_rows_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_packed_string_rows_too_many_cells.kt"
+      ]
+    },
+    "generated-string-row-map-wrong-key": {
+      "file": "tmp_generated_string_row_map_wrong_key.kt",
+      "line": 8,
+      "phrase": "must name a constant as `GodotError.<CONSTANT>`",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_generated_string_row_map_wrong_key.kt"
+      ]
+    },
+    "generated-enum-key-map-wrong-value-owner": {
+      "file": "tmp_generated_enum_key_map_wrong_value_owner.kt",
+      "line": 8,
+      "phrase": "must name a constant as `GodotError.<CONSTANT>`",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_generated_enum_key_map_wrong_value_owner.kt"
+      ]
+    },
+    "nested-enum-row-map-too-many-cells": {
+      "file": "tmp_nested_enum_row_map_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_enum_row_map_too_many_cells.kt"
+      ]
+    },
+    "nullable-enum-row-map-inspector-read-only": {
+      "file": "tmp_nullable_enum_row_map_inspector_read_only.kt",
+      "line": 8,
+      "phrase": "exactInt64Inspector requires a writable nullable Int64 list",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_enum_row_map_inspector_read_only.kt"
+      ]
+    },
+    "value-rows-inspector-wrong-type": {
+      "file": "tmp_value_rows_inspector_wrong_type.kt",
+      "line": 8,
+      "phrase": "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>>",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_value_rows_inspector_wrong_type.kt"
+      ]
+    },
+    "audio-stream-parameters-argument": {
+      "file": "tmp_audio_stream_parameters_argument.kt",
+      "line": 8,
+      "phrase": "AudioStreamParameters is a return type only",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_audio_stream_parameters_argument.kt"
+      ]
+    },
+    "gltf-node-json-parse-texture-wrong-order": {
+      "file": "tmp_gltf_node_json_parse_texture_wrong_order.kt",
+      "line": 8,
+      "phrase": "GltfNodeJson requires GLTFDocumentExtension._import_node",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_gltf_node_json_parse_texture_wrong_order.kt"
+      ]
+    },
+    "gltf-node-export-nonnullable-node": {
+      "file": "tmp_gltf_node_export_nonnullable_node.kt",
+      "line": 8,
+      "phrase": "GltfNodeExport requires GLTFDocumentExtension._export_node",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_gltf_node_export_nonnullable_node.kt"
+      ]
+    },
+    "nested-int64-group-map-wrong-outer-key": {
+      "file": "tmp_nested_int64_group_map_wrong_outer_key.kt",
+      "line": 8,
+      "phrase": "must be an integer literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_int64_group_map_wrong_outer_key.kt"
+      ]
+    },
+    "nested-ulong-index-map-signed-key": {
+      "file": "tmp_nested_ulong_index_map_signed_key.kt",
+      "line": 8,
+      "phrase": "requires a decimal ULong row key",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_ulong_index_map_signed_key.kt"
+      ]
+    },
+    "float-array-row-overflow-default": {
+      "file": "tmp_float_array_row_overflow_default.kt",
+      "line": 8,
+      "phrase": "requires finite Float row cells that do not underflow to zero",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_float_array_row_overflow_default.kt"
+      ]
+    },
+    "int8-row-key-out-of-range-default": {
+      "file": "tmp_int8_row_key_out_of_range_default.kt",
+      "line": 8,
+      "phrase": "must be Byte literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_int8_row_key_out_of_range_default.kt"
+      ]
+    },
+    "uint16-row-key-out-of-range-default": {
+      "file": "tmp_uint16_row_key_out_of_range_default.kt",
+      "line": 8,
+      "phrase": "must be UShort literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_uint16_row_key_out_of_range_default.kt"
+      ]
+    },
+    "uint32-row-map-out-of-range-default": {
+      "file": "tmp_uint32_row_map_out_of_range_default.kt",
+      "line": 8,
+      "phrase": "must be UInt literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_uint32_row_map_out_of_range_default.kt"
+      ]
+    },
+    "nested-boolean-row-map-export-null-cell": {
+      "file": "tmp_nested_boolean_row_map_export_null_cell.kt",
+      "line": 8,
+      "phrase": "must be a literal of type Boolean",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_boolean_row_map_export_null_cell.kt"
+      ]
+    },
+    "nested-string-row-map-inspector-read-only": {
+      "file": "tmp_nested_string_row_map_inspector_read_only.kt",
+      "line": 8,
+      "phrase": "valueRowsInspector requires a writable List",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_string_row_map_inspector_read_only.kt"
+      ]
+    },
+    "nested-boolean-row-map-inspector-wrong-cell": {
+      "file": "tmp_nested_boolean_row_map_inspector_wrong_cell.kt",
+      "line": 8,
+      "phrase": "valueRowsInspector requires a writable List",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_boolean_row_map_inspector_wrong_cell.kt"
+      ]
+    },
+    "nested-int-key-long-row-map-export-wrong-key": {
+      "file": "tmp_nested_int_key_long_row_map_export_wrong_key.kt",
+      "line": 8,
+      "phrase": "must be an integer literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_int_key_long_row_map_export_wrong_key.kt"
+      ]
+    },
+    "nested-int-key-nullable-long-row-map-export-computed-key": {
+      "file": "tmp_nested_int_key_nullable_long_row_map_export_computed_key.kt",
+      "line": 9,
+      "phrase": "must be an integer literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_int_key_nullable_long_row_map_export_computed_key.kt"
+      ]
+    },
+    "nested-int-key-nullable-long-row-map-export-too-many-cells": {
+      "file": "tmp_nested_int_key_nullable_long_row_map_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_int_key_nullable_long_row_map_export_too_many_cells.kt"
+      ]
+    },
+    "nested-nullable-long-row-map-export-too-many-cells": {
+      "file": "tmp_nested_nullable_long_row_map_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_nullable_long_row_map_export_too_many_cells.kt"
+      ]
+    },
+    "nested-long-row-map-export-too-many-cells": {
+      "file": "tmp_nested_long_row_map_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_long_row_map_export_too_many_cells.kt"
+      ]
+    },
+    "nested-nullable-long-rows-export-too-many-cells": {
+      "file": "tmp_nested_nullable_long_rows_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_nullable_long_rows_export_too_many_cells.kt"
+      ]
+    },
+    "nested-nullable-string-rows-export-too-many-cells": {
+      "file": "tmp_nested_nullable_string_rows_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_nullable_string_rows_export_too_many_cells.kt"
+      ]
+    },
+    "nested-nullable-boolean-rows-export-too-many-cells": {
+      "file": "tmp_nested_nullable_boolean_rows_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_nullable_boolean_rows_export_too_many_cells.kt"
+      ]
+    },
+    "nested-long-rows-export-too-many-cells": {
+      "file": "tmp_nested_long_rows_export_too_many_cells.kt",
+      "line": 8,
+      "phrase": "exceeds 256 entries in the outer collection or a row",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nested_long_rows_export_too_many_cells.kt"
+      ]
+    },
+    "callable-export-not-nullable": {
+      "file": "tmp_callable_export_not_nullable.kt",
+      "line": 8,
+      "phrase": "must be declared `Callable?` with `null` as its default",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_callable_export_not_nullable.kt"
+      ]
+    },
+    "short-parameter-default-out-of-range": {
+      "file": "tmp_short_parameter_default_out_of_range.kt",
+      "line": 8,
+      "phrase": "must be Short literal in range",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_short_parameter_default_out_of_range.kt"
+      ]
+    },
+    "vararg-not-last": {
+      "file": "tmp_vararg_not_last.kt",
+      "line": 8,
+      "phrase": "parameter after `vararg values` in `kotlin_tail`",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_vararg_not_last.kt"
+      ]
+    },
+    "nullable-object-container-parameter": {
+      "file": "tmp_nullable_object_container_parameter.kt",
+      "line": 9,
+      "phrase": "parameter `hosts: List<Node>?` of `kotlin_hosts` is a nullable type the boundary has no absent value for",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_nullable_object_container_parameter.kt"
+      ]
+    },
+    "accessor-private-set": {
+      "file": "tmp_accessor_private_set.kt",
+      "line": 9,
+      "phrase": "has a `private set` \u2014 the generated table writes the property from outside the class",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_accessor_private_set.kt"
+      ]
+    },
+    "accessor-on-refcounted-expression": {
+      "file": "tmp_accessor_on_refcounted_expression.kt",
+      "line": 8,
+      "phrase": "holds a RefCounted reference and has an expression-bodied setter",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_accessor_on_refcounted_expression.kt"
+      ]
+    },
+    "globalclass-with-args": {
+      "file": "tmp_globalclass_with_args.kt",
+      "line": 7,
+      "phrase": "@GlobalClass takes no arguments",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_globalclass_with_args.kt"
+      ]
+    },
+    "tool-on-member": {
+      "file": "tmp_tool_on_member.kt",
+      "line": 8,
+      "phrase": "@Tool annotates a script class, not one of its members",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_tool_on_member.kt"
+      ]
+    },
+    "export-wrapped-object": {
+      "file": "tmp_export_wrapped_object.kt",
+      "line": 9,
+      "phrase": "may be nullable",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_export_wrapped_object.kt"
+      ]
+    },
+    "export-wrapped-not-null": {
+      "file": "tmp_export_wrapped_not_null.kt",
+      "line": 9,
+      "phrase": "object export `icon` must be declared `Texture2D?` with `null` as its default",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_export_wrapped_not_null.kt"
+      ]
+    },
+    "export-script-container-not-global": {
+      "file": "tmp_export_script_container_not_global.kt",
+      "line": 8,
+      "phrase": "a container of the script class `TmpPlainItem` is exportable only when",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_export_script_container_not_global.kt",
+        "tmp_plain_item.kt"
+      ]
+    },
+    "enum-export-bare-entry": {
+      "file": "tmp_enum_export_bare_entry.kt",
+      "line": 9,
+      "phrase": "must name one entry of `TmpBareMode` as `TmpBareMode.<ENTRY>` (one of SLOW, FAST)",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_enum_export_bare_entry.kt"
+      ]
+    },
+    "wrapped-singleton-parameter": {
+      "file": "tmp_wrapped_singleton_parameter.kt",
+      "line": 9,
+      "phrase": "parameter `engine: Engine` of `kotlin_take` needs a supported type",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_wrapped_singleton_parameter.kt"
+      ]
+    },
+    "rpc-unknown-argument": {
+      "file": "tmp_rpc_unknown_argument.kt",
+      "line": 8,
+      "phrase": "`sync` is not one of mode/callLocal/transferMode/channel",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_rpc_unknown_argument.kt"
+      ]
+    },
+    "rpc-on-private": {
+      "file": "tmp_rpc_on_private.kt",
+      "line": 8,
+      "phrase": "@Rpc on a `private` method",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_rpc_on_private.kt"
+      ]
+    },
+    "where-clause-script": {
+      "file": "tmp_where_clause_script.kt",
+      "line": 7,
+      "phrase": "`TmpWhereClauseScript` has type parameters",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_where_clause_script.kt"
+      ]
+    },
+    "math-default-wrong-type": {
+      "file": "tmp_math_default_wrong_type.kt",
+      "line": 8,
+      "phrase": "`Vector3(\u2026)` is not the declared type",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_math_default_wrong_type.kt"
+      ]
+    },
+    "math-default-int-kind-decimal": {
+      "file": "tmp_math_default_int_kind_decimal.kt",
+      "line": 8,
+      "phrase": "`1.0` is not a plain integer literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_math_default_int_kind_decimal.kt"
+      ]
+    },
+    "rid-export": {
+      "file": "tmp_rid_export.kt",
+      "line": 8,
+      "phrase": "`@Export \u2026: RID` has no Inspector widget on this boundary yet",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_rid_export.kt"
+      ]
+    },
+    "icon-computed": {
+      "file": "tmp_icon_computed.kt",
+      "line": 7,
+      "phrase": "@Icon takes exactly one plain string literal",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_icon_computed.kt"
+      ]
+    },
+    "init-block": {
+      "file": "tmp_init_block.kt",
+      "line": 8,
+      "phrase": "an `init` block is outside the script subset",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_init_block.kt"
+      ]
+    },
+    "interpolated-export-default": {
+      "file": "tmp_interpolated_export_default.kt",
+      "line": 10,
+      "phrase": "must be a plain string literal, not interpolated text",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_interpolated_export_default.kt"
+      ]
+    },
+    "refused-factory-callable-reference": {
+      "file": "tmp_refused_factory_callable_reference.kt",
+      "line": 9,
+      "phrase": "is a reference to a container factory",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_refused_factory_callable_reference.kt"
+      ]
+    },
+    "refused-raw-list-constructor": {
+      "file": "tmp_refused_raw_list_constructor.kt",
+      "line": 9,
+      "phrase": "builds a mutable container of `RefCounted`",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_refused_raw_list_constructor.kt"
+      ]
+    },
+    "refused-widened-factory": {
+      "file": "tmp_refused_widened_factory.kt",
+      "line": 9,
+      "phrase": "which does not name a container at all",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_refused_widened_factory.kt"
+      ]
+    },
+    "refused-view-of-alias": {
+      "file": "tmp_refused_view_of_alias.kt",
+      "line": 12,
+      "phrase": "is a call on a receiver this pass did not create",
+      "exit": 1,
+      "own_refusal_lines": null,
+      "files": [
+        "tmp_refused_view_of_alias.kt"
+      ]
+    },
+    "refused-qualified-own-listof": {
+      "file": "tmp_refused_qualified_own_listof.kt",
+      "line": 21,
+      "phrase": "could not prove every value its body answers is an owning container",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_refused_qualified_own_listof.kt"
+      ]
+    },
+    "refused-generic-helper-answer": {
+      "file": "tmp_refused_generic_helper_answer.kt",
+      "line": 13,
+      "phrase": "could not prove every value its body answers is an owning container",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_refused_generic_helper_answer.kt"
+      ]
+    },
+    "refused-expression-tail-minus": {
+      "file": "tmp_refused_expression_tail_minus.kt",
+      "line": 15,
+      "phrase": "is not the expression it starts with",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_refused_expression_tail_minus.kt"
+      ]
+    },
+    "refused-expression-tail-local": {
+      "file": "tmp_refused_expression_tail_local.kt",
+      "line": 16,
+      "phrase": "is a name whose value this pass cannot trace to a container it made owning",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_refused_expression_tail_local.kt"
+      ]
+    },
+    "refused-nonlocal-return-apply": {
+      "file": "tmp_refused_nonlocal_return_apply.kt",
+      "line": 19,
+      "phrase": "could not prove every value its body answers is an owning container",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_refused_nonlocal_return_apply.kt"
+      ]
+    },
+    "refused-nonlocal-return-at-write": {
+      "file": "tmp_refused_nonlocal_return_at_write.kt",
+      "line": 13,
+      "phrase": "answers its receiver only when its lambda runs to the end",
+      "exit": 1,
+      "own_refusal_lines": 1,
+      "files": [
+        "tmp_refused_nonlocal_return_at_write.kt"
+      ]
+    }
+  },
+  "failures": {
+    "exact-int64-inspector-wrong-type": "generator-exact-int64-inspector-wrong-type: exit 0, no `<one of tmp_exact_int64_inspector_wrong_type\\.kt>:\u2026: \u2026 exactInt64Inspector requires a writable nullable Int64 list` in /private/tmp/godot-round60-verifiers.GBe0NV/shard-2/logs/development/generator-exact-int64-inspector-wrong-type.log",
+    "exact-int64-inspector-nonnullable-key-enum-map": "generator-exact-int64-inspector-nonnullable-key-enum-map: exit 0, no `<one of tmp_exact_int64_inspector_nonnullable_key_enum_map\\.kt>:\u2026: \u2026 exactInt64Inspector requires a writable nullable Int64 list` in /private/tmp/godot-round60-verifiers.GBe0NV/shard-2/logs/development/generator-exact-int64-inspector-nonnullable-key-enum-map.log"
+  }
+}

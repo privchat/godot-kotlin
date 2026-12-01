@@ -11,6 +11,11 @@ import godot.scripting.RefCounted
 import godot.scripting.StringName
 import kotlinx.cinterop.*
 
+internal fun checkedIntegerSArg(value: Long, min: Long, max: Long, argument: String, width: String): SArg {
+    require(value in min..max) { "$argument must fit $width" }
+    return SArg.Number(value)
+}
+
 /**
  * One argument of a signal, in either direction.
  *

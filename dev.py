@@ -1312,7 +1312,7 @@ import godot.scripting.RID
 class WrongFontKerningList : TextServerExtension() {
     fun _font_get_kerning_list(font: RID, size: Long): List<Long> = emptyList()
 }
-""", "TextServerExtension._font_get_kerning_list requires (font: RID, size: Long): List<Vector2i>", [], 1),
+""", "TextServerExtension._font_get_kerning_list requires (RID, Long): List<Vector2i>", [], 1),
     ("visual-shader-code-wrong-port-type", """
 import godot.api.Shader
 import godot.api.VisualShader
@@ -1913,7 +1913,7 @@ class WrongChildrenName : AnimationNode() {
      []),
     ("exact-int64-inspector-wrong-type",
      "class TmpExactInt64WrongType : GodotScript() {\n"
-     "    @Export(exactInt64Inspector = true) var rows: List<Long> = listOf()\n"
+     "    @Export(exactInt64Inspector = true) var rows: List<String> = listOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-read-only",
@@ -1923,7 +1923,7 @@ class WrongChildrenName : AnimationNode() {
      "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-wrong-map-key",
      "class TmpExactInt64WrongMapKey : GodotScript() {\n"
-     "    @Export(exactInt64Inspector = true) var rows: Map<Int, Long?> = mapOf()\n"
+     "    @Export(exactInt64Inspector = true) var rows: Map<StringName, Long?> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-wrong-map-value",
@@ -1946,17 +1946,17 @@ class WrongChildrenName : AnimationNode() {
      "}\n", "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-nonnullable-enum-list",
      "class TmpExactInt64NonnullableEnumList : GodotScript() {\n"
-     "    @Export(exactInt64Inspector = true) var rows: List<GodotError> = listOf()\n"
+     "    @Export(exactInt64Inspector = true) val rows: List<GodotError> = listOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-nonnullable-enum-map",
      "class TmpExactInt64NonnullableEnumMap : GodotScript() {\n"
-     "    @Export(exactInt64Inspector = true) var rows: Map<String, GodotError> = mapOf()\n"
+     "    @Export(exactInt64Inspector = true) val rows: Map<String, GodotError> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-nonnullable-key-enum-map",
      "class TmpExactInt64NonnullableKeyEnumMap : GodotScript() {\n"
-     "    @Export(exactInt64Inspector = true) var rows: Map<Long, GodotError> = mapOf()\n"
+     "    @Export(exactInt64Inspector = true) val rows: Map<Long, GodotError> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
     ("nonnull-value-rows-inspector-read-only",
@@ -3640,6 +3640,20 @@ CASE_ACCEPTED_NULLABLE = (
     "TmpAcceptedNullable(6 methods, 0 properties)",
 )
 
+CASE_ACCEPTED_EXACT_INT64_INSPECTOR = (
+    "accepted-exact-int64-inspector",
+    """
+class TmpAcceptedExactInt64Inspector : GodotScript() {
+    @Export(exactInt64Inspector = true) var numbers: List<Long> = listOf()
+    @Export(exactInt64Inspector = true) var narrowKeys: Map<Int, Long?> = mapOf()
+    @Export(exactInt64Inspector = true) var errors: List<GodotError> = listOf()
+    @Export(exactInt64Inspector = true) var namedErrors: Map<String, GodotError> = mapOf()
+    @Export(exactInt64Inspector = true) var indexedErrors: Map<Long, GodotError> = mapOf()
+}
+""",
+    "TmpAcceptedExactInt64Inspector(0 methods, 5 properties)",
+)
+
 CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR = (
     "accepted-boolean-row-map-inspector",
     [("tmp_accepted_boolean_row_map_inspector.kt",
@@ -4174,7 +4188,7 @@ def verify_generator():
                      CASE_ACCEPTED_ANIMATION_NODE_CHILDREN,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
-                     CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR, CASE_ACCEPTED_STRING_ROW_MAP_INSPECTOR,
+                     CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_EXACT_INT64_INSPECTOR, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR, CASE_ACCEPTED_STRING_ROW_MAP_INSPECTOR,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
         bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]
@@ -4320,10 +4334,7 @@ def coverage_input_manifest(report):
                 continue
             arguments = ", ".join(
                 argument["type"]
-                + (f"[{argument['meta']}]" if entry["name"] in ("Animation", "ArrayMesh", "Curve", "Curve2D", "Curve3D", "Image",
-                                         "ImporterMesh", "Line2D", "Mesh", "MeshDataTool", "Polygon2D",
-                                         "SurfaceTool", "XRInterface")
-                   and argument["type"] == "int" and argument.get("meta") is not None else "")
+                + (f"[{argument['meta']}]" if argument["type"] == "int" and argument.get("meta") is not None else "")
                 + " " + argument.get("name", "?")
                 + (f" = {argument['default_value']}" if argument.get("default_value") is not None else "")
                 for argument in method.get("arguments", []))
@@ -10246,22 +10257,26 @@ CAMERA_FEED_PROBE_RESULT = (
 )
 
 
-RENDERING_INTEGER_WIDTHS_RESULT = "RENDERING_INTEGER_WIDTHS exact_and_refused=true released=true"
-
-
-def rendering_integer_widths_passed(output):
-    trace = [line for line in output.splitlines() if line.startswith("RENDERING_INTEGER_WIDTHS ")]
-    return (trace == [RENDERING_INTEGER_WIDTHS_RESULT] and not engine_diagnostic_lines(output)
+def integer_widths_passed(output, marker):
+    trace = [line for line in output.splitlines() if line.startswith(f"{marker} ")]
+    return (trace == [f"{marker} exact_and_refused=true released=true"] and not engine_diagnostic_lines(output)
             and not re.search(r"Leaked instance|leaked at exit", output))
 
 
-def verify_rendering_integer_widths():
-    name = "rendering-integer-widths"
+def verify_integer_widths(name, marker):
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
-                      "--script", str(ROOT / "parity/rendering-integer-widths/probe.gd")], name, timeout=60)
-    if not rendering_integer_widths_passed(output):
-        raise RuntimeError(f"Rendering integer width check failed; see logs/development/{name}.log")
-    print("Rendering integers: engine masks and signed values preserved, out-of-range calls refused, nodes freed")
+                      "--script", str(ROOT / "parity" / name / "probe.gd")], name, timeout=60)
+    if not integer_widths_passed(output, marker):
+        raise RuntimeError(f"{name}: integer width check failed; see logs/development/{name}.log")
+    print(f"{name}: exact values, out-of-range refusals and object release passed")
+
+
+def verify_rendering_integer_widths():
+    verify_integer_widths("rendering-integer-widths", "RENDERING_INTEGER_WIDTHS")
+
+
+def verify_native_integer_widths():
+    verify_integer_widths("native-integer-widths", "NATIVE_INTEGER_WIDTHS")
 
 
 def verify_camera_feed():
@@ -13971,6 +13986,7 @@ def main():
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()
+        verify_native_integer_widths()
         verify_camera_feed()
         verify_double_row_arrays()
         verify_float32_rows()
