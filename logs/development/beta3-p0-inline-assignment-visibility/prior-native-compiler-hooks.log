@@ -1,0 +1,38 @@
+call|2
+snapshot|8051|
+snapshot|8052|
+snapshot|8053|
+snapshot|8054|[item]
+stop|8|null|null|null|
+snapshot|7867|
+snapshot|7868|
+stop|10|null|lexical-binding|null|a0=19;
+snapshot|7867|
+snapshot|7868|
+snapshot|8059|[item, result]
+line|13|a0=19;i0=-1;
+snapshot|7867|
+snapshot|7868|
+snapshot|8062|[item, result, restored]
+done|2:a0=19;i0=-1;r0=3;
+call|1
+snapshot|8051|
+snapshot|8052|
+snapshot|8053|
+snapshot|8054|[item]
+stop|8|null|null|null|
+snapshot|7867|
+snapshot|7868|
+stop|10|19|lexical-binding|null|a0=19;
+snapshot|7867|
+snapshot|7868|
+snapshot|8059|[item, result]
+line|13|a0=19;i0=19;
+snapshot|7867|
+snapshot|7868|
+snapshot|8062|[item, result, restored]
+done|22:a0=19;i0=19;r0=3;
+call|0
+snapshot|8051|
+snapshot|8052|
+done|skip

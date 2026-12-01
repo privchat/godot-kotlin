@@ -3705,6 +3705,28 @@ def inline_initialized_values(source):
     return fixture, expected
 
 
+def inline_assignment_visibility(source):
+    function = "kotlin_inline_assignment_visibility"
+    markers = ("inline assignment before the write", "inline assignment after the write",
+               "outer value after inline assignment", "after inline assignment visibility")
+    body = method_lines(source, function)
+    anchors = [next(i for i, line in body if line.endswith(f"// {marker}")) for marker in markers]
+    before, inner, restored, after = anchors
+    fixture = {
+        "anchors": anchors, "present_locals": {line: ["item"] for line in anchors[1:]},
+        "calls": [[function, 2], [function, 1], [function, 0]], "integer_arguments": True,
+        "results": ["2:a0=19;i0=-1;r0=3;", "22:a0=19;i0=19;r0=3;", "skip"],
+    }
+    expected = []
+    for item, subtotal in ((None, -1), (19, 19)):
+        for line, trace, visible_item in (
+            (before, "", None), (inner, "a0=19;", item),
+            (restored, f"a0=19;i0={subtotal};", 3), (after, f"a0=19;i0={subtotal};r0=3;", 3),
+        ):
+            expected.append(([STORE, line, function], {"continuationTrace": trace, "item": visible_item}))
+    return fixture, expected
+
+
 def array_callback_results(source):
     function = "kotlin_array_callback_results"
     body = method_lines(source, function)
@@ -4203,6 +4225,7 @@ CASES = {
     "unsupported-inline-shadows": unsupported_inline_shadows,
     "inline-local-shadows": inline_local_shadows,
     "inline-initialized-values": inline_initialized_values,
+    "inline-assignment-visibility": inline_assignment_visibility,
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
@@ -4385,6 +4408,10 @@ def verify(root, engine, log, case):
         if any("item" not in variables or ("fresh" in variables) != (frame[1] == inner)
                for frame, variables in stops):
             raise RuntimeError(f"An initialized inline local was missing or escaped its callback, see {log}")
+    if case == "inline-assignment-visibility":
+        before = fixture["anchors"][0]
+        if any(("item" in variables) == (frame[1] == before) for frame, variables in stops):
+            raise RuntimeError(f"An unwritten inline local exposed a stale caller value, see {log}")
     if case == "destination-collection-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

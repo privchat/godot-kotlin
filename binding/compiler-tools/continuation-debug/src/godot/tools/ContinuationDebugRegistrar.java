@@ -766,11 +766,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                 isDestructuredLambdaComponent(variable, parameterBody);
                             boolean boundComponent = destructured &&
                                 (collectionBody != null || isDebuggerScalar(variable.getType()));
-                            // A first-line declaration can shadow the caller's
-                            // last statement snapshot before the source scanner runs.
-                            boolean unsupportedLocal = variable.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() &&
-                                !variable.getName().isSpecial() && !isDebuggerScalar(variable.getType());
-                            if (destructured && !boundComponent || unsupportedLocal)
+                            // A first-line declaration can shadow the caller's last snapshot
+                            // before the source scanner runs or before its first assignment.
+                            boolean unreadableLocal = variable.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() &&
+                                !variable.getName().isSpecial() &&
+                                (variable.getInitializer() == null || !isDebuggerScalar(variable.getType()));
+                            if (destructured && !boundComponent || unreadableLocal)
                                 hideInlineBinding(variable.getName());
                             if (boundComponent || shadowed != null && refreshableScalar(variable, true) &&
                                 variable.getInitializer() != null) {

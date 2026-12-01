@@ -8047,6 +8047,21 @@ class BreakStore : GodotScript() {
         return "$restored:$continuationTrace" // after initialized inline values
     }
 
+    fun kotlin_inline_assignment_visibility(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "skip"
+        val item = 3L
+        val result = 19L.let { seed -> val item: Long?; item = listOf(0L,
+            continuationBranchItem("a", 0, seed), // inline assignment before the write
+        ).sum().takeIf { mode != 2L }; listOf(0L,
+            continuationBranchItem("i", 0, item ?: -1L), // inline assignment after the write
+        ).sum() }
+        val restored = listOf(result,
+            continuationBranchItem("r", 0, item), // outer value after inline assignment
+        ).sum()
+        return "$restored:$continuationTrace" // after inline assignment visibility
+    }
+
     private fun continuationArrayText(tag: String, item: String): Int {
         continuationTrace += "$tag$item;"
         return item.length
