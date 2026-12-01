@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- CodeEdit 可通过 Kotlin Analysis API 直接定位 `in` 与 `!in` 左操作数的函数引用。验证 contains 参数类型、完整诊断、无效接收者拒绝和 FIR 回退。[CodeEdit 验收](../logs/development/beta3-p0-membership-reference-navigation/result.json)
+- 立即回调内部的对象或惰性委托声明遮蔽外层变量时，续行断点隐藏旧值并在返回后恢复。断点保留惰性求值顺序。[调试验收](../logs/development/beta3-p0-inline-local-shadows/result.json)
+- 目标路径齐全后，子模块恢复可逐个归档一侧独有的已核验普通文件。归档保留文件标识，后来通过旧句柄写入的内容可导出，随后可交换共同路径上的文件。[Git 恢复验收](../logs/development/beta3-p0-submodule-retired-exclusive-files/result.json)
+- RenderingServer 和场景渲染对象的窄整数调用及属性检查原生位宽。官方 C# 和 Kotlin 验证属性保全和对象释放。[官方 C# 对照](../logs/development/beta3-p0-rendering-integer-widths/result.json)
 - CodeEdit 使用构造委托的接收者、参数映射与错误诊断定位函数引用。覆盖父类主构造调用和次构造的 super／this 委托。[CodeEdit 验收](../logs/development/beta3-p0-delegated-constructor-reference-navigation/result.json)
 - 续行断点在立即回调的对象参数遮蔽外层标量时隐藏旧值，保留同级可读参数并在返回后恢复外层值。[调试验收](../logs/development/beta3-p0-unsupported-inline-shadows/result.json)
 - 子模块可连续恢复多个缺失子树，再逐个交换至多两个已核验的异侧文件，保全原文件内容和文件标识。[Git 恢复验收](../logs/development/beta3-p0-submodule-subtrees-and-two-exchanges/result.json)
