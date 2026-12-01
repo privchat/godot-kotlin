@@ -1,0 +1,75 @@
+{
+  "base": "1adbc836a7118a50b14052c8cffa64faf824a97a",
+  "scope": "Restore original staging using the already active exact target shared base, then independently reconstruct the raw primary before rewinding detached HEAD.",
+  "native_git": "git version 2.54.0 (Apple Git-157)",
+  "macos": "27.2.1",
+  "verification": "Native Git helper plus pinned official beta3 Mac arm64 headless Tools menu. The existing extension was reused without compiling. Runtime player was outside this editor-only verification.",
+  "verdict": {
+    "stock": "Native restore and rewind exit 0 but restore flattened the previously split index.",
+    "candidate": "Both actions exit 0. The first action keeps the same active shard, and the second changes only HEAD and its reflog.",
+    "refusals": [
+      "late same-byte identity change of shared index",
+      "late same-byte identity change of main index",
+      "late caller-held index.lock",
+      "base shard not equal to complete target tree",
+      "stage-equivalent primary with unrecognized optional extension at rewind"
+    ],
+    "controls": [
+      "ordinary full index reverse",
+      "exact original recorded split reverse",
+      "forward split continuation and its refuses"
+    ],
+    "protected_scope": [
+      "unaffected worktree files",
+      "existing shard inode and bytes",
+      "primary inode and bytes during rewind",
+      "receipt",
+      "enclosing project index and refs",
+      "child branch refs",
+      "user lock"
+    ]
+  },
+  "source_sha256": {
+    "submodule_step_receipt.py": "a02227305923d279e238b85eadfc8e945e9205b19a41507775ab5aa05c7abb50",
+    "parity/editor_vcs.py": "3a10aa9e5d6455507aad0c13b49cedf3cd0df353fc3b56d58cd573e22ef3b9f2"
+  },
+  "stock_helper_sha256": "ac5e467848df21b0c37d7065d2c170756f9da561ea84bbe8ad0ba9b25364bbf1",
+  "patch_sha256": "49b5c57bbf039b66b7677cf991235ccb3979bfd92192f27a5f3fe951625904e9",
+  "artifact_sha256": {
+    "candidate.log": "45e7acde36d7bef11689755ffaca1c7e549c3b0e8d2732f35a6860910d71fc38",
+    "forward-control.log": "ca181a0c00bef59a9bfb4ed3ddc59619f0f06dbc8f99109b05d1d0a2b26b1b95",
+    "menu-candidate.json": "2daa4a472c4a475bbd3b21cac41a215b2d318981ca9be9d8f1738b6573860c01",
+    "menu-candidate.log": "370f02339e91e528f92fa39ce19882b36186d3a7678fea95cac13c4393f64ffe",
+    "menu-stock.log": "a506044699d90708e8ca901b454a4769c9658abf5fd42ff2524849a988e669ef",
+    "reproduce-forward.py": "e514f0665878a6597953ebb170d7f72dd51ea0d0c5b4d01b13130bd9e0065dbb",
+    "reproduce.py": "7817b5b1ae34708a7bfcbe299e296b3d52bd6dd0eb1c5ec85671c3ee0e56a84b",
+    "stock.log": "2643b3fac989e095a76a0b5740d9af3511f82be609c18e4ca9fb6f426a176bff"
+  },
+  "remaining_boundary": "New shared shard publication, an unverified shared base, and a stage-equivalent raw index without a complete canonical proof remain unsupported.",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_locked_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "c37626f63658a693be328f58513679d67a8127b8fb3767fd0a7d1a1749120d81"
+  },
+  "menu_runs": {
+    "menu-stock": {
+      "exit": 1,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "61dc90c674812858f83f5f465f965002aa13a445acc8126412a1200b1825ad72"
+    },
+    "menu-candidate": {
+      "exit": 0,
+      "confirmed_editor_phases": [
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true",
+        "VCS_SUBMODULE_RECEIPT case=receipt-before-partial-split-complete phase=inspect cleanup=true ok=true"
+      ],
+      "raw_log_sha256": "3263925b32378120134cb26ef05835c0e760748b71c143d8ba1b1e84579ca8e8"
+    }
+  }
+}

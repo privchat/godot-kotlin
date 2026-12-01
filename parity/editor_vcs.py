@@ -8247,10 +8247,10 @@ def main() -> int:
             args.submodule_step_repair_original_index_only == args.submodule_step_repair_target_index_only):
         parser.error("--submodule-step-repair-split-index requires one index repair direction")
     if args.submodule_step_preserve_split_index:
+        continuation = args.submodule_step_finish_index_before_head_only or args.submodule_step_restore_index_before_rewind_only
         modes = (args.submodule_step_restore_index_only, args.submodule_step_finish_index_only,
-                 args.submodule_step_finish_index_before_head_only)
-        if sum(modes) != 1 or (args.submodule_step_finish_index_before_head_only and
-                              args.submodule_step_preserve_split_index != "complete"):
+                 args.submodule_step_finish_index_before_head_only, args.submodule_step_restore_index_before_rewind_only)
+        if sum(modes) != 1 or (continuation and args.submodule_step_preserve_split_index != "complete"):
             parser.error("--submodule-step-preserve-split-index requires one supported index completion mode")
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)

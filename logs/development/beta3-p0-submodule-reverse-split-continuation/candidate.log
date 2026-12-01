@@ -1,0 +1,35 @@
+positive --stage 0 {'record': '19d18a9d0a66ec262e383c217dc7152bd13d81c0dae2a68fc3424ba2577b7574'}
+positive --inspect-restore-index 0 {'state': 'ready', 'index': 'ffab00d4fb00447cc8ab54d0ffa207728722479c23ee8c642d260b8397036a7a', 'head': '7b32f27322f1d9f56a5874c067111b24b32542d0', 'split_index_preserved': True}
+positive --restore-index 0 {'state': 'index-restored', 'split_index_preserved': True}
+positive --inspect-rewind 0 {'state': 'ready', 'index': '72771fd5126fdb68ff0ae1b2c5d4e733584848e4d33aee59b5a8650e33c2d8ec'}
+positive --rewind-partial 0 {'state': 'rewound'}
+late-shard --stage 0 {'record': '7d761661d533549e72a8dd13d828fad25d82b618889d7657fbe3c61e1248ec93'}
+late-shard --inspect-restore-index 0 {'state': 'ready', 'index': 'fe47928d6761039a23efe3df0990cc59a13248b7398d3ae7e1cb7adde65b1d74', 'head': '4fc3ec3d7530f99b625bb2caeba06231b5daa201', 'split_index_preserved': True}
+late-shard --restore-index 0 {'state': 'index-restored', 'split_index_preserved': True}
+late-shard --inspect-rewind 0 {'state': 'ready', 'index': 'bf39bed393055f12aee4a6fdc74d235c22d97f1d367439f113dc88e7bb09bdbd'}
+late-shard --rewind-partial 1 {'reason': 'the staged state or index lock changed after confirmation opened'}
+late-primary --stage 0 {'record': '91a521387726cec68b5d19b805bb1e10de04c71378ccb7c9f21be326af77c30c'}
+late-primary --inspect-restore-index 0 {'state': 'ready', 'index': 'd14c98f7c4deae8969a2b56879a0362f3502b77d581aebfccd0a833f9daa0eb6', 'head': '3273f4e656b21b68af070b22154c34017306e789', 'split_index_preserved': True}
+late-primary --restore-index 0 {'state': 'index-restored', 'split_index_preserved': True}
+late-primary --inspect-rewind 0 {'state': 'ready', 'index': 'ef76928e67194a79658f541084459e50a6dbdd647356124fb28210ee7e424951'}
+late-primary --rewind-partial 1 {'reason': 'the staged state or index lock changed after confirmation opened'}
+existing-lock --stage 0 {'record': '3e148b0f0a8e31c076614d34eddc0decd43996b339b4a36228ab5dac58991bed'}
+existing-lock --inspect-restore-index 0 {'state': 'ready', 'index': 'ffa79ade23a7868270a25e30e51cff24da73c08d9058c80b0c370968a1f506cf', 'head': '6127e91922290f12b303d3dc7030fbc4aa0df48f', 'split_index_preserved': True}
+existing-lock --restore-index 0 {'state': 'index-restored', 'split_index_preserved': True}
+existing-lock --inspect-rewind 0 {'state': 'ready', 'index': '219efb648acad40f6e0e153d61b2520fb69b5c49d39660aa53df1671f7b23254'}
+existing-lock --rewind-partial 1 {'reason': "[Errno 17] File exists: 'index.lock'"}
+full --stage 0 {'record': '543dca14f369d66b54bb3baac54ba3df4966416b41f38a73412af57484d6a29b'}
+full --inspect-restore-index 0 {'state': 'ready', 'index': 'a002f186df0d1a40f2ffcf1f9e2fd14f9d1de21d7363f9b4d884d5484eb3490b', 'head': 'def870b0fa58332b9011568967e311cef5ab9cba', 'split_index_preserved': False}
+full --restore-index 0 {'state': 'index-restored', 'split_index_preserved': False}
+full --inspect-rewind 0 {'state': 'ready', 'index': '0bb9166e5354e0aa09bb6c283ebae3b6c71c56abf334c8b7952f56ce23ddd7dd'}
+full --rewind-partial 0 {'state': 'rewound'}
+wrong-shard --stage 0 {'record': '3ef77eaa84350d4eca8ec8cb9a78b26195df9ab5737ea17575f0505787b018ad'}
+wrong-shard --inspect-restore-index 1 {'reason': 'Git index contains an entry or absence outside the two recorded trees'}
+noncanonical --stage 0 {'record': 'ba70a6a1f870935bc19901367d792b85a6c6aaef07b1395094fe1f6bc99876c3'}
+noncanonical --inspect-restore-index 0 {'state': 'ready', 'index': '5ede0a7f59e7f9ea417d4898f8cc49013442cffe24d31b863b5af45a3686a1e7', 'head': '255d1564766d83f4f0513b77552e7309e1f3e12d', 'split_index_preserved': True}
+noncanonical --restore-index 0 {'state': 'index-restored', 'split_index_preserved': True}
+noncanonical --inspect-rewind 1 {'reason': 'the index is neither the recorded nor the rebuilt original'}
+recorded-split --stage 0 {'record': '77a8462053a557d8c17589d6fcbb820cf855d8077ba674dddf18a9670504c5ea'}
+recorded-split --inspect-rewind 0 {'state': 'ready', 'index': '61e82c6ebaca75e920576055865618945ad21cd48ddd1f2921e6bbc33bc05840'}
+recorded-split --rewind-partial 0 {'state': 'rewound'}
+R99_DIRECT_HELPER_COMPLETE False

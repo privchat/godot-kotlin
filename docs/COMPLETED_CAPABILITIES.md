@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 目标子模块已发布后，原索引可基于核验过的目标分片重建；重新打开原生工具菜单后，回退 HEAD 前会重新生成并逐字节核对该索引。真实 beta3 验证正例、原始分离索引和普通索引对照，以及暂存条目等价但原始字节不符的拒绝。[实跑](../logs/development/beta3-p0-submodule-reverse-split-continuation/manifest.json)
+
 - 十种 Kotlin PackedArray 包装类型的私有 setter 支持独立调试帧中的脱离运行时快照。真实远程调试读到原生 Variant 类型、精确值、空数组和 NIL。每个快照最多 64 个值和 4096 个文本代码单元，超限显示说明。通用对象调试对照同时通过。[实跑](../logs/development/beta3-p0-debugger-packed-setters/result.json)
 
 - 有明确包声明的同包跨文件函数类型别名可衔接后续显式导入。真实 CodeEdit 在 256 文件预算下区分 Int 和 String 重载，跨文件私有别名、缺中间别名和缺精确重载均拒绝。上一版显式泛型导入链同步通过。[实跑](../logs/development/beta3-p0-same-package-reference-alias/result.json)

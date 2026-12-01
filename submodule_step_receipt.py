@@ -299,7 +299,8 @@ def verify_mixed_index(checkout, admin, before, after, *, require_mixed=True):
     return actual
 
 
-def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, index_bytes, oid_length, *, replacement=None):
+def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, index_bytes, oid_length, *,
+                               replacement=None, rebuild_from_commit=None):
     """Resolve any shared index in private Git storage without refreshing its live mtime."""
     shared_names = [name for name in os.listdir(admin_fd)
                     if re.fullmatch(rf"sharedindex\.[0-9a-f]{{{oid_length}}}", name)]
@@ -340,14 +341,25 @@ def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, 
     staged = verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False)
     need(staged == entries, "materializing the shared index changed its stage-zero entries")
     prepared = None
-    if replacement is not None and staged != stage_zero(replacement):
+    if replacement is not None and (rebuild_from_commit is not None or staged != stage_zero(replacement)):
         # Only a delta against this exact already-published shard can be
         # installed atomically by replacing the ordinary Git index lock.
-        (probe_admin / "index").write_bytes(index_bytes)
+        base = staged
+        if rebuild_from_commit is None:
+            (probe_admin / "index").write_bytes(index_bytes)
+        else:
+            # Rewind must be able to rebuild the exact raw index without
+            # relying on the existing delta or on the interrupted primary.
+            base_tree = plain_tree(checkout, admin, rebuild_from_commit)
+            verify_tree_spellings(replacement, base_tree)
+            (probe_admin / "index").write_bytes(contents)
+            base = verify_mixed_index(checkout, probe_admin, base_tree, base_tree, require_mixed=False)
+            need(base == stage_zero(base_tree), "the shared base is not the complete recorded target tree")
+            git(checkout, probe_admin, "-c", "splitIndex.sharedIndexExpire=never", "update-index", "--split-index")
         removed = b"".join(b"0 " + b"0" * oid_length + b"\t" + path + b"\0"
-                           for path in sorted(staged.keys() - replacement.keys()))
+                           for path in sorted(base.keys() - replacement.keys()))
         updated = b"".join(b"100644 " + oid + b"\t" + path + b"\0"
-                           for path, oid in sorted(replacement.items()) if staged.get(path) != b"100644 " + oid + b" 0")
+                           for path, oid in sorted(replacement.items()) if base.get(path) != b"100644 " + oid + b" 0")
         git(checkout, probe_admin, "-c", "core.splitIndex=true", "-c", "splitIndex.maxPercentChange=100",
             "-c", "splitIndex.sharedIndexExpire=never", "update-index", "-z", "--index-info",
             input_data=removed + updated)
@@ -1716,27 +1728,27 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
         split_repair, split_replacement = {}, None
-        if mixed_index or finish_index or (restage and previous == destination):
+        if restage:
+            rebuild_from_commit = staged_side if restore_index and previous != destination else None
             actual, split_repair, split_replacement = verify_file_recovery_index(
-                stack, checkout, admin, admin_fd, files, staged, index_bytes, len(previous), replacement=files)
+                stack, checkout, admin, admin_fd, files, staged, index_bytes, len(previous),
+                replacement=files, rebuild_from_commit=rebuild_from_commit)
             if mixed_index:
                 need(actual not in (stage_zero(files), stage_zero(staged)), "Git index does not need mixed-index recovery")
             else:
                 side = "target" if restore_index else "original"
                 need(actual == stage_zero(staged), f"Git index does not contain the complete {side} tree")
-        elif restore_index:
-            actual = verify_mixed_index(checkout, admin, files, staged, require_mixed=False)
-            need(actual == stage_zero(staged), "Git index does not contain the complete target tree")
-        elif not rewind:
-            actual, split_repair, _ = verify_file_recovery_index(
-                stack, checkout, admin, admin_fd, files, files, index_bytes, len(previous))
-            need(actual == stage_zero(files), "Git index does not contain the complete expected tree")
         else:
-            verify_index(checkout, admin, staged)
-        if rewind and index != leaf["metadata"]["index"]:
-            restored = replacement_index(stack, checkout, admin, original, files)
-            _, rebuilt = owned_file(owned_directory(stack, restored.parent), restored.name, limit=16_777_216)
-            need(index == rebuilt[-1], "the index is neither the recorded nor the rebuilt original")
+            rebuilding = rewind and index != leaf["metadata"]["index"]
+            actual, split_repair, rebuilt_index = verify_file_recovery_index(
+                stack, checkout, admin, admin_fd, files, files, index_bytes, len(previous),
+                replacement=files if rebuilding else None, rebuild_from_commit=target if rebuilding else None)
+            need(actual == stage_zero(files), "Git index does not contain the complete expected tree")
+            if rebuilding:
+                if not split_repair:
+                    rebuilt = replacement_index(stack, checkout, admin, original, files)
+                    rebuilt_index, _ = owned_file(owned_directory(stack, rebuilt.parent), rebuilt.name, limit=16_777_216)
+                need(index_bytes == rebuilt_index, "the index is neither the recorded nor the rebuilt original")
         if restage:
             need(staged != files, "the recorded index trees have no distinct staging state")
         # Inspect the complete tree without resolving the live split index again.

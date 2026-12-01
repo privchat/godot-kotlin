@@ -1,0 +1,6 @@
+positive --stage 0 {'record': '9c6db85ca3697ef6e5c3b505b75ecd562f974df6f4188a2eb6d1ba3f744c2c0b'}
+positive --inspect-restore-index 0 {'state': 'ready', 'index': 'a24c5bbd70d7aae4b2eb0e5cfe047da96c64ab1f4049016c63f3c4c9602901c8', 'head': 'add00a7938f6b9b8d28bf65a7196260dd7fb6915', 'split_index_preserved': False}
+positive --restore-index 0 {'state': 'index-restored', 'split_index_preserved': False}
+positive --inspect-rewind 0 {'state': 'ready', 'index': '0bb9166e5354e0aa09bb6c283ebae3b6c71c56abf334c8b7952f56ce23ddd7dd'}
+positive --rewind-partial 0 {'state': 'rewound'}
+R99_DIRECT_HELPER_COMPLETE True

@@ -628,7 +628,9 @@ The mixed-index repair menu can use Git to generate a new split delta against th
 
 The target-index completion and original-index restoration actions also reuse the existing checked shard when detached HEAD and the full working tree already match the recovery destination. Each publishes the verified main index and preserves the shared shard's name, bytes and inode. [Headless menu evidence](../logs/development/beta3-p0-submodule-complete-split-index/manifest.json)
 
-If the working tree already matches the target and detached HEAD still points to the original commit, **Finish Target Index** also preserves the active split shard. **Finish Checkout** can then advance detached HEAD and its reflog, verifying the existing index and shard. Shard and index replacement after preview, and a caller-held index lock, prevent the ref update. Rewinding after a split-index rebuild still requires a recorded original index that the rewind can verify. [Headless menu evidence](../logs/development/beta3-p0-submodule-forward-split-continuation/manifest.json)
+If the working tree already matches the target and detached HEAD still points to the original commit, **Finish Target Index** also preserves the active split shard. **Finish Checkout** can then advance detached HEAD and its reflog, verifying the existing index and shard. Shard and index replacement after preview, and a caller-held index lock, prevent the ref update. [Headless menu evidence](../logs/development/beta3-p0-submodule-forward-split-continuation/manifest.json)
+
+In the reverse direction, **Restore Original Index** can rebuild the primary against the active target shard when that shard represents the complete recorded target tree. **Rewind Checkout** reconstructs the canonical raw index independently and compares the complete byte sequence before moving detached HEAD and its reflog. The recorded original index is also accepted when it verifies. A stage-equivalent index with different bytes or an unverified base shard prevents the ref update. [Headless menu evidence](../logs/development/beta3-p0-submodule-reverse-split-continuation/manifest.json)
 
 ### 恢复完全缺失的结构祖先
 

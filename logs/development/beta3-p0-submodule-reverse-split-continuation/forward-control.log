@@ -1,0 +1,26 @@
+positive --stage 0 {'record': 'd60d1afe1fae498a96850971fbb499db7c90baa098e9a01a47d71b486e8bb1a3'}
+positive --inspect-finish-index 0 {'state': 'ready', 'index': 'b9f9902468ec565b996cd1395da35a7b7a5a8014ceea4cc0ead02189d2c610e4', 'head': 'd53a203e4172835266e52666bfa87bf296c7b186', 'split_index_preserved': True}
+positive --finish-index 0 {'state': 'index-finished', 'split_index_preserved': True}
+positive --inspect-partial 0 {'state': 'ready', 'index': 'e290e0ff1c58f4beea614953a2d167c5709163a2b7f98554ac0dad4c58db5664'}
+positive --finish-partial 0 {'state': 'finished'}
+late-shard --stage 0 {'record': 'c94929d0d2de463a2b46beaa461a92bf52e03b84d5294ed1f459a07c29798b36'}
+late-shard --inspect-finish-index 0 {'state': 'ready', 'index': '2437c62e1f42d876eb68a86b81d98ae88cf54e5b84547c9342ac9a86d2d5ad49', 'head': '60209c2e824e118c0b76971cf0e86466779ae78e', 'split_index_preserved': True}
+late-shard --finish-index 0 {'state': 'index-finished', 'split_index_preserved': True}
+late-shard --inspect-partial 0 {'state': 'ready', 'index': '2632e2d09677f817174334492330c381194a46e35e20fc33ef9f8e2f900cae9c'}
+late-shard --finish-partial 1 {'reason': 'the staged state or index lock changed after confirmation opened'}
+late-primary --stage 0 {'record': 'eb92ec75b0fafcd5abb44eb96032cefff3cf0b2d4dafae0a2e93efb71e3ed88e'}
+late-primary --inspect-finish-index 0 {'state': 'ready', 'index': '6897293df9931ef235c111fbedad675ccd1aeabd2c70b9b3bcaa3624e911edf8', 'head': '49a7401f8182aed38465e34809d9075aa6fb90cd', 'split_index_preserved': True}
+late-primary --finish-index 0 {'state': 'index-finished', 'split_index_preserved': True}
+late-primary --inspect-partial 0 {'state': 'ready', 'index': 'e6d48091e06b01d3076164ea946ebe19106492a780c2ee9137795c47149cd336'}
+late-primary --finish-partial 1 {'reason': 'the staged state or index lock changed after confirmation opened'}
+existing-lock --stage 0 {'record': '803d502e33727e66f21b9ff37098ea01d6b483f72ac98fbf3849ada99274e5e3'}
+existing-lock --inspect-finish-index 0 {'state': 'ready', 'index': '81506db2acbd34e2ea645288b9b2604db2f50af0e6a2742e7f70dc1360ca1edb', 'head': '11a74302690b3383fee8b7874a945b329229513d', 'split_index_preserved': True}
+existing-lock --finish-index 0 {'state': 'index-finished', 'split_index_preserved': True}
+existing-lock --inspect-partial 0 {'state': 'ready', 'index': '0fe19b7c7fd5d866a762af8450c632c64180609211f698d98e9060f6732cc058'}
+existing-lock --finish-partial 1 {'reason': "[Errno 17] File exists: 'index.lock'"}
+full --stage 0 {'record': '8c6cfb70b4aca3a138390c4eda1efa9f69d26562ed35ef36bd1d581f1a06f103'}
+full --inspect-finish-index 0 {'state': 'ready', 'index': 'fcfb74308199ac5882cbb7bf56c2744e5986d23af5a112500aa2030ad0c07770', 'head': 'e14813da4f866567cb2019e58000c14297bb68a3', 'split_index_preserved': False}
+full --finish-index 0 {'state': 'index-finished', 'split_index_preserved': False}
+full --inspect-partial 0 {'state': 'ready', 'index': 'ca70f2b09fbfe974a76be75fd49a981c9ecf43233c6840eb731bdf1c7d8ea3f6'}
+full --finish-partial 0 {'state': 'finished'}
+R98_DIRECT_HELPER_COMPLETE False
