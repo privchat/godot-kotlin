@@ -1,0 +1,6 @@
+IrConstImpl 109-114 enum:
+IrGetEnumValueImpl 138-143 READY
+IrConstImpl 151-162  singleton:
+IrGetObjectValueImpl 169-174 Thing
+IrConstImpl 176-182  unit:
+IrGetObjectValueImpl 189-200 kotlin.Unit

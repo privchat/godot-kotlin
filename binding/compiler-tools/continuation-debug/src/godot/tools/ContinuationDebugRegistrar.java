@@ -60,6 +60,7 @@ import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
 import org.jetbrains.kotlin.ir.expressions.IrGetClass;
+import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue;
 import org.jetbrains.kotlin.ir.expressions.IrGetField;
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue;
 import org.jetbrains.kotlin.ir.expressions.IrGetValue;
@@ -4955,6 +4956,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (argument instanceof IrConst) return null;
             if (argument instanceof IrClassReference || argument instanceof IrGetClass)
                 return classLiteralTemplateOperand(argument, template);
+            if (argument instanceof IrGetObjectValue object)
+                return namedValueTemplateOperand(argument, template, object.getSymbol().getOwner().getName().asString());
+            if (argument instanceof IrGetEnumValue entry)
+                return namedValueTemplateOperand(argument, template, entry.getSymbol().getOwner().getName().asString());
             var location = templateOperandLocation(expressionSite(argument), template);
             return location != null ? location : templateOperandLocation(structuredValueStart(argument), template);
         }
@@ -4978,6 +4983,53 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 last = token;
             }
             return previous == KtTokens.COLONCOLON && last == KtTokens.CLASS_KEYWORD ? location : null;
+        }
+
+        private Site namedValueTemplateOperand(IrExpression argument, Site template, String declarationName) {
+            var start = site(argument.getStartOffset());
+            if (start == null) return null;
+            var location = templateOperandLocation(start, template);
+            if (location == null && argument instanceof IrGetEnumValue)
+                location = templateOperandLocation(enumQualifierStart(start), template);
+            if (location == null) return null;
+            var span = sourceSpan(location, site(argument.getEndOffset()));
+            if (span == null) return null;
+
+            // A Unit or object read may have been inserted by the compiler. Require an
+            // explicit identifier or qualified identifier ending in the resolved name.
+            var lexer = new KotlinLexer();
+            lexer.start(span);
+            boolean needsIdentifier = true;
+            String name = null;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (needsIdentifier ? token != KtTokens.IDENTIFIER : token != KtTokens.DOT) return null;
+                if (needsIdentifier) name = lexer.getTokenText();
+                needsIdentifier = !needsIdentifier;
+            }
+            return !needsIdentifier && (declarationName.equals(name) ||
+                ("`" + declarationName + "`").equals(name)) ? location : null;
+        }
+
+        private Site enumQualifierStart(Site member) {
+            // FIR can give the enum value only the member token's span. Rewind
+            // across a dotted identifier chain on its own line, then require
+            // the long-template lexer to have indexed that exact first token.
+            int column = entry.getColumnNumber(member.offset());
+            var lexer = new KotlinLexer();
+            lexer.start(lines.get(member.line()).substring(0, column));
+            int first = -1;
+            IElementType previous = null;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (token == KtTokens.IDENTIFIER) {
+                    if (previous != KtTokens.DOT) first = lexer.getTokenStart();
+                } else if (token != KtTokens.DOT || previous != KtTokens.IDENTIFIER) {
+                    first = -1;
+                }
+                previous = token;
+            }
+            return previous == KtTokens.DOT && first >= 0 ? site(member.offset() - column + first) : null;
         }
 
         private Site templateOperandLocation(Site start, Site template) {

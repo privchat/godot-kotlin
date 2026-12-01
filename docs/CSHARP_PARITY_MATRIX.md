@@ -48,6 +48,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 CodeEdit 补验引用预期类型使用全限定别名时的精确重载及拒绝边界。[实跑](../logs/development/beta3-p0-qualified-expected-reference-alias/result.json)
 
+官方 beta3 远程调试补验插值中的单例、限定 Unit 和枚举成员，14 个作者停点通过。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
+
 官方 beta3 远程调试补验字符串插值中的静态和动态 `::class`，共 11 个作者停点。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)
 
 官方 beta3 远程调试补验带注释、括号及局部变量读取的模板插值，九个作者停点及求值顺序通过。 [实跑](../logs/development/beta3-p0-authored-interpolation-operands/result.json)

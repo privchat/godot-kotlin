@@ -1961,6 +1961,27 @@ class BreakStore : GodotScript() {
                 text("n", "wrong")::class // unopened class interpolation
             }"
         }
+        if (mode == 12L) {
+            observed += 12L
+            return "values:${text("w", "start")}${ // singleton entry trivia
+                DebugTemplateSingleton // authored singleton interpolation
+            }:${
+                kotlin.Unit // authored qualified Unit interpolation
+            }"
+        }
+        if (mode == 13L) {
+            observed += 13L
+            return """enum:${
+                (
+                    DebugTemplateChoice.READY // authored enum interpolation
+                )
+            }: ${text("x", "end")}"""
+        }
+        if (mode == 14L && test("y", false)) {
+            return "enum:${
+                DebugTemplateChoice.READY // unopened enum interpolation
+            }"
+        }
         return text("z", "none")
     }
 
@@ -11223,3 +11244,9 @@ private class ContinuationCompoundCell(private val effect: (String) -> Unit) {
         stored += delta
     }
 }
+
+private object DebugTemplateSingleton {
+    override fun toString(): String = "one"
+}
+
+private enum class DebugTemplateChoice { READY }
