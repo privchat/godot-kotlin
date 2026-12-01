@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 超预算函数引用导航可沿全限定、同位转发且声明完整的集合别名链找到精确重载。真实 CodeEdit 覆盖两层包装和缺失内层的拒绝，索引专项核对了八层上限和九层拒绝。[实跑](../logs/development/beta3-p0-custom-wrapper-alias-chain/result.json)
+
 - 子模块同时缺失普通子树及现存父目录下的散文件时，正向和反向可以先恢复整棵子树，再逐个确认散文件。官方 beta3 Tools 与真实 Git 分别验证 40 文件两方向、64 文件边界、分离索引及十种拒绝条件。[实跑](../logs/development/beta3-p0-grouped-missing-mixed-ordinary/manifest.json)
 
 - 引用列表使用自身或重叠子视图作为批量成员条件时，先固定成员集合，再逐个释放实际移除的引用。真实导出属性的 8 个重叠用例通过，24 张凭证全部释放。独立条件及既有批量变更另有 26 个回归用例通过。[实跑](../logs/development/beta3-p0-owned-list-aliased-bulk/manifest.json)

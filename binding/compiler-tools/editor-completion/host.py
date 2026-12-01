@@ -2915,32 +2915,35 @@ def reference_alias_forward(spelling, formals, prove_wrapper=None):
 
 
 def reference_container_alias(masked, name, arity):
-    """Prove a single direct, public or internal standard collection alias."""
+    """Read an externally visible collection alias forwarding positional parameters."""
     matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
     if len(matches) != 1:
-        return False
+        return None
     alias = matches[0]
     if (alias[0].lstrip().split(maxsplit=1)[0] == "private"
             or enclosing_scopes(masked, masked, alias.start(), "") != ([], None)):
-        return False
+        return None
     parameters = IDENTIFIER.findall(alias[2] or "")
     if len(parameters) != arity or len(set(parameters)) != arity or KOTLIN_HARD_KEYWORDS.intersection(parameters):
-        return False
+        return None
     end = masked.find("\n", alias.end())
     spelling = masked[alias.end():None if end < 0 else end].strip()
     if not spelling.endswith(";") and end >= 0:
         following = skip_whitespace(masked, end + 1)
         if following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
-            return False
+            return None
     spelling = spelling.removesuffix(";").rstrip()
     target = re.match(ANCHOR_TYPE_NAME, spelling)
-    if target is None or REFERENCE_ALIAS_CONTAINER_ARITY.get(QUALIFIED_SEPARATOR.sub(".", target[0])) != arity:
-        return False
+    if target is None:
+        return None
+    qualified_target = QUALIFIED_SEPARATOR.sub(".", target[0])
+    if "." not in qualified_target:
+        return None
     start = skip_whitespace(spelling, target.end())
     if spelling[start:start + 1] != "<":
-        return False
+        return None
     parsed = anchor_type_arguments(spelling, start, apply_anchor_arguments, 0)
-    return parsed is not None and parsed == (parameters, len(spelling))
+    return qualified_target if parsed == (parameters, len(spelling)) else None
 
 
 def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,
@@ -3303,19 +3306,33 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     wrapper_dependencies = set()
 
     def prove_wrapper(qualified_name, arity):
-        package, _, declared = qualified_name.rpartition(".")
-        key = (package, declared)
-        witness = visible_snapshot(key, {package})
-        if witness is None:
-            return False
-        _, alias_text = witness
-        imports = readable_reference_imports(alias_text)
-        if (imports is None or reference_package(alias_text) != package
-                or not reference_container_alias(alias_text, declared, arity)):
-            return False
-        additional_imports.extend(imports)
-        wrapper_dependencies.add(key)
-        return True
+        chain = set()
+        chain_imports = []
+        for _ in range(REFERENCE_ALIAS_CHAIN_LIMIT):
+            package, _, declared = qualified_name.rpartition(".")
+            key = (package, declared)
+            if key in chain:
+                return False
+            witness = visible_snapshot(key, {package})
+            if witness is None:
+                return False
+            _, alias_text = witness
+            imports = readable_reference_imports(alias_text)
+            if imports is None or reference_package(alias_text) != package:
+                return False
+            target = reference_container_alias(alias_text, declared, arity)
+            if target is None:
+                return False
+            chain_imports.extend(imports)
+            chain.add(key)
+            if target in REFERENCE_ALIAS_CONTAINER_ARITY:
+                if REFERENCE_ALIAS_CONTAINER_ARITY[target] != arity:
+                    return False
+                additional_imports.extend(chain_imports)
+                wrapper_dependencies.update(chain)
+                return True
+            qualified_name = target
+        return False
 
     def follow_alias(key, scope, remaining, arity=0):
         if remaining <= 0 or key in followed_aliases:

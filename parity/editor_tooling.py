@@ -1166,10 +1166,14 @@ def main():
                                 "package proof.missing\nimport proof.target.StringRoot\n"
                                 "typealias MissingHop<T> = StringRoot<proof.late.LateList<T>, kotlin.Int>\n")
                             (sources / "ProjectList.kt").write_text(
-                                "package proof.wrapper\ntypealias ProjectList<T> = kotlin.collections.List<T>\n")
+                                "package proof.wrapper\ntypealias ProjectList<T> = proof.inner.InnerList<T>\n")
+                            (sources / "InnerList.kt").write_text(
+                                "package proof.inner\ntypealias InnerList<Input> = kotlin.collections.List<Input>\n")
+                            (sources / "LateList.kt").write_text(
+                                "package proof.late\ntypealias LateList<T> = proof.inner.OmittedList<T>\n")
                             (sources / "ZZOmittedWrapper.kt").write_text(
-                                "package proof.late\n// " + "x" * 16_384
-                                + "\ntypealias LateList<T> = kotlin.collections.List<T>\n")
+                                "package proof.inner\n// " + "x" * 16_384
+                                + "\ntypealias OmittedList<T> = kotlin.collections.List<T>\n")
                         single_input = "T" if generic_hops else "Int"
                         single_output = "R" if expanded_roots else "Int"
                         pair_input = "T" if generic_hops else "String"

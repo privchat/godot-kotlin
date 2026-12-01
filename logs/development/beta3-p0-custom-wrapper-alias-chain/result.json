@@ -1,0 +1,38 @@
+{
+  "baseline": "788d181fb5cd3e28f6e05cc792e462816fa04eff",
+  "native_artifact_source": "bc2c4b30a56c2225825265a514ca4a5b2d53ded8",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "native_rebuilt": false,
+  "command": "python3 parity/editor_tooling.py --only kbudgetcustomhopsreference",
+  "identical_input_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "debug_library": "8fb0d5209be507357b94c1655f05c65ccb2902219a8ccc26d1f9f6eca30b3c6e",
+    "fixture": "193a4ef277ef0da9a9e6e220b556a62682f178adb5ffdde82c10993b338284da",
+    "harness": "beee9f900b8de037731bff4dbb02bde369cc31d4e4941886f532f6ef98fa378d"
+  },
+  "identical_native_input_tree_sha256": "8d9b62dff859be79380e42cb8621399929d32037ca4c26af79bfcb15ed07cd34",
+  "host_sha256": {
+    "before": "e483d3eab75c02aa2ca1a00aab7d738c845a9ec86276ba2417ed1ef2fa2b6762",
+    "after": "c889da05f2a411acf964e3a9a9e59dfa4a096f9c9319f1a8dd000a1a528a80ab"
+  },
+  "index_case_count_per_host": 21,
+  "fixture_index_case_count": 4,
+  "engine_results": {
+    "before": {
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_s": 92.2,
+      "marker": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE int=true string=false custom_wrapper_refused=true omitted_wrapper_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "58559a19d5bb4162aaf6cd337b4427aeb2699b8296ff702e6112ca835bbb7b30"
+    },
+    "after": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_s": 73.7,
+      "marker": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE int=true string=true custom_wrapper_refused=true omitted_wrapper_refused=true omitted_refused=true disk=true over_budget=true",
+      "raw_log_sha256": "4d1ee521f1cd89c6b873b6463a10ec976fc7c720897f275776b15393576e1c88"
+    }
+  }
+}
