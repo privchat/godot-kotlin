@@ -102,7 +102,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     }
     val before = masked.substring(0, start).trimEnd()
     val callableReference = before.endsWith("::")
-    val labelLookup = symbol != null && lookupLabelStart.containsMatchIn(before)
+    val labelLookup = symbol != null && before.hasLookupLabel()
     val annotation = before.endsWith('@') && !labelLookup
     val marker = when {
         annotation -> before.lastIndex
@@ -110,8 +110,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         else -> -1
     }
     val useSite = marker >= 0 && before.substring(marker + 1) in annotationUseSites
-    val dottedAnnotation = symbol == null && before.endsWith('.') &&
-        qualifiedAnnotationStart.find(before)?.groupValues?.get(1)?.let { it.isEmpty() || "$it:" in annotationUseSites } == true
+    val dottedAnnotation = symbol == null && before.endsWith('.') && before.hasQualifiedAnnotation()
     if (annotation || dottedAnnotation || (useSite && symbol == null)) {
         val previous = before.getOrNull(marker - 1)
         if (previous?.isIdentifierPart() == true || previous == '`') return null
@@ -194,12 +193,35 @@ private fun isQuotedArgumentWord(word: String): Boolean {
 // The full label is validated first. Keep both UTF-16 units of supplementary characters in the same word.
 internal fun Char.isQuotedArgumentWordPart(): Boolean = code > 0x7f || isIdentifierPart()
 
-private val lookupLabelStart = Regex("""(?<![\p{L}\p{N}_`])(?:return|break|continue|this)@\z""")
+private val lookupLabelSuffixes = listOf("return@", "break@", "continue@", "this@")
+private val identifierBoundaryCharacter = Regex("""[\p{L}\p{N}_`]""")
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(
-    """(?<![\p{L}\p{N}_`])@(?:([\p{L}_][\p{L}\p{N}_]*):\s*)?(?:[\p{L}_][\p{L}\p{N}_]*\s*\.\s*)+\z""",
+    """@(?:([\p{L}_][\p{L}\p{N}_]*):\s*)?(?:[\p{L}_][\p{L}\p{N}_]*\s*\.\s*)+\z""",
 )
 private val annotationUseSites = setOf("file:", "field:", "property:", "get:", "set:", "receiver:", "param:", "setparam:", "delegate:")
+
+private fun String.hasLookupLabel(): Boolean = lookupLabelSuffixes.any { suffix ->
+    endsWith(suffix) && isTokenBoundary(length - suffix.length)
+}
+
+private fun String.hasQualifiedAnnotation(): Boolean {
+    // The grammar has no other '@' after the trigger. Searching all offsets with lookbehind
+    // made Kotlin/Native re-scan a long masked document on the editor thread.
+    val at = lastIndexOf('@')
+    if (at < 0 || !isTokenBoundary(at)) return false
+    val useSite = qualifiedAnnotationStart.matchAt(this, at)?.groupValues?.get(1) ?: return false
+    return useSite.isEmpty() || "$useSite:" in annotationUseSites
+}
+
+private fun String.isTokenBoundary(offset: Int): Boolean {
+    if (offset == 0) return true
+    val previous = offset - 1
+    val start = if (this[previous].isLowSurrogate() && getOrNull(previous - 1)?.isHighSurrogate() == true) {
+        previous - 1
+    } else previous
+    return !identifierBoundaryCharacter.matches(substring(start, offset))
+}
 
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 

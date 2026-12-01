@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 未保存缓冲区的长注释之后，CodeEdit 可补全接收者并只读跳转到精准声明。官方 beta3 专项在 11 秒内通过，七项普通与限定注解、命名参数及标签回归通过。[源码分析验收](../logs/development/beta3-p0-late-buffer-codeedit/result.json)
+
 - 同步实例 setter 独立帧支持 StringName、NodePath 和 RID。实际 PhysicsServer2D 形状的 RID 在远程协议中保真，恢复后继续读取及修改，最终由调用方释放。可空路径、无效 RID 和同名局部恢复均通过。[调试验收](../logs/development/beta3-p0-handle-setter-argument-snapshots/result.json)
 
 - 中断的子模块可在结构恢复与异侧交换之间，补齐一个普通缺失文件。父目录由另一处已核验的版本控制文件见证。五组正反向实跑保全用户数据、索引和引用，替换父目录及迟到修改继续拒绝。[Git 验收](../logs/development/beta3-p0-submodule-trusted-ordinary-leaf/manifest.json)

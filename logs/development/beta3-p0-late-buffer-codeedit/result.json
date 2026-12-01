@@ -1,0 +1,63 @@
+{
+  "base": "d5108b8de3430f18d56e434958a2c1ab48e0ace8",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "debug_dylib_sha256": "abb96cc31f9a5e77501eee0b874b04d7afdb01b8bc157d77b9572d21d0993ef8",
+  "focused": {
+    "exit": 0,
+    "engine_seconds": 11.0,
+    "receiver_dependency": true,
+    "exact_lookup": true,
+    "sha256": "12702e017b7d917ac9d6c80e8305afe6f815ad19b3d1ef6bb59adb0fbb3b14ff"
+  },
+  "baseline_context": {
+    "engine_watchdog_seconds": 1080,
+    "receiver_dependency": false,
+    "exact_lookup": false,
+    "main_thread_samples": 366,
+    "lookbehind_backtracking_samples": 365
+  },
+  "controls": {
+    "kannotationcompletion": {
+      "exit": 0,
+      "engine_seconds": 32.2,
+      "result": "KOTLIN_ANNOTATION_COMPLETION_RESULT failures=0",
+      "sha256": "4ec1eaeb747b288ce68361b3006cc9de7283a42ba2c4fc6bbd5da2502e77b0b7"
+    },
+    "kannotationpackages": {
+      "exit": 0,
+      "engine_seconds": 70.9,
+      "result": "KOTLIN_ANNOTATION_PACKAGE_RESULT failures=0",
+      "sha256": "e0f4e62dc38241c299c5f352885274eeee3ae037fef9dcb2c600f07784f3ed04"
+    },
+    "knamedargumentcompletion": {
+      "exit": 0,
+      "engine_seconds": 30.0,
+      "result": "KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT failures=0",
+      "sha256": "7c000225f4b8c92602cbbb3b93837def6d82e04600b3b3f1904037e8c4ed9b71"
+    },
+    "kannotationargumentlabels": {
+      "exit": 0,
+      "engine_seconds": 38.5,
+      "result": "KOTLIN_ANNOTATION_ARGUMENT_LABEL_RESULT failures=0",
+      "sha256": "565e921b93a0072adaed0bdd5f0cc71488e860ada6c53dcb95b3759ecd9fec12"
+    },
+    "kreturnlabellookup": {
+      "exit": 0,
+      "engine_seconds": 52.4,
+      "result": "KOTLIN_RETURN_LABEL_LOOKUP_RESULT failures=0",
+      "sha256": "c2da65912210ac2a4a0adf671fe34fb2aff2c76ce03edeb71da8c94f33fe364f"
+    },
+    "klooplabellookup": {
+      "exit": 0,
+      "engine_seconds": 54.0,
+      "result": "KOTLIN_LOOP_LABEL_LOOKUP_RESULT failures=0",
+      "sha256": "f013569ec9525c88e4aeb71451a938bf3a0180f0256cc70a05f4b771bf2fc499"
+    },
+    "kthislabellookup": {
+      "exit": 0,
+      "engine_seconds": 34.6,
+      "result": "KOTLIN_THIS_LABEL_LOOKUP_RESULT failures=0",
+      "sha256": "c61ef82a2b1b68c148763860716de5c384cb299f2f340103f0382325bfe1c3d0"
+    }
+  }
+}

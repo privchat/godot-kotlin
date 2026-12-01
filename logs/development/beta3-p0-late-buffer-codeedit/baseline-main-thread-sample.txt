@@ -1,0 +1,41 @@
+Analysis of sampling Godot (pid 98614) every 1 millisecond
+Process:         Godot [98614]
+Path:            /private/var/folders/*/Godot.app/Contents/MacOS/Godot
+Load Address:    0x104790000
+Identifier:      org.godotengine.godot
+Version:         4.8 (4.8)
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  Python [92590]
+Target Type:     live task
+
+Date/Time:       2026-12-01 17:35:42.733 +0800
+Launch Time:     2026-12-01 17:35:08.093 +0800
+OS Version:      macOS 27.2.1 (26B131)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         879.0M
+Physical footprint (peak):  927.5M
+Idle exit:                  untracked
+----
+
+Call graph:
+    +                                                                           366 kfun:godot.binding.gdVirtualCompleteCode#internal  (in libgodot_kotlin_binding.dylib) + 3048  [0x12ee44824]  ScriptLanguage.kt:995
+    +                                                                             366 kfun:godot.binding#completionTarget$default(kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.Int){}godot.binding.CompletionTarget?  (in libgodot_kotlin_binding.dylib) + 336  [0x12ee122a0]  ScriptCompletion.kt:27
+    +                                                                               366 kfun:godot.binding#completionTarget(kotlin.String;kotlin.String?;kotlin.Boolean){}godot.binding.CompletionTarget?  (in libgodot_kotlin_binding.dylib) + 12956  [0x12ee10778]  ScriptCompletion.kt:114
+    +                                                                                 366 kfun:kotlin.text.Regex#find$default(kotlin.CharSequence;kotlin.Int;kotlin.Int){}kotlin.text.MatchResult?  (in libgodot_kotlin_binding.dylib) + 176  [0x12fcb2964]
+    +                                                                                   366 kfun:kotlin.text.Regex#find(kotlin.CharSequence;kotlin.Int){}kotlin.text.MatchResult?  (in libgodot_kotlin_binding.dylib) + 784  [0x12fcb2848]
+    +                                                                                     366 kfun:kotlin.text.regex.AbstractSet#find(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 76  [0x12fd0b808]
+    +                                                                                       366 kfun:kotlin.text.regex.SingleSet#find(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int-impl  (in libgodot_kotlin_binding.dylib) + 196  [0x12fd08630]
+    +                                                                                         366 kfun:kotlin.text.regex.AbstractSet#find(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 76  [0x12fd0b808]
+    +                                                                                           366 kfun:kotlin.text.regex.AbstractSet#find(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int-impl  (in libgodot_kotlin_binding.dylib) + 212  [0x12fd0a170]
+    +                                                                                             366 kfun:kotlin.text.regex.AbstractSet#matches(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 76  [0x12fd0b7a4]
+    +                                                                                               365 kfun:kotlin.text.regex.LookAroundSet#matches(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int-impl  (in libgodot_kotlin_binding.dylib) + 152  [0x12fd3ac64]
+    +                                                                                               ! 365 kfun:kotlin.text.regex.LookAroundSet#tryToMatch(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 76  [0x12fd3ad74]
+    +                                                                                               !   365 kfun:kotlin.text.regex.NegativeLookBehindSet#tryToMatch(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 536  [0x12fd0772c]
+    +                                                                                               !     365 kfun:kotlin.text.regex.LookBehindSetBase#matchPrefix(kotlin.Int;kotlin.text.regex.AbstractSet;kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 272  [0x12fd06dd8]
+    +                                                                                               !       365 kfun:kotlin.text.regex.AbstractSet#findBack(kotlin.Int;kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 84  [0x12fd0b874]
+    +                                                                                               !         365 kfun:kotlin.text.regex.AbstractSet#findBack(kotlin.Int;kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int-impl  (in libgodot_kotlin_binding.dylib) + 208  [0x12fd0a28c]
+    +                                                                                               !           365 kfun:kotlin.text.regex.AbstractSet#matches(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int  (in libgodot_kotlin_binding.dylib) + 76  [0x12fd0b7a4]
+    +                                                                                               !             343 kfun:kotlin.text.regex.SupplementaryRangeSet#matches(kotlin.Int;kotlin.CharSequence;kotlin.text.regex.MatchResultImpl){}kotlin.Int-impl  (in libgodot_kotlin_binding.dylib) + 308  [0x12fd34650]

@@ -185,6 +185,8 @@ func _enter_tree() -> void:
 			call_deferred("_p5295_caret_index_budget_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretoverload":
 			call_deferred("_p5295_overload_jump_focus")
+		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_late_buffer":
+			call_deferred("_kotlin_compiler_graph_focus", true)
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_graph":
 			call_deferred("_kotlin_compiler_graph_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_context":
@@ -17826,7 +17828,7 @@ fun inspect() = "hello".p5244External
 		" exact_overloads_and_read_only=", lookup)
 	return complete and lookup
 
-func _kotlin_compiler_graph_focus() -> void:
+func _kotlin_compiler_graph_focus(late_buffer := false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := get_editor_interface().get_script_editor()
@@ -17838,8 +17840,10 @@ func _kotlin_compiler_graph_focus() -> void:
 	_check(editor != null and DisplayServer.get_name() == "headless", "compiler graph CodeEdit unavailable")
 	if editor != null:
 		var original := editor.text
-		var large_graph := await _p5234_large_dependency_graph(editor, scripts, path)
-		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
+		if late_buffer:
+			_check(await _p5261_late_buffer_reference(editor), "K2 lost the receiver or declaration after the long buffer comment")
+		else:
+			_check(await _p5234_large_dependency_graph(editor, scripts, path), "K2 did not resolve the expanded same-package dependency graph")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close compiler graph probe")

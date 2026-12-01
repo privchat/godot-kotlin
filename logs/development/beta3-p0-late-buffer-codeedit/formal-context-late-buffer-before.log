@@ -1,0 +1,7 @@
+KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=true
+KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=p5260Pick row=7 expected=["p5260PickExact"] actual=[]
+KOTLIN_COMPILER_LATE_BUFFER_REFERENCE receiver_dependency=false exact_lookup=false
+EDITOR_PLACEHOLDER_FAIL: a reference after the disk header budget lost its receiver or declaration
+
+[timeout 1080s]
+[session KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT: 1080.0s]
