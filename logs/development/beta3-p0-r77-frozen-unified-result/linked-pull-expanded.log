@@ -1,0 +1,15 @@
+LINKED_PULL_EXPANDED case=maximum files=128 exit=0 slot=completed preserved=true
+LINKED_PULL_EXPANDED case=wider-bytes files=33 exit=0 slot=completed preserved=true
+LINKED_PULL_EXPANDED_MANIFEST bytes=111125 recovered=true
+LINKED_PULL_EXPANDED case=wide-manifest files=128 exit=0 slot=completed preserved=true
+LINKED_PULL_EXPANDED case=resume files=33 exit=0 slot=completed preserved=true
+LINKED_PULL_EXPANDED case=finalize files=33 exit=0 slot=completed preserved=true
+LINKED_PULL_EXPANDED case=rollback files=33 exit=0 slot=rolled-back preserved=true
+LINKED_PULL_EXPANDED case=late-edit files=33 exit=1 preserved=true
+LINKED_PULL_EXPANDED case=above files=129 exit=1 preserved=true
+LINKED_PULL_EXPANDED case=overdepth files=33 exit=1 preserved=true
+LINKED_PULL_EXPANDED case=byte-budget files=33 exit=1 preserved=true
+LINKED_PULL_EXPANDED case=legacy-option files=32 exit=1 preserved=true
+LINKED_PULL_EXPANDED case=over-manifest files=45 exit=1 preserved=true
+LINKED_PULL_EXPANDED_RESULT cases=12 failures=0
+DEVELOPMENT_EXIT_CODE=0
