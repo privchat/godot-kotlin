@@ -9308,15 +9308,22 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
-        } else if (engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
-            method.returnType in setOf("godot.api.GodotError", "Long", "Int", "Short", "Byte",
+        } else if (method.returnType in setOf("godot.api.GodotError", "Long", "Int", "Short", "Byte",
                 "ULong", "UInt", "UShort", "UByte") &&
             when (method.name) {
-                "_create_offer", "_poll" -> method.arguments.isEmpty()
+                "_create_offer", "_poll" -> engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
+                    method.arguments.isEmpty()
                 "_set_remote_description", "_set_local_description" ->
-                    method.arguments.map { it.type } == listOf("String", "String")
-                "_add_ice_candidate" -> method.arguments.map { it.type } in
-                    listOf(listOf("String", "Int", "String"), listOf("String", "Long", "String"))
+                    engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
+                        method.arguments.map { it.type } == listOf("String", "String")
+                "_add_ice_candidate" -> engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
+                    method.arguments.map { it.type } in
+                        listOf(listOf("String", "Int", "String"), listOf("String", "Long", "String"))
+                "_save" -> engineDerives(script.baseType, "ResourceFormatSaver") &&
+                    method.arguments.map { it.type } in listOf(listOf("Resource", "String", "Int"),
+                        listOf("Resource", "String", "UInt"), listOf("Resource", "String", "Long"))
+                "_set_uid" -> engineDerives(script.baseType, "ResourceFormatSaver") &&
+                    method.arguments.map { it.type } == listOf("String", "Long")
                 else -> false
             }
         ) {

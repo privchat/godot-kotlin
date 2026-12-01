@@ -1,0 +1,8 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /tmp/godot-r77.jTr85R/mono-project --quit-after 600 --script /tmp/godot-r77.jTr85R/mono-project/resource_saver_errors_extension_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true
+RESOURCE_SAVER_ERROR_ENUM_REFUSALS typed
+RESOURCE_SAVER_ERROR_ENUM_RESULT failures=0
+
+[exit 0]

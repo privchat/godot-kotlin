@@ -1,0 +1,80 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.4,
+    "workflow": [
+      "RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true"
+    ],
+    "refusals": [
+      "RESOURCE_SAVER_ERROR_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-resource-saver-errors-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true"
+    ],
+    "refusals": [
+      "RESOURCE_SAVER_ERROR_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-resource-saver-errors-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "baseline": "6df21882ea69a153daf2b61c1436989f2f6946ad",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "6be7db903ff08e828b7d30e71d9ccc93022c478eb7a4ba96ac6efcb7aea175e0",
+  "candidate_native_sha256": "4d1c0fef11930ef220a2212ed4d59e5f1517157448865d7cfa658aeae9d2250c",
+  "editor_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_editor_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "regressions": {
+    "resource_virtuals": {
+      "exit": 0,
+      "seconds": 0.3,
+      "log": "legacy-resource-virtuals.log",
+      "passed": true
+    },
+    "webrtc_commands": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "WEBRTC_PEER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_PEER_COMMAND_ENUM_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-peer-commands-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_PEER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_PEER_COMMAND_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-peer-commands-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "5891fe1068495a8d68b1af2b4b39fdb7d452959ff6cc21e022e08c4dfbb67948",
+    "binding/src/scripts/kotlin/kotlin_resource_saver_errors.kt": "a923bfcfb4c932747aa67104fe21aa5a0ddd7f335ce7cf3e13cfeeb525b8874b",
+    "parity/csharp-reference/scripts/ResourceSaverErrorsReference.cs": "f8b51af8b04a6d7559ef6efec26005e0c9c3a2abc3483ee61540e43682ef6285",
+    "parity/resource-saver-errors-extension-widths/probe.gd": "6f5b729eda4aa20cf0d66b3057cab9c24f28e1387d4adf3ed0bc8d40d5131b53",
+    "parity/csharp_reference.py": "0968e7ce920e2ac9f1c34b7e9013fda9bbbd228ca65fc6d80719766ad3999c64"
+  }
+}
