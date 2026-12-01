@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 默认 FIR 在文件数超限时可解析带括号的已核验命名接收者，含可空安全调用；实测精确重载、错参拒绝、计算式接收者拒绝及缓冲区保全。[超预算 CodeEdit 验收](../logs/development/beta3-p0-grouped-receiver-budget/result.json)
+- 直接 Kotlin getter 和 setter 的语句不会冒充调用方法的断点或污染行号；真正经 Godot 调用的嵌套方法仍有自己的栈帧。[远程调试验收](../logs/development/beta3-p0-property-accessor-frame/result.json)
+- 有界普通文件缺失时，关联工作树支持在混合暂存下正反向恢复，每次恢复一个文件并保全索引和引用。会拒绝未知索引、路径父目录无从核验等情况。[Git 恢复验收](../logs/development/beta3-p0-submodule-missing-file-mixed-staging/result.json)
+- 类型化文件字典按 Godot 的值查找规则匹配同文 `String` 和 `StringName`，不改写值或键的 Variant 标签。官方 C# 对照覆盖 Unicode、空名、异值和 NodePath 拒绝。[C# 对照](../logs/development/beta3-p0-stringlike-dictionary-values/result.json)
 - 可选 Analysis API 支持带括号的已核验接收者。四个真实 CodeEdit 跳转和三个错误签名、可空接收者或不可见扩展拒绝均通过；默认 FIR 原有行为不变。[CodeEdit 验收](../logs/development/beta3-p0-grouped-bound-receiver-navigation/result.json)
 - 对编译器已确认显式返回目标的同步值回调，远程调试保留调用方帧。正常返回、带标签的空返回、抛出异常和真正的嵌套引擎调用均通过。独立异步回调帧仍待实现。[远程调试验收](../logs/development/beta3-p0-returning-stored-lambda-frame/result.json)
 - 工作文件版本能核验时，关联工作树支持混合暂存下普通文件的正反向交换，并保全索引字节、inode 和引用。工作树匹配当前 HEAD 后支持单独修复索引。[Git 恢复验收](../logs/development/beta3-p0-submodule-ordinary-mixed-staging/result.json)
