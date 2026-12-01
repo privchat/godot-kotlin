@@ -1,0 +1,22 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-partial-opposite-interior-directory-destination-extra": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "protected_partial_root": "reshape",
+      "protected_foreign_directory": true
+    },
+    "receipt-before-absent-structural-forward-partial-opposite-interior-directory-late": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [],
+      "protected_partial_root": "reshape",
+      "protected_foreign_directory": false
+    }
+  }
+}

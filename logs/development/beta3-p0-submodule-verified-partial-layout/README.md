@@ -1,0 +1,7 @@
+# Official Godot beta3 recovery inside a present structural directory
+
+The recovery menu restores a missing leaf or interior subtree of one still-present destination structural directory before exchanging an independent opposite-side slot. All missing destination paths must belong to that one selected slot and a surviving recorded file must witness its directory. The captured subset of files and directories must match exactly. The same tree and inode checks run after preparation and after publication. The existing exclusive file or directory install, mixed staging lock, receipt and independent structural exchange are reused.
+
+The forward workflow recreates the absent interior subtree. The reverse workflow restores one missing file under its existing parent. Both verify original index, HEAD, reflog, receipt, surviving paths and directory identities. The final separate structural exchange retains the other layout and the displaced data. A user's unrelated empty directory in the existing destination layout refuses preview. A user's directory created at the intended publication path after preview is preserved.
+
+Run `python3 parity/editor_vcs.py --submodule-structural-neighbor-only partial-opposite` and `partial-opposite-refusals` with the installed official app and Debug extension. For these scenarios all missing leaves must be covered by one preview. Independent unresolved partial structure, unsupported path kinds, or verified nonstandard storage need their own workflows.

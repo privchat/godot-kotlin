@@ -1363,7 +1363,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             def structural_anchors(absent_roots):
                 return {outer_missing_parent(checkout, root.decode()) or root.decode() for root in absent_roots}
 
-            def capture_missing(missing_files):
+            def verify_captured_slots(captured, parents, stems):
+                fingerprints = {path: fingerprint for path, (_, _, fingerprint) in captured.items()
+                                if fingerprint is not None}
+                for raw in stems:
+                    stem = raw.decode()
+                    with worktree_target(checkout_fd, stem, parents) as (parent, leaf):
+                        verify_structural_slot(stem, parent, leaf, structural_fingerprints(stem, fingerprints),
+                                               structural_fingerprints(stem, parents), MacFiles())
+
+            def capture_missing(missing_files, destination_roots=()):
                 if not structural_roots:
                     return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe,
                                                         missing=missing_files), {}, (), ()
@@ -1384,13 +1393,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 parents.update(absent_parents)
                 opposite_roots = tuple(sorted(root for root in structural_roots if root not in absent_roots and
                                               captured[root.decode()][0] == "original"))
-                fingerprints = {path: fingerprint for path, (_, _, fingerprint) in captured.items()
-                                if fingerprint is not None}
-                for root in opposite_roots:
-                    stem = root.decode()
-                    with worktree_target(checkout_fd, stem, parents) as (parent, leaf):
-                        verify_structural_slot(stem, parent, leaf, structural_fingerprints(stem, fingerprints),
-                                               structural_fingerprints(stem, parents), MacFiles())
+                verify_captured_slots(captured, parents, (*opposite_roots, *destination_roots))
                 need(all(captured[path.decode()][0] == "target" for path in (files.keys() ^ other_tree.keys()) -
                          structural_paths - missing_files),
                      "working additions or deletions changed outside the recovery plan")
@@ -1440,6 +1443,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = {candidate}
             remaining_missing = missing - candidates
             ordinary_missing = set()
+            partial_destination_roots = ()
             if not completing_file:
                 if not recover_directory:
                     # Do not publish a single descendant of a wholly missing structural directory.
@@ -1464,6 +1468,20 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
+                        if not absent_roots and uncovered == candidates:
+                            partial_destination_roots = tuple(
+                                root for root, descendants in structural_roots.items()
+                                if root not in files and candidates <= descendants
+                            )
+                            if partial_destination_roots:
+                                # Recover the complete missing portion of one existing
+                                # destination directory, witnessed by its remaining files.
+                                [partial_root] = partial_destination_roots
+                                need(any(captured.get(path.decode(), (None, None))[1] is not None
+                                         for path in structural_roots[partial_root]),
+                                     "the destination structural directory has no verified remaining file")
+                                verify_captured_slots(captured, layout_parents, partial_destination_roots)
+                                uncovered -= candidates
                         if uncovered and structural_paths.isdisjoint(uncovered):
                             # Each ordinary missing leaf needs a surviving tracked file
                             # from the same existing parent in the verified capture.
@@ -1487,7 +1505,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                             ordinary_missing = {leaf for leaf in uncovered if leaf in files and leaf in other_tree and
                                                 leaf.decode().rpartition("/")[0] in witnessed_parents}
                         need(uncovered == ordinary_missing and
-                             (whole_slot or (not absent_roots and recovered_raw in ordinary_missing)),
+                             (whole_slot or partial_destination_roots or
+                              (not absent_roots and recovered_raw in ordinary_missing)),
                              "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and
@@ -1560,7 +1579,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     prepared, inode = prepare_missing_file(stack, admin_fd, data[recovered_path])
                     source = admin_fd
                 if not completing_file:
-                    need(capture_missing(missing) == (captured, layout_parents, absent_roots, opposite_roots),
+                    need(capture_missing(missing, partial_destination_roots) ==
+                         (captured, layout_parents, absent_roots, opposite_roots),
                          "the checkout changed during missing-path recovery preparation")
             need(owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                  owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
@@ -1642,7 +1662,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             if recover_directory:
                 verify_absent_directory_roots(checkout_fd, (root for root in roots if root != recovered_path),
                                               parent_identities)
-            observed, observed_parents, observed_absent, observed_opposite = capture_missing(remaining_missing)
+            observed, observed_parents, observed_absent, observed_opposite = capture_missing(
+                remaining_missing, partial_destination_roots)
             need(all(observed_parents.get(path) == identity for path, identity in layout_parents.items()) and
                  observed_opposite == opposite_roots and
                  observed_absent == tuple(root for root in absent_roots if root.decode() != recovered_path and

@@ -1,0 +1,34 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-partial-opposite-interior-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape/deep/first.bin"
+      ],
+      "protected_partial_root": "reshape",
+      "protected_foreign_directory": false,
+      "retained_opposite_slots": {
+        "flatten": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-partial-opposite-leaf-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten/second.bin"
+      ],
+      "protected_partial_root": "flatten",
+      "protected_foreign_directory": false,
+      "retained_opposite_slots": {
+        "reshape": 0
+      },
+      "protected_opposite_directory_identities": true
+    }
+  }
+}

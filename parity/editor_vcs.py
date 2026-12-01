@@ -3667,6 +3667,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     prerequisite_first = "-prerequisite-" in kind
     neighboring = "-neighbor-" in kind
     opposite = "-opposite-" in kind
+    partial_opposite = "-partial-opposite-" in kind
     multiple_opposite = "-multi-opposite-" in kind
     multiple_missing = "-multi-missing-" in kind
     trusted_leaf = "-trusted-ordinary-" in kind
@@ -3733,6 +3734,11 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             (child / directory / "second.bin").write_bytes(b"user edit in structural directory")
         if kind.endswith("-scattered") and not trusted_leaf:
             (child / "variant.txt").unlink()
+    foreign_directory = None
+    if partial_opposite and kind.endswith("-destination-extra"):
+        foreign_directory = child / directory / "user-empty"
+        foreign_directory.mkdir()
+        foreign_inode = foreign_directory.stat().st_ino
     if shared_ancestor and kind.endswith("-no-witness"):
         (child / "levels/witness.bin").unlink()
     if kind == "forward-neighbor-file-structural-edited":
@@ -3761,6 +3767,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     next_is_file = not file_destination
     if opposite:
         opposite_root = directory if file_destination or file_shape else ("reshape" if reverse else "flatten")
+        if partial_opposite:
+            opposite_root = "reshape" if reverse else "flatten"
         if parent_chain:
             opposite_root = nested_structural_path(opposite_root)
         opposite_paths = [opposite_root, "tail-shape"] if multiple_opposite else [opposite_root]
@@ -3778,7 +3786,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
                 shutil.rmtree(next_path)
         git(child, "restore", f"--source={other}", "--worktree", "--", *opposite_paths)
         if not multiple_missing:
-            assert (child / opposite_root).is_file() == (file_destination or file_shape), case
+            assert (child / opposite_root).is_file() == ((file_destination or file_shape) and not partial_opposite), case
         if kind.endswith("-edited"):
             edited = child / opposite_paths[-1]
             if edited.is_dir():
@@ -3860,7 +3868,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
                 payload["late_ancestor_witness"] = "witness.bin"
         if late and trusted_leaf and kind.endswith("-parent-replaced"):
             payload["late_trusted_parent"] = ordinary_leaf.rpartition("/")[0]
-        elif late and not parent_chain:
+        elif late and not parent_chain and not partial_opposite:
             late_path = "neighbor/deep/second.bin" if trusted_leaf else opposite_paths[-1]
             if (child / late_path).is_dir():
                 late_path = next(path.relative_to(child).as_posix() for path in (child / late_path).rglob("*") if path.is_file())
@@ -3909,8 +3917,12 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             assert observed[late_path] == (unaffected[late_path][0], b"user edit after structural preview"), case
     else:
         assert before == after and observed == unaffected, case
+    if foreign_directory is not None:
+        assert foreign_directory.stat().st_ino == foreign_inode and not list(foreign_directory.iterdir()), case
     result = {"editor_exit": checked["exit"], "recovered": is_positive, "protected_index_refs_and_receipt": True,
               "protected_unaffected_files": True, "published_paths": sorted(expected) if is_positive else []}
+    if partial_opposite:
+        result.update(protected_partial_root=directory, protected_foreign_directory=foreign_directory is not None)
     if parent_chain:
         result.update(recovered_ancestor=stem if is_positive else None, protected_existing_ancestor=True)
         if shared_ancestor:
@@ -8026,7 +8038,8 @@ def main() -> int:
                         choices=("files", "directories", "refusals", "prerequisites", "opposite", "opposite-refusals",
                                  "multi-opposite", "multi-opposite-refusals", "multi-missing", "multi-missing-refusals",
                                  "trusted-leaf", "trusted-leaf-refusals", "trusted-leaf-batch", "trusted-leaf-batch-refusals", "parent-chain", "parent-chain-refusals",
-                                 "parent-chain-review", "parent-chain-ordinary", "parent-chain-ordinary-refusals", "parent-chain-ordinary-one-sided"))
+                                 "parent-chain-review", "parent-chain-ordinary", "parent-chain-ordinary-refusals", "parent-chain-ordinary-one-sided",
+                                 "partial-opposite", "partial-opposite-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -8140,6 +8153,9 @@ def main() -> int:
                 "parent-chain-ordinary-refusals": ("forward-parent-chain-ordinary-inner-opposite-directory-shape-no-witness",
                                                    "forward-parent-chain-ordinary-inner-opposite-directory-shape-late",
                                                    "reverse-parent-chain-ordinary-inner-opposite-file-shape-parent-replaced"),
+                "partial-opposite": ("forward-partial-opposite-interior-directory", "reverse-partial-opposite-leaf-file"),
+                "partial-opposite-refusals": ("forward-partial-opposite-interior-directory-destination-extra",
+                                              "forward-partial-opposite-interior-directory-late"),
                 "parent-chain-review": ("forward-parent-chain-review-opposite-directory-shape",
                                         "reverse-parent-chain-review-inner-opposite-file-shape",
                                         "reverse-parent-chain-review-opposite-file-shape-late",

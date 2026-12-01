@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 目标结构目录已有可核验的跟踪文件时，恢复可先补齐该目录内缺失的子树或普通文件，再单独交换另一处仍保留旧布局的槽。正反向菜单、额外目录和迟到占用拒绝均通过。 [验收](../logs/development/beta3-p0-submodule-verified-partial-layout/manifest.json)
+
 - 缺失结构祖先下的普通文件若在正反两树的路径记录一致，可与结构槽同批恢复。正反向实际菜单通过，两侧路径不一致、缺少见证及确认后目录替换均拒绝。 [验收](../logs/development/beta3-p0-submodule-ancestor-ordinary-leaves/manifest.json)
 
 - 私有标量块体 inline getter 和 setter 在作者语句行建立调试栈帧。真实远程调试验证正常和异常、局部值、调用方恢复及外部实例拒绝，6 个专项和 93 个回归停点通过。 [验收](../logs/development/beta3-p0-declared-inline-block/result.json)

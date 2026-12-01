@@ -633,3 +633,5 @@ The mixed-index repair menu can use Git to generate a new split delta against th
 结构恢复与异侧交换之间，可逐个恢复多处普通文件。每一处都需要同目录内一个可通过原树和目标树核验的已跟踪文件作为见证。每次确认检查父目录身份。真实菜单通过两个文件分属不同父目录的正反向流程，并验证缺少见证及迟到替换的拒绝。 [验收](../logs/development/beta3-p0-submodule-two-witnessed-files/manifest.json)
 
 如果缺失的结构祖先还包含普通文件，只有正反两树的普通路径集合完全一致、现存父目录有已核验见证时，才能与结构槽一起发布。原有证据仍约束文件数量、字节和路径。 [菜单验收](../logs/development/beta3-p0-submodule-ancestor-ordinary-leaves/manifest.json)
+
+现存目标结构目录可先恢复内部缺失的文件或完整子树，再单独交换另一处旧布局。所有缺失路径须归同一结构槽，且该目录至少留有一个已核验跟踪文件。当前可见目录和异侧内容均复核，额外空目录和迟到用户占用会拒绝。 [菜单验收](../logs/development/beta3-p0-submodule-verified-partial-layout/manifest.json)
