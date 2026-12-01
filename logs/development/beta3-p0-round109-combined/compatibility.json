@@ -1,0 +1,15 @@
+{
+  "kbudgetqualifiedaliaschain": {
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "marker": "KOTLIN_BUDGET_QUALIFIED_ALIAS_CHAIN exact=true preserved=true private_refused=true omitted_refused=true absent_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "167dde74d26ce8ef7638d8284da5b76a630e053ed0ac36e5f6c601e24a5ece73"
+  },
+  "kbudgetrenamedexpectedalias": {
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "marker": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS exact=true preserved=true private_refused=true omitted_refused=true absent_refused=true other_use_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "4d080ac9778530002c81382021f475b3ff511b9b1321c25ee5e7c76bc36864a8"
+  },
+  "candidate_host_sha256": "a248e88a987f8d92a243743861e1ae637db8b4955109501a53da46563ee0227b"
+}
