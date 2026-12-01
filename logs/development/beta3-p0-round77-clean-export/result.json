@@ -1,0 +1,34 @@
+{
+  "tested_commit": "a251594bf36841ac62f43fad65bf607b63220441",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "clean_copy": true,
+  "steps": {
+    "preflight": 0,
+    "setup": 0,
+    "build": 0,
+    "native": 0,
+    "export-debug": 0,
+    "export-release": 0
+  },
+  "debug": {
+    "binary_arch": "arm64",
+    "pck_sha256": "4ee8ad910300fcc697a546cd853ba5e570e9352e684504cff871ea26b6badfc0",
+    "deployed_dylib_sha256": "e9be9d6a06a2acce3941c603d4bc303ad1a73ccedfc253bf06535e9d25d1dfc9",
+    "product_dylib_sha256": "47b86f8ee8c323bcb3a24f207ad9d23eff8ce55273bf9bb571dccade0d7309a0",
+    "product_dylib_uuid": "38A656F3-61C5-3226-BF4C-2FC4A966E885",
+    "project_state": "110f59e7134ad44033bd30c3408aa2bf56c166af0468b79ec8634e454690679f",
+    "scenes": 64
+  },
+  "release": {
+    "binary_arch": "arm64",
+    "pck_sha256": "4ee8ad910300fcc697a546cd853ba5e570e9352e684504cff871ea26b6badfc0",
+    "deployed_dylib_sha256": "c3a5921bed2c737546795a7de79f66deb2c53f4a1073e7be8e58d0215ded14c8",
+    "product_dylib_sha256": "64de00a9a6a68efc25a33b3ebdf67eac24c843181b7729308dc1e27514d7bd6f",
+    "product_dylib_uuid": "C5975DD2-AF2B-3923-948D-232A80B57C5E",
+    "project_state": "110f59e7134ad44033bd30c3408aa2bf56c166af0468b79ec8634e454690679f",
+    "scenes": 64
+  },
+  "same_project_and_pck": true,
+  "mode": "headless native and export validation"
+}

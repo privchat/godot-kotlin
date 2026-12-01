@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 官方 beta3 干净副本 `a251594b` 通过 Kotlin/Native 门禁及 Debug／Release 导出，各运行 64 个 PCK 场景。两配置使用同一项目状态和相同 PCK。[构建与导出](../logs/development/beta3-p0-round77-clean-export/result.json)
+
 - 真实 CodeEdit 能接收耗时超过普通缓存有效期的当前补全结果。1,116 文件、34 层项目验证补全和精准跳转，保全未保存缓冲区和磁盘。普通过期重查询仍重新编译，源码变化拒绝过期项。[正反例](../logs/development/beta3-p0-frozen-compiler-graph-context/README.md)
 
 - 同步实例 setter 在独立调试帧保留 16 种 Godot 按值数学形参和可空 Color。实际远程调试检查原生 Variant 类型、分量和调用方恢复，通过 18 个专项及 41 个回归停点。[调试验收](../logs/development/beta3-p0-math-setter-argument-snapshots/result.json)
