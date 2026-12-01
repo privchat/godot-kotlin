@@ -8,6 +8,8 @@ import godot.scripting.PackedArray
 import godot.scripting.Vector2
 import godot.scripting.Color
 import godot.scripting.RefCounted
+import godot.scripting.StringName
+import godot.scripting.NodePath
 import godot.scripting.getOwnedVar
 
 class KotlinFileDictionaryIdentity : Node() {
@@ -42,7 +44,10 @@ class KotlinFileDictionaryIdentity : Node() {
             !packed.containsValue(PackedArray.int32(listOf(11L)))
         val packedVectors = packed.values.contains(PackedArray.vector2(listOf(Vector2(0.1, 0.0)))) &&
             !packed.containsValue(PackedArray.vector2(listOf(Vector2(0.1001, 0.0))))
-        return "packed_width=$packedWidth packed_types=$packedTypes packed_vectors=$packedVectors zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
+        val stringLike = packed.containsValue(StringName("石🧪")) && packed.values.contains("wire") &&
+            packed.containsValue(StringName("")) && !packed.containsValue(StringName("missing")) &&
+            !packed.containsValue(NodePath("wire")) && !packed.containsKey(StringName("name"))
+        return "string_like=$stringLike packed_width=$packedWidth packed_types=$packedTypes packed_vectors=$packedVectors zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
     }
 
     fun verify_values(path: String, unrelated: Node): String {

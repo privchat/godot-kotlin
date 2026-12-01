@@ -1,0 +1,13 @@
+{
+  "base_commit": "209d52b3a407369207398e1a61d9b480eda6bb51",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native": "candidate-artifact.json",
+  "csharp": "csharp-artifact.json",
+  "paired_regressions": "serialization-results.json",
+  "native_gate": "native-build.log",
+  "older_library_contract": "baseline.log: exit 1, previous probe has no string-like check; this is not a same-fixture semantic reproduction",
+  "matches": [
+    "DICTIONARY_NUMERIC_VALUES string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+  ],
+  "scope": "Snapshot values and values.contains (not dictionary keys): String and StringName shared comparison; stored types unchanged."
+}

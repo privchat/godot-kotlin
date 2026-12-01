@@ -1,0 +1,8 @@
+$ /private/tmp/godot-round67-dictionary-mono/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-round67-dictionary-mono/project --script /private/tmp/godot-round67-dictionary-mono/project/stream_packet_variants_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+BORROWED_PEER_KEYS written=true freed=true stream=true packet=true
+STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true
+STREAM_PACKET_VARIANTS_RESULT failures=0
+
+[exit 0]

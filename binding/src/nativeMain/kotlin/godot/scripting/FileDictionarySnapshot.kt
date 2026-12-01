@@ -52,6 +52,9 @@ class FileDictionarySnapshot internal constructor(
     override fun containsValue(value: Any?): Boolean {
         // A borrowed wrapper and a retained wrapper can denote the same engine object.
         if (value is GodotObject) return snapshot.values.any { it is GodotObject && it.instanceId == value.instanceId }
+        // Array.has (used by Dictionary.Values) treats String and StringName as equal text.
+        val text = value.asStringLike()
+        if (text != null) return snapshot.values.any { it.asStringLike() == text }
         // Packed variants are Lists in Kotlin, but Godot compares only matching packed tags.
         if (value is PackedArray) return snapshot.values.any { it is PackedArray && it.matchesPackedValue(value) }
         // Preserve ordinary List lookup while excluding packed arrays with identical elements.
@@ -61,6 +64,12 @@ class FileDictionarySnapshot internal constructor(
         // Compare compound reals at the beta3 engine width, without changing the decoded values.
         val math = mathLookupKey(value) ?: return snapshot.containsValue(value)
         return snapshot.values.any { mathLookupKey(it) == math }
+    }
+
+    private fun Any?.asStringLike(): String? = when (this) {
+        is String -> this
+        is StringName -> text
+        else -> null
     }
 
     private fun PackedArray.matchesPackedValue(other: PackedArray): Boolean {

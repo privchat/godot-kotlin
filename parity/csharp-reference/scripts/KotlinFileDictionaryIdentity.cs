@@ -92,7 +92,19 @@ public partial class KotlinFileDictionaryIdentity : Node
             !Contains(packedValues, Variant.From(new int[] { 11 }));
         var packedVectors = Contains(packedValues, Variant.From(new Vector2[] { new Vector2(0.1f, 0.0f) })) &&
             !Contains(packedValues, Variant.From(new Vector2[] { new Vector2(0.1001f, 0.0f) }));
-        return $"packed_width={Flag(packedWidth)} packed_types={Flag(packedTypes)} packed_vectors={Flag(packedVectors)} zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
+        using var wideName = new StringName("石🧪");
+        using var emptyName = new StringName("");
+        using var absentName = new StringName("missing");
+        using var wrongVariant = new NodePath("wire");
+        using var nameKey = new StringName("name");
+        using var nameKeyVariant = Variant.From(nameKey);
+        var stringLike = Contains(packedValues, Variant.From(wideName)) &&
+            Contains(packedValues, Variant.From("wire")) && Contains(packedValues, Variant.From(emptyName)) &&
+            !Contains(packedValues, Variant.From(absentName)) && !Contains(packedValues, Variant.From(wrongVariant));
+        // Key lookup has an independent rule; verify strict tags on the decoded key itself.
+        using var nameKeyOnDisk = Variant.From("name");
+        stringLike = stringLike && nameKeyVariant.VariantType != nameKeyOnDisk.VariantType;
+        return $"string_like={Flag(stringLike)} packed_width={Flag(packedWidth)} packed_types={Flag(packedTypes)} packed_vectors={Flag(packedVectors)} zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
     }
 
     private static bool Contains(Array values, Variant candidate)

@@ -20,14 +20,22 @@ func _probe() -> void:
 		"float32": PackedFloat32Array([0.0, NAN, 0.1]),
 		"float64": PackedFloat64Array([0.0, NAN, 0.1]),
 		"int32": PackedInt32Array([10]),
+		"text": "石🧪",
+		"name": &"wire",
+		"empty": "",
 		"vector2": PackedVector2Array([Vector2(0.1, -0.0)]),
 	}
 	writer.store_var(packed)
 	writer.close()
 	var script := load("res://scripts/kotlin_file_dictionary_identity.kt") as Script
+	if script == null or not script.can_instantiate():
+		DirAccess.remove_absolute(path)
+		print("DICTIONARY_NUMERIC_VALUES script_unavailable")
+		quit(1)
+		return
 	var probe := script.new() as Node
 	var trace: String = probe.call("verify_numeric_values", path)
 	probe.free()
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("DICTIONARY_NUMERIC_VALUES ", trace, " fixture_removed=", cleaned)
-	quit(0 if cleaned and trace == "packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true" else 1)
+	quit(0 if cleaned and trace == "string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true" else 1)
