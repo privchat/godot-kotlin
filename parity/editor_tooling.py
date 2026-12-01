@@ -1014,6 +1014,7 @@ def main():
         "kbudgetmappedhopsreference": "KOTLIN_BUDGET_MAPPED_HOPS_REFERENCE_RESULT",
         "kbudgetnestedhopsreference": "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE_RESULT",
         "kbudgetgraphhopsreference": "KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE_RESULT",
+        "kbudgetqualifiedaliasreference": "KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1105,7 +1106,8 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
-                    graph_hops = mode == "kbudgetgraphhopsreference"
+                    qualified_alias = mode == "kbudgetqualifiedaliasreference"
+                    graph_hops = qualified_alias or mode == "kbudgetgraphhopsreference"
                     nested_hops = graph_hops or mode == "kbudgetnestedhopsreference"
                     mapped_hops = nested_hops or mode == "kbudgetmappedhopsreference"
                     custom_hops = mapped_hops or mode == "kbudgetcustomhopsreference"
@@ -1137,7 +1139,8 @@ def main():
                                 "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
                                 "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference",
                                 "kbudgetcustomhopsreference", "kbudgetmappedhopsreference",
-                                "kbudgetnestedhopsreference", "kbudgetgraphhopsreference"):
+                                "kbudgetnestedhopsreference", "kbudgetgraphhopsreference",
+                                "kbudgetqualifiedaliasreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"
@@ -1204,6 +1207,8 @@ def main():
                                 "private typealias PrivateItems<T> = kotlin.collections.List<T?>\n"
                                 "typealias CustomList<T> = kotlin.collections.Map<kotlin.Int, proof.middle.PrivateItems<T>>\n"
                                 "typealias CustomHop<T> = StringRoot<proof.middle.CustomList<T>, kotlin.Int>\n")
+                        if qualified_alias:
+                            extra_alias += "private typealias ExternalPrivate<T> = StringHop<T>\n"
                         single_input = "T" if generic_hops else "Int"
                         single_output = "R" if expanded_roots else "Int"
                         pair_input = "T" if generic_hops else "String"

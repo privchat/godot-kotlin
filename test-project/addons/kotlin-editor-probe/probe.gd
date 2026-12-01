@@ -212,6 +212,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "nested_hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgraphhopsreference":
 		call_deferred("_kotlin_budget_callable_reference", "graph_hops")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedaliasreference":
+		call_deferred("_kotlin_budget_callable_reference", "qualified_alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19714,7 +19716,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var package_hops := mode == "package_hops"
 	var permuted_hops := mode == "permuted_hops"
 	var fixed_hops := mode == "fixed_hops"
-	var graph_hops := mode == "graph_hops"
+	var qualified_alias := mode == "qualified_alias"
+	var graph_hops := qualified_alias or mode == "graph_hops"
 	var nested_hops := graph_hops or mode == "nested_hops"
 	var mapped_hops := nested_hops or mode == "mapped_hops"
 	var custom_hops := mapped_hops or mode == "custom_hops"
@@ -19792,6 +19795,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_NESTED_HOPS_REFERENCE"
 	if graph_hops:
 		marker = "KOTLIN_BUDGET_GRAPH_HOPS_REFERENCE"
+	if qualified_alias:
+		marker = "KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE"
 	if bound:
 		marker = "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE"
 	if constructed:
@@ -19816,6 +19821,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			if single_argument:
 				expected_arguments = "<" + kind + ">"
 			source = prefix.replace("ExternalInt", "External" + kind) + "val chosen: External" + kind + expected_arguments + " = ::referencePick\n"
+		if qualified_alias and kind == "String":
+			source = header + "// The type below is fully qualified.\nval chosen: proof.reference.ExternalString<String> = ::referencePick\n"
 		if classifier:
 			source = prefix + "val chosen: (ExtensionReceiver, " + kind + ") -> Int = ExtensionReceiver::referencePick\n"
 		var target_file: String = "Z" + kind + ".kt"
@@ -19855,6 +19862,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if wrapped_hops:
 		first_prefix = prefix.replace("ExternalInt", "ExternalCustom")
 		first_choice = "val chosen: ExternalCustom<String> = "
+	if qualified_alias:
+		first_prefix = header + "// No alias import.\n"
+		first_choice = "val chosen: proof.reference.ExternalPrivate<String> = "
 	editor.text = first_prefix + first_choice + receiver + "::referencePick" + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var refusal := "val chosen: (Int) -> Int = ::referencePick" if local else "val chosen: (Int) -> String = ::referencePick"
@@ -19865,6 +19875,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		refusal = "val chosen: ExternalLate<Int> = ::referencePick" if generic else "val chosen: ExternalLate = ::referencePick"
 	if custom_hops:
 		refusal = "val chosen: ExternalLate<String> = ::referencePick"
+	if qualified_alias:
+		refusal_prefix = header + "// No alias import.\n"
+		refusal = "val chosen: proof.reference.ExternalLate<String> = ::referencePick"
 	var refusal_row := row
 	if bound:
 		refusal_prefix = prefix + "val preceding = 1\n    "
@@ -19898,6 +19911,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if omit_string_winner:
 		winner_prefix = prefix.replace("ExternalInt", "ExternalString")
 		expected_type = "ExternalString<String>" if single_argument else "ExternalString<Int, String>"
+	if qualified_alias:
+		winner_prefix = header + "// No alias import.\n"
+		expected_type = "proof.reference.ExternalString<String>"
 	editor.text = winner_prefix + "val chosen: " + expected_type + " = " + receiver + "::referencePick" + ending
 	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)

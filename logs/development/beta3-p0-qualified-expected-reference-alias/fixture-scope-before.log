@@ -1,0 +1,14 @@
+bare_control: complete=False proven=True selected=256 witness=True selected_winner=True
+qualified_int: complete=False proven=False selected=256 witness=True selected_winner=True
+qualified_graph: complete=False proven=False selected=256 witness=True selected_winner=True
+qualified_no_star: complete=False proven=False selected=256 witness=True selected_winner=True
+missing_overload: complete=False proven=False selected=256 witness=True selected_winner=False
+missing_alias: complete=False proven=False selected=256 witness=True selected_winner=True
+private_target: complete=False proven=False selected=256 witness=True selected_winner=True
+missing_subgraph: complete=False proven=False selected=256 witness=True selected_winner=True
+missing_package: complete=False proven=False selected=256 witness=True selected_winner=True
+unknown_arity: complete=False proven=False selected=256 witness=True selected_winner=True
+projection: complete=False proven=False selected=256 witness=True selected_winner=True
+plain_qualified: complete=False proven=False selected=256 witness=True selected_winner=True
+qualified_whitespace: complete=False proven=False selected=256 witness=True selected_winner=True
+omitted_shadow: complete=False proven=False selected=256 witness=True selected_winner=True

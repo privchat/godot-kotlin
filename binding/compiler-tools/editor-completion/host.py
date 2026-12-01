@@ -2861,12 +2861,13 @@ def reference_package(masked):
 
 
 def reference_alias_head(spelling):
-    """Read a bare alias or an application with up to four explicit, concrete type arguments."""
-    name = IDENTIFIER.match(spelling)
+    """Read an alias name and up to four explicit, concrete type arguments."""
+    name = re.match(ANCHOR_TYPE_NAME, spelling)
     if name is None:
         return None
+    qualified = QUALIFIED_SEPARATOR.sub(".", name[0])
     if name.end() == len(spelling):
-        return name[0], 0
+        return qualified, 0
     start = skip_whitespace(spelling, name.end())
     if spelling[start:start + 1] != "<":
         return None
@@ -2877,7 +2878,7 @@ def reference_alias_head(spelling):
     if (stop != len(spelling) or len(arguments) > 4
             or any(argument is None or any(mark in argument for mark in "*+-") for argument in arguments)):
         return None
-    return name[0], len(arguments)
+    return qualified, len(arguments)
 
 
 def reference_alias_arguments(spelling, start, formals, prove_wrapper=None):
@@ -3058,9 +3059,12 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
         imports = readable_reference_imports(masked)
         if alias_head is None or imports is None:
             return None
-        alias_name, arity = alias_head
+        alias_type, arity = alias_head
+        alias_package, _, alias_name = alias_type.rpartition(".")
         targets = [imported.rpartition(".")[0] for imported in imports if imported.rpartition(".")[2] == alias_name]
-        if targets:
+        if alias_package:
+            external_alias = (alias_package, alias_name, arity)
+        elif targets:
             if len(targets) != 1 or not targets[0]:
                 return None
             external_alias = (targets[0], alias_name, arity)

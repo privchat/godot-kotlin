@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r106-qualified-nav.1yj6vJ/red/parity/editor_tooling.py", line 2205, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r106-qualified-nav.1yj6vJ/red/parity/editor_tooling.py", line 2074, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetqualifiedaliasreference (KOTLIN_BUDGET_QUALIFIED_ALIAS_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r106-qualified-nav.1yj6vJ/red/logs/development/kbudgetqualifiedaliasreference.log

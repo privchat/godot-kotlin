@@ -14571,6 +14571,8 @@ def main():
                            "--only", "kbudgetnestedhopsreference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-wrapper-dependency-graph", 180,
                            "--only", "kbudgetgraphhopsreference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-qualified-expected-reference", 180,
+                           "--only", "kbudgetqualifiedaliasreference").strip())
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
                            "--submodule-step-finish-index-before-head-only",
                            "--submodule-step-preserve-split-index", "complete").strip())

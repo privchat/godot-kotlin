@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 可调用引用的预期类型直接写全限定别名时，超预算 CodeEdit 也能从已核验声明找到精确重载。真实编辑器验证不需显式导入别名，且拒绝私有别名、缺失的嵌套依赖与缺失的精确候选。[实跑](../logs/development/beta3-p0-qualified-expected-reference-alias/result.json)
+
 - 字符串模板与普通字面量相加时，调试器可以停在两个方向的作者续行。官方 beta3 实测九个停点、局部值、左侧求值和最终副作用次序；旧版漏掉两个停点。[实跑](../logs/development/beta3-p0-template-literal-breakpoints/result.json)
 
 - 导入插件的错误码越界时，六种实际重导入均标记无效，暂存的两个出参不发布且退出后不可写。正常重导入及生成的文件与官方 C# 对照摘要相同。[实跑](../logs/development/beta3-p0-editor-import-error-domain/manifest.json)
