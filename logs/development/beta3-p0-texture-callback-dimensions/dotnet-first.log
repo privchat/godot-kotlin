@@ -1,0 +1,9 @@
+$ /private/tmp/godot69-texture-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /private/tmp/godot69-texture-mono-clean/project --quit-after 600 --script /private/tmp/godot69-texture-mono-clean/project/texture_callback_dimensions_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+TEXTURE_DIMENSION 2d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]
+TEXTURE_DIMENSION layered normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]
+TEXTURE_DIMENSION 3d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]
+TEXTURE_DIMENSION_RESULT released=true failures=0
+
+[exit 0]

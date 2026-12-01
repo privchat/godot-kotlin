@@ -1,0 +1,78 @@
+{
+  "baseline_commit": "324939d1e34864522b439246d4ff048acb2a1956",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "source": [
+    "scene/resources/texture.h:50,52,53,94,95,96,126,127,128",
+    "scene/resources/texture.cpp:49-70,173-188,244-259"
+  ],
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "b6a354bc4cd741c322dbc76652a7e81e035f91f05592866b2d217230e022f9ca",
+    "parity/csharp_reference.py": "b3523face582bf2aec26a84ce70e1885a436c694bd1e46706e2406ebc9d3fb43",
+    "parity/texture-callback-dimensions/probe.gd": "508b3bcd1cabfacf4adeb2dcdc0786ad237f8c4ddedbced5f911406e073c2fa5",
+    "binding/src/scripts/kotlin/kotlin_texture.kt": "a138bd7d63b99cbafd4e7eb52c6cc57479f2bbdf5273848b9dd515722bf7830a",
+    "binding/src/scripts/kotlin/kotlin_texture_layered_probe.kt": "a7f58f6170d9c7051c4cfa0c4ebd5653a5f1dc45fa8aaf756fcbebc08840981a",
+    "binding/src/scripts/kotlin/kotlin_texture_volume_probe.kt": "f6804e7ff109ee1604b334893a45e98255ba36ff42dfa1650acbd762b9ef083e",
+    "parity/csharp-reference/scripts/KotlinTexture.cs": "c86ae64d13e23d2f77b0751fbf9c3031bc329f88bacbbf1b95eb8fa6854e9005",
+    "parity/csharp-reference/scripts/TextureLayersReference.cs": "8f5517ce9824b724fb3f26f21e32d828ef91c554e9b127f2af2e17d8d32b4af6",
+    "parity/csharp-reference/scripts/TextureVolumeReference.cs": "e4945762bff622c15687bad1325c082f8397d99820dca21ee34d823367fd0b42"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "stock_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "a1ec505fc4166dc2f49ae995a2db64e4146c06a30e9fc543d55d014395cafee1",
+  "stock_width_baseline": {
+    "exit": 0,
+    "log": "stock.log",
+    "scope": "Official stock GDScript exposes the C++ narrowing without a Kotlin guard; not an older Kotlin binary using the new fixture."
+  },
+  "dotnet_inputs": "reference-inputs.json",
+  "paired_reference": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "TEXTURE_DIMENSION 2d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]",
+        "TEXTURE_DIMENSION layered normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]",
+        "TEXTURE_DIMENSION 3d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[]"
+      ],
+      "log": "csharp-reference-texture-callback-dimensions-csharp.log",
+      "diagnostics": [],
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "TEXTURE_DIMENSION 2d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[[0, 0, 17], [31, 19, 0]]",
+        "TEXTURE_DIMENSION layered normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[[0, 0, 17], [31, 19, 0]]",
+        "TEXTURE_DIMENSION 3d normal=[24, -2147483648, 2147483647] endpoint=[2147483647, 9, -2147483648] wide=[[0, 0, 17], [31, 19, 0]]"
+      ],
+      "log": "csharp-reference-texture-callback-dimensions-kotlin.log",
+      "diagnostics": [],
+      "passed": true
+    },
+    "passed": true
+  },
+  "volume_and_layer_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "TEXTURE_REFERENCES [true, true, true, true]",
+        "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-texture-volume-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "TEXTURE_REFERENCES [true, true, true, true]",
+        "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-texture-volume-kotlin.log"
+    },
+    "passed": true
+  }
+}

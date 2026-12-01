@@ -4,6 +4,16 @@ using Godot;
 
 public partial class KotlinTexture : Texture2D
 {
+    private int fixture_width = 24;
+    private int fixture_height = 16;
+    private int fixture_mipmap_count = 0;
+
+    public void kotlin_set_fixture_dimensions(int first, int second, int third)
+    {
+        fixture_width = first;
+        fixture_height = second;
+        fixture_mipmap_count = third;
+    }
     private long sizeQueries, opaqueQueries, draws, localSetups;
     private string lastRect = "";
     private double lastAlpha = -1.0;
@@ -12,14 +22,16 @@ public partial class KotlinTexture : Texture2D
     public override int _GetWidth()
     {
         sizeQueries++;
-        return 24;
+        return fixture_width;
     }
 
     public override int _GetHeight()
     {
         sizeQueries++;
-        return 16;
+        return fixture_height;
     }
+
+    public override int _GetMipmapCount() => fixture_mipmap_count;
 
     public override bool _HasAlpha() => true;
 

@@ -2,9 +2,19 @@ using Godot;
 
 public partial class TextureVolumeReference : Texture3D
 {
-    public override int _GetWidth() => 4;
-    public override int _GetHeight() => 2;
-    public override int _GetDepth() => 2;
+    private int fixture_width = 4;
+    private int fixture_height = 2;
+    private int fixture_depth = 2;
+
+    public void kotlin_set_fixture_dimensions(int first, int second, int third)
+    {
+        fixture_width = first;
+        fixture_height = second;
+        fixture_depth = third;
+    }
+    public override int _GetWidth() => fixture_width;
+    public override int _GetHeight() => fixture_height;
+    public override int _GetDepth() => fixture_depth;
     public override Image.Format _GetFormat() => Image.Format.Rgba8;
     public override bool _HasMipmaps() => false;
 

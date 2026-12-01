@@ -9257,7 +9257,13 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
                 (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
                 (method.name in setOf("_get_unique_id", "_get_remote_sender_id") &&
-                    engineDerives(script.baseType, "MultiplayerAPIExtension")))
+                    engineDerives(script.baseType, "MultiplayerAPIExtension")) ||
+                (method.name in setOf("_get_width", "_get_height", "_get_mipmap_count") &&
+                    engineDerives(script.baseType, "Texture2D")) ||
+                (method.name in setOf("_get_width", "_get_height", "_get_layers") &&
+                    engineDerives(script.baseType, "TextureLayered")) ||
+                (method.name in setOf("_get_width", "_get_height", "_get_depth") &&
+                    engineDerives(script.baseType, "Texture3D")))
         ) {
             // These engine receivers narrow the Variant directly to signed int32. A video
             // channel count that truncates to a positive value also installs the audio callback.

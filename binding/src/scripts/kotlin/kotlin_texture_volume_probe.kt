@@ -5,9 +5,19 @@ import godot.api.Texture3D
 import godot.scripting.Color
 
 class KotlinTextureVolumeProbe : Texture3D() {
-    fun _get_width(): Long = 4L
-    fun _get_height(): Long = 2L
-    fun _get_depth(): Long = 2L
+    private var fixture_width = 4L
+    private var fixture_height = 2L
+    private var fixture_depth = 2L
+
+    fun kotlin_set_fixture_dimensions(first: Long, second: Long, third: Long) {
+        fixture_width = first
+        fixture_height = second
+        fixture_depth = third
+    }
+
+    fun _get_width(): Long = fixture_width
+    fun _get_height(): Long = fixture_height
+    fun _get_depth(): Long = fixture_depth
     fun _get_format(): Image.Format = Image.Format.RGBA8
     fun _has_mipmaps(): Boolean = false
 

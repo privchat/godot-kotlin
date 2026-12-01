@@ -5,9 +5,19 @@ import godot.api.TextureLayered
 import godot.scripting.Color
 
 class KotlinTextureLayeredProbe : TextureLayered() {
-    fun _get_width(): Long = 4L
-    fun _get_height(): Long = 4L
-    fun _get_layers(): Long = 6L
+    private var fixture_width = 4L
+    private var fixture_height = 4L
+    private var fixture_layers = 6L
+
+    fun kotlin_set_fixture_dimensions(first: Long, second: Long, third: Long) {
+        fixture_width = first
+        fixture_height = second
+        fixture_layers = third
+    }
+
+    fun _get_width(): Long = fixture_width
+    fun _get_height(): Long = fixture_height
+    fun _get_layers(): Long = fixture_layers
     fun _get_layered_type(): TextureLayered.LayeredType = TextureLayered.LayeredType.CUBEMAP
     fun _get_format(): Image.Format = Image.Format.RGBA8
     fun _has_mipmaps(): Boolean = false

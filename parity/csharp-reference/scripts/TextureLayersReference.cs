@@ -2,9 +2,19 @@ using Godot;
 
 public partial class TextureLayersReference : TextureLayered
 {
-    public override int _GetWidth() => 4;
-    public override int _GetHeight() => 4;
-    public override int _GetLayers() => 6;
+    private int fixture_width = 4;
+    private int fixture_height = 4;
+    private int fixture_layers = 6;
+
+    public void kotlin_set_fixture_dimensions(int first, int second, int third)
+    {
+        fixture_width = first;
+        fixture_height = second;
+        fixture_layers = third;
+    }
+    public override int _GetWidth() => fixture_width;
+    public override int _GetHeight() => fixture_height;
+    public override int _GetLayers() => fixture_layers;
     public override uint _GetLayeredType() => (uint)LayeredType.Cubemap;
     public override Image.Format _GetFormat() => Image.Format.Rgba8;
     public override bool _HasMipmaps() => false;

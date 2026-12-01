@@ -11,6 +11,16 @@ import godot.scripting.RID
 import godot.scripting.Rect2
 
 class KotlinTexture : Texture2D() {
+    private var fixture_width = 24L
+    private var fixture_height = 16L
+    private var fixture_mipmap_count = 0L
+
+    fun kotlin_set_fixture_dimensions(first: Long, second: Long, third: Long) {
+        fixture_width = first
+        fixture_height = second
+        fixture_mipmap_count = third
+    }
+
     var sizeQueries = 0L
     var opaqueQueries = 0L
     var draws = 0L
@@ -21,13 +31,15 @@ class KotlinTexture : Texture2D() {
 
     fun _get_width(): Long {
         sizeQueries++
-        return 24L
+        return fixture_width
     }
 
     fun _get_height(): Long {
         sizeQueries++
-        return 16L
+        return fixture_height
     }
+
+    fun _get_mipmap_count(): Long = fixture_mipmap_count
 
     fun _has_alpha(): Boolean = true
 
