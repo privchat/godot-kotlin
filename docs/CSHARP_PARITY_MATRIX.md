@@ -124,6 +124,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 整库源编辑验收的引用候选问题已复现：预算容许时精确菜单使用完整索引，超预算仍拒绝；源导航、引用补全和构造器分开在完整项目验收，编译和项目上限未放宽。[整库阻塞及真实 CodeEdit 复验](../logs/development/beta3-p0-exact-reference-full-index/result.json)
+- 官方 beta3 无头专项：默认值接收者导航、部分缺失的 Git 结构目录，以及音频播放列表节拍范围。[CodeEdit](../logs/development/beta3-p0-defaulted-receiver-budget/result.json) · [恢复](../logs/development/beta3-p0-submodule-partial-structural-leaves/result.json) · [C# 对照](../logs/development/beta3-p0-audio-playlist-beat-width/result.json)
 - 独立的 macOS Debug、Release 导出各通过 64 个产品场景，PCK 字节相同；新版导出校验确认模板出自工具锁，不再引用旧版 iOS 摘要。此证据仅对应冻结基线产物，统一候选仍待十步验收。[导出与拒绝证据](../logs/development/beta3-p0-macos-template-provenance/result.json)
 - beta3 无头专项覆盖九项纹理整数回调、混合暂存下缺失的结构槽恢复，并修复整库脚本注册表验证对探针方法的错误假设。[纹理 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json) · [Git 恢复](../logs/development/beta3-p0-submodule-absent-structural-slot/result.json) · [脚本注册表](../logs/development/beta3-p0-full-script-registry-sweep/result.json)
 - 官方 beta3 无头专项归档：[访问器栈帧](../logs/development/beta3-p0-registered-accessor-frames/result.json)。
