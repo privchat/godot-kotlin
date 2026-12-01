@@ -1376,6 +1376,45 @@ def property_expression_setter(source):
     ]
 
 
+def property_setter_arguments(source):
+    function = "kotlin_debug_setter_arguments"
+    (expression, block_entry, block_body, unsupported, expression_invoke, null_invoke,
+     nullable_invoke, unsupported_invoke, caller) = [
+        next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// setter argument " + marker))
+        for marker in ("expression", "block entry", "block body", "unsupported", "expression invoke",
+                       "null invoke", "nullable invoke", "unsupported invoke", "caller resumes")
+    ]
+    nullable = "set nullableSetterArgument"
+    frames = [
+        (expression, "set expressionSetterArgument", expression_invoke, {"assignedValue": 7}),
+        (block_entry, nullable, null_invoke, {"newAmount": None}),
+        (block_body, nullable, null_invoke, {"newAmount": None, "digit": 9}),
+        (block_entry, nullable, nullable_invoke, {"newAmount": 6}),
+        (block_body, nullable, nullable_invoke, {"newAmount": 6, "digit": 6}),
+        (unsupported, "set unsupportedSetterArgument", unsupported_invoke, {}),
+        (caller, function, None, {"newAmount": 80, "foreignResult": 45}),
+    ]
+    names = {"assignedValue", "newAmount", "digit", "nonScalar", "foreignResult"}
+    fixture = {
+        "anchors": [expression, block_entry, block_body, unsupported, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, line, name, STORE, invoked, function]
+            if invoked is not None else [3, STORE, line, function]
+            for line, name, invoked, _ in frames
+        ],
+        "unique_locals": sorted(names),
+        "present_locals": {line: sorted(values) for line, _, _, values in frames},
+        "absent_locals": {line: sorted(names - values.keys()) for line, _, _, values in frames},
+        "results": ["7962:80:45"],
+    }
+    return fixture, [
+        ([STORE, line, name], {key: values.get(key) for key in sorted(names)})
+        for line, name, _, values in frames
+    ]
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4602,6 +4641,7 @@ CASES = {
     "property-accessor-inline-continuations": property_accessor_inline_continuations,
     "property-expression-getter": property_expression_getter,
     "property-expression-setter": property_expression_setter,
+    "property-setter-arguments": property_setter_arguments,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

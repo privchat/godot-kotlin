@@ -57,6 +57,8 @@ internal class ScriptStackFrame(
     private val arguments: CPointer<GDExtensionConstVariantPtrVar>?,
     private val supplied: Int,
     val accessorInvocation: Boolean = false,
+    // Setter parameters come from native Kotlin rather than borrowed engine Variants.
+    private val accessorArgument: Pair<String, Any?>? = null,
 ) {
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
@@ -96,7 +98,10 @@ internal class ScriptStackFrame(
             if (argument.name in maskedLocalNames) return@mapIndexedNotNull null
             val slot = arguments?.get(index.toLong())
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
-        } + bodyLocals.map { (name, value) -> name to debugValue(value) }
+        } + listOfNotNull(accessorArgument
+            ?.takeUnless { (name, _) -> name in maskedLocalNames || bodyLocals.any { it.first == name } }
+            ?.let { (name, value) -> name to debugValue(value) }) +
+            bodyLocals.map { (name, value) -> name to debugValue(value) }
 
     /**
      * P5-301R — a debugger value read runs the author's accessor, so it mounts the *selected frame's* own owner and
@@ -202,6 +207,7 @@ internal class ScriptStackFrame(
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
         bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
+        accessorArgument?.takeIf { it.first == name }?.let { (_, value) -> return debugText(value) }
         if (method.arguments.none { it.name == name } && memberValue(name) == null) return evaluate(name)
         val value = memberValue(name) ?: return null
         return memScoped {

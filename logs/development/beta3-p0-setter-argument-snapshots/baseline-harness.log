@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r77-debug/parity/debugger_authored_conditions.py", line 4957, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r77-debug/parity/debugger_authored_conditions.py", line 4951, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r77-debug/parity/debugger_authored_conditions.py", line 4835, in verify
+    raise RuntimeError(f"Missing named locals {sorted(missing)} at {frame}, see {log}")
+RuntimeError: Missing named locals ['assignedValue'] at ['res://scripts/break_store.kt', 9764, 'set expressionSetterArgument'], see /private/tmp/godot-r78-debug-before.log

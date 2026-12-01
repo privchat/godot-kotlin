@@ -592,7 +592,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean insidePropertyAccessor;
-        private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end) {}
+        private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
+                                     IrValueParameter setterArgument) {}
         private AccessorFrame accessorHookFrame;
 
         @Override public IrStatement visitFunction(IrFunction function) {
@@ -737,7 +738,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (start == null || end.line() < start.line()) return null;
             }
             String prefix = getter ? "get " : "set ";
-            return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end);
+            var argument = property.getSetter() != accessor ? null : accessor.getParameters().stream()
+                .filter(it -> it.getKind() == IrParameterKind.Regular && !it.getName().isSpecial() &&
+                    it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isDebuggerScalar(it.getType()))
+                .findFirst().orElse(null);
+            return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument);
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {
@@ -800,7 +805,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             begin.getArguments().set(0, BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyType(),
                 IrTypeOperator.IMPLICIT_CAST, types.getAnyType(), receiver));
             setAccessorIdentity(begin, frame, 1);
-            var token = scope.createTemporaryVariable(begin, "godotAccessorFrame", false,
+            var argument = frame.setterArgument();
+            var stringType = beginAccessor.getOwner().getParameters().get(4).getType();
+            var name = argument == null ? IrConstImpl.Companion.constNull(o, o, stringType) :
+                IrConstImpl.Companion.string(o, o, types.getStringType(), argument.getName().asString());
+            begin.getArguments().set(4, name);
+            IrExpression value = argument == null ? IrConstImpl.Companion.constNull(o, o, types.getAnyNType()) :
+                BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyNType(), IrTypeOperator.IMPLICIT_CAST,
+                    types.getAnyNType(), BuildersKt.IrGetValueImpl(o, o, argument.getSymbol(), null));
+            begin.getArguments().set(5, value);
+            IrExpression entry = begin;
+            if (argument != null) {
+                // Preserve the inactive debugger fast path without boxing a setter value.
+                var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), activeHook, 0, null, null);
+                entry = BuildersKt.IrWhenImpl(o, o, begin.getType(), IrStatementOrigin.Companion.getIF(), List.of(
+                    BuildersKt.IrBranchImpl(o, o, active, begin),
+                    BuildersKt.IrElseBranchImpl(o, o, IrConstImpl.Companion.constTrue(o, o, types.getBooleanType()),
+                        IrConstImpl.Companion.constNull(o, o, begin.getType()))));
+            }
+            var token = scope.createTemporaryVariable(entry, "godotAccessorFrame", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), begin.getType(), o, o, false);
             var finish = BuildersKt.IrCallImpl(o, o, types.getUnitType(), endAccessor, 0, null, null);
             finish.getArguments().set(0, BuildersKt.IrGetValueImpl(o, o, token.getSymbol(), null));

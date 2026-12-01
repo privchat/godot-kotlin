@@ -9756,6 +9756,43 @@ class BreakStore : GodotScript() {
         return "$expressionSetterRaw:$callerLocal:$foreignResult" // expression setter caller resumes
     }
 
+    private var setterArgumentTrace = 0L
+
+    private var expressionSetterArgument: Long
+        get() = setterArgumentTrace
+        set(assignedValue) =
+            appendSetterArgument(assignedValue) // setter argument expression
+
+    private var nullableSetterArgument: Long?
+        get() = setterArgumentTrace
+        set(newAmount) { // setter argument block entry
+            val digit = newAmount ?: 9L
+            appendSetterArgument(digit) // setter argument block body
+        }
+
+    private var unsupportedSetterArgument: List<Long>
+        get() = emptyList()
+        set(nonScalar) {
+            appendSetterArgument(nonScalar.size.toLong()) // setter argument unsupported
+        }
+
+    private fun appendSetterArgument(digit: Long) {
+        setterArgumentTrace = setterArgumentTrace * 10L + digit
+    }
+
+    fun kotlin_debug_setter_arguments(): String {
+        val newAmount = 80L
+        val foreign = BreakStore()
+        foreign.expressionSetterArgument = 4L
+        foreign.nullableSetterArgument = 5L
+        expressionSetterArgument = 7L // setter argument expression invoke
+        nullableSetterArgument = null // setter argument null invoke
+        nullableSetterArgument = 6L // setter argument nullable invoke
+        unsupportedSetterArgument = listOf(1L, 2L) // setter argument unsupported invoke
+        val foreignResult = foreign.setterArgumentTrace
+        return "$setterArgumentTrace:$newAmount:$foreignResult" // setter argument caller resumes
+    }
+
     private var accessorFixtureRaw = 10L
     private var accessorFixtureThrows = false
     private var debugPropertyFixture: Long

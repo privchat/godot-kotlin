@@ -12,12 +12,23 @@ internal fun debugContinuationLine(line: Int, source: String) {
 
 internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
 
-internal fun beginDebugAccessor(receiver: Any, source: String, name: String, line: Int): ScriptStackFrame? {
+internal fun beginDebugAccessor(
+    receiver: Any,
+    source: String,
+    name: String,
+    line: Int,
+    argumentName: String?,
+    argumentValue: Any?,
+): ScriptStackFrame? {
     if (!ScriptBreaks.on || ScriptDebugStack.inspecting() || withBindingLock { ScriptBreaks.reason != null }) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
     if (caller.continuationLinesBlocked || receiver !== caller.state.scriptUser) return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
-    val frame = ScriptStackFrame(method, caller.state, caller.scriptClass, null, 0, accessorInvocation = true)
+    val frame = ScriptStackFrame(
+        method, caller.state, caller.scriptClass, null, 0,
+        accessorInvocation = true,
+        accessorArgument = argumentName?.let { it to argumentValue },
+    )
     ScriptDebugStack.push(frame)
     try {
         ScriptBreaks.enter(method)
