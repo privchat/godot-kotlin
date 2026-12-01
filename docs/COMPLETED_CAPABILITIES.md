@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 引用列表按 Kotlin 原有相等性和首个命中顺序删除，并释放实际删除对象的引用。真实属性验收覆盖相等的不同对象、重入替换、属性移交、未命中及比较异常，8 项全部通过，26 张凭证完整释放。[实跑](../logs/development/beta3-p0-owned-list-remove-equality/after/result.json)
+
 - 函数类型别名的证据链允许重复已声明形参及固定的全限定 Kotlin 内建类型。256 文件预算下真实 CodeEdit 选中 Int 和 String 重载，错误返回类型、缺别名和缺重载均拒绝；旧版参数换序对照通过。完全固定的无形参别名另有源码索引证据。[实跑](../logs/development/beta3-p0-fixed-reference-alias/result.json)
 
 - 原生 Tools 可导出带分离索引的混合子模块快照，ZIP 清单记录活动分片摘要。两个已记录 HEAD 下的归档与逐文件内容通过，预览后替换分片、隐藏条目和陌生暂存均拒绝。[实跑](../logs/development/beta3-p0-submodule-split-snapshot-export/manifest.json)

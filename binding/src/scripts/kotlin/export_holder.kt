@@ -1003,6 +1003,56 @@ class ExportHolder : Node2D() {
     }
 
 
+    fun kotlin_list_remove_equality(one: RefCounted, two: RefCounted, mode: Long): String {
+        var comparisons = 0
+        class EqualRef(id: Long) : RefCounted() {
+            init { instanceId = id }
+            override fun equals(other: Any?): Boolean {
+                comparisons++
+                if (mode == 2L) packAlias[0] = two
+                if (mode == 3L) pack = listOf()
+                if (mode == 4L) throw IllegalStateException("equality-failed")
+                if (mode == 7L) packAlias.add(two)
+                return mode != 6L && other is EqualRef
+            }
+            override fun hashCode(): Int = 31
+        }
+        val stored: RefCounted = EqualRef(one.instanceId)
+        packAlias = mutableListOf(stored, if (mode == 1L) stored else one, two)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        val query: RefCounted = when (mode) {
+            5L -> RefCounted()
+            6L -> two
+            else -> EqualRef(two.instanceId)
+        }
+        var removed = false
+        var failure = "none"
+        try { removed = packAlias.remove(query) }
+        catch (problem: IllegalStateException) {
+            if (problem.message != "equality-failed") throw problem
+            failure = "equality"
+        }
+        val protocol = removed == (mode != 4L && mode != 5L) && comparisons == 1 &&
+            failure == (if (mode == 4L) "equality" else "none")
+        val shape = packAlias.joinToString("") { if (it.instanceId == one.instanceId) "a" else "b" }
+        val contents = shape == when (mode) {
+            4L, 5L -> "aab"
+            6L -> "aa"
+            7L -> "abb"
+            else -> "ab"
+        }
+        val active = mode != 3L
+        val balanced = one.referenceCount == initialOne - 2 + (if (active) packAlias.count { it.instanceId == one.instanceId } else 0) &&
+            two.referenceCount == initialTwo - 1 + (if (active) packAlias.count { it.instanceId == two.instanceId } else 0)
+        packAlias.clear()
+        val safe = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        pack = listOf()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        return "protocol=$protocol contents=$contents balanced=$balanced safe=$safe released=$released comparisons=$comparisons mode=$mode shape=$shape failure=$failure"
+    }
+
     fun kotlin_list_addall_snapshot(one: RefCounted, two: RefCounted, mode: Long): String {
         packAlias = mutableListOf(one, two)
         pack = packAlias

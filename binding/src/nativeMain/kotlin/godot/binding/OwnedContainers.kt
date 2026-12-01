@@ -329,10 +329,14 @@ internal class OwnedList<E>(
     }
 
     override fun remove(element: E): Boolean {
-        val held = claims.snapshot()
-        val removed = backing.remove(element)
-        if (removed) ContainerRefs.give(held, element)
-        return removed
+        // Equality may identify a different wrapper/engine object, or run author
+        // code that replaces the slot or exported property. Retire the actual
+        // matched slot and settle the claims that still name this storage.
+        val index = backing.indexOf(element)
+        if (index < 0) return false
+        val removed = backing.removeAt(index)
+        ContainerRefs.give(claims.snapshot(), removed)
+        return true
     }
 
     override fun removeAt(index: Int): E {

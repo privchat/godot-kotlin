@@ -1,0 +1,21 @@
+{
+  "base": "45ec38e957509438f1e2a33f673da63763d265a5",
+  "source_workspace": "/tmp/godot-r100-collections.RGMRIi/repo",
+  "source_provenance": "Both before and after runs used the same corrected single-factory fixture. The compiled workspace also included a separate debugger candidate; its timeout results are excluded from this list package. Native dylib hashes identify the actual combined binaries.",
+  "sources": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "0e93a10b0113755d6a282aa3b39d36d4ceea20aceff4639724c8fe6eceb2b63d",
+    "binding/src/scripts/kotlin/export_holder.kt": "41ee0f7922b36e9354a4cc3e611da769883eb86e30567c325112c9701aa80c44",
+    "parity/owned-list-remove-equality/probe.gd": "6f3e4e8e8ff41c4a3ec39695aa84148c3cbeaf9c23a962c7d4b071da55b03039",
+    "parity/owned-list-remove-equality/run.py": "4e93345ea522e231515e275623c17009cdcc9113447bcf54e648ec506e97d78a"
+  },
+  "deployed_fixture_sha256": "41ee0f7922b36e9354a4cc3e611da769883eb86e30567c325112c9701aa80c44",
+  "after_full_build_log": "/tmp/godot-r100-collections.RGMRIi/repo/logs/development/build.log",
+  "after_full_build_log_sha256": "fa51d56882b3b6e2e445046c86ef16d574fb5995eebc29fcb87704f99fbf8c6b",
+  "before_library_sha256": "0a2638c5685162ae8a96b1b8403350fbd11affdc0fb188f72655f49ba38a7cc5",
+  "after_library_sha256": "5e1deb4c49887c44486fbb3068099604f5ecf32eea985280888302abc10b1eb2",
+  "launch": "direct Godot CLI --headless --disable-crash-handler, one case per process",
+  "build_summaries": {
+    "before": "6ee3ab5f33925253886765294bac18db8e780f8b2439602f01ab0fb3f4ecf10c",
+    "after": "5a025c77160a18e1578a669034656d159a5b7078b267792ce7f9442baf9a6ecb"
+  }
+}
