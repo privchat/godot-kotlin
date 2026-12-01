@@ -1622,6 +1622,33 @@ def property_node_setter_arguments(source):
     ]
 
 
+def ordinary_debugger_collection_inspection(source):
+    function = "kotlin_debug_collection_inspection"
+    line = next(i for i, text in enumerate(source, 1)
+                if text.rstrip().endswith("// ordinary collection debugger stop"))
+    denied = '"<collection unavailable>"'
+    values = [
+        ("liveList", "[7, null]", "Array"),
+        ("liveMap", '{"plain": 13, "optional": null}', "Dictionary"),
+        ("customList", denied, "String"),
+        ("customMap", denied, "String"),
+        ("mixedList", '[8, "<collection unavailable>", "<collection unavailable>"]', "Array"),
+        ("mixedMap", '{"inner": "<collection unavailable>", "n": 9}', "Dictionary"),
+    ]
+    return {
+        "anchors": [line],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": [name for name, _, _ in values],
+        "expected_full_stacks": [[3, STORE, line, function]],
+        "present_locals": {line: [name for name, _, _ in values]},
+        "variant_frame_prefix": function,
+        "variant_values": {name: [literal] for name, literal, _ in values},
+        "expected_variants": [[line, name, variant] for name, _, variant in values],
+        "results": ["0"],
+    }, [([STORE, line, function], {})]
+
+
 def property_scalar_collection_setter_arguments(source):
     function = "kotlin_debug_scalar_collection_setter_arguments"
 
@@ -5398,6 +5425,7 @@ CASES = {
     "property-signal-setter-arguments": property_signal_setter_arguments,
     "property-callable-setter-arguments": property_callable_setter_arguments,
     "property-packed-setter-arguments": property_packed_setter_arguments,
+    "ordinary-debugger-collection-inspection": ordinary_debugger_collection_inspection,
     "property-scalar-collection-setter-arguments": property_scalar_collection_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,

@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r101-collections.sQvipX/repo/parity/debugger_authored_conditions.py", line 5812, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r101-collections.sQvipX/repo/parity/debugger_authored_conditions.py", line 5806, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r101-collections.sQvipX/repo/parity/debugger_authored_conditions.py", line 5616, in verify
+    raise RuntimeError(f"Engine or remote receiver failed, see {log}")
+RuntimeError: Engine or remote receiver failed, see /private/tmp/godot-r77.jTr85R/round101-collection-scopes/debugger-before-engine.log

@@ -1,0 +1,97 @@
+{
+  "base": "2d72fbaaca531854bd29bfd446fc7e3ab264c9d6",
+  "engine": "Godot v4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "debugger-before": 1,
+    "debugger-after": 0,
+    "debugger-scalar-control": 0,
+    "debugger-packed-control": 0
+  },
+  "engine_and_receiver_exits": {
+    "debugger-before": {
+      "game": 1,
+      "receiver": 0
+    },
+    "debugger-after": {
+      "game": 0,
+      "receiver": 0
+    },
+    "debugger-scalar-control": {
+      "game": 0,
+      "receiver": 0
+    },
+    "debugger-packed-control": {
+      "game": 0,
+      "receiver": 0
+    }
+  },
+  "initial_custom_reads": 18,
+  "candidate_custom_reads": 0,
+  "candidate_packet_rows": [
+    [
+      10085,
+      "liveList",
+      "Array",
+      "[7, null]",
+      true
+    ],
+    [
+      10085,
+      "liveMap",
+      "Dictionary",
+      "{\n\"optional\": null,\n\"plain\": 13\n}",
+      true
+    ],
+    [
+      10085,
+      "customList",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      10085,
+      "customMap",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      10085,
+      "mixedList",
+      "Array",
+      "[8, \"<collection unavailable>\", \"<collection unavailable>\"]",
+      true
+    ],
+    [
+      10085,
+      "mixedMap",
+      "Dictionary",
+      "{\n\"inner\": \"<collection unavailable>\",\n\"n\": 9\n}",
+      true
+    ]
+  ],
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "952bb2ae0c1fee3d76c393d3cca13d3c34a8841d2eb4d35b05d339d2674731f9",
+    "binding/src/scripts/kotlin/break_store.kt": "c581f7602893985aec32a8fcd0d0ff314bac09713fb57cc68413eb4fbd543872",
+    "parity/debugger_authored_conditions.py": "fe639b6bd416e7d231cf25262dde140e702de2ddde3de0febf756e036cd338ed"
+  },
+  "artifact_sha256": {
+    "debugger-before.log": "ebe07f1a5e8d03327c82064ab2ab2982129e5314b416a5c690427ea42b215a70",
+    "debugger-before-engine.log": "b59f67c763f54a32f970d5a8ffcc12c76df310520bd3250458ef5b226fd097a2",
+    "debugger-after.log": "3e9c58e0bb83ae7129c20a5ade765d4ea0edc698499dfccd533bd1a6d6733c29",
+    "debugger-after-engine.log": "9594a1f7375c609c225a2ec6da79547d137cde3142acf8f299d7bf38e48eedc0",
+    "debugger-scalar-control.log": "9c4b94ca1c9eacbe6de272e5074b16a329adcaa7a99c5df22be67f393a9374ad",
+    "debugger-scalar-control-engine.log": "fa8fef4c7804dcb5328eb8952a1dcc276b812c55eb6bce8b7f07e89131aa80d1",
+    "debugger-packed-control.log": "249bfff105b506ec5b1a66c7bc6a3fd4a97e91e787dd407e2e2432f6ce5321a8",
+    "debugger-packed-control-engine.log": "bdf3c8a47e1252b66567ebbfb6645e6c01c23807f5a35e6ceef18cec7584de01",
+    "before-build.log": "f102a836ef239ac3877a098351632054eb2cba0a49e762fec1e37095efbeb57e",
+    "after-build.log": "cbc0713d516b67e6b528d235a2d6faadd29f9e3e2e11e80c92369cebd6f35831"
+  },
+  "debug_native_sha256": {
+    "before": "f7f67050246c961ad5fba2d5fcf33fde7a46b4e2d10211c793e3c4e63ab58ab2",
+    "after": "6dad28bd893937fb4104a57156df48b1708b0622404c653cd1c91b7cc3bcb086"
+  }
+}

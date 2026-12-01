@@ -10065,6 +10065,26 @@ class BreakStore : GodotScript() {
         return "$nodeSetterState:$node2DSetterState:$nameAfterStop$referenceSetterTrace:$engineSetterObserved:$allReleased:$nodeInput$objectSetterTrace" // node setter caller
     }
 
+    fun kotlin_debug_collection_inspection(): String {
+        var customReads = 0
+        val liveList = listOf(7, null)
+        val liveMap = linkedMapOf("plain" to 13, "optional" to null)
+        val customList = object : AbstractList<Int>() {
+            override val size: Int get() { customReads++; return 1 }
+            override fun get(index: Int): Int { customReads++; return 5 }
+            override fun toString(): String { customReads++; return "author list" }
+        }
+        val customMap = object : AbstractMap<String, Int>() {
+            override val entries: Set<Map.Entry<String, Int>>
+                get() { customReads++; return emptySet() }
+            override fun toString(): String { customReads++; return "author map" }
+        }
+        val mixedList = arrayListOf<Any>(8, customList, customMap)
+        val mixedMap = linkedMapOf<String, Any>("inner" to customList, "n" to 9)
+        check(liveList.size + liveMap.size + mixedList.size + mixedMap.size == 9)
+        return customReads.toString() // ordinary collection debugger stop
+    }
+
     private var scalarContainerSteps = 0
     private var customDebugContainerReads = 0
     private var mutateDebugContainer = false

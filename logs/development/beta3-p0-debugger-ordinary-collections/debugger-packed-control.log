@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10146, 10152, 10158, 10164, 10170, 10176, 10182, 10188, 10194, 10200, 10176, 10158, 10158, 10158, 10218] log=/private/tmp/godot-r77.jTr85R/round101-collection-scopes/debugger-packed-control-engine.log case=property-packed-setter-arguments

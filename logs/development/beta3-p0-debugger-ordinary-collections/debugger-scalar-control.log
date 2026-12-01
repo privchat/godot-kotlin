@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10095, 10097, 10103, 10105, 10095, 10097, 10095, 10097, 10095, 10097, 10095, 10097, 10103, 10105, 10103, 10105, 10103, 10105, 10111] log=/private/tmp/godot-r77.jTr85R/round101-collection-scopes/debugger-scalar-control-engine.log case=property-scalar-collection-setter-arguments

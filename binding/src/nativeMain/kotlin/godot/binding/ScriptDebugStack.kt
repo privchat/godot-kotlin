@@ -246,6 +246,46 @@ internal class ScriptStackFrame(
  * main thread reads through `probe_debug_state` while a worker may be writing it, goes through [BindingLock] —
  * and never around an engine call, per that lock's first rule.
  */
+private const val DEBUG_COLLECTION_UNAVAILABLE = "<collection unavailable>"
+
+private val inspectableListClasses = setOf(
+    ArrayList::class, OwnedList::class, emptyList<Any?>()::class, listOf(Unit)::class,
+    arrayOf(Unit, Unit).asList()::class, arrayListOf(Unit).subList(0, 1)::class,
+)
+private val inspectableMapClasses = setOf(
+    HashMap::class, LinkedHashMap::class, OwnedMap::class,
+    emptyMap<String, Any?>()::class, mapOf("" to Unit)::class,
+)
+
+private fun debugCollectionItem(value: Any?, nesting: Int): CValue? = when (value) {
+    is godot.scripting.PackedArray -> containerValue(value)
+    is List<*>, is Map<*, *> -> debugCollection(value, nesting)
+    else -> containerValue(value)
+}
+
+private fun debugCollection(value: Any, nesting: Int): CValue? {
+    if (nesting >= MAX_CONTAINER_NESTING) return null
+    return when (value) {
+        is List<*> -> {
+            if (value !is godot.scripting.PackedArray && value::class !in inspectableListClasses)
+                return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            CValue.Items(value.map { debugCollectionItem(it, nesting + 1) ?: return null })
+        }
+        is Map<*, *> -> {
+            if (value::class !in inspectableMapClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            CValue.Entries(value.entries.map { (key, item) ->
+                (key as? String ?: return null) to (debugCollectionItem(item, nesting + 1) ?: return null)
+            })
+        }
+        else -> null
+    }
+}
+
+private fun debugValueFallback(value: Any?): String? = when (value) {
+    is List<*>, is Map<*, *> -> DEBUG_COLLECTION_UNAVAILABLE
+    else -> value?.toString()
+}
+
 /**
  * Matrix 5.4 (P5-112) — a Kotlin local as the debugger shows it: the Variant the signal-argument mapping writes for it
  * (scalars, text, names, math structs, objects, containers, Callables, Signals), or its `toString()` for a Kotlin value
@@ -257,6 +297,18 @@ internal fun debugValue(value: Any?): CValue {
     if (value is BorrowedDebugObject) {
         val id = value.instanceId
         return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil
+    }
+    if (value is List<*> || value is Map<*, *>) {
+        // The dynamic call marshaller can invoke size, entries, iterator and
+        // toString on author-defined collections. A debugger read must not.
+        val captured = try {
+            debugCollection(value, -1)
+        } catch (_: ConcurrentModificationException) {
+            null
+        } catch (_: IndexOutOfBoundsException) {
+            null
+        }
+        return captured ?: CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
     }
     return when (val arg = signalArgument(value)) {
         null -> CValue.Text(if (value is Throwable) value::class.simpleName ?: "Throwable" else value.toString())
@@ -319,7 +371,7 @@ internal class DynamicDebugValue(val value: Any?) : PropValue(GDEXTENSION_VARIAN
         if (slot == null) return false
         val copy = Gd.variantNewCopy ?: return false
         return memScoped {
-            val built = debugValue(value).build(this) ?: return@memScoped variantWriteString(slot, value.toString())
+            val built = debugValue(value).build(this) ?: return@memScoped variantWriteString(slot, debugValueFallback(value) ?: "null")
             copy.invoke(slot, built.pointer)
             built.destroy()
             true
@@ -329,7 +381,7 @@ internal class DynamicDebugValue(val value: Any?) : PropValue(GDEXTENSION_VARIAN
 
 /** [debugValue] as the text the bare-name evaluator answers. */
 internal fun debugText(value: Any?): String? = memScoped {
-    val slot = debugValue(value).build(this) ?: return@memScoped value?.toString()
+    val slot = debugValue(value).build(this) ?: return@memScoped debugValueFallback(value)
     val text = variantText(slot.pointer)
     slot.destroy()
     text
