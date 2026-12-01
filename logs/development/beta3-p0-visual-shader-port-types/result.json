@@ -1,0 +1,96 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.6,
+    "workflow": [
+      "VISUAL_SHADER_PORT_ENUM_SHARED stock=true exact=true recovered=true released=true"
+    ],
+    "refusals": [
+      "VISUAL_SHADER_PORT_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-visual-shader-port-types-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "VISUAL_SHADER_PORT_ENUM_SHARED stock=true exact=true recovered=true released=true"
+    ],
+    "refusals": [
+      "VISUAL_SHADER_PORT_ENUM_REFUSALS [true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-visual-shader-port-types-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "baseline": "4a01d49f6a6d02e174e5f40bdec4233a791143e3",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "328fcce4785156e19c629d9f49e3ea0ec36a8bd1faf24f806c9a1869be5cffdc",
+  "candidate_native_sha256": "09c9dd39bb75509c82d486b9fc9f7080e7ff942cd0975c09b384ce4de24d7ef3",
+  "editor_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_editor_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "previous_hooks_and_counts": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true",
+        "VISUAL_SHADER_HOOKS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-visual-shader-hooks-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true",
+        "VISUAL_SHADER_HOOKS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-visual-shader-hooks-kotlin.log",
+      "passed": true
+    },
+    "passed": true,
+    "widths": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "VISUAL_SHADER_CALLBACK_WIDTHS_SHARED ordinary=true absent=true min_signed=true max_signed=true recovered=true"
+        ],
+        "refusals": [
+          "VISUAL_SHADER_CALLBACK_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-visual-shader-callback-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "VISUAL_SHADER_CALLBACK_WIDTHS_SHARED ordinary=true absent=true min_signed=true max_signed=true recovered=true"
+        ],
+        "refusals": [
+          "VISUAL_SHADER_CALLBACK_WIDTHS_REFUSALS true,true,true,true,true,true,true,true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-visual-shader-callback-widths-kotlin.log",
+        "passed": true
+      }
+    }
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "4ad9f479f793078031a7e57928212c4091bd30516e205e7615ee18feaf03045a",
+    "binding/src/scripts/kotlin/kotlin_visual_shader_hooks.kt": "5266d75dca2ba3181cc9b700dedc7ae151d9d94e91b944bdc9bbb4864866dd94",
+    "parity/csharp-reference/scripts/VisualShaderHooksReference.cs": "ed17865c6344d9ee62639e0bbbe1423b753818f1030fab1b6dbf4b66ca54217e",
+    "parity/visual-shader-port-types-extension-widths/probe.gd": "ca741269f33fdc628166280eef861f4a29aa62a502732e610b8caa4a55e5cdbc",
+    "parity/csharp_reference.py": "91d700d7f1ff0e60f711a2d3de1aec551c5619f307f8c8eea4672ba9244312bc"
+  }
+}

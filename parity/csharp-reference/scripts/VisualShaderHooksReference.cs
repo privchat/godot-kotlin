@@ -9,6 +9,14 @@ public partial class VisualShaderHooksReference : VisualShaderNodeCustom
     private int _outputPorts = 1;
     private int _properties = 1;
     private int _defaultInput;
+    private VisualShaderNode.PortType _inputType;
+    private VisualShaderNode.PortType _outputType;
+
+    public void kotlin_set_port_types(long input, long output)
+    {
+        _inputType = (VisualShaderNode.PortType)input;
+        _outputType = (VisualShaderNode.PortType)output;
+    }
 
     public void kotlin_set_port_width_values(int inputs, int outputs, int options, int defaultPort)
     {
@@ -20,9 +28,10 @@ public partial class VisualShaderHooksReference : VisualShaderNodeCustom
 
     public override string _GetName() => "Selectable Alpha";
     public override int _GetInputPortCount() => _inputPorts;
+    public override VisualShaderNode.PortType _GetInputPortType(int port) => _inputType;
     public override int _GetDefaultInputPort(VisualShaderNode.PortType type) => _defaultInput;
     public override int _GetOutputPortCount() => _outputPorts;
-    public override VisualShaderNode.PortType _GetOutputPortType(int port) => VisualShaderNode.PortType.Scalar;
+    public override VisualShaderNode.PortType _GetOutputPortType(int port) => _outputType;
     public override string _GetOutputPortName(int port) => "alpha";
 
     public override int _GetPropertyCount() => _properties;

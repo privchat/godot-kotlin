@@ -12,6 +12,13 @@ class KotlinVisualShaderHooks : VisualShaderNodeCustom() {
     private var outputPorts = 1L
     private var propertyCount = 1L
     private var defaultInput = 0L
+    private var inputType = VisualShaderNode.PortType.SCALAR.value
+    private var outputType = VisualShaderNode.PortType.SCALAR.value
+
+    fun kotlin_set_port_types(input: Long, output: Long) {
+        inputType = input
+        outputType = output
+    }
 
     fun kotlin_set_port_width_values(inputs: Long, outputs: Long, options: Long, defaultPort: Long) {
         inputPorts = inputs
@@ -22,9 +29,10 @@ class KotlinVisualShaderHooks : VisualShaderNodeCustom() {
 
     fun _get_name(): String = "Selectable Alpha"
     fun _get_input_port_count(): Long = inputPorts
+    fun _get_input_port_type(port: Long): VisualShaderNode.PortType = VisualShaderNode.PortType(inputType)
     fun _get_default_input_port(type: VisualShaderNode.PortType): Long = defaultInput
     fun _get_output_port_count(): Long = outputPorts
-    fun _get_output_port_type(port: Long): VisualShaderNode.PortType = VisualShaderNode.PortType.SCALAR
+    fun _get_output_port_type(port: Long): Long = outputType
     fun _get_output_port_name(port: Long): String = "alpha"
 
     fun _get_property_count(): Long = propertyCount

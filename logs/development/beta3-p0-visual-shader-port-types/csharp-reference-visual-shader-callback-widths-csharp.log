@@ -1,0 +1,8 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /tmp/godot-port-enums.oJf8c1/mono --quit-after 600 --script /tmp/godot-port-enums.oJf8c1/mono/visual_shader_callback_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+VISUAL_SHADER_CALLBACK_WIDTHS_SHARED ordinary=true absent=true min_signed=true max_signed=true recovered=true
+VISUAL_SHADER_CALLBACK_WIDTHS_REFUSALS typed
+VISUAL_SHADER_CALLBACK_WIDTHS_RESULT failures=0
+
+[exit 0]

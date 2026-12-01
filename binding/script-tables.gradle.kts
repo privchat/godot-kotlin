@@ -9308,6 +9308,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
+        } else if (engineDerives(script.baseType, "VisualShaderNodeCustom") &&
+            method.name in setOf("_get_input_port_type", "_get_output_port_type") &&
+            method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
+            method.returnType in setOf("godot.api.VisualShaderNode.PortType", "Long", "Int", "Short", "Byte",
+                "ULong", "UInt", "UShort", "UByte")
+        ) {
+            val number = if (method.returnType == "godot.api.VisualShaderNode.PortType") "$call.value" else "$call.toLong()"
+            // Godot stores types from script overrides as int. PORT_TYPE_MAX is only a bound.
+            line("    frame.returnLong($number.takeIf { it in 0L..godot.api.VisualShaderNode.PortType.SAMPLER.value } ?: 0L)")
         } else if (method.name == "_get_format" && method.arguments.isEmpty() &&
             method.returnType in setOf("godot.api.Image.Format", "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             (engineDerives(script.baseType, "Texture2D") || engineDerives(script.baseType, "Texture3D") ||
