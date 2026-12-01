@@ -1,0 +1,51 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.2,
+    "trace": [
+      "DICTIONARY_MIXED_VALUES direct=true order=true array=true nested=true strict=true nan=true missing=true fixture_removed=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-file-dictionary-mixed-values-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "trace": [
+      "DICTIONARY_MIXED_VALUES direct=true order=true array=true nested=true strict=true nan=true missing=true fixture_removed=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-file-dictionary-mixed-values-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "numeric_regression": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-numeric-values-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "DICTIONARY_NUMERIC_VALUES nested_array=true string_like=true packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-file-dictionary-numeric-values-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "base": "c847c134",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "8015dd05bdb7ee14efbfa443fe99c0bc52a057e39e4ddc8d243fccd87e7bedab"
+}

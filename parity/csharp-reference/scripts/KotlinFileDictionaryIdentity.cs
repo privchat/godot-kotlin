@@ -122,6 +122,39 @@ public partial class KotlinFileDictionaryIdentity : Node
         return $"nested_array={Flag(nestedArray)} string_like={Flag(stringLike)} packed_width={Flag(packedWidth)} packed_types={Flag(packedTypes)} packed_vectors={Flag(packedVectors)} zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
     }
 
+    public string verify_mixed_values(string path)
+    {
+        using var input = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        if (input == null)
+            return "open_failed";
+        using var record = input.GetVar();
+        using var snapshot = record.AsGodotDictionary();
+        using var values = (Array)snapshot.Values;
+        using var namedKey = new StringName("named");
+        using var tag = new StringName("tag");
+        using var parts = new Array { new Vector2(0.1f, 0.0f), Variant.From(new int[] { 11 }) };
+        using var wrongParts = new Array { new Vector2(0.1f, 0.0f), Variant.From(new long[] { 11 }) };
+        using var exact = new Dictionary { {"number", 0.0}, {"named", tag}, {"parts", parts} };
+        using var reversed = new Dictionary { {"parts", parts}, {namedKey, tag}, {"number", 0.0} };
+        using var wrappedArray = new Array { exact };
+        using var wrappedDictionary = new Dictionary { {"child", exact} };
+        using var wrongName = new Dictionary { {"number", 0.0}, {"named", "tag"}, {"parts", parts} };
+        using var wrongNumber = new Dictionary { {"number", 0L}, {"named", tag}, {"parts", parts} };
+        using var wrongPacked = new Dictionary { {"number", 0.0}, {"named", tag}, {"parts", wrongParts} };
+        using var nanDictionary = new Dictionary { {"float", double.NaN} };
+        using var missingKey = new Dictionary { {"number", 0.0}, {"parts", parts} };
+        using var wrongKey = new Dictionary { {"other", exact} };
+        var direct = Contains(values, Variant.From(exact));
+        var order = Contains(values, Variant.From(reversed));
+        var array = Contains(values, Variant.From(wrappedArray));
+        var nested = Contains(values, Variant.From(wrappedDictionary));
+        var strict = !Contains(values, Variant.From(wrongName)) && !Contains(values, Variant.From(wrongNumber)) &&
+            !Contains(values, Variant.From(wrongPacked));
+        var nan = !Contains(values, Variant.From(nanDictionary));
+        var missing = !Contains(values, Variant.From(missingKey)) && !Contains(values, Variant.From(wrongKey));
+        return $"direct={Flag(direct)} order={Flag(order)} array={Flag(array)} nested={Flag(nested)} strict={Flag(strict)} nan={Flag(nan)} missing={Flag(missing)}";
+    }
+
     private static bool Contains(Array values, Variant candidate)
     {
         using var owned = candidate;

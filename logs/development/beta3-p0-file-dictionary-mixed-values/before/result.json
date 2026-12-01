@@ -1,0 +1,28 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 1.2,
+    "trace": [
+      "DICTIONARY_MIXED_VALUES direct=true order=true array=true nested=true strict=true nan=true missing=true fixture_removed=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-file-dictionary-mixed-values-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 1,
+    "seconds": 1.6,
+    "trace": [
+      "DICTIONARY_MIXED_VALUES direct=false order=false array=false nested=false strict=true nan=false missing=true fixture_removed=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-file-dictionary-mixed-values-kotlin.log",
+    "passed": false
+  },
+  "passed": false,
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "base": "c847c134",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "0fb3963c0e70adffd8679f9adc27ac7dceda804966adef66089c41aedbbbadc9"
+}

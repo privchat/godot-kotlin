@@ -55,6 +55,30 @@ class KotlinFileDictionaryIdentity : Node() {
         return "nested_array=$nestedArray string_like=$stringLike packed_width=$packedWidth packed_types=$packedTypes packed_vectors=$packedVectors zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
     }
 
+    fun verify_mixed_values(path: String): String {
+        val input = FileAccess.open(this, path, FileAccess.ModeFlags.READ) ?: return "open_failed"
+        val snapshot = try {
+            input.getVar() as? FileDictionarySnapshot ?: return "snapshot_failed"
+        } finally {
+            input.close()
+            input.release()
+        }
+        val parts = listOf(Vector2(0.1, 0.0), PackedArray.int32(listOf(11L)))
+        val exact = linkedMapOf<String, Any>("number" to 0.0, "named" to StringName("tag"), "parts" to parts)
+        val reversed = linkedMapOf<Any, Any>("parts" to parts, StringName("named") to StringName("tag"), "number" to 0.0)
+        val direct = snapshot.containsValue(exact)
+        val order = snapshot.values.contains(reversed)
+        val array = snapshot.containsValue(listOf(exact))
+        val nested = snapshot.containsValue(mapOf("child" to exact))
+        val strict = !snapshot.containsValue(exact + ("named" to "tag")) &&
+            !snapshot.containsValue(exact + ("number" to 0L)) &&
+            !snapshot.containsValue(exact + ("parts" to listOf(Vector2(0.1, 0.0), PackedArray.int64(listOf(11L)))))
+        val nan = !snapshot.containsValue(mapOf("float" to Double.NaN))
+        val missing = !snapshot.containsValue(exact - "named") &&
+            !snapshot.containsValue(mapOf("other" to exact))
+        return "direct=$direct order=$order array=$array nested=$nested strict=$strict nan=$nan missing=$missing"
+    }
+
     fun verify_values(path: String, unrelated: Node): String {
         val input = FileAccess.open(this, path, FileAccess.ModeFlags.READ) ?: return "open_failed"
         val (nodes, assets) = try {

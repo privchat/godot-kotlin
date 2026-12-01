@@ -58,7 +58,9 @@ class FileDictionarySnapshot internal constructor(
         if (text != null) return snapshot.values.any { it.asStringLike() == text }
         // Packed variants are Lists in Kotlin, but Godot compares only matching packed tags.
         if (value is PackedArray) return snapshot.values.any { it is PackedArray && it.matchesPackedValue(value) }
-        if (value is List<*>) return snapshot.values.any { it is List<*> && it.matchesArrayValue(value, 0) }
+        if (value is List<*> || value is Map<*, *>) {
+            return snapshot.values.any { matchesNestedValue(it, value, 0) }
+        }
         // Scalar FLOAT keeps its double precision, but Godot does not distinguish the signs of zero.
         if (value is Double && value == 0.0) return snapshot.values.any { it is Double && it == 0.0 }
         // Compare compound reals at the beta3 engine width, without changing the decoded values.
@@ -78,18 +80,45 @@ class FileDictionarySnapshot internal constructor(
         }
         if (this === other) return true
         if (depth >= MAX_CONTAINER_NESTING || size != other.size) return false
-        return indices.all { index ->
-            val stored = this[index]
-            val query = other[index]
-            when {
-                stored is List<*> || query is List<*> ->
-                    stored is List<*> && query is List<*> && stored.matchesArrayValue(query, depth + 1)
-                stored is GodotObject && query is GodotObject -> stored.instanceId == query.instanceId
-                // Within an Array, Godot uses strict Variant tags and scalar NaN is not equal.
-                stored is Double && query is Double -> stored == query
-                else -> mathLookupKey(stored)?.let { it == mathLookupKey(query) } ?: (stored == query)
-            }
+        return indices.all { index -> matchesNestedValue(this[index], other[index], depth + 1) }
+    }
+
+    private fun matchesNestedValue(stored: Any?, query: Any?, depth: Int): Boolean = when {
+        stored is List<*> || query is List<*> ->
+            stored is List<*> && query is List<*> && stored.matchesArrayValue(query, depth)
+        stored is Map<*, *> || query is Map<*, *> ->
+            stored is Map<*, *> && query is Map<*, *> && stored.matchesDictionaryValue(query, depth)
+        stored is GodotObject && query is GodotObject -> stored.instanceId == query.instanceId
+        // Godot uses strict Variant tags for nested values. A scalar NaN is unequal.
+        stored is Double && query is Double -> stored == query
+        else -> mathLookupKey(stored)?.let { it == mathLookupKey(query) } ?: (stored == query)
+    }
+
+    private fun Map<*, *>.matchesDictionaryValue(other: Map<*, *>, depth: Int): Boolean {
+        if (this === other) return true
+        if (depth >= MAX_CONTAINER_NESTING || size != other.size) return false
+        val stored = matchingDictionaryEntries() ?: return false
+        val query = other.matchingDictionaryEntries() ?: return false
+        return stored.all { (key, value) ->
+            query.containsKey(key) && matchesNestedValue(value, query[key], depth + 1)
         }
+    }
+
+    private fun Map<*, *>.matchingDictionaryEntries(): Map<Any?, Any?>? {
+        val result = HashMap<Any?, Any?>(size)
+        for ((key, value) in this) {
+            // Compound keys use their serialized wrappers to retain their Variant type and hash.
+            if (key is Map<*, *> || key is List<*>) return null
+            val normalized = when (key) {
+                is StringName -> key.text
+                is ArrayDictionaryKey, is DictionaryVariantKey -> key
+                else -> compoundKeySemanticValue(key)
+            }
+            // A Kotlin map can contain two spellings of one Godot key.
+            if (result.containsKey(normalized)) return null
+            result[normalized] = value
+        }
+        return result
     }
 
     private fun PackedArray.matchesPackedValue(other: PackedArray): Boolean {

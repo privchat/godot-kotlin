@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- FileAccess 混合快照的字典值比较支持换序、数组中的字典和多层嵌套，核对标签、缺键和 NaN。官方 Kotlin 与 C# 七项结果一致，数值快照回归通过。[官方对照](../logs/development/beta3-p0-file-dictionary-mixed-values/result.json)
+
 - 中断的子模块可正反向恢复唯一缺失的结构路径，随后逐处确认并交换余下已核验的异侧结构。实测两个异侧结构、正反向文件和目录、迟到用户编辑拒绝、原文件标识及 Git 引用保全。[单处](../logs/development/beta3-p0-submodule-absent-opposite-slot/manifest.json) · [多处](../logs/development/beta3-p0-submodule-multiple-opposite-slots/manifest.json)
 
 - 同步实例表达式 setter 的同一行和续行操作数可在独立栈帧停住，返回后恢复调用方局部值。实际远程调试核验作者行、赋值顺序及其他接收者的无误停行为。[调试验收](../logs/development/beta3-p0-expression-setter-frames/result.json)
