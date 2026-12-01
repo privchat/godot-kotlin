@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 子模块目标或原始树已与 detached HEAD 和工作文件一致时，两项仅索引恢复会复用现有分离索引分片。官方无头菜单验证两向完成，以及分片更换、迟到文件编辑和用户索引锁的拒绝。[验收](../logs/development/beta3-p0-submodule-complete-split-index/manifest.json)
+
 - 远程调试可在 Kotlin setter 作者帧读取 Callable 形参的入帧文本，区分借用、保留、Kotlin 闭包和已解除登记。真实 11 个停点核对空值、全部释放和零次调用，Signal 与公开 setter 单步回归通过。[验收](../logs/development/beta3-p0-debugger-callable-setter/result.json) · [官方 Variant 传输边界](../logs/development/beta3-p0-debugger-signal-setter/result.json)
 
 - 引用字典的键、值、条目视图通过持有引用的迭代器完成批量删除与保留。48 项实际导出属性覆盖别名、异常、当前值替换、结构重入和空输入，核对既有集合行为及 150 次引用释放。[验收](../logs/development/beta3-p0-owned-map-view-bulk/after/result.json)

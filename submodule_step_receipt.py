@@ -340,7 +340,7 @@ def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, 
     staged = verify_mixed_index(checkout, probe_admin, before, after, require_mixed=False)
     need(staged == entries, "materializing the shared index changed its stage-zero entries")
     prepared = None
-    if replacement is not None and staged not in (stage_zero(before), stage_zero(after)):
+    if replacement is not None and staged != stage_zero(replacement):
         # Only a delta against this exact already-published shard can be
         # installed atomically by replacing the ordinary Git index lock.
         (probe_admin / "index").write_bytes(index_bytes)
@@ -1717,10 +1717,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         staged = plain_tree(checkout, admin, staged_side) if restage else files
         verify_tree_spellings(files, staged)
         split_repair, split_replacement = {}, None
-        if mixed_index:
+        if mixed_index or (restage and previous == destination):
             actual, split_repair, split_replacement = verify_file_recovery_index(
                 stack, checkout, admin, admin_fd, files, staged, index_bytes, len(previous), replacement=files)
-            need(actual not in (stage_zero(files), stage_zero(staged)), "Git index does not need mixed-index recovery")
+            if mixed_index:
+                need(actual not in (stage_zero(files), stage_zero(staged)), "Git index does not need mixed-index recovery")
+            else:
+                side = "target" if restore_index else "original"
+                need(actual == stage_zero(staged), f"Git index does not contain the complete {side} tree")
         elif restore_index:
             actual = verify_mixed_index(checkout, admin, files, staged, require_mixed=False)
             need(actual == stage_zero(staged), "Git index does not contain the complete target tree")

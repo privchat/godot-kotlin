@@ -1,0 +1,110 @@
+{
+  "base_commit": "23b4f73fa87d7a7609a1e10fa9afd33d626f0b83",
+  "source_sha256": {
+    "submodule_step_receipt.py": "0ca2fee5e443ac8eab64bd89b1f0a464831cddc55105b75aa01aa0fbcbf57a87",
+    "parity/editor_vcs.py": "2657fece8340a9cf482b0770db265e64024feb95e3c04059fa2eaf69fb4c83c1",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "90a7bbe9dabfa08c5890582b7a1d04d173f02d59f14ca8b265f56cdd791c6925"
+  },
+  "patch_sha256": "9863f6fa1d0bd43097cc4a60351ead418350e7a91fe2969e26d1a323194a22b2",
+  "stock_helper_sha256": "c7f78bcc547ca3a425fc60c32fa816ad89743165820c737488445705e13aff28",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "bba9891aa7398d2b7fb6717345e83eb73282a4583aa2f1aef195d3feec0d5da7",
+    "prior_system_trust_check": "../beta3-p0-round93-integrated/result.json"
+  },
+  "runs": {
+    "stock-finish": {
+      "arguments": "--submodule-step-finish-index-only --submodule-step-preserve-split-index complete",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "8bf772c6823fbd885ece0ee3a0449fef773c77aa5c6cb822f9580f91ae25dabc",
+      "log_excerpt": "stock-finish.log"
+    },
+    "stock-restore": {
+      "arguments": "--submodule-step-restore-index-only --submodule-step-preserve-split-index complete",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "bf9eae200838f697ef4191d5e576eb0d5362cfed425e45d03398975176f07f28",
+      "log_excerpt": "stock-restore.log"
+    },
+    "fixed-finish": {
+      "arguments": "--submodule-step-finish-index-only --submodule-step-preserve-split-index complete",
+      "harness_exit": 0,
+      "cases_confirmed": 1,
+      "menu_actions": 1,
+      "probe_result": "fixed-finish.json",
+      "raw_log_sha256": "f4581ff770185dbfb01815ebc904eaed83d3819203a87104dad38adf408e9e7a",
+      "log_excerpt": "fixed-finish.log"
+    },
+    "fixed-restore": {
+      "arguments": "--submodule-step-restore-index-only --submodule-step-preserve-split-index complete",
+      "harness_exit": 0,
+      "cases_confirmed": 1,
+      "menu_actions": 1,
+      "probe_result": "fixed-restore.json",
+      "raw_log_sha256": "072f75ad5f1395228cdd7d251108c728a458c4064a950fa908ac2c7f11bb3ecc",
+      "log_excerpt": "fixed-restore.log"
+    },
+    "late-shard": {
+      "arguments": "--submodule-step-restore-index-only --submodule-step-preserve-split-index late-shard",
+      "harness_exit": 0,
+      "cases_confirmed": 1,
+      "menu_actions": 1,
+      "probe_result": "late-shard.json",
+      "raw_log_sha256": "ca6ce2f4ef6e65400f0ad4ad3ecdd3a4ca134e977368429a1738c219cc781d52",
+      "log_excerpt": "late-shard.log"
+    },
+    "late-file": {
+      "arguments": "--submodule-step-finish-index-only --submodule-step-preserve-split-index late-file",
+      "harness_exit": 0,
+      "cases_confirmed": 1,
+      "menu_actions": 1,
+      "probe_result": "late-file.json",
+      "raw_log_sha256": "a924746d118e0575e9a8b9f12953bd22ac07358a3840086beb7a1a4fa499220d",
+      "log_excerpt": "late-file.log"
+    },
+    "lock": {
+      "arguments": "--submodule-step-finish-index-only --submodule-step-preserve-split-index locked",
+      "harness_exit": 0,
+      "cases_confirmed": 1,
+      "menu_actions": 1,
+      "probe_result": "lock.json",
+      "raw_log_sha256": "7a34cb6670f509b2c3ce0bc9d02c52c612899b31a3009c00cf67a53ac143fb37",
+      "log_excerpt": "lock.log"
+    },
+    "prior-repair": {
+      "arguments": "--submodule-step-repair-original-index-only --submodule-step-repair-split-index",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 5,
+      "probe_result": "prior-repair.json",
+      "raw_log_sha256": "bfd4ee3e8eb6a637146e6d82fd20d901eeef7a7db616432a038d84334b52362e",
+      "log_excerpt": "prior-repair.log"
+    },
+    "prior-full": {
+      "arguments": "--submodule-step-restore-index-only",
+      "harness_exit": 0,
+      "cases_confirmed": 7,
+      "menu_actions": 7,
+      "probe_result": "prior-full.json",
+      "raw_log_sha256": "83d3a83646a31f02b8ff8358230dd510ce03569cbe6ca527d222978db67864da",
+      "log_excerpt": "prior-full.log"
+    }
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "guards": {
+    "proof": "the verified current shared shard supplies the target split delta in both exact-tree recovery directions; the ordinary index is the only installed metadata file",
+    "publication": "same existing ordinary index lock, exact original detached ref and worktree; same active shard fingerprint checked at preview and before and after publication"
+  }
+}

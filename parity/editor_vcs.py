@@ -2491,6 +2491,18 @@ func _finish_partial_step(plan: Dictionary, paths: PackedStringArray) -> bool:
         var restored_head := _replace(head, saved_head)
         var restored_reflog := _replace(reflog, saved_reflog) if had_reflog else DirAccess.remove_absolute(reflog) == OK
         return refused and restored_head and restored_reflog
+    if plan.get("split_late_file", false):
+        var file := "res://" + paths[0] + "/asset.txt"
+        var saved := FileAccess.get_file_as_bytes(file)
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var writer := "from pathlib import Path; import base64, sys; Path(sys.argv[1]).write_bytes(base64.b64decode(sys.argv[2]))"
+        var args := ["-I", "-S", "-c", writer, ProjectSettings.globalize_path(file)]
+        var late := "late edit".to_utf8_buffer()
+        if OS.execute(python, args + [Marshalls.raw_to_base64(late)]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        var preserved := FileAccess.get_file_as_bytes(file) == late and _panel().begins_with(refusal)
+        return OS.execute(python, args + [Marshalls.raw_to_base64(saved)]) == 0 and preserved
     if plan.case == "receipt-before-partial-late":
         var file := "res://" + paths[0] + "/asset.txt"
         var saved := FileAccess.get_file_as_bytes(file)
@@ -5859,6 +5871,8 @@ MacFiles.rename = _rename_after_comparison
     if case != "receipt-no-tool":
         options.update(GODOT_KOTLIN_LINKED_PULL_PYTHON=str(Path(sys.executable).resolve()),
                        GODOT_KOTLIN_LINKED_PULL_TOOL=str(tool_home / "linked_pull_apply.py"))
+    if split_case and restage == "finish":
+        git(child, "update-index", "--split-index")
     before = git_snapshot()
     original_stage = git(child, "ls-files", "--stage")
     payload.update(receipt_phase="interruption", expected_receipt="Git could not save the submodule recovery record.")
@@ -5959,9 +5973,14 @@ MacFiles.rename = _rename_after_comparison
                 # Materialize the full target while Git writes a private instead of
                 # the shared index. The original shared index bytes stay in place.
                 private_index = root.parent / "fixture-target-index"
-                private_index.write_bytes(before[0][admins[2] / "index"])
+                index_env = dict(os.environ, GIT_INDEX_FILE=str(private_index))
+                if split_case:
+                    subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", payload["current"]],
+                                   check=True, env=index_env, timeout=10)
+                else:
+                    private_index.write_bytes(before[0][admins[2] / "index"])
                 subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", target], check=True,
-                               env=dict(os.environ, GIT_INDEX_FILE=str(private_index)), timeout=10)
+                               env=index_env, timeout=10)
                 private_index.unlink()
             # Model a ref-first interruption with an actual Git ref update.
             # The original snapshot, index and worktree remain untouched.
@@ -6035,37 +6054,39 @@ MacFiles.rename = _rename_after_comparison
                 payload["refusal_reason"] = "unresolved entries"
             elif case == "receipt-before-partial-changed-index":
                 git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
-            if split_case:
-                admin = admins[2]
-                if split_case == "foreign":
-                    sample = root.parent / "fixture-foreign-split-entry"
-                    sample.write_bytes(b"user staged split entry")
-                    oid = git(child, "hash-object", "-w", "--no-filters", str(sample)).strip()
-                    git(child, "update-index", "--cacheinfo", "100644", oid, "asset.txt")
-                    payload.update(split_refusal=True, refusal_reason="outside the two recorded trees")
+        if split_case:
+            admin = admins[2]
+            if split_case == "foreign":
+                sample = root.parent / "fixture-foreign-split-entry"
+                sample.write_bytes(b"user staged split entry")
+                oid = git(child, "hash-object", "-w", "--no-filters", str(sample)).strip()
+                git(child, "update-index", "--cacheinfo", "100644", oid, "asset.txt")
+                payload.update(split_refusal=True, refusal_reason="outside the two recorded trees")
+            if repair_index or not finish_index:
                 git(child, "update-index", "--split-index")
-                shard = git(child, "rev-parse", "--shared-index-path").strip()
-                assert shard, case
-                shared_path = (child / shard).resolve()
-                primary_path = admin / "index"
-                if split_case.startswith("late-"):
-                    replaced = shared_path if split_case == "late-shard" else primary_path
-                    late_copy = admin / "fixture-late-split-replacement"
-                    late_copy.write_bytes(replaced.read_bytes())
-                    payload.update(late_split_source=str(late_copy), late_split_destination=str(replaced))
-                if split_case == "locked":
-                    existing_lock = admin / "index.lock"
-                    existing_lock.write_bytes(b"user index lock")
-                    payload["split_locked"] = True
-                payload["split_case"] = True
-                split_paths = (primary_path, shared_path, admin / "HEAD", admin / "logs/HEAD")
-                if split_case == "locked":
-                    split_paths += (existing_lock,)
-                split_witness = {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes())
-                                 for path in split_paths if path.exists()}
-                shared_paths = set(admin.glob("sharedindex.*"))
-                split_custody = {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes())
-                                 for path in child.rglob("*") if path.is_file()}
+            shard = git(child, "rev-parse", "--shared-index-path").strip()
+            assert shard, case
+            shared_path = (child / shard).resolve()
+            primary_path = admin / "index"
+            if split_case in ("late-shard", "late-primary"):
+                replaced = shared_path if split_case == "late-shard" else primary_path
+                late_copy = admin / "fixture-late-split-replacement"
+                late_copy.write_bytes(replaced.read_bytes())
+                payload.update(late_split_source=str(late_copy), late_split_destination=str(replaced))
+            if split_case == "locked":
+                existing_lock = admin / "index.lock"
+                existing_lock.write_bytes(b"user index lock")
+                payload["split_locked"] = True
+            payload["split_case"] = True
+            payload["split_late_file"] = split_case == "late-file"
+            split_paths = (primary_path, shared_path, admin / "HEAD", admin / "logs/HEAD")
+            if split_case == "locked":
+                split_paths += (existing_lock,)
+            split_witness = {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes())
+                             for path in split_paths if path.exists()}
+            shared_paths = set(admin.glob("sharedindex.*"))
+            split_custody = {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes())
+                             for path in child.rglob("*") if path.is_file()}
         if changed_paths:
             present = child / ("fresh/new.txt" if finish_index else "retired/old.txt")
             absent = child / ("retired/old.txt" if finish_index else "fresh/new.txt")
@@ -6112,7 +6133,7 @@ MacFiles.rename = _rename_after_comparison
     assert "ERROR:" not in shown["output"], case
     after_inspection = git_snapshot()
     if split_case:
-        late_destination = Path(payload["late_split_destination"]) if split_case.startswith("late-") else None
+        late_destination = Path(payload["late_split_destination"]) if "late_split_destination" in payload else None
         shared_freshened = shared_path.lstat().st_mtime_ns != split_witness[shared_path][1]
         active = git(child, "rev-parse", "--shared-index-path").strip()
         preserved = bool(active) and (child / active).resolve() == shared_path
@@ -6128,8 +6149,13 @@ MacFiles.rename = _rename_after_comparison
                 assert path.read_bytes() == contents and path.lstat().st_ino == inode, case
             else:
                 assert (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes()) == (inode, mtime, contents), case
-        assert {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes())
-                for path in child.rglob("*") if path.is_file()} == split_custody, case
+        observed_files = {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes())
+                          for path in child.rglob("*") if path.is_file()}
+        if split_case == "late-file":
+            edited = child / "asset.txt"
+            assert observed_files[edited][::2] == split_custody[edited][::2], case
+            observed_files[edited] = split_custody[edited]
+        assert observed_files == split_custody, case
         assert set(admins[2].glob("sharedindex.*")) == shared_paths, case
         if split_positive:
             assert "VCS_SUBMODULE_SPLIT_REPAIR_UI preview=true success=true" in shown["output"], case
@@ -8164,6 +8190,8 @@ def main() -> int:
     parser.add_argument("--submodule-step-repair-target-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-split-index", action="store_true")
+    parser.add_argument("--submodule-step-preserve-split-index",
+                        choices=("complete", "late-shard", "late-file", "locked"))
     parser.add_argument("--submodule-mixed-files-export-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
@@ -8199,6 +8227,9 @@ def main() -> int:
     if args.submodule_step_repair_split_index and (
             args.submodule_step_repair_original_index_only == args.submodule_step_repair_target_index_only):
         parser.error("--submodule-step-repair-split-index requires one index repair direction")
+    if args.submodule_step_preserve_split_index and (
+            args.submodule_step_restore_index_only == args.submodule_step_finish_index_only):
+        parser.error("--submodule-step-preserve-split-index requires one index completion direction")
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
         (scratch / "home").mkdir()
@@ -8334,6 +8365,8 @@ def main() -> int:
             if args.submodule_step_repair_split_index:
                 cases = tuple("receipt-before-partial-split-" + suffix
                               for suffix in ("complete", "late-shard", "late-primary", "locked", "foreign"))
+            if args.submodule_step_preserve_split_index:
+                cases = ("receipt-before-partial-split-" + args.submodule_step_preserve_split_index,)
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:

@@ -1147,6 +1147,8 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			_show_result(action["refusal"])
 			return
 		prompt += "\nDetached HEAD stays at " + head + "."
+		if inspected.get("split_index_preserved", false):
+			prompt += "\nThe existing shared index stays in place."
 		if mode == "finish-index" and head == receipt["entry"]["current"]:
 			prompt += "\nRun Finish Interrupted Detached Submodule Checkout to advance HEAD afterward."
 		elif mode == "restore-index" and head == receipt["entry"]["target"]:

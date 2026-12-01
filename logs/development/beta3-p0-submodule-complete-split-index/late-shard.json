@@ -1,0 +1,20 @@
+{
+  "group_preflight": {
+    "receipt-before-partial-split-late-shard": {
+      "interrupted_exit": -9,
+      "inspect_exit": 0,
+      "displayed": "The current state does not match the recorded submodule step.",
+      "receipt_name": "e5e938599d3302203d2b0d1c94ca802d5d7ae2bb4b2825a545d908b27f872433",
+      "protected_git_state_preserved": true,
+      "advanced_on_retry": false,
+      "restored_on_rollback": false,
+      "finished_partial": false,
+      "split_format_preserved": true,
+      "same_shared_path_and_bytes": true,
+      "shared_inode_changed_by_fixture": true,
+      "shared_mtime_changed": true,
+      "shared_shard_set_unchanged": true,
+      "worktree_identities_bytes_and_times_preserved": true
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Official beta3 index-only continuation keeps the active split shard
+
+After a recorded submodule interruption, the actual Finish Target Index and Restore Original Index menus can reuse the verified current split-index shard when detached HEAD is already at the chosen destination and the complete worktree matches that tree. The opposite recorded tree still supplies the exact stage-zero input. The helper resolves and verifies the original split index in a private Git directory, asks Git to produce and materialize-check a replacement delta against the same shard, then publishes only the main index with the existing indexed and ref locks.
+
+Both directions verify the active shard's name, inode, contents and shard set, exact Git stage entries, original worktree file bytes, times and inodes, detached HEAD and reflog, and the recovery receipt. The old code reported menu success and silently flattened the split index. The new preview and completion mention retained shared staging. A replaced shard, a post-preview user file edit, and a pre-existing user lock each refuse the publication and retain the user's data.
+
+Run `python3 parity/editor_vcs.py --submodule-step-finish-index-only --submodule-step-preserve-split-index complete` and the matching `--submodule-step-restore-index-only` command. The manifest lists each refusal and prior mixed split and full-index control. Recovery that requires Git to create a new shared shard remains separate.
