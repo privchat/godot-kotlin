@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+
 import java.util.Set;
 import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
@@ -53,6 +55,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
 import org.jetbrains.kotlin.com.intellij.openapi.util.TextRange;
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
+import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType;
 import org.jetbrains.kotlin.com.intellij.psi.tree.TokenSet;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.name.ClassId;
@@ -119,6 +122,9 @@ public final class NativeSourceLookup {
     private static final int MEMBER_RECEIVER_HOPS = 3;
     private static final TokenSet CALLABLE_ARITHMETIC_OPERATORS = TokenSet.create(
             KtTokens.PLUS, KtTokens.MINUS, KtTokens.MUL, KtTokens.DIV, KtTokens.PERC);
+    private static final Map<IElementType, String> CALLABLE_ASSIGNMENT_OPERATORS = Map.of(
+            KtTokens.PLUSEQ, "plusAssign", KtTokens.MINUSEQ, "minusAssign", KtTokens.MULTEQ, "timesAssign",
+            KtTokens.DIVEQ, "divAssign", KtTokens.PERCEQ, "remAssign");
     private static final TokenSet CALLABLE_COMPARISON_OPERATORS = TokenSet.create(
             KtTokens.LT, KtTokens.LTEQ, KtTokens.GT, KtTokens.GTEQ);
     private static final Set<String> NUMERIC_WRITEBACK_OWNERS = Set.of("Byte", "Short", "Int", "Long", "Float", "Double");
@@ -533,6 +539,12 @@ public final class NativeSourceLookup {
                     && session.resolveCall(binary) instanceof KaFunctionCall<?> compare
                     && matchesSingleArgumentOperator(compare, binary.getLeft(), "compareTo")) {
                 return callableArgumentContext(session, compare, expression, reference, expected, binary);
+            }
+            var assignmentOperator = CALLABLE_ASSIGNMENT_OPERATORS.get(token);
+            if (assignmentOperator != null
+                    && session.resolveCall(binary) instanceof KaFunctionCall<?> assignment
+                    && matchesSingleArgumentOperator(assignment, binary.getLeft(), assignmentOperator)) {
+                return callableArgumentContext(session, assignment, expression, reference, expected, binary);
             }
             boolean infix = token == KtTokens.IDENTIFIER;
             if ((infix || CALLABLE_ARITHMETIC_OPERATORS.contains(token))

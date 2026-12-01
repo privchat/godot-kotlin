@@ -243,6 +243,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "invoked_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicitinvokereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscompoundassignreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "compound_assign_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscomparisonreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "comparison_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontainsreference":
@@ -11321,7 +11323,7 @@ class Parcel<T : CharSequence>(val item: T)
 				["val selection: (Boolean) -> Boolean = ::select", "select"],
 				["val selection: (Worker, Double) -> Double = Worker::fold", "fold"],
 			]
-		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference", "comparison_reference"]:
+		elif shape in ["inherited_reference", "assignment_reference", "branch_reference", "block_reference", "lambda_reference", "return_reference", "trailing_reference", "elvis_reference", "lazy_reference", "getter_reference", "wrapped_delegate_reference", "infix_reference", "index_reference", "compound_index_reference", "operator_reference", "invoked_reference", "explicit_invoke_reference", "invoke_lambda_reference", "indexed_set_reference", "delegated_constructor_reference", "contains_reference", "comparison_reference", "compound_assign_reference"]:
 			source = """package test.project
 import audit.inherit.Derived
 import audit.inherit.Delegated
@@ -11665,6 +11667,48 @@ QUERY
 					["fun install(owner: Derived) = (owner::fold).invoke(false)", "fold"],
 					["fun install(owner: Derived) = (Derived::fold)?.invoke(owner, 3)", "fold"],
 				]
+			elif shape == "compound_assign_reference":
+				source = """package test.project
+import audit.inherit.*
+
+import audit.inherit.assignmentRoute as route
+QUERY
+"""
+				var assignment := """
+class StringQueue {
+    operator fun plusAssign(value: (String) -> String) {}
+}
+class IntQueue {
+    operator fun minusAssign(value: (Int) -> String) {}
+    operator fun remAssign(value: (Int) -> String) {}
+}
+class WorkerQueue {
+    operator fun timesAssign(value: (String) -> String) {}
+}
+class UnboundQueue {
+    operator fun divAssign(value: (AssignmentWorker, String) -> String) {}
+}
+class PlainQueue {
+    fun plusAssign(value: (String) -> String) {}
+}
+class AssignmentWorker {
+    fun send(value: String): String = value
+}
+fun assignmentRoute(value: String): String = value
+fun assignmentRoute(value: Int): String = value.toString()
+"""
+				normal += assignment
+				revised += assignment
+				cases = [
+					['fun check(queue: StringQueue) { queue += (::route) }', "route", normal, 'fun assignmentRoute(value: String): String = value'],
+					['fun check(queue: IntQueue) { queue -= (::route) }', "route", revised, 'fun assignmentRoute(value: Int): String = value.toString()'],
+					['fun check(queue: WorkerQueue, worker: AssignmentWorker) { queue *= (worker::send) }', "send", normal, '    fun send(value: String): String = value'],
+					['fun check(queue: UnboundQueue) { queue /= (AssignmentWorker::send) }', "send", revised, '    fun send(value: String): String = value'],
+				]
+				invalid_cases = [
+					['fun check(queue: IntQueue, worker: AssignmentWorker) { queue %= (worker::send) }', "send"],
+					['fun check(queue: PlainQueue, worker: AssignmentWorker) { queue += (worker::send) }', "send"],
+				]
 			elif shape == "comparison_reference":
 				source = """package test.project
 import audit.inherit.*
@@ -11947,6 +11991,10 @@ class Single(val value: String)
 		elif shape == "invoked_reference":
 			print(marker, " bound=", results[0], " unbound=", results[1], " alias=", results[2],
 				" suspend_call=", results[3], " bound_refused=", refusals[0], " unbound_refused=", refusals[1],
+				" disk=", unchanged)
+		elif shape == "compound_assign_reference":
+			print(marker, " string_plus=", results[0], " int_minus=", results[1], " bound_times=", results[2],
+				" unbound_div=", results[3], " wrong_rem_refused=", refusals[0], " plain_plus_refused=", refusals[1],
 				" disk=", unchanged)
 		elif shape == "comparison_reference":
 			print(marker, " string_lt=", results[0], " int_lte=", results[1], " bound_gt=", results[2],

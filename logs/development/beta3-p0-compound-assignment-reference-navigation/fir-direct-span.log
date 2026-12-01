@@ -1,0 +1,24 @@
+godot-r60-compiler-fir.jar 0 'fun check(queue: StringQueue) { queue += (::route) }' GODOT_K2_CALL_SPAN 131 140
+GODOT_K2_MEMBER 1 route indexed-0.kt 22
+godot-r61-compiler-fir-new.jar 0 'fun check(queue: StringQueue) { queue += (::route) }' GODOT_K2_CALL_SPAN 122 140
+GODOT_K2_MEMBER 1 route indexed-0.kt 22
+godot-r60-compiler-fir.jar 0 'fun check(queue: IntQueue) { queue -= (::route) }' GODOT_K2_CALL_SPAN 128 137
+GODOT_K2_MEMBER 1 route indexed-0.kt 23
+godot-r61-compiler-fir-new.jar 0 'fun check(queue: IntQueue) { queue -= (::route) }' GODOT_K2_CALL_SPAN 119 137
+GODOT_K2_MEMBER 1 route indexed-0.kt 23
+godot-r60-compiler-fir.jar 0 'fun check(queue: IntQueue) { queue %= (::route) }' GODOT_K2_CALL_SPAN 128 137
+GODOT_K2_MEMBER 1 route indexed-0.kt 23
+godot-r61-compiler-fir-new.jar 0 'fun check(queue: IntQueue) { queue %= (::route) }' GODOT_K2_CALL_SPAN 119 137
+GODOT_K2_MEMBER 1 route indexed-0.kt 23
+godot-r60-compiler-fir.jar 1 'fun check(queue: IntQueue, worker: AssignmentWorker) { queue %= (worker::send) }'  /tmp/godot-r61-nav-fir-direct/buffer.kt:4:74: error: inapplicable candidate(s): fun send(value: String): String
+fun check(queue: IntQueue, worker: AssignmentWorker) { queue %= (worker::send) }
+                                                                         ^^^^
+godot-r61-compiler-fir-new.jar 1 'fun check(queue: IntQueue, worker: AssignmentWorker) { queue %= (worker::send) }'  /tmp/godot-r61-nav-fir-direct/buffer.kt:4:74: error: inapplicable candidate(s): fun send(value: String): String
+fun check(queue: IntQueue, worker: AssignmentWorker) { queue %= (worker::send) }
+                                                                         ^^^^
+godot-r60-compiler-fir.jar 1 'fun check(queue: PlainQueue, worker: AssignmentWorker) { queue += (worker::send) }'  /tmp/godot-r61-nav-fir-direct/buffer.kt:4:58: error: 'operator' modifier is required on 'fun plusAssign(value: (String) -> String): Unit' defined in 'audit.inherit.PlainQueue'.
+fun check(queue: PlainQueue, worker: AssignmentWorker) { queue += (worker::send) }
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^
+godot-r61-compiler-fir-new.jar 1 'fun check(queue: PlainQueue, worker: AssignmentWorker) { queue += (worker::send) }'  /tmp/godot-r61-nav-fir-direct/buffer.kt:4:58: error: 'operator' modifier is required on 'fun plusAssign(value: (String) -> String): Unit' defined in 'audit.inherit.PlainQueue'.
+fun check(queue: PlainQueue, worker: AssignmentWorker) { queue += (worker::send) }
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^

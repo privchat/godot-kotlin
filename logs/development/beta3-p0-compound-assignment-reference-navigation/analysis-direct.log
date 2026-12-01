@@ -1,0 +1,9 @@
+Note: /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 22'  fun check(queue: StringQueue) { queue += (::route) }
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 23'  fun check(queue: IntQueue) { queue -= (::route) }
+pass 0 'LOOKUP false false\n1 route indexed-0.kt 23'  fun check(queue: IntQueue) { queue %= (::route) }
+pass 0 'LOOKUP false false\n1 send indexed-0.kt 20'  fun check(queue: WorkerQueue, worker: AssignmentWorker) { queue *= (worker::send) }
+pass 0 'LOOKUP false false\n1 send indexed-0.kt 20'  fun check(queue: UnboundQueue) { queue /= (AssignmentWorker::send) }
+pass 0 ''  fun check(queue: IntQueue, worker: AssignmentWorker) { queue %= (worker::send) }
+pass 0 ''  fun check(queue: PlainQueue, worker: AssignmentWorker) { queue += (worker::send) }

@@ -1,0 +1,109 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "baseline_commit": "80e27a049dc9fc3925b370eefb8b4c56deb2e2e6",
+  "entry_point": "Actual Godot CodeEdit symbol_lookup in an isolated headless editor, with two unsaved source buffers and locked Kotlin 2.4.21 tooling.",
+  "source_sha256": [
+    {
+      "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+      "before_sha256": "c3b1158f8838674bb0c7d29a7a0895eda4aeba3d2edaf55d71e82f013f08beaa",
+      "after_sha256": "12fa58333f3159dc2595e1d55d3291b7a3163c487218b9c133170c8e362846f3"
+    },
+    {
+      "file": "binding/compiler-tools/editor-completion/src/godot/completion/CompletionRegistrar.java",
+      "before_sha256": "25d769f347cf7178b62c16b9993508fc20c84eb6f75ff2996bb42b3338347b1d",
+      "after_sha256": "8eaaaa4b4df2542e21de7ba49c59fb3129b04638b654703a03b6a67295129f41"
+    }
+  ],
+  "fixture_sha256": {
+    "test-project/addons/kotlin-editor-probe/probe.gd": "0e9731ccb62623154c89514e223be7178959bf4d1ccc74e12ba1ad65272cfe78",
+    "parity/editor_tooling.py": "6f74e5fe207225d7d51ae7e99ad7f4f87851e383ac8117a2cc605686fd4689c9"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscompoundassignreference",
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 66.2,
+    "checks": {
+      "string_plus": true,
+      "int_minus": true,
+      "bound_times": true,
+      "unbound_div": true,
+      "wrong_rem_refused": true,
+      "plain_plus_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 6,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "3bfc71aa8980698d623771259965837ce53e2bd0bfc95f23f10efb353370c116",
+    "log": "baseline.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscompoundassignreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 62.8,
+    "checks": {
+      "string_plus": true,
+      "int_minus": true,
+      "bound_times": true,
+      "unbound_div": true,
+      "wrong_rem_refused": true,
+      "plain_plus_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335",
+    "log": "updated.log"
+  },
+  "fir_only": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscompoundassignreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 60.3,
+    "checks": {
+      "string_plus": true,
+      "int_minus": true,
+      "bound_times": true,
+      "unbound_div": true,
+      "wrong_rem_refused": true,
+      "plain_plus_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335",
+    "log": "forced-fir.log"
+  },
+  "fir_only_setup": "Unset GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR in the isolated editor subprocess and require the same four destinations and two rejects with no standalone decisions.",
+  "comparison_control": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysiscomparisonreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 63.6,
+    "checks": {
+      "string_lt": true,
+      "int_lte": true,
+      "bound_gt": true,
+      "unbound_gte": true,
+      "wrong_slot_refused": true,
+      "absent_compare_to_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 4,
+    "standalone_declines": 2,
+    "native_debug_sha256": "517b285901e46d27f5e855b173d6696afb635c5d32b244c3fcbeba519cd200fa",
+    "fir_compiler_jar_sha256": "7775bc5ebf9398c900209f4ea72d6be18eb8c3d1e00c611300baecbf6fc1d335",
+    "log": "updated-comparison-control.log"
+  },
+  "scope": "K2 verifies an exact explicit receiver, one non-vararg argument and a resolved operator plusAssign, minusAssign, timesAssign, divAssign or remAssign. CodeEdit exercised four destinations with overloaded imports and bound/unbound references; the direct compiler also checks a valid remAssign. The whole expression is checked for diagnostics by both compiler paths. Unsupported assignments retain existing fallback behavior. The old Analysis API declined all six checks, but existing FIR fallback provided the expected destinations and refusals.",
+  "analysis_direct": "analysis-direct.log",
+  "fir_direct_span_control": "fir-direct-span.log",
+  "direct_raw_sha256": "b829d11a3a243c4a2c2b9caff1c22b6ea619487a494056ca700395e82dc40525",
+  "fir_direct_raw_sha256": "7f8452a1c6ffbb0e5a3da8adf6cb378b78065d38cd8af503fc31f10fc325abf1",
+  "direct_log_normalization": "Only trailing horizontal whitespace removed; compiler diagnostic tokens are unchanged."
+}
