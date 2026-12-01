@@ -3465,7 +3465,7 @@ def main():
     print(f"file_dictionary_identity: {'passed' if dictionary_identity_report['passed'] else 'FAILED'}")
     numeric_values_report = compare_reference_script(
         "file-dictionary-numeric-values", "DICTIONARY_NUMERIC_VALUES ", [
-            "DICTIONARY_NUMERIC_VALUES zeros=true nan=true width=true math=true distinct=true fixture_removed=true",
+            "DICTIONARY_NUMERIC_VALUES packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true",
         ], binary, project, env, dev)
     report["file_dictionary_numeric_values"] = numeric_values_report
     print(f"file_dictionary_numeric_values: {'passed' if numeric_values_report['passed'] else 'FAILED'}")

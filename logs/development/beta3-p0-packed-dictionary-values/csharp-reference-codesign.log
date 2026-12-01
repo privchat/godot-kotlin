@@ -1,0 +1,5 @@
+$ codesign --verify --deep --strict --verbose=2 /private/tmp/godot-round66-dictionary-mono/editor/Godot_mono.app
+/private/tmp/godot-round66-dictionary-mono/editor/Godot_mono.app: valid on disk
+/private/tmp/godot-round66-dictionary-mono/editor/Godot_mono.app: satisfies its Designated Requirement
+
+[exit 0]

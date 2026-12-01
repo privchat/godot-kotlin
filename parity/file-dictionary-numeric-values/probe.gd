@@ -16,6 +16,13 @@ func _probe() -> void:
 	var math: Dictionary[String, Variant] = {"vector": Vector2(0.1, -0.0), "nan_vector": Vector2(NAN, 0.0), "color": Color(0.1, 0.2, 0.3, 1.0)}
 	writer.store_var(scalar)
 	writer.store_var(math)
+	var packed: Dictionary[String, Variant] = {
+		"float32": PackedFloat32Array([0.0, NAN, 0.1]),
+		"float64": PackedFloat64Array([0.0, NAN, 0.1]),
+		"int32": PackedInt32Array([10]),
+		"vector2": PackedVector2Array([Vector2(0.1, -0.0)]),
+	}
+	writer.store_var(packed)
 	writer.close()
 	var script := load("res://scripts/kotlin_file_dictionary_identity.kt") as Script
 	var probe := script.new() as Node
@@ -23,4 +30,4 @@ func _probe() -> void:
 	probe.free()
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("DICTIONARY_NUMERIC_VALUES ", trace, " fixture_removed=", cleaned)
-	quit(0 if cleaned and trace == "zeros=true nan=true width=true math=true distinct=true" else 1)
+	quit(0 if cleaned and trace == "packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true" else 1)

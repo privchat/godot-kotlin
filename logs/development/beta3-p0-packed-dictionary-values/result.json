@@ -1,0 +1,13 @@
+{
+  "baseline_commit": "4ed73cab1dd08e69911b7990a5b6cafa8fc21a45",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native": "candidate-artifact.json",
+  "official_csharp": "csharp-artifact.json",
+  "regressions": "serialization-results.json",
+  "native_gate": "native-build.log",
+  "matched_trace": [
+    "DICTIONARY_NUMERIC_VALUES packed_width=true packed_types=true packed_vectors=true zeros=true nan=true width=true math=true distinct=true fixture_removed=true"
+  ],
+  "passed": true,
+  "scope": "FileAccess dictionary values: packed tag, element order, floating width, NaN and signed zero; no nested-container equality claim."
+}

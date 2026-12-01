@@ -52,11 +52,34 @@ class FileDictionarySnapshot internal constructor(
     override fun containsValue(value: Any?): Boolean {
         // A borrowed wrapper and a retained wrapper can denote the same engine object.
         if (value is GodotObject) return snapshot.values.any { it is GodotObject && it.instanceId == value.instanceId }
+        // Packed variants are Lists in Kotlin, but Godot compares only matching packed tags.
+        if (value is PackedArray) return snapshot.values.any { it is PackedArray && it.matchesPackedValue(value) }
+        // Preserve ordinary List lookup while excluding packed arrays with identical elements.
+        if (value is List<*>) return snapshot.values.any { it !is PackedArray && value == it }
         // Scalar FLOAT keeps its double precision, but Godot does not distinguish the signs of zero.
         if (value is Double && value == 0.0) return snapshot.values.any { it is Double && it == 0.0 }
         // Compare compound reals at the beta3 engine width, without changing the decoded values.
         val math = mathLookupKey(value) ?: return snapshot.containsValue(value)
         return snapshot.values.any { mathLookupKey(it) == math }
+    }
+
+    private fun PackedArray.matchesPackedValue(other: PackedArray): Boolean {
+        if (variantType != other.variantType || size != other.size) return false
+        return when (variantType) {
+            VariantType.PACKED_FLOAT32_ARRAY -> indices.all {
+                float32KeyBits(this[it] as Double) == float32KeyBits(other[it] as Double)
+            }
+            VariantType.PACKED_FLOAT64_ARRAY -> indices.all {
+                val stored = this[it] as Double
+                val query = other[it] as Double
+                stored == query || (stored.isNaN() && query.isNaN())
+            }
+            VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY,
+            VariantType.PACKED_VECTOR4_ARRAY, VariantType.PACKED_COLOR_ARRAY -> indices.all {
+                mathLookupKey(this[it]) == mathLookupKey(other[it])
+            }
+            else -> values == other.values
+        }
     }
 
     override val entries: Set<Map.Entry<Any?, Any?>> get() = snapshot.map { Entry(it.key, it.value) }.toSet()

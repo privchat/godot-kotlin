@@ -4,6 +4,7 @@ import godot.api.FileAccess
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.GodotObject
 import godot.scripting.Node
+import godot.scripting.PackedArray
 import godot.scripting.Vector2
 import godot.scripting.Color
 import godot.scripting.RefCounted
@@ -14,10 +15,11 @@ class KotlinFileDictionaryIdentity : Node() {
 
     fun verify_numeric_values(path: String): String {
         val input = FileAccess.open(this, path, FileAccess.ModeFlags.READ) ?: return "open_failed"
-        val (scalar, math) = try {
+        val (scalar, math, packed) = try {
             val scalarValues = input.getVar() as? FileDictionarySnapshot ?: return "scalar_failed"
             val mathValues = input.getVar() as? FileDictionarySnapshot ?: return "math_failed"
-            scalarValues to mathValues
+            val packedValues = input.getVar() as? FileDictionarySnapshot ?: return "packed_failed"
+            Triple(scalarValues, mathValues, packedValues)
         } finally {
             input.close()
             input.release()
@@ -31,7 +33,16 @@ class KotlinFileDictionaryIdentity : Node() {
         val matches = math.containsValue(vector) && math.values.contains(vector) && math.containsValue(color)
         val distinct = !math.containsValue(Vector2(0.1001, 0.0)) && !math.containsValue(Color(0.1, 0.2, 0.31, 1.0)) &&
             !math.containsValue(listOf(0.1, 0.0)) && !math.containsValue(null)
-        return "zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
+        val packedWidth = packed.containsValue(PackedArray.float32(listOf(-0.0, Double.NaN, 0.1))) &&
+            packed.containsValue(PackedArray.float64(listOf(-0.0, Double.NaN, 0.1))) &&
+            !packed.containsValue(PackedArray.float64(listOf(0.0, Double.NaN, 0.1f.toDouble())))
+        val packedTypes = packed.containsValue(PackedArray.int32(listOf(10L))) &&
+            !packed.containsValue(PackedArray.int64(listOf(10L))) &&
+            !packed.containsValue(listOf(10L)) &&
+            !packed.containsValue(PackedArray.int32(listOf(11L)))
+        val packedVectors = packed.values.contains(PackedArray.vector2(listOf(Vector2(0.1, 0.0)))) &&
+            !packed.containsValue(PackedArray.vector2(listOf(Vector2(0.1001, 0.0))))
+        return "packed_width=$packedWidth packed_types=$packedTypes packed_vectors=$packedVectors zeros=$zeros nan=$nan width=$width math=$matches distinct=$distinct"
     }
 
     fun verify_values(path: String, unrelated: Node): String {

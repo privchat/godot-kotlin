@@ -61,6 +61,9 @@ public partial class KotlinFileDictionaryIdentity : Node
             return "open_failed";
         using var scalarRecord = input.GetVar();
         using var mathRecord = input.GetVar();
+        using var packedRecord = input.GetVar();
+        using var packed = packedRecord.AsGodotDictionary();
+        using var packedValues = (Array)packed.Values;
         using var scalar = scalarRecord.AsGodotDictionary();
         using var math = mathRecord.AsGodotDictionary();
         using var scalarValues = (Array)scalar.Values;
@@ -79,7 +82,17 @@ public partial class KotlinFileDictionaryIdentity : Node
         var distinct = !Contains(mathValues, Variant.From(new Vector2(0.1001f, 0.0f))) &&
             !Contains(mathValues, Variant.From(new Color(0.1f, 0.2f, 0.31f, 1.0f))) &&
             !Contains(mathValues, Variant.From(list)) && !mathValues.Contains(default);
-        return $"zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
+        var packedWidth = Contains(packedValues, Variant.From(new float[] { -0.0f, float.NaN, 0.1f })) &&
+            Contains(packedValues, Variant.From(new double[] { -0.0, double.NaN, 0.1 })) &&
+            !Contains(packedValues, Variant.From(new double[] { 0.0, double.NaN, (double)0.1f }));
+        using var intList = new Array { 10L };
+        var packedTypes = Contains(packedValues, Variant.From(new int[] { 10 })) &&
+            !Contains(packedValues, Variant.From(new long[] { 10 })) &&
+            !Contains(packedValues, Variant.From(intList)) &&
+            !Contains(packedValues, Variant.From(new int[] { 11 }));
+        var packedVectors = Contains(packedValues, Variant.From(new Vector2[] { new Vector2(0.1f, 0.0f) })) &&
+            !Contains(packedValues, Variant.From(new Vector2[] { new Vector2(0.1001f, 0.0f) }));
+        return $"packed_width={Flag(packedWidth)} packed_types={Flag(packedTypes)} packed_vectors={Flag(packedVectors)} zeros={Flag(zeros)} nan={Flag(nan)} width={Flag(width)} math={Flag(matches)} distinct={Flag(distinct)}";
     }
 
     private static bool Contains(Array values, Variant candidate)
