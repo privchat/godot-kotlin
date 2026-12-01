@@ -1,0 +1,110 @@
+{
+  "tested_code_commit": "8e8d4411973b4c36210c348a88227730b7105cd6",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "mode": "headless",
+  "platform": "macOS arm64",
+  "dylib_sha256": "3b5ef0ffdafd6976b074aaabc350abbe9dafba0d787abe62cb45313417bd9ec0",
+  "steps": [
+    {
+      "command": "python3 dev.py build",
+      "exit": 0,
+      "log": "build.log"
+    },
+    {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-callable-projected-continuation --log <path>",
+      "exit": 0,
+      "log": "debug.log",
+      "engine_log": "debug-engine.log"
+    },
+    {
+      "command": "python3 -u parity/editor_vcs.py --submodule-large-interior-only max",
+      "exit": 0,
+      "log": "git.log"
+    },
+    {
+      "entry": "parity/csharp_reference.py::compare_mesh_blend_shapes",
+      "exit": 0,
+      "log": "mesh.log",
+      "results": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 1.3,
+          "workflow": [
+            "MESH_BLEND_SHAPES_SHARED exact=true detached=true imported=true surface=true empty=true released=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-mesh-blend-shapes-csharp.log"
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.8,
+          "workflow": [
+            "MESH_BLEND_SHAPES_SHARED exact=true detached=true imported=true surface=true empty=true released=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-mesh-blend-shapes-kotlin.log"
+        },
+        "passed": true,
+        "counts": {
+          "csharp": {
+            "exit": 0,
+            "seconds": 0.2,
+            "trace": [
+              "MESH_CALLBACK_COUNTS range=true real_shape=true recovered=true wide_guard=not_applicable"
+            ],
+            "diagnostics": [],
+            "log": "csharp-reference-mesh-callback-counts-csharp.log",
+            "passed": true
+          },
+          "kotlin": {
+            "exit": 0,
+            "seconds": 0.3,
+            "trace": [
+              "MESH_CALLBACK_COUNTS range=true real_shape=true recovered=true wide_guard=true"
+            ],
+            "diagnostics": [],
+            "log": "csharp-reference-mesh-callback-counts-kotlin.log",
+            "passed": true
+          }
+        },
+        "surface_widths": {
+          "csharp": {
+            "exit": 0,
+            "seconds": 0.2,
+            "workflow": [
+              "MESH_SURFACE_WIDTHS_SHARED indexed=true unindexed=true uint32_format=true empty=true skipped=true recovered=true"
+            ],
+            "refusals": [
+              "MESH_SURFACE_WIDTHS_REFUSALS typed"
+            ],
+            "diagnostics": [],
+            "log": "csharp-reference-mesh-surface-widths-csharp.log",
+            "passed": true
+          },
+          "kotlin": {
+            "exit": 0,
+            "seconds": 0.3,
+            "workflow": [
+              "MESH_SURFACE_WIDTHS_SHARED indexed=true unindexed=true uint32_format=true empty=true skipped=true recovered=true"
+            ],
+            "refusals": [
+              "MESH_SURFACE_WIDTHS_REFUSALS true,true,true,true,true,true,true,true"
+            ],
+            "diagnostics": [],
+            "log": "csharp-reference-mesh-surface-widths-kotlin.log",
+            "passed": true
+          }
+        }
+      }
+    }
+  ],
+  "navigation_fixture": "../beta3-p0-where-bound-receiver-budget/result.json",
+  "log_sha256": {
+    "build.log": "6373a4badab9cfb29abfe5a01a509895491dad352e733e9034eda7b31e785d32",
+    "debug.log": "61777aa0b31b7a7f59ed071602c1542e7e6a87e9e96dc14013e471133b1cc79b",
+    "debug-engine.log": "f1997d0d4b7ea86cf44ca2bfc745448f4a6f2bfba9f1626c2e14cb3050630f87",
+    "git.log": "717241627c1760fa321fbcda60f0a9893cbb9166132cda7015b68a367edddc41",
+    "mesh.log": "c3a0d388bc497d8074edf99f5cfb1d1178d8a0d1876cbd0baf277a6f10fbdbbd",
+    "exits.log": "b3441d794f0e1614c100cb5c3ca7151d6ee093c0dfcaa61985a1630e49a6f85f"
+  }
+}

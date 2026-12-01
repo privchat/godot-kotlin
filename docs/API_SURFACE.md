@@ -220,6 +220,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 Mesh 的 `_get_surface_count` 和 `_get_blend_shape_count` 按原生有符号 Int32 校验。超宽返回使用 0，由 `Mesh.get_surface_count()` 和 `MeshInstance3D` 公开查询验证。[C# 对照](../logs/development/beta3-p0-mesh-callback-counts/result.json)
 
+Mesh 表面的 `_surface_get_array_len` 和 `_surface_get_array_index_len` 使用有符号 Int32，`_surface_get_format` 和 `_surface_get_primitive_type` 使用 UInt32。超宽长度及格式返回 0，超宽图元类型使用引擎跳过的 `PRIMITIVE_MAX`。公开的 `generate_triangle_mesh()` 验证有索引和无索引模式及拒绝后的正常生成。[C# 对照](../logs/development/beta3-p0-mesh-surface-widths/result.json)
+
 `AudioStream._get_beat_count` 按原生有符号 Int32 校验。超宽 Kotlin 返回值回退到 0，实际 `AudioStreamPlaylist.get_length()` 使用流的时长。[正反溢出与 C# 对照](../logs/development/beta3-p0-audio-playlist-beat-width/result.json)
 
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)

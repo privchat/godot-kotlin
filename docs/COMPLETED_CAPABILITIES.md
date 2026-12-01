@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分源码索引下，CodeEdit 使用 Kotlin 的单一 `where` 上界和分布在不同源码文件中的交叉上界，准确跳到符合实参的成员重载。缺失上界、计算式接收者及未覆盖的参数化上界继续拒绝。[CodeEdit 验收](../logs/development/beta3-p0-where-bound-receiver-budget/result.json)
+- 远程调试在可空函数类型、型变泛型或星投影的 `when` 绑定初始化式前停住，并核对外层局部值、副作用顺序和未执行的分支。[断点验收](../logs/development/beta3-p0-callable-projected-when/result.json)
+- 单一缺失子模块目录在混合暂存下可一次恢复最多 32 个 Git 文件，支持正向和反向。现场文件、索引和引用保持原样，超限、散文件及写入竞态的拒绝已实测。[恢复验收](../logs/development/beta3-p0-submodule-single-directory-32/result.json)
+- 自定义 Mesh 表面的顶点数、索引数、格式及图元类型按原生 Int32 或 UInt32 校验。官方 C# 对照覆盖索引网格和非索引网格，Kotlin 的 8 项越界返回按原生默认值处理。[网格验收](../logs/development/beta3-p0-mesh-surface-widths/result.json)
 - 默认 CodeEdit 支持超预算索引下带明确上界的泛型参数作为接收者，准确选中普通与可空安全调用的重载。未覆盖形式及歧义仍拒绝。[CodeEdit 验收](../logs/development/beta3-p0-bounded-generic-receiver-budget/result.json)
 - 混合暂存的结构目录若缺失内部子目录，可在核验现存父路径后正反向恢复一棵记录子树，其他文件和索引保持原样。确认后被占用或保留文件已被编辑时拒绝。[Git 恢复验收](../logs/development/beta3-p0-submodule-missing-interior-subtree/result.json)
 - 自定义 Mesh 的表面数和形变数按原生有符号 Int32 校验；超宽 Kotlin 返回回退为 0，实际形变名不会误匹配。正常值可恢复，原有形变网格回归通过。[C# 对照](../logs/development/beta3-p0-mesh-callback-counts/result.json)
