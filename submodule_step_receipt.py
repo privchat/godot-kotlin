@@ -1365,6 +1365,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 recovered_path = candidate.decode()
                 candidates = {candidate}
             remaining_missing = missing - candidates
+            ordinary_missing = set()
             if not completing_file:
                 if not recover_directory:
                     # Do not publish a single descendant of a wholly missing structural directory.
@@ -1383,9 +1384,22 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # structural root is already the verified destination directory.
                     recovered_raw = recovered_path.encode()
                     absent_children = {path for stem in absent_roots for path in structural_roots[stem]}
-                    need(not opposite_roots or (recovered_raw in absent_roots and
-                         missing <= (set(absent_roots) | absent_children)),
-                         "complete present structural replacements before recovering other missing paths")
+                    if opposite_roots:
+                        uncovered = missing - set(absent_roots) - absent_children
+                        if len(uncovered) == 1 and structural_paths.isdisjoint(uncovered):
+                            [leaf] = uncovered
+                            parent = leaf.decode().rpartition("/")[0]
+                            # A separate recorded sibling must witness the exact
+                            # existing parent before this ordinary leaf is offered.
+                            if parent and parent in layout_parents and leaf in files and leaf in other_tree and any(
+                                    data is not None and path.rpartition("/")[0] == parent and
+                                    path.encode() in files and path.encode() in other_tree and
+                                    path.encode() not in structural_paths
+                                    for path, (_, data, _) in captured.items()):
+                                ordinary_missing = uncovered
+                        need(uncovered == ordinary_missing and
+                             (recovered_raw in absent_roots or (not absent_roots and recovered_raw in ordinary_missing)),
+                             "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and
                         recovered_raw.startswith(root + b"/") and candidates <= descendants
@@ -1480,7 +1494,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     next_roots = set(absent_roots) - candidates
                     remaining_files = len(next_roots & files.keys())
                     result.update(remaining_directories=len(next_roots) - remaining_files,
-                                  remaining_loose_files=remaining_files)
+                                  remaining_loose_files=remaining_files + len(ordinary_missing & remaining_missing))
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 

@@ -2679,6 +2679,18 @@ func _recover_missing_target(plan: Dictionary, paths: PackedStringArray) -> bool
     if plan.get("require_no_structural_follow_up", false) and "verified file/directory replacement" in dialog.dialog_text.to_lower():
         return false
     var path := "res://" + paths[0] + "/" + missing
+    if plan.has("late_trusted_parent"):
+        var parent := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.late_trusted_parent))
+        var parked := parent + "-fixture-parked"
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        var replace_parent := "import os, sys; src, dst = sys.argv[1:]; os.rename(src, dst); os.mkdir(src); [os.rename(dst + '/' + name, src + '/' + name) for name in os.listdir(dst)]"
+        var restore_parent := "import os, sys; src, dst = sys.argv[1:]; [os.rename(src + '/' + name, dst + '/' + name) for name in os.listdir(src)]; os.rmdir(src); os.rename(dst, src)"
+        if OS.execute(python, ["-I", "-S", "-c", replace_parent, parent, parked]) != 0:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        var refused := (not FileAccess.file_exists(path) and _panel().begins_with(refusal)
+            and "changed after confirmation opened" in _panel())
+        return OS.execute(python, ["-I", "-S", "-c", restore_parent, parent, parked]) == 0 and refused
     if plan.has("late_opposite_file"):
         var other := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.late_opposite_file))
         var user_content := "user edit after structural preview".to_utf8_buffer()
@@ -3584,6 +3596,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     opposite = "-opposite-" in kind
     multiple_opposite = "-multi-opposite-" in kind
     multiple_missing = "-multi-missing-" in kind
+    trusted_leaf = "-trusted-ordinary-" in kind
     file_destination = kind.endswith("-file") or leaf_destination or "-neighbor-file" in kind or "-opposite-file-" in kind
     old, new = payload["current"], payload["target"]
     desired, other = (old, new) if reverse else (new, old)
@@ -3628,7 +3641,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         shutil.rmtree(actual)
         if kind in ("forward-interior-edited", "forward-interior-large-edited"):
             (child / directory / "second.bin").write_bytes(b"user edit in structural directory")
-        if kind.endswith("-scattered"):
+        if kind.endswith("-scattered") and not trusted_leaf:
             (child / "variant.txt").unlink()
     if kind == "forward-neighbor-file-structural-edited":
         (child / directory / "deep/first.bin").write_bytes(b"unrecorded change in structural slot")
@@ -3680,6 +3693,22 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         if kind.endswith("-foreign"):
             foreign = next(child / path for path in opposite_paths if (child / path).is_dir())
             (foreign / "untracked-empty").mkdir()
+    ordinary_leaf = None
+    ordinary_parent_state = None
+    if trusted_leaf:
+        ordinary_tree = STRUCTURAL_NEIGHBOR if reverse else STRUCTURAL_NEIGHBOR_TARGET
+        ordinary_leaf = "solo/only.bin" if kind.endswith("-unbound") else "neighbor/deep/first.bin"
+        ordinary_actual = child / ordinary_leaf
+        ordinary_content = ordinary_actual.read_bytes()
+        if not kind.endswith("-unbound"):
+            assert ordinary_content == ordinary_tree[ordinary_leaf], case
+        ordinary_actual.unlink()
+        ordinary_parent = ordinary_actual.parent
+        ordinary_parent_state = (ordinary_parent.stat().st_dev, ordinary_parent.stat().st_ino)
+        if kind.endswith("-scattered"):
+            (child / "neighbor/keep.bin").unlink()
+        if kind.endswith("-unknown"):
+            (child / "neighbor/deep/second.bin").write_bytes(b"unrecorded sibling bytes")
     stage = index.read_bytes(), index.stat().st_ino
     witness = receipt.read_bytes()
     head_paths = (admin / "HEAD", admin / "logs/HEAD")
@@ -3705,11 +3734,15 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         else:
             pending = f"Verified file/directory replacement remains at {opposite_paths[0]}. Run {label}"
         payload["expect_leaf_mixed_staging"] = True
-        if multiple_missing:
+        if multiple_missing or trusted_leaf:
             title = "Original" if reverse else "Target"
-            if next_is_file:
+            file_follow_up = f"1 verified missing file remains under an existing parent. Run Recover Missing Submodule {title} File."
+            if not multiple_missing:
+                follow_up = file_follow_up
+            elif next_is_file:
                 next_label = f"Recover Missing Submodule {title} File"
-                follow_up = f"1 verified missing file remains under an existing parent. Run {next_label}."
+                follow_up = (f"2 verified missing files remain under existing parents. Run {next_label}."
+                             if trusted_leaf else file_follow_up)
             elif file_destination:
                 next_label = f"Recover Missing Submodule {title} Directory"
                 follow_up = f"1 verified missing directory remains. Run {next_label} to review the next subtree."
@@ -3718,8 +3751,10 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             payload.update(follow_up_recovery=follow_up, require_no_structural_follow_up=True)
         else:
             payload["pending_structural"] = pending
-        if late:
-            late_path = opposite_paths[-1]
+        if late and trusted_leaf and kind.endswith("-parent-replaced"):
+            payload["late_trusted_parent"] = ordinary_parent.relative_to(child).as_posix()
+        elif late:
+            late_path = "neighbor/deep/second.bin" if trusted_leaf else opposite_paths[-1]
             if (child / late_path).is_dir():
                 late_path = next(path.relative_to(child).as_posix() for path in (child / late_path).rglob("*") if path.is_file())
             payload["late_opposite_file"] = late_path
@@ -3744,6 +3779,9 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
     if neighboring:
         assert actual.parent.lstat().st_ino == neighbor_parent_inode, case
+    if trusted_leaf:
+        assert not ordinary_actual.exists(), case
+        assert (ordinary_parent.stat().st_dev, ordinary_parent.stat().st_ino) == ordinary_parent_state, case
     observed = custody()
     assert all(observed.get(path) == item for path, item in unaffected.items() if path != late_path), case
     assert all((path.stat().st_dev, path.stat().st_ino) == identity
@@ -3756,7 +3794,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         assert {path: observed[path][1] for path in expected} == expected, case
     elif opposite and late:
         assert before == after and set(observed) == set(unaffected), case
-        assert observed[late_path] == (unaffected[late_path][0], b"user edit after structural preview"), case
+        if late_path is not None:
+            assert observed[late_path] == (unaffected[late_path][0], b"user edit after structural preview"), case
     else:
         assert before == after and observed == unaffected, case
     result = {"editor_exit": checked["exit"], "recovered": is_positive, "protected_index_refs_and_receipt": True,
@@ -3768,8 +3807,11 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         follow_up_paths = {path: data for path, data in expected_tree.items()
                            if path == next_missing or path.startswith(next_missing + "/")}
         payload.update(receipt_phase=phase.rsplit("-", 1)[0] + ("-file" if next_is_file else "-directory"),
-                       missing_file=next_missing, missing_directory=next_missing, expected_file_count=len(follow_up_paths),
-                       pending_structural=pending)
+                       missing_file=next_missing, missing_directory=next_missing, expected_file_count=len(follow_up_paths))
+        if trusted_leaf:
+            payload.update(follow_up_recovery=file_follow_up, require_no_structural_follow_up=True)
+        else:
+            payload["pending_structural"] = pending
         (root / "submodule-checkout.json").write_text(json.dumps(payload))
         resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
         assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in resumed["output"], case
@@ -3785,6 +3827,27 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
                    for path, identity in opposite_directories.items()), case
         observed = restored
         result.update(follow_up_exit=resumed["exit"], follow_up_published_paths=sorted(follow_up_paths))
+    if trusted_leaf and is_positive:
+        assert not ordinary_actual.exists(), case
+        payload.pop("follow_up_recovery")
+        payload.pop("require_no_structural_follow_up")
+        payload.update(receipt_phase=phase.rsplit("-", 1)[0] + "-file", missing_file=ordinary_leaf,
+                       pending_structural=pending)
+        (root / "submodule-checkout.json").write_text(json.dumps(payload))
+        resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in resumed["output"], case
+        assert "ERROR:" not in resumed["output"], case
+        assert git_snapshot()[1:] == before[1:] and receipt.read_bytes() == witness, case
+        assert (index.read_bytes(), index.stat().st_ino) == stage, case
+        assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
+        restored = custody()
+        assert all(restored.get(path) == data for path, data in observed.items()), case
+        assert set(restored) - set(observed) == {ordinary_leaf} and restored[ordinary_leaf][1] == ordinary_content, case
+        assert (ordinary_parent.stat().st_dev, ordinary_parent.stat().st_ino) == ordinary_parent_state, case
+        assert all((path.stat().st_dev, path.stat().st_ino) == identity
+                   for path, identity in opposite_directories.items()), case
+        observed = restored
+        result.update(ordinary_leaf_exit=resumed["exit"], ordinary_leaf=ordinary_leaf, protected_ordinary_parent=True)
     if opposite and is_positive:
         exchanges = {}
         for step, slot in enumerate(opposite_paths, 1):
@@ -5828,6 +5891,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                                                    ("-interior-large", 32))
                           if any(marker in case for case in cases or ())), 1)
     neighboring_structural_fixture = any("-neighbor-" in case for case in cases or ())
+    trusted_leaf_fixture = any("-trusted-ordinary-" in case for case in cases or ())
     prerequisite_structural_fixture = any("-prerequisite-directory" in case for case in cases or ())
     multiple_opposite_fixture = any("-multi-opposite-" in case for case in cases or ())
     multiple_missing_fixture = any("-multi-missing-" in case for case in cases or ())
@@ -5892,8 +5956,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             initial_structure |= STRUCTURAL_EXTRA_ORIGINAL
         if multiple_missing_fixture:
             initial_structure |= STRUCTURAL_VAULT_ORIGINAL
-        if neighboring_structural_fixture:
+        if neighboring_structural_fixture or trusted_leaf_fixture:
             initial_structure |= STRUCTURAL_NEIGHBOR
+        if trusted_leaf_fixture:
+            initial_structure["solo/only.bin"] = b"tracked leaf without direct siblings\x00"
         if prerequisite_structural_fixture:
             initial_structure |= {path.replace("neighbor/", "ahead/", 1): data for path, data in STRUCTURAL_NEIGHBOR.items()}
         for path, contents in initial_structure.items():
@@ -5916,7 +5982,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if multiple_missing_fixture:
             shutil.rmtree(leaf / "vault")
             target_structure |= STRUCTURAL_VAULT_TARGET
-        if neighboring_structural_fixture:
+        if neighboring_structural_fixture or trusted_leaf_fixture:
             target_structure |= STRUCTURAL_NEIGHBOR_TARGET
         if prerequisite_structural_fixture:
             target_structure |= {path.replace("neighbor/", "ahead/", 1): data for path, data in STRUCTURAL_NEIGHBOR_TARGET.items()}
@@ -7703,7 +7769,8 @@ def main() -> int:
     parser.add_argument("--submodule-large-interior-only", choices=("max", "overflow", "scattered"))
     parser.add_argument("--submodule-structural-neighbor-only",
                         choices=("files", "directories", "refusals", "prerequisites", "opposite", "opposite-refusals",
-                                 "multi-opposite", "multi-opposite-refusals", "multi-missing", "multi-missing-refusals"))
+                                 "multi-opposite", "multi-opposite-refusals", "multi-missing", "multi-missing-refusals",
+                                 "trusted-leaf", "trusted-leaf-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -7790,6 +7857,13 @@ def main() -> int:
                                            "forward-multi-missing-opposite-directory-scattered",
                                            "forward-multi-missing-opposite-file-late",
                                            "reverse-multi-missing-opposite-file-late"),
+                "trusted-leaf": ("forward-trusted-ordinary-opposite-file", "reverse-trusted-ordinary-opposite-file",
+                                 "forward-trusted-ordinary-opposite-directory", "reverse-trusted-ordinary-opposite-directory",
+                                 "forward-multi-missing-trusted-ordinary-opposite-file"),
+                "trusted-leaf-refusals": ("forward-trusted-ordinary-opposite-file-unbound", "forward-trusted-ordinary-opposite-file-unknown",
+                                          "forward-trusted-ordinary-opposite-directory-scattered",
+                                          "forward-trusted-ordinary-opposite-file-late", "reverse-trusted-ordinary-opposite-file-late",
+                                          "forward-trusted-ordinary-opposite-file-parent-replaced"),
             }
             selected_structural_cases = (partial_cases if args.submodule_partial_structural_only else
                                          interior_cases if args.submodule_interior_structural_only else

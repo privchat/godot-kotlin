@@ -1,0 +1,64 @@
+{
+  "base_commit": "a225ec9835ddc41a12e8f02f3aba94b0732c7fca",
+  "baseline_commit": "69d81ba37152f834dc45a1875beba4225b8ed94c",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "ab17c44547333650fb01e013aff84bda5f600305597eeb7ae43f1201d577ad74"
+  },
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "618a80b880304e89dc8a59f83200da47af3caa0ddb8a822aa3e5f86c12b28507",
+    "parity/editor_vcs.py": "6d65bfe2aa1d0818373a0fe7acb3c5c6e399598b077f30f2e33ab22480ef3717",
+    "submodule_step_receipt.py": "199bad8889feb4bc750b3ac1aeec87fae00ed940b36f447308c4a3171f1b04fe"
+  },
+  "runs": {
+    "final-stock": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "e5745e38e21e9573805c15600709afb2ecca9643b03ed803f2ec5e9e014ca599",
+      "log_excerpt": "final-stock.log"
+    },
+    "final-fixed": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 17,
+      "probe_result": "final-fixed.json",
+      "raw_log_sha256": "8c36f74a5d28e150a7ece9a2e734ea32343e9ec4867956d59861372de0507432",
+      "log_excerpt": "final-fixed.log"
+    },
+    "final-refusals": {
+      "argument": "--submodule-structural-neighbor-only trusted-leaf-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 6,
+      "menu_actions": 6,
+      "probe_result": "final-refusals.json",
+      "raw_log_sha256": "68cfdd45590d08d3a81a0fad7ebb4c16fe8b11756c4093d0333ccd437e06a760",
+      "log_excerpt": "final-refusals.log"
+    },
+    "final-prior-refusals": {
+      "argument": "--submodule-structural-neighbor-only multi-missing-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 5,
+      "probe_result": "final-prior-refusals.json",
+      "raw_log_sha256": "fea0695fd28887b2de75968d4871fde28de414c92a5ecbd2b2439c5522285140",
+      "log_excerpt": "final-prior-refusals.log"
+    }
+  },
+  "scope": [
+    "Recover wholly absent recorded structural slots one at a time, then recover one tracked ordinary nested path while verified opposite layouts remain.",
+    "Both trees contain the ordinary path and a separate verified ordinary sibling proves the exact existing parent; all other files, directory identities, staged index, HEAD, reflog, refs and receipt stay in custody.",
+    "Refuse a parent without a recorded sibling, extra missing ordinary paths, unknown or late sibling content, or a replaced parent with the same sibling bytes/inodes.",
+    "Keep the previous refusal for unrelated root-level missing paths and unknown structural contents."
+  ]
+}
