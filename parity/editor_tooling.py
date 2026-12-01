@@ -999,6 +999,7 @@ def main():
         "kbudgetlocalcallablereference": "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE_RESULT",
         "kbudgetaliascallablereference": "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE_RESULT",
         "kbudgetexternalcallablereference": "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE_RESULT",
+        "kbudgetchaincallablereference": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE_RESULT",
     }
     if args.only in budget_references:
         probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", budget_references[args.only]))
@@ -1088,10 +1089,17 @@ def main():
                     if mode == "kbudgetaliascallablereference":
                         (sources / "ExternalAlias.kt").write_text(
                             "package proof.reference\ntypealias External = (Int) -> Int\n")
-                    if mode == "kbudgetexternalcallablereference":
-                        (sources / "Alias.kt").write_text(
-                            "package proof.reference\ntypealias ExternalInt = (Int) -> Int\n"
-                            "typealias ExternalString = (String) -> Int\n")
+                    if mode in ("kbudgetexternalcallablereference", "kbudgetchaincallablereference"):
+                        aliases = ("typealias ExternalInt = (Int) -> Int\n"
+                                   "typealias ExternalString = (String) -> Int\n")
+                        if mode == "kbudgetchaincallablereference":
+                            aliases = ("typealias IntRoot = (Int) -> Int\n"
+                                       "typealias StringRoot = (String) -> Int\n"
+                                       "typealias IntMiddle = IntRoot\n"
+                                       "typealias StringMiddle = StringRoot\n"
+                                       "typealias ExternalInt = IntMiddle\n"
+                                       "typealias ExternalString = StringMiddle\n")
+                        (sources / "Alias.kt").write_text("package proof.reference\n" + aliases)
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\ntypealias ExternalLate = (Int) -> Int\n")
                     for index in range(260):

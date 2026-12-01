@@ -1,0 +1,16 @@
+direct=True dependencies=['End', 'Int', 'List', 'String']
+chain=True dependencies=['End', 'Int', 'List', 'Step0', 'Step1', 'String']
+cap=True dependencies=['End', 'Int', 'List', 'Step0', 'Step1', 'Step2', 'Step3', 'Step4', 'Step5', 'Step6', 'String']
+over_cap=False dependencies=[]
+cycle=False dependencies=[]
+other_file=False dependencies=[]
+duplicate=False dependencies=[]
+same_name_import=False dependencies=[]
+generic_hop=False dependencies=[]
+context_hop=False dependencies=[]
+nested_hop=False dependencies=[]
+nested_named_types=True dependencies=['A', 'End', 'Int', 'List', 'String']
+multiline_nullable_hop=False
+multiline_generic_hop=False
+multiline_terminal=False
+terminating_semicolon=True

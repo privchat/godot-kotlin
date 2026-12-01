@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "external")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetchaincallablereference":
+		call_deferred("_kotlin_budget_callable_reference", "chain")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
@@ -19671,7 +19673,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 func _kotlin_budget_callable_reference(mode := "") -> void:
 	var local := mode == "local"
 	var alias := mode == "alias"
-	var external := mode == "external"
+	var external := mode in ["external", "chain"]
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19699,6 +19701,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE"
 	if external:
 		marker = "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE"
+	if mode == "chain":
+		marker = "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:

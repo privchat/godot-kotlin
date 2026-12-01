@@ -2804,6 +2804,7 @@ REFERENCE_ALIAS_DECLARATION = re.compile(
     r"(?m)^[ \t]*(?:(?:public|private|internal)[ \t]+)?typealias[ \t]+("
     + IDENTIFIER.pattern + r")[ \t]*=[ \t]*"
 )
+REFERENCE_ALIAS_CHAIN_LIMIT = 8
 REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
 REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
 REFERENCE_LOCAL_NEXT = re.compile(r"(?:return|throw)\b|\}")
@@ -2823,22 +2824,41 @@ def readable_reference_imports(masked):
     return IMPORT.findall(masked)
 
 
-def reference_alias_dependencies(masked, offset, name):
-    """Read a non-generic top-level alias written as an ordinary function type."""
-    aliases = [match for match in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset) if match[1] == name]
-    if len(aliases) != 1:
-        return None
-    alias = aliases[0]
-    if enclosing_scopes(masked, masked, alias.start(), "") != ([], None):
-        return None
-    spelling = masked[alias.end():offset].partition("\n")[0]
-    if not spelling.startswith("("):
-        return None
-    target = anchor_type(spelling, 0, apply_anchor_arguments)
-    if (target is None or target[0] is None or not REFERENCE_FUNCTION_TYPE.fullmatch(target[0])
-            or spelling[target[1]:].strip() not in ("", ";")):
-        return None
-    return set(INDEX_IDENTIFIER.findall(spelling[:target[1]]))
+def reference_alias_dependencies(masked, offset, name, imports):
+    """Prove a short chain of names in one file ending in an ordinary function type."""
+    declarations = defaultdict(list)
+    for declaration in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset):
+        declarations[declaration[1]].append(declaration)
+    explicit_imports = {imported.rpartition(".")[2] for imported in imports}
+    visited = set()
+    for _ in range(REFERENCE_ALIAS_CHAIN_LIMIT):
+        aliases = declarations.get(name, ())
+        if name in visited or name in explicit_imports or len(aliases) != 1:
+            return None
+        visited.add(name)
+        alias = aliases[0]
+        if enclosing_scopes(masked, masked, alias.start(), "") != ([], None):
+            return None
+        line_end = masked.find("\n", alias.end(), offset)
+        spelling = masked[alias.end():offset if line_end < 0 else line_end].strip()
+        semicolon = spelling.endswith(";")
+        spelling = spelling.removesuffix(";").rstrip()
+        hop = IDENTIFIER.fullmatch(spelling) is not None
+        if (hop or len(visited) > 1) and not semicolon and line_end >= 0:
+            following = skip_whitespace(masked, line_end + 1)
+            if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
+                return None
+        if hop:
+            name = spelling
+            continue
+        if not spelling.startswith("("):
+            return None
+        target = anchor_type(spelling, 0, apply_anchor_arguments)
+        if (target is None or target[0] is None or not REFERENCE_FUNCTION_TYPE.fullmatch(target[0])
+                or target[1] != len(spelling)):
+            return None
+        return visited | set(INDEX_IDENTIFIER.findall(spelling))
+    return None
 
 
 def explicit_reference_types(masked, offset, stop, *, local=False):
@@ -2865,7 +2885,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
                 return None
             imported_alias = (targets[0], spelling)
         else:
-            alias_dependencies = reference_alias_dependencies(masked, offset, spelling)
+            alias_dependencies = reference_alias_dependencies(masked, offset, spelling, imports)
             if alias_dependencies is None:
                 return None
             dependencies.update(alias_dependencies)
@@ -3051,7 +3071,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         except OSError:
             return False
         alias_imports = readable_reference_imports(alias_text)
-        if alias_imports is None or reference_alias_dependencies(alias_text, len(alias_text), alias_name) is None:
+        if alias_imports is None or reference_alias_dependencies(alias_text, len(alias_text), alias_name, alias_imports) is None:
             return False
 
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an

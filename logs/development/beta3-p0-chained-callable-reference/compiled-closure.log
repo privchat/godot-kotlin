@@ -1,0 +1,9 @@
+complete_needed selected=256 alias=True type=True overloads=True jump=True
+K2 destination=res://scripts/Targets.kt line=3
+omitted_alias selected=256 alias=False type=True overloads=True jump=False
+omitted_dependency selected=256 alias=True type=False overloads=True jump=False
+wildcard_only selected=256 alias=True type=True overloads=True jump=False
+shadow selected=256 alias=True type=True overloads=True jump=False
+unreadable_alias_import selected=256 alias=True type=True overloads=True jump=False
+cycle selected=256 alias=True type=True overloads=True jump=False
+split_file_hop selected=256 alias=True type=True overloads=True jump=False
