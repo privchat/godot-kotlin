@@ -5444,6 +5444,64 @@ class BreakStore : GodotScript() {
         return "$mathSetterCalls:$mathSetterTotal:$vector2Input:$foreignTotal" // math setter caller resumes
     }
 
+    private var setterNameTrace = ""
+    private var setterPathTrace = ""
+    private var setterRidTrace = ""
+
+    private var namedSetterInput: godot.scripting.StringName
+        get() = godot.scripting.StringName(setterNameTrace)
+        set(nameInput) =
+            writeSetterName(nameInput) // handle setter name stop
+
+    private var pathSetterInput: godot.scripting.NodePath?
+        get() = null
+        set(pathInput) {
+            val text = pathInput?.path ?: "nil"
+            setterPathTrace += ":$text" // handle setter path stop
+        }
+
+    private var ridSetterInput: godot.scripting.RID
+        get() = godot.scripting.RID(0L)
+        set(ridInput) =
+            writeSetterRid(ridInput) // handle setter rid stop
+
+    private fun writeSetterName(value: godot.scripting.StringName) {
+        setterNameTrace = value.text
+    }
+
+    private fun writeSetterRid(value: godot.scripting.RID) {
+        setterRidTrace += ":${value.isValid}"
+    }
+
+    fun kotlin_debug_handle_setter_arguments(): String {
+        val nameInput = "caller"
+        val foreign = BreakStore()
+        foreign.namedSetterInput = godot.scripting.StringName("foreign")
+        foreign.pathSetterInput = godot.scripting.NodePath("/foreign")
+        foreign.ridSetterInput = godot.scripting.RID(0L)
+        namedSetterInput = godot.scripting.StringName("层级/read_only") // handle setter call name
+        pathSetterInput = null // handle setter call nil
+        pathSetterInput = godot.scripting.NodePath("/root/World:transform:origin") // handle setter call path
+        val shape = godot.api.PhysicsServer2D.circleShapeCreate()
+        check(shape.isValid)
+        var radius = 0L
+        var changed = 0L
+        try {
+            godot.api.PhysicsServer2D.shapeSetData(shape, 11.0)
+            println("AUTHORED_CONDITIONS_RID_ALLOCATED ${shape.id}")
+            ridSetterInput = shape // handle setter call live
+            radius = (godot.api.PhysicsServer2D.shapeGetData(shape) as Number).toLong()
+            godot.api.PhysicsServer2D.shapeSetData(shape, 13.0)
+            changed = (godot.api.PhysicsServer2D.shapeGetData(shape) as Number).toLong()
+        } finally {
+            godot.api.PhysicsServer2D.freeRid(shape)
+            println("AUTHORED_CONDITIONS_RID_RELEASED ${shape.id}")
+        }
+        ridSetterInput = godot.scripting.RID(0L) // handle setter call invalid
+        val foreignName = foreign.setterNameTrace
+        return "$setterNameTrace$setterPathTrace$setterRidTrace:$radius:$changed:$nameInput:$foreignName" // handle setter caller resumes
+    }
+
     fun kotlin_debug_public_property_frame(throwing: Boolean): String {
         publicAccessorTrace = ""
         publicAccessorThrows = throwing

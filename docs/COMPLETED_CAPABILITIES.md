@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 同步实例 setter 独立帧支持 StringName、NodePath 和 RID。实际 PhysicsServer2D 形状的 RID 在远程协议中保真，恢复后继续读取及修改，最终由调用方释放。可空路径、无效 RID 和同名局部恢复均通过。[调试验收](../logs/development/beta3-p0-handle-setter-argument-snapshots/result.json)
+
 - 中断的子模块可在结构恢复与异侧交换之间，补齐一个普通缺失文件。父目录由另一处已核验的版本控制文件见证。五组正反向实跑保全用户数据、索引和引用，替换父目录及迟到修改继续拒绝。[Git 验收](../logs/development/beta3-p0-submodule-trusted-ordinary-leaf/manifest.json)
 
 - 官方 beta3 干净副本 `a251594b` 通过 Kotlin/Native 门禁及 Debug／Release 导出，各运行 64 个 PCK 场景。两配置使用同一项目状态和相同 PCK。[构建与导出](../logs/development/beta3-p0-round77-clean-export/result.json)

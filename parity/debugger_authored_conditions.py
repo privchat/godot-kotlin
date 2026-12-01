@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -151,8 +152,10 @@ func receive() -> void:
                     var pending: Array = variant_values[data[0]]
                     var literal: Variant = pending.pop_front() if not pending.is_empty() else null
                     var value: Variant = data[3]
-                    var expected: Variant = str_to_var(literal) if literal is String else null
+                    var expected: Variant = str_to_var(literal) if literal is String and literal != "<allocated-rid>" else null
                     var matches: bool = literal is String and typeof(value) == typeof(expected) and value == expected
+                    if literal == "<allocated-rid>":
+                        matches = typeof(value) == TYPE_RID and value.is_valid()
                     print("AUTHORED_CONDITIONS_REMOTE_VARIANT ", JSON.stringify(
                         [frame[1], data[0], type_string(typeof(value)), var_to_str(value), matches]))
                 if data.size() == 5 and (int(data[1]) == 0 or (int(data[1]) == 1 and not locals.has(data[0]))):
@@ -1485,6 +1488,54 @@ def property_math_setter_arguments(source):
         "expected_variants": expected_variants,
         "results": ["17:-3:80:21"],
     }, expected
+
+
+def property_handle_setter_arguments(source):
+    function = "kotlin_debug_handle_setter_arguments"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// handle setter " + label))
+
+    caller = marked("caller resumes")
+    name, path, rid = [marked(f"{kind} stop") for kind in ("name", "path", "rid")]
+    frames = [
+        (name, "set namedSetterInput", marked("call name"), "nameInput", "StringName"),
+        (path, "set pathSetterInput", marked("call nil"), "pathInput", "Nil"),
+        (path, "set pathSetterInput", marked("call path"), "pathInput", "NodePath"),
+        (rid, "set ridSetterInput", marked("call live"), "ridInput", "RID"),
+        (rid, "set ridSetterInput", marked("call invalid"), "ridInput", "RID"),
+    ]
+    names = {"nameInput", "pathInput", "ridInput"}
+    return {
+        "anchors": [name, path, rid, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoked, function] for line, setter, invoked, _, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {
+            **{line: [parameter] for line, _, _, parameter, _ in frames},
+            caller: ["nameInput", "foreignName", "radius", "changed"],
+        },
+        "absent_locals": {
+            **{line: sorted((names - {parameter}) | {"foreignName"}) for line, _, _, parameter, _ in frames},
+            caller: ["pathInput", "ridInput"],
+        },
+        "variant_values": {
+            "nameInput": ['&"层级/read_only"'],
+            "pathInput": ["null", 'NodePath("/root/World:transform:origin")'],
+            "ridInput": ["<allocated-rid>", "RID()"],
+        },
+        "expected_variants": [[line, parameter, variant] for line, _, _, parameter, variant in frames],
+        "verify_rid_lifetime": True,
+        "results": ["层级/read_only:nil:/root/World:transform:origin:true:false:11:13:caller:foreign"],
+    }, [
+        *[([STORE, line, setter], {"foreignName": None, "radius": None, "changed": None})
+          for line, setter, _, _, _ in frames],
+        ([STORE, caller, function], {"foreignName": "foreign", "radius": 11, "changed": 13}),
+    ]
 
 
 def property_accessor_invocation(source):
@@ -4715,6 +4766,7 @@ CASES = {
     "property-expression-setter": property_expression_setter,
     "property-setter-arguments": property_setter_arguments,
     "property-math-setter-arguments": property_math_setter_arguments,
+    "property-handle-setter-arguments": property_handle_setter_arguments,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
@@ -4906,6 +4958,13 @@ def verify(root, engine, log, case):
         if ([row[:3] for row in actual_variants] != fixture["expected_variants"]
                 or any(row[4] is not True for row in actual_variants)):
             raise RuntimeError(f"Wrong typed debugger variables: {actual_variants}, see {log}")
+    if fixture.get("verify_rid_lifetime"):
+        allocated = re.findall(r"^AUTHORED_CONDITIONS_RID_ALLOCATED (\d+)$", result.stdout, re.M)
+        released = re.findall(r"^AUTHORED_CONDITIONS_RID_RELEASED (\d+)$", result.stdout, re.M)
+        observed = [row[3] for row in actual_variants if row[2] == "RID"]
+        if (len(allocated) != 1 or released != allocated or observed != [f"RID({allocated[0]})", "RID()"]
+                or "RID allocations" in result.stdout):
+            raise RuntimeError(f"Borrowed RID identity or ownership changed: {allocated}, {released}, {observed}, see {log}")
     required_locals = fixture.get("present_locals", {})
     excluded_locals = fixture.get("absent_locals", {})
     for frame, variables in stops:
