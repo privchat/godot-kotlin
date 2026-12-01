@@ -1289,11 +1289,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                      "all structural replacements must be completed before exchanging ordinary files")
                 return captured, layouts
 
+            def absent_structural_roots():
+                return tuple(sorted(root for root in structural_roots if not os.path.lexists(checkout / root.decode())))
+
             def capture_missing(missing_files):
                 if not structural_roots:
                     return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe,
                                                         missing=missing_files), {}, (), ()
-                absent_roots = tuple(sorted(root for root in structural_roots if not os.path.lexists(checkout / root.decode())))
+                absent_roots = absent_structural_roots()
                 need(all(not descendants & structural_roots.keys() for descendants in structural_roots.values()),
                      "nested structural replacement roots are unsupported")
                 need(all((({root} | structural_roots[root]) & files.keys()) <= missing_files for root in absent_roots),
@@ -1357,7 +1360,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(1 <= len(missing) <= MAX_MISSING_FILES,
                      f"file recovery requires between 1 and {MAX_MISSING_FILES} missing files")
                 structural_missing = missing & structural_paths
-                candidate = min(structural_missing or missing)
+                hidden_children = {path for stem in absent_structural_roots() for path in structural_roots[stem]}
+                candidate = min((structural_missing - hidden_children) or structural_missing or missing)
                 recovered_path = candidate.decode()
                 candidates = {candidate}
             remaining_missing = missing - candidates
@@ -1378,7 +1382,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # leaf was selected by missing_directory_plan and the existing
                     # structural root is already the verified destination directory.
                     recovered_raw = recovered_path.encode()
-                    need(not opposite_roots or (recovered_raw in absent_roots and not remaining_missing),
+                    absent_children = {path for stem in absent_roots for path in structural_roots[stem]}
+                    need(not opposite_roots or (recovered_raw in absent_roots and
+                         missing <= (set(absent_roots) | absent_children)),
                          "complete present structural replacements before recovering other missing paths")
                     interior_subtree = recover_directory and any(
                         root not in absent_roots and root not in files and
@@ -1401,7 +1407,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             elif recover_directory:
                 checked_names = (*sorted(roots), *loose)
             else:
-                checked_names = tuple(path.decode() for path in sorted(missing))
+                names = (missing - absent_children) | set(absent_roots) if structural_roots else missing
+                checked_names = tuple(path.decode() for path in sorted(names))
             initially_missing = () if completing_file else checked_names
             parent_identities = capture_parents(checkout_fd, checked_names, missing=initially_missing)
             if recover_directory:
@@ -1463,12 +1470,17 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 result.update(remaining=remaining_files, retire=retiring, mixed_staging=mixed_staging)
             else:
                 result["pending_exchange"] = len(pending_exchange) if not remaining_missing and not opposite_roots else 0
-                if opposite_roots:
+                if opposite_roots and not remaining_missing:
                     result["pending_structural_exchanges"] = [root.decode() for root in opposite_roots]
                 result["remaining_missing"] = len(remaining_missing)
                 result["mixed_staging"] = mixed_staging
                 if recover_directory:
                     result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
+                elif opposite_roots and remaining_missing:
+                    next_roots = set(absent_roots) - candidates
+                    remaining_files = len(next_roots & files.keys())
+                    result.update(remaining_directories=len(next_roots) - remaining_files,
+                                  remaining_loose_files=remaining_files)
             if expected is None:
                 return {"state": "ready", "index": token, "head": previous, **result}
 

@@ -1,0 +1,98 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-multi-missing-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "reshape/deep/first.bin",
+        "reshape/second.bin"
+      ],
+      "retained_opposite_slots": {
+        "tail-shape": 0,
+        "vault": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-multi-missing-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "flatten/deep/first.bin",
+        "flatten/second.bin"
+      ],
+      "retained_opposite_slots": {
+        "tail-shape": 0,
+        "vault": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-forward-multi-missing-opposite-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "reshape/deep/first.bin",
+        "reshape/second.bin"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "flatten"
+      ],
+      "retained_opposite_slots": {
+        "tail-shape": 0,
+        "vault": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-reverse-multi-missing-opposite-directory": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten/deep/first.bin",
+        "flatten/second.bin"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "reshape"
+      ],
+      "retained_opposite_slots": {
+        "tail-shape": 0,
+        "vault": 0
+      },
+      "protected_opposite_directory_identities": true
+    },
+    "receipt-before-absent-structural-forward-multi-missing-single-opposite-file": {
+      "editor_exit": 0,
+      "recovered": true,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": [
+        "flatten"
+      ],
+      "follow_up_exit": 0,
+      "follow_up_published_paths": [
+        "reshape/deep/first.bin",
+        "reshape/second.bin"
+      ],
+      "retained_opposite_slots": {
+        "tail-shape": 0
+      },
+      "protected_opposite_directory_identities": true
+    }
+  }
+}

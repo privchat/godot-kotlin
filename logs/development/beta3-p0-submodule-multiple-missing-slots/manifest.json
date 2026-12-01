@@ -1,0 +1,63 @@
+{
+  "base_commit": "3eff209b8649bc18a32b38595fbeb0398e8f369d",
+  "editor": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "architecture": "macOS arm64",
+    "archive_matches_tools_lock": true,
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "executable_matches_archive": true,
+    "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "strict_codesign_exit": 1,
+    "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
+    "debug_native_sha256": "ab17c44547333650fb01e013aff84bda5f600305597eeb7ae43f1201d577ad74"
+  },
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "618a80b880304e89dc8a59f83200da47af3caa0ddb8a822aa3e5f86c12b28507",
+    "parity/editor_vcs.py": "1f6f80ce9735f3f1af49905634592832f6d464ffc7540a3c03c907bfa75f6099",
+    "submodule_step_receipt.py": "2baf59e87f00f09aff9abce02f2c2faaf75199a3853c81ab80f5ce83a7058be0"
+  },
+  "runs": {
+    "final-stock": {
+      "argument": "--submodule-structural-neighbor-only multi-missing",
+      "harness_exit": 1,
+      "cases_confirmed": 0,
+      "menu_actions": 1,
+      "probe_result": null,
+      "raw_log_sha256": "e2c3785e655cd7b074d19c06bccf1fde2b2720fe164719d8f892e5f642009c40",
+      "log_excerpt": "final-stock.log"
+    },
+    "final-missing": {
+      "argument": "--submodule-structural-neighbor-only multi-missing",
+      "harness_exit": 0,
+      "cases_confirmed": 9,
+      "menu_actions": 35,
+      "probe_result": "final-missing.json",
+      "raw_log_sha256": "f20e313f1c337c9adf60f1f97dc46310d27574792c845587769bf469b53ac61e",
+      "log_excerpt": "final-missing.log"
+    },
+    "final-refusals": {
+      "argument": "--submodule-structural-neighbor-only multi-missing-refusals",
+      "harness_exit": 0,
+      "cases_confirmed": 5,
+      "menu_actions": 5,
+      "probe_result": "final-refusals.json",
+      "raw_log_sha256": "73a0ac2a191a19ab15a76b566f76768a043aad9ecb9ba8808e8ffd8d0459eb23",
+      "log_excerpt": "final-refusals.log"
+    },
+    "final-regressions": {
+      "argument": "--submodule-structural-neighbor-only multi-opposite",
+      "harness_exit": 0,
+      "cases_confirmed": 4,
+      "menu_actions": 12,
+      "probe_result": "final-regressions.json",
+      "raw_log_sha256": "e4d68f7bcce0dd55f1edeac72311d5fefffa2b149073f3d4903c9c95f9a8d8f7",
+      "log_excerpt": "final-regressions.log"
+    }
+  },
+  "scope": [
+    "Recover multiple wholly absent recorded file or directory slots one at a time while one or more independently verified slots retain their opposite shapes.",
+    "Follow the next matching missing-file or missing-directory action and then exchange each retained shape using the existing Restore/Complete Interrupted Submodule File menu.",
+    "Refuse opposite-side user edits, extra directories, unrelated missing paths, or a late user edit.",
+    "The single missing slot with multiple retained opposite layouts remains supported."
+  ]
+}

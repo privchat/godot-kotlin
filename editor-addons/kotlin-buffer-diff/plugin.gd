@@ -941,7 +941,7 @@ func _apply_submodule_step() -> void:
 				elif int(result.get("remaining_regular", 0)) > 0:
 					detail += "\nRun this action again to review the next verified ordinary file."
 				var missing_count := int(result.get("remaining_missing", 0))
-				if mode.ends_with("-directory"):
+				if result.has("remaining_directories"):
 					detail += _missing_directory_follow_up(result, mode)
 				elif missing_count > 0:
 					detail += "\nOne verified missing file remains." if missing_count == 1 else "\n%d verified missing files remain." % missing_count
@@ -1090,10 +1090,13 @@ func _missing_directory_follow_up(result: Dictionary, mode: String) -> String:
 	var files := int(result.get("remaining_loose_files", 0))
 	if directories > 0:
 		var detail := "\n1 verified missing directory remains." if directories == 1 else "\n%d verified missing directories remain." % directories
-		return detail + " Run this action again to review the next subtree."
+		if mode.ends_with("-directory"):
+			return detail + " Run this action again to review the next subtree."
+		var next := SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL if mode == "recover-original-file" else SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL
+		return detail + " Run " + next + " to review the next subtree."
 	if files > 0:
 		var detail := "\n1 verified missing file remains under an existing parent." if files == 1 else "\n%d verified missing files remain under existing parents." % files
-		var next := SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL if mode == "recover-original-directory" else SUBMODULE_RECOVER_FILE_MENU_LABEL
+		var next := SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL if mode.begins_with("recover-original-") else SUBMODULE_RECOVER_FILE_MENU_LABEL
 		return detail + " Run " + next + "."
 	return ""
 
@@ -1177,7 +1180,7 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 			if inspected.get("mixed_staging", false):
 				prompt += "\nVerified mixed staging stays unchanged."
 		var missing_count := int(inspected.get("remaining_missing", 0))
-		if mode.ends_with("-directory"):
+		if inspected.has("remaining_directories"):
 			prompt += _missing_directory_follow_up(inspected, mode)
 		elif missing_count > 0:
 			prompt += "\nThis creates one file. Missing files remaining after this confirmation: %d." % missing_count

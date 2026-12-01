@@ -1,0 +1,39 @@
+{
+  "group_preflight": {
+    "receipt-before-absent-structural-forward-multi-missing-opposite-file-edited": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    },
+    "receipt-before-absent-structural-forward-multi-missing-opposite-directory-foreign": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    },
+    "receipt-before-absent-structural-forward-multi-missing-opposite-directory-scattered": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    },
+    "receipt-before-absent-structural-forward-multi-missing-opposite-file-late": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    },
+    "receipt-before-absent-structural-reverse-multi-missing-opposite-file-late": {
+      "editor_exit": 0,
+      "recovered": false,
+      "protected_index_refs_and_receipt": true,
+      "protected_unaffected_files": true,
+      "published_paths": []
+    }
+  }
+}
