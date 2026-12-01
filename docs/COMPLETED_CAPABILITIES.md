@@ -33,6 +33,9 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 默认 CodeEdit 支持超预算索引下带明确上界的泛型参数作为接收者，准确选中普通与可空安全调用的重载。未覆盖形式及歧义仍拒绝。[CodeEdit 验收](../logs/development/beta3-p0-bounded-generic-receiver-budget/result.json)
+- 混合暂存的结构目录若缺失内部子目录，可在核验现存父路径后正反向恢复一棵记录子树，其他文件和索引保持原样。确认后被占用或保留文件已被编辑时拒绝。[Git 恢复验收](../logs/development/beta3-p0-submodule-missing-interior-subtree/result.json)
+- 自定义 Mesh 的表面数和形变数按原生有符号 Int32 校验；超宽 Kotlin 返回回退为 0，实际形变名不会误匹配。正常值可恢复，原有形变网格回归通过。[C# 对照](../logs/development/beta3-p0-mesh-callback-counts/result.json)
 - 默认 CodeEdit 在超预算的索引里，可证明带字面量默认参数的命名接收者；普通与可空重载落点正确，计算式默认参数、计算式接收者和错参仍被拒绝。[重载跳转验收](../logs/development/beta3-p0-defaulted-receiver-budget/result.json)
 - 文件与目录替换留下的目标目录部分缺失时，可在核验过的现存父目录下逐个恢复普通文件，保全其他文件和混合暂存。[恢复与竞态拒绝验收](../logs/development/beta3-p0-submodule-partial-structural-leaves/result.json)
 - 自定义 AudioStream 的 beat-count 返回超出有符号 Int32 时按引擎默认 0 处理，播放列表同步查询回退到流时长；不用启动音频播放。[原生入口与 C# 对照](../logs/development/beta3-p0-audio-playlist-beat-width/result.json)

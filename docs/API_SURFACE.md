@@ -218,6 +218,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `NavigationServer2D.queryPathSnapshot` 和 `NavigationServer3D.queryPathSnapshot` 在主线程查询已同步的地图，并从调用方持有的结果缓冲区复制路点、长度及所请求的段类型、RID 和对象 ID。未请求的元数据列为空值，合法的无路径查询返回空路点列表。无效、已释放或尚未同步的地图及非有限坐标在提交查询前拒绝，保留现有结果。快照中的标识不延长导航对象生命周期。官方 beta3 同一场景经两个区域和真实导航链接验证路径、元数据、结果缓冲区复用与释放。[无头夹具](../parity/navigation-path-snapshots/probe.gd)
 
+Mesh 的 `_get_surface_count` 和 `_get_blend_shape_count` 按原生有符号 Int32 校验。超宽返回使用 0，由 `Mesh.get_surface_count()` 和 `MeshInstance3D` 公开查询验证。[C# 对照](../logs/development/beta3-p0-mesh-callback-counts/result.json)
+
 `AudioStream._get_beat_count` 按原生有符号 Int32 校验。超宽 Kotlin 返回值回退到 0，实际 `AudioStreamPlaylist.get_length()` 使用流的时长。[正反溢出与 C# 对照](../logs/development/beta3-p0-audio-playlist-beat-width/result.json)
 
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
