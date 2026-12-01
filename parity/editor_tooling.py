@@ -998,6 +998,7 @@ def main():
         "kbudgetcallablereference": "KOTLIN_BUDGET_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalcallablereference": "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE_RESULT",
         "kbudgetaliascallablereference": "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE_RESULT",
+        "kbudgetexternalcallablereference": "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE_RESULT",
     }
     if args.only in budget_references:
         probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", budget_references[args.only]))
@@ -1087,6 +1088,12 @@ def main():
                     if mode == "kbudgetaliascallablereference":
                         (sources / "ExternalAlias.kt").write_text(
                             "package proof.reference\ntypealias External = (Int) -> Int\n")
+                    if mode == "kbudgetexternalcallablereference":
+                        (sources / "Alias.kt").write_text(
+                            "package proof.reference\ntypealias ExternalInt = (Int) -> Int\n"
+                            "typealias ExternalString = (String) -> Int\n")
+                        (sources / "ZZOmittedAlias.kt").write_text(
+                            "package proof.reference\n// " + "x" * 16_384 + "\ntypealias ExternalLate = (Int) -> Int\n")
                     for index in range(260):
                         (sources / f"Filler{index:03}.kt").write_text(
                             f"package proof.reference\nfun unrelatedReference{index:03}() = {index}\n")

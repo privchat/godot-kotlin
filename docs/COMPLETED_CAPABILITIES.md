@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引下，显式普通导入的跨文件非泛型函数类型别名可用于未绑定引用的重载选择。官方 CodeEdit 验证 Int、String 两个准确落点，以及别名或精确候选缺失时的拒绝。同文件别名和 790 项索引断言通过。[验收](../logs/development/beta3-p0-cross-file-callable-reference/result.json)
+
 - WebRTC 对等连接扩展的连接、收集与信令状态会在原生转换前检查完整返回值。官方 Kotlin 与 C# 的合法状态、恢复、关闭和释放结果一致，Kotlin 另核对十二个越界或未知回调值。既有 DataChannel 状态与宽度探针通过。[验收](../logs/development/beta3-p0-webrtc-peer-enums/result.json)
 
 - 私有 inline 成员扩展属性的标量接收者支持独立调试帧。官方 beta3 无头远程调试覆盖块体 setter、表达式 getter、可空接收者及调用方局部值恢复，异实例和 Node 接收者不会误停。专项 5 个停点，16 项回归共 99 个停点。[验收](../logs/development/beta3-p0-inline-member-extension-accessors/result.json)

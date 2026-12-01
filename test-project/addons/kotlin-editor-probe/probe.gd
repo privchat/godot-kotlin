@@ -181,9 +181,11 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallablereference":
 		call_deferred("_kotlin_budget_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetlocalcallablereference":
-		call_deferred("_kotlin_budget_callable_reference", true)
+		call_deferred("_kotlin_budget_callable_reference", "local")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetaliascallablereference":
-		call_deferred("_kotlin_budget_callable_reference", false, true)
+		call_deferred("_kotlin_budget_callable_reference", "alias")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalcallablereference":
+		call_deferred("_kotlin_budget_callable_reference", "external")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinlinefunctionbound":
@@ -19666,7 +19668,10 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_callable_reference(local: bool = false, alias: bool = false) -> void:
+func _kotlin_budget_callable_reference(mode := "") -> void:
+	var local := mode == "local"
+	var alias := mode == "alias"
+	var external := mode == "external"
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19686,10 +19691,14 @@ func _kotlin_budget_callable_reference(local: bool = false, alias: bool = false)
 	var alias_line := "typealias Expected = (Int) -> Int\n" if alias else ""
 	var prefix := local_header if local else header + alias_line
 	var ending := "\n}\n" if local else "\n"
-	var row := 3 if local or alias else 2
+	var row := 3 if local or alias or external else 2
+	if external:
+		prefix = header + "import proof.reference.ExternalInt\n"
 	var marker := "KOTLIN_BUDGET_LOCAL_CALLABLE_REFERENCE" if local else "KOTLIN_BUDGET_CALLABLE_REFERENCE"
 	if alias:
 		marker = "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE"
+	if external:
+		marker = "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
@@ -19697,6 +19706,8 @@ func _kotlin_budget_callable_reference(local: bool = false, alias: bool = false)
 		var source: String = prefix + "val chosen: (" + kind + ") -> Int = ::referencePick" + next + ending
 		if alias:
 			source = header + alias_line.replace("(Int)", "(" + kind + ")") + "val chosen: Expected = ::referencePick\n"
+		if external:
+			source = prefix.replace("ExternalInt", "External" + kind) + "val chosen: External" + kind + " = ::referencePick\n"
 		editor.text = source
 		editor.set_caret_line(0)
 		editor.symbol_lookup.emit("referencePick", row, editor.get_line(row).find("referencePick") + 1)
@@ -19718,6 +19729,9 @@ func _kotlin_budget_callable_reference(local: bool = false, alias: bool = false)
 	var refusal := "val chosen: (Int) -> Int = ::referencePick" if local else "val chosen: (Int) -> String = ::referencePick"
 	if alias:
 		refusal = "val chosen: External = ::referencePick"
+	if external:
+		refusal_prefix = prefix.replace("ExternalInt", "ExternalLate")
+		refusal = "val chosen: ExternalLate = ::referencePick"
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1))
 	var winner := "res://scripts/ZInt.kt"
@@ -19728,6 +19742,8 @@ func _kotlin_budget_callable_reference(local: bool = false, alias: bool = false)
 		tail.store_string(winner_text.replace("fun referencePick", "// " + "x".repeat(16384) + "\nfun referencePick"))
 		tail.close()
 	var expected_type := "Expected" if alias else "(Int) -> Int"
+	if external:
+		expected_type = "ExternalInt"
 	editor.text = prefix + "val chosen: " + expected_type + " = ::referencePick" + ending
 	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)
@@ -19740,6 +19756,8 @@ func _kotlin_budget_callable_reference(local: bool = false, alias: bool = false)
 	var boundary := " extension_scope_refused=" if local else " incompatible_refused="
 	if alias:
 		boundary = " external_alias_refused="
+	if external:
+		boundary = " omitted_alias_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],
 		" untyped_refused=", refusals[0], boundary, refusals[1],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", over_budget)

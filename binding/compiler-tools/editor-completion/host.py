@@ -2814,16 +2814,17 @@ REFERENCE_FOLLOWING_DECLARATION = re.compile(
 )
 
 
-def reference_alias_dependencies(masked, offset, name):
-    """Read an earlier non-generic top-level alias written as an ordinary function type."""
-    if not IDENTIFIER.fullmatch(name):
-        return None
-    # An unreadable import can change either the meaning of the alias or the overload set.
+def readable_reference_imports(masked):
+    """Read every import that can influence a typed callable reference."""
     imports = list(SIMPLE_SOURCE_IMPORT.finditer(masked))
     if (len(imports) != len(IMPORT_KEYWORD.findall(masked))
-            or any(IMPORT_CONTINUATION.match(masked, skip_whitespace(masked, item.end())) for item in imports)
-            or any(imported.rpartition(".")[2] == name for imported in IMPORT.findall(masked))):
+            or any(IMPORT_CONTINUATION.match(masked, skip_whitespace(masked, item.end())) for item in imports)):
         return None
+    return IMPORT.findall(masked)
+
+
+def reference_alias_dependencies(masked, offset, name):
+    """Read a non-generic top-level alias written as an ordinary function type."""
     aliases = [match for match in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset) if match[1] == name]
     if len(aliases) != 1:
         return None
@@ -2851,11 +2852,23 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
         return None
     spelling = head[declaration.end():expected[1]].strip()
     dependencies = set(INDEX_IDENTIFIER.findall(spelling))
+    imported_alias = None
     if not (spelling.startswith("(") and REFERENCE_FUNCTION_TYPE.fullmatch(expected[0])):
-        alias_dependencies = reference_alias_dependencies(masked, offset, spelling)
-        if alias_dependencies is None:
+        if not IDENTIFIER.fullmatch(spelling):
             return None
-        dependencies.update(alias_dependencies)
+        imports = readable_reference_imports(masked)
+        if imports is None:
+            return None
+        targets = [imported.rpartition(".")[0] for imported in imports if imported.rpartition(".")[2] == spelling]
+        if targets:
+            if len(targets) != 1 or not targets[0]:
+                return None
+            imported_alias = (targets[0], spelling)
+        else:
+            alias_dependencies = reference_alias_dependencies(masked, offset, spelling)
+            if alias_dependencies is None:
+                return None
+            dependencies.update(alias_dependencies)
     end = REFERENCE_END.match(masked, stop)
     if end is None:
         return None
@@ -2863,7 +2876,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
     if (following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None
             and not (local and REFERENCE_LOCAL_NEXT.match(masked, following))):
         return None
-    return dependencies
+    return dependencies, imported_alias
 
 
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
@@ -2903,6 +2916,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         return False
     scopes, terminal_guard = scope
     reference = masked[:offset].rstrip().endswith("::")
+    imported_alias = None
     if reference:
         if scopes:
             # Only the direct body of one ordinary top-level function can add a local initializer.
@@ -2911,11 +2925,14 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             if (len(scopes) != 1 or header is None or REFERENCE_LOCAL_FUNCTION.match(header) is None
                     or plain_function_parameters(header) is None):
                 return False
-        arguments = explicit_reference_types(masked, offset, stop, local=bool(scopes))
+        expected = explicit_reference_types(masked, offset, stop, local=bool(scopes))
+        if expected is None:
+            return False
+        arguments, imported_alias = expected
     else:
         arguments = call_arguments(masked, stop)
-    if arguments is None:
-        return False
+        if arguments is None:
+            return False
     declaration_headers = [header for header, _ in scopes if header is not None]
     guard_openings = [opening for header, opening in scopes if header is None]
     if terminal_guard is not None:
@@ -3019,6 +3036,24 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         if view.package in call_scope and name in view.names:
             candidates.append((path, view))
 
+    alias_imports = []
+    if imported_alias is not None:
+        alias_package, alias_name = imported_alias
+        matches = declarations[imported_alias]
+        if len(matches) != 1 or any((package, alias_name) in declarations for package in call_scope - {alias_package}):
+            return False
+        index = matches[0]
+        path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
+        if path is None or path == overlays[0]:
+            return False
+        try:
+            alias_text = preserved_mask(path.read_bytes().decode("utf-8", errors="replace"))
+        except OSError:
+            return False
+        alias_imports = readable_reference_imports(alias_text)
+        if alias_imports is None or reference_alias_dependencies(alias_text, len(alias_text), alias_name) is None:
+            return False
+
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an
     # extension on the receiver, could win the call instead.
     required = set(arguments) | {name}
@@ -3054,6 +3089,15 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An identifier/package pair with no declaration in that census cannot spend a proof slot.
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
+    if imported_alias is not None:
+        # An imported nested type can depend on its containing classifier, which is
+        # declared outside the import's immediate package. Keep each possible owner.
+        for imported in [*alias_imports, *IMPORT.findall(masked)]:
+            package = ""
+            for part in imported.split("."):
+                if (package, part) in declarations:
+                    queue.append((part, package, 0))
+                package = f"{package}.{part}" if package else part
     for package, name in aliases:
         # Without an enumerated source target the partial scope cannot prove this import.
         if (package, name) not in declarations:
