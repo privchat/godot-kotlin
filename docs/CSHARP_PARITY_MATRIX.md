@@ -26,6 +26,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 切换到外部 Kotlin 编辑器时取消活动分析，内置模式恢复后真实 CodeEdit 可重新跳转。真实 Inspector 两个 Container 尺寸标志虚方法与官方 C# 在两轮中行为一致。[实跑证据](../logs/development/beta3-editor-mode/README.md)
 
+官方 beta3 CodeEdit 补验换序与固定类型的集合别名导航。[实跑](../logs/development/beta3-p0-closed-collection-alias-forwarding/result.json)
+
 官方 beta3 远程调试验证可空顶层扩展属性的活动脚本帧，保留空值和异实例原有执行。[实跑](../logs/development/beta3-p0-nullable-top-level-debug-accessors/result.json)
 
 官方 beta3 CodeEdit 验证超预算下两层集合别名的准确重载跳转及候选闭包缺项拒绝。[实跑](../logs/development/beta3-p0-custom-wrapper-alias-chain/result.json)

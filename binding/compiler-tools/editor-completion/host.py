@@ -2915,7 +2915,7 @@ def reference_alias_forward(spelling, formals, prove_wrapper=None):
 
 
 def reference_container_alias(masked, name, arity):
-    """Read an externally visible collection alias forwarding positional parameters."""
+    """Read a qualified collection hop with closed arguments and every formal accounted for."""
     matches = [alias for alias in REFERENCE_ALIAS_DECLARATION.finditer(masked) if alias[1] == name]
     if len(matches) != 1:
         return None
@@ -2943,7 +2943,14 @@ def reference_container_alias(masked, name, arity):
     if spelling[start:start + 1] != "<":
         return None
     parsed = anchor_type_arguments(spelling, start, apply_anchor_arguments, 0)
-    return qualified_target if parsed == (parameters, len(spelling)) else None
+    if parsed is None:
+        return None
+    arguments, stop = parsed
+    # The compiler resolves actual types and overloads. The source proof only needs
+    # to close the dependencies of every argument beyond the alias's formals.
+    if stop != len(spelling) or len(arguments) > 4 or set(arguments) - REFERENCE_ALIAS_FIXED_TYPES != set(parameters):
+        return None
+    return qualified_target, len(arguments)
 
 
 def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,
@@ -3320,9 +3327,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             imports = readable_reference_imports(alias_text)
             if imports is None or reference_package(alias_text) != package:
                 return False
-            target = reference_container_alias(alias_text, declared, arity)
-            if target is None:
+            hop = reference_container_alias(alias_text, declared, arity)
+            if hop is None:
                 return False
+            target, arity = hop
             chain_imports.extend(imports)
             chain.add(key)
             if target in REFERENCE_ALIAS_CONTAINER_ARITY:

@@ -14560,6 +14560,8 @@ def main():
                            "--only", "kbudgetwrappedhopsreference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-custom-wrapper-alias-hops", 180,
                            "--only", "kbudgetcustomhopsreference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-mapped-wrapper-alias-hops", 180,
+                           "--only", "kbudgetmappedhopsreference").strip())
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
                            "--submodule-step-finish-index-before-head-only",
                            "--submodule-step-preserve-split-index", "complete").strip())

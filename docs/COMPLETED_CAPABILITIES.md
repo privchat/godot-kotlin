@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 全限定集合别名链可核验形参换序、重复及固定 Kotlin 内建类型。超预算真实 CodeEdit 精确跳转到两层包装后的 Map 重载，缺失内层或精确候选时保持拒绝。[实跑](../logs/development/beta3-p0-closed-collection-alias-forwarding/result.json)
+
 - 可空顶层扩展属性由当前运行脚本对象接收时，真实远程调试可以进入独立 getter／setter 帧，并在返回后恢复调用者。空接收者和异实例执行原有副作用且保持无独立帧。成员扩展与具体对象 setter 对照均通过。[实跑](../logs/development/beta3-p0-nullable-top-level-debug-accessors/result.json)
 
 - 超预算函数引用导航可沿全限定、同位转发且声明完整的集合别名链找到精确重载。真实 CodeEdit 覆盖两层包装和缺失内层的拒绝，索引专项核对了八层上限和九层拒绝。[实跑](../logs/development/beta3-p0-custom-wrapper-alias-chain/result.json)

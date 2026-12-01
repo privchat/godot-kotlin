@@ -1011,6 +1011,7 @@ def main():
         "kbudgetfixedhopsreference": "KOTLIN_BUDGET_FIXED_HOPS_REFERENCE_RESULT",
         "kbudgetwrappedhopsreference": "KOTLIN_BUDGET_WRAPPED_HOPS_REFERENCE_RESULT",
         "kbudgetcustomhopsreference": "KOTLIN_BUDGET_CUSTOM_HOPS_REFERENCE_RESULT",
+        "kbudgetmappedhopsreference": "KOTLIN_BUDGET_MAPPED_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
@@ -1102,7 +1103,8 @@ def main():
                             "}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
-                    custom_hops = mode == "kbudgetcustomhopsreference"
+                    mapped_hops = mode == "kbudgetmappedhopsreference"
+                    custom_hops = mapped_hops or mode == "kbudgetcustomhopsreference"
                     wrapped_hops = custom_hops or mode == "kbudgetwrappedhopsreference"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
                     (sources / "chain_middle.kt").unlink()
@@ -1130,7 +1132,7 @@ def main():
                     if mode in ("kbudgethopsreference", "kbudgetgenerichopsreference",
                                 "kbudgetpackagehopsreference", "kbudgetpermutedhopsreference",
                                 "kbudgetfixedhopsreference", "kbudgetwrappedhopsreference",
-                                "kbudgetcustomhopsreference"):
+                                "kbudgetcustomhopsreference", "kbudgetmappedhopsreference"):
                         package_hops = mode == "kbudgetpackagehopsreference"
                         permuted_hops = mode == "kbudgetpermutedhopsreference"
                         fixed_hops = mode == "kbudgetfixedhopsreference"
@@ -1174,6 +1176,11 @@ def main():
                             (sources / "ZZOmittedWrapper.kt").write_text(
                                 "package proof.inner\n// " + "x" * 16_384
                                 + "\ntypealias OmittedList<T> = kotlin.collections.List<T>\n")
+                        if mapped_hops:
+                            (sources / "ProjectList.kt").write_text(
+                                "package proof.wrapper\ntypealias ProjectList<T> = proof.inner.InnerMap<T, kotlin.Int>\n")
+                            (sources / "InnerList.kt").write_text(
+                                "package proof.inner\ntypealias InnerMap<Value, Key> = kotlin.collections.Map<Key, Value>\n")
                         single_input = "T" if generic_hops else "Int"
                         single_output = "R" if expanded_roots else "Int"
                         pair_input = "T" if generic_hops else "String"
@@ -1217,7 +1224,8 @@ def main():
                                  ("ZString", "String", "value.length"))
                     if wrapped_hops:
                         overloads = (("AAny", "Any?", "2"), ("ZInt", "Int?", "value ?: 0"),
-                                     ("ZString", "kotlin.collections.List<String>", "value.size"))
+                                     ("ZString", "kotlin.collections.Map<Int, String>" if mapped_hops else
+                                      "kotlin.collections.List<String>", "value.size"))
                     for file, kind, result in overloads:
                         (sources / f"{file}.kt").write_text(
                             f"package proof.reference\nfun {receiver}referencePick(value: {kind}): Int = {result}\n")
