@@ -1,0 +1,4 @@
+KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=base_ row=6 expected=["base_only", "base_tagged"] actual=[]
+KOTLIN_COMPILER_OVERLAYS inferred=false revised=true disk_unchanged=true
+KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=true lookup=true files=1116 dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=12 dirty_competing_references=800 dirty_visible=true
+KOTLIN_COMPILER_COMPLETION_RESULT failures=1
