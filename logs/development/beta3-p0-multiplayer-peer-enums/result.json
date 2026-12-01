@@ -1,0 +1,69 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.2,
+    "workflow": [
+      "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-admission-csharp.log"
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-multiplayer-admission-kotlin.log"
+  },
+  "passed": true,
+  "widths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "workflow": [
+        "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+      ],
+      "refusals": [
+        "MULTIPLAYER_PEER_WIDTHS_REFUSALS typed"
+      ],
+      "enums": [
+        "MULTIPLAYER_PEER_ENUMS exact=true recovered=true refusals=typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-peer-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true"
+      ],
+      "refusals": [
+        "MULTIPLAYER_PEER_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+      ],
+      "enums": [
+        "MULTIPLAYER_PEER_ENUMS exact=true recovered=true refusals=true,true,true,true,true,true,true,true,true,true,true,true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-peer-widths-kotlin.log",
+      "passed": true
+    }
+  },
+  "baseline": "35e29d0f284a50ea8ee5bf741f241f11af37f326",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "5393b08cb835cbd125d4081b73d2d672794dcebea70d6b9c1d2a72c71f79aedb",
+  "candidate_native_sha256": "48eb0c55741d09642cc96fbe5a359196b539bedc5634d6d56bc44e010a52db0e",
+  "official_editor_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_editor_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "bd61a722b679a75387e9456adf588a212396f1e3d887be78e2c2e34863d1c8ae",
+    "binding/src/scripts/kotlin/kotlin_packet_peer.kt": "2c584645534d0b888f4c216bd93a4738b562b162f37d8a3caac09158d8e846f8",
+    "parity/csharp-reference/scripts/MultiplayerAdmissionReference.cs": "af5e57eff724a0036c615227e6fe2ca3333f6e127062fa3138576da8798221aa",
+    "parity/multiplayer-peer-widths/probe.gd": "e3bb9669d20a25e4deba95e46c2dbd125f6aa0017d25c58a1cdb30efa630a8ae",
+    "parity/csharp_reference.py": "de53d858c209c999956d1edb611f2cf65f4bb871c2b10898063d39a2592159ff"
+  }
+}

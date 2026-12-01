@@ -2480,11 +2480,14 @@ def compare_multiplayer_admission(binary, project, env, dev):
         workflow = prefixed(output, "MULTIPLAYER_PEER_WIDTHS_SHARED ")
         refusals = prefixed(output, "MULTIPLAYER_PEER_WIDTHS_REFUSALS ")
         expected_refusals = "typed" if lang == "csharp" else ",".join(["true"] * 10)
+        expected_enums = "typed" if lang == "csharp" else ",".join(["true"] * 12)
+        enums = prefixed(output, "MULTIPLAYER_PEER_ENUMS ")
         diagnostics = dev.engine_diagnostic_lines(output)
         result["widths"][lang] = {
-            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "diagnostics": diagnostics,
+            "exit": code, "seconds": seconds, "workflow": workflow, "refusals": refusals, "enums": enums, "diagnostics": diagnostics,
             "log": log.name, "passed": code == 0 and workflow == [expected_widths] and not diagnostics
             and refusals == [f"MULTIPLAYER_PEER_WIDTHS_REFUSALS {expected_refusals}"]
+            and enums == [f"MULTIPLAYER_PEER_ENUMS exact=true recovered=true refusals={expected_enums}"]
             and prefixed(output, "MULTIPLAYER_PEER_WIDTHS_RESULT ") == ["MULTIPLAYER_PEER_WIDTHS_RESULT failures=0"],
         }
     result["passed"] = result["passed"] and all(item["passed"] for item in result["widths"].values())

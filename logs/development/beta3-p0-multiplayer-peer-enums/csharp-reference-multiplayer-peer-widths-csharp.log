@@ -1,0 +1,9 @@
+$ /private/tmp/godot71-mesh-mono-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --disable-crash-handler --path /tmp/godot-r77.jTr85R/mono-project --quit-after 600 --script /tmp/godot-r77.jTr85R/mono-project/multiplayer_peer_widths_probe.gd -- --csharp
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MULTIPLAYER_PEER_WIDTHS_SHARED assigned=true ordinary=true exact=true zero=true recovered=true detached=true released=true
+MULTIPLAYER_PEER_ENUMS exact=true recovered=true refusals=typed
+MULTIPLAYER_PEER_WIDTHS_REFUSALS typed
+MULTIPLAYER_PEER_WIDTHS_RESULT failures=0
+
+[exit 0]

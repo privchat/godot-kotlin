@@ -9260,6 +9260,16 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
             val maximum = "godot.api.WebRTCDataChannel.$enumType.$endpoint.value"
             line("    frame.returnLong($number.takeIf { it in 0L..$maximum } ?: 0L)")
+        } else if (engineDerives(script.baseType, "MultiplayerPeerExtension") &&
+            method.arguments.isEmpty() && method.name in setOf("_get_packet_mode", "_get_transfer_mode", "_get_connection_status") &&
+            method.returnType in setOf("godot.api.MultiplayerPeer.TransferMode", "godot.api.MultiplayerPeer.ConnectionStatus",
+                "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // Keep invalid native status from masquerading as a connection or a transfer mode.
+            // These engine virtuals initialize an unanswered enum to zero.
+            val endpoint = if (method.name == "_get_connection_status") "ConnectionStatus.CONNECTED" else "TransferMode.RELIABLE"
+            val number = if (method.returnType in scriptEngineEnums) "$call.value" else "$call.toLong()"
+            line("    frame.returnLong($number.takeIf { it in 0L..godot.api.MultiplayerPeer.$endpoint.value } ?: 0L)")
         } else if (script.baseType == "TextServerExtension" && method.name == "_shaped_text_get_selection" &&
             method.returnType == "PackedVector2Array" && method.arguments.map { it.type } == listOf("RID", "Long", "Long")
         ) {

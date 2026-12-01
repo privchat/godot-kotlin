@@ -26,7 +26,20 @@ public partial class MultiplayerAdmissionReference : MultiplayerPeerExtension
     public override int _GetTransferChannel() => _transferChannel;
     public override int _GetUniqueId() => _unique;
 
-    public override ConnectionStatus _GetConnectionStatus() => ConnectionStatus.Connecting;
+    private TransferModeEnum _packetMode;
+    private TransferModeEnum _transferMode;
+    private ConnectionStatus _connection = ConnectionStatus.Connecting;
+
+    public void kotlin_set_packet_enums(int packetMode, int transferMode, int state)
+    {
+        _packetMode = (TransferModeEnum)packetMode;
+        _transferMode = (TransferModeEnum)transferMode;
+        _connection = (ConnectionStatus)state;
+    }
+
+    public override TransferModeEnum _GetPacketMode() => _packetMode;
+    public override TransferModeEnum _GetTransferMode() => _transferMode;
+    public override ConnectionStatus _GetConnectionStatus() => _connection;
 
     public override void _SetRefuseNewConnections(bool enable)
     {

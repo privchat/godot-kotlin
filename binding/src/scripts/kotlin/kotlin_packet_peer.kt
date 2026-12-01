@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.GodotError
+import godot.api.MultiplayerPeer
 import godot.api.MultiplayerPeerExtension
 import godot.scripting.PackedByteArray
 
@@ -31,7 +32,19 @@ class KotlinPacketPeer : MultiplayerPeerExtension() {
     fun _get_transfer_channel(): Long = transferChannelReply
     fun _get_unique_id(): Long = uniquePeer
 
-    fun _get_connection_status(): Long = 1L // CONNECTION_CONNECTING
+    private var packetModeReply = 0L
+    private var transferModeReply = 0L
+    private var connectionReply = MultiplayerPeer.ConnectionStatus.CONNECTING.value
+
+    fun kotlin_set_packet_enums(packetMode: Long, transferMode: Long, state: Long) {
+        packetModeReply = packetMode
+        transferModeReply = transferMode
+        connectionReply = state
+    }
+
+    fun _get_packet_mode(): MultiplayerPeer.TransferMode = MultiplayerPeer.TransferMode(packetModeReply)
+    fun _get_transfer_mode(): MultiplayerPeer.TransferMode = MultiplayerPeer.TransferMode(transferModeReply)
+    fun _get_connection_status(): Long = connectionReply
 
     fun _set_refuse_new_connections(enable: Boolean) {
         refusing = enable
