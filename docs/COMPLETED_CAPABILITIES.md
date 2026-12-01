@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 混合暂存下可先恢复一处整体缺失的结构文件，再恢复两处现存结构目录的缺失文件，最后交换第四处异侧结构。官方 beta3 无头菜单验证正反向各四步、额外空目录和确认后用户写入拒绝，索引、引用及目录身份得到保全。[验收](../logs/development/beta3-p0-submodule-whole-file-partial-pair/manifest.json)
+
 - 引用容器的 `removeAll`／`retainAll` 会在每次成功移除后结算。若成员判断抛异常或替换当前槽，迭代器按实际元素释放。官方 beta3 无头实测 16 项，覆盖别名视图、前后向删除和替换、重复替换及结构变更拒绝，52 次取得和 52 次释放逐笔平衡。[验收](../logs/development/beta3-p0-owned-bulk-failure/replacement-after/result.json)
 
 - 自定义图片加载器通过 `Image.load` 对照官方 beta3 .NET。Kotlin 拒绝五个越界回调，保留目标图片数据和引用，原解码、重复注册及注销继续通过。[验收](../logs/development/beta3-p0-image-loader-errors/result.json)

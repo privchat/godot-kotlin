@@ -3705,6 +3705,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     neighboring = "-neighbor-" in kind
     opposite = "-opposite-" in kind
     partial_pair = "-partial-pair-opposite-" in kind
+    whole_partial = "-whole-partial-pair-opposite-" in kind
     partial_opposite = "-partial-opposite-" in kind or partial_pair
     ordinary_directory = "-ordinary-dir-" in kind
     ordinary_directory_after_file = "-file-ordinary-dir-" in kind
@@ -3753,6 +3754,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         slot = ("reshape" if reverse else "flatten") if file_shape else directory
         nested_slot = nested_structural_path(slot)
         stem = nested_slot.rpartition("/")[0] if "-inner-" in kind else nested_slot.partition("/")[0]
+    elif whole_partial:
+        stem = "tail-shape" if reverse else "vault"
     elif leaf_destination:
         stem = directory + ("/deep/first.bin" if kind.endswith("-parent-replaced") or kind.endswith("-missing-parent") else "/second.bin")
     elif interior_subtree:
@@ -3817,6 +3820,12 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         second_target.unlink()
         second_parent = second_target.parent.stat()
         second_parent_identity = second_parent.st_dev, second_parent.st_ino
+        if whole_partial:
+            first_partial = directory + "/second.bin"
+            first_target = child / first_partial
+            first_target.unlink()
+            first_parent = first_target.parent.stat()
+            first_parent_identity = first_parent.st_dev, first_parent.st_ino
     if ordinary_directory:
         next_missing = "records/notes"
         next_is_file = False
@@ -3907,7 +3916,9 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             next_label = f"Recover Missing Submodule {title} File"
             file_follow_up = (f"2 verified missing files remain under existing parents. Run {next_label}."
                               if trusted_batch else f"1 verified missing file remains under an existing parent. Run {next_label}.")
-            if ordinary_directory_after_file:
+            if whole_partial:
+                follow_up = f"2 verified missing files remain under existing parents. Run Recover Missing Submodule {title} File."
+            elif ordinary_directory_after_file:
                 follow_up = f"1 verified missing directory remains. Run Recover Missing Submodule {title} Directory to review the next subtree."
             elif ordinary_directory:
                 follow_up = "1 verified missing directory remains. Run this action again to review the next subtree."
@@ -4003,6 +4014,28 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
             result["ordinary_files_published_with_structure"] = sorted(
                 path for path in expected if "/notes/" in path
             ) if is_positive else []
+    if whole_partial:
+        parent = first_target.parent.stat()
+        assert (parent.st_dev, parent.st_ino) == first_parent_identity and not first_target.exists(), case
+        if is_positive:
+            payload.update(missing_file=first_partial, follow_up_recovery=
+                           f"1 verified missing file remains under an existing parent. Run Recover Missing Submodule {title} File.")
+            (root / "submodule-checkout.json").write_text(json.dumps(payload))
+            resumed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+            assert f"case={case} phase={phase} cleanup=true ok=true" in resumed["output"], case
+            assert "ERROR:" not in resumed["output"], case
+            assert git_snapshot()[1:] == before[1:] and receipt.read_bytes() == witness, case
+            assert (index.read_bytes(), index.stat().st_ino) == stage, case
+            assert [(path.read_bytes(), path.stat().st_ino) for path in head_paths] == head_state, case
+            parent = first_target.parent.stat()
+            assert (parent.st_dev, parent.st_ino) == first_parent_identity, case
+            restored = custody()
+            assert all(restored.get(path) == data for path, data in observed.items()), case
+            assert set(restored) - set(observed) == {first_partial}, case
+            assert restored[first_partial][1] == expected_tree[first_partial], case
+            observed = restored
+            result.update(first_partial_leaf=first_partial, first_partial_exit=resumed["exit"],
+                          protected_first_partial_parent=True)
     if next_missing is not None and is_positive:
         assert not (child / next_missing).exists(), case
         payload.pop("follow_up_recovery")
@@ -8138,7 +8171,8 @@ def main() -> int:
                                  "parent-chain-review", "parent-chain-ordinary", "parent-chain-ordinary-refusals", "parent-chain-ordinary-one-sided",
                                  "partial-opposite", "partial-opposite-refusals",
                                  "ordinary-dir", "ordinary-dir-refusals", "ordinary-dir-one-sided",
-                                 "file-ordinary-dir", "file-ordinary-dir-refusals", "partial-pair", "partial-pair-refusals"))
+                                 "file-ordinary-dir", "file-ordinary-dir-refusals", "partial-pair", "partial-pair-refusals",
+                                 "partial-whole-pair", "partial-whole-pair-refusals"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -8259,6 +8293,9 @@ def main() -> int:
                 "ordinary-dir-refusals": ("forward-ordinary-dir-opposite-directory-no-witness",
                                            "reverse-ordinary-dir-opposite-directory-late"),
                 "ordinary-dir-one-sided": ("forward-ordinary-dir-opposite-directory-one-sided",),
+                "partial-whole-pair": ("forward-whole-partial-pair-opposite-file", "reverse-whole-partial-pair-opposite-file"),
+                "partial-whole-pair-refusals": ("forward-whole-partial-pair-opposite-file-destination-extra",
+                                                "reverse-whole-partial-pair-opposite-file-late"),
                 "partial-pair": ("forward-partial-pair-opposite-leaf-file", "reverse-partial-pair-opposite-leaf-file"),
                 "partial-pair-refusals": ("forward-partial-pair-opposite-leaf-file-destination-extra",
                                           "reverse-partial-pair-opposite-leaf-file-late"),

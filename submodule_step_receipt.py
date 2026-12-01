@@ -1435,10 +1435,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 need(1 <= len(missing) <= MAX_MISSING_FILES,
                      f"file recovery requires between 1 and {MAX_MISSING_FILES} missing files")
                 structural_missing = missing & structural_paths
-                hidden_children = {path for stem in absent_structural_roots() for path in structural_roots[stem]}
-                hidden_children.update(stem for stem in absent_structural_roots()
+                absent_slots = absent_structural_roots()
+                hidden_children = {path for stem in absent_slots for path in structural_roots[stem]}
+                hidden_children.update(stem for stem in absent_slots
                                        if outer_missing_parent(checkout, stem.decode()) is not None)
-                candidate = min((structural_missing - hidden_children) or structural_missing or missing)
+                whole_files = (structural_missing & set(absent_slots)) - hidden_children
+                candidate = min(whole_files or (structural_missing - hidden_children) or structural_missing or missing)
                 recovered_path = candidate.decode()
                 candidates = {candidate}
             remaining_missing = missing - candidates
@@ -1470,12 +1472,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         recover_directory and recovered_path in absent_anchors and candidates <= structural_paths)
                     if opposite_roots:
                         uncovered = missing - set(absent_roots) - absent_children
-                        if not absent_roots and uncovered and uncovered <= structural_paths:
+                        whole_file_first = not recover_directory and recovered_raw in absent_roots
+                        if (not absent_roots or whole_file_first) and uncovered and uncovered <= structural_paths:
                             by_destination = {raw_root: descendants & uncovered
                                               for raw_root, descendants in structural_roots.items()
-                                              if raw_root not in files and descendants & uncovered}
+                                              if raw_root not in files and raw_root not in absent_roots and descendants & uncovered}
                             if (set().union(*by_destination.values()) == uncovered and
-                                    any(candidates <= group for group in by_destination.values())):
+                                    (whole_file_first or any(candidates <= group for group in by_destination.values()))):
                                 # Each missing file belongs to a witnessed, already present
                                 # destination directory. The menu still restores one slot at a time.
                                 partial_destination_roots = tuple(sorted(by_destination))
