@@ -68,5 +68,11 @@
     "exit": 0,
     "log": "index.log",
     "log_sha256": "036027c2ac674675447e837d0455b208d686d690efc8db83343d2e3e81b1b121"
+  },
+  "plain_bound_regression": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetboundedreceiver",
+    "exit": 0,
+    "log": "bounded-regression.log",
+    "log_sha256": "e0726f722daa5cc1b64b67d19b1095c8e5550f7db2ddfa79fe59e4f9bdc36cb4"
   }
 }

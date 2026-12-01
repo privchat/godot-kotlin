@@ -124,6 +124,7 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 P0 专项已扩展到以下实际工作流，各行总体分级仍按未关闭边界核销。
 
+- 官方 beta3 无头专项覆盖参数化 `where` 导航、表达式 getter 断点、结构恢复顺序及 WebRTC 查询位宽。冻结版 `9bb34b55` 在十步正式套件中通过展开 Pull 的 12 个用例。[CodeEdit](../logs/development/beta3-p0-parameterized-where-receiver-budget/result.json) · [调试器](../logs/development/beta3-p0-expression-getter-frames/result.json) · [Git](../logs/development/beta3-p0-submodule-structural-recovery-order/result.json) · [C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json) · [冻结版子项](../logs/development/beta3-p0-expanded-pull-frozen-recheck/result.json)
 - 官方 beta3 无头专项覆盖嵌套泛型接收者导航、访问器内同步内联断点、多目录与散落 Git 文件恢复及多人网络查询位宽。[CodeEdit](../logs/development/beta3-p0-generic-parameter-receiver-budget/result.json) · [调试器](../logs/development/beta3-p0-accessor-inline-frames/result.json) · [Git](../logs/development/beta3-p0-submodule-scattered-missing-32/result.json) · [C# 对照](../logs/development/beta3-p0-multiplayer-peer-widths/result.json)
 - 展开关联工作树 Pull 的对象证明改用批处理。原超时场景、恢复与拒绝共 12 项通过，整库验收仍按冻结提交另行记录。[超时与复验](../logs/development/beta3-p0-expanded-pull-batched-proof/result.json)
 - 新增官方 beta3 无头专项覆盖字面量默认值导航、getter 分组续行、32 个异侧 Git 文件恢复与导入器回调位宽。[CodeEdit](../logs/development/beta3-p0-literal-default-receiver-budget/result.json) · [调试器](../logs/development/beta3-p0-accessor-transfer-frames/result.json) · [Git](../logs/development/beta3-p0-submodule-opposite-files-32/result.json) · [C# 对照](../logs/development/beta3-p0-editor-import-metadata-widths/result.json)

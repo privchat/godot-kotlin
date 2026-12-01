@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 无语句钩子的显式表达式 getter 可在同一行或续行操作数上停住，准确显示自身帧并恢复调用方局部值。其他接收者及调试器读取均无额外停点。[调试验收](../logs/development/beta3-p0-expression-getter-frames/result.json)
+- 部分源码索引下，CodeEdit 可解析参数化 `where` 上界与泛型返回类型，准确定位两处重载。缺失类型依赖仍拒绝。[导航验收](../logs/development/beta3-p0-parameterized-where-receiver-budget/result.json)
+- 中断子模块的恢复菜单优先提供能核验的结构前置项，再以新的确认恢复独立路径。实测正反向的文件、内部叶节点与整树，保全索引、引用和文件身份。[Git 验收](../logs/development/beta3-p0-submodule-structural-recovery-order/result.json)
+- `WebRTCDataChannelExtension` 的五类公开查询按引擎 Int32 处理。官方 C# 对照验证实际轮询、关闭、边界与释放，Kotlin 的 10 项超宽查询按引擎默认值处理。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)
 - 部分源码索引下，CodeEdit 支持带嵌套泛型参数的接收者，正确选择普通与可空调用的重载。缺失类型依赖、错误实参与计算式接收者仍拒绝。[导航验收](../logs/development/beta3-p0-generic-parameter-receiver-budget/result.json)
 - 自定义访问器中已证明同步执行的内联 lambda 停点归入该访问器。实际远程调试验证作者行、局部值和恢复，调用其他接收者时未出现误停。[调试验收](../logs/development/beta3-p0-accessor-inline-frames/result.json)
 - 中断的子模块可正反向恢复合计 32 个散落文件或分布在多个缺失子树的文件。每次确认仍只处理一个文件或一棵完整子树，保全索引与引用。[Git 验收](../logs/development/beta3-p0-submodule-scattered-missing-32/result.json)
