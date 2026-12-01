@@ -970,6 +970,8 @@ def main():
                        "KOTLIN_PARAMETER_LOOKUP_RESULT"))
         probes.append(("kfunctionvaluelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT"))
+    probes.append(("kbudgetgroupedreceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                   "KOTLIN_BUDGET_GROUPED_RECEIVER_RESULT"))
     if args.analysis_api_dir is not None:
         probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
                       for mode, markers in ANALYSIS_PROBES.items())
@@ -983,7 +985,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetgroupedreceiver", "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1003,7 +1005,19 @@ def main():
             project = scratch / "project"
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
-                if mode == "kobjectextensioncompletion":
+                if mode == "kbudgetgroupedreceiver":
+                    budget = project / "scripts"
+                    for index in range(260):
+                        (budget / f"BudgetFiller{index:03}.kt").write_text(
+                            f"package proof.grouped\nfun unrelatedBudget{index:03}() = {index}\n")
+                    (budget / "ZGroupedBudgetPick.kt").write_text(
+                        "package proof.grouped\n"
+                        "class ZGroupedBudgetPick {\n"
+                        "    fun budgetPick(input: Int): Int = input\n"
+                        "    fun budgetPick(input: String): Int = input.length\n"
+                        "}\n"
+                        "fun budgetFactory(value: ZGroupedBudgetPick) = value\n")
+                elif mode == "kobjectextensioncompletion":
                     (project / "scripts/ObjectExtensions.kt").write_text("""package audit.objectext
 
 object Holder {

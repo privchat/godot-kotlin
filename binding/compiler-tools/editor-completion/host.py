@@ -2362,6 +2362,7 @@ LOCAL_BINDING = re.compile(INDEX_QUOTED_NAME + r"|\b(?:val|var)\s+(" + INDEX_IDE
 DESTRUCTURED = re.compile(r"\b(?:val|var)\s*\(")
 FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
 RECEIVER = re.compile(r"([^\W\d]\w*)\s*(\?)?\.\s*$")
+RECEIVER_NAME_AT_END = re.compile(r"(?<!\w)" + IDENTIFIER.pattern + r"\Z")
 PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern + r")*\s*\??"
 PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE + r"\s*")
 PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.pattern
@@ -2531,13 +2532,40 @@ def has_plain_function_parameter(header, name):
 
 
 def call_receiver(masked, offset):
-    """The receiver's bare name and safe-call flag, or None for an unsupported qualifier."""
+    """The receiver's bare name, safe-call flag and grouping, or None for an unsupported qualifier."""
     prefix = masked[:offset]
     if not prefix.rstrip().endswith("."):
-        return "", False
+        return "", False, False
     match = RECEIVER.search(prefix)
     if match is None:
-        return None
+        # Parentheses do not change a bare receiver's identity. Never unwrap call arguments,
+        # postfix expressions or arbitrary receivers merely because their last operand is a name.
+        qualifier = prefix.rstrip().removesuffix(".")
+        safe = qualifier.endswith("?")
+        grouping = qualifier.removesuffix("?").rstrip()
+        cursor = len(grouping)
+        depth = 0
+        while cursor and grouping[cursor - 1] == ")" and depth < 8:
+            cursor -= 1
+            while cursor and grouping[cursor - 1].isspace():
+                cursor -= 1
+            depth += 1
+        if depth == 0:
+            return None
+        tail = grouping[:cursor]
+        name_match = RECEIVER_NAME_AT_END.search(tail)
+        if name_match is None or name_match[0] in KOTLIN_HARD_KEYWORDS:
+            return None
+        opening = tail[:name_match.start()].rstrip()
+        for _ in range(depth):
+            if not opening.endswith("("):
+                return None
+            opening = opening[:-1].rstrip()
+        # Require a delimiter that cannot introduce arguments to a preceding expression.
+        # In particular, a newline or a masked comment does not prove `f (value)` is grouping.
+        if not opening or opening[-1] not in "=([{,;":
+            return None
+        return name_match[0], safe, True
     preceding = prefix[:match.start(1)]
     before = preceding.rstrip()
     if before and (before[-1] in ".?" or
@@ -2545,8 +2573,7 @@ def call_receiver(masked, offset):
         # An identifier on the preceding line can end a separate statement, but a qualifier dot
         # can continue a chained receiver across a newline.
         return None
-    return match.group(1), bool(match.group(2))
-
+    return match.group(1), bool(match.group(2)), False
 
 def declaration_signature(masked, start):
     """One callable's parameter list and declared return type, or None when the shape is unreadable."""
@@ -2622,7 +2649,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         # Callable references also need their expected type. The partial-index proof below
         # accounts for call arguments and receiver types, but not that expected type.
         return False
-    receiver, safe_call = qualifier
+    receiver, safe_call, grouped_receiver = qualifier
     scope = enclosing_scopes(masked, active_text, offset, receiver)
     arguments = call_arguments(masked, stop)
     if scope is None or arguments is None:
@@ -2636,7 +2663,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     bindings = local_bindings(masked)
     parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and
                           has_plain_function_parameter(declaration_headers[-1], receiver))
-    if (safe_call or guarded_receiver) and not parameter_receiver:
+    if (safe_call or guarded_receiver or grouped_receiver) and not parameter_receiver:
         # The receiver must keep its binding through the type test. Entering a confirmed branch
         # does not introduce a binding, unlike entering another enclosing declaration.
         declarations_of_receiver = [match for match in LOCAL_BINDING.finditer(masked)
@@ -2781,7 +2808,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if safe_call or guarded_receiver or parameter_receiver:
+    if safe_call or guarded_receiver or parameter_receiver or grouped_receiver:
         # A smart cast can depend on a type test elsewhere in the active buffer.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)

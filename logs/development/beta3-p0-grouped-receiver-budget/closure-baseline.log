@@ -1,0 +1,4 @@
+direct: indexed=261 selected=256 complete=False closure=True
+grouped: indexed=261 selected=256 complete=False closure=False
+safe: indexed=261 selected=256 complete=False closure=False
+computed: indexed=261 selected=256 complete=False closure=False

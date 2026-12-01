@@ -1,0 +1,66 @@
+{
+  "base_sha": "209d52b3a407369207398e1a61d9b480eda6bb51",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "entry": "Godot ScriptEditor CodeEdit.symbol_lookup with default Kotlin/Native FIR, modified source buffer, and read-only source preview",
+  "qualified_symbol": "budgetPick",
+  "closed_sources": 261,
+  "compiler_file_budget": 256,
+  "analysis_api_enabled": false,
+  "controls": "Both host versions ran with the same Native dylib, FIR plugin, probe, and official engine; only the host source changed.",
+  "harness_sha256": "3cc845e7ae8aae443222302eb028d3eaf82382d8b59fd032ddf601d9defe35ab",
+  "fixture_sha256": "579efab42540ca604b6014338945e833176fb2fb3072d9e4dad8741cab27764d",
+  "scope": "Transparent grouping around a bare parameter or stable local in a proven over-budget call. Shapes beyond the receiver and closure proof remain refused.",
+  "lanes": {
+    "baseline": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetgroupedreceiver"
+      ],
+      "engine_exit": 1,
+      "harness_exit": 1,
+      "host_sha256": "15c5d0c24c857ef15ad6b23e17c67bd7fad2758bcb03c98d1761ebcbe4e3324b",
+      "native_debug_sha256": "b3c2dfcdaf5f472246efd2c408c9fce1d0b41561f43b978eab6d202c93927c5a",
+      "fir_plugin_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "seconds": 87.8,
+      "checks": {
+        "direct": true,
+        "grouped": false,
+        "safe": false,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "godot_log": "baseline.log",
+      "closure_log": "closure-baseline.log"
+    },
+    "candidate": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetgroupedreceiver"
+      ],
+      "engine_exit": 0,
+      "harness_exit": 0,
+      "host_sha256": "3b697a7f8f5cd6df4b9c2b4709b7265506fbbf899a42c9816872c831b57d6f8d",
+      "native_debug_sha256": "b3c2dfcdaf5f472246efd2c408c9fce1d0b41561f43b978eab6d202c93927c5a",
+      "fir_plugin_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "seconds": 52.5,
+      "checks": {
+        "direct": true,
+        "grouped": true,
+        "safe": true,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "godot_log": "candidate.log",
+      "closure_log": "closure-candidate.log"
+    }
+  }
+}

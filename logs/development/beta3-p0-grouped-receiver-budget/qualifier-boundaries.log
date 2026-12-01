@@ -1,0 +1,16 @@
+'val picked = item.' ('item', False, False)
+'val picked = (((item))).' ('item', False, True)
+'val picked = (optional)?.' ('optional', True, True)
+'val picked = ((((((((item)))))))).' ('item', False, True)
+'val picked = (((((((((item))))))))).' None
+'val picked = (optional)? .' None
+'val picked = make(item).' None
+'val picked = make // one\n  (item).' None
+'val picked = (item.property).' None
+'val picked = (item + other).' None
+'val picked = (+item).' None
+'val picked = (item!!).' None
+'val picked = (this).' None
+'val picked = `factory`(item).' None
+'val picked = call<Item>(item).' None
+'val picked = values[0](item).' None

@@ -168,6 +168,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_function_value_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgroupedreceiver":
+		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
 			call_deferred("_p5295_caret_index_budget_focus")
@@ -19382,4 +19384,63 @@ func _kotlin_native_highlighter() -> void:
 				"Kotlin colors from native clone: " + str(colors))
 	script_editor.unregister_syntax_highlighter(prototype)
 	print("KOTLIN_NATIVE_HIGHLIGHT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_grouped_receiver() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "grouped budget CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var prefix := "package test.project\nimport proof.grouped.*\nfun inspect(subject: ZGroupedBudgetPick, optional: ZGroupedBudgetPick?) {\n"
+	var matches: Array[bool] = []
+	for fixture in [
+		["subject.budgetPick(1)", "input: Int"],
+		["((subject)).budgetPick(1)", "input: Int"],
+		["(optional)?.budgetPick(\"one\")", "input: String"],
+	]:
+		var query := "    val result = " + str(fixture[0])
+		var source := prefix + query + "\n}\n"
+		editor.text = source
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit("budgetPick", 3, query.find("budgetPick") + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/ZGroupedBudgetPick.kt"):
+				return false
+			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[1])
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		matches.append(found and editor.text == source)
+		await _frames(5)
+	var refusals: Array[bool] = []
+	for call in ["((subject)).budgetPick(true)", "budgetFactory(subject).budgetPick(1)"]:
+		var query := "    val result = " + str(call)
+		editor.text = prefix + query + "\n}\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	_check(matches == [true, true, true] and refusals == [true, true] and unchanged and indexed,
+		"over-budget grouped receiver missed an exact target or bypassed refusal")
+	print("KOTLIN_BUDGET_GROUPED_RECEIVER direct=", matches[0], " grouped=", matches[1],
+		" safe=", matches[2], " wrong_argument_refused=", refusals[0], " computed_refused=", refusals[1],
+		" disk=", unchanged, " over_budget=", indexed)
+	editor.text = disk
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close grouped budget probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_GROUPED_RECEIVER_RESULT failures=", failures)
 	get_tree().quit(failures)
