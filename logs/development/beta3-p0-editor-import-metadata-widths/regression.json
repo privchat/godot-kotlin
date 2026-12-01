@@ -1,0 +1,201 @@
+{
+  "kotlin_warmup_exit": 0,
+  "kotlin_warmup_seconds": 3.3,
+  "kotlin_warmup_diagnostics": [],
+  "passed": true,
+  "csharp": {
+    "exit": 0,
+    "seconds": 3.0,
+    "trace": [
+      "CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true",
+      "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true",
+      "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true",
+      "CSHARP_IMPORT platform_variants=2 selected=MACOS_ONLY fallback=false",
+      "CSHARP_IMPORT unregistered=true",
+      "CSHARP_IMPORT_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "log": "logs/development/beta3-p0-editor-import-metadata-widths/csharp-reference-importer-csharp.log",
+    "artifacts": [
+      {
+        "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.res",
+        "size": 253,
+        "sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1"
+      }
+    ],
+    "generated": [
+      {
+        "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.note.txt",
+        "size": 6,
+        "sha256": "24bcf7e0be2c353b3e4d8c294820b46d777f7e217cd2abd72ca9e1dd3f188aac"
+      }
+    ],
+    "target_packs": {
+      "macos": {
+        "exit": 0,
+        "diagnostics": [],
+        "passed": true,
+        "remap": {
+          "path.macos": "res://.godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.macos.res"
+        },
+        "packed_variants": [
+          ".godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.macos.res"
+        ],
+        "source_payload_matches": true,
+        "packed_sha256": "e8fb2809a41de296af08c002baebfe35f55dc863415d3e834bd87251538a86ca"
+      },
+      "windows": {
+        "exit": 0,
+        "diagnostics": [],
+        "passed": true,
+        "remap": {
+          "path.windows": "res://.godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.windows.res"
+        },
+        "packed_variants": [
+          ".godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.windows.res"
+        ],
+        "source_payload_matches": true,
+        "packed_sha256": "60827dc0204d460e7b4b4b0e215d04f434617c8a9862da5ac2c1497c9b2d3373"
+      },
+      "linux": {
+        "exit": 0,
+        "diagnostics": [],
+        "passed": true,
+        "remap": {},
+        "packed_variants": [],
+        "source_payload_matches": true,
+        "packed_sha256": null
+      }
+    }
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 2.8,
+    "trace": [
+      "CSHARP_IMPORT initial=hello valid_artifact=true generated_file=true",
+      "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true generated_file=true",
+      "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true generated_file=true",
+      "CSHARP_IMPORT platform_variants=2 selected=MACOS_ONLY fallback=false",
+      "CSHARP_IMPORT unregistered=true",
+      "CSHARP_IMPORT_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "log": "logs/development/beta3-p0-editor-import-metadata-widths/csharp-reference-importer-kotlin.log",
+    "artifacts": [
+      {
+        "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.res",
+        "size": 253,
+        "sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1"
+      }
+    ],
+    "generated": [
+      {
+        "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.note.txt",
+        "size": 6,
+        "sha256": "24bcf7e0be2c353b3e4d8c294820b46d777f7e217cd2abd72ca9e1dd3f188aac"
+      }
+    ],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "import_callback_count": 4,
+    "target_packs": {
+      "macos": {
+        "exit": 0,
+        "diagnostics": [],
+        "passed": true,
+        "remap": {
+          "path.macos": "res://.godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.macos.res"
+        },
+        "packed_variants": [
+          ".godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.macos.res"
+        ],
+        "source_payload_matches": true,
+        "packed_sha256": "e8fb2809a41de296af08c002baebfe35f55dc863415d3e834bd87251538a86ca"
+      },
+      "windows": {
+        "exit": 0,
+        "diagnostics": [],
+        "passed": true,
+        "remap": {
+          "path.windows": "res://.godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.windows.res"
+        },
+        "packed_variants": [
+          ".godot/imported/editor_import_platform_output.kimp-9f25e21fe6ab30c1456f087b482e9dd9.windows.res"
+        ],
+        "source_payload_matches": true,
+        "packed_sha256": "60827dc0204d460e7b4b4b0e215d04f434617c8a9862da5ac2c1497c9b2d3373"
+      },
+      "linux": {
+        "exit": 0,
+        "diagnostics": [],
+        "passed": true,
+        "remap": {},
+        "packed_variants": [],
+        "source_payload_matches": true,
+        "packed_sha256": null
+      }
+    }
+  },
+  "metadata_widths": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 2.6,
+      "trace": [
+        "IMPORT_WIDTHS_PHASE ordinary",
+        "IMPORT_WIDTHS_VISIT widealpha",
+        "IMPORT_WIDTHS_VISIT widebeta",
+        "IMPORT_WIDTHS_STEP ordinary alpha=7 beta=11 artifacts=true",
+        "IMPORT_WIDTHS_PHASE recovered",
+        "IMPORT_WIDTHS_VISIT widebeta",
+        "IMPORT_WIDTHS_VISIT widealpha",
+        "IMPORT_WIDTHS_STEP recovered alpha=2147483647 beta=11 artifacts=true",
+        "IMPORT_WIDTHS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "cleanup": null,
+      "log": "csharp-reference-import-metadata-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 2.1,
+      "trace": [
+        "IMPORT_WIDTHS_PHASE ordinary",
+        "IMPORT_WIDTHS_VISIT widealpha",
+        "IMPORT_WIDTHS_VISIT widebeta",
+        "IMPORT_WIDTHS_STEP ordinary alpha=7 beta=11 artifacts=true",
+        "IMPORT_WIDTHS_PHASE positive",
+        "IMPORT_WIDTHS_VISIT widebeta",
+        "IMPORT_WIDTHS_VISIT widealpha",
+        "IMPORT_WIDTHS_STEP positive alpha=0 beta=11 artifacts=true",
+        "IMPORT_WIDTHS_PHASE negative",
+        "IMPORT_WIDTHS_VISIT widebeta",
+        "IMPORT_WIDTHS_VISIT widealpha",
+        "IMPORT_WIDTHS_STEP negative alpha=0 beta=11 artifacts=true",
+        "IMPORT_WIDTHS_PHASE recovered",
+        "IMPORT_WIDTHS_VISIT widebeta",
+        "IMPORT_WIDTHS_VISIT widealpha",
+        "IMPORT_WIDTHS_STEP recovered alpha=2147483647 beta=11 artifacts=true",
+        "IMPORT_WIDTHS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "cleanup": {
+        "instance_create": "2",
+        "instance_free": "2",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "log": "csharp-reference-import-metadata-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  }
+}

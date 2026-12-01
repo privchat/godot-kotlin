@@ -4,16 +4,27 @@ using Godot.Collections;
 [Tool]
 public partial class TextImporter : EditorImportPlugin
 {
-    public override string _GetImporterName() => "csharp.kimp";
+    private string _extension = "kimp";
+    private int _order;
+    private int _version = 1;
+
+    public void kotlin_set_import_metadata(string extension, int order, int version)
+    {
+        _extension = extension;
+        _order = order;
+        _version = version;
+    }
+
+    public override string _GetImporterName() => $"csharp.{_extension}";
     public override string _GetVisibleName() => "C# text";
-    public override string[] _GetRecognizedExtensions() => new[] { "kimp" };
+    public override string[] _GetRecognizedExtensions() => new[] { _extension };
     public override string _GetSaveExtension() => "res";
     public override string _GetResourceType() => "Resource";
     public override int _GetPresetCount() => 2;
     public override string _GetPresetName(int index) => index == 1 ? "Shout" : "Plain";
     public override float _GetPriority() => 1.0f;
-    public override int _GetImportOrder() => 0;
-    public override int _GetFormatVersion() => 1;
+    public override int _GetImportOrder() => _order;
+    public override int _GetFormatVersion() => _version;
     public override bool _CanImportThreaded() => false;
 
     public override Array<Dictionary> _GetImportOptions(string path, int preset)
@@ -49,6 +60,8 @@ public partial class TextImporter : EditorImportPlugin
             text = text.ToUpperInvariant();
         text += options["suffix"].AsString();
         var saved = SaveResource(text, savePath + ".res");
+        if (_extension != "kimp")
+            GD.Print($"IMPORT_WIDTHS_VISIT {_extension}");
         if (saved != Error.Ok || sourceFile != "res://work.kimp")
             return saved;
         var sidecarPath = savePath + ".note.txt";

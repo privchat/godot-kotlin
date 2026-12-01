@@ -1,0 +1,103 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 3.8,
+    "trace": [
+      "IMPORT_WIDTHS_PHASE ordinary",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_STEP ordinary alpha=7 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE recovered",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_STEP recovered alpha=2147483647 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": null,
+    "log": "csharp-reference-import-metadata-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 2.1,
+    "trace": [
+      "IMPORT_WIDTHS_PHASE ordinary",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_STEP ordinary alpha=7 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE positive",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_STEP positive alpha=0 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE negative",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_STEP negative alpha=0 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE recovered",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_STEP recovered alpha=2147483647 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "2",
+      "instance_free": "2",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "log": "csharp-reference-import-metadata-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "source_base": "6fa549ed59a8af8281a69d46e59bc2665af6293b",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "5a4be4893fb3c017e424689fbb9ae15d6073ddbcd146e0b61fdc4c22e0a50e9c",
+  "baseline": {
+    "engine_exit": 0,
+    "harness_exit": 1,
+    "native_debug_sha256": "df6cf7f5f29852ea1d861848f9506f12b1e1bed808091576050c3bf25df3f3c3",
+    "trace": [
+      "IMPORT_WIDTHS_PHASE ordinary",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_STEP ordinary alpha=7 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE positive",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_STEP positive alpha=7 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE negative",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_STEP negative alpha=7 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_PHASE recovered",
+      "IMPORT_WIDTHS_VISIT widebeta",
+      "IMPORT_WIDTHS_VISIT widealpha",
+      "IMPORT_WIDTHS_STEP recovered alpha=2147483647 beta=11 artifacts=true",
+      "IMPORT_WIDTHS_RESULT failures=0"
+    ],
+    "log": "kotlin-before.log"
+  },
+  "candidate_harness_exit": 0,
+  "regression": {
+    "exit": 0,
+    "log": "regression.json"
+  },
+  "native_build": {
+    "exit": 0,
+    "log": "native-build.log"
+  },
+  "candidate_source_sha256": {
+    "binding/script-tables.gradle.kts": "7d4934897e21fb056654d11586de069fad7a3f06b3eb66fcea3fb91f32874478",
+    "binding/src/scripts/kotlin/kotlin_import_plugin.kt": "a2bf544c2b9ece922aadf5ecfd2188a3db1639e835756d1e43f6f27041638104",
+    "parity/csharp_reference.py": "7061062f05b2d8757abbf5b1ed1834c8f59884735ed75cb19837eeb42846c111",
+    "parity/csharp-reference/scripts/TextImporter.cs": "f4f364dd53a1e04871e575c3f7b7c35c922170da507603471ec835e028782f80",
+    "parity/editor-import-metadata-widths/probe.gd": "67f2f2eed29ec123fbeb97f31bb3cf41ff507f4b2f355f998d8da09e2a8b8979",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  }
+}

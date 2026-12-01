@@ -1,0 +1,5 @@
+# Godot 4.8-beta3 editor import metadata widths
+
+The official headless editor registers two instances of the test importer and reimports two ordinary text resources in one batch. The original Kotlin dispatcher lets a positive and a negative overflow become an import order of −1 and a saved version of 7. The corrected dispatcher applies the native defaults of 0. In both cases the beta importer now runs first and the alpha sidecar omits the version. The remapped resources still load with their original text.
+
+The typed .NET reference agrees on ordinary ordering and the maximum signed format version. The existing editor import and reimport comparison passes, with six platform-pack probes across the two languages. Both Kotlin importer instances are released. The original engine process exited 0 because the underlying operation succeeded; the assertion runner exited 1 on the two wrong traces. [Exit codes, trace and build identity](result.json) · [Existing regression and packs](regression.json)

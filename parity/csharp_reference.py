@@ -721,6 +721,64 @@ def check_import_export_packs(engine, imported, lang, env, dev):
     return results
 
 
+def compare_import_metadata_widths(binary, project, env, dev):
+    result = {}
+    probe = (ROOT / "parity/editor-import-metadata-widths/probe.gd").read_text()
+    for lang, engine, fixture in (("csharp", binary, "TextImporter.cs"),
+                                  ("kotlin", dev.ENGINE, "kotlin_import_plugin.kt")):
+        with tempfile.TemporaryDirectory(prefix="godot-import-widths-") as scratch:
+            workspace = Path(scratch).resolve() / "project"
+            if lang == "csharp":
+                shutil.copytree(project, workspace)
+            else:
+                workspace.mkdir()
+                (workspace / "project.godot").write_text("config_version=5\n")
+                stage_kotlin_extension(workspace, fixture, dev)
+                warmup = LOGS / "csharp-reference-import-metadata-warmup.log"
+                code, output, _ = run([str(engine), "--headless", "--path", str(workspace), "--import",
+                                       "--quit-after", "120"], warmup, env=env, timeout=60)
+                diagnostics = dev.engine_diagnostic_lines(output)
+                if code or diagnostics:
+                    result[lang] = {"passed": False, "warmup_exit": code, "diagnostics": diagnostics,
+                                    "log": warmup.name}
+                    continue
+            plugin = workspace / "addons/import_metadata_probe"
+            plugin.mkdir(parents=True)
+            (plugin / "probe.gd").write_text(probe.replace("@SCRIPT@", f"res://scripts/{fixture}"))
+            (plugin / "plugin.cfg").write_text('[plugin]\nname="Import metadata probe"\nscript="probe.gd"\n')
+            with (workspace / "project.godot").open("a") as settings:
+                settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/import_metadata_probe/plugin.cfg")\n')
+            (workspace / "reference.widealpha").write_text("alpha\n")
+            (workspace / "reference.widebeta").write_text("beta\n")
+            log = LOGS / f"csharp-reference-import-metadata-widths-{lang}.log"
+            code, output, seconds = run(
+                [str(engine), "--headless", "--editor", "--disable-crash-handler", "--path", str(workspace),
+                 "--max-fps", "60", "--quit-after", "1800"], log, env=env, timeout=40)
+            _, first_phase, remaining = output.partition("IMPORT_WIDTHS_PHASE ordinary")
+            trace = prefixed(first_phase + remaining, "IMPORT_WIDTHS_")
+            diagnostics = dev.engine_diagnostic_lines(output)
+            cases = [("ordinary", ["widealpha", "widebeta"], 7)]
+            if lang == "kotlin":
+                cases += [(label, ["widebeta", "widealpha"], 0) for label in ("positive", "negative")]
+            cases.append(("recovered", ["widebeta", "widealpha"], 2147483647))
+            expected = []
+            for label, order, version in cases:
+                expected += [f"IMPORT_WIDTHS_PHASE {label}", *(f"IMPORT_WIDTHS_VISIT {item}" for item in order),
+                             f"IMPORT_WIDTHS_STEP {label} alpha={version} beta=11 artifacts=true"]
+            expected.append("IMPORT_WIDTHS_RESULT failures=0")
+            cleanup = kotlin_instance_cleanup(output) if lang == "kotlin" else None
+            released = cleanup is None or (
+                cleanup["instance_create"] == cleanup["instance_free"] == "2" and all(
+                    cleanup[key] == "0" for key in ("instances_alive", "pending_release", "owned_live", "script_refs_held")
+                )
+            )
+            result[lang] = {"exit": code, "seconds": seconds, "trace": trace,
+                            "diagnostics": diagnostics, "cleanup": cleanup, "log": log.name,
+                            "passed": code == 0 and trace == expected and not diagnostics and released}
+    result["passed"] = all(item["passed"] for item in result.values())
+    return result
+
+
 def compare_editor_import(binary, project, env, dev):
     cs = WORK / "import-csharp"
     kt = WORK / "import-kotlin"
@@ -782,6 +840,8 @@ def compare_editor_import(binary, project, env, dev):
             packs = check_import_export_packs(dev.ENGINE, workspace, lang, env, dev)
             result[lang]["target_packs"] = packs
             result["passed"] = result["passed"] and all(row["passed"] for row in packs.values())
+    result["metadata_widths"] = compare_import_metadata_widths(binary, project, env, dev)
+    result["passed"] = result["passed"] and result["metadata_widths"]["passed"]
     return result
 
 

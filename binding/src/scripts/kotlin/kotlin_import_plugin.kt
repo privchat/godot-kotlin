@@ -21,6 +21,15 @@ import godot.scripting.Tool
 class KotlinImportPlugin : EditorImportPlugin() {
     private var rejectedImportOutputs: Pair<EditorImportOutput, EditorImportOutput>? = null
     private var rejectedImportStaged = false
+    private var recognizedExtension = "kimp"
+    private var importOrder = 0L
+    private var formatVersion = 1L
+
+    fun kotlin_set_import_metadata(extension: String, order: Long, version: Long) {
+        recognizedExtension = extension
+        importOrder = order
+        formatVersion = version
+    }
 
     fun rejected_import_closed_outputs(): Boolean {
         val (platformVariants, genFiles) = rejectedImportOutputs ?: return false
@@ -41,11 +50,11 @@ class KotlinImportPlugin : EditorImportPlugin() {
         return rejectedImportStaged && closedPlatforms && closedFiles
     }
 
-    fun _get_importer_name(): String = "kotlin.kimp"
+    fun _get_importer_name(): String = "kotlin.$recognizedExtension"
     fun _get_visible_name(): String = "Kotlin text"
     fun _get_recognized_extensions(): List<String> {
         PipelineLog.note("import:extensions")
-        return listOf("kimp")
+        return listOf(recognizedExtension)
     }
     fun _get_save_extension(): String = "res"
     fun _get_resource_type(): String = "Resource"
@@ -64,8 +73,8 @@ class KotlinImportPlugin : EditorImportPlugin() {
 
     fun _get_option_visibility(path: String, optionName: String, options: Any?): Boolean = true
     fun _get_priority(): Double = 1.0
-    fun _get_import_order(): Long = 0L
-    fun _get_format_version(): Long = 1L
+    fun _get_import_order(): Long = importOrder
+    fun _get_format_version(): Long = formatVersion
     fun _can_import_threaded(): Boolean = false
 
     fun _import(
@@ -92,6 +101,7 @@ class KotlinImportPlugin : EditorImportPlugin() {
         val read = FileAccess.getFileAsString(sourceFile).trim()
         val text = (if (upper) read.uppercase() else read) + suffix
         val saved = saveResource(text, "$savePath.res")
+        if (recognizedExtension != "kimp") println("IMPORT_WIDTHS_VISIT $recognizedExtension")
         PipelineLog.note("import:$sourceFile=$text:${saved.value}")
         if (saved != GodotError.OK || sourceFile != "res://work.kimp") return saved
         val sidecarPath = "$savePath.note.txt"
