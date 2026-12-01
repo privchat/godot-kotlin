@@ -345,15 +345,31 @@ internal class OwnedList<E>(
         previous.forEach { ContainerRefs.give(held, it) }
     }
 
-    override fun removeAll(elements: Collection<E>): Boolean = bulk { backing.removeAll(elements) }
+    override fun removeAll(elements: Collection<E>): Boolean = bulk(elements, retain = false)
 
-    override fun retainAll(elements: Collection<E>): Boolean = bulk { backing.retainAll(elements) }
+    override fun retainAll(elements: Collection<E>): Boolean = bulk(elements, retain = true)
 
-    private fun bulk(mutate: () -> Boolean): Boolean {
-        val held = claims.snapshot()
-        val before = backing.toList()
-        val changed = mutate()
-        if (changed) ContainerRefs.giveRemoved(held, before, backing)
+    private fun bulk(elements: Collection<E>, retain: Boolean): Boolean {
+        // Preserve the existing backing implementation for aliasing owning-list
+        // inputs, including this list and its sublists.
+        if (elements is OwnedList<*>) {
+            val held = claims.snapshot()
+            val before = backing.toList()
+            val changed = if (retain) backing.retainAll(elements) else backing.removeAll(elements)
+            if (changed) ContainerRefs.giveRemoved(held, before, backing)
+            return changed
+        }
+        // A custom Collection.contains may throw or mutate this list. Remove through
+        // the owning iterator so each completed removal settles its reference before
+        // the next callback, without rollback or a second multiset reconciliation.
+        var changed = false
+        val cursor = iterator()
+        while (cursor.hasNext()) {
+            if (elements.contains(cursor.next()) != retain) {
+                cursor.remove()
+                changed = true
+            }
+        }
         return changed
     }
 
@@ -379,29 +395,39 @@ internal class OwnedList<E>(
  * three mutations the interface reaches without going through the list itself, and `MutableList.sort()` is implemented
  * over `listIterator().set()`, so covering this covers sorting too.
  *
- * The element a `remove()` gives back is the one `next()`/`previous()` last answered — `MutableIterator` has no
- * `last()` in common Kotlin — which is why [hasLast] is a flag rather than a null test: a list of nullable elements
- * has to tell "the last element was null" from "nothing has been read yet".
+ * Native ArrayList.set does not invalidate its iterator. Read the actual current slot immediately before
+ * replacement or removal, since a membership callback may have replaced the value that next/previous returned.
+ * Raw iterator movement performs the same structural fail-fast checks and restores its original cursor.
  */
 internal class OwnedIterator<E>(
     private val backing: MutableListIterator<E>,
     private val claims: ContainerClaims,
 ) : MutableListIterator<E> by backing {
-    private var last: E? = null
     private var hasLast = false
+    private var lastWasNext = true
 
     override fun next(): E {
         val element = backing.next()
-        last = element
         hasLast = true
+        lastWasNext = true
         return element
     }
 
     override fun previous(): E {
         val element = backing.previous()
-        last = element
         hasLast = true
+        lastWasNext = false
         return element
+    }
+
+    private fun currentElement(): E = if (lastWasNext) {
+        val current = backing.previous()
+        backing.next()
+        current
+    } else {
+        val current = backing.next()
+        backing.previous()
+        current
     }
 
     override fun add(element: E) {
@@ -413,28 +439,32 @@ internal class OwnedIterator<E>(
             ContainerRefs.giveBack(taken)
             throw failure
         }
+        hasLast = false
     }
 
     override fun set(element: E) {
         val held = claims.snapshot()
         val taken = ContainerRefs.take(held, element)
-        try {
+        val previous = try {
+            val current = if (hasLast) currentElement() else null
             backing.set(element)
+            current
         } catch (failure: Throwable) {
             ContainerRefs.giveBack(taken)
             throw failure
         }
-        if (hasLast) ContainerRefs.give(held, last)
+        if (hasLast) ContainerRefs.give(held, previous)
     }
 
     override fun remove() {
         val held = claims.snapshot()
-        val removed = last
         val had = hasLast
+        val removed = if (had) currentElement() else null
         backing.remove()
         hasLast = false
         if (had) ContainerRefs.give(held, removed)
     }
+
 }
 
 /**

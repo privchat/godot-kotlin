@@ -731,6 +731,118 @@ class ExportHolder : Node2D() {
             " allies=" + kotlin_allies_text() + " pack=" + kotlin_pack_text() +
             " buddies=" + kotlin_buddies_text() + " styles=" + kotlin_styles_text()
     }
+    fun kotlin_bulk_throwing_filter(one: RefCounted, two: RefCounted, retain: Boolean, reentrant: Boolean = false): String {
+        packAlias = mutableListOf(one, two, one)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        var checks = 0
+        val filter = object : AbstractCollection<RefCounted>() {
+            override val size: Int get() = 2
+            override fun iterator(): Iterator<RefCounted> = object : Iterator<RefCounted> {
+                override fun hasNext(): Boolean = false
+                override fun next(): RefCounted = throw NoSuchElementException()
+            }
+            override fun contains(element: RefCounted): Boolean {
+                checks++
+                if (reentrant) {
+                    packAlias.removeAt(0)
+                    throw IllegalStateException("filter-failed")
+                }
+                if (checks == 3) throw IllegalStateException("filter-failed")
+                return if (checks == 1) !retain else retain
+            }
+        }
+        var caught = false
+        try {
+            if (retain) packAlias.retainAll(filter) else packAlias.removeAll(filter)
+        } catch (failure: IllegalStateException) {
+            caught = failure.message == "filter-failed"
+        }
+        val unchanged = packAlias.size == 3 && packAlias[0].instanceId == one.instanceId &&
+            packAlias[1].instanceId == two.instanceId && packAlias[2].instanceId == one.instanceId
+        val balanced = one.referenceCount == initialOne - 2 + packAlias.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo - 1 + packAlias.count { it.instanceId == two.instanceId }
+        packAlias.clear()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        return "caught=$caught balanced=$balanced released=$released checks=$checks unchanged=$unchanged"
+    }
+
+    fun kotlin_bulk_alias_filter(one: RefCounted, two: RefCounted, retain: Boolean, self: Boolean): String {
+        packAlias = mutableListOf(one, two, one)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        val filter = if (self) packAlias else packAlias.subList(0, 1)
+        if (retain) packAlias.retainAll(filter) else packAlias.removeAll(filter)
+        val balanced = one.referenceCount == initialOne - 2 + packAlias.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo - 1 + packAlias.count { it.instanceId == two.instanceId }
+        val count = packAlias.size
+        packAlias.clear()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo - 1
+        return "balanced=$balanced released=$released count=$count"
+    }
+
+    fun kotlin_bulk_replacing_filter(one: RefCounted, two: RefCounted, retain: Boolean): String {
+        packAlias = mutableListOf(one, one)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        val member = if (retain) two else one
+        var checks = 0
+        val filter = object : AbstractCollection<RefCounted>() {
+            override val size: Int get() = 1
+            override fun iterator(): Iterator<RefCounted> = object : Iterator<RefCounted> {
+                var pending = true
+                override fun hasNext(): Boolean = pending
+                override fun next(): RefCounted {
+                    if (!pending) throw NoSuchElementException()
+                    pending = false
+                    return member
+                }
+            }
+            override fun contains(element: RefCounted): Boolean {
+                checks++
+                if (checks == 1) packAlias[0] = two
+                return element.instanceId == member.instanceId
+            }
+        }
+        if (retain) packAlias.retainAll(filter) else packAlias.removeAll(filter)
+        val balanced = one.referenceCount == initialOne - 2 + packAlias.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo + packAlias.count { it.instanceId == two.instanceId }
+        val empty = packAlias.isEmpty()
+        packAlias.clear()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo
+        return "balanced=$balanced released=$released empty=$empty checks=$checks"
+    }
+    fun kotlin_iterator_current_slot(one: RefCounted, two: RefCounted, mode: Long): String {
+        packAlias = mutableListOf(one, one)
+        pack = packAlias
+        val initialOne = one.referenceCount
+        val initialTwo = two.referenceCount
+        val backwards = mode == 1L || mode == 3L
+        val cursor = if (backwards) packAlias.listIterator(packAlias.size) else packAlias.listIterator()
+        if (backwards) cursor.previous() else cursor.next()
+        var failures = 0
+        if (mode == 5L) {
+            packAlias.add(two)
+            try { cursor.remove() } catch (failure: ConcurrentModificationException) { failures++ }
+            try { cursor.set(one) } catch (failure: ConcurrentModificationException) { failures++ }
+        } else if (mode == 4L) {
+            cursor.set(two)
+            cursor.set(one)
+            cursor.remove()
+        } else {
+            packAlias[if (backwards) packAlias.size - 1 else 0] = two
+            if (mode == 2L || mode == 3L) cursor.set(one) else cursor.remove()
+        }
+        val balanced = one.referenceCount == initialOne - 2 + packAlias.count { it.instanceId == one.instanceId } &&
+            two.referenceCount == initialTwo + packAlias.count { it.instanceId == two.instanceId }
+        packAlias.clear()
+        val released = one.referenceCount == initialOne - 2 && two.referenceCount == initialTwo
+        val failFast = mode != 5L || failures == 2
+        return "balanced=$balanced released=$released fail_fast=$failFast mode=$mode"
+    }
 }
 
 /**
@@ -751,4 +863,5 @@ private fun <K, V> tmpPutGeneric(xs: Map<K, V>, key: K, value: V) {
 
 private fun <T> tmpClearGeneric(xs: List<T>) {
     (xs as MutableList<T>).clear()
+
 }

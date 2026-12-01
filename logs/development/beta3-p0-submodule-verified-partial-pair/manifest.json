@@ -16,7 +16,12 @@
     "executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
     "strict_codesign_exit": 1,
     "strict_codesign_diagnostic": "Godot.app: invalid signature (code or signature have been modified)\nIn architecture: arm64",
-    "debug_native_sha256": "4d1c0fef11930ef220a2212ed4d59e5f1517157448865d7cfa658aeae9d2250c"
+    "debug_native_sha256": "4d1c0fef11930ef220a2212ed4d59e5f1517157448865d7cfa658aeae9d2250c",
+    "strict_codesign_system_recheck": {
+      "exit": 0,
+      "scope": "fresh locked standard archive and the integrated copy",
+      "evidence": "../beta3-p0-round93-integrated/result.json"
+    }
   },
   "runs": {
     "stock-exact": {

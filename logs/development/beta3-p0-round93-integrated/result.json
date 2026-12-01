@@ -1,0 +1,42 @@
+{
+  "built_on_commit": "d9021d35",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "build": 0,
+    "codeedit": 0,
+    "vcs-partial-pair": 0,
+    "vcs-partial-pair-refusals": 0,
+    "signature-system-standard": 0,
+    "signature-system-dotnet": 0,
+    "signature-system-working": 0
+  },
+  "archive_and_executable_sha256": [
+    "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+  ],
+  "deployed_debug_native_sha256": "1b3ada983a29770910d907532d9012162faafebbc5f75971ddf52463f1c1745e",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "46749a80d93573648b5967d5292dfc23f714485a5bccb8825753d720ff01c88f",
+    "binding/src/scripts/kotlin/export_holder.kt": "e2abdbb975b398e712c20f1a6a8897a0270811cba39254fdbfac86188a8d4519",
+    "parity/owned-bulk-failure/probe.gd": "3e831a9d3b39e792b8141d637e8c96bd9f8b6bf8c31a51547bff2ab32a0b8e89",
+    "parity/owned-bulk-failure/run.py": "2455b7cea90d7c27ccc45ffaf74bb29e179ed146e73f3e1988ac0d5e03ae5afa",
+    "dev.py": "7f0200eef9acc42d41d9d81e40999b37244e25e30768d9ed9c678aecde305455",
+    "binding/script-tables.gradle.kts": "c0302b4d261933050212f792f24eaa5818ce1e4feeac2309088ed9c5e8fd19b0",
+    "binding/compiler-tools/editor-completion/host.py": "52e17efda708891560d3015bd78b8f951550d18f3e5b8a8673581f1020fee1b6",
+    "submodule_step_receipt.py": "aec9e67f558085197c885cdc275036ead4f0d778e8148f07f32ad6d7b7080001"
+  },
+  "file_sha256": {
+    "build.log": "b941917abe28a146bbb3227dff7f388c07fd90875887f6a16e240058e1fe25f8",
+    "codeedit.log": "688df61da332a9a3b1efb9158ae2054e7866f29ea95a8f48a9d61151a017f590",
+    "csharp-reference-image-format-loader-csharp.log": "a3fac502dd358424c4e3382961e819370140db32131cda56cd04fd148a22e150",
+    "csharp-reference-image-format-loader-kotlin.log": "bf8f1ea99fddb5b25226ca7b9ec0dca553034f4bcde3a6798cec22fbb2bb8000",
+    "image.json": "f6950b95d4bb705748dc384dd016fc94c0c03fda8bacc5679cfc76af73a64a47",
+    "owned.json": "e7627c4f9c5ddaf49721b56bc4a0d881c7d8f461f042cd6ec76c3357cf806c36",
+    "owned.log": "fa616b0a25ba1f2b53df13fcacf53127172fe5e62a6897e4ecd7c19ce761a6b9",
+    "signature-system-dotnet.log": "2d6ab07a0a2d2cdb29d62cb9d0365ea6c4952b2513f293fd488c2e9a89ef395a",
+    "signature-system-standard.log": "49228850dffbbd1556bcae25d8db025d3aa7bcda5de208daba966dcf50d6f1a2",
+    "signature-system-working.log": "fde4b6433ef7901115af5e8d8ad5e2383483df3b85dc7da34b1dafd33ea0ab34",
+    "vcs-partial-pair-refusals.log": "e2a9b4ecc5a8246d70c36cf426d33919d24e024b6ad52711bd9ce04f01192a85",
+    "vcs-partial-pair.log": "cabaaa11ea713111a35d612098e38c24d3fec3361a7a7793c64e79958ee2a050"
+  }
+}

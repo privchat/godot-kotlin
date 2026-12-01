@@ -1,0 +1,7 @@
+{
+  "task": "deployDebugMacos",
+  "passed": true,
+  "log_path": "/tmp/godot-p004-iterator-fixed-build.log",
+  "sha256": "6192b9628249aabead5e7ad7ec59228beb62fa62b2b497099e9f07639983b932",
+  "native_only_gate": "verifyNativeOnly: 2606 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM"
+}

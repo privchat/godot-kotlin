@@ -1,0 +1,20 @@
+{
+  "binding/src/nativeMain/kotlin/godot/binding/OwnedContainers.kt": "46749a80d93573648b5967d5292dfc23f714485a5bccb8825753d720ff01c88f",
+  "binding/src/scripts/kotlin/export_holder.kt": "e2abdbb975b398e712c20f1a6a8897a0270811cba39254fdbfac86188a8d4519",
+  "parity/owned-bulk-failure/probe.gd": "3e831a9d3b39e792b8141d637e8c96bd9f8b6bf8c31a51547bff2ab32a0b8e89",
+  "parity/owned-bulk-failure/run.py": "575e7ef9d0df5799fc2cfffb359b0cdb2cb6b10e1164e42416bbb9bb951415c7",
+  "logs/development/beta3-p0-owned-bulk-failure/README.md": "8fd50a044dcb441503b9c3b54234a9d5b77c11c3fd0171a2b3c4a2ca0c2880dc",
+  "logs/development/beta3-p0-owned-bulk-failure/after/probe.log": "e4113f7ee7d33bd5a614b61699f8751bef1f1ffeaf4e3fd0ec54a30e8df0e900",
+  "logs/development/beta3-p0-owned-bulk-failure/after/result.json": "8a42ad272e7fdb042efcb17cb2307b58f1f54c97559cc7b08c825fda353f40d3",
+  "logs/development/beta3-p0-owned-bulk-failure/before/fixture-source.kt": "1818db9a37eb9f7f469af7e38f9459578b7bd03c505767162101217cd3e41d0e",
+  "logs/development/beta3-p0-owned-bulk-failure/before/probe.log": "2f1aa9296f994f8d267f0f6e81f9a788a51d882d1bd03217ae38eee617fd17a5",
+  "logs/development/beta3-p0-owned-bulk-failure/before/result.json": "77ddcc77f990735c8268777a60fad0688d3f83df5f5fe34024a335d21c8e81b3",
+  "logs/development/beta3-p0-owned-bulk-failure/build.json": "398c4e12ce66ae939acbd919335407d0b9279247df37f67d3ebf1e9376594331",
+  "logs/development/beta3-p0-owned-bulk-failure/pinned-iterator.json": "821e161ae9cba91da4169a55ef0a0de0946740824f05331db21c5971966ff4d4",
+  "logs/development/beta3-p0-owned-bulk-failure/replacement-after/probe.log": "fa616b0a25ba1f2b53df13fcacf53127172fe5e62a6897e4ecd7c19ce761a6b9",
+  "logs/development/beta3-p0-owned-bulk-failure/replacement-after/result.json": "092d61b7855c5af1096915fc85239a7a59b5fa765e181b957c62d43e2a2b065f",
+  "logs/development/beta3-p0-owned-bulk-failure/replacement-before/fixture-source.kt": "acca1e6b009b6409824dcb4483e279546812c3ee318eee94c6e9aa6f24d19efa",
+  "logs/development/beta3-p0-owned-bulk-failure/replacement-before/probe.log": "5830cff9a182c771e1790a560317a3b591ed5a9c2384591b17cd392bf8946543",
+  "logs/development/beta3-p0-owned-bulk-failure/replacement-before/result.json": "f9de819367f17ef46b29a053a5dfdd697a748a87dd4c6b98949daad44dae46d3",
+  "deployed test-project/scripts/export_holder.kt": "e2abdbb975b398e712c20f1a6a8897a0270811cba39254fdbfac86188a8d4519"
+}

@@ -1,0 +1,68 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+    ],
+    "result": [
+      "IMAGE_LOADER_RESULT failures=0"
+    ],
+    "lifetime": [
+      "IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"
+    ],
+    "dimensions": [
+      "IMAGE_INT32_SHARED dimensions=true"
+    ],
+    "width_refusal": [],
+    "errors": [
+      "IMAGE_LOADER_ERROR_SHARED preserved=true"
+    ],
+    "invalid_errors": [],
+    "diagnostics": [
+      "ERROR: Error loading image: 'user://parity-loader-error-99723.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-corrupt-99723.kpix'."
+    ],
+    "expected_diagnostics": true,
+    "log": "csharp-reference-image-format-loader-csharp.log",
+    "leaks": false
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true"
+    ],
+    "result": [
+      "IMAGE_LOADER_RESULT failures=0"
+    ],
+    "lifetime": [
+      "IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"
+    ],
+    "dimensions": [
+      "IMAGE_INT32_SHARED dimensions=true"
+    ],
+    "width_refusal": [
+      "IMAGE_INT32_KOTLIN refused_without_mutation=true"
+    ],
+    "errors": [
+      "IMAGE_LOADER_ERROR_SHARED preserved=true"
+    ],
+    "invalid_errors": [
+      "IMAGE_LOADER_ERROR_KOTLIN rejected_invalid=true"
+    ],
+    "diagnostics": [
+      "ERROR: Error loading image: 'user://parity-loader-error-99724.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-99724.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-99724.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-99724.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-99724.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-error-99724.kpix'.",
+      "ERROR: Error loading image: 'user://parity-loader-corrupt-99724.kpix'."
+    ],
+    "expected_diagnostics": true,
+    "log": "csharp-reference-image-format-loader-kotlin.log",
+    "leaks": false
+  },
+  "passed": true
+}

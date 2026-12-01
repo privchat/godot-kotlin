@@ -26,6 +26,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 切换到外部 Kotlin 编辑器时取消活动分析，内置模式恢复后真实 CodeEdit 可重新跳转。真实 Inspector 两个 Container 尺寸标志虚方法与官方 C# 在两轮中行为一致。[实跑证据](../logs/development/beta3-editor-mode/README.md)
 
+官方 beta3 新增专项覆盖部分索引下的局部绑定接收者跳转、混合暂存下的两个结构目录恢复、图片加载回调错误码和引用容器批量变更。这些专项保留对应工作流的部分状态。[导航](../logs/development/beta3-p0-local-bound-reference/result.json) · [Git](../logs/development/beta3-p0-submodule-verified-partial-pair/manifest.json) · [图片加载](../logs/development/beta3-p0-image-loader-errors/result.json) · [容器所有权](../logs/development/beta3-p0-owned-bulk-failure/replacement-after/result.json)
+
 官方 beta3 的终端调试器可在已证明非零的条件除数后显示更新后的局部变量。保留有副作用和不能排除零的回退行为。[20 个实测停点](../logs/development/beta3-guarded-divisor-debugger/README.md)
 
 官方 beta3 的真实 CodeEdit 用完整的未保存缓冲区确定跨包导入。包或导入前有长注释时仍能准确定位公开 Int 重载，私有声明维持拒绝。[实跑证据](../logs/development/beta3-long-buffer-index/README.md)
