@@ -1,0 +1,31 @@
+{
+  "production_commit": "3cef77024e481c91000beeb9566b55b5e823c8a4",
+  "production_source_sha256": "4e5afd6268a492f83577d2c5dfc112ba45b3bfde2b7b0b6fd05c9c06db6db53a",
+  "fixture_only_diff": "parity/editor_vcs.py (--submodule-structural-neighbor-only parent-chain-review)",
+  "editor": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": [
+    "Two absent file/directory structural slots nested behind one absent outer parent with an independent opposite-side slot.",
+    "Two absent file-shaped structural slots behind one absent interior parent while the enclosing ancestor exists.",
+    "Late occupying directory user bytes stay in place and a replacement enclosing inode invalidates the dialog.",
+    "Existing ordinary two missing directory roots and loose leaf recovery retains the same menu behavior."
+  ],
+  "runs": {
+    "shared-ancestor": {
+      "exit": 0,
+      "cases": 4,
+      "phase_markers": 6,
+      "raw_sha256": "0ea57ce440f783973032c47a03f231a65495bd15d9e3fe97b71703b0c6854f7a",
+      "log": "shared-ancestor.log",
+      "result": "shared-ancestor.json"
+    },
+    "ordinary": {
+      "exit": 0,
+      "cases": 1,
+      "phase_markers": 3,
+      "raw_sha256": "d1b2aff6ce93af16ab925f0d4f85d8a83e7fbabd599d0a2ee79bd71fa6250e5c",
+      "log": "ordinary.log",
+      "result": "ordinary.json"
+    }
+  },
+  "fixture_source_sha256": "b603e90d6120d66efd6dcd9c6d878386a022680c03ac0e81d80ddd222a99911f"
+}

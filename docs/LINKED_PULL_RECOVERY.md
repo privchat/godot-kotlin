@@ -627,3 +627,5 @@ The mixed-index repair menu can use Git to generate a new split delta against th
 ### 恢复完全缺失的结构祖先
 
 目标目录路径可以包含缺失的上层目录。目录恢复先锁定最近已存在的祖先，验证待建目录内所需的每个路径都来自已记录的结构替换，并按整棵子树提交。随后从菜单继续交换仍保留旧布局的独立路径。回滚可以按同样步骤执行。确认后出现的新目录、陌生内容、无法核验的无关路径以及尝试单独恢复缺失祖先下的文件都会被拒绝。[菜单验收](../logs/development/beta3-p0-submodule-missing-structural-parent/manifest.json)
+
+同一个缺失祖先下的两个结构槽也可一起恢复。实际菜单通过正向目录形状、反向文件形状、迟到占用及上层目录 inode 更换，并复验普通目录和散文件恢复。[专项证据](../logs/development/beta3-p0-submodule-shared-structural-ancestor/manifest.json)

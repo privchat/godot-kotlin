@@ -2811,6 +2811,16 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
             and DirAccess.get_directories_at(other).is_empty()
         var removed := DirAccess.remove_absolute(other) == OK
         return refused and removed
+    if plan.get("late_ancestor_identity", false):
+        var selected := ProjectSettings.globalize_path("res://" + paths[0] + "/" + chosen)
+        var enclosing := selected.get_base_dir()
+        var parked := enclosing + "-fixture-parked"
+        if DirAccess.rename_absolute(enclosing, parked) != OK or DirAccess.make_dir_absolute(enclosing) != OK:
+            return false
+        dialog.get_ok_button().pressed.emit()
+        var refused := (_panel().begins_with(refusal) and "changed after confirmation opened" in _panel()
+            and not DirAccess.dir_exists_absolute(selected) and not DirAccess.dir_exists_absolute(parked + "/" + chosen.get_file()))
+        return DirAccess.remove_absolute(enclosing) == OK and DirAccess.rename_absolute(parked, enclosing) == OK and refused
     if plan.case.ends_with("-late"):
         var path := "res://" + paths[0] + "/" + chosen
         var absolute := ProjectSettings.globalize_path(path)
@@ -3595,6 +3605,15 @@ def nested_structural_path(path):
     return STRUCTURAL_PARENT_CHAINS[path.partition("/")[0]] + "/" + path
 
 
+def nested_structural_fixture(contents, review):
+    result = {nested_structural_path(path): data for path, data in contents.items()}
+    if review:
+        for path, value in contents.items():
+            stem, sep, rest = path.partition("/")
+            result[nested_structural_path(stem) + "-second" + sep + rest] = value
+    return result
+
+
 STRUCTURAL_NEIGHBOR = {
     "neighbor/deep/first.bin": b"original ordinary first leaf\x00",
     "neighbor/deep/second.bin": b"shared ordinary second leaf\x00",
@@ -3624,6 +3643,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     multiple_missing = "-multi-missing-" in kind
     trusted_leaf = "-trusted-ordinary-" in kind
     parent_chain = "-parent-chain-" in kind
+    chain_review = "-parent-chain-review-" in kind
     file_shape = parent_chain and "-file-shape" in kind
     file_destination = not parent_chain and (
         kind.endswith("-file") or leaf_destination or "-neighbor-file" in kind or "-opposite-file-" in kind)
@@ -3641,7 +3661,7 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     if multiple_missing:
         expected_tree = expected_tree | (STRUCTURAL_VAULT_ORIGINAL if reverse else STRUCTURAL_VAULT_TARGET)
     if parent_chain:
-        expected_tree = {nested_structural_path(path): value for path, value in expected_tree.items()}
+        expected_tree = nested_structural_fixture(expected_tree, chain_review)
     directory = "flatten" if reverse else "reshape"
     if "-interior-large" in kind:
         expected_tree = expected_tree | structural_interior_files(directory, 32)
@@ -3789,6 +3809,8 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
         else:
             payload["pending_structural"] = pending
         payload["refuse_file_below_missing_parent"] = file_shape and is_positive
+        if chain_review and kind.endswith("-parent-replaced"):
+            payload["late_ancestor_identity"] = True
         if late and trusted_leaf and kind.endswith("-parent-replaced"):
             payload["late_trusted_parent"] = ordinary_parent.relative_to(child).as_posix()
         elif late and not parent_chain:
@@ -6029,6 +6051,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     multiple_opposite_fixture = any("-multi-opposite-" in case for case in cases or ())
     multiple_missing_fixture = any("-multi-missing-" in case for case in cases or ())
     parent_chain_fixture = any("-parent-chain-" in case for case in cases or ())
+    chain_review_fixture = any("-parent-chain-review-" in case for case in cases or ())
     structural_fixture = structural_completion_fixture or structural_export_fixture or structural_retained_fixture or absent_structural_fixture
     mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
     differing_export_paths = step_restage == "export-mixed-paths"
@@ -6087,7 +6110,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if structural_fixture:
         initial_structure = STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)
         if parent_chain_fixture:
-            initial_structure = {nested_structural_path(path): data for path, data in initial_structure.items()}
+            initial_structure = nested_structural_fixture(initial_structure, chain_review_fixture)
         if multiple_opposite_fixture or multiple_missing_fixture:
             initial_structure |= STRUCTURAL_EXTRA_ORIGINAL
         if multiple_missing_fixture:
@@ -6113,7 +6136,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         shutil.rmtree(leaf / (nested_structural_path("flatten") if parent_chain_fixture else "flatten"))
         target_structure = STRUCTURAL_TARGET | structural_interior_files("reshape", interior_size)
         if parent_chain_fixture:
-            target_structure = {nested_structural_path(path): data for path, data in target_structure.items()}
+            if chain_review_fixture:
+                (leaf / (nested_structural_path("reshape") + "-second")).unlink()
+                shutil.rmtree(leaf / (nested_structural_path("flatten") + "-second"))
+            target_structure = nested_structural_fixture(target_structure, chain_review_fixture)
         if multiple_opposite_fixture or multiple_missing_fixture:
             (leaf / "tail-shape").unlink()
             target_structure |= STRUCTURAL_EXTRA_TARGET
@@ -7910,7 +7936,8 @@ def main() -> int:
     parser.add_argument("--submodule-structural-neighbor-only",
                         choices=("files", "directories", "refusals", "prerequisites", "opposite", "opposite-refusals",
                                  "multi-opposite", "multi-opposite-refusals", "multi-missing", "multi-missing-refusals",
-                                 "trusted-leaf", "trusted-leaf-refusals", "parent-chain", "parent-chain-refusals"))
+                                 "trusted-leaf", "trusted-leaf-refusals", "parent-chain", "parent-chain-refusals",
+                                 "parent-chain-review"))
     parser.add_argument("--submodule-ordinary-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-structural-retained-export-only", action="store_true")
     parser.add_argument("--submodule-staged-files-export-only", action="store_true")
@@ -8014,6 +8041,10 @@ def main() -> int:
                                           "forward-parent-chain-opposite-directory-shape-scattered",
                                           "forward-parent-chain-opposite-directory-shape-late",
                                           "reverse-parent-chain-opposite-file-shape-late"),
+                "parent-chain-review": ("forward-parent-chain-review-opposite-directory-shape",
+                                        "reverse-parent-chain-review-inner-opposite-file-shape",
+                                        "reverse-parent-chain-review-opposite-file-shape-late",
+                                        "forward-parent-chain-review-inner-opposite-directory-shape-parent-replaced"),
             }
             selected_structural_cases = (partial_cases if args.submodule_partial_structural_only else
                                          interior_cases if args.submodule_interior_structural_only else
