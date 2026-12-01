@@ -10148,6 +10148,34 @@ class BreakStore : GodotScript() {
         return "$result:$nullResult:$textResult:$foreignResult:$objectResult:$callerLocal" // member extension caller
     }
 
+    private var declaredInlineGetterRaw = 23L
+    private var declaredInlineGetterThrows = false
+
+    private val declaredInlineGetterFixture: Long
+        inline get() =
+            readDeclaredInlineGetter() // declared inline getter operand
+
+    private fun readDeclaredInlineGetter(): Long {
+        if (declaredInlineGetterThrows) throw IllegalStateException("inline getter fixture")
+        return declaredInlineGetterRaw
+    }
+
+    fun kotlin_debug_declared_inline_getter(throwing: Boolean): String {
+        val callerLocal = 81L
+        val foreign = BreakStore()
+        foreign.declaredInlineGetterRaw = 19L
+        val foreignResult = foreign.declaredInlineGetterFixture
+        declaredInlineGetterThrows = throwing
+        val result = try {
+            declaredInlineGetterFixture // declared inline getter invoke
+        } catch (_: IllegalStateException) {
+            -1L
+        } finally {
+            declaredInlineGetterThrows = false
+        }
+        return "$result:$foreignResult:$callerLocal" // declared inline getter caller
+    }
+
     private var accessorFixtureRaw = 10L
     private var accessorFixtureThrows = false
     private var debugPropertyFixture: Long

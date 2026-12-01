@@ -735,7 +735,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         // The runtime verifies the active script receiver and suppresses debugger reads
         // before pushing a new frame. Visibility does not affect either check.
         private AccessorFrame accessorFrame(IrFunction function, IrBody body) {
-            if (!(function instanceof IrSimpleFunction accessor) || accessor.isInline() ||
+            if (!(function instanceof IrSimpleFunction accessor) ||
                 accessor.getCorrespondingPropertySymbol() == null || !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(accessor, block)) return null;
             var property = accessor.getCorrespondingPropertySymbol().getOwner();
@@ -749,8 +749,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var end = site(body.getEndOffset());
             if (receiver == null || start == null || end == null || end.line() < start.line()) return null;
             boolean getter = property.getGetter() == accessor;
+            boolean inlineGetter = accessor.isInline();
+            if (inlineGetter && (!getter || accessor.isSuspend() ||
+                accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
+                !isDebuggerScalar(accessor.getReturnType()) ||
+                accessor.getParameters().stream().anyMatch(it -> it.getKind() == IrParameterKind.ExtensionReceiver)))
+                return null;
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
-            if (firstHook < 0 || firstHook > end.line()) {
+            if (inlineGetter || firstHook < 0 || firstHook > end.line()) {
                 start = authoredAccessorOperand(accessor, block, getter);
                 if (start == null || end.line() < start.line()) return null;
             }
@@ -799,10 +805,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var signature = getter ? List.of(KtTokens.LPAR, KtTokens.RPAR, KtTokens.EQ) :
                 List.of(KtTokens.LPAR, KtTokens.IDENTIFIER, KtTokens.RPAR, KtTokens.EQ);
             int matched = 0;
+            boolean inlineModifier = false;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (matched == 0 && accessor.isInline() && lexer.getTokenStart() == 0 &&
+                    "inline".equals(lexer.getTokenText())) {
+                    inlineModifier = true;
+                    continue;
+                }
                 boolean expected = matched == 0
-                    ? lexer.getTokenStart() == 0 && (getter ? "get" : "set").equals(lexer.getTokenText())
+                    ? (inlineModifier || lexer.getTokenStart() == 0) &&
+                        (getter ? "get" : "set").equals(lexer.getTokenText())
                     : token == (matched <= signature.size() ? signature.get(matched - 1) : KtTokens.LPAR);
                 if (!expected) return null;
                 matched++;

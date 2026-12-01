@@ -1684,6 +1684,37 @@ def property_member_extension_accessors(source):
     ]
 
 
+def property_declared_inline_getter(source):
+    function = "kotlin_debug_declared_inline_getter"
+    getter = "get declaredInlineGetterFixture"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// declared inline getter " + label))
+
+    operand, invoked, caller = [marked(label) for label in ("operand", "invoke", "caller")]
+    frames = ([6, STORE, operand, getter, STORE, invoked, function],
+              [3, STORE, caller, function])
+    names = {"result", "foreignResult", "callerLocal"}
+    caller_locals = {"result": 23, "foreignResult": 19, "callerLocal": 81}
+    expected = [
+        ([STORE, operand, getter], dict.fromkeys(sorted(names))),
+        ([STORE, caller, function], caller_locals),
+        ([STORE, operand, getter], dict.fromkeys(sorted(names))),
+        ([STORE, caller, function], {**caller_locals, "result": -1}),
+    ]
+    return {
+        "anchors": [operand, caller],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "expected_full_stacks": [*frames, *frames],
+        "unique_locals": sorted(names),
+        "present_locals": {caller: sorted(names)},
+        "absent_locals": {operand: sorted(names)},
+        "results": ["23:19:81", "-1:19:81"],
+    }, expected
+
+
 def property_accessor_invocation(source):
     function = "kotlin_custom_property_updates"
     body = method_lines(source, function)
@@ -4916,6 +4947,7 @@ CASES = {
     "property-node-setter-arguments": property_node_setter_arguments,
     "property-resource-setter-arguments": property_resource_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
+    "property-declared-inline-getter": property_declared_inline_getter,
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
