@@ -1921,6 +1921,49 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_template_operands_trace(): String = continuationTrace
 
+    fun kotlin_mixed_template_concat(mode: Long): String {
+        continuationTrace = ""
+        val observed = 207L + mode
+        fun text(tag: String, value: String): String {
+            continuationTrace += tag
+            return value
+        }
+        if (mode == 1L) {
+            return "lhs:${text("a", "left")}" +
+                text("b", ":right") // mixed concat after template
+        }
+        if (mode == 2L) {
+            return text("c", "lhs:left") +
+                ":${text("d", "right")}" // mixed concat before template
+        }
+        if (mode == 3L) {
+            return "lhs:${text("e", "left")}" +
+                ":${text("f", "right")}" // mixed concat template control
+        }
+        if (mode == 4L)
+            return text("g", "ordinary") + text("h", ":control") // mixed concat ordinary control
+        if (mode == 5L) {
+            return "lhs:${text("i", "left")}" +
+                ":right" // mixed concat trailing literal
+        }
+        if (mode == 6L) {
+            return "lhs:left" +
+                ":${text("j", "right")}" // mixed concat leading literal
+        }
+        if (mode == 7L) {
+            return ("lhs:${text("k", "left")}") +
+                ":${text("l", "right")}" // mixed concat grouped left
+        }
+        if (mode == 8L) {
+            return "lhs:${text("m", "left")}" +
+                (":${text("n", "right")}") // mixed concat grouped right
+        }
+        return ("lhs:${text("o", "left")}" + ":${text("p", "middle")}") +
+            ":${text("q", "right")}" // mixed concat grouped chain
+    }
+
+    fun kotlin_mixed_template_concat_trace(): String = continuationTrace
+
     fun kotlin_structured_index_operands(mode: Long): String {
         continuationTrace = ""
         var observed = 190L

@@ -4931,17 +4931,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private Site splitConcatenatedTemplate(IrExpression left, IrExpression right) {
-            if (!(left instanceof IrStringConcatenation) || !(right instanceof IrStringConcatenation template))
-                return null;
-            var operand = stringTemplateSite(template);
+            if (!isStringConcatenationPart(left) || !isStringConcatenationPart(right)) return null;
+            var operand = splitOperandStart(right);
             var proof = splitOperandToken(operand);
             var leftEnd = site(left.getEndOffset());
-            // FIR folds String.plus into adjacent template arguments. Match the authored
-            // '+' and the exact preceding argument end before evaluating the complete RHS.
+            // FIR folds String.plus into adjacent templates and string literals. Match the
+            // authored '+' and exact preceding argument end before evaluating the RHS.
             if (proof == null || leftEnd == null ||
                 !new SourcePosition(leftEnd.line(), entry.getColumnNumber(leftEnd.offset())).equals(proof.leftEnd()))
                 return null;
             return splitOperandSite(operand, IrStatementOrigin.Companion.getPLUS(), left.getEndOffset());
+        }
+
+        private static boolean isStringConcatenationPart(IrExpression value) {
+            return value instanceof IrStringConcatenation ||
+                value instanceof IrConst literal && literal.getValue() instanceof String;
         }
 
         private Site bracedTemplateOperand(IrExpression argument, Site template) {

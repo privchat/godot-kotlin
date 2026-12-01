@@ -14834,6 +14834,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-template-operands-engine.log")],
                       "debugger-structured-template-operands", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "mixed-template-concat",
+                       "--log", str(LOGS / "debugger-mixed-template-concat-engine.log")],
+                      "debugger-mixed-template-concat", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "structured-index-operands",
                        "--log", str(LOGS / "debugger-structured-index-operands-engine.log")],
                       "debugger-structured-index-operands", timeout=150).strip())

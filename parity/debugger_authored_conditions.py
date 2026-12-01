@@ -880,6 +880,30 @@ def structured_template_operands(source):
     return fixture, expected
 
 
+def mixed_template_concat(source):
+    function = "kotlin_mixed_template_concat"
+    body = method_lines(source, function)
+    markers = ("mixed concat after template", "mixed concat before template",
+               "mixed concat template control", "mixed concat ordinary control", "mixed concat trailing literal",
+               "mixed concat leading literal", "mixed concat grouped left", "mixed concat grouped right",
+               "mixed concat grouped chain")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_mixed_template_concat_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(1, 10) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["lhs:left:right", "ab", "lhs:left:right", "cd",
+                    "lhs:left:right", "ef", "ordinary:control", "gh",
+                    "lhs:left:right", "i", "lhs:left:right", "j",
+                    "lhs:left:right", "kl", "lhs:left:right", "mn", "lhs:left:middle:right", "opq"],
+    }
+    prefixes = ("a", "c", "e", "", "i", "", "k", "m", "op")
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": 208 + index})
+                for index, (line, prefix) in enumerate(zip(anchors, prefixes, strict=True))]
+    return fixture, expected
+
+
 def structured_index_operands(source):
     function = "kotlin_structured_index_operands"
     body = method_lines(source, function)
@@ -5476,6 +5500,7 @@ CASES = {
     "null-control-operands": null_control_operands,
     "null-boolean-headers": null_boolean_headers,
     "structured-template-operands": structured_template_operands,
+    "mixed-template-concat": mixed_template_concat,
     "structured-index-operands": structured_index_operands,
     "structured-index-updates": structured_index_updates,
     "structured-operator-operands": structured_operator_operands,

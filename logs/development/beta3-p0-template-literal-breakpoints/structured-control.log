@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1888, 1894, 1900, 1902, 1911] log=/private/tmp/godot-r106-debug.YOGwIb/structured-control-engine.log case=structured-template-operands

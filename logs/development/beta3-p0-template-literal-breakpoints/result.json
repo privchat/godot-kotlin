@@ -1,0 +1,438 @@
+{
+  "base": "3e68476cf586838a6281e9b9ca3c7ddbd7ae08ba",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "headless": true,
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": {
+    "before": "2bfb5692016ed15921a357a5f7da2ae5f435c4e9e9edbd6a0eb4b488d3f1fc5b",
+    "after": "cf21cc443ffc5207779721916fb65e7a10894a683425a64eb107a621c329366e"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "0951cdb925e24df19e41da51eb1461a9aad463809e85d3ba245ef1b2362ecfe1",
+    "binding/src/scripts/kotlin/break_store.kt": "9fd9ff1d3f698193ee4db81cb6e36338cb614277e88487d0e7f40bca14f4bcb7",
+    "parity/debugger_authored_conditions.py": "378ba3adfd523e915bd181e1552571ef647f17e18205b95dbb60658d18934459"
+  },
+  "artifact_sha256": {
+    "README.md": "562a4dccb8e1320cdf1a79ae9dfb5a5b4b514f7b3e28a2845874deae4ea0fcc2",
+    "after-engine.log": "5d4796baeaa09dfb61837000da8430f4eae5196c48803673e77ac217bce9ada1",
+    "after.log": "c5817e195aaab41a10f3a1816a7b81c461c6c48533be6835ceb3a4c127a0c8f4",
+    "before-engine.log": "3f4ea256641fba75af0c4a8641e4342b622e82f0bead8e24a3589e5201c8d7a4",
+    "before.log": "12b1e43aab8576c42cc0ed9d158e5331213fc089011b580f01177ddc940b61f0",
+    "build-after.log": "7e78dd72dc686b3610b72d0dcc3e2cf7c62a75829bef47a4a8a9f9a437377d7c",
+    "build-before.log": "f4c2ef6b97eb4c008a39fae7bf69e665d21c8ecf1233dc4881cecace7dfd1260",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "structured-control-engine.log": "190b8fccd54fdb84d8244279531204a749bfe1c5eff01d8fb32d84bbbea79de8",
+    "structured-control.log": "3f7390adf3b2f0d71995008d4c093235d1408d9e0c94ec405482b0e285509db0",
+    "template-return-control-engine.log": "b3ce08b2842e9c4e16b91b8fae8e4dc9c5e4e0595387a09f2c5380109596a687",
+    "template-return-control.log": "3bda2f91b777679784ed11b5451e71b86bd55b893a62d04bd271c499e8ffc2a9"
+  },
+  "results": {
+    "before": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            1933,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "a",
+            "observed": 208
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1937,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "c",
+            "observed": 209
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1941,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "e",
+            "observed": 210
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1944,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 211
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1955,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "k",
+            "observed": 214
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1959,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "m",
+            "observed": 215
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1962,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "op",
+            "observed": 216
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "lhs:left:right",
+            "ab",
+            "lhs:left:right",
+            "cd",
+            "lhs:left:right",
+            "ef",
+            "ordinary:control",
+            "gh",
+            "lhs:left:right",
+            "i",
+            "lhs:left:right",
+            "j",
+            "lhs:left:right",
+            "kl",
+            "lhs:left:right",
+            "mn",
+            "lhs:left:middle:right",
+            "opq"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "after": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            1933,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "a",
+            "observed": 208
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1937,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "c",
+            "observed": 209
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1941,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "e",
+            "observed": 210
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1944,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 211
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1947,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "i",
+            "observed": 212
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1951,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 213
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1955,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "k",
+            "observed": 214
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1959,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "m",
+            "observed": 215
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1962,
+            "kotlin_mixed_template_concat"
+          ],
+          {
+            "continuationTrace": "op",
+            "observed": 216
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "lhs:left:right",
+            "ab",
+            "lhs:left:right",
+            "cd",
+            "lhs:left:right",
+            "ef",
+            "ordinary:control",
+            "gh",
+            "lhs:left:right",
+            "i",
+            "lhs:left:right",
+            "j",
+            "lhs:left:right",
+            "kl",
+            "lhs:left:right",
+            "mn",
+            "lhs:left:middle:right",
+            "opq"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "structured-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            1888,
+            "kotlin_structured_template_operands"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 181
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1894,
+            "kotlin_structured_template_operands"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 182
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1900,
+            "kotlin_structured_template_operands"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 183
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1902,
+            "kotlin_structured_template_operands"
+          ],
+          {
+            "continuationTrace": "ef",
+            "observed": 184
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            1911,
+            "kotlin_structured_template_operands"
+          ],
+          {
+            "continuationTrace": "",
+            "observed": 184
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "none",
+            "z",
+            "first:value",
+            "ab",
+            "second:fallback",
+            "cd",
+            "raw:chosen:second",
+            "efgh",
+            "ordinary:control",
+            "i",
+            "none",
+            "jz"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "template-return-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            21,
+            "set topLevelExtensionFixture"
+          ],
+          {
+            "continuationTrace": ""
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            19,
+            "get topLevelExtensionFixture"
+          ],
+          {
+            "continuationTrace": ""
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            32,
+            "get nullableTopLevelExtensionFixture"
+          ],
+          {
+            "continuationTrace": ""
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            34,
+            "set nullableTopLevelExtensionFixture"
+          ],
+          {
+            "continuationTrace": ""
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10465,
+            "kotlin_debug_top_level_extension_accessors"
+          ],
+          {
+            "callerLocal": 71,
+            "continuationTrace": ""
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10466,
+            "kotlin_debug_top_level_extension_accessors"
+          ],
+          {
+            "callerLocal": 71,
+            "continuationTrace": ""
+          }
+        ]
+      ],
+      "done": [
+        [
+          [
+            "70:20:70:80:20:60:19:3:12:71"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    }
+  }
+}
