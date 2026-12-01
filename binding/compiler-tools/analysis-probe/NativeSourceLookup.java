@@ -857,7 +857,7 @@ public final class NativeSourceLookup {
                     || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
             KaType receiverType;
             if (extension instanceof KaExplicitReceiverValue explicit
-                    && explicit.getExpression() == receiver && !explicit.isSafeNavigation()
+                    && sameGroupedReceiver(explicit.getExpression(), receiver) && !explicit.isSafeNavigation()
                     && exactReceiverPath(session, receiver)) {
                 receiverType = explicit.getType();
             } else if (extension == null && actualType instanceof KaFunctionType functionType
@@ -878,7 +878,7 @@ public final class NativeSourceLookup {
                     || !id.getClassId().asSingleFqName().equals(owner.getFqName())
                     || !requestedName.equals(canonical)) return "";
             if (dispatch instanceof KaExplicitReceiverValue explicit) {
-                if (explicit.getExpression() != receiver || explicit.isSafeNavigation()
+                if (!sameGroupedReceiver(explicit.getExpression(), receiver) || explicit.isSafeNavigation()
                         || !concreteType(explicit.getType()) || !exactReceiverPath(session, receiver)
                         || !session.isSubtypeOf(explicit.getType(), id.getClassId(), KaSubtypingErrorTypePolicy.STRICT)) return "";
             } else if (dispatch != null || !matchesUnboundMemberReference(session, receiver, actualType, expected, symbol, id.getClassId())) {
@@ -1218,11 +1218,28 @@ public final class NativeSourceLookup {
                 && concreteType(named) && named.getClassId().equals(dispatch.getClassId());
     }
 
+    private static KtExpression groupedReceiver(KtExpression receiver) {
+        // Parentheses preserve the receiver's value and resolution. Do not treat
+        // casts, operators or arbitrary blocks as transparent wrappers.
+        for (int depth = 0; receiver instanceof KtParenthesizedExpression group; depth++) {
+            if (depth == MEMBER_RECEIVER_HOPS) return null;
+            receiver = group.getExpression();
+        }
+        return receiver;
+    }
+
+    private static boolean sameGroupedReceiver(KtExpression actual, KtExpression authored) {
+        var inner = groupedReceiver(authored);
+        return inner != null && groupedReceiver(actual) == inner;
+    }
+
     private static boolean exactReceiverPath(KaSession session, KtExpression receiver) {
-        int hops = 0;
-        while (receiver instanceof KtQualifiedExpression qualified
-                && qualified.getSelectorExpression() instanceof KtNameReferenceExpression) {
-            if (++hops > MEMBER_RECEIVER_HOPS
+        for (int hops = 0; ; hops++) {
+            receiver = groupedReceiver(receiver);
+            if (receiver == null) return false;
+            if (!(receiver instanceof KtQualifiedExpression qualified)
+                    || !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression)) break;
+            if (hops == MEMBER_RECEIVER_HOPS
                     || !(session.resolveToCall(receiver) instanceof KaSuccessCallInfo success)
                     || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
                     || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return false;
@@ -1230,7 +1247,7 @@ public final class NativeSourceLookup {
             if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol property)
                     || !property.getContextParameters().isEmpty() || applied.getExtensionReceiver() != null
                     || !(applied.getDispatchReceiver() instanceof KaExplicitReceiverValue explicit)
-                    || explicit.getExpression() != qualified.getReceiverExpression()
+                    || !sameGroupedReceiver(explicit.getExpression(), qualified.getReceiverExpression())
                     || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
                     || !(explicit.getType() instanceof KaClassType type) || !concreteType(type)) return false;
             receiver = qualified.getReceiverExpression();

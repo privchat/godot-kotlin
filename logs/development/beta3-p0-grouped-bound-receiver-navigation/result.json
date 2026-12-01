@@ -1,0 +1,74 @@
+{
+  "base_commit": "4ed73cab1dd08e69911b7990a5b6cafa8fc21a45",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "analysis_lock_sha256": "f723e387e15c2159c989ea4a0dff14e4ed257a0c911b0769f5900d6e25258a25",
+  "codeedit_probe_sha256": "be3c1b7780f16ecd5e5022d4279b5f4c506861f460b14aeedf143d9bfdbd733a",
+  "compiler": "Kotlin 2.4.21",
+  "scope": "Four receiver forms grouped with parentheses: member path, labelled this, verified call and path root. Wrong overload input, nullable receivers and private extensions refused. No writes to either open source file.",
+  "baseline_limitation": "FIR fallback already found the four targets on the baseline; the loss reproduced in the standalone Analysis API backend, not as a broken editor lookup when FIR succeeded.",
+  "baseline": {
+    "engine_exit": 0,
+    "harness_exit": 1,
+    "decision_order": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+    ],
+    "trace": "KOTLIN_ANALYSIS_GROUPED_BOUND_RECEIVERS grouped_members=true grouped_this=true grouped_call=true grouped_root=true wrong_input_refused=true nullable_receiver_refused=true private_extension_refused=true disk=true",
+    "engine_seconds": 84.3,
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-jars> --only kanalysisgroupedboundreceivers",
+    "native_debug_sha256": "3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59",
+    "analysis_lookup_source_sha256": "694d6bf7541f9be15c4e0f83d5280db645e9d8dcabf9a2a204ca227b39488bf0",
+    "harness_sha256": "05141e4e60042414215ca5e2a80db5151c8c1936e396830cdfca1181c88710ab",
+    "log": "baseline.log",
+    "log_sha256": "ffb1244c18c3666ef532838c53494a9f8ecc71500b023010bee84633eb9612dd"
+  },
+  "candidate": {
+    "engine_exit": 0,
+    "harness_exit": 0,
+    "decision_order": [
+      "selected overlay",
+      "selected overlay",
+      "selected overlay",
+      "selected overlay",
+      "declined",
+      "declined",
+      "declined"
+    ],
+    "trace": "KOTLIN_ANALYSIS_GROUPED_BOUND_RECEIVERS grouped_members=true grouped_this=true grouped_call=true grouped_root=true wrong_input_refused=true nullable_receiver_refused=true private_extension_refused=true disk=true",
+    "engine_seconds": 77.5,
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-jars> --only kanalysisgroupedboundreceivers",
+    "native_debug_sha256": "3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59",
+    "analysis_lookup_source_sha256": "77a0f5e4c08f50304fbf7035417209ec7a1eb3c0a132412588928fbbe75bdb7c",
+    "harness_sha256": "05141e4e60042414215ca5e2a80db5151c8c1936e396830cdfca1181c88710ab",
+    "log": "candidate.log",
+    "log_sha256": "adf3e10c4c2bff6465961454f274b2578eb909b57a367d42cca8c8aa86b341cb"
+  },
+  "regression": {
+    "engine_exit": 0,
+    "harness_exit": 0,
+    "decision_order": [
+      "selected overlay",
+      "selected overlay",
+      "selected overlay",
+      "selected overlay",
+      "declined",
+      "declined",
+      "declined"
+    ],
+    "trace": "KOTLIN_ANALYSIS_BOUND_EXTENSION_RECEIVERS member_chain=true labelled_this=true call_receiver=true package_classifier=true wrong_input_refused=true nullable_receiver_refused=true private_extension_refused=true disk=true",
+    "engine_seconds": 78.0,
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-jars> --only kanalysisboundextensionreceivers",
+    "native_debug_sha256": "3fac5639d4692017ef919979592f559d3a0febafd66e35adc14297f708ee7d59",
+    "analysis_lookup_source_sha256": "77a0f5e4c08f50304fbf7035417209ec7a1eb3c0a132412588928fbbe75bdb7c",
+    "harness_sha256": "05141e4e60042414215ca5e2a80db5151c8c1936e396830cdfca1181c88710ab",
+    "log": "regression.log",
+    "log_sha256": "2dbf3c27a4fd93026f044be7354c935e9a68b9b351f87aedc2655d7bc2bea20f"
+  }
+}
