@@ -1000,6 +1000,7 @@ def main():
         "kbudgetaliascallablereference": "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE_RESULT",
         "kbudgetexternalcallablereference": "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE_RESULT",
         "kbudgetchaincallablereference": "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE_RESULT",
+        "kbudgethopsreference": "KOTLIN_BUDGET_HOPS_REFERENCE_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
     }
@@ -1109,6 +1110,21 @@ def main():
                         (sources / "Alias.kt").write_text("package proof.reference\n" + aliases)
                         (sources / "ZZOmittedAlias.kt").write_text(
                             "package proof.reference\n// " + "x" * 16_384 + "\n" + late + "\n")
+                    if mode == "kbudgethopsreference":
+                        (sources / "Alias.kt").write_text(
+                            "package proof.reference\nimport proof.middle.IntHop\nimport proof.middle.StringHop\n"
+                            "typealias ExternalInt = IntHop\ntypealias ExternalString = StringHop\n")
+                        (sources / "ZZLateRootAlias.kt").write_text(
+                            "package proof.reference\nimport proof.middle.LateHop\ntypealias ExternalLate = LateHop\n")
+                        (sources / "Hops.kt").write_text(
+                            "package proof.middle\nimport proof.target.IntRoot\nimport proof.target.StringRoot\n"
+                            "typealias IntHop = IntRoot\ntypealias StringHop = StringRoot\n")
+                        (sources / "Roots.kt").write_text(
+                            "package proof.target\ntypealias IntRoot = (Int) -> Int\n"
+                            "typealias StringRoot = (String) -> Int\n")
+                        (sources / "ZZOmittedAlias.kt").write_text(
+                            "package proof.middle\nimport proof.target.IntRoot\n// " + "x" * 16_384
+                            + "\ntypealias LateHop = IntRoot\n")
                     receiver = ""
                     if mode == "kbudgetboundcallablereference":
                         receiver = "ExtensionReceiver."

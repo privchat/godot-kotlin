@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分索引可跨明确导入的文件核验最多八段非泛型函数类型别名。实际三文件 CodeEdit 通过 Int／String 重载及遗漏中间别名或赢家时的拒绝。同文件链、八段与九段证明边界、790 项索引断言通过。[验收](../logs/development/beta3-p0-imported-alias-hops/result.json)
+
 - 关联工作树 Pull 可定向重开一个干净的内置 Kotlin 标签，前提是传入源码与已编译注册表的摘要一致。原 Script、运行实例和光标保留，无关文本撤销重做通过。需要重新编译、确认后编辑或切换外部编辑器时拒绝。[验收](../logs/development/beta3-p0-linked-compiled-kotlin-tab/manifest.json)
 
 - 五种 WebRTC 对等连接命令经实际公开引擎入口比对 Kotlin 与官方 C# 的成功和错误结果、输入及释放。Kotlin 拒绝 25 个未定义或越界值，连接状态和 DataChannel 回归通过。[验收](../logs/development/beta3-p0-webrtc-peer-command-errors/result.json)

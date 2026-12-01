@@ -14508,6 +14508,8 @@ def main():
                            "--only", "kbudgetgenericcallablereference").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-budget-bound-callable-reference", 180,
                            "--only", "kbudgetboundcallablereference").strip())
+        print(editor_suite("parity/editor_tooling.py", "editor-budget-imported-alias-hops", 180,
+                           "--only", "kbudgethopsreference").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
             # The full beta3 run hit 960 seconds after 728 launches, before the final
             # directory, discard and history checks. Each editor still has its own 45-second limit.

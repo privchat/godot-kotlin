@@ -2846,14 +2846,18 @@ def reference_alias_head(spelling):
     return name[0], len(arguments)
 
 
-def reference_alias_dependencies(masked, offset, name, imports, arity=0):
-    """Prove a short chain of names in one file ending in an ordinary function type."""
+def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_import=None,
+                                 remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
+    """Prove a bounded chain ending in an ordinary function type."""
     declarations = defaultdict(list)
     for declaration in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset):
         declarations[declaration[1]].append(declaration)
-    explicit_imports = {imported.rpartition(".")[2] for imported in imports}
+    explicit_imports = defaultdict(list)
+    for imported in imports:
+        package, _, leaf = imported.rpartition(".")
+        explicit_imports[leaf].append(package)
     visited = set()
-    for _ in range(REFERENCE_ALIAS_CHAIN_LIMIT):
+    for _ in range(remaining):
         aliases = declarations.get(name, ())
         if name in visited or name in explicit_imports or len(aliases) != 1:
             return None
@@ -2869,13 +2873,21 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0):
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
         hop = IDENTIFIER.fullmatch(spelling) is not None
-        if (arity or hop or len(visited) > 1) and not semicolon and line_end >= 0:
+        needs_boundary = arity or hop or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
+        if needs_boundary and not semicolon and line_end >= 0:
             following = skip_whitespace(masked, line_end + 1)
             if following < offset and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
                 return None
         if hop:
             if arity:
                 return None
+            if spelling in explicit_imports:
+                packages = explicit_imports[spelling]
+                if (follow_import is None or len(packages) != 1 or not packages[0]
+                        or spelling in declarations):
+                    return None
+                imported = follow_import((packages[0], spelling), remaining - len(visited))
+                return None if imported is None else visited | imported
             name = spelling
             continue
         if not spelling.startswith("("):
@@ -3096,21 +3108,36 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             candidates.append((path, view))
 
     alias_imports = []
-    if imported_alias is not None:
-        alias_package, alias_name, arity = imported_alias
-        matches = declarations[alias_package, alias_name]
-        if len(matches) != 1 or any((package, alias_name) in declarations for package in call_scope - {alias_package}):
-            return False
+    followed_aliases = set()
+
+    def follow_alias(key, scope, remaining, arity=0):
+        package, alias_name = key
+        matches = declarations.get(key, ())
+        if (remaining <= 0 or key in followed_aliases or len(matches) != 1
+                or any((other, alias_name) in declarations for other in scope - {package})):
+            return None
+        followed_aliases.add(key)
         index = matches[0]
         path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
         if path is None or path == overlays[0]:
-            return False
+            return None
         try:
             alias_text = preserved_mask(path.read_bytes().decode("utf-8", errors="replace"))
         except OSError:
-            return False
-        alias_imports = readable_reference_imports(alias_text)
-        if alias_imports is None or reference_alias_dependencies(alias_text, len(alias_text), alias_name, alias_imports, arity) is None:
+            return None
+        imports = readable_reference_imports(alias_text)
+        if imports is None:
+            return None
+        alias_imports.extend(imports)
+        alias_scope = visible_packages(entries[index][0])
+        return reference_alias_dependencies(
+            alias_text, len(alias_text), alias_name, imports, arity,
+            follow_import=lambda next_key, budget: follow_alias(next_key, alias_scope, budget),
+            remaining=remaining)
+
+    if imported_alias is not None:
+        alias_package, alias_name, arity = imported_alias
+        if follow_alias((alias_package, alias_name), call_scope, REFERENCE_ALIAS_CHAIN_LIMIT, arity) is None:
             return False
 
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an

@@ -192,6 +192,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "external")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetchaincallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "chain")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgethopsreference":
+		call_deferred("_kotlin_budget_callable_reference", "hops")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgenericcallablereference":
 		call_deferred("_kotlin_budget_callable_reference", "generic")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetboundcallablereference":
@@ -19683,7 +19685,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var local := bound or mode == "local"
 	var alias := mode == "alias"
 	var generic := mode == "generic"
-	var external := generic or mode in ["external", "chain"]
+	var external := generic or mode in ["external", "chain", "hops"]
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19716,6 +19718,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_EXTERNAL_CALLABLE_REFERENCE"
 	if mode == "chain":
 		marker = "KOTLIN_BUDGET_CHAIN_CALLABLE_REFERENCE"
+	if mode == "hops":
+		marker = "KOTLIN_BUDGET_HOPS_REFERENCE"
 	if generic:
 		marker = "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE"
 	if bound:
@@ -19793,6 +19797,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " external_alias_refused="
 	if external:
 		boundary = " omitted_alias_refused="
+	if mode == "hops":
+		boundary = " omitted_intermediate_refused="
 	if bound:
 		boundary = " preceding_statement_refused="
 	print(marker, " int=", positives[0], " string=", positives[1],
