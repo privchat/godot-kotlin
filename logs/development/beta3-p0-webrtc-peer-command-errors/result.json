@@ -1,0 +1,109 @@
+{
+  "csharp": {
+    "exit": 0,
+    "seconds": 0.3,
+    "workflow": [
+      "WEBRTC_PEER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_PEER_COMMAND_ENUM_REFUSALS typed"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-peer-commands-widths-csharp.log",
+    "passed": true
+  },
+  "kotlin": {
+    "exit": 0,
+    "seconds": 0.8,
+    "workflow": [
+      "WEBRTC_PEER_COMMAND_ENUM_SHARED stock=true exact=true recovered=true released=true"
+    ],
+    "refusals": [
+      "WEBRTC_PEER_COMMAND_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-webrtc-peer-commands-widths-kotlin.log",
+    "passed": true
+  },
+  "passed": true,
+  "baseline": "9eef4249856460bc2cabdb4610301bd5075f361d",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "stock_exit": 1,
+  "stock_native_sha256": "c82543d0f845fd105d91571b397afb5afc501228d023870f630f83e399f492c4",
+  "candidate_native_sha256": "03f2f8146f16c5023e210c196a38cddb6e9aae753b76eb142275eb4c000170b7",
+  "editor_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_editor_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "regressions": {
+    "peer_states": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_PEER_ENUM_SHARED stock=true exact=true recovered=true closed=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_PEER_ENUM_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-peer-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_PEER_ENUM_SHARED stock=true exact=true recovered=true closed=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_PEER_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-peer-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "data_channel": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_CHANNEL_WIDTHS_REFUSALS typed"
+        ],
+        "enums": [
+          "WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals=typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-channel-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "WEBRTC_CHANNEL_WIDTHS_SHARED poll=true ordinary=true signed=true zero=true sentinel=true recovered=true closed=true released=true"
+        ],
+        "refusals": [
+          "WEBRTC_CHANNEL_WIDTHS_REFUSALS true,true,true,true,true,true,true,true,true,true"
+        ],
+        "enums": [
+          "WEBRTC_CHANNEL_ENUMS modes_states=true recovered=true refusals=true,true,true,true,true,true,true,true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-webrtc-channel-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "tested_source_sha256": {
+    "binding/script-tables.gradle.kts": "81ffa40f3107714a2a5659e91530e91e9c037bb8fe0b2e45622c80397c2e2ef4",
+    "binding/src/scripts/kotlin/kotlin_webrtc_peer_states.kt": "e267272eee0dcb47b222d527d2f7c65bb6615205ff9a164842208bd7e7059bc4",
+    "parity/csharp-reference/scripts/WebRtcPeerStatesReference.cs": "f0da7a59c1971beda068da39b0fab4f697f74ac99897b09bb7895656da733085",
+    "parity/webrtc-peer-commands-extension-widths/probe.gd": "281336313c14de9e047082dd406e7b8c25f1390f31676de5fec905c4e1b79536",
+    "parity/csharp_reference.py": "013536137af0dd7338d1da12138bc150fcc9465d81cd4a0aa66d3935ed9dceb8"
+  }
+}

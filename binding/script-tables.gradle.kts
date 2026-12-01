@@ -9308,6 +9308,21 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             method.name == "_get_camera_projections" && method.returnType == "List<Projection>"
         ) {
             line("    frame.returnMathList($call, MathKind.PROJECTION)")
+        } else if (engineDerives(script.baseType, "WebRTCPeerConnectionExtension") &&
+            method.returnType in setOf("godot.api.GodotError", "Long", "Int", "Short", "Byte",
+                "ULong", "UInt", "UShort", "UByte") &&
+            when (method.name) {
+                "_create_offer", "_poll" -> method.arguments.isEmpty()
+                "_set_remote_description", "_set_local_description" ->
+                    method.arguments.map { it.type } == listOf("String", "String")
+                "_add_ice_candidate" -> method.arguments.map { it.type } in
+                    listOf(listOf("String", "Int", "String"), listOf("String", "Long", "String"))
+                else -> false
+            }
+        ) {
+            val number = if (method.returnType == "godot.api.GodotError") "$call.value" else "$call.toLong()"
+            // An out-of-domain command result must never wrap to OK.
+            line("    frame.returnLong($number.takeIf { it in 0L..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value } ?: godot.api.GodotError.FAILED.value)")
         } else if (engineDerives(script.baseType, "VisualShaderNodeCustom") &&
             method.name in setOf("_get_input_port_type", "_get_output_port_type") &&
             method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
