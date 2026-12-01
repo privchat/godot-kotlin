@@ -1,0 +1,152 @@
+{
+  "source_base": "482c7e81329752d2caf5cda753ec4822f406b26d",
+  "source_patch_sha256": "bbf4cbc48246674905681e1ded01a5fc9b2363f08f7d021e9370a6c942ec498e",
+  "source_sha256": {
+    "submodule_step_receipt.py": "09be2b5f101670602ba581a3d6a63795c477ae401f70f564d787151107579411",
+    "parity/editor_vcs.py": "8c86a7bc39e4a16636ff3b4bca90dd4d7a45f3b2aa09c2da66d9f99229b9293e",
+    "docs/LINKED_PULL_RECOVERY.md": "82e5e98b96cf3ebbe640ded4a9790432c69a3e0b2789979b63b2bdcc9fca548b",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "db5abbb8707fa1dfee1521c58fc241e1dd733d256698fb24d00f6ca80a1dafdc",
+  "fixture_sha256": {
+    "editor": "8c86a7bc39e4a16636ff3b4bca90dd4d7a45f3b2aa09c2da66d9f99229b9293e",
+    "direct": "0f2ebd11583eca775c6c52a3aca758139c7f090703f2758b367115eec3803403",
+    "direct_control": "d105dc3043d0d7b615e91de737404bbaaaa50bf62b1ca061a867183b5be2e57a"
+  },
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_build_source": "4e2aa72a51d20a0859b3bd21ab24773d77ddfb23",
+    "native_library_sha256": "ce84849121824df5ccf85ee540ae7ac7b3005a2c0c6e6b524732f57a35111e53"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "run_exits": {
+    "editor-stock": 1,
+    "editor-candidate": 0,
+    "direct-stock": 0,
+    "direct-candidate": 0,
+    "direct-boundary": 0,
+    "direct-control": 0,
+    "direct-positive-final": 0
+  },
+  "tools_cases": {
+    "receipt-before-missing-grouped-mixed-absent-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "reshape",
+        "witness-a/content"
+      ],
+      "requested_files": 42,
+      "restored_files": 24,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "flatten"
+      ]
+    },
+    "receipt-before-missing-grouped-mixed-absent-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "flatten",
+        "witness-a/content"
+      ],
+      "requested_files": 42,
+      "restored_files": 24,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "reshape"
+      ]
+    }
+  },
+  "underlying_fixtures": {
+    "direct-stock": [
+      "forward-file",
+      "reverse-directory"
+    ],
+    "direct-candidate": [
+      "forward-file",
+      "reverse-file",
+      "forward-directory",
+      "reverse-directory",
+      "loose-only",
+      "late-slot",
+      "two-slots",
+      "incomplete-directory",
+      "edited-slot",
+      "untracked-slot",
+      "no-witness",
+      "combined-limit"
+    ],
+    "direct-boundary": [
+      "late-slot",
+      "two-slots",
+      "incomplete-directory",
+      "edited-slot",
+      "untracked-slot",
+      "no-witness",
+      "max-total",
+      "combined-limit"
+    ],
+    "direct-control": [
+      "forward",
+      "mixed-split",
+      "late-slot"
+    ],
+    "direct-positive-final": [
+      "forward-file",
+      "reverse-file",
+      "forward-directory",
+      "reverse-directory",
+      "loose-only"
+    ]
+  },
+  "direct_files_recovered": {
+    "forward-file": 52,
+    "reverse-file": 52,
+    "forward-directory": 52,
+    "reverse-directory": 52,
+    "loose-only": 52
+  },
+  "expected_refusals": {
+    "late-slot": "working path, staging or detached HEAD changed after confirmation opened",
+    "two-slots": "grouped recovery requires one independently missing structural slot under an existing parent",
+    "incomplete-directory": "restore incomplete structural slots before grouped ordinary recovery",
+    "edited-slot": "submodule file bytes differ from the recorded trees",
+    "untracked-slot": "submodule contains untracked files",
+    "no-witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
+    "combined-limit": "directory recovery requires between 1 and 64 missing files"
+  },
+  "raw_evidence_sha256": "9ee05492814e8f7601603acaf5d9d3d67acccadf0577de21f1edcc2d59a42aa8",
+  "tests": {
+    "full_ci": "outside focused scope",
+    "headless": true,
+    "direct_candidate_note": "Full continuation was tested before and across the final diagnostic guard change. Exact final prerequisite and refusal runs are recorded separately."
+  }
+}

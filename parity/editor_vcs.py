@@ -5016,14 +5016,18 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
     parents = tuple((child / path).parent for path in (first, second)) if grouped else ()
-    pending_structure = "-mixed-pending-structure-" in case
+    absent_structure = "-mixed-absent-structure-" in case
+    pending_structure = absent_structure or "-mixed-pending-structure-" in case
+    structural_slot = "flatten" if original else "reshape"
     if pending_structure or "-mixed-completed-structure-" in case:
         parents += tuple(child / path for path in ("reshape", "reshape/deep", "flatten", "flatten/deep")
-                         if (child / path).is_dir())
+                         if (child / path).is_dir() and (not absent_structure or path.split("/", 1)[0] != structural_slot))
     parent_identities = {parent: parent.lstat().st_ino for parent in parents}
     missing = {}
     directories = {}
     chosen_roots = (first,) if mixed_grouped else (first, second)
+    if absent_structure:
+        chosen_roots = (structural_slot, *chosen_roots)
     for name in chosen_roots:
         directory = child / name
         files = sorted(path for path in directory.rglob("*") if path.is_file())
@@ -5065,7 +5069,9 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         last_root = index == len(directories) - 1
         payload.update(missing_directory=name, expected_file_count=len(files),
                        recover_then_exchange=len(exchange_paths) if last_root and not loose_files else 0)
-        if mixed_grouped:
+        if absent_structure and not last_root:
+            payload["follow_up_recovery"] = "1 verified missing directory remains."
+        elif mixed_grouped:
             payload["follow_up_recovery"] = f"{len(loose_files)} verified missing files remain under existing parents."
         elif index == 0:
             payload["follow_up_recovery"] = "1 verified missing directory remains."
@@ -5166,7 +5172,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
             "late_other_root_refused": not restored and not mixed_grouped,
             "late_loose_file_refused": not restored and mixed_grouped,
             "exchanged": exchanged, "protected_git_state_preserved": True,
-            "retained_structural_roots": ["flatten", "reshape"] if pending_structure else []}
+            "retained_structural_roots": ([stem for stem in ("flatten", "reshape")
+                                           if not absent_structure or stem != structural_slot] if pending_structure else [])}
 
 
 def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options, *, historical=False):
@@ -6061,8 +6068,9 @@ MacFiles.rename = _rename_after_comparison
             git(child, "update-ref", "--no-deref", "-m", "fixture published target", "HEAD", target, payload["current"])
         else:
             git(child, "read-tree", "--reset", "-u", target)
-        if "-mixed-pending-structure-" in case:
-            for stem in ("flatten", "reshape"):
+        if "-mixed-pending-structure-" in case or "-mixed-absent-structure-" in case:
+            stems = ("reshape" if original else "flatten",) if "-mixed-absent-structure-" in case else ("flatten", "reshape")
+            for stem in stems:
                 slot = child / stem
                 if slot.is_dir():
                     shutil.rmtree(slot)
@@ -6070,6 +6078,8 @@ MacFiles.rename = _rename_after_comparison
                     slot.unlink()
             opposite = STRUCTURAL_TARGET if original else STRUCTURAL_ORIGINAL
             for name, contents in opposite.items():
+                if name.split("/", 1)[0] not in stems:
+                    continue
                 path = child / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(contents)
@@ -6462,7 +6472,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     shared_ancestor_one_sided = any("-parent-chain-ordinary-" in case and case.endswith("-one-sided")
                                     for case in cases or ())
     grouped_structural_fixture = step_restage == "recover-grouped-mixed" and any(
-        "-mixed-completed-structure-" in case or "-mixed-pending-structure-" in case for case in cases or ())
+        any(marker in case for marker in ("-mixed-completed-structure-", "-mixed-pending-structure-", "-mixed-absent-structure-"))
+        for case in cases or ())
     structural_fixture = (structural_completion_fixture or structural_export_fixture or structural_retained_fixture
                           or absent_structural_fixture or grouped_structural_fixture)
     mixed_export_fixture = structural_fixture or step_restage in ("export-mixed", "export-mixed-paths", "export-mixed-staged")
@@ -8383,7 +8394,7 @@ def main() -> int:
     parser.add_argument("--grouped-missing-directory-case", choices=("complete", "late"))
     parser.add_argument("--grouped-missing-file-case", choices=("complete", "late"))
     parser.add_argument("--grouped-missing-mixed-case",
-                        choices=("complete", "late", "path-set", "completed-structure", "pending-structure"))
+                        choices=("complete", "late", "path-set", "completed-structure", "pending-structure", "absent-structure"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8600,7 +8611,9 @@ def main() -> int:
                             "completed-structure": ("completed-structure-target-direction",
                                                     "completed-structure-original-direction"),
                             "pending-structure": ("pending-structure-target-direction",
-                                                  "pending-structure-original-direction")}
+                                                  "pending-structure-original-direction"),
+                            "absent-structure": ("absent-structure-target-direction",
+                                                 "absent-structure-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:

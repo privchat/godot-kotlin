@@ -37,6 +37,8 @@
 
 - glTF 纹理回调六种非法错误码均拒绝，真实 GLB 缓冲与文件均未生成。成功和恢复时产物包含正确的纹理来源。节点回调仍按引擎规则继续并保全原数据。[实跑](../logs/development/beta3-p0-gltf-export-error-domain/manifest.json)
 
+- 一处独立的文件或目录结构整体缺失、与普通文件合计不超过 64 项且父目录可核验时，可先恢复完整结构，再分组恢复普通文件。官方 beta3 Tools 正反向通过，真实 Git 五种布局完成恢复与后续交换。 [实跑](../logs/development/beta3-p0-grouped-missing-absent-structure/manifest.json)
+
 - 独立结构槽仍完整保留在另一侧时，可先分组恢复其余普通文件，再按原有步骤交换结构槽。官方 beta3 Tools 正反向六次确认通过，真实 Git 五种布局各恢复 51 个文件并保全分离索引、引用和交换前 inode。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)
 
 - 可调用引用的预期类型通过显式重命名导入时，超预算 CodeEdit 可精确跳到重载。私有、缺失、依赖漏收和注解之外再次使用别名均拒绝，且保全未保存缓冲区。 [实跑](../logs/development/beta3-p0-renamed-expected-reference-alias/result.json)
