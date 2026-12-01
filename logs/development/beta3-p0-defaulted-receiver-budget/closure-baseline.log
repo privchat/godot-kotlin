@@ -1,0 +1,4 @@
+plain: indexed=261 selected=256 complete=False closure=True
+literal_defaults: indexed=261 selected=256 complete=False closure=False
+receiver_default_null: indexed=261 selected=256 complete=False closure=False
+computed_default: indexed=261 selected=256 complete=False closure=False

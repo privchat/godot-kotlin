@@ -2364,7 +2364,11 @@ FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
 RECEIVER = re.compile(r"([^\W\d]\w*)\s*(\?)?\.\s*$")
 RECEIVER_NAME_AT_END = re.compile(r"(?<!\w)" + IDENTIFIER.pattern + r"\Z")
 PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern + r")*\s*\??"
-PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE + r"\s*")
+# A literal default adds no declaration dependency. Leave computed defaults and masked
+# string literals out of this proof; FIR still decides whether any accepted header is legal.
+PLAIN_PARAMETER_DEFAULT = r"(?:[+-]?[0-9]+(?:[lL]|[uU][lL]?)?|true|false|null)"
+PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE
+                             + r"(?:\s*=\s*" + PLAIN_PARAMETER_DEFAULT + r")?\s*")
 PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.pattern
                                    + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
@@ -3053,7 +3057,7 @@ def verified_source_census(project, roots, model, source):
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
-                    project_roots=None):
+                    project_roots=None, complete_inventory=False):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -3128,7 +3132,11 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 128) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
     drops = []
-    prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret, drops=drops)
+    # A lexically relevant subset is useful for ordinary completion and navigation, but
+    # exact menus will not use it. Offer these requests the full inventory when it fits
+    # the existing caps; partial inventories retain the existing refusal behavior.
+    prioritized = (indexed if complete_inventory else
+                   prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret, drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
     if drops:
@@ -3470,7 +3478,8 @@ def main():
                         indexed, complete, jump_scope = project_sources(
                             project, paths, scratch, sources, configured, prefix, large, external,
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
-                            root_model=roots, scope_proof=scope_proof, project_roots=project_roots)
+                            root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
+                            complete_inventory=exact_completion)
                 except OSError:
                     pass
                 if lookup and (not (jump_scope and root_model_complete) or scope_proof == []):

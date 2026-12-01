@@ -1,0 +1,4 @@
+command ['python3', '/private/tmp/godot-beta3-p0-workflows.CX5kd3/integration/binding/compiler-tools/editor-completion/host.py', '/tmp/r70-overbudget/buffer.kt', '/tmp/r70-overbudget/answer', '/tmp/r70-overbudget/project', '--prefix=referenceChoose', 'res://scripts/debug_store.kt']
+engine_files=770 overlay_files=1 inventory_files=769 cap=768
+host_exit 0 seconds 0.23
+answer '- false false\nINDEX\tpartial'

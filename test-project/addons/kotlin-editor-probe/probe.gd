@@ -92,6 +92,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksourceworkflow":
 		call_deferred("_default_kotlin_source_workflow")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kreferencecompletionworkflow":
+		call_deferred("_reference_completion_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconstructorreference":
 		call_deferred("_constructor_reference_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kbinaryaliaschain", "kbinaryparameterizedalias"]:
@@ -170,6 +172,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgroupedreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultedreceiver":
+		call_deferred("_kotlin_budget_grouped_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
 			call_deferred("_p5295_caret_index_budget_focus")
@@ -15840,7 +15844,6 @@ fun sample(): String {
 		var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
 		_check(await _callable_reference_workflow(editor, path), "Kotlin callable reference navigation or hover failed")
-		_check(await _reference_completion_workflow(editor), "Kotlin callable reference completion failed")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
@@ -15894,6 +15897,26 @@ val extension = String::sourceExtension
 	print("KOTLIN_CALLABLE_REFERENCE selected=", selected, " bound=", bound, " unbound=", unbound,
 		" extension=", extension, " hover=", hover, " hover_cleared=", hover_cleared, " ambiguity_refused=", refused)
 	return selected and bound and unbound and extension and hover and hover_cleared and refused
+
+func _reference_completion_probe() -> void:
+	await _frames(15)
+	var path := "res://scripts/debug_store.kt"
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "callable reference completion CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		_check(await _reference_completion_workflow(editor), "Kotlin callable reference completion failed")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close the reference completion probe tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "reference completion modified the source file")
+	print("KOTLIN_REFERENCE_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _reference_completion_workflow(editor: CodeEdit) -> bool:
 	var source := """package test.project
@@ -15960,18 +15983,18 @@ val completion: (String) -> Any = ::ConstructorRefText
 	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 8, 5)
 	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 9, 1)
 	# Each prefix covers a compatible constructor and a wrong-type constructor. Keep them within a
-	# single two-worker compiler wave and wait through the existing 20-second editor request cap.
+	# single two-worker compiler wave and observe the editor request through its normal cap.
 	var primary_source := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
 		"val completion: (String) -> Any = ::ConstructorRefTex")
 	var primary_started := Time.get_ticks_msec()
 	var primary_options := await _await_compiler_options(editor, primary_source, 10, "ConstructorRefTex",
-		["ConstructorRefText"], 20500)
+		["ConstructorRefText"], COMPILER_CONTEXT_OBSERVE_MS)
 	var primary_elapsed := Time.get_ticks_msec() - primary_started
 	var secondary_source := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
 		"val completion: (String) -> Any = ::ConstructorRefOverl")
 	var secondary_started := Time.get_ticks_msec()
 	var secondary_options := await _await_compiler_options(editor, secondary_source, 10, "ConstructorRefOverl",
-		["ConstructorRefOverload"], 20500)
+		["ConstructorRefOverload"], COMPILER_CONTEXT_OBSERVE_MS)
 	var completion_elapsed := Time.get_ticks_msec() - secondary_started
 	var completed := primary_options and secondary_options
 	print("KOTLIN_CONSTRUCTOR_REFERENCE_COMPLETION primary=", primary_options, " secondary=", secondary_options,
@@ -19389,7 +19412,7 @@ func _kotlin_native_highlighter() -> void:
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_grouped_receiver() -> void:
+func _kotlin_budget_grouped_receiver(defaulted: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19405,6 +19428,9 @@ func _kotlin_budget_grouped_receiver() -> void:
 		return
 	var base := get_editor_interface().get_base_control()
 	var prefix := "package test.project\nimport proof.grouped.*\nfun inspect(subject: ZGroupedBudgetPick, optional: ZGroupedBudgetPick?) {\n"
+	var plain_prefix := prefix
+	if defaulted:
+		prefix = "package test.project\nimport proof.grouped.*\nfun inspect(subject: ZGroupedBudgetPick, optional: ZGroupedBudgetPick? = null, flag: Boolean = true, count: Long = -1L) {\n"
 	var matches: Array[bool] = []
 	for fixture in [
 		["subject.budgetPick(1)", "input: Int"],
@@ -19412,7 +19438,7 @@ func _kotlin_budget_grouped_receiver() -> void:
 		["(optional)?.budgetPick(\"one\")", "input: String"],
 	]:
 		var query := "    val result = " + str(fixture[0])
-		var source := prefix + query + "\n}\n"
+		var source := (plain_prefix if matches.is_empty() else prefix) + query + "\n}\n"
 		editor.text = source
 		editor.set_caret_line(0)
 		editor.symbol_lookup.emit("budgetPick", 3, query.find("budgetPick") + 1)
@@ -19433,16 +19459,24 @@ func _kotlin_budget_grouped_receiver() -> void:
 		var query := "    val result = " + str(call)
 		editor.text = prefix + query + "\n}\n"
 		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
+	if defaulted:
+		var query := "    val result = ((subject)).budgetPick(1)"
+		editor.text = prefix.replace("flag: Boolean = true", "flag: Boolean = (1 < 2)") + query + "\n}\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", 3, query.find("budgetPick") + 1))
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
-	_check(matches == [true, true, true] and refusals == [true, true] and unchanged and indexed,
+	var expected_refusals := [true, true, true] if defaulted else [true, true]
+	var marker := "KOTLIN_BUDGET_DEFAULTED_RECEIVER" if defaulted else "KOTLIN_BUDGET_GROUPED_RECEIVER"
+	_check(matches == [true, true, true] and refusals == expected_refusals and unchanged and indexed,
 		"over-budget grouped receiver missed an exact target or bypassed refusal")
-	print("KOTLIN_BUDGET_GROUPED_RECEIVER direct=", matches[0], " grouped=", matches[1],
+	if defaulted:
+		print(marker, " computed_default_refused=", refusals[2])
+	print(marker, " direct=", matches[0], " grouped=", matches[1],
 		" safe=", matches[2], " wrong_argument_refused=", refusals[0], " computed_refused=", refusals[1],
 		" disk=", unchanged, " over_budget=", indexed)
 	editor.text = disk
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close grouped budget probe")
 	await _frames(4)
-	print("KOTLIN_BUDGET_GROUPED_RECEIVER_RESULT failures=", failures)
+	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)

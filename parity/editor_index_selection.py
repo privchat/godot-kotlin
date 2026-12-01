@@ -886,6 +886,10 @@ def main():
                  guarded_parameter.replace("chosen is Leaf", "chosen is NarrowReceiver"),
                  "memberPick", " chosen.memberPick(", False),
                 ("parameter_default", chain_files, parameter_body.replace("Leaf?,", "Leaf? = null,"),
+                 "memberPick", "    chosen?.memberPick(", True),
+                ("parameter_computed_default", chain_files, parameter_body.replace("Leaf?,", "Leaf? = chain00(),"),
+                 "memberPick", "    chosen?.memberPick(", False),
+                ("parameter_named_default", chain_files, parameter_body.replace("Leaf?,", "Leaf? = fallback,"),
                  "memberPick", "    chosen?.memberPick(", False),
                 ("parameter_outer", chain_files, parameter_body.replace("    chosen?.memberPick()",
                     "    fun nested() { chosen?.memberPick() }"), "memberPick", " chosen?.memberPick(", False),
@@ -1023,7 +1027,8 @@ def main():
             check(case, "candidate_signature_confirmed", bool(candidates(content, pick)),
                   candidates(content, pick))
             masked = host.HIDDEN_TEXT.sub(" ", content.decode())
-            heads = [match.group(2) for match in host.DECLARATION.finditer(masked) if match.group(2)]
+            # Property keywords now occupy group 2; this control isolates the legacy fun-name branch.
+            heads = [match.group(3) for match in host.DECLARATION.finditer(masked) if match.group(3)]
             keyword = getattr(host, "FUN_KEYWORD", None)
             if keyword is not None:
                 # Why a count cannot carry this proof: the misread head still matches one name per `fun`.

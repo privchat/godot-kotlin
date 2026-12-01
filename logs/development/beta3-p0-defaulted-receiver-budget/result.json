@@ -1,0 +1,79 @@
+{
+  "base_sha": "952e75d37257e85f606128ef1a411fc4797089b7",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "entry": "Godot ScriptEditor CodeEdit.symbol_lookup with default Kotlin/Native FIR, unsaved script overlay, read-only source preview",
+  "qualified_symbol": "budgetPick",
+  "isolated_closure_control": {
+    "indexed_files": 261,
+    "selected_files": 256,
+    "complete": false
+  },
+  "analysis_api_enabled": false,
+  "controls": "Same Native, compiler JAR, driver, and harness. Only the host proof pattern differs. Digests bind the exact inputs of the pair; this lane is independent of concurrent changes to the full editor workflow.",
+  "scope": "Plain named function parameters with optional literal decimal integer, Boolean, or null defaults. Arbitrary default expressions and incomplete closures still refuse; overload choice remains with FIR.",
+  "lanes": {
+    "baseline": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetdefaultedreceiver"
+      ],
+      "engine_exit": 1,
+      "harness_exit": 1,
+      "host_sha256": "3b697a7f8f5cd6df4b9c2b4709b7265506fbbf899a42c9816872c831b57d6f8d",
+      "harness_sha256": "20bc5dd4e3eb7d21b7405bb71379a1a76ea5117df32c0ba3b225351788689673",
+      "fixture_sha256": "4d38f1df71a13e67530ef24971f748906d0167ca3f8d6292a9a491698e30282f",
+      "native_debug_sha256": "a1ec505fc4166dc2f49ae995a2db64e4146c06a30e9fc543d55d014395cafee1",
+      "fir_plugin_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "seconds": 109.7,
+      "checks": {
+        "computed_default_refused": true,
+        "direct": true,
+        "grouped": false,
+        "safe": false,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "godot_log": "baseline.log",
+      "closure_log": "closure-baseline.log"
+    },
+    "candidate": {
+      "command": [
+        "python3",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetdefaultedreceiver"
+      ],
+      "engine_exit": 0,
+      "harness_exit": 0,
+      "host_sha256": "4048c1e66bb12bee9648e357e9a54a723f1f9f6718ffbc3f9e57e40b99aa8cd0",
+      "harness_sha256": "20bc5dd4e3eb7d21b7405bb71379a1a76ea5117df32c0ba3b225351788689673",
+      "fixture_sha256": "4d38f1df71a13e67530ef24971f748906d0167ca3f8d6292a9a491698e30282f",
+      "native_debug_sha256": "a1ec505fc4166dc2f49ae995a2db64e4146c06a30e9fc543d55d014395cafee1",
+      "fir_plugin_sha256": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+      "seconds": 74.6,
+      "checks": {
+        "computed_default_refused": true,
+        "direct": true,
+        "grouped": true,
+        "safe": true,
+        "wrong_argument_refused": true,
+        "computed_refused": true,
+        "disk": true,
+        "over_budget": true
+      },
+      "godot_log": "candidate.log",
+      "closure_log": "closure-candidate.log"
+    }
+  },
+  "grouped_regression": {
+    "engine_exit": 0,
+    "harness_exit": 0,
+    "log": "grouped-regression.log",
+    "seconds": 52.6
+  }
+}

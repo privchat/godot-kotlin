@@ -1,0 +1,16 @@
+['python3', '/tmp/godot69-unified.sHe4iG/repo/binding/compiler-tools/editor-completion/host.py', '/tmp/r70-direct/full-referenceChoose/buffer.kt', '/tmp/r70-direct/full-referenceChoose/answer', '/tmp/godot69-unified.sHe4iG/repo/test-project', '--prefix=referenceChoose', 'res://scripts/debug_store.kt']
+full referenceChoose 0 0.2 - false false
+INDEX	partial
+['python3', '/tmp/godot69-unified.sHe4iG/repo/binding/compiler-tools/editor-completion/host.py', '/tmp/r70-direct/full-sourceMetho/buffer.kt', '/tmp/r70-direct/full-sourceMetho/answer', '/tmp/godot69-unified.sHe4iG/repo/test-project', '--prefix=sourceMetho', 'res://scripts/debug_store.kt']
+full sourceMetho 0 0.2 - false false
+INDEX	partial
+['python3', '/tmp/godot69-unified.sHe4iG/repo/binding/compiler-tools/editor-completion/host.py', '/tmp/r70-direct/small-referenceChoose/buffer.kt', '/tmp/r70-direct/small-referenceChoose/answer', '/tmp/r70-direct/mini', '--prefix=referenceChoose', 'res://scripts/debug_store.kt']
+small referenceChoose 0 1.64 - false false
+1 referenceChooseText buffer.kt 3
+ROOTS	dc964bffa006b04ea67e99cd36623d42a12dcfe8958ae744beacd8dcdaf32d96
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+['python3', '/tmp/godot69-unified.sHe4iG/repo/binding/compiler-tools/editor-completion/host.py', '/tmp/r70-direct/small-sourceMetho/buffer.kt', '/tmp/r70-direct/small-sourceMetho/answer', '/tmp/r70-direct/mini', '--prefix=sourceMetho', 'res://scripts/debug_store.kt']
+small sourceMetho 0 1.53 - false false
+1 sourceMethod buffer.kt 5
+ROOTS	dc964bffa006b04ea67e99cd36623d42a12dcfe8958ae744beacd8dcdaf32d96
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16

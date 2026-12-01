@@ -1,0 +1,7 @@
+INDEX_SELECTION_FAILURE annotated_within_multiline/regex_head_is_the_annotation: ['val']
+INDEX_SELECTION_FAILURE annotated_within_singleline/regex_head_is_the_annotation: ['val']
+INDEX_SELECTION_FAILURE annotated_over_multiline/regex_head_is_the_annotation: ['val']
+INDEX_SELECTION_FAILURE annotated_over_singleline/regex_head_is_the_annotation: ['val']
+INDEX_SELECTION_FAILURE annotated_enumerable_proves/regex_head_is_the_annotation: ['val']
+INDEX_SELECTION_FAILURE annotated_unenumerable_refuses/regex_head_is_the_annotation: ['val']
+INDEX_SELECTION_RESULT cases=97 checks=698 failures=6

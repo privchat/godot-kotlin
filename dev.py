@@ -10123,7 +10123,6 @@ def verify_editor_source_workflow():
     command = [str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60"]
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "ksourceworkflow"
     output = execute(command,
-                     # The complete reference matrix took 173 seconds with its per-query limits intact.
                      "editor-source-workflow", env=env, timeout=240)
     marker = (
         "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true "
@@ -10132,6 +10131,16 @@ def verify_editor_source_workflow():
     if marker not in output or "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0" not in output:
         raise RuntimeError("Default Kotlin source workflow failed; see logs/development/editor-source-workflow.log")
     print("editor-source-workflow: passed")
+
+    # Keep separate editor sessions for independent full-index proofs. Each request
+    # still uses the ordinary launcher settings and the unmodified compiler deadline.
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kreferencecompletionworkflow"
+    output = execute(command, "editor-reference-completion", env=env, timeout=180)
+    marker = ("KOTLIN_REFERENCE_COMPLETION expected_type=true bound_receiver=true "
+              "unbound_receiver=true property_type=true")
+    if marker not in output or "KOTLIN_REFERENCE_COMPLETION_RESULT failures=0" not in output:
+        raise RuntimeError("Kotlin reference completion workflow failed; see logs/development/editor-reference-completion.log")
+    print("editor-reference-completion: passed")
 
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "kconstructorreference"
     output = execute(command,

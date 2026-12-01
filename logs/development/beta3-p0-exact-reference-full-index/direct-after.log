@@ -1,0 +1,10 @@
+['python3', '/tmp/r70-host.py', '/tmp/r70-direct/full-referenceChoose/buffer.kt', '/tmp/r70-direct/full-referenceChoose/answer', '/tmp/godot69-unified.sHe4iG/repo/test-project', '--prefix=referenceChoose', 'res://scripts/debug_store.kt']
+full referenceChoose 0 15.14 - false false
+1 referenceChooseText buffer.kt 3
+ROOTS	8fec1d6765706e148811b6b69105992163d0ab349a985054ef50e105a47a7607
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+['python3', '/tmp/r70-host.py', '/tmp/r70-direct/full-sourceMetho/buffer.kt', '/tmp/r70-direct/full-sourceMetho/answer', '/tmp/godot69-unified.sHe4iG/repo/test-project', '--prefix=sourceMetho', 'res://scripts/debug_store.kt']
+full sourceMetho 0 14.66 - false false
+1 sourceMethod buffer.kt 5
+ROOTS	8fec1d6765706e148811b6b69105992163d0ab349a985054ef50e105a47a7607
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16

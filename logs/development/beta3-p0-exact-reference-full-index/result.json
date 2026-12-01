@@ -1,0 +1,96 @@
+{
+  "frozen_commit": "4e5aacac416e960774f57403488ed76fa7e8b014",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "272140cfe12d69edb139cf56e6110d1aee523ce7c7343be7ba04c86aa5688482",
+  "test_project_kotlin_source_count": 274,
+  "limits": {
+    "files": 768,
+    "bytes": 12582912,
+    "compiler_seconds": 23,
+    "editor_request_seconds": 30,
+    "matching_candidates": 4
+  },
+  "frozen_ci": {
+    "state": "failed at step four",
+    "report": "frozen-ci-results.json",
+    "log": "frozen-before.log",
+    "symptom": "Whole editor subprocess timed out; exact menus already refused partial inventory before compiling."
+  },
+  "host_control": {
+    "baseline_and_small_control": "direct-before-and-small-control.log",
+    "selected_full_inventory": "direct-after.log",
+    "applicable_source_change": "same complete-input selection change, exercised first in a temporary host copy"
+  },
+  "over_file_cap": {
+    "files": 769,
+    "host_exit": 0,
+    "exact_menu_refused": true,
+    "log": "over-file-cap.log"
+  },
+  "headless_codeedit": {
+    "kreferencecompletionworkflow": {
+      "exit": 0,
+      "seconds": 62.4,
+      "command": [
+        "/tmp/godot69-unified.sHe4iG/repo/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--editor",
+        "--path",
+        "/tmp/r70-final-proof/project",
+        "--max-fps",
+        "60"
+      ],
+      "log": "kreferencecompletionworkflow.log",
+      "log_sha256": "90eafdbcdd2f77e25b25c706962287b310091f13e35f8cf7e66b1822ac1d871e",
+      "result_marker": "KOTLIN_REFERENCE_COMPLETION_RESULT failures=0"
+    },
+    "ksourceworkflow": {
+      "exit": 0,
+      "seconds": 156.4,
+      "command": [
+        "/tmp/godot69-unified.sHe4iG/repo/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--editor",
+        "--path",
+        "/tmp/r70-final-proof/project",
+        "--max-fps",
+        "60"
+      ],
+      "log": "ksourceworkflow.log",
+      "log_sha256": "1632aee20e17d2c9d5b2f8f4599a3e1006b5425871f62c3bdb5f80b0e17293ed",
+      "result_marker": "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0"
+    },
+    "kconstructorreference": {
+      "exit": 0,
+      "seconds": 88.3,
+      "command": [
+        "/tmp/godot69-unified.sHe4iG/repo/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--editor",
+        "--path",
+        "/tmp/r70-final-proof/project",
+        "--max-fps",
+        "60"
+      ],
+      "log": "kconstructorreference.log",
+      "log_sha256": "8f093e6ca2a88b021f4060b9c3c2a771fafe31faca6ff8c2306cfdacc982ae2b",
+      "result_marker": "KOTLIN_CONSTRUCTOR_REFERENCE_RESULT failures=0"
+    }
+  },
+  "scanner": {
+    "candidate_exit": 0,
+    "cases": 99,
+    "checks": 711,
+    "failures": 0,
+    "before_log": "index-selection-before.log",
+    "after_log": "index-selection-after.log",
+    "unchanged_gate": "Six preceding false negatives used the val/var capture as the legacy regex function-name control. Null-default navigation is separately verified by the over-budget CodeEdit fixture; computed/missing-name defaults still refuse."
+  },
+  "candidate_host_sha256": "2ef63e7a709afa27c32b32637399b1d13c04f79b9bb5a882ed5b48d749a5b1a9",
+  "tested_gd_fixture_sha256": "6b5e4b769cd36c799681bbebaa7a836039487ef3b9027fc2da7bc82664370ffe",
+  "scope": "Exact menus use ordinary project configuration and complete authorized inventory up to the normal caps; no deadline or count limit was increased. Existing exact-menu complete-scope and delivery checks are retained."
+}
