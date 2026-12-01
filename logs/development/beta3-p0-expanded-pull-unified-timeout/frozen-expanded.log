@@ -1,0 +1,29 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot73-unified.7emSk8/repo/parity/linked_pull_large.py", line 237, in <module>
+    check(scenario, kind=kind)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot73-unified.7emSk8/repo/parity/linked_pull_large.py", line 180, in check
+    status, detail = invoke("linked_pull_apply.py", linked, *options, mode,
+                     ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "--expect-plan", preview["plan_sha256"], timeout=limit)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot73-unified.7emSk8/repo/parity/linked_pull_retire.py", line 35, in invoke
+    process = subprocess.run([sys.executable, str(ROOT / module), str(linked), *arguments],
+                             env=dict(os.environ, **grants(linked)), capture_output=True, text=True, timeout=timeout)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 671, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1395, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2424, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        skip_check_and_raise=True)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1434, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/homebrew/opt/python@3.15/bin/python3.15', '/private/tmp/godot73-unified.7emSk8/repo/linked_pull_apply.py', '/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-linked-large-pull-1h_ce5wp/linked', '--tracker', 'refs/remotes/fixture/linked-candidate', '--expect-old', 'bf4aa8428f85be1fe6eb9caaf69a058ac1ebd48f', '--expect-incoming', 'c59f03a01a19dac1bdbdb797c97ee8334a2bd7d3', '--expanded-file-set', '--expect-plan', 'efd7435fcbb0f420e4fef454a5f27de12340699d824abb92b4272cee09d404c5']' timed out after 150 seconds
+DEVELOPMENT_EXIT_CODE=1

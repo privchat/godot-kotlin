@@ -289,4 +289,6 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `Animation.trackGetOwnedKeyValue` 和 `valueTrackInterpolateOwned` 经原版引擎读取键值或采样值轨道。顶层资源和回调由调用方脚本持有，打包数据与受支持的类型字典保留快照。无效轨道、键下标或非有限采样时间返回空值。官方 beta3 .NET 对照覆盖离散资源键、移除原键后读取、提前释放及所有者销毁。[无头验证脚本](../parity/animation-track-values/probe.gd)
 
+`EditorImportPlugin._get_import_order` 和 `_get_format_version` 使用原生有符号 Int32。超宽返回按引擎默认值 0 处理。官方 beta3 无头验收核对真实重导入次序、版本边界、资源产物和 Kotlin 实例释放。[官方 C# 对照](../logs/development/beta3-p0-editor-import-metadata-widths/result.json)
+
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)

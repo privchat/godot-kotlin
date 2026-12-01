@@ -1,0 +1,3 @@
+# Expanded linked Pull during the beta3 unified gate
+
+The official beta3 unified checkout at `6fa549ed` passed installation, Native build and JVM exclusion. The fourth step exited 1 when the 128-file expanded Pull's apply child exceeded its 150-second watchdog. The previous frozen run at `5e9dee55` completed the same expanded suite with 11 passing cases. The failing run provides a timeout observation. Inspect throughput and crash recovery before changing the gate. This run did not reach exports or the later C# and editor steps. [Frozen CI status](frozen-ci-results.json) · [Timeout trace](frozen-expanded.log) · [Earlier passing trace](previous-passing-expanded.log)

@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 部分源码索引能核验带字符串、字符和数字字面量默认值的参数接收者。实际 CodeEdit 复验补齐两处精确重载，插值、计算式及错参拒绝。[导航验收](../logs/development/beta3-p0-literal-default-receiver-budget/result.json)
+- 自定义 getter 的分组返回和抛出操作数可停在自己的调试帧。真实远程调试核对局部值和恢复，其他接收者和调试器读取都未触发额外停点。[调试验收](../logs/development/beta3-p0-accessor-transfer-frames/result.json)
+- 中断子模块的正反向恢复各支持 32 个已核验的异侧工作文件。每次确认处理一个路径，保全索引、引用以及被换出的 inode。覆盖 33 文件拒绝和保留文件导出。[Git 验收](../logs/development/beta3-p0-submodule-opposite-files-32/result.json)
+- `EditorImportPlugin` 的导入排序和格式版本按原生 Int32 校验。超宽时使用引擎默认值，真实双导入器排序、`.import`、资源加载和既有平台打包均通过。[官方 C# 对照](../logs/development/beta3-p0-editor-import-metadata-widths/result.json)
 - 官方 beta3 的 18 个 KLIB 构造器导航已复验。源码附件含泛型调用默认值时，真实声明定位及不匹配源码拒绝均返回正常结果。[原失败与复验](../logs/development/beta3-p0-generic-default-source-anchor/result.json)
 - 当前已注册脚本实例的公共 Kotlin 属性存取器可显示自己的调试帧。远程探针验证 setter 断点及同帧单步、getter 异常和调用者恢复，未绑定对象的调试行显示 NIL，同帧标量值仍可查看。[调试验收](../logs/development/beta3-p0-public-accessor-debugger/result.json)
 - 子模块中所有结构路径完成正反向替换后，可在混合暂存下恢复独立的普通文件或子树。实测索引、引用和已有文件身份保全及未完成结构拒绝。[Git 恢复验收](../logs/development/beta3-p0-submodule-structural-neighbor/result.json)
