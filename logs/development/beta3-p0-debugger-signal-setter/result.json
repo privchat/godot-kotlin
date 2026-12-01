@@ -1,0 +1,54 @@
+{
+  "baseline": "008e1a040ca267a43e028721b20d47604b89fae1",
+  "platform": "macOS arm64 headless",
+  "exits": {
+    "before-build": 0,
+    "after-build": 0,
+    "property-signal-setter-arguments": 0,
+    "property-resource-setter-arguments": 0,
+    "property-handle-setter-arguments": 0,
+    "property-public-accessor-independent-frame": 0,
+    "variant-wire-standard": 0,
+    "variant-wire-dotnet": 0,
+    "before": 1
+  },
+  "authored_frames": 5,
+  "debugger_signal_types": [
+    "Nil",
+    "Nil",
+    "Signal",
+    "Signal"
+  ],
+  "debugger_signal_ids": [
+    "-9223372008987818488",
+    "0"
+  ],
+  "signal_owner_borrowed_then_freed": true,
+  "callable_wire": "standard and official .NET encode a live Callable without its target and decode an empty Callable",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "stock_native_sha256": "f45399b2eef43776dd6975b13840e4008934f846a2b65a2250a00e2a80e88765",
+  "candidate_native_sha256": "686365a3a98616ce66cfb5180ca6fd6b55e4aa4624e4b075cf5bfbb977e45eab",
+  "tested_source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "cff929a6c84056ff8df781685bd4a0f74e66d6a5065fbef6edebce0c4576b4fd",
+    "binding/src/scripts/kotlin/break_store.kt": "1ba50123e71d25b20434c36b0e598e6cbd33b307e3f3926b76112d7d0a412c7e",
+    "parity/debugger_authored_conditions.py": "74b0aaa5268a7258fb1f1cb9432d77259eacb9998d5a7185023805ac6297c392"
+  },
+  "file_sha256": {
+    "after-build.log": "963f97cc3d16dbb0bfe2e1a369b1f0b0223ac10be2ea9d78c2c6da0b756ec8db",
+    "before-build.log": "bcf83ecf1829a2b58f75a3398681d20bacf927ae036c6c47ae4a67ee418beee0",
+    "before-engine.log": "dce1396e59637fd5224686e335095efe52dc4ed776dd4e67c9adbc4a4a66c0a0",
+    "before.log": "f4abc89e198c0135fcb9416e8b0ec97992d4b42e62714e156d66419ef02628d2",
+    "property-handle-setter-arguments-engine.log": "3ca30e9cd9ef1e9ef77d864ed4ba0a9c818928ee6d8c1cee9283e3b53b20c3ca",
+    "property-handle-setter-arguments.log": "f18e87d762a4cd71c8e6ea061e5b79929580fe317859de38a5fcb3d12bb8b295",
+    "property-public-accessor-independent-frame-engine.log": "da589c7d3c0b135ff3dd7df3388ec61069b9064d3e68432efb63623ff81a2e23",
+    "property-public-accessor-independent-frame.log": "1bba35b7a4ad6248f06f9b3d8a7ab5bded7d38df819d79264018368c6ae5299b",
+    "property-resource-setter-arguments-engine.log": "a5274147af35100615b26cfb59e4b5b469f5a88bc115c5b2ed8c4ceee7b10d9b",
+    "property-resource-setter-arguments.log": "488237170691dd5bb9d097836e40a40f2fe8c7a8759f1924343f9608a98ac4e8",
+    "property-signal-setter-arguments-engine.log": "c137bad490f8dfe074c2b7db51bd2e7ac08c6d781cfcf7bb701c17d9ed60bb7d",
+    "property-signal-setter-arguments.log": "67f858ec2cf0b9e38cf8284e43c5908e1277dee5b89b974a06fab08733b2ffc5",
+    "variant-wire-dotnet.log": "b21cf40930bb680f0a5e16de3b746302d382e2d4a8c1d32bb554f48ee8e46e01",
+    "variant-wire-probe.gd": "84bb4712df99dbb6aa4439a5f13b2eb09eb4e95d910437c61ba6d8573ea2bf56",
+    "variant-wire-standard.log": "caf17a7be7ddaa9d6e9955bda0bf9a73b838e6ecf0165b20c6eef73cd81915a6"
+  }
+}

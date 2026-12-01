@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 远程调试可在 Kotlin setter 的作者栈帧查看可空 Signal 形参。实测取得现场信号名及对象 ID，参数为空时显示 NIL，唯一所有者释放后显示空 Signal，调用方局部值恢复。[验收](../logs/development/beta3-p0-debugger-signal-setter/result.json)
+
 - 部分索引下可从首条 `val subject = Receiver()` 推断已证明的显式导入无参构造，再准确跳转有预期类型的方法引用。实际 CodeEdit 核对 Int 扩展、String 成员、同名工厂和遗漏赢家拒绝，上一轮类引用及 790 项索引回归通过。[验收](../logs/development/beta3-p0-inferred-reference-receiver/result.json)
 
 - 混合暂存下，两处结构目录局部缺失与有见证的普通目录、普通文件缺失可按五步恢复，最后单独交换异侧布局。无头菜单正反向和两项拒绝通过，保全用户数据、索引、引用和目录身份。[验收](../logs/development/beta3-p0-submodule-partial-and-ordinary/manifest.json)

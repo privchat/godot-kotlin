@@ -10043,6 +10043,42 @@ class BreakStore : GodotScript() {
         return "$nodeSetterState:$node2DSetterState:$nameAfterStop:$referenceSetterState:$allReleased:$nodeInput" // node setter caller
     }
 
+    private var signalSetterOwner: godot.scripting.RefCounted? = null
+    private var signalSetterTrace = ""
+
+    private var signalSetterFixture: godot.scripting.GodotSignal?
+        get() = null
+        set(signalInput) {
+            signalSetterTrace += ":before=${signalInput?.isNull == false}" // signal setter before
+            signalSetterOwner?.let { owner ->
+                check(owner.referenceCount == 1L)
+                check(owner.release())
+            }
+            signalSetterOwner = null
+            signalSetterTrace += ":after=${signalInput?.isNull == false}" // signal setter after
+        }
+
+    fun kotlin_debug_signal_setter_arguments(): String {
+        val signalInput = 97L
+        val other = BreakStore()
+        other.signalSetterFixture = null
+        signalSetterFixture = null // signal setter call nil
+        val owner = godot.scripting.Godot.instantiateRef("Resource", this)
+        val id = owner.instanceId
+        try {
+            signalSetterOwner = owner
+            println("AUTHORED_CONDITIONS_SIGNAL_OWNER $id")
+            signalSetterFixture = godot.scripting.GodotSignal.of(owner, "changed") // signal setter call owner
+            check(!owner.ownsReference && !owner.isAlive)
+            println("AUTHORED_CONDITIONS_SIGNAL_OWNER_FREED $id")
+        } finally {
+            signalSetterOwner = null
+            owner.release()
+        }
+        val released = !owner.isAlive
+        return "$signalSetterTrace:$released:$signalInput" // signal setter caller
+    }
+
     private var releaseSetterOriginal: (() -> Boolean)? = null
     private var soleSetterReleased = false
     private var retainedSetterName = ""

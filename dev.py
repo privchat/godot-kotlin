@@ -14873,6 +14873,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-resource-setter-arguments-engine.log")],
                       "debugger-property-resource-setter-arguments", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-signal-setter-arguments",
+                       "--log", str(LOGS / "debugger-property-signal-setter-arguments-engine.log")],
+                      "debugger-property-signal-setter-arguments", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-member-extension-accessors",
                        "--log", str(LOGS / "debugger-property-member-extension-accessors-engine.log")],
                       "debugger-property-member-extension-accessors", timeout=150).strip())

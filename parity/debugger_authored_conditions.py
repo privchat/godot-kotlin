@@ -162,7 +162,7 @@ func receive() -> void:
                     var pending: Array = variant_values[data[0]]
                     var literal: Variant = pending.pop_front() if not pending.is_empty() else null
                     var value: Variant = data[3]
-                    var expected: Variant = str_to_var(literal) if literal is String and literal not in ["<allocated-rid>", "<borrowed-object>"] else null
+                    var expected: Variant = str_to_var(literal) if literal is String and literal not in ["<allocated-rid>", "<borrowed-object>", "<live-signal>", "<empty-signal>"] else null
                     var matches: bool = literal is String and typeof(value) == typeof(expected) and value == expected
                     if literal == "<allocated-rid>":
                         matches = typeof(value) == TYPE_RID and value.is_valid()
@@ -173,6 +173,15 @@ func receive() -> void:
                         value_text = str(value.get_object_id()) if matches else ""
                         matches = matches and not value_text.is_empty() and value_text != "0"
                         type_name = "EncodedObjectAsID" if matches else type_name
+                    elif literal in ["<live-signal>", "<empty-signal>"]:
+                        matches = typeof(value) == TYPE_SIGNAL
+                        if matches:
+                            var id: int = value.get_object_id()
+                            var signal_name: StringName = value.get_name()
+                            matches = (id != 0 and signal_name == &"changed") if literal == "<live-signal>" else (id == 0 and signal_name == &"")
+                            value_text = str(id)
+                        else:
+                            value_text = ""
                     else:
                         value_text = var_to_str(value)
                     print("AUTHORED_CONDITIONS_REMOTE_VARIANT ", JSON.stringify(
@@ -1602,6 +1611,38 @@ def property_node_setter_arguments(source):
     }, [
         *[([STORE, line, setter], {"nameAfterStop": None, "allReleased": None}) for line, setter, _, _, _ in frames],
         ([STORE, caller, function], {"nameAfterStop": "owner-still-live", "allReleased": True}),
+    ]
+
+
+def property_signal_setter_arguments(source):
+    function = "kotlin_debug_signal_setter_arguments"
+    setter = "set signalSetterFixture"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// signal setter " + label))
+
+    before, after, nil_call, owner_call, caller = [marked(label) for label in
+                                                ("before", "after", "call nil", "call owner", "caller")]
+    frames = [(before, nil_call, "Nil"), (after, nil_call, "Nil"),
+              (before, owner_call, "Signal"), (after, owner_call, "Signal")]
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": ["signalInput"],
+        "expected_full_stacks": [
+            *([6, STORE, line, setter, STORE, invoke, function] for line, invoke, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {before: ["signalInput"], after: ["signalInput"], caller: ["signalInput", "released"]},
+        "absent_locals": {before: ["released"], after: ["released"]},
+        "variant_values": {"signalInput": ["null", "null", "<live-signal>", "<empty-signal>"]},
+        "expected_variants": [[line, "signalInput", variant] for line, _, variant in frames],
+        "verify_signal_lifetime": True,
+        "results": [":before=false:after=false:before=true:after=false:true:97"],
+    }, [
+        *[([STORE, line, setter], {"released": None}) for line, _, _ in frames],
+        ([STORE, caller, function], {"released": True}),
     ]
 
 
@@ -5213,6 +5254,7 @@ CASES = {
     "property-handle-setter-arguments": property_handle_setter_arguments,
     "property-node-setter-arguments": property_node_setter_arguments,
     "property-resource-setter-arguments": property_resource_setter_arguments,
+    "property-signal-setter-arguments": property_signal_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-setter": property_declared_inline_setter,
@@ -5421,6 +5463,12 @@ def verify(root, engine, log, case):
         if ([row[:3] for row in actual_variants] != fixture["expected_variants"]
                 or any(row[4] is not True for row in actual_variants)):
             raise RuntimeError(f"Wrong typed debugger variables: {actual_variants}, see {log}")
+    if fixture.get("verify_signal_lifetime"):
+        owned = re.findall(r"^AUTHORED_CONDITIONS_SIGNAL_OWNER (-?\d+)$", result.stdout, re.M)
+        freed = re.findall(r"^AUTHORED_CONDITIONS_SIGNAL_OWNER_FREED (-?\d+)$", result.stdout, re.M)
+        observed = [row[3] for row in actual_variants if row[2] == "Signal"]
+        if len(owned) != 1 or freed != owned or observed != [*owned, "0"]:
+            raise RuntimeError(f"Borrowed Signal identity or cleanup changed: {owned}, {freed}, {observed}, see {log}")
     if fixture.get("verify_rid_lifetime"):
         allocated = re.findall(r"^AUTHORED_CONDITIONS_RID_ALLOCATED (\d+)$", result.stdout, re.M)
         released = re.findall(r"^AUTHORED_CONDITIONS_RID_RELEASED (\d+)$", result.stdout, re.M)
