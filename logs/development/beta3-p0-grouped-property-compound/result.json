@@ -1,0 +1,1076 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "native_debug_build_command": "binding/gradlew -p binding --offline --no-daemon --max-workers=2 --console=plain deployDebugMacos",
+  "native_debug_build_exit": 0,
+  "native_debug_library_sha256": "70ef29a1558592d6d215d39c427f6d92a8994d65a65c7f8539f902e685fae1de",
+  "tested_source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "65547f6f6e063a9ba5a9fbe08a2071029430ce16468247c2d85c7f10f8b2bd75",
+    "binding/src/scripts/kotlin/break_store.kt": "913cb1cf28bbfb9fa455797937404add5d84612d654a6691862b3f8b4a0b5c38",
+    "parity/debugger_authored_conditions.py": "c7d152b201d78e6b95169b4fb6f38688fa00fc3fc38a0ac0bd8241fe7dcdec4b"
+  },
+  "probe": "python3 parity/debugger_authored_conditions.py --case grouped-property-compound --log <path>",
+  "suite_cases": 161,
+  "additional_translation_verification": true,
+  "recorded_remote_stops": 1597,
+  "cases": {
+    "alias-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "array-accumulation-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 23
+    },
+    "array-callback-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 20
+    },
+    "assignment-setters": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "association-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 24
+    },
+    "authored-conditions": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "boolean-return-groups": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "bounded-arithmetic-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "branch-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "branch-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "callback-branch-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 13
+    },
+    "callback-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 14
+    },
+    "callback-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "catch-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 10
+    },
+    "collection-flattening-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 18
+    },
+    "collection-grouping-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 35
+    },
+    "collection-labeled-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "collection-lookup-counts": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 18
+    },
+    "collection-nullable-transforms": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 21
+    },
+    "collection-partition-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 22
+    },
+    "collection-prefix-predicates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 15
+    },
+    "collection-quantified-predicates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 16
+    },
+    "collection-required-selection": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 17
+    },
+    "collection-selection-predicates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 19
+    },
+    "collection-unit-actions": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "collection-zip-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 17
+    },
+    "commented-destructuring": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "commented-inline-entry": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "composite-control": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 15
+    },
+    "conditional-arguments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "conditional-arms": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "conditional-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "conditional-do-tails": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "conditional-for-sources": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "conditional-headers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "conditional-loops": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 14
+    },
+    "conditional-subjects": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "constant-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "cross-width-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "crossinline-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "custom-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "custom-range": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "destination-collection-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 19
+    },
+    "do-while-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "earlier-inline": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 7
+    },
+    "elvis-argument-groups": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "elvis-transfer-groups": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "finally-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "finally-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "fold-accumulation-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 29
+    },
+    "fold-inline-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "forced-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 15
+    },
+    "grouped-boolean": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "grouped-custom-ranges": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "grouped-elvis": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "grouped-index-assignments": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3,
+      "log": "grouped-index-assignments.log"
+    },
+    "grouped-index-compound": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6,
+      "log": "grouped-index-compound.log"
+    },
+    "grouped-index-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4,
+      "log": "grouped-index-operands.log"
+    },
+    "grouped-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "grouped-membership": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "grouped-operator-receivers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "grouped-property-compound": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 13,
+      "log": "grouped-property-compound.log",
+      "verified_authored_lines": [
+        578,
+        582,
+        584,
+        586,
+        588,
+        591,
+        593,
+        578,
+        582,
+        584,
+        586,
+        588,
+        593
+      ],
+      "observed_values": [
+        7,
+        23,
+        39,
+        55,
+        71,
+        87,
+        103,
+        7,
+        23,
+        39,
+        55,
+        71,
+        91
+      ],
+      "result_values": [
+        "disabled:",
+        "10:13:19:127:agvsbgvscgvsdgvsegvsngqsihvpxgw",
+        "3:13:12:115:agvsbgvscgvsdgvsegvsnihvpxgw"
+      ]
+    },
+    "grouped-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "grouped-try-transfers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "grouped-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "immutable-callback-step": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "indexed-update-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4,
+      "log": "indexed-update-locals.log"
+    },
+    "initialized-continue-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "inline-assignment-visibility": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8,
+      "log": "inline-assignment-visibility.log"
+    },
+    "inline-computed-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "inline-derived-binding-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "inline-extrema-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 17
+    },
+    "inline-fallback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 16
+    },
+    "inline-initialized-values": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "inline-local-shadows": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "inline-nullable-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "inline-parameter-shadow": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 11
+    },
+    "inline-scope-snapshot": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "inline-try-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 13
+    },
+    "inline-typed-scalar-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "iterable-filter-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "iterable-inline-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "iterable-map-expression": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "iterable-map-indexed": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "iterable-map-translation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "iterable-map-translation-verification": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "iteration-callbacks": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 11
+    },
+    "labeled-loop-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "late-initialized-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "local-updates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "lowest-bit-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "nested-authored-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 11
+    },
+    "nested-callback-bindings": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "nonreturning-definite-assignment": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "null-boolean-headers": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "null-control-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "nullable-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "odd-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 20
+    },
+    "offset-xor-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "ordered-guard-argument-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "paired-collection-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 22
+    },
+    "parity-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 16
+    },
+    "range-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "reduction-results": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 25
+    },
+    "relay-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "reordered-conditionals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "reordered-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "repeat-inline-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "result-inline-branches": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "result-selected-callbacks": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 18
+    },
+    "safe-transfer-groups": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "safe-values": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "scoped-loop-tail": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "selected-authored-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "selector-chain-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4,
+      "log": "selector-chain-locals.log"
+    },
+    "sequence-actions": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "sequence-destination-transforms": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 16
+    },
+    "sequence-map-destinations": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 26
+    },
+    "sequence-materializing-callbacks": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 29
+    },
+    "sequence-terminal-accumulation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 23
+    },
+    "sequence-terminal-predicates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 20
+    },
+    "signed-bound-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 16
+    },
+    "split-bound-references": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "split-class-references": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 2
+    },
+    "split-comparison-inline-guard": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "split-comparisons": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 21,
+      "log": "split-comparisons.log"
+    },
+    "split-floating-comparisons": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "split-literal-null": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "split-prefix-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 13
+    },
+    "split-type-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "standalone-destructured-formals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "standalone-inline-formals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "standard-inline": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "structured-arithmetic": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5,
+      "log": "structured-arithmetic.log"
+    },
+    "structured-elvis-when": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "structured-index-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 7
+    },
+    "structured-index-updates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "structured-infix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "structured-operator-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "structured-prefix": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "structured-short-circuit": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "structured-spreads": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 3
+    },
+    "structured-template-operands": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "structured-when-labels": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 18
+    },
+    "structured-writes": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "subject-guard-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 9
+    },
+    "subject-selected-callback-locals": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    },
+    "text-accumulation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 23
+    },
+    "text-actions": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 24
+    },
+    "text-associations": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 31
+    },
+    "text-extrema": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 22
+    },
+    "text-predicates": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 21
+    },
+    "text-transforms": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 22
+    },
+    "unsupported-inline-shadows": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 4
+    },
+    "when-bound-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "when-dynamic-labels": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 26
+    },
+    "when-grouped-subject": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 7
+    },
+    "when-inline-scope": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "when-parameterized-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 5
+    },
+    "when-subject-entry": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 8
+    },
+    "when-typed-continuation": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 6
+    },
+    "wrap-and-product-divisors": {
+      "probe_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "remote_stop_count": 12
+    }
+  },
+  "same_source_compiler_control": {
+    "compiler": "Kotlin/Native 2.4.21 macOS arm64",
+    "prior_registrar_commit": "69dc89379c0295490df64d5b57dd6e8a507495e2",
+    "prior_exit": 0,
+    "current_exit": 0,
+    "generated_fixture_sha256": "f43575144c60fc83a74e568c843e4649aa24045820db724e71000ca3deeb8734",
+    "prior_group_stops": 0,
+    "prior_interior_line_stops": 2,
+    "current_group_stops": 13,
+    "current_interior_line_stops": 0,
+    "identical_return_values_and_effect_traces": true
+  },
+  "pending_named_local_capture_step": {
+    "step-exploration-engine.log": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "step_from": 593,
+      "step_into": 573,
+      "captured_scalar_before_and_after": [
+        [
+          103,
+          97
+        ],
+        [
+          91,
+          85
+        ]
+      ]
+    },
+    "step-index-control-engine.log": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "step_from": 555,
+      "step_into": 533,
+      "captured_scalar_before_and_after": [
+        [
+          89,
+          81
+        ]
+      ]
+    }
+  },
+  "scope": "Source-group continuation hooks run after the getter and before RHS evaluation. Covers five arithmetic writebacks, nullable safe-call skip, and an in-place plusAssign without a setter. Explicit plus calls have no compound-assignment breakpoint."
+}

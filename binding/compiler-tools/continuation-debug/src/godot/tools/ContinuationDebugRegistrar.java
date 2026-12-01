@@ -1103,6 +1103,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         ? instrumentIndexedArgument(call, receiver, index, value) : value;
                     if (instrumented == value && binary != null) {
                         instrumented = instrumentIndexedCompoundValue(binary, value);
+                        if (instrumented == value) instrumented = instrumentPropertyCompoundValue(binary, value);
                         if (instrumented == value) instrumented = instrumentInfixOperand(binary, value);
                         if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
                     }
@@ -1215,6 +1216,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     terminal = token;
             }
             return terminal == KtTokens.RBRACKET;
+        }
+
+        private IrExpression instrumentPropertyCompoundValue(IrCall operation, IrExpression value) {
+            var origin = operation.getOrigin();
+            if (origin == null || !INDEXED_UPDATES.contains(origin) || frameFunction == null || frameFunction.isInline() ||
+                !operation.getSymbol().getOwner().isOperator() ||
+                !(operation.getArguments().get(0) instanceof IrCall getter) || !isPropertyGetter(getter)) return value;
+            var proof = splitOperandToken(operatorOperandStart(value));
+            var end = site(getter.getEndOffset());
+            if (proof == null || proof.origin() != origin || end == null || proof.leftEnd() == null ||
+                !matchesGroupedReceiverEnd(end, proof.leftEnd())) return value;
+            var location = splitOperandLocation(proof.operand());
+            // Leave the getter on the left edge and the setter or in-place
+            // operator after the authored RHS. Safe calls still own this edge.
+            return location == null ? value : instrument(value, location);
+        }
+
+        private static boolean isPropertyGetter(IrCall getter) {
+            var function = getter.getSymbol().getOwner();
+            var property = function.getCorrespondingPropertySymbol();
+            return property != null && property.isBound() && property.getOwner().getGetter() == function;
         }
 
         private Site groupedIndexLocation(IrExpression receiver, IrExpression index) {
@@ -3867,7 +3889,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var reordered = scope == null ? null : reorderedArgumentCall(expression);
                     if (!transparentDoWhile(expression) && !transparentForConditionalBody(expression) &&
                         !transparentNullChoice(expression) &&
-                        reordered == null && !transparentIndexedSetter(expression)) {
+                        reordered == null && !transparentIndexedSetter(expression) &&
+                        !transparentPropertyWriteback(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
                         collectionComponents = Map.of();
@@ -4091,6 +4114,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Native still evaluates every cached receiver, index and get/set argument.
             // This lowered block introduces no name that can shadow a caller local.
             return true;
+        }
+
+        private static boolean transparentPropertyWriteback(IrBlock block) {
+            var origin = block.getOrigin();
+            var statements = block.getStatements();
+            if (origin == null || !INDEXED_UPDATES.contains(origin) || statements.size() != 2 ||
+                !(statements.get(0) instanceof IrVariable receiver) || !isArgumentTemporary(receiver) ||
+                !receiver.getName().asString().equals("<receiver>") || receiver.isVar() ||
+                receiver.getInitializer() == null || !(statements.get(1) instanceof IrCall setter) ||
+                setter.getOrigin() != origin || !usesUpdateReceiver(setter, receiver)) return false;
+            var property = setter.getSymbol().getOwner().getCorrespondingPropertySymbol();
+            if (property == null || !property.isBound() || property.getOwner().getSetter() != setter.getSymbol().getOwner())
+                return false;
+            var arguments = setter.getArguments();
+            if (!(arguments.get(arguments.size() - 1) instanceof IrCall operation) ||
+                operation.getOrigin() != origin || !operation.getSymbol().getOwner().isOperator() ||
+                operation.getArguments().size() != 2 || !(operation.getArguments().get(0) instanceof IrCall getter) ||
+                getter.getSymbol().getOwner() != property.getOwner().getGetter()) return false;
+            // Only the compiler's cached receiver enters this block. Nothing
+            // in this direct getter/operator/setter lowering can shadow a local.
+            return usesUpdateReceiver(getter, receiver);
         }
 
         private boolean transparentNullChoice(IrBlock block) {

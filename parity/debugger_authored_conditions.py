@@ -331,6 +331,36 @@ def grouped_index_compound(source):
     return fixture, expected
 
 
+def grouped_property_compound(source):
+    function = "kotlin_grouped_property_compound"
+    body = method_lines(source, function)
+    markers = (
+        "plus property group", "minus property group", "times property group",
+        "division property group", "remainder property group", "safe property group",
+        "in-place property group", 'operand("v", 5L)', "explicit property call",
+    )
+    anchors = [next(index for index, text in body if marker in text) for marker in markers]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": [
+            "disabled:",
+            "10:13:19:127:agvsbgvscgvsdgvsegvsngqsihvpxgw",
+            "3:13:12:115:agvsbgvscgvsdgvsegvsnihvpxgw",
+        ],
+    }
+    traces = ("ag", "agvsbg", "agvsbgvscg", "agvsbgvscgvsdg", "agvsbgvscgvsdgvseg")
+    basic = [([STORE, line, function], {"continuationTrace": trace, "observed": value})
+             for line, trace, value in zip(anchors[:5], traces, (7, 23, 39, 55, 71), strict=True)]
+    safe = ([STORE, anchors[5], function], {"continuationTrace": "agvsbgvscgvsdgvsegvsng", "observed": 87})
+    in_place = [
+        ([STORE, anchors[6], function], {"continuationTrace": trace, "observed": value})
+        for trace, value in (("agvsbgvscgvsdgvsegvsngqsih", 103), ("agvsbgvscgvsdgvsegvsnih", 91))
+    ]
+    return fixture, [*basic, safe, in_place[0], *basic, in_place[1]]
+
+
 def grouped_elvis(source):
     function = "kotlin_grouped_elvis"
     body = method_lines(source, function)
@@ -4121,6 +4151,7 @@ CASES = {
     "grouped-index-operands": grouped_index_operands,
     "grouped-index-assignments": grouped_index_assignments,
     "grouped-index-compound": grouped_index_compound,
+    "grouped-property-compound": grouped_property_compound,
     "grouped-elvis": grouped_elvis,
     "grouped-transfers": grouped_transfers,
     "grouped-try-transfers": grouped_try_transfers,

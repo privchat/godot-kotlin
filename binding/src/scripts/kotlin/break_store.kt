@@ -559,6 +559,44 @@ class BreakStore : GodotScript() {
         return "$added:$subtracted:$multiplied:$divided:$remainder:${cell.stored}:$explicit:$observed:$continuationTrace"
     }
 
+    fun kotlin_grouped_property_compound(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "disabled:"
+        var observed = 1L
+        val holder = ContinuationCompoundHolder { continuationTrace += it; observed += 2L }
+        fun owner(mark: String): ContinuationCompoundHolder {
+            continuationTrace += mark
+            observed += 4L
+            return holder
+        }
+        fun operand(mark: String, value: Long): Long {
+            continuationTrace += mark
+            observed += 8L
+            return value
+        }
+        owner("a").value +=
+            /* plus property group */ (
+                operand("v", 5L)
+            )
+        owner("b").value -=
+            /* minus property group */ (operand("v", 4L))
+        owner("c").value *=
+            /* times property group */ (operand("v", 2L))
+        owner("d").value /=
+            /* division property group */ (operand("v", 2L))
+        owner("e").value %=
+            /* remainder property group */ (operand("v", 5L))
+        val nullable = owner("n").takeIf { mode == 1L }
+        nullable?.value +=
+            /* safe property group */ (operand("q", 7L))
+        owner("i").cell +=
+            /* in-place property group */ (operand("v", 3L))
+        val explicit = owner("x").value.plus(
+            /* explicit property call */ (operand("w", 9L))
+        )
+        return "${holder.stored}:${holder.cellStored}:$explicit:$observed:$continuationTrace"
+    }
+
     private fun continuationUpdateIndex(tag: String): Int {
         continuationTrace += tag
         return 0
@@ -9644,5 +9682,29 @@ private class ContinuationMutableBoard(
         check(row == 1 && column == 2)
         effect("h")
         return cell
+    }
+}
+
+private class ContinuationCompoundHolder(private val effect: (String) -> Unit) {
+    var stored = 22L
+        private set
+
+    var value: Long
+        get() { effect("g"); return stored }
+        set(value) { effect("s"); stored = value }
+
+    private val mutable = ContinuationCompoundCell(effect)
+    val cell: ContinuationCompoundCell
+        get() { effect("h"); return mutable }
+    val cellStored: Long get() = mutable.stored
+}
+
+private class ContinuationCompoundCell(private val effect: (String) -> Unit) {
+    var stored = 10L
+        private set
+
+    operator fun plusAssign(delta: Long) {
+        effect("p")
+        stored += delta
     }
 }
