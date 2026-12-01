@@ -786,13 +786,15 @@ public final class NativeSourceLookup {
         var expectedType = session.getFullyExpandedType(context.expected());
         for (int result = 0; result < lambdaResults; result++) {
             if (!(expectedType instanceof KaFunctionType lambda) || !concreteType(lambda)
-                    || lambda.getHasContextReceivers() || lambda.getArity() > ARGUMENT_CEILING) return "";
+                    || lambda.getHasContextReceivers() || receiverInclusiveArity(lambda) > ARGUMENT_CEILING) return "";
             expectedType = session.getFullyExpandedType(lambda.getReturnType());
         }
         var actualType = session.getExpressionType(expression);
+        // K2 compares the callable's first argument with an explicit function receiver.
+        // A receiver annotation on the expected function type is not a separate overload.
         if (!(expectedType instanceof KaFunctionType expected)
-                || expected.getHasReceiver() || expected.getHasContextReceivers()
-                || expected.getArity() > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
+                || expected.getHasContextReceivers()
+                || receiverInclusiveArity(expected) > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
                 || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)) return "";
         if (hasExpressionErrors(session, file, context.scope())) return "";
         var resolved = session.resolveCall(expression);
@@ -887,10 +889,15 @@ public final class NativeSourceLookup {
         return sourceLookupRow(file, target, name, requestedName, kind);
     }
 
+    private static int receiverInclusiveArity(KaFunctionType type) {
+        return type.getArity() + (type.getHasReceiver() ? 1 : 0);
+    }
+
     private static boolean matchesUnboundMemberReference(KaSession session, KtExpression qualifier,
                                                           KaType actualType, KaFunctionType expected,
                                                           KaCallableSymbol symbol, ClassId owner) {
-        if (!(actualType instanceof KaClassType reflected) || expected.getParameterTypes().isEmpty()) return false;
+        if (!(actualType instanceof KaClassType reflected) || receiverInclusiveArity(expected) == 0) return false;
+        var firstInput = expected.getHasReceiver() ? expected.getReceiverType() : expected.getParameterTypes().get(0);
         var reflectiveName = reflected.getClassId().asSingleFqName().asString();
         int arity;
         if (symbol instanceof KaNamedFunctionSymbol function) {
@@ -903,13 +910,14 @@ public final class NativeSourceLookup {
                     && !reflectiveName.equals("kotlin.reflect.KMutableProperty1")) return false;
         }
         // For ordinary unbound members Kotlin encodes the class as the first reflection argument,
-        // not as an extension receiver. The typed use must expose the same first input.
-        return reflected.getTypeArguments().size() == arity + 1 && expected.getArity() == arity
+        // not as an extension receiver. The typed use can expose that input as a receiver
+        // or as its first value parameter.
+        return reflected.getTypeArguments().size() == arity + 1 && receiverInclusiveArity(expected) == arity
                 && reflected.getTypeArguments().get(0) instanceof KaTypeArgumentWithVariance first
                 && session.getFullyExpandedType(first.getType()) instanceof KaClassType receiver && concreteType(receiver)
                 && session.isSubtypeOf(receiver, owner, KaSubtypingErrorTypePolicy.STRICT)
                 && matchesUnboundClassifier(session, qualifier, receiver)
-                && session.semanticallyEquals(receiver, expected.getParameterTypes().get(0), KaSubtypingErrorTypePolicy.STRICT);
+                && session.semanticallyEquals(receiver, firstInput, KaSubtypingErrorTypePolicy.STRICT);
     }
 
     private static boolean matchesUnboundClassifier(KaSession session, KtExpression qualifier, KaClassType receiver) {

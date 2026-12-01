@@ -245,6 +245,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_typed_lookup", "explicit_invoke_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysistypedaliasreference":
 		call_deferred("_kotlin_analysis_typed_lookup", "typed_alias_reference")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisreceiverfunctionreference":
+		call_deferred("_kotlin_analysis_typed_lookup", "receiver_function_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisrangereference":
 		call_deferred("_kotlin_analysis_typed_lookup", "range_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscompoundassignreference":
@@ -11336,6 +11338,42 @@ typealias AliasConstructor = (Int) -> AliasProduct
 				["fun inspect(handler: AliasHandler): AliasCallback<Boolean> = handler::send", "send"],
 				["class Setup(val handler: AliasHandler, val action: WrongOutput = handler::only)", "only"],
 			]
+		elif shape == "receiver_function_reference":
+			source = """package test.project
+import audit.receivers.*
+import audit.receivers.rootDispatch
+import audit.receivers.extensionDispatch
+QUERY
+"""
+			var receiver_functions := """class Scope {
+    fun dispatch(value: Int): Int = value + 11
+    fun dispatch(value: String): Int = value.length
+    val title = "scope"
+}
+typealias ReceiverAction<T> = Scope.(T) -> Int
+typealias OptionalAction = ReceiverAction<Int>?
+typealias ReceiverFactory = Scope.() -> ReceiverAction<Int>
+fun rootDispatch(scope: Scope, value: Int): Int = scope.dispatch(value)
+fun rootDispatch(scope: Scope, value: String): Int = scope.dispatch(value)
+fun Scope.extensionDispatch(value: Int): Int = value + 7
+fun Scope.extensionDispatch(value: String): Int = value.length + 7
+"""
+			normal = "package audit.receivers\n" + receiver_functions
+			revised = "package audit.receivers\n// moved the overloads without saving\n\n" + receiver_functions
+			cases = [
+				["val selection: Scope.(Int) -> Int = Scope::dispatch", "dispatch", normal, "    fun dispatch(value: Int): Int = value + 11"],
+				["fun select(): ReceiverAction<String> = Scope::dispatch", "dispatch", revised, "    fun dispatch(value: String): Int = value.length"],
+				["fun select(): ReceiverFactory = { Scope::dispatch }", "dispatch", normal, "    fun dispatch(value: Int): Int = value + 11"],
+				["val selection: ReceiverAction<String> = ::rootDispatch", "rootDispatch", revised, "fun rootDispatch(scope: Scope, value: String): Int = scope.dispatch(value)"],
+				["val selection: ReceiverAction<Int> = Scope::extensionDispatch", "extensionDispatch", normal, "fun Scope.extensionDispatch(value: Int): Int = value + 7"],
+				["val selection: Scope.() -> String = Scope::title", "title", revised, '    val title = "scope"'],
+				["fun select(active: Boolean): OptionalAction = if (active) Scope::dispatch else null", "dispatch", revised, "    fun dispatch(value: Int): Int = value + 11"],
+			]
+			invalid_cases = [
+				["val selection: String.(Int) -> Int = Scope::dispatch", "dispatch"],
+				["val selection: ReceiverAction<Boolean> = Scope::dispatch", "dispatch"],
+				["val selection: Scope.(Int) -> Boolean = Scope::dispatch", "dispatch"],
+			]
 		elif shape == "generic_reference":
 			source = """package test.project
 import audit.generic.Worker
@@ -12010,6 +12048,11 @@ class Single(val value: String)
 			print(marker, " property=", results[0], " nullable_branch=", results[1], " block_return=", results[2],
 				" lambda_return=", results[3], " function_default=", results[4], " constructor_default=", results[5],
 				" wrong_input_refused=", refusals[0], " wrong_return_refused=", refusals[1], " disk=", unchanged)
+		elif shape == "receiver_function_reference":
+			print(marker, " direct=", results[0], " alias=", results[1], " factory=", results[2],
+				" top_level=", results[3], " extension=", results[4], " property=", results[5], " nullable=", results[6],
+				" wrong_receiver_refused=", refusals[0], " wrong_input_refused=", refusals[1],
+				" wrong_return_refused=", refusals[2], " disk=", unchanged)
 		elif shape == "generic_reference":
 			print(marker, " alias=", results[0], " bound=", results[1], " unbound=", results[2], " constructor=", results[3],
 				" alias_bound_refused=", refusals[0], " member_bound_refused=", refusals[1], " disk=", unchanged)

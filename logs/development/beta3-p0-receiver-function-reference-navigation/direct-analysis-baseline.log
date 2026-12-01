@@ -1,0 +1,12 @@
+Note: /tmp/godot-r64-nav-base.K6VrCq/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+0 ''  'fun check(): Handler.(Int) -> Int = Handler::submit'
+0 ''  'fun check(): WithHandler<String> = Handler::submit'
+0 ''  'fun check(flag: Boolean): NullableWithInt = if (flag) Handler::submit else null'
+0 ''  'fun check(): Factory = { Handler::submit }'
+0 ''  'fun check(value: WithInt = Handler::submit) = Handler().value(1)'
+0 ''  'fun check(): WithInt = Handler::submitExtension'
+0 ''  'fun check(): WithInt = ::submitTop'
+0 ''  'fun check(): String.(Int) -> Int = Handler::submit'
+0 ''  'fun check(): Handler.(Boolean) -> Int = Handler::submit'
+0 ''  'fun check(): Handler.(Int) -> Boolean = Handler::submit'

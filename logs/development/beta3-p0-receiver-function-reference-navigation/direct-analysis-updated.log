@@ -1,0 +1,12 @@
+Note: /private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/binding/compiler-tools/analysis-probe/NativeSourceLookup.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+0 'LOOKUP false false\n1 submit indexed-0.kt 11'  'fun check(): Handler.(Int) -> Int = Handler::submit'
+0 'LOOKUP false false\n1 submit indexed-0.kt 12'  'fun check(): WithHandler<String> = Handler::submit'
+0 'LOOKUP false false\n1 submit indexed-0.kt 11'  'fun check(flag: Boolean): NullableWithInt = if (flag) Handler::submit else null'
+0 'LOOKUP false false\n1 submit indexed-0.kt 11'  'fun check(): Factory = { Handler::submit }'
+0 'LOOKUP false false\n1 submit indexed-0.kt 11'  'fun check(value: WithInt = Handler::submit) = Handler().value(1)'
+0 'LOOKUP false false\n1 submitExtension indexed-0.kt 6'  'fun check(): WithInt = Handler::submitExtension'
+0 'LOOKUP false false\n1 submitTop indexed-0.kt 8'  'fun check(): WithInt = ::submitTop'
+0 ''  'fun check(): String.(Int) -> Int = Handler::submit'
+0 ''  'fun check(): Handler.(Boolean) -> Int = Handler::submit'
+0 ''  'fun check(): Handler.(Int) -> Boolean = Handler::submit'

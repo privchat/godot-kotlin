@@ -1,0 +1,182 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "compiler": "Kotlin 2.4.21 locked Analysis API and Native FIR",
+  "base_commit": "f897be24b30c82351b8e4d3af2fc150927d184ee",
+  "entry_point": "Native CodeEdit symbol_lookup on two unsaved Kotlin tabs.",
+  "source_sha256": {
+    "file": "binding/compiler-tools/analysis-probe/NativeSourceLookup.java",
+    "before_sha256": "39810dd8de92dc5ee6904cd6f9075973a471afb79f6230000a18abde48891f54",
+    "after_sha256": "cffefd1d65bc7189f0ba1a3d2d311a3b4453312610ddb42975dada61cc343c6e"
+  },
+  "fixture_sha256": {
+    "test-project/addons/kotlin-editor-probe/probe.gd": "252e9dd16c438ade2ba6c07b9401fd5e89d1efe5f9c56ebbeeeec499eb512dc9",
+    "parity/editor_tooling.py": "bc9b18f9899cbccfbec3659bbd636590e97d7d6240197fea69490d92efbd683a"
+  },
+  "baseline": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisreceiverfunctionreference",
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "engine_seconds": 101.3,
+    "checks": {
+      "direct": true,
+      "alias": true,
+      "factory": true,
+      "top_level": true,
+      "extension": true,
+      "property": true,
+      "nullable": true,
+      "wrong_receiver_refused": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 10,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "base.log"
+  },
+  "baseline_without_fir": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisreceiverfunctionreference",
+    "harness_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 195.9,
+    "checks": {
+      "direct": false,
+      "alias": false,
+      "factory": false,
+      "top_level": false,
+      "extension": false,
+      "property": false,
+      "nullable": false,
+      "wrong_receiver_refused": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 10,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "strict.log"
+  },
+  "updated": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisreceiverfunctionreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 90.5,
+    "checks": {
+      "direct": true,
+      "alias": true,
+      "factory": true,
+      "top_level": true,
+      "extension": true,
+      "property": true,
+      "nullable": true,
+      "wrong_receiver_refused": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 7,
+    "standalone_declines": 3,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "final.log"
+  },
+  "forced_fir": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysisreceiverfunctionreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 84.9,
+    "checks": {
+      "direct": true,
+      "alias": true,
+      "factory": true,
+      "top_level": true,
+      "extension": true,
+      "property": true,
+      "nullable": true,
+      "wrong_receiver_refused": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 0,
+    "standalone_declines": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "fir.log"
+  },
+  "ordinary_typed_alias_regression": {
+    "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked Kotlin 2.4.21 Analysis API directory> --only kanalysistypedaliasreference",
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 66.5,
+    "checks": {
+      "property": true,
+      "nullable_branch": true,
+      "block_return": true,
+      "lambda_return": true,
+      "function_default": true,
+      "constructor_default": true,
+      "wrong_input_refused": true,
+      "wrong_return_refused": true,
+      "disk": true
+    },
+    "standalone_overlay_selections": 6,
+    "standalone_declines": 2,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_debug_sha256": "9947122f5090b901eb9bf58136d8cbba8ffd0bbfbafef0f042311753a6e5afd0",
+    "fir_compiler_sha256": "2fc30296c10730d40750a4a671a1419e2d7a46459a464c73f899ba5cbed4863f",
+    "log": "ordinary-alias-control.log"
+  },
+  "baseline_without_fir_setup": "A temporary test-only host completes lookup after the standalone Analysis answer, before FIR fallback.",
+  "forced_fir_setup": "The isolated editor environment omits the Analysis API directory. Its runner expects zero Analysis decisions and checks the same destinations and refusals.",
+  "scope": "Kotlin function types with an explicit receiver participate in exact reference navigation. Count and verify the receiver as the first callable input while retaining strict subtype, full-expression diagnostic, exact receiver provenance and unique source-declaration checks. Includes unbound overloaded member and property references, top-level and extension references, aliases, receiver-lambda results, and nullable branches.",
+  "direct_analysis_baseline": {
+    "log": "direct-analysis-baseline.log",
+    "raw_log_sha256": "4836af5bdd8e1e8f70ddedb2f3a318b5efb66e73acb5e8499e9b7f28492659e5",
+    "exact_targets": [],
+    "wrong_receiver_input_and_return_rejected": true
+  },
+  "direct_analysis_updated": {
+    "log": "direct-analysis-updated.log",
+    "raw_log_sha256": "49d440e8417010e7dc46829c4160c0d0d304dfa00de2ee73a5aa5bdc01431b91",
+    "exact_targets": [
+      [
+        "submit",
+        11
+      ],
+      [
+        "submit",
+        12
+      ],
+      [
+        "submit",
+        11
+      ],
+      [
+        "submit",
+        11
+      ],
+      [
+        "submit",
+        11
+      ],
+      [
+        "submitExtension",
+        6
+      ],
+      [
+        "submitTop",
+        8
+      ]
+    ],
+    "wrong_receiver_input_and_return_rejected": true
+  }
+}
