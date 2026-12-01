@@ -1303,7 +1303,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 parents = {}
                 captured, _ = mixed_worktree_snapshot(stack, checkout, admin, other_tree, files, missing=missing_files,
                     structural_roots=structural_roots, parent_identities=parents, absent_structural=absent_roots,
-                    partial_structural=not recover_directory)
+                    partial_structural=True)
                 need(all(parents.get(path, known) == known for path, known in absent_parents.items()),
                      "a structural slot parent changed identity")
                 parents.update(absent_parents)
@@ -1356,8 +1356,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     partial_leaf = not recover_directory and any(
                         root not in absent_roots and root not in files and candidate in descendants
                         for root, descendants in structural_roots.items())
-                    need(recovered_path.encode() in absent_roots or partial_leaf,
-                         "only a wholly missing structural slot or a verified destination leaf can be recovered")
+                    # A missing interior subtree is safe only when every tracked
+                    # leaf was selected by missing_directory_plan and the existing
+                    # structural root is already the verified destination directory.
+                    recovered_raw = recovered_path.encode()
+                    interior_subtree = recover_directory and any(
+                        root not in absent_roots and root not in files and
+                        recovered_raw.startswith(root + b"/") and candidates <= descendants
+                        for root, descendants in structural_roots.items())
+                    need(recovered_raw in absent_roots or partial_leaf or interior_subtree,
+                         "only a wholly missing structural slot, verified destination leaf or subtree can be recovered")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original"]
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
                      "the remaining files do not match the verified missing-path recovery shape")

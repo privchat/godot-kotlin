@@ -1,0 +1,5 @@
+# Missing interior subtree under a structural replacement
+
+The actual **Project > Tools > Recover Missing Submodule Target/Original Directory** command restores a wholly absent interior subtree of an otherwise verified file/directory replacement. The unchanged editor tests ran against the previous and current Python helpers with byte-identical official beta3 editor and Kotlin extension. Original/target stage-zero entries are mixed before invoking the command.
+
+The two positive cases restore the recorded deep/first.bin file and its wholly absent deep parent, leaving the structural directory, surviving sibling, index bytes and inode, refs and receipt untouched. Two refusals check a late occupant and an edited sibling; the former must preserve the user-created directory and its file. Existing one-leaf recovery is checked independently. Surviving paths and index/receipt evidence are checked by the harness, not inferred from a success dialogue. This does not recover anything through a surviving opposite-side file or a parent that cannot be verified.
