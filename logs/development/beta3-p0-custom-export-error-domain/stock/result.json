@@ -1,0 +1,27 @@
+{
+  "passed": false,
+  "exit": 1,
+  "markers": [
+    "CUSTOM_EXPORT_ERRORS_SHARED ready=true valid=true recovered=true preserved=true",
+    "CUSTOM_EXPORT_ERRORS_EDITOR_REFS platform=true logo=false",
+    "CUSTOM_EXPORT_ERRORS_INVALID [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [4, 4, 4, 4, 4], [4, 4, 4, 4, 4], [4294967295, 4294967295, 4294967295, 4294967295, 4294967295], [49, 49, 49, 49, 49]]",
+    "CUSTOM_EXPORT_ERRORS_RESULT failures=1"
+  ],
+  "actual_base_pck": true,
+  "base_sha256": "10584a791509235deb093e4068ebcd4cf40ae0b1fbb5e877fd8995c8ba71dc70",
+  "base_bytes": 472,
+  "initialized_and_cleaned": true,
+  "ownership": {
+    "instance_create": 1,
+    "instance_free": 1,
+    "owned_open": 2,
+    "owned_released": 2,
+    "instances_alive": 0,
+    "owned_live": 0,
+    "owned_dropped_on_free": 0,
+    "owned_gone": 0,
+    "pending_release": 0,
+    "script_refs_held": 0
+  },
+  "csharp": false
+}

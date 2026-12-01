@@ -1,0 +1,120 @@
+{
+  "base": "3e548c1d7e7df23a8bea93423497b347005f4e8e",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "stock_native_build_exit": 0,
+  "candidate_native_build_exit": 0,
+  "portable_product_exit": 0,
+  "native_before_library_sha256": "e0786390e1b403fe9ea4a4e8409dbbc97322e609da760b53be50612aef1d0af2",
+  "native_after_library_sha256": "e2517f6f0942843dd5f59822042caf5b17ffb259a06d5da50aebc419ec349190",
+  "invalid_native_before": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    [
+      4294967295,
+      4294967295,
+      4294967295,
+      4294967295,
+      4294967295
+    ],
+    [
+      49,
+      49,
+      49,
+      49,
+      49
+    ]
+  ],
+  "invalid_native_after": [
+    [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  ],
+  "sources": {
+    "binding/script-tables.gradle.kts": "8ff02759884f5f76dff2abfb2767eaf36b6792e18517af7dfd0a8f8a0978412a",
+    "binding/src/scripts/kotlin/kotlin_custom_export_platform.kt": "5843065d4e583f2906045a01a0532a2c2db2bbf2ceaeaa79fa0773b745fc4418",
+    "parity/csharp-reference/scripts/PortableDataExportReference.cs": "1caa47b38c28cbb86baa686c99bb24a339b885404f0d6f3148ad8aff043f191d",
+    "parity/custom-export-errors/probe.gd": "430036a968f20e9ce9078addca3ccca1a8e73bf2bc09353f45b913df1d97fef2",
+    "parity/custom-export-errors/run.py": "ba183bdfe75122d548123378a18c8dfb066e380dd19b68ac40ff81e22d9c43d0",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "artifact_sha256": {
+    "README.md": "e8313e6a4b32feddb06f8d90ec05bdb6ad97d2d17c8b1f9e78205c4a0d533a70",
+    "csharp/editor.log": "81e5fe618093d45392d06f49f5705c0ef3ecd70cb6d612762b8c1df28c66c5dd",
+    "csharp/result.json": "e0c2a0915888c11c857d6dbe4dd1578086ab4baab1b899b5cbe8c08f6c7d5005",
+    "csharp-provenance.json": "3897f2939b4e6e4d0cbff930f295f1ccd689c7baa6d68ca32c3c7ee118c28505",
+    "kotlin/editor-callbacks.log": "0cd42c913f046f7349b11a5dfbe707dcd25e09170819ff69e0ce99e9e68380a8",
+    "kotlin/editor.log": "6af9f84d9325c2db105ae7f26b71c55cd9ef3ae895d68272d0c75df046ffdaa8",
+    "kotlin/result.json": "cbb2fe71ccc7adb0d09d2a4675721ab96760d99c2ed3ecfb77cc9d9a46ce5da5",
+    "portable-product-control.json": "912ee650019b3ffa3ea6a3ffde5b34206a0c383aafd301336c15ac40a75e6be6",
+    "reproduce-csharp.py": "a1404d83bffdd99f43f3081d8a3c130f755624acb95e9d919da98ddabee7a866",
+    "stock/editor-callbacks.log": "0cd42c913f046f7349b11a5dfbe707dcd25e09170819ff69e0ce99e9e68380a8",
+    "stock/editor.log": "c095881db4b7ab924b03b0f958b429e26f232804693fa84705329e76b9c03363",
+    "stock/result.json": "eaee783e65825905fba79de0dab25eea98e1ea9f7b946c683d5ead1f4c18c5a4"
+  }
+}

@@ -15386,6 +15386,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/export-customization/run.py"),
                        "--logs", str(LOGS / "export-customization")],
                       "editor-export-customization", timeout=630).strip())
+        print(execute([sys.executable, str(ROOT / "parity/custom-export-errors/run.py"),
+                       "--out", str(LOGS / "custom-export-errors")],
+                      "editor-custom-export-errors", timeout=180).strip())
         verify_editor_gizmo()
         verify_editor_debugger()
         verify_editor_translation()

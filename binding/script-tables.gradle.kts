@@ -9343,6 +9343,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                         listOf("Image", "FileAccess", "godot.api.ImageFormatLoader.LoaderFlags", "Double")
                 "_put_packet_script" -> engineDerives(script.baseType, "MultiplayerPeerExtension") &&
                     method.arguments.singleOrNull()?.type == "PackedByteArray"
+                "_export_project", "_export_pack", "_export_zip", "_export_pack_patch", "_export_zip_patch" ->
+                    engineDerives(script.baseType, "EditorExportPlatformExtension") &&
+                        method.arguments.map { it.type }.let { args ->
+                            val expected = if (method.name.endsWith("_patch"))
+                                listOf("EditorExportPreset", "Boolean", "String", "PackedStringArray")
+                            else listOf("EditorExportPreset", "Boolean", "String")
+                            args.dropLast(1) == expected && args.lastOrNull() in
+                                setOf("Long", "Int", "UInt", "ULong", "godot.api.EditorExportPlatform.DebugFlags")
+                        }
                 else -> false
             }
         ) {

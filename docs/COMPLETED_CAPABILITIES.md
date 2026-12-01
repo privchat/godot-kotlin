@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 自定义导出平台的五个公开入口拒绝溢出及未定义错误码。Kotlin 和 C# 同一测试核对合法结果、恢复、基础包保全和生命周期。既有 PCK、ZIP 和补丁的实际导出与运行对照通过。[实跑](../logs/development/beta3-p0-custom-export-error-domain/manifest.json)
+
 - 独立的文件与目录结构替换已完整到位时，可以分组恢复其余双方跟踪的缺失普通文件。官方 beta3 Tools 验证正反向恢复，真实 Git 的五种布局各恢复 51 个文件，包括混合暂存与分离索引；六种拒绝保全状态。[实跑](../logs/development/beta3-p0-grouped-missing-completed-structure/manifest.json)
 
 - 私有内联可空顶层扩展的标量访问器在当前脚本实例上可进入独立调试帧。远程调试核对 setter 两个局部值和调用者栈恢复，空接收者、异实例、对象返回及两项既有工作流通过对照。[实跑](../logs/development/beta3-p0-inline-top-level-accessor-frames/result.json)

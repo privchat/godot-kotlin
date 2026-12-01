@@ -26,6 +26,12 @@ import godot.scripting.Tool
 @Tool
 class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     private var logo: ImageTexture? = null
+    private var requestedProbeError: Long? = null
+
+    fun kotlin_configure_export_probe_error(value: Long) {
+        requestedProbeError = value
+    }
+
 
     fun _initialize() {
         if (logo != null) return
@@ -85,6 +91,7 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     }
 
     fun _export_project(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long {
+        requestedProbeError?.let { return it }
         if (isMacApp(preset)) return exportStandalone(preset, debug, path, flags).value
         if (!path.endsWith(".pck")) {
             PipelineLog.note("custom_platform:reject_suffix")
@@ -96,16 +103,16 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     }
 
     fun _export_pack(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
-        exportDataOnly(preset, debug, path, zip = false)
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = false)
 
     fun _export_zip(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
-        exportDataOnly(preset, debug, path, zip = true)
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = true)
 
     fun _export_pack_patch(preset: EditorExportPreset, debug: Boolean, path: String, patches: PackedStringArray, flags: Long): Long =
-        exportDataOnly(preset, debug, path, zip = false, patches = patches)
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = false, patches = patches)
 
     fun _export_zip_patch(preset: EditorExportPreset, debug: Boolean, path: String, patches: PackedStringArray, flags: Long): Long =
-        exportDataOnly(preset, debug, path, zip = true, patches = patches)
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = true, patches = patches)
 
     private fun exportDataOnly(
         preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean, patches: PackedStringArray? = null,

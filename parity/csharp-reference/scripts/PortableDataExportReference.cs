@@ -5,6 +5,13 @@ using Godot;
 public partial class PortableDataExportReference : EditorExportPlatformExtension
 {
     private ImageTexture _logo;
+    private Error? _requestedProbeError;
+
+    public void kotlin_configure_export_probe_error(int code) => _requestedProbeError = (Error)code;
+
+    public override Error _ExportProject(EditorExportPreset preset, bool debug, string path, DebugFlags flags) =>
+        _requestedProbeError ?? Error.Failed;
+
 
     public override void _Initialize()
     {
@@ -29,16 +36,16 @@ public partial class PortableDataExportReference : EditorExportPlatformExtension
         HasFeature(preset) ? ["kotlin_pack"] : [];
 
     public override Error _ExportPack(EditorExportPreset preset, bool debug, string path, DebugFlags flags) =>
-        ExportData(preset, debug, path, zip: false);
+        _requestedProbeError ?? ExportData(preset, debug, path, zip: false);
 
     public override Error _ExportZip(EditorExportPreset preset, bool debug, string path, DebugFlags flags) =>
-        ExportData(preset, debug, path, zip: true);
+        _requestedProbeError ?? ExportData(preset, debug, path, zip: true);
 
     public override Error _ExportPackPatch(EditorExportPreset preset, bool debug, string path, string[] patches, DebugFlags flags) =>
-        ExportData(preset, debug, path, zip: false, patches);
+        _requestedProbeError ?? ExportData(preset, debug, path, zip: false, patches);
 
     public override Error _ExportZipPatch(EditorExportPreset preset, bool debug, string path, string[] patches, DebugFlags flags) =>
-        ExportData(preset, debug, path, zip: true, patches);
+        _requestedProbeError ?? ExportData(preset, debug, path, zip: true, patches);
 
     private Error ExportData(EditorExportPreset preset, bool debug, string path, bool zip, string[] patches = null)
     {

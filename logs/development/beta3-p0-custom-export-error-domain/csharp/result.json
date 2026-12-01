@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "exit": 0,
+  "markers": [
+    "CUSTOM_EXPORT_ERRORS_SHARED ready=true valid=true recovered=true preserved=true",
+    "CUSTOM_EXPORT_ERRORS_EDITOR_REFS platform=true logo=false",
+    "CUSTOM_EXPORT_ERRORS_INVALID []",
+    "CUSTOM_EXPORT_ERRORS_RESULT failures=0"
+  ],
+  "actual_base_pck": true,
+  "base_sha256": "10584a791509235deb093e4068ebcd4cf40ae0b1fbb5e877fd8995c8ba71dc70",
+  "base_bytes": 472,
+  "initialized_and_cleaned": true,
+  "ownership": null,
+  "csharp": true
+}
