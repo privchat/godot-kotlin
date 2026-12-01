@@ -1,0 +1,11 @@
+all_three_files selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt', 'ZZTerminal.kt'] callable=True jump=True
+K2 destination=res://scripts/Targets.kt line=2
+missing_middle selected=256 selected_aliases=['ZZFirst.kt'] callable=True jump=False
+missing_terminal selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt'] callable=True jump=False
+cross_file_cycle selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt'] callable=True jump=False
+wildcard_link selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt', 'ZZTerminal.kt'] callable=True jump=False
+shadowed_link selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt', 'ZZTerminal.kt'] callable=True jump=False
+continued_terminal selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt', 'ZZTerminal.kt'] callable=True jump=False
+same_file_prefix selected=256 selected_aliases=['ZZFirst.kt', 'ZZMiddle.kt', 'ZZTerminal.kt'] callable=True jump=True
+K2 destination=res://scripts/Targets.kt line=2
+over_cap selected=256 selected_aliases=['ZZLink0.kt', 'ZZLink1.kt', 'ZZLink2.kt', 'ZZLink3.kt', 'ZZLink4.kt', 'ZZLink5.kt', 'ZZLink6.kt', 'ZZLink7.kt'] callable=True jump=False

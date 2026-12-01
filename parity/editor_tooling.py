@@ -1008,6 +1008,7 @@ def main():
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
         "kbudgetlocalboundreference": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE_RESULT",
+        "kbudgetclassifierreference": "KOTLIN_BUDGET_CLASSIFIER_REFERENCE_RESULT",
     }
     if args.only in budget_references:
         probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", budget_references[args.only]))
@@ -1133,7 +1134,7 @@ def main():
                             "package proof.middle\nimport proof.target.IntRoot\n// " + "x" * 16_384
                             + "\ntypealias LateHop = IntRoot\n")
                     receiver = ""
-                    if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference"):
+                    if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference"):
                         receiver = "ExtensionReceiver."
                         (sources / "Receivers.kt").write_text(
                             "package proof.reference\nclass ExtensionReceiver\n"

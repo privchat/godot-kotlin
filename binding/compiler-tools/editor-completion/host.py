@@ -2813,6 +2813,11 @@ REFERENCE_LOCAL_RECEIVER = re.compile(
     r"\s*val[ \t]+(" + IDENTIFIER.pattern + r")[ \t]*:[ \t]*(?P<type_name>"
     + IDENTIFIER.pattern + r")[ \t]*=[ \t]*(?P=type_name)[ \t]*\([ \t]*\)[ \t]*;?\s*"
 )
+REFERENCE_CLASSIFIER = re.compile(
+    r"(?m)^[ \t]*(?:(?:public|internal|open|abstract|final|sealed)[ \t]+)*(?:class|interface)[ \t]+("
+    + IDENTIFIER.pattern + r")(?!\w)"
+)
+REFERENCE_COMPANION = re.compile(r"\bcompanion\s+object\b")
 REFERENCE_LOCAL_NEXT = re.compile(r"(?:return|throw)\b|\}")
 REFERENCE_END = re.compile(r"[ \t]*(?:(?:;[ \t]*)?(?:\r?\n|\Z)|;)")
 REFERENCE_FOLLOWING_DECLARATION = re.compile(
@@ -2904,6 +2909,27 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
     return None
 
 
+def reference_classifier_target(masked, receiver, spelling):
+    """Read the explicit receiver type of an ordinary unbound function reference."""
+    if not spelling.startswith("("):
+        return None
+    parameters = anchor_parameter_types(spelling, 0, apply_anchor_arguments, 0)
+    if parameters is None or not parameters[0] or parameters[0][0] != receiver:
+        return None
+    imports = readable_reference_imports(masked)
+    if imports is None:
+        return None
+    packages = [item.rpartition(".")[0] for item in imports if item.rpartition(".")[2] == receiver]
+    return (packages[0], receiver) if len(packages) == 1 and packages[0] else None
+
+
+def proven_reference_classifier(masked, name):
+    declarations = [item for item in REFERENCE_CLASSIFIER.finditer(masked) if item[1] == name]
+    return (len(declarations) == 1 and enclosing_scopes(masked, masked, declarations[0].start(), "") == ([], None)
+            and not REFERENCE_COMPANION.search(masked)
+            and not any(item[1] == name for item in LOCAL_BINDING.finditer(masked)))
+
+
 def explicit_reference_types(masked, offset, stop, *, local=False):
     """Dependencies and receiver of a reference that is the full initializer of a typed val."""
     head = masked[masked.rfind("\n", 0, offset) + 1:offset]
@@ -2942,7 +2968,13 @@ def explicit_reference_types(masked, offset, stop, *, local=False):
     if (following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None
             and not (local and REFERENCE_LOCAL_NEXT.match(masked, following))):
         return None
-    return dependencies, imported_alias, initializer[1] or ""
+    receiver = initializer[1] or ""
+    classifier = None
+    if receiver and not local:
+        classifier = reference_classifier_target(masked, receiver, spelling)
+        if classifier is None:
+            return None
+    return dependencies, imported_alias, receiver, classifier
 
 
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
@@ -2983,6 +3015,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     scopes, terminal_guard = scope
     reference = masked[:offset].rstrip().endswith("::")
     imported_alias = None
+    classifier = None
     local_reference_receiver = False
     if reference:
         if scopes:
@@ -2995,8 +3028,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         expected = explicit_reference_types(masked, offset, stop, local=bool(scopes))
         if expected is None:
             return False
-        arguments, imported_alias, receiver = expected
-        if receiver:
+        arguments, imported_alias, receiver, classifier = expected
+        if receiver and classifier is None:
             if not scopes or readable_reference_imports(masked) is None:
                 return False
             # Account for the whole prefix so no other statement can narrow or shadow the receiver.
@@ -3020,7 +3053,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     bindings = local_bindings(masked)
     parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and
                           has_plain_function_parameter(declaration_headers[-1], receiver))
-    if reference and receiver and not (parameter_receiver or local_reference_receiver):
+    if reference and receiver and not (parameter_receiver or local_reference_receiver or classifier):
+        return False
+    if classifier is not None and receiver in bindings:
         return False
     if (safe_call or guarded_receiver or grouped_receiver) and not parameter_receiver:
         # The receiver must keep its binding through the type test. Entering a confirmed branch
@@ -3117,28 +3152,45 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         if view.package in call_scope and name in view.names:
             candidates.append((path, view))
 
-    alias_imports = []
-    followed_aliases = set()
-
-    def follow_alias(key, scope, remaining, arity=0):
-        package, alias_name = key
+    def visible_snapshot(key, scope):
+        package, declared = key
         matches = declarations.get(key, ())
-        if (remaining <= 0 or key in followed_aliases or len(matches) != 1
-                or any((other, alias_name) in declarations for other in scope - {package})):
+        if len(matches) != 1 or any((other, declared) in declarations for other in scope - {package}):
             return None
-        followed_aliases.add(key)
         index = matches[0]
         path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
         if path is None or path == overlays[0]:
             return None
         try:
-            alias_text = preserved_mask(path.read_bytes().decode("utf-8", errors="replace"))
+            return index, preserved_mask(path.read_bytes().decode("utf-8", errors="replace"))
         except OSError:
             return None
+
+    additional_imports = []
+    if classifier is not None:
+        witness = visible_snapshot(classifier, call_scope)
+        if witness is None or not proven_reference_classifier(witness[1], receiver):
+            return False
+        imports = readable_reference_imports(witness[1])
+        if imports is None:
+            return False
+        additional_imports.extend(imports)
+
+    followed_aliases = set()
+
+    def follow_alias(key, scope, remaining, arity=0):
+        if remaining <= 0 or key in followed_aliases:
+            return None
+        witness = visible_snapshot(key, scope)
+        if witness is None:
+            return None
+        followed_aliases.add(key)
+        index, alias_text = witness
+        _, alias_name = key
         imports = readable_reference_imports(alias_text)
         if imports is None:
             return None
-        alias_imports.extend(imports)
+        additional_imports.extend(imports)
         alias_scope = visible_packages(entries[index][0])
         return reference_alias_dependencies(
             alias_text, len(alias_text), alias_name, imports, arity,
@@ -3157,7 +3209,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         required.update(scope_types(header))
     # An argument's or a receiver's type decides which overload wins, so a local's own declaration has to
     # be in the corpus too. Names this reader cannot finish refuse rather than assume a built-in type.
-    if receiver and not parameter_receiver and bindings.get(receiver) is None:
+    if receiver and not parameter_receiver and classifier is None and bindings.get(receiver) is None:
         return False
     pending = deque(sorted(set(arguments) | ({receiver} if receiver else set())))
     expanded = set()
@@ -3188,7 +3240,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     if imported_alias is not None or (reference and receiver):
         # An imported nested type can depend on its containing classifier, which is
         # declared outside the import's immediate package. Keep each possible owner.
-        for imported in [*alias_imports, *IMPORT.findall(masked)]:
+        for imported in [*additional_imports, *IMPORT.findall(masked)]:
             package = ""
             for part in imported.split("."):
                 if (package, part) in declarations:

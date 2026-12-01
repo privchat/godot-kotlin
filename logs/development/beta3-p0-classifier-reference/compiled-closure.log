@@ -1,0 +1,14 @@
+explicit_class selected=256 receiver=True exact=True fallback=True jump=True
+K2 selected=res://scripts/ZZWinner.kt line=2 production_allowed=True
+explicit_interface selected=256 receiver=True exact=True fallback=True jump=True
+K2 selected=res://scripts/ZZWinner.kt line=2 production_allowed=True
+omitted_classifier selected=256 receiver=False exact=True fallback=True jump=False
+omitted_overload selected=256 receiver=True exact=False fallback=True jump=False
+K2 selected=res://scripts/Any.kt line=2 production_allowed=False
+object_value selected=256 receiver=True exact=True fallback=True jump=False
+companion_conflict selected=256 receiver=True exact=True fallback=True jump=False
+wrong_receiver_type selected=256 receiver=True exact=True fallback=True jump=False
+wildcard_only selected=256 receiver=True exact=True fallback=True jump=False
+computed_receiver selected=256 receiver=True exact=True fallback=True jump=False
+shadowed_receiver selected=256 receiver=True exact=True fallback=True jump=False
+alias_owner selected=256 receiver=True exact=True fallback=True jump=False
