@@ -1,0 +1,5 @@
+editor: verified Godot_v4.8-beta3_macos.arm64.zip
+export_templates: verified Godot_v4.8-beta3_export_templates.tpz
+mono: verified Godot_v4.8-beta3_mono_macos.arm64.zip
+analysis API: verified 10 pinned jars
+CI_PREFLIGHT passed (4.8-beta3 c51ff06e8836a70ea905701c081bf94124dcd6ce)

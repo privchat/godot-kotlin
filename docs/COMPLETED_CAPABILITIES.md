@@ -33,6 +33,10 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 可选 Analysis API 支持带括号的已核验接收者。四个真实 CodeEdit 跳转和三个错误签名、可空接收者或不可见扩展拒绝均通过；默认 FIR 原有行为不变。[CodeEdit 验收](../logs/development/beta3-p0-grouped-bound-receiver-navigation/result.json)
+- 对编译器已确认显式返回目标的同步值回调，远程调试保留调用方帧。正常返回、带标签的空返回、抛出异常和真正的嵌套引擎调用均通过。独立异步回调帧仍待实现。[远程调试验收](../logs/development/beta3-p0-returning-stored-lambda-frame/result.json)
+- 工作文件版本能核验时，关联工作树支持混合暂存下普通文件的正反向交换，并保全索引字节、inode 和引用。工作树匹配当前 HEAD 后支持单独修复索引。[Git 恢复验收](../logs/development/beta3-p0-submodule-ordinary-mixed-staging/result.json)
+- 序列化字典的打包数组按 Variant 类型和顺序比较，保留双精度并遵循原生单精度比较。官方 C# 对照覆盖正负零、NaN、向量以及普通 Array 和其他打包类型拒绝。[C# 对照](../logs/development/beta3-p0-packed-dictionary-values/result.json)
 - CodeEdit 的官方 beta3 无头流程中，可选 Analysis API 能解析带限定接收者的扩展函数引用。四个明确落点和三个拒绝用例与默认 FIR 一致，文件内容未改写。[扩展引用导航验收](../logs/development/beta3-p0-bound-extension-reference-navigation/result.json)
 - 已存储的 `Unit` 回调如果在另一个或后续引擎调用帧执行，不会把该帧误标成定义回调的方法。正常与异常均保留调用者的局部变量，嵌套引擎方法仍可真实停驻。[回调帧归属验收](../logs/development/beta3-p0-foreign-stored-lambda-frame/result.json)
 - 已记录的子模块文件与目录互换可在核验过的混合暂存下继续，工作文件恢复后可单独修复索引。验收核对正反向恢复、索引字节与 inode 保全，以及拒绝未知内容和确认后的变动。[混合暂存验收](../logs/development/beta3-p0-submodule-structural-mixed-staging/result.json)
