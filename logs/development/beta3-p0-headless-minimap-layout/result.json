@@ -1,0 +1,47 @@
+{
+  "frozen_failure_commit": "16520791cadcd04cc7e418f9fd2ed6d424e3e319",
+  "specialist_baseline": "fee261cf4f39357bcd48f65e08fcad65c329baa2",
+  "engine": "4.8.beta3.official.c51ff06e8 macOS arm64",
+  "latest_baseline_reproduced": false,
+  "scope": "Headless test plugin only. No engine diagnostics are filtered. Window minimap behavior is not covered.",
+  "fixture_sha256": "0a56352a1f18a80ac7b9bc90384478ad75ddfe20c049f83067c03d0ac775eb0e",
+  "verified_input_preflight": true,
+  "candidate_runs": {
+    "delegated-1": {
+      "engine_exit": 0,
+      "marker": "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT failures=0"
+    },
+    "delegated-2": {
+      "engine_exit": 0,
+      "marker": "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT failures=0"
+    },
+    "delegated-3": {
+      "engine_exit": 0,
+      "marker": "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT failures=0"
+    },
+    "kinheritedargumentlabels": {
+      "engine_exit": 0,
+      "marker": "KOTLIN_INHERITED_ARGUMENT_LABEL_RESULT failures=0"
+    },
+    "kconstructoraliasargumentlabels": {
+      "engine_exit": 0,
+      "marker": "KOTLIN_CONSTRUCTOR_ALIAS_ARGUMENT_LABEL_RESULT failures=0"
+    },
+    "kquotedlabelglyphs": {
+      "engine_exit": 0,
+      "marker": "KOTLIN_QUOTED_LABEL_MIDDLE_RESULT failures=0"
+    }
+  },
+  "log_sha256": {
+    "before-engine.log": "ce030d278dd59766dee0e376aeb941a44a11d189b2c87cc48ff325ba97846630",
+    "delegated-1-engine.log": "24980948e26f9f424ef434bb66df167dde4823157526f33c5fc4791eef0a0483",
+    "delegated-2-engine.log": "2f4505d87697c5d8578541c696af38ab4ac7cbc5bfec2a4315e38f93a89ed42f",
+    "delegated-3-engine.log": "e17bda1de23aacd0076cd5d016b0b005cf4e3699368dc126a5d602bb414d8e36",
+    "frozen-ci-results.json": "7dcc85ee65344f0dcdad61927c8098a1454dead0f6529f61a6c9a37e3f376d8c",
+    "frozen-delegated-engine.log": "b81d95c0fc3e9098168df37d90250044019be61d3d01d32b8b7f6c4a3aade946",
+    "kconstructoraliasargumentlabels-engine.log": "c287d1d08ef299bfe63c0e6a3764b3c3a69cb26193fd4224606804eeea960ce7",
+    "kinheritedargumentlabels-engine.log": "3fb93d8623c46b6863bab11d86f6e2461ff448accdf635ca53b413fe7867e616",
+    "kquotedlabelglyphs-engine.log": "0580823227784ebf96570991017882278f682619edd1e85cb6c186f3de981635",
+    "preflight.log": "fac0efa8d6b7a26804384a92f208ba83b4b50dd0ff2695f78f24c74bf481053f"
+  }
+}

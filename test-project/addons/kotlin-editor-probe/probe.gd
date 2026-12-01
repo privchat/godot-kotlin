@@ -4,6 +4,10 @@ extends EditorPlugin
 var failures := 0
 
 func _enter_tree() -> void:
+	# The beta3 headless viewport can produce a negative minimap wrap line during layout.
+	# These isolated probes verify editing and navigation, so leave minimap drawing to window tests.
+	if DisplayServer.get_name() == "headless" and not OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE").is_empty():
+		EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "1":
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
