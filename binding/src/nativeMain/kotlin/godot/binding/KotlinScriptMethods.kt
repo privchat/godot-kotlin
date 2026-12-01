@@ -1960,10 +1960,14 @@ internal class ScriptCallFrame(
      * A freed or null wrapper answers NIL, matching GDScript's `null`, rather than an OBJECT Variant whose
      * id points at nothing.
      */
-    private fun returnObjectId(value: Long?) {
+    private fun returnObjectId(value: Long?, missingError: Long? = null) {
         val pointer = value?.let { NodeAccess.pointerOrNull(it) }
         val toVariant = if (pointer == null) null else Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT)
         if (pointer == null || toVariant == null) {
+            if (missingError != null) {
+                returnLong(missingError)
+                return
+            }
             variantWriteNil(rReturn)
             ok(rError)
             return
@@ -1974,6 +1978,29 @@ internal class ScriptCallFrame(
             toVariant.invoke(rReturn, holder.ptr)
         }
         ok(rError)
+    }
+
+    /** A loader result is a live Resource or a non-OK Godot error before native narrowing. */
+    fun returnResourceLoadResult(value: Any?) {
+        val failed = godot.api.GodotError.FAILED.value
+        val id = (value as? godot.scripting.GodotScript)?.instanceId
+        if (id != null && NodeAccess.isClassOf(id, "Resource")) {
+            returnObjectId(id, missingError = failed)
+            return
+        }
+        val code = when (value) {
+            is godot.api.GodotError -> value.value
+            is Long -> value
+            is Int -> value.toLong()
+            is Short -> value.toLong()
+            is Byte -> value.toLong()
+            is ULong -> value.takeIf { it <= Long.MAX_VALUE.toULong() }?.toLong()
+            is UInt -> value.toLong()
+            is UShort -> value.toLong()
+            is UByte -> value.toLong()
+            else -> null
+        }
+        returnLong(code?.takeIf { it in failed..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value } ?: failed)
     }
 
     /** A declared `Node` return value. */

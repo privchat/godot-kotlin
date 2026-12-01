@@ -1,0 +1,12 @@
+$ /private/tmp/godot-r110-load-result.T1Kgdg/csharp/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r110-load-result.T1Kgdg/csharp/work/project --script /private/tmp/godot-r110-load-result.T1Kgdg/csharp/work/project/probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+RESOURCE_LOADER_ERROR_CASE mode=success thread=[0, 3, "authored resource"] subthread=[0, 3, "authored resource"] direct=unchecked passed=true
+ERROR: Failed loading resource: res://legal-false.kerror.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://legal-true.kerror.
+   at: _load (core/io/resource_loader.cpp:317)
+RESOURCE_LOADER_ERROR_CASE mode=legal thread=[0, 2, ""] subthread=[0, 2, ""] direct=30 passed=true
+RESOURCE_LOADER_ERROR_RESULT failures=0 held=true fallback=true unregistered=true unaffected=true released=true
+
+[exit 0]

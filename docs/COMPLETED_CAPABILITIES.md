@@ -33,6 +33,8 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 自定义资源加载器避免把空结果、非资源值或非法错误码误报为已加载。12 项真实线程加载及子线程状态、备用加载器、注销、释放通过，官方 C# 的正常资源与合法错误对照一致。 [实跑](../logs/development/beta3-p0-resource-loader-error-domain/manifest.json)
+
 - glTF 其余十个导入及导出回调错误签名实跑 90 格，保留三个合法状态，拒绝六类非法值。验证真实场景、PNG、GLB、回退与注销，四组官方 C# 共享工作流一致。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
 
 - glTF 解析后处理、场景转换后处理和预序列化在原生窄化前将六种非法错误码映射为 FAILED。文件和缓冲区导入均拒绝错误；导出保留引擎的继续行为。官方 .NET 和 Kotlin 共享对照通过。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)

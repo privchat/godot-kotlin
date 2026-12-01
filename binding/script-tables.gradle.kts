@@ -9222,6 +9222,14 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("        kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name},")
             line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
             line("    ) { $call }")
+        } else if (method.name == "_load" && engineDerives(script.baseType, "ResourceFormatLoader") &&
+            method.arguments.map { it.type }.let { args ->
+                args.dropLast(1) == listOf("String", "String", "Boolean") && args.lastOrNull() in
+                    setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte",
+                        "godot.api.ResourceFormatLoader.CacheMode", "godot.api.ResourceLoader.CacheMode")
+            }
+        ) {
+            line("    frame.returnResourceLoadResult($call)")
         } else if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "GltfImageExport") {

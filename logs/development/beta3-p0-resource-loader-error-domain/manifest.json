@@ -1,0 +1,113 @@
+{
+  "base": "b4ee74aa4d4be59a5880d5787f91c884fd43d4f6",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "28c5b38080d7fd6287594a7d7f7b34ea1df37663572662511021648250f3c9b8",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt": "d7d21be129437d6acc5bb83ded609fcb43761a89a9edc86de8b502b582fbffbf",
+    "binding/src/scripts/kotlin/kotlin_loader_error_domain.kt": "f3de498551e0a4ed4ed222402572d29567ee6755ce9211a122715017a8cdab93",
+    "binding/src/scripts/kotlin/kotlin_loader_error_fallback.kt": "9d2ade980c4dda8c00afb52c062829845ed9d2c99fff4998f7fe4ab59f5af154",
+    "parity/resource-loader-error-domain/probe.gd": "3f64049fc3f93533fddfc0b568e8fc9e071d4d1933df6d836b57f7533198ff40",
+    "dev.py": "c1b990b71dfd92ecb352303d666640279577aaf71c96109a6ad29889a12878d6"
+  },
+  "library_sha256": {
+    "before": "bef3b30f236b23bdf342f55cb5e7951d851e83d2158eee9bae0b1ea6fb0b9ce7",
+    "after": "56fbf82c55cf19a2d3c9896fa418ddea25e02b42c3739b3b05875f51f0f98b3f"
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "probe_exits": {
+    "before": 1,
+    "after": 0
+  },
+  "standard_kotlin_api_regression_exit": 0,
+  "csharp_control": {
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "dotnet": "10.0.403",
+    "build": {
+      "exit": 0,
+      "seconds": 2.1
+    },
+    "import": {
+      "exit": 0,
+      "seconds": 3.2
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.4,
+      "markers": [
+        "RESOURCE_LOADER_ERROR_CASE mode=success thread=[0, 3, \"authored resource\"] subthread=[0, 3, \"authored resource\"] direct=unchecked passed=true",
+        "RESOURCE_LOADER_ERROR_CASE mode=legal thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=30 passed=true",
+        "RESOURCE_LOADER_ERROR_RESULT failures=0 held=true fallback=true unregistered=true unaffected=true released=true"
+      ]
+    },
+    "assembly_sha256": "459723fa9e11a55805ce48e5db03b3b262a02d8d721e44990954de6fd68b6805"
+  },
+  "before": [
+    "RESOURCE_LOADER_ERROR_CASE mode=success thread=[0, 3, \"authored resource\"] subthread=[0, 3, \"authored resource\"] direct=unchecked passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=legal thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=30 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=typed thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=unchecked passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=unsigned thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=4294967296 passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=wide thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=4294967296 passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=negative thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=-4294967296 passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=invalid thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=49 passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=numericzero thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=0 passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=text thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=no resource passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=float thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=1.0 passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=wrongobject thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=<RefCounted#-9223372006471236095> passed=false",
+    "RESOURCE_LOADER_ERROR_CASE mode=nil thread=[0, 3, \"\"] subthread=[0, 3, \"\"] direct=<null> passed=false",
+    "RESOURCE_LOADER_ERROR_RESULT failures=10 held=true fallback=true unregistered=true unaffected=true released=true"
+  ],
+  "after": [
+    "RESOURCE_LOADER_ERROR_CASE mode=success thread=[0, 3, \"authored resource\"] subthread=[0, 3, \"authored resource\"] direct=unchecked passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=legal thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=30 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=typed thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=unchecked passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=unsigned thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=wide thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=negative thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=invalid thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=numericzero thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=text thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=float thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=wrongobject thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_CASE mode=nil thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+    "RESOURCE_LOADER_ERROR_RESULT failures=0 held=true fallback=true unregistered=true unaffected=true released=true"
+  ],
+  "log_sha256": {
+    "after-build.log": "abcd9c1a1dca1b59edec9bf4ade761145f2971cbafbac21891b94c3ed42b89b9",
+    "after.log": "eacfac6487275617dad38869c376d625bb9769cfca5a7101e7c4a4711ba60b57",
+    "before-build.log": "6bc402af6dc54f47e6a46a0ee7b089c7dd1e0a5985ddf035e90832c83a803393",
+    "before.log": "875bbc3b75541a615c0d3aee261951c10ad1c61ce0cdd11cbf9e3d964b3bc8df",
+    "controls.log": "711bc5cc70c0b73113ec52a8708063d2ccfe87b09f1290a9dbd6273c4099e5dd",
+    "csharp-probe.log": "03afc87ca9345a5d109dc8d9cc202fd1623bb9a743b827357034296232f56320",
+    "existing-resource-virtuals.log": "22e712c40df701e4bfeee075afe91b143dd971a50dea7a55c0b55473fa202eb8",
+    "gate.log": "e7a42826a1bfb16cab67d932992c13c21a5d31b544b4778ffc7fd4926870e795",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

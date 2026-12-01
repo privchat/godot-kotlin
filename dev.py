@@ -11924,6 +11924,26 @@ def verify_gltf_error_edges():
     print("glTF callback errors: 90 exact status and engine workflow cases passed")
 
 
+def verify_resource_loader_error_domain():
+    name = "resource-loader-error-domain"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/resource-loader-error-domain/probe.gd")], name, timeout=60)
+    modes = ("success", "legal", "typed", "unsigned", "wide", "negative", "invalid",
+             "numericzero", "text", "float", "wrongobject", "nil")
+    expected = sorted(f"ERROR: Failed loading resource: res://{mode}-{subthreads}.kerror."
+                      for mode in modes[1:] for subthreads in ("false", "true"))
+    trace = [line for line in output.splitlines() if line.startswith("RESOURCE_LOADER_ERROR_CASE ")]
+    final = ("RESOURCE_LOADER_ERROR_RESULT failures=0 held=true fallback=true "
+             "unregistered=true unaffected=true released=true")
+    if (final not in output.splitlines() or len(trace) != len(modes)
+            or any(not line.startswith(f"RESOURCE_LOADER_ERROR_CASE mode={mode} ")
+                   or not line.endswith(" passed=true") for mode, line in zip(modes, trace))
+            or sorted(export_log_errors(output)) != expected
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"resource loader error domain failed; see logs/development/{name}.log")
+    print("resource loader responses: all threaded states, error domain, fallback and cleanup passed")
+
+
 GLTF_SCENE_NODE_WORKFLOW = (
     "GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true"
 )
@@ -14169,6 +14189,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-306 (matrix 1.15): resource & translation virtuals through ResourceLoader/ResourceSaver/TranslationServer.
         run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
+        verify_resource_loader_error_domain()
         run_scene("mixer_post_process_probe", "mixer-post-process-probe", expected="MIXER_POST_PROCESS_RESULT failures=0", error_lines=0)
         run_scene("window_minimum_probe", "window-minimum-probe", expected="WINDOW_MINIMUM_RESULT failures=0", error_lines=0)
         run_scene("nullable_ulong_probe", "nullable-ulong-probe", expected="NULLABLE_ULONG_RESULT failures=0", error_lines=12)
