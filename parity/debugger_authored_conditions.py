@@ -1756,6 +1756,28 @@ def when_parameterized_continuation(source):
     return fixture, expected
 
 
+def when_callable_projected_continuation(source):
+    function = "kotlin_when_callable_projected_continuation"
+    body = method_lines(source, function)
+    first, second, third, returned = [
+        next(line for line, text in body if marker in text)
+        for marker in ("Callable subject", "Projected subject", "Star-projected subject", 'return "$first:')
+    ]
+    non_expressions = [line for line, text in body if text.strip() in {
+        "val number:", "val projected:", "((text: String) -> Long)? = (",
+        "MutableList<out Number> = (", "MutableList<*> = (", ")",
+    }]
+    fixture = {
+        "anchors": sorted([first, second, third, returned, *non_expressions]),
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "7:10:1:2:ABC"],
+    }
+    snapshots = ((first, ""), (second, "A"), (third, "AB"), (returned, "ABC"))
+    expected = [([STORE, line, function], {"continuationTrace": trace, "number": 2})
+                for line, trace in snapshots]
+    return fixture, expected
+
+
 def commented_inline_entries(source):
     function = "kotlin_commented_inline_entries"
     body = method_lines(source, function)
@@ -4506,6 +4528,7 @@ CASES = {
     "when-bound-continuation": when_bound_continuation,
     "when-typed-continuation": when_typed_continuation,
     "when-parameterized-continuation": when_parameterized_continuation,
+    "when-callable-projected-continuation": when_callable_projected_continuation,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,

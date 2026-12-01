@@ -252,39 +252,47 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     }
 
     private static final class WhenSubjectPrefix {
-        private enum Part { START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, TYPE_END, INITIALIZER }
+        private enum Part { START, BINDING_NAME, SEPARATOR, TYPE, INITIALIZER }
         private Part part = Part.START;
-        private int typeArguments;
+        private final ArrayDeque<IElementType> typeClosers = new ArrayDeque<>();
+        private boolean sawTypeName;
 
         boolean advance(IElementType token) {
             part = switch (part) {
                 case START -> token == KtTokens.VAL_KEYWORD ? Part.BINDING_NAME : null;
                 case BINDING_NAME -> token == KtTokens.IDENTIFIER ? Part.SEPARATOR : null;
-                case SEPARATOR -> token == KtTokens.COLON ? Part.TYPE_NAME :
+                case SEPARATOR -> token == KtTokens.COLON ? Part.TYPE :
                     token == KtTokens.EQ ? Part.INITIALIZER : null;
-                case TYPE_NAME -> token == KtTokens.IDENTIFIER ? Part.TYPE_SUFFIX : null;
-                case TYPE_SUFFIX, TYPE_END -> advanceTypeSuffix(token);
+                case TYPE -> advanceType(token);
                 case INITIALIZER -> null;
             };
             return part != null;
         }
 
-        private Part advanceTypeSuffix(IElementType token) {
-            if (part == Part.TYPE_SUFFIX && token == KtTokens.DOT) return Part.TYPE_NAME;
-            if (part == Part.TYPE_SUFFIX && token == KtTokens.LT) {
-                typeArguments++;
-                return Part.TYPE_NAME;
+        // The compiler has already accepted the subject type. This lexical scan only finds
+        // its outer '=' and stops if a delimiter cannot be accounted for. The initializer
+        // must still match the exact IR operand coordinate before a breakpoint can be emitted.
+        private Part advanceType(IElementType token) {
+            if (token == KtTokens.EQ) {
+                return sawTypeName && typeClosers.isEmpty() ? Part.INITIALIZER : null;
             }
-            if (part == Part.TYPE_SUFFIX && token == KtTokens.QUEST) return Part.TYPE_END;
-            if (typeArguments != 0) {
-                if (token == KtTokens.COMMA) return Part.TYPE_NAME;
-                if (token == KtTokens.GT) {
-                    typeArguments--;
-                    return Part.TYPE_SUFFIX;
-                }
-                return null;
+            if (token == KtTokens.LT || token == KtTokens.LPAR) {
+                typeClosers.push(token == KtTokens.LT ? KtTokens.GT : KtTokens.RPAR);
+                return Part.TYPE;
             }
-            return token == KtTokens.EQ ? Part.INITIALIZER : null;
+            if (token == KtTokens.GT || token == KtTokens.RPAR) {
+                return token == typeClosers.pollFirst() ? Part.TYPE : null;
+            }
+            if (token == KtTokens.IDENTIFIER) {
+                sawTypeName = true;
+                return Part.TYPE;
+            }
+            if (token == KtTokens.DOT || token == KtTokens.QUEST || token == KtTokens.ARROW ||
+                token == KtTokens.SUSPEND_KEYWORD || token == KtTokens.AND) return Part.TYPE;
+            if (token == KtTokens.COLON) return typeClosers.peekFirst() == KtTokens.RPAR ? Part.TYPE : null;
+            if (token == KtTokens.IN_KEYWORD || token == KtTokens.OUT_KEYWORD || token == KtTokens.MUL)
+                return typeClosers.peekFirst() == KtTokens.GT ? Part.TYPE : null;
+            return token == KtTokens.COMMA && !typeClosers.isEmpty() ? Part.TYPE : null;
         }
 
         boolean startsExpression(IElementType token) {

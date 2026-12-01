@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8826, 8835, 8843, 8848] log=/private/tmp/godot-r72-debug-after.log case=when-callable-projected-continuation

@@ -5122,6 +5122,46 @@ class BreakStore : GodotScript() {
         return "$first:$second:$measured:$continuationTrace"
     }
 
+    private fun continuationCallableSubject(tag: String, number: Long): (String) -> Long {
+        val subject = continuationWhenSubject(tag, number)
+        return { text -> subject + text.length }
+    }
+
+    private fun continuationProjectedSubject(tag: String, number: Long): MutableList<Long> =
+        mutableListOf(continuationWhenSubject(tag, number))
+
+    fun kotlin_when_callable_projected_continuation(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        val number = 2L
+        val first = when (
+            val number:
+                ((text: String) -> Long)? = (
+                /* Callable subject sees the outer number. */ continuationCallableSubject("A", number + 3L)
+            )
+        ) {
+            null -> -1L
+            else -> number("xy")
+        }
+        val second = when (
+            val projected:
+                MutableList<out Number> = (
+                /* Projected subject uses the first result. */ continuationProjectedSubject("B", first + 3L)
+            )
+        ) {
+            else -> projected.single().toLong()
+        }
+        val third = when (
+            val projected:
+                MutableList<*> = (
+                /* Star-projected subject uses the second result. */ continuationProjectedSubject("C", second + 3L)
+            )
+        ) {
+            else -> projected.size
+        }
+        return "$first:$second:$third:$number:$continuationTrace"
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

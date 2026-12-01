@@ -1,0 +1,154 @@
+{
+  "status": "passed",
+  "scope": "Godot remote source breakpoints before bound when initializers with nullable function, generic variance, or star-projected declared types",
+  "baseline": "453861dcc64baef705fdc4842f87536ad064c2a7 with the same regression project and test harness",
+  "engine": "Godot 4.8-beta3 official c51ff06e8 macOS arm64",
+  "build_command": "binding/gradlew --offline --no-daemon --max-workers=2 deployDebugMacos, run from binding/",
+  "verification": "Exact operands and then caller return; no declaration or type-only line stops. Caller number stays 2, initializer trace advances once from empty to ABC, false branch stays disabled, and no Kotlin instances remain.",
+  "results": {
+    "baseline": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-callable-projected-continuation --log <record>.log",
+      "log": "baseline.log",
+      "log_sha256": "5309663731efe25b651a23d87c784d2686433e0032573e6b558f0d34736963c7",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 1,
+      "result": [
+        [
+          [
+            "disabled:",
+            "7:10:1:2:ABC"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 1,
+      "native_sha256": "c25606260fd529ba3ee7b8a24a093f0c1c69e2a6a61c05af742e61121e6dc12e",
+      "native_gate": "verifyNativeOnly: 2521 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "build": "BUILD SUCCESSFUL in 2m 41s"
+    },
+    "candidate": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-callable-projected-continuation --log <record>.log",
+      "log": "candidate.log",
+      "log_sha256": "fef414e1ca3d7ea6daeb3e8e7693cd592af495bc50c88d14aaff64c6455eaa89",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 4,
+      "result": [
+        [
+          [
+            "disabled:",
+            "7:10:1:2:ABC"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 0,
+      "native_sha256": "bfec912b10332c02b9686a472a5984dc5dbc57026f1e6871cc0aedefc79009ba",
+      "native_gate": "verifyNativeOnly: 2546 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+      "build": "BUILD SUCCESSFUL in 2m 25s"
+    },
+    "when-bound-continuation": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-bound-continuation --log <record>.log",
+      "log": "when-bound-continuation.log",
+      "log_sha256": "43f5f9a877e3026c2e7f48e92803c83a0bd6fe8142b1655ae99c8b5c9277431a",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 6,
+      "result": [
+        [
+          [
+            "disabled:",
+            "10:20:3:SATB"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 0
+    },
+    "when-typed-continuation": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-typed-continuation --log <record>.log",
+      "log": "when-typed-continuation.log",
+      "log_sha256": "31aae0e6682ccbfdb101db48c1d4589a9c9105c9fd1bf68079dce00f4b0abb51",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 6,
+      "result": [
+        [
+          [
+            "disabled:",
+            "10:20:3:SATB"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 0
+    },
+    "when-parameterized-continuation": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-parameterized-continuation --log <record>.log",
+      "log": "when-parameterized-continuation.log",
+      "log_sha256": "34b3f5c4425e52d8c60fe6c72f203b4afef554b965bf2f16058dc6e4b8c4f98a",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 5,
+      "result": [
+        [
+          [
+            "disabled:",
+            "10:20:3:SATB"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 0
+    },
+    "when-grouped-subject": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-grouped-subject --log <record>.log",
+      "log": "when-grouped-subject.log",
+      "log_sha256": "b747f37951f6ee9681cbec67bc903b938ee614e5512fa3686f5f333448e0f6c3",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 7,
+      "result": [
+        [
+          [
+            "disabled:",
+            "10:20:30:5:SATBU"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 0
+    },
+    "when-dynamic-labels": {
+      "command": "python3 parity/debugger_authored_conditions.py --case when-dynamic-labels --log <record>.log",
+      "log": "when-dynamic-labels.log",
+      "log_sha256": "08ac8e72158c0417ff42750a0bece238009cfa33c58048decc6faa8902f0544d",
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 26,
+      "result": [
+        [
+          [
+            "listed:other:13:satcd",
+            "listed:two:11:sabtc",
+            "range:inside:19:sabrtcd",
+            "fallback:inside:23:sabrntcd",
+            "outside:other:23:sabrntcd",
+            "zero:5:sz",
+            "other:7:szn"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "probe_exit": 0
+    }
+  }
+}

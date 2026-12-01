@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r72-debug/parity/debugger_authored_conditions.py", line 4738, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r72-debug/parity/debugger_authored_conditions.py", line 4732, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r72-debug/parity/debugger_authored_conditions.py", line 4716, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 8826, 'kotlin_when_callable_projected_continuation'], {'continuationTrace': '', 'number': 2}), (['res://scripts/break_store.kt', 8835, 'kotlin_when_callable_projected_continuation'], {'continuationTrace': 'A', 'number': 2}), (['res://scripts/break_store.kt', 8843, 'kotlin_when_callable_projected_continuation'], {'continuationTrace': 'AB', 'number': 2}), (['res://scripts/break_store.kt', 8848, 'kotlin_when_callable_projected_continuation'], {'continuationTrace': 'ABC', 'number': 2})], got [(['res://scripts/break_store.kt', 8848, 'kotlin_when_callable_projected_continuation'], {'continuationTrace': 'ABC', 'number': 2})], see /private/tmp/godot-r72-debug-before.log
