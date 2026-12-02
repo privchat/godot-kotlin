@@ -113,7 +113,7 @@ fun EditorInspectorPlugin.addPropertyBatch(
 
 private const val MULTIPLE_CHANGED = "multiple_properties_changed"
 
-private fun inspectorTarget(id: Long, type: String): Long? {
+internal fun inspectorTarget(id: Long, type: String): Long? {
     var target: Long? = null
     NodeAccess.callGenerated(id, type, "get_edited_object", 2050059866L, 0, emptyList(),
         consumeRaw = { target = liveObjectId(it) })

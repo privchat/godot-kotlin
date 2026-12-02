@@ -1,0 +1,22 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+R160_CANVAS listed=1 invoked=1 payload={ &"hovered_nodes": [Overlay:<ColorRect#1433042752892>, Backdrop:<ColorRect#1433009198455>], &"mouse_position": (-375.0, -294.0) }
+R160_METADATA builtin=24 class= script=<Object#null> position=5
+R160_INSPECT inspector=Author:<Node2D#1432992421236>
+R160_PROPERTY amount visible=true
+R160_ROW rect=[P: (542.0, 183.0), S: (174.0, 29.0)] point=(557.0, 197.5) viewport=[P: (0.0, 0.0), S: (2.0, 2.0)]
+R160_INSPECTOR found=true listed=1 invoked=1 payload={ &"property": @EditorPropertyFloat@20816:<EditorPropertyFloat#1434754028951>, &"object": Author:<Node2D#1432992421236>, &"property_name": &"amount" }

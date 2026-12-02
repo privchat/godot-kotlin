@@ -3874,6 +3874,40 @@ internal fun readEditorPathMenuContext(value: GDExtensionConstVariantPtr?): godo
     return godot.scripting.EditorPathMenuContext.ScriptDocument(path, resource)
 }
 
+internal fun readEditorObjectMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.EditorObjectMenuContext? {
+    if (value == null || !godot.api.Thread.isMainThread() || !godot.api.Engine.isEditorHint()) return null
+    fun instance(field: GDExtensionConstVariantPtr): Long? = when (variantTypeOf(field)) {
+        GDEXTENSION_VARIANT_TYPE_OBJECT -> Gd.variantGetObjectInstanceId?.invoke(field)?.toLong()
+        GDEXTENSION_VARIANT_TYPE_NIL -> 0L
+        else -> null
+    }
+    if (isTypedEditorMenu(value, 2L)) {
+        val position = readEditorMenuField(value, "mouse_position") {
+            readMath(it, MathKind.VECTOR2)?.takeIf { coordinates -> coordinates.all(Double::isFinite) }?.toVector2()
+        } ?: return null
+        val hits = readEditorMenuField(value, "hovered_nodes") { array ->
+            val objectType = GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()
+            // Beta3 builds TypedArray<CanvasItem *> with the Object builtin and no class/script tag.
+            if (variantTypeOf(array) != GDEXTENSION_VARIANT_TYPE_ARRAY || typedArrayElementBuiltin(array) != objectType ||
+                objectClassMetadata(array, objectType) != ("" to 0L)
+            ) return@readEditorMenuField null
+            walkIndexedWith(array) { item ->
+                instance(item)?.takeIf { id -> !NodeAccess.isAlive(id) || NodeAccess.isClassOf(id, "CanvasItem") }
+            }
+        } ?: return null
+        val rootId = godot.api.EditorInterface.getEditedSceneRoot()?.instanceId ?: 0L
+        return godot.scripting.EditorObjectMenuContext.Canvas(position, rootId, hits)
+    }
+    if (!isTypedEditorMenu(value, 3L)) return null
+    val name = readEditorMenuField(value, "property_name") {
+        if (variantTypeOf(it) == GDEXTENSION_VARIANT_TYPE_STRING_NAME) variantText(it) else null
+    }?.takeIf { it.isNotEmpty() } ?: return null
+    val row = readEditorMenuField(value, "property", ::instance) ?: return null
+    if (NodeAccess.isAlive(row) && !NodeAccess.isClassOf(row, "EditorProperty")) return null
+    val target = readEditorMenuField(value, "object", ::instance) ?: return null
+    return godot.scripting.EditorObjectMenuContext.InspectorProperty(StringName(name), row, target)
+}
+
 internal fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
     if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return null
     val items = memScoped { walkIndexed(this, element) } ?: return null

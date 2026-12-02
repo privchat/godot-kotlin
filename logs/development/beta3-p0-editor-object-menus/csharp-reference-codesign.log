@@ -1,0 +1,5 @@
+$ codesign --verify --deep --strict --verbose=2 /private/tmp/godot-r160-editor-object-menus.Y0wrW6/verified/work/editor/Godot_mono.app
+/private/tmp/godot-r160-editor-object-menus.Y0wrW6/verified/work/editor/Godot_mono.app: valid on disk
+/private/tmp/godot-r160-editor-object-menus.Y0wrW6/verified/work/editor/Godot_mono.app: satisfies its Designated Requirement
+
+[exit 0]

@@ -435,6 +435,21 @@ object Godot {
     }
 
     /**
+     * An owner-scoped action for a canvas hit or Inspector property. A stale target, or a canvas click with no
+     * hit to identify its scene, is ignored. The canvas metadata remains available to the listing callback.
+     */
+    fun makeEditorObjectMenuCallable(
+        owner: GodotScript,
+        label: String = "editor-object-menu",
+        handler: (EditorObjectMenuContext) -> Unit,
+    ): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val id = godot.binding.CallableBridge.makeEditorObjectMenuHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build an editor object menu Callable for $label")
+        return Callable.ofHandout(id)
+    }
+
+    /**
      * [makeCallable] for a closure that reads the arguments GDScript gives it.
      *
      * A handout is callable-shaped, not signal-shaped: whoever holds it decides the arity, so a GDScript caller

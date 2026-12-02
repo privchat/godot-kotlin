@@ -1382,6 +1382,11 @@ internal class ScriptCallFrame(
         return readEditorPathMenuContext(value)
     }
 
+    fun editorObjectMenuContextArg(index: Int): godot.scripting.EditorObjectMenuContext? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        return readEditorObjectMenuContext(value)
+    }
+
     fun packedStringArrayArg(index: Int): godot.scripting.PackedStringArray? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null

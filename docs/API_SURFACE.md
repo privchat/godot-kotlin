@@ -432,6 +432,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 场景标签、脚本文档列表、文件系统创建菜单共用 `EditorPathMenuContext` 和 `Godot.makeEditorPathMenuCallable`。`SceneTab` 保留点到的场景路径，空白处返回空路径。`ScriptDocument` 提供文档路径及可空的借用 Resource，帮助标签没有 Resource。`FileCreation` 提供目标目录和原生菜单的 `needsPrefix` 标志。动作随插件实例释放，收到的是原生菜单当时捕获的路径。[官方无头对照](../logs/development/beta3-p0-editor-path-menus/result.json)
 
+2D 画布和检查器属性菜单共用 `EditorObjectMenuContext` 和 `Godot.makeEditorObjectMenuCallable`。`Canvas` 提供原生场景坐标 `mousePosition` 和按原序借用的 `hoveredItems`。beta3 的命中数组携带 `Object` 元素类型，桥接在运行时校验每个存活对象的 `CanvasItem` 类别、场景归属和有效性。菜单列出阶段可读取空命中及其坐标，激活阶段仅分派仍属于当前场景的完整非空命中。`InspectorProperty` 提供 `propertyName`、原生 `row` 和 `editedObject`。属性行重绑、销毁或离开当前检查对象后，激活会跳过失效上下文。动作随插件实例释放。[官方无头对照](../logs/development/beta3-p0-editor-object-menus/result.json)
+
 在 `@Tool EditorImportPlugin._get_import_options` 中使用 `EditorImportSchema` 可声明布尔、整数、有限小数、文本及 StringName 默认值，并保留提示和用法字段。重复项和无效描述会拒绝整份声明。`EditorImportValues` 为可见性回调和结合 `EditorImportOutput` 的导入回调提供分离的 StringName 键值。坏类型在进入回调前拒绝，导入返回 ERR_INVALID_DATA。[官方无头编辑器对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)

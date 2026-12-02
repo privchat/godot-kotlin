@@ -1,0 +1,48 @@
+{
+  "candidate_base": "f3482d9204363835f737f71bc298065875a5d1ab",
+  "source_patch_sha256": "9536de4b72223288e28bad4df7ce79ee553e16c3db4cbe78721817fce1e6300f",
+  "baseline": {
+    "revision": "f3482d9204363835f737f71bc298065875a5d1ab",
+    "generate_script_tables_exit": 1,
+    "reason": "The previous generator rejects the native object menu context type."
+  },
+  "official_engine_revision": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "native_inventory": {
+    "inspector_property": {
+      "entry": "EditorProperty::_get_context_data and Inspector PopupMenu id_pressed",
+      "fields": {
+        "property": "EditorProperty",
+        "object": "Object",
+        "property_name": "StringName"
+      }
+    },
+    "canvas_2d": {
+      "entry": "CanvasItemEditor::_get_context_data and canvas PopupMenu id_pressed",
+      "fields": {
+        "hovered_nodes": "Array[Object], stock CanvasItem entries, no class or script tag",
+        "mouse_position": "Vector2"
+      }
+    }
+  },
+  "candidate": {
+    "build_exit": 0,
+    "comparison_exit": 0,
+    "path_menu_regression_exit": 0,
+    "inspector_batch_regression_exit": 0
+  },
+  "file_sha256": {
+    "baseline-generator.log": "a99e418a82bf5039e0c536c36fcc6955649d5d51ceffa4c47b36ade46a0215a1",
+    "candidate-build-summary.log": "84cf9c445e17427c9321d1521ce7d8b90a9af9f9c3ab502726e05f6df8a72435",
+    "csharp-reference-codesign.log": "3c4f23dec237c8f6eef54ac71436b6072aa5a8b02236c0c37938c0a48731dceb",
+    "csharp-reference-editor-object-menus-csharp-warmup.log": "0a2a7edbe1763afb276b7ce8ee798d53477984eab6d05746b07bf813f2a06072",
+    "csharp-reference-editor-object-menus-csharp.log": "a239006e514cc37df26a85572538c59d44bd8a3de2d2617253ed12b8fbd5a03f",
+    "csharp-reference-editor-object-menus-kotlin-warmup.log": "2f5b17a65144318f22b30e42ed55942193452dc1703d3df73da75b8916d0909a",
+    "csharp-reference-editor-object-menus-kotlin.log": "2f35a80cd1db3cc3caf05cc52a933fa8b451056278738735b8a90cc5916ae002",
+    "dotnet-build.log": "ec589ba6e43b357066b0762e744aa194775bd77ef54a6d59708d35ed10166172",
+    "inspector-regression.json": "6a8ca261ca6fd7087afcd6129e4d9daa82206884156f64489ff8ac9669fa3212",
+    "official-engine-codesign.log": "f5b9bc5db974e51c7f07f0d1ac9f9230fba35a3e42c8aa265f7f8444a5546677",
+    "path-regression.json": "c8d1604fd5d6cf310ff2084f27a67d234805c791f94ceb4ef1238f5c22332f86",
+    "result.json": "787b12c0a5d611d47dc6e81edaa1de92d50b830843c6aabff62c68910bfe6035",
+    "standard-native-context-metadata.log": "8dbac1e562e840786008561947e871ac7f21fb518a799e9c463bf0e9a0144e92"
+  }
+}

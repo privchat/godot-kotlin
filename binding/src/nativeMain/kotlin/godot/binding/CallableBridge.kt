@@ -5,6 +5,7 @@ package godot.binding
 import godot.api.GodotError
 import godot.api.Thread
 import godot.gdext.*
+import godot.scripting.EditorObjectMenuContext
 import godot.scripting.EditorPathMenuContext
 import godot.scripting.FileSystemMenuContext
 import godot.scripting.GodotScript
@@ -13,7 +14,7 @@ import godot.scripting.ScriptCodeMenuContext
 import godot.scripting.SignalArgs
 import kotlinx.cinterop.*
 
-internal enum class EditorMenuType { FILE_SYSTEM, SCENE_TREE, SCRIPT_CODE, PATH }
+internal enum class EditorMenuType { FILE_SYSTEM, SCENE_TREE, SCRIPT_CODE, PATH, OBJECT }
 
 internal typealias ExportResultCallback =
     (CPointer<GDExtensionConstVariantPtrVar>?, Long) -> GodotError
@@ -125,6 +126,7 @@ internal object CallableBridge {
         val sceneTreeMenuHandler: ((SceneTreeMenuContext) -> Unit)? = null,
         val scriptCodeMenuHandler: ((ScriptCodeMenuContext) -> Unit)? = null,
         val editorPathMenuHandler: ((EditorPathMenuContext) -> Unit)? = null,
+        val editorObjectMenuHandler: ((EditorObjectMenuContext) -> Unit)? = null,
         val editorOwned: Boolean = false,
         val exportResultHandler: ExportResultCallback? = null,
     ) {
@@ -290,6 +292,7 @@ internal object CallableBridge {
             connection.sceneTreeMenuHandler != null -> EditorMenuType.SCENE_TREE
             connection.scriptCodeMenuHandler != null -> EditorMenuType.SCRIPT_CODE
             connection.editorPathMenuHandler != null -> EditorMenuType.PATH
+            connection.editorObjectMenuHandler != null -> EditorMenuType.OBJECT
             else -> null
         }
     }
@@ -335,6 +338,9 @@ internal object CallableBridge {
     fun makeEditorPathMenuHandout(ownerId: Long, label: String, handler: (EditorPathMenuContext) -> Unit): Long =
         handoutAt(ownerId, label, handler = null, legacy = false, editorPathMenuHandler = handler)
 
+    fun makeEditorObjectMenuHandout(ownerId: Long, label: String, handler: (EditorObjectMenuContext) -> Unit): Long =
+        handoutAt(ownerId, label, handler = null, legacy = false, editorObjectMenuHandler = handler)
+
     fun makeExportResultHandout(ownerId: Long, label: String, handler: ExportResultCallback): Long =
         handoutAt(ownerId, label, handler = null, legacy = false, exportResultHandler = handler)
 
@@ -347,6 +353,7 @@ internal object CallableBridge {
         sceneTreeMenuHandler: ((SceneTreeMenuContext) -> Unit)? = null,
         scriptCodeMenuHandler: ((ScriptCodeMenuContext) -> Unit)? = null,
         editorPathMenuHandler: ((EditorPathMenuContext) -> Unit)? = null,
+        editorObjectMenuHandler: ((EditorObjectMenuContext) -> Unit)? = null,
         exportResultHandler: ExportResultCallback? = null,
     ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
@@ -355,7 +362,7 @@ internal object CallableBridge {
         }
         val id = withBindingLock { nextId++ }
         val connection = Connection(id, 0L, label, ownerId, handler, legacy, fileSystemMenuHandler, sceneTreeMenuHandler,
-            scriptCodeMenuHandler, editorPathMenuHandler, exportResultHandler = exportResultHandler)
+            scriptCodeMenuHandler, editorPathMenuHandler, editorObjectMenuHandler, exportResultHandler = exportResultHandler)
         val slot = createCallable(id, ownerId, exportResultHandler != null)
             ?: return fail(-1, "could not build a Callable for $label")
         connection.callable = slot
@@ -998,6 +1005,13 @@ internal object CallableBridge {
         return invokeHandler(connection) { handler(context) }
     }
 
+    fun dispatchEditorObjectMenu(id: Long, context: EditorObjectMenuContext): Boolean {
+        val connection = find(id) ?: return false
+        val handler = connection.editorObjectMenuHandler ?: return false
+        if (!ownerAlive(connection)) return false
+        return invokeHandler(connection) { handler(context) }
+    }
+
     fun dispatchExportResult(id: Long, args: CPointer<GDExtensionConstVariantPtrVar>?, count: Long): Long {
         val connection = withBindingLock {
             byId[id]?.takeIf { it.exportResultHandler != null }?.also { calls++ }
@@ -1106,6 +1120,13 @@ private fun callableCall(
                 context.editor == null || CallableBridge.dispatchScriptCodeMenu(id, context)
             }
             EditorMenuType.PATH -> readEditorPathMenuContext(args?.get(0))?.let { CallableBridge.dispatchEditorPathMenu(id, it) }
+            EditorMenuType.OBJECT -> readEditorObjectMenuContext(args?.get(0))?.let { context ->
+                val current = when (context) {
+                    is EditorObjectMenuContext.Canvas -> context.hoveredItems?.isNotEmpty() == true
+                    is EditorObjectMenuContext.InspectorProperty -> context.row != null
+                }
+                !current || CallableBridge.dispatchEditorObjectMenu(id, context)
+            }
         }
         if (dispatched == null) {
             CallableBridge.noteRefusedArgument()
