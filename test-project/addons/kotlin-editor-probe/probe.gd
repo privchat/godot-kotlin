@@ -234,6 +234,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_branch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidestructuredscope":
 		call_deferred("_kotlin_budget_psi_destructured_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
+		call_deferred("_kotlin_budget_psi_indexed_read")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsibranchlocal":
 		call_deferred("_kotlin_budget_psi_branch_local")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiquallocal":
@@ -22559,6 +22561,80 @@ func _kotlin_budget_psi_destructured_scope() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close destructuring scope probe")
 	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_indexed_read() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "indexed reads require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.indexedread.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: IndexExact): Int {
+    return value.inspectIndex(3)
+}
+"""
+	var direct := """fun inspect(box: IndexBox, key: IndexKey): Int {
+    return box[key].inspectIndex(3)
+}
+"""
+	var chained := """fun inspect(holder: IndexHolder, key: IndexKey): Int {
+    return holder.box[key].inspectIndex(3)
+}
+"""
+	var local := """fun inspect(box: IndexBox, key: IndexKey): Int {
+    val selected = box[key, 1]
+    return selected.inspectIndex(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"IndexExact.kt", "fun inspectIndex(value: Int)", row + 1, "inspectIndex")
+	var indexed_target := await _budget_lambda_target(editor, base, prefix + direct,
+		"IndexExact.kt", "fun inspectIndex(value: Int)", row + 1, "inspectIndex")
+	var chained_target := await _budget_lambda_target(editor, base, prefix + chained,
+		"IndexExact.kt", "fun inspectIndex(value: Int)", row + 1, "inspectIndex")
+	var local_target := await _budget_lambda_target(editor, base, prefix + local,
+		"IndexExact.kt", "fun inspectIndex(value: Int)", row + 2, "inspectIndex")
+	editor.text = prefix + local.replace("key, 1", "key, \"invalid\"")
+	var invalid := await _p5295_lookup_refused(editor, base, "inspectIndex", row + 2,
+		editor.get_line(row + 2).find("inspectIndex") + 1)
+	var omitted_path := "res://scripts/ZIndexOperator.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "indexed get witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + direct
+	var omitted := await _p5295_lookup_refused(editor, base, "inspectIndex", row + 1,
+		editor.get_line(row + 1).find("inspectIndex") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore indexed get witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INDEXED_READ control=", control, " indexed_receiver=", indexed_target,
+		" property_chain=", chained_target, " inferred_multi_index=", local_target, " wrong_index_refused=", invalid,
+		" omitted_get_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and indexed_target and chained_target and local_target and invalid and omitted and unchanged and indexed,
+		"indexed read did not preserve exact member targets or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close indexed read probe")
+	print("KOTLIN_BUDGET_PSI_INDEXED_READ_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_branch_local() -> void:

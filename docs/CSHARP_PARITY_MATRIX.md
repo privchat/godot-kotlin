@@ -10,6 +10,8 @@ CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退�
 
 官方 .NET beta3 的关联工作树 Pull 可定向刷新多个原生 C# 源码标签，同时保留挂在场景上的无关外部 Kotlin 脚本缓存、运行实例、程序集和活动读者的编辑历史。该场景中受影响 JSON 混合标签或待重做的 C# 标签会阻止发布。 [专项验收](../logs/development/beta3-p0-linked-filtered-csharp-scene-refresh/manifest.json)
 
+关闭 Godot 自动重载时，经用户确认的 Git 更新仍可定向刷新核验过的纯净 JSON、Kotlin 或 C# 标签。保留设置、活动读者和撤销重做。需要全局重载或受影响标签迟到编辑时拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-manual-scoped-refresh/manifest.json)
+
 编辑器可接收有界调试消息快照并回包。已验收精确 Int64、嵌套打包数据、超限拒绝和卸载。 [专项验收](../logs/development/beta3-p0-editor-debugger-payload/result.json)
 
 CodeEdit 局部推断导航会验证工厂实参及完整重载候选。错型或遗漏更具体候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-inferred-locals/result.json)

@@ -175,11 +175,13 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 					return {"applied": true, "refresh_warning": "Git published the update. The file changed again before editor refresh: " + path}
 			if not _readers_match(current.readers):
 				return {"applied": true, "refresh_warning": "Git published the update. An unrelated text tab changed before refresh."}
-			if not confirmation.history_readers.is_empty():
+			if not current.active_local.is_empty():
 				if not _history_readers_match(confirmation.history_readers):
 					return {"applied": true, "refresh_warning": "Git published the update. An unrelated text tab changed before refresh."}
+				var active_reader: Dictionary = current.history_readers.get(current.active_local,
+					current.readers.get(current.active_local, {}))
 				var failed := _refresh_pristine_local_tabs(current.tabs, confirmation.replacements,
-					current.active_local, confirmation.history_readers)
+					current.active_local, active_reader)
 				if not failed.is_empty():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + failed}
 				if not _history_readers_match(confirmation.history_readers, true) or not _readers_match(current.readers):
@@ -505,11 +507,11 @@ static func _reopen_pristine_local_tab(path: String, tab: Dictionary, digest: St
 
 
 static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Dictionary, active_path: String,
-		history_readers: Dictionary) -> String:
+		active_reader: Dictionary) -> String:
 	var editor := EditorInterface.get_script_editor()
 	var active := editor.get_current_editor()
 	var active_is_target := tabs.has(active_path)
-	var expected: Dictionary = tabs.get(active_path, history_readers.get(active_path, {}))
+	var expected: Dictionary = tabs.get(active_path, active_reader)
 	if active == null or expected.is_empty() or active.get_base_editor() != instance_from_id(expected.editor):
 		return active_path
 	var paths := tabs.keys()
@@ -724,11 +726,14 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 	for path in paths:
 		if ResourceLoader.has_cached("res://" + path) and not tabs.has("res://" + path):
 			return {}
-	if not tabs.is_empty() and (unrelated_external \
-		or not EditorInterface.get_editor_settings().get_setting("text_editor/behavior/files/auto_reload_scripts_on_external_change")):
+	if not tabs.is_empty() and unrelated_external:
 		return {}
 	var active_local := ""
-	if not tabs.is_empty() and not history_readers.is_empty():
+	var auto_reload: bool = EditorInterface.get_editor_settings().get_setting(
+		"text_editor/behavior/files/auto_reload_scripts_on_external_change") == true
+	# The explicitly confirmed Git update can reopen a verified pristine batch
+	# without enabling the automatic global reload setting.
+	if not tabs.is_empty() and (not history_readers.is_empty() or not auto_reload):
 		if EditorInterface.get_editor_settings().get_setting("text_editor/external/use_external_editor") != false:
 			return {}
 		var active := editor.get_current_editor()
@@ -747,9 +752,11 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 		# edit_script. edit_resource(JSON) passes a null Script and scans the scene.
 		if _scene_external_reload_possible(only_csharp):
 			return {}
-		if active_local.is_empty():
-			for path: String in history_readers:
-				if active != null and active.get_base_editor() == instance_from_id(history_readers[path].editor):
+		if active_local.is_empty() and active != null:
+			var witnessed := history_readers.duplicate()
+			witnessed.merge(readers)
+			for path: String in witnessed:
+				if active.get_base_editor() == instance_from_id(witnessed[path].editor):
 					active_local = path
 					break
 		if active_local.is_empty():

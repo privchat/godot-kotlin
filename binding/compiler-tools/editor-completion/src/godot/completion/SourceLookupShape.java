@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.lexer.KtTokens;
+import org.jetbrains.kotlin.psi.KtArrayAccessExpression;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry;
@@ -822,7 +823,7 @@ public final class SourceLookupShape {
 
         private static boolean inferredLocalInitializer(KtExpression initializer) {
             if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
-                    || initializer instanceof KtWhenExpression) return true;
+                    || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression) return true;
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             return initializer instanceof KtBinaryExpression fallback
                     && fallback.getOperationToken() == KtTokens.ELVIS
@@ -963,6 +964,9 @@ public final class SourceLookupShape {
                         && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
+            if (receiver instanceof KtArrayAccessExpression access) {
+                return receiver(access.getArrayExpression(), depth + 1) && readIndex(access, depth + 1);
+            }
             if (receiver instanceof KtNameReferenceExpression reference) {
                 String name = reference.getReferencedName();
                 if (binding(name) != null) return name(reference, false);
@@ -983,6 +987,18 @@ public final class SourceLookupShape {
                 return true;
             }
             return false;
+        }
+
+        private boolean readIndex(KtArrayAccessExpression access, int depth) {
+            var indices = access.getIndexExpressions();
+            if (indices.isEmpty() || indices.size() > 8) return false;
+            for (var index : indices) {
+                if (!expression(index, false, depth)) return false;
+            }
+            // The operator participates in overload selection even when no call is written.
+            names.add("get");
+            receiverChain = true;
+            return true;
         }
 
         private boolean importedReceiver(KtNameReferenceExpression reference) {
@@ -1122,6 +1138,9 @@ public final class SourceLookupShape {
                             || !expression(embedded, false, nested))) return false;
                 }
                 return true;
+            }
+            if (!selector && value instanceof KtArrayAccessExpression access) {
+                return receiver(access.getArrayExpression()) && readIndex(access, nested);
             }
             if (value instanceof KtQualifiedExpression qualified) {
                 return receiver(qualified.getReceiverExpression())
