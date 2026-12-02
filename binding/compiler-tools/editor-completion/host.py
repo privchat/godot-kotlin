@@ -1920,7 +1920,7 @@ def completion_tools(env):
 
 
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
-          standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None):
+          standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None, scoped_effect_lookup=False):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1939,6 +1939,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # An import has no call arguments to narrow a declaration group. Its exact
     # checker must see the complete inventory, including same-name callables.
     env.pop("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE", None)
+    env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP", None)
+    if scoped_effect_lookup:
+        env["GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"] = "1"
     if complete_scope and not coverage:
         env["GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"] = "1"
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
@@ -2010,9 +2013,12 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         # rather than the exception for diagnostics outside an otherwise resolved call.
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
-        if verified_lookup is not None and (exit_code != 0 or members[0][:2] != verified_lookup):
-            # Recovered type leaves and local invocations in a truncated corpus need a clean FIR pass.
-            return ""
+        if verified_lookup is not None:
+            expected_kind, expected_name = verified_lookup
+            kind, name = members[0][:2]
+            # Scoped effects, type leaves and local invokes need a clean, exact FIR result.
+            if exit_code != 0 or name != expected_name or (expected_kind is not None and kind != expected_kind):
+                return ""
         if exit_code != 0:
             if budget_proven_jump and callable_reference_lookup(source, lookup):
                 # Only a recovered budget drop requires clean compilation of the expected type.
@@ -4686,6 +4692,7 @@ class LookupShape(NamedTuple):
     owner: tuple[str, str] | None = None
     local_line: int = 0
     lexical: bool = False
+    effects: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4747,6 +4754,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     scoped_names = set()
     qualifiers = set()
     lexical = None
+    effects = False
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4758,6 +4766,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         item = re.fullmatch(lexical_pattern, row)
         if item is not None and lexical is None and (possible_template or ordinary_lexical):
             lexical = item
+            continue
+        if lexical is not None and row == "EFFECTS" and not effects:
+            effects = True
             continue
         if lexical is not None and row.startswith("NAME\t") and IDENTIFIER.fullmatch(row[5:]):
             scoped_names.add(row[5:])
@@ -4796,7 +4807,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             or (target is None and not (possible_template or ordinary_lexical))):
         return None
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
-                       ordinary_lexical)
+                       ordinary_lexical, effects)
 
 
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
@@ -5600,14 +5611,17 @@ def main():
                     attachments, attachment_receipt = load_attachments(
                         configured_attachments, scratch, build, model, attachment_drops)
                     verified_lookup = None
+                    scoped_effect_lookup = False
                     if lookup_shape is not None and not complete:
-                        if kind := {"type": "0", "invoke": "4"}.get(lookup_shape.kind):
-                            verified_lookup = (kind, lookup_shape.name)
+                        scoped_effect_lookup = lookup_shape.effects
+                        kinds = {"type": "0", "invoke": "4", "call": "1"}
+                        if scoped_effect_lookup or lookup_shape.kind in ("type", "invoke"):
+                            verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
                                    request_deadline=lookup_deadline if psi_attempted else None,
-                                   verified_lookup=verified_lookup)
+                                   verified_lookup=verified_lookup, scoped_effect_lookup=scoped_effect_lookup)
                     if result and lookup_shape is not None and lookup_shape.local_line:
                         location = re.compile(
                             rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")

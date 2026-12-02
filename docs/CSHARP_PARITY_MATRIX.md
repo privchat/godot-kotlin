@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+官方 beta3 CodeEdit 已验收普通函数和成员函数中的命名上下文参数及有界挂起签名。超出索引预算时要求候选闭包、缓冲区与源码快照完整，FIR 无错误解析才返回精确坐标。实测拒绝缺少或歧义的上下文、无效调用和遗漏的更具体候选。 [专项验收](../logs/development/beta3-p0-psi-context-suspend/result.json)
+
 跨行编写的存储 lambda 形参由源码与 IR 共同核对。同一脚本实例离开原帧后，实际远程调试可显示入口时的有界标准 List、Map 和打包数组，回调修改输入后仍保留暂停快照。自定义容器无读取器副作用，环和超限显式拒绝，返回、抛出及后续调用均恢复调用者帧。 [18 个实际停点与 36 个 Variant](../logs/development/beta3-p0-detached-container-callbacks/result.json)
 
 

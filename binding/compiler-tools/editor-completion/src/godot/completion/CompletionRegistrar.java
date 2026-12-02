@@ -172,6 +172,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final boolean COMPLETE_SOURCE_SCOPE =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"));
     private static final boolean QUALIFIED_NAVIGATION = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"));
+    private static final boolean SCOPED_EFFECT_LOOKUP = QUALIFIED_NAVIGATION
+            && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"));
 
     private static final boolean ARGUMENT_LABEL_PROOF =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
@@ -1171,7 +1173,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var symbol = exactLookup(context, reference);
         if (!(symbol instanceof FirNamedFunctionSymbol) && !(symbol instanceof FirConstructorSymbol)) return;
         if (symbol.getResolvedStatus().isSuspend()) {
-            if (!COMPLETE_SOURCE_SCOPE) return;
+            if (!COMPLETE_SOURCE_SCOPE && !SCOPED_EFFECT_LOOKUP) return;
             System.out.println(SUSPEND_CALL_CANDIDATE);
         }
         var source = call.getSource();

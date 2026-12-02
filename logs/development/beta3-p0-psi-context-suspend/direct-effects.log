@@ -1,0 +1,11 @@
+named_receiver expected=ScopedServices.kt correct=True result=LOOKUP false false 1 rank indexed-0.kt 3 FILE	indexed-0.kt	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+named_slot expected=buffer.kt correct=True result=LOOKUP false false 4 service buffer.kt 4 GUARD	231	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+named_type expected=ScopedServices.kt correct=True result=LOOKUP false false 0 ScopedService indexed-0.kt 2 FILE	indexed-0.kt	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+suspend_member expected=ScopedServices.kt correct=True result=LOOKUP false false 1 suspendRank indexed-0.kt 4 FILE	indexed-0.kt	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+both_effects expected=ZDeferredExact.kt correct=True result=LOOKUP false false 1 chooseDeferred indexed-1.kt 3 FILE	indexed-1.kt	f0dd05e4fa4b0830f601a0d57ef2acb8ed31c9e5fefc38f13753e0f763f2713e	res://scripts/ZDeferredExact.kt
+suspend_invoke expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 4 GUARD	231	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+suspend_type expected=ScopedServices.kt correct=True result=LOOKUP false false 0 ScopedOutput indexed-0.kt 6 FILE	indexed-0.kt	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+context_shadowed_inside expected=ScopedShadow.kt correct=True result=LOOKUP false false 1 rank indexed-1.kt 2 FILE	indexed-1.kt	b4f1406cb0b43a1ac80fb919fb7519482fbe4f5d37304ef903f7617dfd305a79	res://scripts/ScopedShadow.kt
+context_restored_after expected=ScopedServices.kt correct=True result=LOOKUP false false 1 rank indexed-0.kt 3 FILE	indexed-0.kt	21c7ca1a093561813bb41fa3d1eed568d2973188493a0a923dfb773e23d8d069	res://scripts/ScopedServices.kt
+ambiguous_scope expected=None correct=True result=
+outside_suspend expected=None correct=True result=

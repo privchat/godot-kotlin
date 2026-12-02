@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.psi.KtLoopExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtNullableType;
+import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtProjectionKind;
 import org.jetbrains.kotlin.psi.KtProperty;
@@ -170,6 +171,7 @@ public final class SourceLookupShape {
             if (lexical.owner != null) out.append(file.getPackageFqName().asString()).append('\t').append(lexical.owner.getName());
             else out.append('\t');
             out.append('\n');
+            if (lexical.effects) out.append("EFFECTS\n");
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -193,6 +195,7 @@ public final class SourceLookupShape {
         private int visited;
         private int typesVisited;
         private boolean visitedUse;
+        private boolean effects;
         private Binding selectedBinding;
         private PsiElement envelope;
 
@@ -206,8 +209,8 @@ public final class SourceLookupShape {
         static FunctionScope forUse(KtFile file, KtNameReferenceExpression use) {
             var function = PsiTreeUtil.getParentOfType(use, KtNamedFunction.class, true, KtFile.class);
             if (function == null || function.getReceiverTypeReference() != null
-                    || !function.getContextParameters().isEmpty() || !function.getTypeParameters().isEmpty()
-                    || function.hasModifier(KtTokens.SUSPEND_KEYWORD) || function.getValueParameters().size() > 16) return null;
+                    || !function.getContextReceivers().isEmpty() || !function.getTypeParameters().isEmpty()
+                    || function.getValueParameters().size() > 16 || function.getContextParameters().size() > 8) return null;
 
             KtClass owner = null;
             if (function.getParent() != file) {
@@ -223,8 +226,12 @@ public final class SourceLookupShape {
             if (body == null || function.getTextLength() > MAX_ENVELOPE
                     || !PsiTreeUtil.isAncestor(envelope, use, false)) return null;
             var scope = new FunctionScope(owner, file, use);
+            scope.effects = function.hasModifier(KtTokens.SUSPEND_KEYWORD) || !function.getContextParameters().isEmpty();
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
             if (owner != null && !scope.ownerMembers()) return null;
+            for (var parameter : function.getContextParameters()) {
+                if (!namedContext(parameter) || !scope.bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return null;
+            }
             for (var parameter : function.getValueParameters()) {
                 if (parameter.isVarArg() || parameter.hasDefaultValue()
                         || !scope.bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return null;
@@ -234,13 +241,22 @@ public final class SourceLookupShape {
             return scope;
         }
 
+        private static boolean namedContext(KtParameter parameter) {
+            var name = parameter.getNameIdentifier();
+            return parameter.isContextParameter() && name != null && !"_".equals(name.getText())
+                    && SIMPLE_NAME.matcher(name.getText()).matches() && !parameter.hasDefaultValue() && !parameter.isVarArg();
+        }
+
         private boolean ownerMembers() {
             if (owner.getDeclarations().size() > 32) return false;
             for (var declaration : owner.getDeclarations()) {
                 if (declaration instanceof KtNamedFunction member) {
                     if (member.getReceiverTypeReference() != null || !member.getTypeParameters().isEmpty()
-                            || !member.getContextParameters().isEmpty() || member.hasModifier(KtTokens.SUSPEND_KEYWORD)
+                            || !member.getContextReceivers().isEmpty() || member.getContextParameters().size() > 8
                             || !type(member.getTypeReference()) || member.getValueParameters().size() > 16) return false;
+                    for (var parameter : member.getContextParameters()) {
+                        if (!namedContext(parameter) || !type(parameter.getTypeReference())) return false;
+                    }
                     for (var param : member.getValueParameters()) {
                         if (param.isVarArg() || param.hasDefaultValue() || !type(param.getTypeReference())) return false;
                     }
@@ -409,7 +425,8 @@ public final class SourceLookupShape {
             if (reference == null || depth > 8 || !reference.getAnnotationEntries().isEmpty()) return false;
             var type = typeElement(reference);
             if (type instanceof KtFunctionType function) {
-                return !reference.hasModifier(KtTokens.SUSPEND_KEYWORD) && functionType(function, depth + 1);
+                effects |= reference.hasModifier(KtTokens.SUSPEND_KEYWORD);
+                return functionType(function, depth + 1);
             }
             if (!(type instanceof KtUserType user)) return false;
             var segments = new ArrayList<String>();

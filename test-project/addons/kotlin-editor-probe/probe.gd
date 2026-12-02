@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsieffects":
+		call_deferred("_kotlin_budget_psi_effects")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsifunctiontypes":
 		call_deferred("_kotlin_budget_psi_function_types")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsigenericscope":
@@ -20051,6 +20053,115 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_effects() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI context and suspend scope requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.scoped.*\n"
+	var row := prefix.count("\n")
+	var contextual := """context(service: ScopedService)
+fun inspect(enabled: Boolean): Int {
+    if (enabled) return service.rank(3)
+    return 0
+}
+"""
+	var member_context := """class SessionOwner {
+    context(service: ScopedService)
+    fun inspect(): Int = service.rank(3)
+}
+"""
+	var suspended := """suspend fun inspect(service: ScopedService): Int {
+    return service.suspendRank(3)
+}
+"""
+	var contextual_call := """context(service: ScopedService)
+fun inspect(): Int = chooseContext(3)
+"""
+	var combined := """context(service: ScopedService)
+suspend fun inspect(enabled: Boolean): Int =
+    if (enabled) chooseDeferred(3) else 0
+"""
+	var callback_value := """suspend fun inspect(
+    step: suspend (ScopedService) -> ScopedOutput,
+    value: ScopedService
+): ScopedOutput =
+    step(value)
+"""
+	var context_ok := await _budget_lambda_target(editor, base, prefix + contextual,
+		"ScopedServices.kt", "fun rank(value: Int)", row + 2, "rank")
+	var suspend_ok := await _budget_lambda_target(editor, base, prefix + suspended,
+		"ScopedServices.kt", "suspend fun suspendRank(value: Int)", row + 1, "suspendRank")
+	var context_local_ok := await _analysis_probe_lookup(editor, prefix + contextual, "service", row + 2, row)
+	context_local_ok = context_local_ok and editor.text == prefix + contextual and editor.get_line(row).contains("context(service:")
+	var context_type_ok := await _budget_lambda_target(editor, base, prefix + contextual,
+		"ScopedServices.kt", "open class ScopedService", row, "ScopedService")
+	var member_ok := await _budget_lambda_target(editor, base, prefix + member_context,
+		"ScopedServices.kt", "fun rank(value: Int)", row + 2, "rank")
+	var context_call_ok := await _budget_lambda_target(editor, base, prefix + contextual_call,
+		"ZContextExact.kt", "fun chooseContext(value: Int)", row + 1, "chooseContext")
+	var combined_ok := await _budget_lambda_target(editor, base, prefix + combined,
+		"ZDeferredExact.kt", "suspend fun chooseDeferred(value: Int)", row + 2, "chooseDeferred")
+	var callback_ok := await _analysis_probe_lookup(editor, prefix + callback_value, "step", row + 4, row + 1)
+	callback_ok = callback_ok and editor.text == prefix + callback_value and editor.get_line(row + 1).contains("suspend (ScopedService)")
+	var callback_type_ok := await _budget_lambda_target(editor, base, prefix + callback_value,
+		"ScopedServices.kt", "class ScopedOutput", row + 1, "ScopedOutput")
+	var refusals: Array[bool] = []
+	for fixture in [
+		["\nfun inspect(): Int = chooseContext(3)\n", "chooseContext", row + 1],
+		[suspended.replace("suspend fun inspect", "fun inspect"), "suspendRank", row + 1],
+		[contextual_call.replace("service: ScopedService", "first: ScopedLeft, second: ScopedRight"), "chooseContext", row + 1],
+		[callback_value.replace("step(value)", "step(3)"), "step", row + 4],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/ZDeferredExact.kt"
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact scoped overload behind the index header")
+	if late != null:
+		late.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		late.close()
+	editor.text = prefix + combined
+	var omitted := await _p5295_lookup_refused(editor, base, "chooseDeferred", row + 2,
+		editor.get_line(row + 2).find("chooseDeferred") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the exact scoped overload")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_EFFECTS context_receiver=", context_ok, " suspend_member=", suspend_ok,
+		" context_binding=", context_local_ok, " context_type=", context_type_ok, " member_context=", member_ok,
+		" context_overload=", context_call_ok, " context_and_suspend=", combined_ok, " suspend_invoke=", callback_ok,
+		" suspend_return_type=", callback_type_ok, " missing_context_refused=", refusals[0], " outside_suspend_refused=", refusals[1],
+		" ambiguous_context_refused=", refusals[2], " wrong_callback_refused=", refusals[3],
+		" omitted_scoped_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(context_ok and suspend_ok and context_local_ok and context_type_ok and member_ok and context_call_ok and combined_ok
+		and callback_ok and callback_type_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		"effect scope selected an incorrect declaration or ignored an invalid call")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close context and suspend scope probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_EFFECTS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

@@ -1,0 +1,3 @@
+ambiguity/buffer.kt:8:30: error: multiple potential context arguments for 'service: Service' in scope.
+suspend fun inspect(): Int = choose(3)
+                             ^^^^^^

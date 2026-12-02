@@ -9513,6 +9513,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-loop-scope", "kbudgetpsiloopscope"),
         ("editor-budget-psi-generic-scope", "kbudgetpsigenericscope"),
         ("editor-budget-psi-function-types", "kbudgetpsifunctiontypes"),
+        ("editor-budget-psi-effects", "kbudgetpsieffects"),
         ("editor-call-lambda-completion", "kcalllambdacompletion"),
         ("editor-budget-constructed-call-receiver", "kbudgetconstructedcallreceiver"),
         ("editor-budget-renamed-call-receiver", "kbudgetrenamedcallreceiver"),

@@ -1,0 +1,99 @@
+{
+  "baseline": "a2ea31b44634b4830f2c17c6769ce3791f855256",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "525b292eceb7b2402240ecc66ffa404b210000522866b5d65012712e8b1d59b4",
+  "binding_sha256": "13a3a4972b52e5734f44cb41eda2f33f6d802110285e128557da062a4c4eab3f",
+  "compiler_plugin_sha256": [
+    "a18905bf942bfd339a6bdd9b47fcbfb8d2cc47a59a6e479ea1b78233336014cb",
+    "ad64dcc27c0753cbf2a47e522ba06af81218940e0dbf04367388ac0ef69045f6"
+  ],
+  "artifact_copy_exit": 0,
+  "sidecar_build_exit": 0,
+  "direct_effect_host_exit": 0,
+  "standalone_context_ambiguity_exit": 1,
+  "sessions": [
+    {
+      "case": "smoke",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsieffects"
+      ],
+      "fixture": "first two context/suspend cases only",
+      "log": "smoke-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 45.7,
+      "markers": [
+        "KOTLIN_EFFECTS_FROZEN_SMOKE context=false suspend=false",
+        "KOTLIN_BUDGET_PSI_EFFECTS_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsieffects"
+      ],
+      "fixture": "complete",
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 255.1,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_EFFECTS context_receiver=false suspend_member=false context_binding=false context_type=false member_context=false context_overload=true context_and_suspend=false suspend_invoke=true suspend_return_type=false missing_context_refused=true outside_suspend_refused=true ambiguous_context_refused=true wrong_callback_refused=true omitted_scoped_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_EFFECTS_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsieffects"
+      ],
+      "fixture": "complete",
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 137.4,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_EFFECTS context_receiver=true suspend_member=true context_binding=true context_type=true member_context=true context_overload=true context_and_suspend=true suspend_invoke=true suspend_return_type=true missing_context_refused=true outside_suspend_refused=true ambiguous_context_refused=true wrong_callback_refused=true omitted_scoped_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_EFFECTS_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "function-type-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsifunctiontypes"
+      ],
+      "fixture": "complete",
+      "log": "function-type-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 120.3,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_FUNCTION_TYPES receiver_leaf=true parameter_leaf=true nullable_return_leaf=true alias_leaf=true direct_invoke=true qualified_invoke=true guarded_invoke=true alias_invoke=true nested_loop_invoke=true higher_order_overload=true bad_argument_refused=true nullable_without_guard_refused=true ambiguous_callback_refused=true omitted_callback_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_FUNCTION_TYPES_RESULT failures=0"
+      ]
+    }
+  ]
+}
