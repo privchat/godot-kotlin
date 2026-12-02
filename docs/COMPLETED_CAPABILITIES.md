@@ -101,6 +101,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 CodeEdit 验证超预算下普通函数与成员函数的 if 分支、嵌套块、局部遮蔽、is／非空收窄和安全访问。PSI 先限定作者绑定范围，K2 确认选中声明。未覆盖的赋值、循环、lambda 和继承保留拒绝。 [专项验收](../logs/development/beta3-p0-psi-branch-scope/result.json)
 
+带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
+
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
 - 同一干净源码提交通过官方 beta3 CodeEdit 普通 PSI 导航、NodePath/StringName 原生资源行、SceneState 持久资源所有权及内联数学访问器断点。 [联合验收](../logs/development/beta3-p0-round137-combined/manifest.json)

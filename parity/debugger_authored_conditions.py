@@ -2491,6 +2491,46 @@ def property_inline_value_member_extensions(source):
     ]
 
 
+def property_object_member_extensions(source):
+    function = "kotlin_debug_object_member_extensions"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// object extension " + label))
+
+    setter, released, getter, reference, caller = [marked(label) for label in
+        ("setter", "released", "getter", "reference", "caller")]
+    frames = [
+        (setter, "set objectExtensionFixture", "set invoke", "EncodedObjectAsID", {"entered": 31, "live": True}),
+        (released, "set objectExtensionFixture", "set invoke", "Nil", {"entered": 31, "live": True}),
+        (getter, "get objectExtensionFixture", "get invoke", "EncodedObjectAsID", {}),
+        (reference, "get inlineReferenceExtensionFixture", "live invoke", "EncodedObjectAsID", {}),
+        (reference, "get inlineReferenceExtensionFixture", "dead invoke", "Nil", {}),
+        (reference, "get inlineReferenceExtensionFixture", "nil invoke", "Nil", {}),
+    ]
+    return {
+        "anchors": [setter, released, getter, reference, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": ["this", "entered", "live"],
+        "expected_full_stacks": [
+            *([6, STORE, line, name, STORE, marked(invoke), function] for line, name, invoke, _, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {setter: ["this", "entered", "live"], released: ["this", "entered", "live"],
+                           getter: ["this"], reference: ["this"], caller: ["observed", "live", "dead", "absent"]},
+        "absent_locals": {getter: ["entered", "live"], reference: ["entered", "live"], caller: ["this", "entered"]},
+        "variant_frame_prefix": "",
+        "variant_values": {"this": ["<borrowed-object>", "null", "<borrowed-object>", "<borrowed-object>", "null", "null"]},
+        "expected_variants": [[line, "this", variant] for line, _, _, variant, _ in frames],
+        "results": ["31:17:-1:-1:17"],
+    }, [
+        *[([STORE, line, name], {"entered": values.get("entered"), "live": values.get("live")})
+          for line, name, _, _, values in frames],
+        ([STORE, caller, function], {"entered": None, "live": 17}),
+    ]
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6028,6 +6068,7 @@ CASES = {
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
     "property-inline-value-member-extensions": property_inline_value_member_extensions,
+    "property-object-member-extensions": property_object_member_extensions,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,

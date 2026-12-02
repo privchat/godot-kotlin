@@ -11264,6 +11264,57 @@ class BreakStore : GodotScript() {
         return "${result.x}:${result.y}:${foreign.x}:${foreign.y}:$absent:$present:$assigned" // inline value extension caller
     }
 
+    private var objectExtensionTrace = 0L
+
+    private var godot.api.Sprite2D.objectExtensionFixture: Long
+        get() {
+            val result = objectExtensionTrace
+            check(isAlive) // object extension getter
+            return result
+        }
+        set(entered) {
+            val live = isAlive
+            objectExtensionTrace = entered // object extension setter
+            free()
+            check(live && !isAlive) // object extension released
+        }
+
+    private val godot.api.LabelSettings?.inlineReferenceExtensionFixture: Long
+        inline get() =
+            if (this?.isAlive == true) 17L else -1L // object extension reference
+
+    private fun readForeignReferenceFixture(reference: godot.api.LabelSettings): Long =
+        reference.inlineReferenceExtensionFixture
+
+    fun kotlin_debug_object_member_extensions(): String {
+        val node = godot.scripting.Godot.instantiate2D("Sprite2D")
+        val nodeWrapper = godot.api.Sprite2D.wrap(node.instanceId)
+        nodeWrapper.objectExtensionFixture = 31L // object extension set invoke
+        check(!node.isAlive)
+
+        val second = godot.scripting.Godot.instantiate2D("Sprite2D")
+        val secondWrapper = godot.api.Sprite2D.wrap(second.instanceId)
+        val observed = try {
+            secondWrapper.objectExtensionFixture // object extension get invoke
+        } finally {
+            second.free()
+        }
+
+        val resource = godot.scripting.Godot.instantiateRef("LabelSettings", this)
+        val reference = godot.api.LabelSettings.wrap(resource.instanceId)
+        val foreign = BreakStore().readForeignReferenceFixture(reference)
+        val live = try {
+            reference.inlineReferenceExtensionFixture // object extension live invoke
+        } finally {
+            resource.release()
+        }
+        check(!reference.isAlive)
+        val dead = reference.inlineReferenceExtensionFixture // object extension dead invoke
+        val none: godot.api.LabelSettings? = null
+        val absent = none.inlineReferenceExtensionFixture // object extension nil invoke
+        return "$observed:$live:$dead:$absent:$foreign" // object extension caller
+    }
+
     fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
         val captured = 43L
         detachedDebugCallback = { value ->

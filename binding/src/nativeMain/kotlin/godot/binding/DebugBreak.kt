@@ -48,8 +48,9 @@ internal fun beginDebugAccessor(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
         authoredArguments = buildList {
-            // The compiler only supplies exact immutable math types. Null is a real nullable receiver value.
-            if (hasValueReceiver) add("this" to debugValue(valueReceiver))
+            // Object receivers use an opaque identity and may be freed while the frame is stopped.
+            if (hasValueReceiver) add("this" to
+                if (valueReceiver is GodotObject) snapshotAuthoredObject(valueReceiver) else debugValue(valueReceiver))
             if (argumentName != null) add(argumentName to snapshotAccessorArgument(argumentValue))
         },
     )
