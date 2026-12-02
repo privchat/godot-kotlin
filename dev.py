@@ -15081,6 +15081,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-member-extension-accessors-engine.log")],
                       "debugger-property-member-extension-accessors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-value-member-extensions",
+                       "--log", str(LOGS / "debugger-property-value-member-extensions-engine.log")],
+                      "debugger-property-value-member-extensions", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-top-level-extension-accessors",
                        "--log", str(LOGS / "debugger-property-top-level-extension-accessors-engine.log")],
                       "debugger-property-top-level-extension-accessors", timeout=150).strip())

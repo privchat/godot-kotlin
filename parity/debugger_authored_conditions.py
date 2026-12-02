@@ -2127,6 +2127,52 @@ def property_member_extension_accessors(source):
     ]
 
 
+def property_value_member_extensions(source):
+    function = "kotlin_debug_value_member_extensions"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// value extension " + label))
+
+    setter, getter, step, nullable, caller = [
+        marked(label) for label in ("setter", "getter", "getter step", "nullable", "caller")
+    ]
+    frames = [
+        (setter, "set vectorExtensionOffset", marked("set invoke"), {"entered": 8}),
+        (getter, "get vectorExtensionOffset", marked("get invoke"), {}),
+        (step, "get vectorExtensionOffset", marked("get invoke"), {"xPart": 30}),
+        (nullable, "get colorExtensionAlpha", marked("null invoke"), {}),
+        (nullable, "get colorExtensionAlpha", marked("tint invoke"), {}),
+    ]
+    caller_values = {"result": 415, "foreignResult": 411, "absent": -1, "present": 50}
+    names = {"entered", "xPart", "this", *caller_values}
+    expected = [
+        *[([STORE, line, accessor], {name: values.get(name) for name in sorted(names - {"this"})})
+          for line, accessor, _, values in frames],
+        ([STORE, caller, function], {"entered": None, "xPart": None, **caller_values}),
+    ]
+    return {
+        "anchors": [setter, getter, nullable, caller],
+        "step_after": [getter],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, accessor, STORE, invoked, function] for line, accessor, invoked, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {**{line: ["this", *values] for line, _, _, values in frames},
+                           caller: sorted(caller_values)},
+        "absent_locals": {**{line: sorted(names - values.keys() - {"this"}) for line, _, _, values in frames},
+                          caller: ["this", "entered", "xPart"]},
+        "variant_frame_prefix": "",
+        "variant_values": {"this": ["Vector2i(3, 7)", "Vector2i(3, 7)", "Vector2i(3, 7)", "null", "Color(0.25, 0.5, 0.75, 0.5)"]},
+        "expected_variants": [[line, "this", kind] for line, kind in
+                              ((setter, "Vector2i"), (getter, "Vector2i"), (step, "Vector2i"),
+                               (nullable, "Nil"), (nullable, "Color"))],
+        "results": ["415:411:-1:50:378"],
+    }, expected
+
+
 def property_declared_inline_getter(source):
     function = "kotlin_debug_declared_inline_getter"
     getter = "get declaredInlineGetterFixture"
@@ -5655,6 +5701,7 @@ CASES = {
     "ordinary-debugger-collection-inspection": ordinary_debugger_collection_inspection,
     "property-scalar-collection-setter-arguments": property_scalar_collection_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
+    "property-value-member-extensions": property_value_member_extensions,
     "property-top-level-extension-accessors": property_top_level_extension_accessors,
     "property-inline-top-level-extension-accessors": property_inline_top_level_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,

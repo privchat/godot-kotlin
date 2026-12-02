@@ -597,9 +597,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             splitOperators = SplitOperators.read(lines);
         }
 
-        // Admit exact engine value types. RID, Signal and the admitted object wrappers use non-owning identities.
-        // Callable arguments are described as text; packed wrappers use detached value snapshots.
-        private static final Set<FqName> ACCESSOR_ARGUMENT_TYPES = Set.of(
+        // These final math values can be captured without retaining an engine identity or traversing a container.
+        private static final Set<FqName> ACCESSOR_MATH_TYPES = Set.of(
             new FqName("godot.scripting.Vector2"), new FqName("godot.scripting.Vector2i"),
             new FqName("godot.scripting.Vector3"), new FqName("godot.scripting.Vector3i"),
             new FqName("godot.scripting.Vector4"), new FqName("godot.scripting.Vector4i"),
@@ -607,7 +606,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.Color"), new FqName("godot.scripting.Quaternion"),
             new FqName("godot.scripting.Plane"), new FqName("godot.scripting.AABB"),
             new FqName("godot.scripting.Transform2D"), new FqName("godot.scripting.Basis"),
-            new FqName("godot.scripting.Transform3D"), new FqName("godot.scripting.Projection"),
+            new FqName("godot.scripting.Transform3D"), new FqName("godot.scripting.Projection"));
+
+        // RID, Signal and the admitted object wrappers use non-owning identities.
+        // Callable arguments are described as text; packed wrappers use detached value snapshots.
+        private static final Set<FqName> ACCESSOR_ARGUMENT_TYPES = Set.of(
             new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
             new FqName("godot.scripting.RID"), new FqName("godot.scripting.GodotSignal"),
             new FqName("godot.scripting.Callable"), new FqName("godot.scripting.GodotObject"),
@@ -630,7 +633,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
-                                     IrValueParameter setterArgument) {}
+                                     IrValueParameter setterArgument, IrValueParameter valueReceiver) {}
         private AccessorFrame accessorHookFrame;
 
         @Override public IrStatement visitFunction(IrFunction function) {
@@ -765,9 +768,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 .filter(it -> it.getKind() == IrParameterKind.ExtensionReceiver).findFirst().orElse(null);
             var receiver = accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.DispatchReceiver).findFirst().orElse(null);
+            IrValueParameter valueReceiver = null;
             if (receiver != null) {
-                // A scalar member extension still belongs to its dispatch receiver.
-                if (extension != null && !isDebuggerScalar(extension.getType())) return null;
+                if (extension != null && !isDebuggerScalar(extension.getType())) {
+                    var extensionClass = IrTypesKt.getClassFqName(extension.getType());
+                    if (accessor.isInline() || accessor.isSuspend() || extensionClass == null ||
+                        !ACCESSOR_MATH_TYPES.contains(extensionClass)) return null;
+                    // The immutable value is a debugger local. The dispatch receiver still owns the frame.
+                    valueReceiver = extension;
+                }
             } else {
                 // The runtime accepts a top-level extension only on the same live script object.
                 // Inline accessors must also satisfy the authored private scalar checks below.
@@ -796,14 +805,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (start == null || end.line() < start.line()) return null;
             }
             String prefix = getter ? "get " : "set ";
-            return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument);
+            return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument, valueReceiver);
         }
 
         private boolean isAccessorArgumentType(IrType type) {
             if (isDebuggerScalar(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
-            if (ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
+            if (ACCESSOR_MATH_TYPES.contains(name) || ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
             if (isAccessorScalarContainer(type, name)) return true;
             // Generated wrapper subclasses carry the same borrowed instance ID as GodotObject.
             return name.parent().asString().equals("godot.api") && isClassOrDerivedFrom(type, "godot.scripting.GodotObject");
@@ -921,13 +930,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = argument == null ? IrConstImpl.Companion.constNull(o, o, stringType) :
                 IrConstImpl.Companion.string(o, o, types.getStringType(), argument.getName().asString());
             begin.getArguments().set(4, name);
-            IrExpression value = argument == null ? IrConstImpl.Companion.constNull(o, o, types.getAnyNType()) :
-                BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyNType(), IrTypeOperator.IMPLICIT_CAST,
-                    types.getAnyNType(), BuildersKt.IrGetValueImpl(o, o, argument.getSymbol(), null));
-            begin.getArguments().set(5, value);
+            begin.getArguments().set(5, boxedAccessorValue(argument, o));
+            var valueReceiver = frame.valueReceiver();
+            begin.getArguments().set(6, BuildersKt.IrConstImpl(o, o, types.getBooleanType(),
+                IrConstKind.Boolean.INSTANCE, valueReceiver != null));
+            begin.getArguments().set(7, boxedAccessorValue(valueReceiver, o));
             IrExpression entry = begin;
-            if (argument != null) {
-                // Preserve the inactive debugger fast path without boxing a setter value.
+            if (argument != null || valueReceiver != null) {
+                // Preserve the inactive debugger fast path without boxing an authored value.
                 var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), activeHook, 0, null, null);
                 entry = BuildersKt.IrWhenImpl(o, o, begin.getType(), IrStatementOrigin.Companion.getIF(), List.of(
                     BuildersKt.IrBranchImpl(o, o, active, begin),
@@ -944,6 +954,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             statements.clear();
             statements.add(token);
             statements.add(guarded);
+        }
+
+        private IrExpression boxedAccessorValue(IrValueParameter parameter, int offset) {
+            var any = context.getIrBuiltIns().getAnyNType();
+            if (parameter == null) return IrConstImpl.Companion.constNull(offset, offset, any);
+            var value = BuildersKt.IrGetValueImpl(offset, offset, parameter.getSymbol(), null);
+            return BuildersKt.IrTypeOperatorCallImpl(offset, offset, any, IrTypeOperator.IMPLICIT_CAST, any, value);
         }
 
         private static Map<Name, IrVariable> capturedScalars(IrFunction function, Map<Name, IrVariable> candidates) {

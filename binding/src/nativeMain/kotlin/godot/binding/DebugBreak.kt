@@ -34,16 +34,23 @@ internal fun beginDebugAccessor(
     line: Int,
     argumentName: String?,
     argumentValue: Any?,
+    hasValueReceiver: Boolean,
+    valueReceiver: Any?,
 ): ScriptStackFrame? {
     if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
         withBindingLock { ScriptBreaks.reason != null }) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
     if (caller.continuationLinesBlocked || receiver !== caller.state.scriptUser) return null
+    if (hasValueReceiver && !godot.api.Thread.isMainThread()) return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
         accessorInvocation = true,
-        authoredArguments = listOfNotNull(argumentName?.let { it to snapshotAccessorArgument(argumentValue) }),
+        authoredArguments = buildList {
+            // The compiler only supplies exact immutable math types. Null is a real nullable receiver value.
+            if (hasValueReceiver) add("this" to debugValue(valueReceiver))
+            if (argumentName != null) add(argumentName to snapshotAccessorArgument(argumentValue))
+        },
     )
     ScriptDebugStack.push(frame)
     try {

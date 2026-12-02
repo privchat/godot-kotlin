@@ -1,0 +1,893 @@
+{
+  "base": "6396d43b3c37fb6d90f2a509b93eb5547af08d8e",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "library_sha256": {
+    "before": "b5351d5eadd60942c6a8a8e858db7fe8ed9accc09a74e0c5b4de2042a6ad578a",
+    "after": "dcf2fd366dfa37dbd0fe2bea86ac7e3aac58ae59df4b0ea8210d18c3169132bb"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "dc1f9d2b462ac1188a855d4f1e5de48b5afe90c841b627c5b9ae9d0a15ba29c5",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "6f7589c817dc5b0e4ad9ab8fcdbd269b832d69804847c5096d7b901d48af2374",
+    "binding/src/scripts/kotlin/break_store.kt": "0113efa5fca081f622b4c21354b8bbcb40a49f51644f98f84ec5604deb949580",
+    "dev.py": "9d4abe428419de1f5a767a8248164f10a51dd43ea05ae47a486216bbbda522cb",
+    "parity/debugger_authored_conditions.py": "6b9ffba43aa17ab772b2c7cacdb7286799457002a117dbdb69b2c4852b9b936e"
+  },
+  "artifact_sha256": {
+    "README.md": "0680d693981336919ca00b9df7d2c75a1f34904898c49dfb85acfc02514959a2",
+    "after-build.log": "38e481165eb164f785f25129ccae2f5db2f6ff2000b2d4b5d7a034391977cbd0",
+    "after-engine.log": "b55afddb4376fecac5200c57c4a5d46426ee4453535a3c3ffcbdbbec894ed1fc",
+    "after.log": "826ac7bf66be687dea87f8ba111f2f849d9396078be2eeeb3a64492c13cfbcef",
+    "before-build.log": "6124e4e1511115c40b9ea67bfa12d8ea5f2b82263ac7c0cc64e0ac453cf81d61",
+    "before-engine.log": "58327a48fd943e7f4a0be0182b21b9f28fd8fc281fa616d20765bf95ec078d88",
+    "before.log": "61c754a836783ec1292a8d037aa70a02a9c302c141c118cb5403caba3a7d9405",
+    "inline-member-control-engine.log": "168a3bbca8a1e36273cf41dc0882570fb6c4129a8e9ba43ad7188ad259140968",
+    "inline-member-control.log": "b829152e4f08230c20eff492ca972ac31c1b06029efe90cd8c3ce1843f5cf502",
+    "math-argument-control-engine.log": "ed103b1c3166883f2e6ef8f7339b4798cf3066749cf929e9b44d71afe9a5abc7",
+    "math-argument-control.log": "8ce4e7e9f8ffce2d9b9a7f98a0d73cab544c768405cc432b87171c91af16e6ef",
+    "scalar-member-control-engine.log": "f3ebd3121d27945b17b5587287c8f48706f40dd4b24fbbe2e382d4f7bee46d6a",
+    "scalar-member-control.log": "3ea88bc70cf23c4aafbd3766a8d54920698c4e97865a29fd3d16cfcbb9925d00",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "top-level-control-engine.log": "86141dd0191688810b67d20efe33030946b4d6180f36f8b1e7593c4f2c7330bc",
+    "top-level-control.log": "4d16af3551f3fdfbc90442a495437c0d3538f250f653ed0fdecdebfd1df88ee8"
+  },
+  "results": {
+    "before": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "415:411:-1:50:378"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 579,
+        "slot_destroyed": 579
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10789,
+          "kotlin_debug_value_member_extensions"
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10789,
+          "kotlin_debug_value_member_extensions"
+        ]
+      ],
+      "variants": []
+    },
+    "after": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "415:411:-1:50:378"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3063,
+        "slot_destroyed": 3063
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10766,
+          "set vectorExtensionOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10762,
+          "get vectorExtensionOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10763,
+          "get vectorExtensionOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10772,
+          "get colorExtensionAlpha"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10772,
+          "get colorExtensionAlpha"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10789,
+          "kotlin_debug_value_member_extensions"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10766,
+          "set vectorExtensionOffset",
+          "res://scripts/break_store.kt",
+          10783,
+          "kotlin_debug_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10762,
+          "get vectorExtensionOffset",
+          "res://scripts/break_store.kt",
+          10784,
+          "kotlin_debug_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10763,
+          "get vectorExtensionOffset",
+          "res://scripts/break_store.kt",
+          10784,
+          "kotlin_debug_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10772,
+          "get colorExtensionAlpha",
+          "res://scripts/break_store.kt",
+          10786,
+          "kotlin_debug_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10772,
+          "get colorExtensionAlpha",
+          "res://scripts/break_store.kt",
+          10788,
+          "kotlin_debug_value_member_extensions"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10789,
+          "kotlin_debug_value_member_extensions"
+        ]
+      ],
+      "variants": [
+        [
+          10766,
+          "this",
+          "Vector2i",
+          "Vector2i(3, 7)",
+          true
+        ],
+        [
+          10762,
+          "this",
+          "Vector2i",
+          "Vector2i(3, 7)",
+          true
+        ],
+        [
+          10763,
+          "this",
+          "Vector2i",
+          "Vector2i(3, 7)",
+          true
+        ],
+        [
+          10772,
+          "this",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10772,
+          "this",
+          "Color",
+          "Color(0.25, 0.5, 0.75, 0.5)",
+          true
+        ]
+      ],
+      "unarmed_step_line": 10763
+    },
+    "scalar-member-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "60:11:4:57:10:81"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 2582,
+        "slot_destroyed": 2582
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10715,
+          "set memberExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10713,
+          "get memberExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10719,
+          "get memberExtensionNullable"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10719,
+          "get memberExtensionNullable"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10755,
+          "kotlin_debug_member_extension_accessors"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10715,
+          "set memberExtensionFixture",
+          "res://scripts/break_store.kt",
+          10742,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10713,
+          "get memberExtensionFixture",
+          "res://scripts/break_store.kt",
+          10743,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10719,
+          "get memberExtensionNullable",
+          "res://scripts/break_store.kt",
+          10745,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10719,
+          "get memberExtensionNullable",
+          "res://scripts/break_store.kt",
+          10747,
+          "kotlin_debug_member_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10755,
+          "kotlin_debug_member_extension_accessors"
+        ]
+      ],
+      "variants": []
+    },
+    "inline-member-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "84:13:6:70:10:93"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 2586,
+        "slot_destroyed": 2586
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10913,
+          "set inlineMemberExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10910,
+          "get inlineMemberExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10918,
+          "get inlineMemberExtensionNullable"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10918,
+          "get inlineMemberExtensionNullable"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10948,
+          "kotlin_debug_inline_member_extension_accessors"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10913,
+          "set inlineMemberExtensionFixture",
+          "res://scripts/break_store.kt",
+          10935,
+          "kotlin_debug_inline_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10910,
+          "get inlineMemberExtensionFixture",
+          "res://scripts/break_store.kt",
+          10936,
+          "kotlin_debug_inline_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10918,
+          "get inlineMemberExtensionNullable",
+          "res://scripts/break_store.kt",
+          10938,
+          "kotlin_debug_inline_member_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10918,
+          "get inlineMemberExtensionNullable",
+          "res://scripts/break_store.kt",
+          10940,
+          "kotlin_debug_inline_member_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10948,
+          "kotlin_debug_inline_member_extension_accessors"
+        ]
+      ],
+      "variants": []
+    },
+    "math-argument-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "17:-3:80:21"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 9154,
+        "slot_destroyed": 9154
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10110,
+          "set mathSetterVector2"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10115,
+          "set mathSetterVector2i"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10120,
+          "set mathSetterVector3"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10125,
+          "set mathSetterVector3i"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10130,
+          "set mathSetterVector4"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10135,
+          "set mathSetterVector4i"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10140,
+          "set mathSetterRect2"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10145,
+          "set mathSetterRect2i"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10151,
+          "set mathSetterColor"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10151,
+          "set mathSetterColor"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10157,
+          "set mathSetterQuaternion"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10162,
+          "set mathSetterPlane"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10167,
+          "set mathSetterAABB"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10172,
+          "set mathSetterTransform2D"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10177,
+          "set mathSetterBasis"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10182,
+          "set mathSetterTransform3D"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10187,
+          "set mathSetterProjection"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10217,
+          "kotlin_debug_math_setter_arguments"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10110,
+          "set mathSetterVector2",
+          "res://scripts/break_store.kt",
+          10199,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10115,
+          "set mathSetterVector2i",
+          "res://scripts/break_store.kt",
+          10200,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10120,
+          "set mathSetterVector3",
+          "res://scripts/break_store.kt",
+          10201,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10125,
+          "set mathSetterVector3i",
+          "res://scripts/break_store.kt",
+          10202,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10130,
+          "set mathSetterVector4",
+          "res://scripts/break_store.kt",
+          10203,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10135,
+          "set mathSetterVector4i",
+          "res://scripts/break_store.kt",
+          10204,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10140,
+          "set mathSetterRect2",
+          "res://scripts/break_store.kt",
+          10205,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10145,
+          "set mathSetterRect2i",
+          "res://scripts/break_store.kt",
+          10206,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10151,
+          "set mathSetterColor",
+          "res://scripts/break_store.kt",
+          10207,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10151,
+          "set mathSetterColor",
+          "res://scripts/break_store.kt",
+          10208,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10157,
+          "set mathSetterQuaternion",
+          "res://scripts/break_store.kt",
+          10209,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10162,
+          "set mathSetterPlane",
+          "res://scripts/break_store.kt",
+          10210,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10167,
+          "set mathSetterAABB",
+          "res://scripts/break_store.kt",
+          10211,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10172,
+          "set mathSetterTransform2D",
+          "res://scripts/break_store.kt",
+          10212,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10177,
+          "set mathSetterBasis",
+          "res://scripts/break_store.kt",
+          10213,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10182,
+          "set mathSetterTransform3D",
+          "res://scripts/break_store.kt",
+          10214,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10187,
+          "set mathSetterProjection",
+          "res://scripts/break_store.kt",
+          10215,
+          "kotlin_debug_math_setter_arguments"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10217,
+          "kotlin_debug_math_setter_arguments"
+        ]
+      ],
+      "variants": [
+        [
+          10110,
+          "vector2Input",
+          "Vector2",
+          "Vector2(1.25, -2.5)",
+          true
+        ],
+        [
+          10115,
+          "vector2iInput",
+          "Vector2i",
+          "Vector2i(-21, 22)",
+          true
+        ],
+        [
+          10120,
+          "vector3Input",
+          "Vector3",
+          "Vector3(3.25, 4.5, 5.75)",
+          true
+        ],
+        [
+          10125,
+          "vector3iInput",
+          "Vector3i",
+          "Vector3i(32, -33, 34)",
+          true
+        ],
+        [
+          10130,
+          "vector4Input",
+          "Vector4",
+          "Vector4(4.5, 5.75, 6.25, 7.5)",
+          true
+        ],
+        [
+          10135,
+          "vector4iInput",
+          "Vector4i",
+          "Vector4i(44, 45, -46, 47)",
+          true
+        ],
+        [
+          10140,
+          "rect2Input",
+          "Rect2",
+          "Rect2(1, 2, 5, 6)",
+          true
+        ],
+        [
+          10145,
+          "rect2iInput",
+          "Rect2i",
+          "Rect2i(-1, 3, 2, 4)",
+          true
+        ],
+        [
+          10151,
+          "colorInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10151,
+          "colorInput",
+          "Color",
+          "Color(0.25, 0.5, 0.75, 1)",
+          true
+        ],
+        [
+          10157,
+          "quaternionInput",
+          "Quaternion",
+          "Quaternion(1, 2, 3, 4)",
+          true
+        ],
+        [
+          10162,
+          "planeInput",
+          "Plane",
+          "Plane(0, 1, 0, 3)",
+          true
+        ],
+        [
+          10167,
+          "aabbInput",
+          "AABB",
+          "AABB(1, 2, 3, 4, 5, 6)",
+          true
+        ],
+        [
+          10172,
+          "transform2dInput",
+          "Transform2D",
+          "Transform2D(1, 2, 3, 4, 5, 6)",
+          true
+        ],
+        [
+          10177,
+          "basisInput",
+          "Basis",
+          "Basis(1, 2, 3, 2, 5, 6, 3, 6, 9)",
+          true
+        ],
+        [
+          10182,
+          "transform3dInput",
+          "Transform3D",
+          "Transform3D(1, 2, 3, 2, 5, 6, 3, 6, 9, 10, 11, 12)",
+          true
+        ],
+        [
+          10187,
+          "projectionInput",
+          "Projection",
+          "Projection(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)",
+          true
+        ]
+      ]
+    },
+    "top-level-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "70:20:70:80:20:60:19:3:12:71"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3166,
+        "slot_destroyed": 3166
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          24,
+          "set topLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          22,
+          "get topLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          35,
+          "get nullableTopLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          37,
+          "set nullableTopLevelExtensionFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10690,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10691,
+          "kotlin_debug_top_level_extension_accessors"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          24,
+          "set topLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10675,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          22,
+          "get topLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10676,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          35,
+          "get nullableTopLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10678,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          37,
+          "set nullableTopLevelExtensionFixture",
+          "res://scripts/break_store.kt",
+          10679,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10690,
+          "kotlin_debug_top_level_extension_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10691,
+          "kotlin_debug_top_level_extension_accessors"
+        ]
+      ],
+      "variants": [
+        [
+          24,
+          "newValue",
+          "int",
+          "7",
+          true
+        ],
+        [
+          37,
+          "nullableValue",
+          "int",
+          "8",
+          true
+        ]
+      ]
+    }
+  }
+}

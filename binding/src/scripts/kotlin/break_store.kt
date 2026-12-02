@@ -10755,6 +10755,40 @@ class BreakStore : GodotScript() {
         return "$result:$nullResult:$textResult:$foreignResult:$objectResult:$callerLocal" // member extension caller
     }
 
+    private var vectorExtensionTrace = 0L
+
+    private var godot.scripting.Vector2i.vectorExtensionOffset: Long
+        get() {
+            val xPart = x.toLong() * 10L // value extension getter
+            return xPart + y + vectorExtensionTrace // value extension getter step
+        }
+        set(entered) {
+            val yPart = y.toLong() // value extension setter
+            vectorExtensionTrace = x.toLong() * 100L + yPart * 10L + entered
+        }
+
+    private val godot.scripting.Color?.colorExtensionAlpha: Long
+        get() {
+            return this?.let { (it.a * 100.0).toLong() } ?: -1L // value extension nullable
+        }
+
+    private fun valueExtensionForeign(vector: godot.scripting.Vector2i): Long {
+        vector.vectorExtensionOffset = 4L
+        return vector.vectorExtensionOffset
+    }
+
+    fun kotlin_debug_value_member_extensions(): String {
+        val point = godot.scripting.Vector2i(3, 7)
+        val foreignResult = BreakStore().valueExtensionForeign(point)
+        point.vectorExtensionOffset = 8L // value extension set invoke
+        val result = point.vectorExtensionOffset // value extension get invoke
+        val none: godot.scripting.Color? = null
+        val absent = none.colorExtensionAlpha // value extension null invoke
+        val tint = godot.scripting.Color(0.25, 0.5, 0.75, 0.5)
+        val present = tint.colorExtensionAlpha // value extension tint invoke
+        return "$result:$foreignResult:$absent:$present:$vectorExtensionTrace" // value extension caller
+    }
+
     private var declaredInlineGetterRaw = 23L
     private var declaredInlineGetterThrows = false
 

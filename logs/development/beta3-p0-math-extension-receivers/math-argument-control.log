@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10110, 10115, 10120, 10125, 10130, 10135, 10140, 10145, 10151, 10151, 10157, 10162, 10167, 10172, 10177, 10182, 10187, 10217] log=/private/tmp/godot-r119-debug.op28W1/math-argument-control-engine.log case=property-math-setter-arguments
