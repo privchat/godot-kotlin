@@ -79,6 +79,8 @@
 
 - 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+- 同一干净源码提交通过官方 beta3 CodeEdit 限定模板导航、部分结构槽后的 Git 恢复、NodePath 纹理字典及 Control／StyleBox 布局尺寸边界。 [联合验收](../logs/development/beta3-p0-round132-combined/manifest.json)
+
 - 同一干净提交通过多行原始模板的 CodeEdit 跳转、结构落定后的目录文件恢复、NodePath 材质字典与游戏注册表分流。 [联合验收](../logs/development/beta3-p0-round131-combined/manifest.json)
 
 - 结构槽已完整匹配所选侧、同目录两树均跟踪且有不变见证时，正向 33 份与反向 34 份文件完整恢复。结构异常、缺少见证和替换目录均拒绝。 [专项](../logs/development/beta3-p0-submodule-single-parent-verified-structure/manifest.json)
