@@ -121,6 +121,8 @@
 
 - 超预算 CodeEdit 可以解析含嵌套泛型和函数类型的显式调用实参，并支持仅带尾随 lambda 或括号实参与尾随 lambda 共存的调用。实测精确重载、未保存内容及光标保全，并拒绝复杂 lambda、未闭合类型和漏收的 lambda 依赖。 [实跑](../logs/development/beta3-p0-call-argument-closure/manifest.json)
 
+- 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
+
 - 无 package 声明的 Kotlin 文件可在超预算 CodeEdit 中沿已核验的同包函数类型别名链跳到精确重载。实测私有、缺失和漏收目标拒绝，保全未保存编辑。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

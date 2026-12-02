@@ -114,6 +114,8 @@ XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。
 
 官方 beta3 CodeEdit 补验嵌套显式类型实参和可核验的尾随 lambda 调用，覆盖实际重载及漏收 lambda 依赖拒绝。 [实跑](../logs/development/beta3-p0-call-argument-closure/manifest.json)
 
+官方 beta3 CodeEdit 补验显式导入的构造接收者，覆盖直接或分组的成员与扩展，以及遮蔽和不完整候选拒绝。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
+
 官方 beta3 CodeEdit 补验无 package 声明的跨文件函数类型别名和同包闭包，覆盖精确重载、私有、缺失和漏收。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 官方 beta3 CodeEdit 补验默认导入集合别名及同包遮蔽拒绝。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

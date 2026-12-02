@@ -2829,6 +2829,44 @@ def call_receiver(masked, offset):
         return None
     return match.group(1), bool(match.group(2)), False
 
+CONSTRUCTOR_PROPERTY = re.compile(
+    r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+" + IDENTIFIER.pattern
+    + r"\s*(?::\s*" + PLAIN_PARAMETER_TYPE + r")?=\s*"
+)
+CONSTRUCTOR_ARGUMENT = r"(?:" + IDENTIFIER.pattern + r"\s*=\s*)?" + CLOSED_LAMBDA_ATOM
+CONSTRUCTOR_RECEIVER = re.compile(
+    r"(?<![\w.])(?P<opening>(?:\(\s*){0,8})(?P<name>" + IDENTIFIER.pattern
+    + r")\s*\(\s*(?P<arguments>(?:" + CONSTRUCTOR_ARGUMENT + r"(?:\s*,\s*"
+    + CONSTRUCTOR_ARGUMENT + r")*\s*,?)?)\s*\)(?P<closing>(?:\s*\)){0,8})\Z"
+)
+
+
+def constructor_call_receiver(masked, original, offset):
+    """Recognize one unqualified constructor-shaped receiver with explicit arguments."""
+    end = len(masked[:offset].rstrip()) - 1
+    if end < 0 or masked[end] != ".":
+        return None
+    safe = end > 0 and masked[end - 1] == "?"
+    if safe:
+        end -= 1
+    end = len(masked[:end].rstrip())
+    start = max(0, end - REFERENCE_INITIALIZER_LIMIT)
+    match = CONSTRUCTOR_RECEIVER.search(original[start:end])
+    if match is None or match["opening"].count("(") != match["closing"].count(")"):
+        return None
+    if start and match.start() == 0:
+        # A truncated prefix could hide an extra group or a qualified receiver.
+        return None
+    before = masked[:start + match.start()].rstrip()
+    if before and before[-1] not in "=([{,;" and not re.search(r"(?<![\w.])return\Z", before):
+        return None
+    receiver = match["name"]
+    if receiver in KOTLIN_HARD_KEYWORDS:
+        return None
+    arguments = preserved_mask(match["arguments"])
+    return receiver, safe, bool(match["opening"]), set(INDEX_IDENTIFIER.findall(arguments)), start + match.start()
+
+
 def declaration_signature(masked, start):
     """One callable's parameter list and declared return type, or None when the shape is unreadable."""
     depth = 0
@@ -3354,7 +3392,13 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         return False
     aliases, masked, scope_text, renamed = alias_scope
     qualifier = call_receiver(masked, offset)
-    if DESTRUCTURED.search(masked) or qualifier is None:
+    construction = None
+    if qualifier is None:
+        construction = constructor_call_receiver(masked, scope_text, offset)
+        if construction is None:
+            return False
+        qualifier = construction[:3]
+    if DESTRUCTURED.search(masked):
         return False
     receiver, safe_call, grouped_receiver = qualifier
     scope = enclosing_scopes(masked, scope_text, offset, receiver)
@@ -3401,6 +3445,21 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         arguments = call_arguments(masked, scope_text, stop)
         if arguments is None:
             return False
+        if construction is not None:
+            if scopes and (len(scopes) != 1 or scopes[0][0] is None
+                           or plain_function_parameters(scopes[0][0]) is None):
+                return False
+            if not scopes:
+                construction_start = construction[4]
+                property_start = masked.rfind("\n", 0, construction_start) + 1
+                prior = masked[:property_start]
+                if (CONSTRUCTOR_PROPERTY.fullmatch(masked, property_start, construction_start) is None
+                        or prior.count("(") != prior.count(")") or prior.count("[") != prior.count("]")):
+                    return False
+            classifier = reference_import_target(readable_reference_imports(masked), receiver)
+            if classifier is None:
+                return False
+            arguments.update(construction[3])
     declaration_headers = [header for header, _ in scopes if header is not None]
     guard_openings = [opening for header, opening in scopes if header is None]
     if terminal_guard is not None:
@@ -3413,7 +3472,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         return False
     if classifier is not None and not local_reference_receiver and receiver in bindings:
         return False
-    if (safe_call or guarded_receiver or grouped_receiver) and not parameter_receiver:
+    if construction is not None and (parameter_receiver or guarded_receiver):
+        return False
+    if (safe_call or guarded_receiver or grouped_receiver) and not (parameter_receiver or construction):
         # The receiver must keep its binding through the type test. Entering a confirmed branch
         # does not introduce a binding, unlike entering another enclosing declaration.
         declarations_of_receiver = [match for match in LOCAL_BINDING.finditer(masked)
@@ -3531,11 +3592,13 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     if classifier is not None:
         witness = visible_snapshot(classifier, call_scope)
         _, classifier_name = classifier
-        if witness is None or not proven_reference_classifier(witness[1], classifier_name,
-                                                               constructor=local_reference_receiver):
+        constructor = local_reference_receiver or construction is not None
+        if witness is None or not proven_reference_classifier(witness[1], classifier_name, constructor=constructor):
             return False
-        if local_reference_receiver and (classifier_name in bindings
-                or has_plain_function_parameter(declaration_headers[-1], classifier_name)
+        if construction is not None and any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
+            return False
+        if constructor and (classifier_name in bindings
+                or (declaration_headers and has_plain_function_parameter(declaration_headers[-1], classifier_name))
                 or any(event[0] == "fun" and event[1] == classifier_name
                        for text in (masked, witness[1]) for event in declaration_scan(text))):
             # A same-name factory or callable value can change the inferred receiver type.
@@ -3702,7 +3765,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
     queue.extend((name, package, 0) for package, name in sorted(wrapper_dependencies))
-    if external_alias is not None or (reference and receiver):
+    if external_alias is not None or (reference and receiver) or construction is not None:
         # An imported nested type can depend on its containing classifier, which is
         # declared outside the import's immediate package. Keep each possible owner.
         for imported in [*additional_imports, *IMPORT.findall(masked)]:

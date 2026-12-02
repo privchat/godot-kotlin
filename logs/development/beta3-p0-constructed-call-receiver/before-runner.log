@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r120-nav.GiVWGp/stock/parity/editor_tooling.py", line 2393, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r120-nav.GiVWGp/stock/parity/editor_tooling.py", line 2262, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetconstructedcallreceiver (KOTLIN_BUDGET_CONSTRUCTED_CALL_RECEIVER_RESULT) exit 1; see /private/tmp/godot-r120-nav.GiVWGp/stock/logs/development/kbudgetconstructedcallreceiver.log

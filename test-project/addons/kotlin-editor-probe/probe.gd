@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_function_value_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
+		call_deferred("_kotlin_budget_constructed_call_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallarguments":
 		call_deferred("_kotlin_budget_call_arguments")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgroupedreceiver":
@@ -19731,6 +19733,78 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	_check(scripts.close_file(path) == OK, "failed to close grouped budget probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_constructed_call_receiver() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "budget constructed receiver CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.constructed.BudgetConstructedReceiver\nimport proof.constructed.constructedPick\n"
+	var direct := "val result = BudgetConstructedReceiver().constructedPick(7)\n"
+	var grouped := "fun inspect(label: String): Int? {\n    return ((BudgetConstructedReceiver(label = label)))?.constructedPick(\"value\")\n}\n"
+	var secondary := "fun inspect(): Int {\n    return BudgetConstructedReceiver(5).constructedPick(true)\n}\n"
+	var matches: Array[bool] = []
+	for fixture in [
+		[direct, "ReceiverOwner.kt", "value: Int", 0],
+		[grouped, "ReceiverOwner.kt", "value: String", 1],
+		[secondary, "ReceiverExtension.kt", "value: Boolean", 1],
+	]:
+		var source := prefix + str(fixture[0])
+		editor.text = source
+		editor.set_caret_line(0)
+		var row := 3 + int(fixture[3])
+		editor.symbol_lookup.emit("constructedPick", row, editor.get_line(row).find("constructedPick") + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[1])):
+				return false
+			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[2])
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var shadow := "fun inspect(BudgetConstructedReceiver: () -> proof.constructed.OtherReceiver): Int {\n    return BudgetConstructedReceiver().constructedPick(0)\n}\n"
+	editor.text = prefix + shadow
+	var shadowed := await _p5295_lookup_refused(editor, base, "constructedPick", 4, editor.get_line(4).find("constructedPick") + 1)
+	var template := "fun inspect(label: String): Int {\n    return BudgetConstructedReceiver(\"$label\").constructedPick(0)\n}\n"
+	editor.text = prefix + template
+	var hidden := await _p5295_lookup_refused(editor, base, "constructedPick", 4, editor.get_line(4).find("constructedPick") + 1)
+	var factory_path := "res://scripts/ZZCompetingFactory.kt"
+	var tail := FileAccess.open(factory_path, FileAccess.WRITE)
+	_check(tail != null, "could not create the omitted competing factory")
+	if tail != null:
+		tail.store_string("package proof.constructed\n// " + "x".repeat(16384) + "\nfun BudgetConstructedReceiver(): OtherReceiver = OtherReceiver()\n")
+		tail.close()
+	editor.text = prefix + direct
+	var factory := await _p5295_lookup_refused(editor, base, "constructedPick", 3, editor.get_line(3).find("constructedPick") + 1)
+	_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(factory_path)) == OK, "could not remove the competing factory")
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_CONSTRUCTED_CALL_RECEIVER direct=", matches[0], " grouped=", matches[1],
+		" secondary_extension=", matches[2], " shadow_refused=", shadowed, " template_refused=", hidden,
+		" factory_refused=", factory, " disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and shadowed and hidden and factory and unchanged and indexed,
+		"constructor receiver lost an overload or accepted a shadowing receiver")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_CONSTRUCTED_CALL_RECEIVER_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
