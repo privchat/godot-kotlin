@@ -1,0 +1,19 @@
+{
+  "stock": {
+    "cases": 4,
+    "failures": 0,
+    "markers": [
+      "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader preserved=true disk=true",
+      "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader-late preserved=true disk=true",
+      "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader-disk preserved=true disk=true",
+      "VCS_LINKED_UNSAVED_READER case=tab-kt-local-mixed-unsaved-active-reader preserved=true disk=true"
+    ]
+  },
+  "mono": {
+    "cases": 1,
+    "failures": 0,
+    "markers": [
+      "VCS_LINKED_UNSAVED_READER case=tab-cs-local-mixed-unsaved-active-reader preserved=true disk=true"
+    ]
+  }
+}

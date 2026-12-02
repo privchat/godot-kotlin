@@ -1,0 +1,252 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.0,
+    "log": "dotnet-build.log"
+  },
+  "passed": true,
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "d94ee1a885ac0f44904e9093a1dea8154c0391efdd49581d4d376fce08f62ffa",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.9,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-export-archives-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.2,
+      "trace": [
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_WIDE start=2147483663 header=2147483663 unaligned=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_SAVED pack=true zip=true embedded=true changed=true pack_patch=true zip_patch=true failed=true malformed=true empty=true retained=true cleanup=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_RESULT failures=0"
+      ],
+      "diagnostics": [
+        "ERROR: Save PCK: Can't open file for writing at path \"/private/tmp/godot-r149-combined.0f3CJO/api/work/editor-export-archives-csharp/archives/missing/fail.pck\"."
+      ],
+      "log": "csharp-reference-editor-export-archives-csharp.log",
+      "callbacks": "",
+      "expected_write_error": "ERROR: Save PCK: Can't open file for writing at path \"/private/tmp/godot-r149-combined.0f3CJO/api/work/editor-export-archives-csharp/archives/missing/fail.pck\".",
+      "passed": true,
+      "artifacts": {
+        "base.pck": {
+          "bytes": 2020,
+          "file": "editor-export-archives-csharp-base.pck",
+          "sha256": "13691950388a2d0ed18cb256722ac3ee725043d842b02fd2156e74db838c44ce"
+        },
+        "patch.pck": {
+          "bytes": 196,
+          "file": "editor-export-archives-csharp-patch.pck",
+          "sha256": "0e1de75e0867298cd239f4289672cc26ff5759d02a5cfdff6488702068fc3df6"
+        },
+        "full.zip": {
+          "bytes": 1727,
+          "file": "editor-export-archives-csharp-full.zip",
+          "sha256": "988c6080e85981f4515ca1ce24ea6e3d56a7ede612ca88903ae2c2a81ed38647",
+          "entries": [
+            ".godot/exported/133200997/export-f49448a0c48f28075eb1c3ffcab5ad79-export_anchor.scn",
+            ".godot/global_script_class_cache.cfg",
+            ".godot/uid_cache.bin",
+            "fixture/changed.probe",
+            "fixture/export_anchor.tscn.remap",
+            "fixture/stable.probe",
+            "project.binary"
+          ]
+        },
+        "patch.zip": {
+          "bytes": 150,
+          "file": "editor-export-archives-csharp-patch.zip",
+          "sha256": "5b30906ee070b3f0464ced38c11f89f74c86bf18e08df510b4c0a06e2da2a896",
+          "entries": [
+            "fixture/changed.probe"
+          ]
+        },
+        "empty.zip": {
+          "bytes": 1727,
+          "file": "editor-export-archives-csharp-empty.zip",
+          "sha256": "cde2976b53d630160eed2e5f9c1ce17e85b53b54dca090d12356f956936bb8d7",
+          "entries": [
+            ".godot/exported/133200997/export-f49448a0c48f28075eb1c3ffcab5ad79-export_anchor.scn",
+            ".godot/global_script_class_cache.cfg",
+            ".godot/uid_cache.bin",
+            "fixture/changed.probe",
+            "fixture/export_anchor.tscn.remap",
+            "fixture/stable.probe",
+            "project.binary"
+          ]
+        },
+        "malformed.pck": {
+          "bytes": 2020,
+          "file": "editor-export-archives-csharp-malformed.pck",
+          "sha256": "d62587d29649345e4762b09b5f361b6ff82a43fdbcdbd532376c948bbf2f1da6"
+        },
+        "embedded.bin": {
+          "bytes": 2147485631,
+          "prefix_bytes": 2147483663,
+          "file": "editor-export-archives-csharp-embedded-tail.bin",
+          "packed_slice_sha256": "8a040b94417d56ac4e7c9a36bce3037ec3163049b881791a242f2ef6ecaf2801"
+        }
+      },
+      "reads": {
+        "patch": {
+          "exit": 0,
+          "trace": [
+            "CSHARP_EDITOR_EXPORT_ARCHIVES_READ archive=base.pck mounted=true old=true stable=true patch=true"
+          ],
+          "diagnostics": [],
+          "log": "editor-export-archives-csharp-read-patch.log",
+          "seconds": 0.3,
+          "passed": true
+        },
+        "embedded": {
+          "exit": 0,
+          "trace": [
+            "CSHARP_EDITOR_EXPORT_ARCHIVES_READ archive=embedded.bin mounted=true old=true stable=true patch=true"
+          ],
+          "diagnostics": [],
+          "log": "editor-export-archives-csharp-read-embedded.log",
+          "seconds": 0.2,
+          "passed": true
+        }
+      }
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.6,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-export-archives-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.8,
+      "trace": [
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_WIDE start=2147483663 header=2147483663 unaligned=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_RAW tags_became_list=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_SAVED pack=true zip=true embedded=true changed=true pack_patch=true zip_patch=true failed=true malformed=true empty=true retained=true cleanup=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_RESULT failures=0"
+      ],
+      "diagnostics": [
+        "ERROR: Save PCK: Can't open file for writing at path \"/private/tmp/godot-r149-combined.0f3CJO/api/work/editor-export-archives-kotlin/archives/missing/fail.pck\"."
+      ],
+      "log": "csharp-reference-editor-export-archives-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "expected_write_error": "ERROR: Save PCK: Can't open file for writing at path \"/private/tmp/godot-r149-combined.0f3CJO/api/work/editor-export-archives-kotlin/archives/missing/fail.pck\".",
+      "passed": true,
+      "artifacts": {
+        "base.pck": {
+          "bytes": 1732,
+          "file": "editor-export-archives-kotlin-base.pck",
+          "sha256": "a5fc6b3c0a13b8912712057f946a5a41cbe4ed32de2092d71a99c80dd9a1e827"
+        },
+        "patch.pck": {
+          "bytes": 196,
+          "file": "editor-export-archives-kotlin-patch.pck",
+          "sha256": "0e1de75e0867298cd239f4289672cc26ff5759d02a5cfdff6488702068fc3df6"
+        },
+        "full.zip": {
+          "bytes": 1602,
+          "file": "editor-export-archives-kotlin-full.zip",
+          "sha256": "7788bc2bf42b34e172c3f52c24cf8602a80193e86907e45eee3667e113325033",
+          "entries": [
+            ".godot/exported/133200997/export-f49448a0c48f28075eb1c3ffcab5ad79-export_anchor.scn",
+            ".godot/global_script_class_cache.cfg",
+            ".godot/uid_cache.bin",
+            "fixture/changed.probe",
+            "fixture/export_anchor.tscn.remap",
+            "fixture/stable.probe",
+            "project.binary"
+          ]
+        },
+        "patch.zip": {
+          "bytes": 150,
+          "file": "editor-export-archives-kotlin-patch.zip",
+          "sha256": "5b30906ee070b3f0464ced38c11f89f74c86bf18e08df510b4c0a06e2da2a896",
+          "entries": [
+            "fixture/changed.probe"
+          ]
+        },
+        "empty.zip": {
+          "bytes": 1602,
+          "file": "editor-export-archives-kotlin-empty.zip",
+          "sha256": "3e7e15481c70e87d2900a3ee672caed91214e9038f19c8e80f5731ec93ab9995",
+          "entries": [
+            ".godot/exported/133200997/export-f49448a0c48f28075eb1c3ffcab5ad79-export_anchor.scn",
+            ".godot/global_script_class_cache.cfg",
+            ".godot/uid_cache.bin",
+            "fixture/changed.probe",
+            "fixture/export_anchor.tscn.remap",
+            "fixture/stable.probe",
+            "project.binary"
+          ]
+        },
+        "malformed.pck": {
+          "bytes": 1732,
+          "file": "editor-export-archives-kotlin-malformed.pck",
+          "sha256": "8fa18d75f24f8b5d26973e6450d9b31581e90a7af31936c3cfaed1acc082846b"
+        },
+        "embedded.bin": {
+          "bytes": 2147485351,
+          "prefix_bytes": 2147483663,
+          "file": "editor-export-archives-kotlin-embedded-tail.bin",
+          "packed_slice_sha256": "c2bb5a9d69507dae191ec1f0d007832be3dc8fbee57f212f0b17a3800be870f6"
+        }
+      },
+      "reads": {
+        "patch": {
+          "exit": 0,
+          "trace": [
+            "CSHARP_EDITOR_EXPORT_ARCHIVES_READ archive=base.pck mounted=true old=true stable=true patch=true"
+          ],
+          "diagnostics": [],
+          "log": "editor-export-archives-kotlin-read-patch.log",
+          "seconds": 0.3,
+          "passed": true
+        },
+        "embedded": {
+          "exit": 0,
+          "trace": [
+            "CSHARP_EDITOR_EXPORT_ARCHIVES_READ archive=embedded.bin mounted=true old=true stable=true patch=true"
+          ],
+          "diagnostics": [],
+          "log": "editor-export-archives-kotlin-read-embedded.log",
+          "seconds": 0.2,
+          "passed": true
+        }
+      }
+    }
+  }
+}
