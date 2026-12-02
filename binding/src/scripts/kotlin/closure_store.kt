@@ -1131,6 +1131,22 @@ internal inline fun continuationModuleWrappingSumControl(enabled: Boolean, value
                                                         block: (Long) -> Long): Long =
     if (enabled && value / ((bits or Int.MIN_VALUE) + Int.MIN_VALUE) > 2) block(50L) else block(60L)
 
+internal inline fun continuationModuleRotatedQuotient(value: Long, bits: Long, distance: Int,
+                                                      block: (Long) -> Long): Long =
+    if (value / (bits or 1L).rotateLeft(distance) < 12L) block(10L) else block(20L)
+
+internal inline fun continuationModuleRotatedRemainder(value: Int, bits: Int, distance: Int,
+                                                       block: (Long) -> Long): Long =
+    if (value % (bits or 1).rotateRight(distance) == 0) block(30L) else block(40L)
+
+internal inline fun continuationModuleRotatedZeroControl(enabled: Boolean, bits: Int, distance: Int,
+                                                         block: (Long) -> Long): Long =
+    if (enabled && 48 / bits.rotateLeft(distance) > 2) block(50L) else block(60L)
+
+internal inline fun continuationModuleRotatedOpaqueControl(enabled: Boolean, distance: Int, supply: () -> Long,
+                                                           block: (Long) -> Long): Long =
+    if (enabled && 96L / (supply() or 1L).rotateRight(distance) > 2L) block(70L) else block(80L)
+
 internal inline fun continuationModuleCertainWrapDivisor(value: Long, bits: Long, block: (Long) -> Long): Long =
     if (value / (((bits ushr 1) xor Long.MIN_VALUE) + (Long.MIN_VALUE or 2L)) <= 4L) block(10L) else block(20L)
 

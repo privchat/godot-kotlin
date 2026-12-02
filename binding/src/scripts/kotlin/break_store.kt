@@ -6379,6 +6379,46 @@ class BreakStore : GodotScript() {
         return "$sum:$difference:$control:$calls:$continuationTrace"
     }
 
+    fun kotlin_rotated_divisor_continuations(bits: Long, distance: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        var supplies = 0L
+        val shift = distance.toInt()
+        val quotient = continuationModuleRotatedQuotient(96L, bits, shift) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "q"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // rotation quotient stop
+            ).sum()
+        }
+        val remainder = continuationModuleRotatedRemainder(95, bits.toInt(), shift) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "r"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // rotation remainder stop
+            ).sum()
+        }
+        val zeroControl = continuationModuleRotatedZeroControl(bits != 0L, bits.toInt(), shift) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // rotation zero control
+            ).sum()
+        }
+        val opaqueControl = continuationModuleRotatedOpaqueControl(bits != 0L, shift, {
+            continuationTrace += "p"
+            supplies += 1L
+            bits
+        }) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "o"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // rotation opaque control
+            ).sum()
+        }
+        return "$quotient:$remainder:$zeroControl:$opaqueControl:$supplies:$calls:$continuationTrace"
+    }
+
     fun kotlin_wrap_and_product_divisor_continuations(bits: Long): String {
         continuationTrace = ""
         var calls = 0L

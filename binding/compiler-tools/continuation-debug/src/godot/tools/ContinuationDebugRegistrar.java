@@ -3765,6 +3765,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         isRangeEndpoint(right, intType, "kotlin.Int", parameters, nonzero);
                 }
             }
+            if (isSignedRotation(operation, owner)) {
+                // Rotation masks the distance at the resolved receiver width.
+                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters, nonzero) &&
+                    isRangeEndpoint(operation.getArguments().get(1), context.getIrBuiltIns().getIntType(),
+                                    "kotlin.Int", parameters, nonzero);
+            }
             if (isNamedCall(operation, owner + ".shl", 2) || isNamedCall(operation, owner + ".shr", 2) ||
                 isNamedCall(operation, owner + ".ushr", 2)) {
                 // Both receiver widths take an Int distance. Keep Kotlin's original
@@ -3786,6 +3792,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return false;
             }
             return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters, nonzero));
+        }
+
+        private boolean isSignedRotation(IrCall call, String owner) {
+            if (!isNamedCall(call, "kotlin.rotateLeft", 2) && !isNamedCall(call, "kotlin.rotateRight", 2))
+                return false;
+            var value = call.getArguments().get(0);
+            var distance = call.getArguments().get(1);
+            return value != null && distance != null && value.getType().equals(call.getType()) &&
+                owner.equals(signedIntegerOwner(value.getType())) &&
+                distance.getType().equals(context.getIrBuiltIns().getIntType());
         }
 
         private static boolean isBasicArithmetic(IrCall call, String owner) {
@@ -3814,6 +3830,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var widened = widenedSignedOperand(operation);
             if (widened != null && owner.equals(signedIntegerOwner(operation.getType())))
                 return isNonzeroRangeDivisor(widened, signedIntegerOwner(widened.getType()), nonzero);
+            // A rotation permutes the same bits. The endpoint proof independently checks
+            // that both the input and the distance can be read without side effects.
+            if (isSignedRotation(operation, owner))
+                return isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero);
             // Any forced set bit excludes zero. The caller still checks purity
             // for every evaluated operand, even one whose value cannot affect that bit.
             if (knownIntegerBits(operation, owner).ones() != 0L) return true;

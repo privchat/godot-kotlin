@@ -3423,6 +3423,32 @@ def bounded_arithmetic_divisors(source):
     return fixture, expected
 
 
+def rotated_divisors(source):
+    function = "kotlin_rotated_divisor_continuations"
+    body = method_lines(source, function)
+    markers = ("quotient stop", "remainder stop", "zero control", "opaque control")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// rotation {marker}")) for marker in markers]
+    modes = ((0, 0, "48:69:130:171:0:4:qrco"),
+             (2, 1, "48:89:110:171:1:4:qrcpo"),
+             (-1, -1, "28:69:130:171:1:4:qrcpo"),
+             (0, 95, "28:89:130:171:0:4:qrco"),
+             (1, 64, "48:69:110:151:1:4:qrcpo"))
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, bits, distance] for bits, distance, _ in modes],
+        "integer_arguments": True,
+        "results": [result for _, _, result in modes],
+    }
+    expected = []
+    for bits, _, _ in modes:
+        trace = "qrcpo" if bits else "qrco"
+        snapshots = (("q", 1, 7), ("qr", 2, 7), ("qrc", 2, 2), (trace, 3, 2))
+        expected.extend(
+            ([STORE, line, function], {"continuationTrace": side_effects, "calls": calls, "delta": delta})
+            for line, (side_effects, calls, delta) in zip(anchors, snapshots))
+    return fixture, expected
+
+
 def wrap_and_product_divisors(source):
     function = "kotlin_wrap_and_product_divisor_continuations"
     body = method_lines(source, function)
@@ -6093,6 +6119,7 @@ CASES = {
     "forced-bit-divisors": forced_bit_divisors,
     "cross-width-divisors": cross_width_divisors,
     "bounded-arithmetic-divisors": bounded_arithmetic_divisors,
+    "rotated-divisors": rotated_divisors,
     "wrap-and-product-divisors": wrap_and_product_divisors,
     "lowest-bit-divisors": lowest_bit_divisors,
     "offset-xor-divisors": offset_xor_divisors,

@@ -15268,6 +15268,9 @@ def main():
                        "--case", "bounded-arithmetic-divisors", "--log", str(LOGS / "debugger-bounded-arithmetic-divisors-engine.log")],
                       "debugger-bounded-arithmetic-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "rotated-divisors", "--log", str(LOGS / "debugger-rotated-divisors-engine.log")],
+                      "debugger-rotated-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "wrap-and-product-divisors", "--log", str(LOGS / "debugger-wrap-and-product-divisors-engine.log")],
                       "debugger-wrap-and-product-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
