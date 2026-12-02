@@ -1,0 +1,51 @@
+{
+  "base_commit": "d436f837953f485d025a29b34ffaabbe8f923dc5",
+  "tested_source_patch_sha256": "614bfd38fbae9b4ea4145476bed55876638b62a6eded30764c384891eca0bd3d",
+  "tested_source_tree": "04017b0cd7712bb94af4d3f5f7c8dab2c398fa99",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-debugger-payload/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "957cf94a75c79e428ad5bf251ad9643cceb58d2e4cde6f3c6837b7d0ff4453e6",
+      "bytes": 3450
+    },
+    "baseline.json": {
+      "sha256": "870a6fc88bd910d25ea0d4a6426c61578bf39faf1e468758786952a7e11728e1",
+      "bytes": 3461
+    },
+    "multiplayer-rpc-control.json": {
+      "sha256": "a095c52d0ae7fce4fbf3a932ce960c731396d79bacad60ed5a75db37ebed3646",
+      "bytes": 2241
+    },
+    "raw.zip": {
+      "sha256": "86982483d9ae61d7b6cc41fb2db3e8e3cbcc40dde51c139c4ffd5af1a8264740",
+      "bytes": 18439
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless editor and actual headless debugger child sessions via the built-in local debugger",
+  "baseline_fixture": "same game and GDScript observer with an Any? Kotlin debugger capture callback",
+  "observations": {
+    "rounds_per_engine": 2,
+    "invalid_messages_per_round": [
+      "unsupported Vector2",
+      "over-depth nested array",
+      "65,537-byte packed array"
+    ],
+    "reply_artifact_content": "exact:99",
+    "multiplayer_rpc_control": "same detached parser before and after refactoring"
+  }
+}

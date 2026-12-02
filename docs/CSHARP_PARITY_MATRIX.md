@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+编辑器可接收有界调试消息快照并回包。已验收精确 Int64、嵌套打包数据、超限拒绝和卸载。 [专项验收](../logs/development/beta3-p0-editor-debugger-payload/result.json)
+
 CodeEdit 局部推断导航会验证工厂实参及完整重载候选。错型或遗漏更具体候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-inferred-locals/result.json)
 
 原生 Git 定向刷新保留无关活动 JSON 标签、解析资源和撤销重做历史。缓存迟到修改会阻止发布。 [专项验收](../logs/development/beta3-p0-linked-saved-json-reader-history/manifest.json)

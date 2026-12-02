@@ -349,6 +349,8 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 自定义 `MultiplayerAPIExtension._rpc` 可接收 `MultiplayerRpcPayload`。引擎的 Array 转成与对象生命周期无关的 Kotlin 快照，支持嵌套数组、字符串键字典、标量、PackedByteArray 和 PackedInt32Array。非法值、过深或超限输入在运行 Kotlin 回调前返回 ERR_INVALID_DATA。原有 Any? 签名仍可用。 `_get_unique_id` 和 `_get_remote_sender_id` 按引擎原生 Int32 校验 Kotlin 返回值；超宽值分别回退为 1 和 0，不截断成其他对端 ID。[回调位宽对照](../logs/development/beta3-p0-multiplayer-callback-ids/result.json)官方 .NET 的进程内对照覆盖 MultiplayerAPI.rpc、节点 rpc_id、路径注册／注销、快照独立性和释放。
 
+`@Tool EditorDebuggerPlugin._capture(message: String, data: EditorDebuggerPayload, sessionId: Int)` 从实际调试会话读取分离的消息。快照保留嵌套列表、字符串键字典、标量及打包字节和 Int32 数组，支持在后续消息中读取。数据类型不受支持或超过深度、条目、文本或打包字节预算时，整条消息在进入作者代码前返回 false。原有 Any? 调试回调可继续使用。 [官方无头对照](../logs/development/beta3-p0-editor-debugger-payload/result.json)
+
 `AudioStreamWAV.importWav` 提供带 `WavImportOptions` 的运行时缓冲区与路径导入。支持重采样上限、声道和位深转换、归一化、修剪、音频循环以及 PCM、IMA ADPCM、QOA。自定义循环使用处理后的帧位置，超出输出长度会释放临时采样并返回空结果。正式 .NET 对照从实际 RIFF PCM 输入运行相同的 Godot 加载器，覆盖三类编码、错误选项和文本／二进制资源往返。测试只处理样本数据，无需音频设备。
 
 ShapeCast2D 和 ShapeCast3D 的 `collisionSnapshot()` 读取上次扫掠的安全分数及分离的接触点、法线、线速度、RID 和碰撞体 ID。`refreshCollisionSnapshot(owner)` 在可访问物理空间的主线程校验有效形状、变换、行进向量及 1–256 个结果上限，再刷新。零运动查询保留引擎的 0/0 分数，碰撞体销毁后可重新检查快照中的 ID。[官方双引擎对照](../logs/development/beta3-p0-shape-cast-snapshots/result.json)

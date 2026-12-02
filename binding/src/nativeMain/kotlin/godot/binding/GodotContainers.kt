@@ -3387,13 +3387,33 @@ private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripti
     return godot.scripting.SceneImportOptions(out)
 }
 
-internal fun readMultiplayerRpcPayload(source: GDExtensionConstVariantPtr?): MultiplayerRpcPayload? {
+internal fun readMultiplayerRpcPayload(source: GDExtensionConstVariantPtr?): MultiplayerRpcPayload? =
+    readDetachedMessage(source)?.let(::MultiplayerRpcPayload)
+
+internal fun readEditorDebuggerPayload(source: GDExtensionConstVariantPtr?): godot.scripting.EditorDebuggerPayload? =
+    readDetachedMessage(source)?.let(::editorDebuggerPayload)
+
+private fun readDetachedMessage(source: GDExtensionConstVariantPtr?): List<RpcValue>? {
     if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
-    return (MultiplayerRpcPayloadReader().read(source, 0) as? RpcValue.Array)
-        ?.let { MultiplayerRpcPayload(it.values) }
+    return (DetachedMessageReader().read(source, 0) as? RpcValue.Array)?.values
 }
 
-private class MultiplayerRpcPayloadReader {
+private fun editorDebuggerPayload(values: List<RpcValue>): godot.scripting.EditorDebuggerPayload =
+    godot.scripting.EditorDebuggerPayload(values.map(::debuggerValue))
+
+private fun debuggerValue(value: RpcValue): Any? = when (value) {
+    RpcValue.Nil -> null
+    is RpcValue.Flag -> value.value
+    is RpcValue.Integer -> value.value
+    is RpcValue.Number -> value.value
+    is RpcValue.Text -> value.value
+    is RpcValue.Bytes -> value.value
+    is RpcValue.Int32s -> value.value
+    is RpcValue.Array -> value.values.map(::debuggerValue)
+    is RpcValue.Dictionary -> value.entries.mapValues { debuggerValue(it.value) }
+}
+
+private class DetachedMessageReader {
     private var remainingValues = 4096
     private var remainingPackedBytes = 65536
     private var remainingTextUnits = 65536

@@ -1081,6 +1081,14 @@ internal class ScriptCallFrame(
         returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
     }
 
+    fun editorDebuggerPayloadArg(index: Int): godot.scripting.EditorDebuggerPayload? =
+        readEditorDebuggerPayload(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+
+    fun rejectEditorDebuggerPayload() {
+        KotlinScriptType.count("container_fail")
+        returnBoolean(false)
+    }
+
     private fun editorDockConfig(index: Int): Pair<Long, String>? {
         if (!godot.api.Thread.isMainThread()) return null
         val id = objectArgId(index) ?: return null
