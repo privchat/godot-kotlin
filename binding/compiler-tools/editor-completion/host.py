@@ -2638,9 +2638,18 @@ def local_bindings(masked):
 
 CLOSED_LAMBDA_ATOM = (r"(?:" + IDENTIFIER.pattern + r"|(?=[+.\-0-9])" + PLAIN_PARAMETER_DEFAULT + "|"
                       + PLAIN_CHAR_LITERAL.pattern + "|" + PLAIN_STRING_LITERAL.pattern + ")")
+# Qualified references inside strings are masked by the project inventory. A braced part
+# must use unqualified expressions so the existing closure can account for every lookup.
+LAMBDA_TEMPLATE_EXPRESSION = r"""[^"'\\{}.\r\n]+"""
+LAMBDA_TEMPLATE_PART = re.compile(
+    LITERAL_ESCAPE + r"|\$(?:(" + IDENTIFIER.pattern + r")|\{(" + LAMBDA_TEMPLATE_EXPRESSION + r")\})")
+LAMBDA_TEMPLATE_LITERAL = re.compile(
+    r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r"|\$(?:" + IDENTIFIER.pattern
+    + r"|\{" + LAMBDA_TEMPLATE_EXPRESSION + r'\}))*"')
 LAMBDA_EXPRESSION_TOKEN = re.compile(
     r"(?P<space>\s+)|(?P<literal>" + PLAIN_STRING_LITERAL.pattern + "|" + PLAIN_CHAR_LITERAL.pattern + "|"
-    + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<name>" + IDENTIFIER.pattern + r")|"
+    + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<template>"
+    + LAMBDA_TEMPLATE_LITERAL.pattern + r")|(?P<name>" + IDENTIFIER.pattern + r")|"
     r"(?P<symbol>\?\.|\?:|->|===|!==|==|!=|<=|>=|&&|\|\||\+\+|--|!!|::|\.\.<|\.\.|[+*/%<>=!\-]=|"
     r"[.(),:{}?\[\]+*/%<>=!\-])"
 )
@@ -2659,7 +2668,7 @@ class LambdaDependencies(NamedTuple):
     parameter_types: set[str]
 
 
-def closed_lambda_dependencies(body, *, value_arguments=False):
+def closed_lambda_dependencies(body, *, value_arguments=False, inherited_bindings=None):
     """Read one bounded expression; the compiler still decides types and overloads."""
     tokens = []
     positions = []
@@ -2679,7 +2688,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
     dependencies = set()
     captures = set()
     parameter_types = set()
-    binding_scopes = []
+    binding_scopes = list(inherited_bindings or ())
 
     def identifier():
         nonlocal cursor
@@ -2820,6 +2829,25 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
         binding_scopes.pop()
         return parsed
 
+    def template(text):
+        for count, part in enumerate(LAMBDA_TEMPLATE_PART.finditer(text[1:-1]), start=1):
+            if count > 16:
+                return False
+            name, fragment = part.groups()
+            if name is not None:
+                if name in KOTLIN_HARD_KEYWORDS:
+                    return False
+                if not any(name in bindings for bindings in binding_scopes):
+                    dependencies.add(name)
+                    captures.add(name)
+            elif fragment is not None:
+                embedded = closed_lambda_dependencies(fragment, inherited_bindings=binding_scopes)
+                if embedded is None:
+                    return False
+                dependencies.update(embedded.names)
+                captures.update(embedded.captures)
+        return True
+
     def operand(depth):
         nonlocal cursor
         if depth > 8:
@@ -2836,6 +2864,10 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
         elif take("{"):
             if not lambda_body(depth + 1) or not take("}"):
                 return False
+        elif tokens[cursor][1] == "template":
+            if not template(tokens[cursor][0]):
+                return False
+            cursor += 1
         elif tokens[cursor][1] == "literal" or tokens[cursor][0] in ("true", "false", "null"):
             cursor += 1
         elif not name():
@@ -2872,7 +2904,12 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
                 return False
         return True
 
-    parsed = take("(") and arguments(")", 0) if value_arguments else lambda_body(0)
+    if inherited_bindings is not None:
+        parsed = expression(0)
+    elif value_arguments:
+        parsed = take("(") and arguments(")", 0)
+    else:
+        parsed = lambda_body(0)
     return LambdaDependencies(dependencies, captures, parameter_types) if parsed and tokens[cursor][1] == "end" else None
 
 
@@ -2929,9 +2966,12 @@ def call_arguments(masked, original, offset):
         if after == len(tail) and limit < len(masked):
             # The bounded window cannot establish whether a trailing lambda follows.
             return None
+        source_arguments = original[offset + arguments_start:offset + cursor]
         if tail[after:after + 1] != "{" and "{" not in tail[arguments_start:cursor]:
-            return CallDependencies(set(INDEX_IDENTIFIER.findall(tail[:cursor])), False)
-        value_arguments = closed_lambda_dependencies(original[offset + arguments_start:offset + cursor], value_arguments=True)
+            if not any(token[0].startswith('"') and "$" in token[0] and not PLAIN_STRING_LITERAL.fullmatch(token[0])
+                       for token in HIDDEN_TEXT.finditer(source_arguments)):
+                return CallDependencies(set(INDEX_IDENTIFIER.findall(tail[:cursor])), False)
+        value_arguments = closed_lambda_dependencies(source_arguments, value_arguments=True)
         if value_arguments is None:
             return None
         if tail[after:after + 1] != "{":

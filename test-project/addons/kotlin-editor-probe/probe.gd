@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetstringtemplates":
+		_kotlin_budget_string_templates()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetfunctionlambdas":
 		_kotlin_budget_function_lambdas()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdestructuredlambdas":
@@ -19951,6 +19953,75 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	get_tree().quit(failures)
 
 
+func _kotlin_budget_string_templates() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "template probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\n"
+	var tail := 'budgetLambda { withText { item -> "score $item ${templateRender(item + captured)}" } }'
+	var positional := 'budgetTemplate("text $templateLabel ${templateRender(3)}")'
+	var escaped := 'budgetLambda({ withText { item -> "\\$notABinding ${templateRender(item)}" } })'
+	var positives: Array[bool] = []
+	for fixture in [
+		["val captured: Int = 7\n", tail, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
+		["", positional, "budgetTemplate", "ZStringTemplate.kt", "text: String"],
+		["", escaped, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
+	]:
+		var header := prefix + str(fixture[0])
+		var source := header + "val chosen = " + str(fixture[1]) + "\n"
+		positives.append(await _budget_lambda_target(editor, base, source, fixture[3], fixture[4],
+			header.count("\n"), fixture[2]))
+	var refusals: Array[bool] = []
+	for fixture in [
+		["val local = templateRender(7)\n", tail.replace("captured", "local"), "budgetLambda"],
+		["", positional.replace("templateRender(3)", "++mutableArgument"), "budgetTemplate"],
+		["", positional.replace("templateRender(3)", "templateRender(\"other\".length)"), "budgetTemplate"],
+	]:
+		var header := prefix + str(fixture[0])
+		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
+		var row := header.count("\n")
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[2], row, editor.get_line(row).find(fixture[2]) + 1))
+	var producer := "res://scripts/ZTemplateProducer.kt"
+	var producer_source := FileAccess.get_file_as_string(producer)
+	var late := FileAccess.open(producer, FileAccess.WRITE)
+	_check(late != null, "could not move the template producer behind the index header")
+	if late != null:
+		late.store_string(producer_source.replace("fun templateRender", "// " + "x".repeat(16384) + "\nfun templateRender"))
+		late.close()
+	editor.text = prefix + "val chosen = " + positional + "\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "budgetTemplate", 2, editor.get_line(2).find("budgetTemplate") + 1)
+	var restore := FileAccess.open(producer, FileAccess.WRITE)
+	_check(restore != null, "could not restore the template producer")
+	if restore != null:
+		restore.store_string(producer_source)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(producer) == producer_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_STRING_TEMPLATES tail=", positives[0], " positional=", positives[1], " escaped=", positives[2],
+		" opaque_capture_refused=", refusals[0], " mutation_refused=", refusals[1], " nested_quote_refused=", refusals[2],
+		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
+		"templates lost an exact overload or ignored an incomplete interpolation")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close template probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_STRING_TEMPLATES_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
 func _kotlin_budget_function_lambdas() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -20086,10 +20157,10 @@ func _kotlin_budget_destructured_lambdas() -> void:
 	get_tree().quit(failures)
 
 
-func _budget_lambda_target(editor: CodeEdit, base: Control, source: String, file: String, signature: String, row: int = 2) -> bool:
+func _budget_lambda_target(editor: CodeEdit, base: Control, source: String, file: String, signature: String, row: int = 2, symbol: String = "budgetLambda") -> bool:
 	editor.text = source
 	editor.set_caret_line(0)
-	editor.symbol_lookup.emit("budgetLambda", row, editor.get_line(row).find("budgetLambda") + 1)
+	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 	var found := await _until_ms(func():
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview == null or not preview.visible or not preview.title.ends_with("/" + file):
@@ -20318,7 +20389,7 @@ func _kotlin_budget_lambda_expression() -> void:
 	var refusals: Array[bool] = []
 	for unsupported in [
 		"budgetLambda { ++mutableArgument }",
-		"budgetLambda { \"score $cachedArgument\".length }",
+		"budgetLambda { \"score ${deriveArgument(\"other\".length)}\".length }",
 		"budgetLambda { val local = deriveArgument(3); local }",
 		"budgetLambda { deriveArgument(false).inc() }",
 	]:

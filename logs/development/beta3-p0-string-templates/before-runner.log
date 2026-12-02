@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r130-nav.TyhYTX/stock/parity/editor_tooling.py", line 2515, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r130-nav.TyhYTX/stock/parity/editor_tooling.py", line 2384, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetstringtemplates (KOTLIN_BUDGET_STRING_TEMPLATES_RESULT) exit 1; see /private/tmp/godot-r130-nav.TyhYTX/stock/logs/development/kbudgetstringtemplates.log

@@ -199,7 +199,7 @@
 
 - 超预算 CodeEdit 可以解析含嵌套泛型和函数类型的显式调用实参，并支持仅带尾随 lambda 或括号实参与尾随 lambda 共存的调用。实测精确重载、未保存内容及光标保全，并拒绝复杂 lambda、未闭合类型和漏收的 lambda 依赖。 [实跑](../logs/development/beta3-p0-call-argument-closure/manifest.json)
 
-- 超预算 CodeEdit 能处理尾随 lambda 内的有界表达式，包括嵌套调用、安全限定链、Elvis、算术和索引。真实查询定位准确外层重载，保全未保存文本和光标，拒绝错误实参、模板、修改表达式、嵌套声明及漏收的隐式运算符。 [实跑](../logs/development/beta3-p0-lambda-expression/manifest.json)
+- 超预算 CodeEdit 能处理尾随 lambda 内的有界表达式，包括嵌套调用、安全限定链、Elvis、算术和索引。真实查询定位准确外层重载，保全未保存文本和光标，拒绝错误实参、不可核验的模板、修改表达式、嵌套声明及漏收的隐式运算符。 [实跑](../logs/development/beta3-p0-lambda-expression/manifest.json)
 
 - 超预算 CodeEdit 能处理嵌套的尾随与位置 lambda。实测内层形参与外层值遮蔽、向外捕获及隐式运算符的精确外层重载，拒绝不完整的内层候选、写入、局部语句和错误实参。未保存文本及光标得到保全。 [实跑](../logs/development/beta3-p0-nested-lambdas/manifest.json)
 
@@ -208,6 +208,8 @@
 - 超预算 CodeEdit 能处理有界的 lambda 形参解构，包括多组绑定、名义类型标注和位置 lambda。实测数据类和自定义组件扩展的准确重载，省略项保持可导航，漏收所需组件、重复绑定及错误组件数量均拒绝。未保存缓冲区、光标和磁盘得到保全。 [实跑](../logs/development/beta3-p0-destructured-lambdas/manifest.json)
 
 - 超预算 CodeEdit 能核验 lambda 的普通函数类型、带接收者函数类型及可空嵌套函数类型。实测外层调用重载的准确目标，验证回调类型不兼容、类型歧义、不可见或漏收时拒绝跳转，保全未保存缓冲区和光标。 [实跑](../logs/development/beta3-p0-function-lambdas/manifest.json)
+
+- 超预算 CodeEdit 能核验普通带引号模板的简写名称、可证明的非限定表达式和转义美元符号。真实尾随 lambda、位置 lambda 和普通位置实参均定位准确重载。模板捕获沿用作用域绑定和候选闭包，拒绝漏收依赖、不可证明的捕获、修改运算及嵌套引号。 [实跑](../logs/development/beta3-p0-string-templates/manifest.json)
 
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
