@@ -9515,6 +9515,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-function-types", "kbudgetpsifunctiontypes"),
         ("editor-budget-psi-effects", "kbudgetpsieffects"),
         ("editor-budget-psi-context-types", "kbudgetpsicontexttypes"),
+        ("editor-budget-psi-receiver-chains", "kbudgetpsireceiverchains"),
         ("editor-budget-psi-source-writes", "kbudgetpsisourcewrites"),
         ("editor-budget-psi-inferred-delegates", "kbudgetpsiinferreddelegates"),
         ("editor-budget-psi-interface-delegation", "kbudgetpsiinterfacedelegation"),

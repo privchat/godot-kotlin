@@ -4692,7 +4692,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                                lambda view, distance: require_dependencies(view, distance, unqualified=True))
 
 
-def walk_lookup_closure(queue, entries, declarations, depth_limit, expand_dependencies):
+def walk_lookup_closure(queue, entries, declarations, depth_limit, expand_dependencies, *, required=None):
     seen = set()
     while queue:
         item, package, distance = queue.popleft()
@@ -4705,6 +4705,8 @@ def walk_lookup_closure(queue, entries, declarations, depth_limit, expand_depend
             view, present, expand = entries[entry]
             if not present:
                 return False
+            if required is not None:
+                required.add(entry)
             if expand and not expand_dependencies(view, distance + 1):
                 return False
     return True
@@ -4727,6 +4729,8 @@ class LookupShape(NamedTuple):
     delegated: bool = False
     delegated_owner: bool = False
     lazy_calls: tuple[tuple[int, int], ...] = ()
+    receiver_chain: bool = False
+    chain_imports: tuple[tuple[str, str], ...] = ()
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4771,7 +4775,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke|write)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
-    if shape is None or len(rows) > 282 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
+    if shape is None or len(rows) > 291 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
         return None
     envelope_start, envelope_end = int(shape[3]), int(shape[4])
     if not 0 <= envelope_start <= start < end <= envelope_end <= len(units) // 2:
@@ -4795,6 +4799,8 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     delegated = False
     delegated_owner = False
     lazy_calls = set()
+    receiver_chain = False
+    chain_imports = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4825,6 +4831,17 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         if (lexical is not None and lexical[3] and inheritance and row == "DELEGATED_OWNER"
                 and not delegated_owner):
             delegated_owner = True
+            continue
+        if lexical is not None and row == "RECEIVER_CHAIN" and not receiver_chain:
+            receiver_chain = True
+            continue
+        if lexical is not None and receiver_chain and row.startswith("CHAIN_IMPORT\t"):
+            package, _, name = row[13:].rpartition(".")
+            key = (package, name)
+            if (not package or not IDENTIFIER.fullmatch(name) or len(chain_imports) == 8 or key in chain_imports
+                    or any(not IDENTIFIER.fullmatch(part) for part in package.split("."))):
+                return None
+            chain_imports.add(key)
             continue
         if lexical is not None and delegated and row.startswith("LAZY\t"):
             item = re.fullmatch(r"LAZY\t(\d{1,6})\t(\d{1,6})", row)
@@ -4875,10 +4892,20 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         return None
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
-                       tuple(sorted(lazy_calls)))
+                       tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)))
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
+RECEIVER_CHAIN_OPERATORS = DELEGATE_OPERATOR_NAMES | {
+    "invoke", "get", "set", "iterator", "hasNext", "next", "unaryPlus", "unaryMinus", "not", "inc", "dec",
+    "plus", "minus", "times", "div", "rem", "rangeTo", "rangeUntil", "contains", "compareTo", "equals",
+    "plusAssign", "minusAssign", "timesAssign", "divAssign", "remAssign",
+}
+COMPONENT_OPERATOR = re.compile(r"component[1-9][0-9]*")
+
+
+def receiver_chain_operators(declarations):
+    return {name for _, name in declarations if name in RECEIVER_CHAIN_OPERATORS or COMPONENT_OPERATOR.fullmatch(name)}
 
 
 def source_dependency_names(view):
@@ -4887,7 +4914,7 @@ def source_dependency_names(view):
     return view.references | DELEGATE_OPERATOR_NAMES if "by" in view.references else view.references
 
 
-def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
+def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, required=None, missing_packages=None):
     overlay_bytes = [path.read_bytes() for path in overlays]
     inventory = jump_scope_inventory(indexed, overlays, overlay_bytes, chosen)
     if inventory is None:
@@ -4897,6 +4924,9 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
         return False
     active = entries[len(indexed)][0]
     call_scope = visible_packages(active)
+    implicit = receiver_chain_operators(declarations) if shape.receiver_chain else frozenset()
+    if any(key not in declarations for key in shape.chain_imports):
+        return False
     for visible, key in shape.aliases:
         if visible in active.names or key not in declarations:
             return False
@@ -4930,7 +4960,8 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
             return False
         for name, package in qualified_declarations(view.qualified):
             add(name, package, distance)
-        for name in sorted(source_dependency_names(view)):
+        # A downstream inferred type can depend on an implicit source extension.
+        for name in sorted(source_dependency_names(view) | implicit):
             for package in sorted(visible_packages(view)):
                 add(name, package, distance)
         for imported in sorted(view.imports):
@@ -4945,7 +4976,9 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
         add(name, package, 0)
     for _, (package, name) in shape.aliases:
         add(name, package, 0)
-    if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write"
+    for package, name in shape.chain_imports:
+        add(name, package, 0)
+    if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write" or shape.receiver_chain
             or "by" in active.references):
         if not expand(active, 0):
             return False
@@ -4954,10 +4987,23 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
             return False
         package, name = shape.owner
         add(name, package, 0)
-    return bool(queue or shape.local_line) and walk_lookup_closure(queue, entries, declarations, depth_limit, expand)
+    if not (queue or shape.local_line) or not walk_lookup_closure(
+            queue, entries, declarations, depth_limit, expand, required=required):
+        return False
+    if missing_packages is not None:
+        views = [entries[index][0] for index in required | set(range(len(indexed), len(entries)))]
+        present = {view.package for view in views}
+        inventoried = {view.package for view, _, _ in entries}
+        imports = {item[:-2] for view in views for item in view.imports if item.endswith(".*")}
+        missing = imports & (inventoried - present)
+        if len(missing) > 32 or any(not package or any(not IDENTIFIER.fullmatch(part) for part in package.split("."))
+                                    for package in missing):
+            return False
+        missing_packages.update(missing)
+    return True
 
 
-def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), lookup_qualified=(), drops=None):
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), lookup_qualified=(), receiver_chain=False, drops=None):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -4973,6 +5019,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
     priorities = {}
     visited_overlays = set()
     scoped_lookup = bool(lookup_dependencies or lookup_qualified)
+    implicit = receiver_chain_operators(declarations) if receiver_chain else frozenset()
 
     def expand(queue, rank):
         while queue and len(priorities) < file_limit:
@@ -4986,7 +5033,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
             candidates = set()
             search_packages = (header.package, *imports)
             references = source_dependency_names(header) if scoped_lookup else header.references
-            for name in references:
+            for name in references | implicit:
                 for package in search_packages:
                     candidates.update(declarations.get((package, name), ()))
             for selector, package in qualified_declarations(header.qualified):
@@ -5190,7 +5237,7 @@ def verified_source_census(project, roots, model, source):
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
                     project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None,
-                    lookup_shape=None, ordinary_lookup_shape=None):
+                    lookup_shape=None, ordinary_lookup_shape=None, receiver_chain_stubs=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -5293,7 +5340,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # the existing caps; partial inventories retain the existing refusal behavior.
     prioritized = (indexed if complete_inventory else
                    prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret,
-                                      lookup_dependencies=lookup_dependencies, lookup_qualified=lookup_qualified, drops=drops))
+                                      lookup_dependencies=lookup_dependencies, lookup_qualified=lookup_qualified,
+                                      receiver_chain=bool(lookup_shape and lookup_shape.receiver_chain), drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
     if drops:
@@ -5344,7 +5392,20 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     if lookup_shape is not None and not complete:
         # A recognized PSI scope that could not close its candidates must stay
         # unresolved. The independent legacy proof applies to unrecognized syntax.
-        jump_scope = not scan_dropped and psi_jump_scope_proven(indexed, overlays, chosen, lookup_shape, depth_limit)
+        chain_closure = set() if lookup_shape.receiver_chain and receiver_chain_stubs is not None else None
+        missing_packages = set() if chain_closure is not None else None
+        jump_scope = not scan_dropped and psi_jump_scope_proven(
+            indexed, overlays, chosen, lookup_shape, depth_limit, required=chain_closure,
+            missing_packages=missing_packages)
+        if jump_scope and chain_closure is not None:
+            # The full census still guards omitted declarations. Compile only the proved source closure.
+            selected = {path: selected[path] for index, path in chosen.items() if index in chain_closure}
+            # An unused wildcard import still needs a namespace. These witnessed packages have no
+            # participating declarations; an empty file preserves the import without adding symbols.
+            for number, package in enumerate(sorted(missing_packages)):
+                stub = scratch / f"scope-package-{number}.kt"
+                stub.write_text(f"package {package}\n", encoding="utf-8")
+                receiver_chain_stubs.append(stub)
     else:
         jump_scope = not truncated or (not scan_dropped and jump_scope_proven(
             indexed, overlays, chosen, caret, lookup, depth_limit,
@@ -5629,6 +5690,7 @@ def main():
                 roots = gradle_root_model(project) if project is not None else GradleRoots([], True)
                 root_model_complete = project is None or gradle_root_model_complete(project, env, roots)
                 coverage = []
+                receiver_chain_stubs = []
                 exact_completion = False
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
@@ -5680,6 +5742,7 @@ def main():
                             root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
                             complete_inventory=exact_completion, budget_proof=budget_proof, lookup_shape=lookup_shape,
                             ordinary_lookup_shape=load_ordinary_lookup_shape if lookup else None,
+                            receiver_chain_stubs=receiver_chain_stubs,
                             default_collection_scope=(prove_default_collection_scope if lookup and standalone_scope
                                                       and root_model_complete and not configured_attachments else None))
                 except OSError:
@@ -5709,10 +5772,10 @@ def main():
                                                     and lookup_shape.local_line > 0)
                         kinds = {"type": "0", "invoke": "4", "call": "1", "write": "4"}
                         if (scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.initialization
-                                or lookup_shape.generic_owner or lookup_shape.delegated
+                                or lookup_shape.generic_owner or lookup_shape.delegated or lookup_shape.receiver_chain
                                 or lookup_shape.kind in ("type", "invoke", "write")):
                             verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
-                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
+                    result = infer([*sources, *indexed, *receiver_chain_stubs], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
                                    request_deadline=lookup_deadline if psi_attempted else None,

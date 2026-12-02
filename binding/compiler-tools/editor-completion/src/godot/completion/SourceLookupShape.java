@@ -191,6 +191,8 @@ public final class SourceLookupShape {
             if (lexical.genericOwner()) out.append("GENERIC_OWNER\n");
             if (lexical.delegated) out.append("DELEGATED\n");
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
+            if (lexical.receiverChain) out.append("RECEIVER_CHAIN\n");
+            for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
@@ -213,6 +215,7 @@ public final class SourceLookupShape {
         private final TreeSet<String> names = new TreeSet<>();
         private final TreeSet<String> qualifiers = new TreeSet<>();
         private final TreeMap<String, Binding> ownerTypes = new TreeMap<>();
+        private final TreeSet<String> chainImports = new TreeSet<>();
         private final TreeSet<String> lazyCalls = new TreeSet<>();
         private final ArrayList<KtLambdaExpression> lazyLambdas = new ArrayList<>();
         private int visited;
@@ -224,6 +227,7 @@ public final class SourceLookupShape {
         private boolean delegated;
         private boolean delegatedOwner;
         private boolean delegateValue;
+        private boolean receiverChain;
         private boolean write;
         private boolean instanceReceiver;
         private Binding selectedBinding;
@@ -799,6 +803,11 @@ public final class SourceLookupShape {
         }
 
         private boolean receiver(KtExpression receiver) {
+            return receiver(receiver, 0);
+        }
+
+        private boolean receiver(KtExpression receiver, int depth) {
+            if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
                 return instanceReceiver && explicitThis.getTargetLabel() == null;
             }
@@ -806,21 +815,47 @@ public final class SourceLookupShape {
                 var qualifier = parent.getSuperTypeQualifier();
                 return instanceReceiver && inheritance && parent.getTargetLabel() == null && (qualifier == null || type(qualifier));
             }
+            if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
             if (receiver instanceof KtNameReferenceExpression reference) {
-                if (binding(reference.getReferencedName()) != null) return name(reference, false);
+                String name = reference.getReferencedName();
+                if (binding(name) != null) return name(reference, false);
                 if (owner != null || delegateValue) return false;
-                var property = declaredDelegate(file, reference.getReferencedName());
-                if (property == null) return false;
-                delegateOperators(property);
-                return delegatedExpression(property.getDelegateExpression(), 0) && name(reference, false);
+                var property = declaredDelegate(file, name);
+                if (property != null) {
+                    delegateOperators(property);
+                    return delegatedExpression(property.getDelegateExpression(), 0) && name(reference, false);
+                }
+                return importedReceiver(reference);
             }
-            if (owner != null && instanceReceiver && !delegateValue && receiver instanceof KtQualifiedExpression access
-                    && access.getReceiverExpression() instanceof KtThisExpression root && root.getTargetLabel() == null
-                    && access.getSelectorExpression() instanceof KtNameReferenceExpression property
-                    && declaredDelegate(owner, property.getReferencedName()) != null) {
-                return name(property, true);
+            if (receiver instanceof KtQualifiedExpression access) {
+                var segment = access.getSelectorExpression();
+                if (!(segment instanceof KtNameReferenceExpression || segment instanceof KtCallExpression)
+                        || !receiver(access.getReceiverExpression(), depth + 1)
+                        || !expression(segment, true, depth + 1)) return false;
+                receiverChain = true;
+                return true;
             }
             return false;
+        }
+
+        private boolean importedReceiver(KtNameReferenceExpression reference) {
+            String name = reference.getReferencedName();
+            String match = null;
+            for (var directive : file.getImportDirectives()) {
+                var qualified = directive.getImportedFqName();
+                if (qualified == null || directive.isAllUnder()) continue;
+                String visible = directive.getAliasName() == null ? qualified.shortName().asString()
+                        : directive.getAliasName();
+                if (!name.equals(visible)) continue;
+                String path = qualified.asString();
+                if (match != null || !IMPORT_PATH.matcher(path).matches()) return false;
+                match = path;
+            }
+            if (match == null || (!chainImports.contains(match) && chainImports.size() >= 8)) return false;
+            receiverChain = true;
+            chainImports.add(match);
+            qualifiers.add(match);
+            return name(reference, false);
         }
 
         private static KtProperty declaredDelegate(PsiElement container, String name) {

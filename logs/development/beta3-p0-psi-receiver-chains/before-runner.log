@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r152-nav.YMsJYP/stock/parity/editor_tooling.py", line 2981, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r152-nav.YMsJYP/stock/parity/editor_tooling.py", line 2850, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsireceiverchains (KOTLIN_BUDGET_PSI_RECEIVER_CHAINS_RESULT) exit 1; see /private/tmp/godot-r152-nav.YMsJYP/stock/logs/development/kbudgetpsireceiverchains.log

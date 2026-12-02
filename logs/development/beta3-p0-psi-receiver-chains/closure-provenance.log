@@ -1,0 +1,17 @@
+unrelated_broad_extension_omitted=true
+plain 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+qualified 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+nullable 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+this_owned 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+explicit_import 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+alias_import 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+local_shadow 0 LOOKUP false false | 4 caption indexed-1.kt 2 | FILE	indexed-1.kt	0074c47cdfa49cb50defdcaa9c71a8656c4efb8457e361efce66ff6893f23702	res://scripts/ForwardFallbackLeaf.kt
+restored 0 LOOKUP false false | 4 caption indexed-0.kt 3 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+reachable_implicit_operator_guarded=true
+inferred_operator 0 LOOKUP false false | 4 caption indexed-3.kt 3 | FILE	indexed-3.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+typed_extension 0 LOOKUP false false | 4 caption indexed-1.kt 3 | FILE	indexed-1.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+invocation 0 LOOKUP false false | 1 render indexed-0.kt 4 | FILE	indexed-0.kt	462d40a1334f8a839b7a9cd5dc88f7f968bd8e6195e5d7395594566bb5a3b001	res://scripts/ForwardExactLeaf.kt
+intermediate 0 LOOKUP false false | 4 retained indexed-2.kt 4 | FILE	indexed-2.kt	8b0eb680a40d59077f5231a608fe180ce330d863969fc235969cd73d1f4b0a29	res://scripts/ForwardGenericOwner.kt
+hidden_operator 0 (empty)
+hidden_extension 0 (empty)
+invisible 0 (empty)

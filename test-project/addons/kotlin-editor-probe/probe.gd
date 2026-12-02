@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsireceiverchains":
+		call_deferred("_kotlin_budget_psi_receiver_chains")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsisourcewrites":
 		call_deferred("_kotlin_budget_psi_source_writes")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferreddelegates":
@@ -19909,6 +19911,7 @@ func _kotlin_budget_receiver_spine() -> void:
 		[safe, "LeafBase.kt", "value: String", 0],
 		[factory, "SpineExtension.kt", "value: Boolean", 0],
 		[identity, "SpineLeaf.kt", "value: Int", 0],
+		[typed.replace("child", "implicit"), "SpineLeaf.kt", "value: Int", 0],
 	]:
 		var source := header + str(fixture[0])
 		editor.text = source
@@ -19928,8 +19931,7 @@ func _kotlin_budget_receiver_spine() -> void:
 			preview.hide()
 		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
 	var refused: Array[bool] = []
-	for source in [typed.replace("child", "implicit"), typed.replace("(7)", "(null)"),
-		factory.replace("makeSpineLeaf(number = 7)", "opaqueSpine()")]:
+	for source in [typed.replace("(7)", "(null)"), factory.replace("makeSpineLeaf(number = 7)", "opaqueSpine()")]:
 		editor.text = header + ("import proof.spine.opaqueSpine\n" if "opaqueSpine" in source else "") + source
 		var lookup_row := editor.text.left(editor.text.rfind(".spinePick")).count("\n")
 		refused.append(await _p5295_lookup_refused(editor, base, "spinePick", lookup_row,
@@ -19955,9 +19957,9 @@ func _kotlin_budget_receiver_spine() -> void:
 	var saved := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_RECEIVER_SPINE typed=", matches[0], " local=", matches[1], " safe=", matches[2],
-		" factory=", matches[3], " identity=", matches[4], " inferred_refused=", refused[0],
-		" wrong_input_refused=", refused[1], " opaque_factory_refused=", refused[2],
-		" owner_omitted_refused=", refused[3], " factory_omitted_refused=", refused[4],
+		" factory=", matches[3], " identity=", matches[4], " inferred=", matches[5],
+		" wrong_input_refused=", refused[0], " opaque_factory_refused=", refused[1],
+		" owner_omitted_refused=", refused[2], " factory_omitted_refused=", refused[3],
 		" disk=", saved, " over_budget=", indexed)
 	_check(not matches.has(false) and not refused.has(false) and saved and indexed,
 		"typed receiver or producer lookup lost the expected declaration or boundary")
@@ -20069,6 +20071,102 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_receiver_chains() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "cross-file receiver chains require CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	for fixture in ["ForwardExactLeaf.kt", "ForwardGenericOwner.kt", "ForwardPublicValue.kt", "ZOperatorExact.kt", "ZNarrowChain.kt"]:
+		_check(FileAccess.file_exists("res://scripts/" + str(fixture)), "missing receiver-chain fixture " + str(fixture))
+	if failures > 0:
+		get_tree().quit(failures)
+		return
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.chainleaf.*\nimport proof.chainowner.*\nimport proof.chainextension.*\n"
+	var row := prefix.count("\n")
+	var plain := "fun inspect(remote: RemoteState<ExactLeaf>): String = remote.retained.cell.item.caption\n"
+	var qualified_return := plain.replace("remote.retained", "remote.surface()")
+	var optional := "fun inspect(remote: RemoteState<ExactLeaf>?): String? = remote?.retained?.cell?.item?.caption\n"
+	var owner := """class LocalProbe(private val remote: RemoteState<ExactLeaf>) {
+    fun inspect(): String = this.remote.retained.cell.item.caption
+}
+"""
+	var imported := "import proof.chainfacade.sharedProjection\nfun inspect(): String = sharedProjection.cell.item.caption\n"
+	var alias := imported.replace("sharedProjection\n", "sharedProjection as cachedProjection\n").replace("sharedProjection.", "cachedProjection.")
+	var shadow := """fun inspect(remote: RemoteState<ExactLeaf>, other: RemoteState<FallbackLeaf>, branch: Boolean): String {
+    if (branch) {
+        val remote: RemoteState<FallbackLeaf> = other
+        return remote.retained.cell.item.caption
+    }
+    return remote.retained.cell.item.caption
+}
+"""
+	var computed := "fun inspect(remote: ComputedState): String = remote.projection.cell.item.caption\n"
+	var extended := qualified_return.replace("surface()", "surface().specialize(3)")
+	var rendered := qualified_return.replace("caption", "render(3)")
+	var exact_file := "ForwardExactLeaf.kt"
+	var signature := "val caption: String"
+	var matches: Array[bool] = []
+	for item in [
+		[plain, exact_file, signature, row, "caption"],
+		[qualified_return, exact_file, signature, row, "caption"],
+		[optional, exact_file, signature, row, "caption"],
+		[owner, exact_file, signature, row + 1, "caption"],
+		[imported, exact_file, signature, row + 1, "caption"],
+		[alias, exact_file, signature, row + 1, "caption"],
+		[shadow, "ForwardFallbackLeaf.kt", signature, row + 3, "caption"],
+		[shadow, exact_file, signature, row + 5, "caption"],
+		[computed, exact_file, signature, row, "caption"],
+		[extended, exact_file, signature, row, "caption"],
+		[rendered, exact_file, "fun render(value: Int)", row, "render"],
+		[plain, "ForwardGenericOwner.kt", "val retained by lazy", row, "retained"],
+	]:
+		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),
+			item[1], item[2], item[3], item[4]))
+	editor.text = prefix + plain.replace("remote.retained", "remote.secret")
+	var invisible := await _p5295_lookup_refused(editor, base, "caption", row, editor.get_line(row).find("caption") + 1)
+	var omissions: Array[bool] = []
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	for item in [["ZOperatorExact.kt", computed], ["ZNarrowChain.kt", extended]]:
+		var hidden_path := "res://scripts/" + str(item[0])
+		var content := FileAccess.get_file_as_string(hidden_path)
+		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(late != null and not content.is_empty(), "could not hide a receiver-chain candidate")
+		if late != null:
+			late.store_string("// " + "x".repeat(16384) + "\n" + content)
+			late.close()
+		editor.text = prefix + str(item[1])
+		omissions.append(await _p5295_lookup_refused(editor, base, "caption", row, editor.get_line(row).find("caption") + 1))
+		var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(restore != null, "could not restore the receiver-chain candidate")
+		if restore != null:
+			restore.store_string(content)
+			restore.close()
+		unchanged = unchanged and FileAccess.get_file_as_string(hidden_path) == content
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_RECEIVER_CHAINS destinations=", matches, " invisible_refused=", invisible,
+		" omitted_operator_refused=", omissions[0], " omitted_extension_refused=", omissions[1],
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and invisible and not omissions.has(false) and unchanged and indexed,
+		"receiver chain selected an unrelated destination or used incomplete source")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close receiver-chain lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_RECEIVER_CHAINS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

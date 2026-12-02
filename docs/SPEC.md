@@ -18,6 +18,8 @@
 
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
+官方 beta3 CodeEdit 已验收有界的跨文件推断委托及泛型接收者链，覆盖显式导入和别名、可空访问、重载、局部遮蔽与恢复。完整盘点保留候选证明，FIR 只编译已证明的相关源码。已盘点的空命名空间保留通配导入，其补充文件仅含 `package` 指令。不可见成员及遗漏的更具体扩展或隐式运算符均拒绝。 [专项验收](../logs/development/beta3-p0-psi-receiver-chains/result.json)
+
 官方 beta3 CodeEdit 已验收超预算时的源码写入导航。FIR 确认委托属性实际调用的 `setValue`，以及普通属性的作者 `set(value)`，覆盖直接赋值、复合写回、自增自减、跨文件接收者与多层局部遮蔽恢复。只读、类型错误、不可见 setter、仅原地修改和遗漏更具体候选均安全拒绝。 [专项验收](../logs/development/beta3-p0-psi-source-writes/result.json)
 
 官方 beta3 CodeEdit 已验收顶层、成员和局部委托属性的类型推断与源码导航。普通委托工厂及标准库 `lazy` 的尾随和命名零参 lambda 按 FIR 实际类型定位，覆盖捕获、作者属性链和局部遮蔽恢复。拒绝同名的自定义接收者 lambda 和遗漏的生产者重载或委托运算符。 [专项验收](../logs/development/beta3-p0-psi-inferred-delegates/result.json)

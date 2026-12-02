@@ -1,0 +1,9 @@
+# Godot beta3 navigation through bounded cross-file receiver chains
+
+Both sessions drive symbol lookup through official headless CodeEdit on the same over-budget project fixture and unsaved buffers. The frozen baseline includes the verified R151 source-analysis patch. The native library and Kotlin/Native libraries match byte for byte. The pinned editor parses the fixture before the paired tests.
+
+The cases cover generic returns, projected and inferred delegate values, nullable access, explicit and aliased imports, same-name local shadowing and restoration, and exact method overloads. The complete source inventory is retained for proof and revalidation. The compiler receives the required source snapshots and no-declaration files for otherwise unused, inventoried wildcard namespaces. Unrelated incomplete files no longer poison a valid root. A supplemental compiler trace confirms an unrelated intentionally broken file is excluded from compilation.
+
+The active buffer never names the most-specific `plus` extension in the delegated type producer. The compiler closure includes and guards that file through the transitive operator convention. The same lookup refuses after the operator is displaced beyond the initial header, even though a broader operator could otherwise supply a different terminal type. The probe also refuses an invisible property and a displaced explicit extension. Source and displaced file contents are verified after the queries.
+
+Run `python3 parity/editor_tooling.py --only kbudgetpsireceiverchains`. Prior inferred delegates and bounded receiver spines are rerun as controls. The spine control promotes a previously unsupported inferred receiver to an exact Int-overload assertion and retains the invalid, opaque and omitted-dependency refusals. The manifest includes tool hashes, the exact fixture hash, commands, exits and original logs.
