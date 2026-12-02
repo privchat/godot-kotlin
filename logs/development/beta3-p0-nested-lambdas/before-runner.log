@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r126-nav.lliIK1/stock/parity/editor_tooling.py", line 2456, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r126-nav.lliIK1/stock/parity/editor_tooling.py", line 2325, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetnestedlambdas (KOTLIN_BUDGET_NESTED_LAMBDAS_RESULT) exit 1; see /private/tmp/godot-r126-nav.lliIK1/stock/logs/development/kbudgetnestedlambdas.log

@@ -2642,7 +2642,7 @@ LAMBDA_EXPRESSION_TOKEN = re.compile(
     r"(?P<space>\s+)|(?P<literal>" + PLAIN_STRING_LITERAL.pattern + "|" + PLAIN_CHAR_LITERAL.pattern + "|"
     + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<name>" + IDENTIFIER.pattern + r")|"
     r"(?P<symbol>\?\.|\?:|->|===|!==|==|!=|<=|>=|&&|\|\||\+\+|--|!!|::|\.\.<|\.\.|[+*/%<>=!\-]=|"
-    r"[.(),\[\]+*/%<>=!\-])"
+    r"[.(),{}\[\]+*/%<>=!\-])"
 )
 LAMBDA_PREFIX_OPERATORS = {"+": "unaryPlus", "-": "unaryMinus", "!": "not"}
 LAMBDA_BINARY_OPERATORS = {
@@ -2651,6 +2651,11 @@ LAMBDA_BINARY_OPERATORS = {
     "==": "equals", "!=": "equals",
     "===": None, "!==": None, "&&": None, "||": None, "?:": None,
 }
+
+
+class LambdaDependencies(NamedTuple):
+    names: set[str]
+    captures: set[str]
 
 
 def closed_lambda_dependencies(body, *, value_arguments=False):
@@ -2668,14 +2673,26 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
     tokens.append(("", "end"))
     cursor = 0
     dependencies = set()
+    captures = set()
+    binding_scopes = []
 
-    def name():
+    def identifier():
         nonlocal cursor
         value, kind = tokens[cursor]
         if kind != "name" or value in KOTLIN_HARD_KEYWORDS:
-            return False
+            return None
         cursor += 1
-        dependencies.add(value)
+        return value
+
+    def name(*, member=False):
+        value = identifier()
+        if value is None:
+            return False
+        if member:
+            dependencies.add(value)
+        elif not any(value in bindings for bindings in binding_scopes):
+            dependencies.add(value)
+            captures.add(value)
         return True
 
     def take(value):
@@ -2691,7 +2708,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
             return True
         for _ in range(16):
             if tokens[cursor][1] == "name" and tokens[cursor + 1][0] == "=":
-                if not name():
+                if identifier() is None:
                     return False
                 cursor += 1  # argument label delimiter
             if not expression(depth + 1):
@@ -2703,6 +2720,32 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
             if take(close):
                 return True
         return False
+
+    def lambda_body(depth):
+        nonlocal cursor
+        if depth > 8:
+            return False
+        start = cursor
+        parameters = []
+        if not take("->"):
+            parameter = identifier()
+            while parameter is not None:
+                parameters.append(parameter)
+                if not take(","):
+                    break
+                parameter = identifier()
+                if parameter is None:
+                    return False
+            if parameter is None or not take("->"):
+                cursor = start
+                parameters.clear()
+        bindings = set(parameters)
+        if len(bindings) != len(parameters) or len(bindings) > 16:
+            return False
+        binding_scopes.append(bindings)
+        parsed = expression(depth)
+        binding_scopes.pop()
+        return parsed
 
     def operand(depth):
         nonlocal cursor
@@ -2716,6 +2759,9 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
             # A generic-call spelling can resemble a comparison followed by a group.
             dependencies.add("invoke")
             if not expression(depth + 1) or not take(")"):
+                return False
+        elif take("{"):
+            if not lambda_body(depth + 1) or not take("}"):
                 return False
         elif tokens[cursor][1] == "literal" or tokens[cursor][0] in ("true", "false", "null"):
             cursor += 1
@@ -2731,7 +2777,11 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
                 if not arguments("]", depth):
                     return False
             elif take("?.") or take("."):
-                if not name():
+                if not name(member=True):
+                    return False
+            elif take("{"):
+                dependencies.add("invoke")
+                if not lambda_body(depth + 1) or not take("}"):
                     return False
             else:
                 return True
@@ -2749,23 +2799,14 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
                 return False
         return True
 
-    if value_arguments:
-        return dependencies if take("(") and arguments(")", 0) and tokens[cursor][1] == "end" else None
-    if any(value == "->" for value, _ in tokens):
-        if not take("->"):
-            if not name():
-                return None
-            while take(","):
-                if not name():
-                    return None
-            if not take("->"):
-                return None
-    return dependencies if expression(0) and tokens[cursor][1] == "end" else None
+    parsed = take("(") and arguments(")", 0) if value_arguments else lambda_body(0)
+    return LambdaDependencies(dependencies, captures) if parsed and tokens[cursor][1] == "end" else None
 
 
 class CallDependencies(NamedTuple):
     names: set[str]
-    trailing_lambda: bool
+    lambda_scope: bool
+    captures: set[str] | None = None
 
 
 def readable_lambda_capture(masked, original, declaration):
@@ -2795,6 +2836,7 @@ def call_arguments(masked, original, offset):
         if parsed is None or any(argument is None for argument in parsed[0]):
             return None
         cursor = parsed[1]
+    type_arguments = set(INDEX_IDENTIFIER.findall(tail[:cursor]))
     if tail[cursor:cursor + 1] == "(":
         arguments_start = cursor
         depth = 0
@@ -2813,25 +2855,36 @@ def call_arguments(masked, original, offset):
         if after == len(tail) and limit < len(masked):
             # The bounded window cannot establish whether a trailing lambda follows.
             return None
-        if tail[after:after + 1] != "{":
+        if tail[after:after + 1] != "{" and "{" not in tail[arguments_start:cursor]:
             return CallDependencies(set(INDEX_IDENTIFIER.findall(tail[:cursor])), False)
-        value_arguments = original[offset + arguments_start:offset + cursor]
+        value_arguments = closed_lambda_dependencies(original[offset + arguments_start:offset + cursor], value_arguments=True)
+        if value_arguments is None:
+            return None
+        if tail[after:after + 1] != "{":
+            return CallDependencies(type_arguments | value_arguments.names, True, value_arguments.captures)
         cursor = after
     if tail[cursor:cursor + 1] != "{":
         return None
-    closing = tail.find("}", cursor + 1)
-    if closing < 0:
+    depth = 1
+    for closing in range(cursor + 1, len(tail)):
+        if tail[closing] == "{":
+            depth += 1
+            if depth > 8:
+                return None
+        elif tail[closing] == "}":
+            depth -= 1
+            if depth == 0:
+                break
+    else:
         return None
     body = closed_lambda_dependencies(original[offset + cursor + 1:offset + closing])
     if body is None:
         return None
     if value_arguments is not None:
-        dependencies = closed_lambda_dependencies(value_arguments, value_arguments=True)
-        if dependencies is None:
-            return None
-        body.update(dependencies)
-    body.update(INDEX_IDENTIFIER.findall(tail[:cursor]))
-    return CallDependencies(body, True)
+        body.names.update(value_arguments.names)
+        body.captures.update(value_arguments.captures)
+    body.names.update(type_arguments)
+    return CallDependencies(body.names, True, body.captures)
 
 
 def plain_type_parameters(text):
@@ -3695,7 +3748,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     classifier = None
     qualifier_root = None
     local_reference_receiver = False
-    trailing_lambda = False
+    lambda_scope = False
+    lambda_captures = None
     if reference:
         if scopes:
             # Only the direct body of one ordinary top-level function can add a local initializer.
@@ -3732,7 +3786,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         call = call_arguments(masked, scope_text, stop)
         if call is None:
             return False
-        arguments, trailing_lambda = call
+        arguments, lambda_scope, lambda_captures = call
         if spine is not None:
             arguments.update(spine.properties)
         if construction is not None:
@@ -3886,7 +3940,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         if view.package in call_scope and name in view.names:
             candidates.append((path, view))
 
-    if trailing_lambda and any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
+    if lambda_scope and any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
         return False
 
     def snapshot_source(index):
@@ -4114,11 +4168,12 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     if receiver and not parameter_receiver and classifier is None and bindings.get(receiver) is None:
         return False
     captures = defaultdict(list)
-    if trailing_lambda:
+    if lambda_scope:
         for declaration in LOCAL_BINDING.finditer(masked):
             if declaration[1] is not None:
                 captures[declaration[1]].append(declaration)
-    pending = deque(sorted(set(arguments) | ({receiver} if receiver else set())))
+    binding_names = lambda_captures if lambda_captures is not None else arguments
+    pending = deque(sorted(set(binding_names) | ({receiver} if receiver else set())))
     expanded = set()
     while pending:
         item = pending.popleft()
@@ -4126,7 +4181,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             continue
         if len(expanded) >= 4096 or bindings[item] is None:
             return False
-        if trailing_lambda and (len(captures[item]) != 1
+        if lambda_scope and (len(captures[item]) != 1
                                 or not readable_lambda_capture(masked, scope_text, captures[item][0])):
             return False
         expanded.add(item)
@@ -4158,7 +4213,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                     queue.append((part, package, distance))
                 package = f"{package}.{part}" if package else part
 
-    if external_alias is not None or (reference and receiver) or construction is not None or trailing_lambda:
+    if external_alias is not None or (reference and receiver) or construction is not None or lambda_scope:
         require_imported_owners([*additional_imports, *IMPORT.findall(masked)], 0)
     for package, name in aliases:
         # Without an enumerated source target the partial scope cannot prove this import.
@@ -4172,7 +4227,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         queue.extend((item, package, distance) for item, package in qualified_declarations(view)
                      if (package, item) in declarations)
         if unqualified:
-            if construction is not None or spine is not None or trailing_lambda:
+            if construction is not None or spine is not None or lambda_scope:
                 require_imported_owners(view.imports, distance)
             queue.extend((reference, package, distance)
                          for reference in sorted(view.references) for package in sorted(visible_packages(view))
@@ -4183,7 +4238,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
     if (reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver
-            or construction is not None or spine is not None or trailing_lambda):
+            or construction is not None or spine is not None or lambda_scope):
         # Expected types and smart casts can come from other declarations in the active scope.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
@@ -4443,7 +4498,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         units = text.encode("utf-16-le", errors="surrogatepass")
         end = len(units[:int(lookup.partition(":")[2]) * 2].decode("utf-16-le", errors="replace"))
         call = call_arguments(preserved_mask(text), text, end)
-        if call is not None and call.trailing_lambda:
+        if call is not None and call.lambda_scope:
             lookup_dependencies = tuple(sorted(call.names - headers[0].references))
     indexed = []
     seen_small = set()

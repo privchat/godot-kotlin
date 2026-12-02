@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnestedlambdas":
+		call_deferred("_kotlin_budget_nested_lambdas")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetlambdaexpression":
 		call_deferred("_kotlin_budget_lambda_expression")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallarguments":
@@ -19940,6 +19942,89 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_nested_lambdas() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "nested lambda probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\n"
+	var nested := "budgetLambda { withArgument { item -> withArgument(2) { other -> item + other } } }"
+	var shadowed := "budgetLambda(2) { seed -> withArgument({ item -> deriveArgument(item + seed) }) }"
+	var positional := "budgetLambda({ withArgument { item -> (packedArgument(item) + packedArgument(1))[0] } })"
+	var matches: Array[bool] = []
+	for fixture in [
+		["", nested, "ZLambdaOnly.kt", "body: () -> Int"],
+		["val item = deriveArgument(2).inc()\n", shadowed, "ZLambdaPaired.kt", "payload: Int, body: (Int) -> Int"],
+		["", positional, "ZLambdaOnly.kt", "body: () -> Int"],
+	]:
+		var source := prefix + str(fixture[0]) + "val chosen = " + str(fixture[1]) + "\n"
+		editor.text = source
+		editor.set_caret_line(0)
+		var row := source.left(source.find("budgetLambda")).count("\n")
+		editor.symbol_lookup.emit("budgetLambda", row, editor.get_line(row).find("budgetLambda") + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[2])):
+				return false
+			var preview_code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return preview_code != null and not preview_code.editable and preview_code.get_line(preview_code.get_caret_line()).contains(fixture[3])
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var refusals: Array[bool] = []
+	for unsupported in [
+		"budgetLambda { withArgument { ++mutableArgument } }",
+		"budgetLambda { withArgument { item -> val copy = item; copy } }",
+		"budgetLambda { withArgument { deriveArgument(false) } }",
+	]:
+		var query := "val chosen = " + str(unsupported)
+		editor.text = prefix + query + "\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetLambda", 2, query.find("budgetLambda") + 1))
+	for fixture in [["ZWithArgument.kt", nested, "fun withArgument"], ["ZArgumentPlus.kt", positional, "operator fun"]]:
+		var source_path := "res://scripts/" + str(fixture[0])
+		var source_text := FileAccess.get_file_as_string(source_path)
+		var late := FileAccess.open(source_path, FileAccess.WRITE)
+		_check(late != null, "could not move a nested lambda candidate behind the index header")
+		if late != null:
+			late.store_string(source_text.replace(str(fixture[2]), "// " + "x".repeat(16384) + "\n" + str(fixture[2])))
+			late.close()
+		var query := "val chosen = " + str(fixture[1])
+		editor.text = prefix + query + "\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetLambda", 2, query.find("budgetLambda") + 1))
+		var restore := FileAccess.open(source_path, FileAccess.WRITE)
+		_check(restore != null, "could not restore a nested lambda candidate")
+		if restore != null:
+			restore.store_string(source_text)
+			restore.close()
+		_check(FileAccess.get_file_as_string(source_path) == source_text, "nested lambda fixture bytes drifted")
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_NESTED_LAMBDAS nested=", matches[0], " shadow=", matches[1], " positional=", matches[2],
+		" mutation_refused=", refusals[0], " declaration_refused=", refusals[1], " wrong_input_refused=", refusals[2],
+		" helper_omitted_refused=", refusals[3], " operator_omitted_refused=", refusals[4], " disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and not refusals.has(false) and unchanged and indexed,
+		"nested lambdas lost the exact overload or ignored an unproved dependency")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "could not close nested lambda probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_NESTED_LAMBDAS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

@@ -158,6 +158,8 @@ XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。
 
 官方 beta3 CodeEdit 补验具有嵌套调用、空安全链和重载运算符的尾随 lambda，覆盖确切外层重载以及遗漏的隐式调用候选拒绝。 [实跑](../logs/development/beta3-p0-lambda-expression/manifest.json)
 
+官方 beta3 CodeEdit 补验嵌套尾随与位置 lambda 的词法绑定，覆盖正确重载、遮蔽保全和遗漏内层函数或运算符拒绝。 [实跑](../logs/development/beta3-p0-nested-lambdas/manifest.json)
+
 官方 beta3 CodeEdit 补验显式导入的构造接收者，覆盖直接或分组的成员与扩展，以及遮蔽和不完整候选拒绝。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
 官方 beta3 CodeEdit 补验使用唯一重命名导入的直接构造接收者，覆盖准确重载以及重命名工厂、遮蔽和不完整闭包拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)

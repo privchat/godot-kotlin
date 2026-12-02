@@ -167,6 +167,8 @@
 
 - 超预算 CodeEdit 能处理尾随 lambda 内的有界表达式，包括嵌套调用、安全限定链、Elvis、算术和索引。真实查询定位准确外层重载，保全未保存文本和光标，拒绝错误实参、模板、修改表达式、嵌套声明及漏收的隐式运算符。 [实跑](../logs/development/beta3-p0-lambda-expression/manifest.json)
 
+- 超预算 CodeEdit 能处理嵌套的尾随与位置 lambda。实测内层形参与外层值遮蔽、向外捕获及隐式运算符的精确外层重载，拒绝不完整的内层候选、写入、局部语句和错误实参。未保存文本及光标得到保全。 [实跑](../logs/development/beta3-p0-nested-lambdas/manifest.json)
+
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
 - 显式构造接收者也可以使用唯一的重命名导入。超预算 CodeEdit 实测直接构造、分组安全调用及次构造的成员或扩展重载，并保全未保存编辑及光标。别名遮蔽、模板、漏收的竞争工厂及显式将工厂重命名为构造入口均被拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)
