@@ -2676,6 +2676,45 @@ def grouped_custom_ranges(source):
     return fixture, expected
 
 
+def member_extension_ranges(source):
+    function = "kotlin_member_extension_ranges"
+    body = method_lines(source, function)
+    markers = ("closed declaration", "member closed group", "member half-open group", "explicit member range control")
+    entry, closed, opened, explicit = [next(line for line, text in body if marker in text) for marker in markers]
+    lower = [next(line for line, text in body if text.strip() == statement) for statement in
+             ("continuationTrace += tag", "observed += 2L", "return ContinuationMemberRangeStart(2L)")]
+    fixture = {
+        "anchors": [entry, opened, explicit],
+        "step_after": [entry, *lower],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": ["disabled:", "true:false:true:25:lrcLRoxyc", "true:false:true:25:lrcLR!xyc"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for _ in range(2) for line, trace, observed in
+                ((entry, "", 7), (lower[0], "", 7), (lower[1], "l", 7), (lower[2], "l", 9),
+                 (closed, "l", 9), (opened, "lrcL", 15))]
+    return fixture, expected
+
+
+def member_extension_when_membership(source):
+    function = "kotlin_member_extension_when_membership"
+    body = method_lines(source, function)
+    markers = ("member when in", "member when not in", "explicit member contains control")
+    first, second, explicit = [next(line for line, text in body if marker in text) for marker in markers]
+    fixture = {
+        "anchors": [first, second, explicit],
+        "calls": [[function, mode] for mode in (2, 8, 5)],
+        "integer_arguments": True,
+        "results": ["1:true:20:sazAxz", "2:true:23:sazbzBxz", "3:true:23:sazbzCxz"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed, "selected": selected})
+                for selected in (2, 8, 5)
+                for line, trace, observed in ([(first, "s", 12)] if selected == 2
+                                               else [(first, "s", 12), (second, "saz", 15)])]
+    return fixture, expected
+
+
 def grouped_boolean(source):
     function = "kotlin_grouped_boolean_continuations"
     eager = "kotlin_explicit_boolean_call"
@@ -5835,6 +5874,8 @@ CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-custom-ranges": grouped_custom_ranges,
+    "member-extension-ranges": member_extension_ranges,
+    "member-extension-when-membership": member_extension_when_membership,
     "grouped-index-operands": grouped_index_operands,
     "grouped-index-assignments": grouped_index_assignments,
     "grouped-index-compound": grouped_index_compound,

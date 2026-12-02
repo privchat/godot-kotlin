@@ -3089,6 +3089,71 @@ class BreakStore : GodotScript() {
         return "$closed:$open:$explicit:$observed:$continuationTrace"
     }
 
+    private operator fun ContinuationMemberRangeStart.rangeTo(upper: Long): LongRange {
+        continuationTrace += "c"
+        return lower..upper
+    }
+
+    private operator fun ContinuationMemberRangeStart.rangeUntil(upper: Long): LongRange {
+        continuationTrace += "o"
+        return lower..<upper
+    }
+
+    fun kotlin_member_extension_ranges(mode: Long): String {
+        continuationTrace = ""
+        if (mode == 0L) return "disabled:"
+        var observed = 7L
+        fun lower(tag: String): ContinuationMemberRangeStart {
+            continuationTrace += tag
+            observed += 2L
+            return ContinuationMemberRangeStart(2L)
+        }
+        fun upper(tag: String): Long {
+            continuationTrace += tag
+            observed += 4L
+            if (mode == 2L && tag == "R") error("member extension upper")
+            return 5L
+        }
+        val closed = (lower("l") .. // closed declaration
+            /* member closed group */ (run { upper("r") })).contains(5L)
+        val open = try {
+            (lower("L") ..<
+                /* member half-open group */ (run { upper("R") })).contains(5L)
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "member extension upper")
+            continuationTrace += "!"
+            false
+        }
+        val explicit = lower("x").rangeTo(
+            /* explicit member range control */ (upper("y"))
+        ).contains(5L)
+        return "$closed:$open:$explicit:$observed:$continuationTrace"
+    }
+
+    fun kotlin_member_extension_when_membership(mode: Long): String {
+        continuationTrace = ""
+        var observed = 10L
+        fun value(tag: String, item: Long): Long {
+            continuationTrace += tag
+            observed += 2L
+            return item
+        }
+        fun bucket(tag: String, limit: Int): ContinuationExtensionMembership {
+            continuationTrace += tag
+            observed += 3L
+            return ContinuationExtensionMembership(limit)
+        }
+        val match = when (val selected = value("s", mode).toInt()) {
+            /* member when in */ in bucket("a", 4) -> value("A", 1L)
+            /* member when not in */ !in (bucket("b", 6)) -> value("B", 2L)
+            else -> value("C", 3L)
+        }
+        val explicit = bucket("x", 4).contains(
+            /* explicit member contains control */ 2
+        )
+        return "$match:$explicit:$observed:$continuationTrace"
+    }
+
     fun kotlin_explicit_range_call(): String {
         continuationTrace = ""
         val closed = continuationRangeStart("x", 2L).rangeTo(
@@ -11332,6 +11397,8 @@ private class ContinuationMembership(private val limit: Int, private val effect:
 }
 
 private class ContinuationExtensionMembership(val limit: Int)
+
+private class ContinuationMemberRangeStart(val lower: Long)
 
 private class ContinuationRangeStart(val lower: Long, val effect: (String) -> Unit) {
     operator fun rangeTo(upper: Long): ContinuationCustomRange {

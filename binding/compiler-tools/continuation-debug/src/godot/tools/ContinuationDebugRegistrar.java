@@ -1600,10 +1600,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (instrumented == value && binary != null) {
                         instrumented = instrumentIndexedCompoundValue(binary, left, value);
                         if (instrumented == value) instrumented = instrumentPropertyCompoundValue(binary, left, value);
-                        if (binaryReceiver == 0) {
-                            if (instrumented == value) instrumented = instrumentInfixOperand(binary, value);
-                            if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
-                        }
+                        if (instrumented == value && binaryReceiver == 0)
+                            instrumented = instrumentInfixOperand(binary, value);
+                        if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, left, value);
                     }
                     if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
                         expression instanceof IrCall call) {
@@ -2056,15 +2055,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location == null ? value : instrument(value, location);
         }
 
-        private IrExpression instrumentCustomRangeOperand(IrCall call, IrExpression value) {
+        private IrExpression instrumentCustomRangeOperand(IrCall call, IrExpression lower, IrExpression value) {
             var origin = call.getOrigin();
             boolean closed = origin == IrStatementOrigin.Companion.getRANGE();
             if (!closed && origin != IrStatementOrigin.Companion.getRANGE_UNTIL()) return value;
             var function = call.getSymbol().getOwner();
             var functionFile = IrUtilsKt.getFileOrNull(function);
-            if (functionFile == null || !scriptFiles.contains(functionFile) ||
+            if (functionFile == null || !scriptFiles.contains(functionFile) || !function.isOperator() ||
                 !function.getName().asString().equals(closed ? "rangeTo" : "rangeUntil")) return value;
-            var lower = call.getArguments().get(0);
             var location = lower == null ? null : splitOperandSite(operatorOperandStart(value), origin, lower.getEndOffset());
             if (location == null) return value;
             if (frameFunction == null || frameFunction.isInline()) {
@@ -4616,13 +4614,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return;
                 call = membership;
             }
-            if (call.getArguments().size() != 2) return;
+            var parameters = call.getSymbol().getOwner().getParameters();
+            if (call.getArguments().size() != parameters.size()) return;
             int testIndex;
             int labelIndex;
-            if (isMembershipCall(call) && call.getSymbol().getOwner().isOperator() && updateReceiverIndex(call) == 0) {
-                testIndex = 1;
-                labelIndex = 0;
-            } else if (origin == kinds.getEQEQ()) {
+            if (isMembershipCall(call) && call.getSymbol().getOwner().isOperator()) {
+                labelIndex = singleOperandReceiver(parameters);
+                if (labelIndex < 0) return;
+                testIndex = labelIndex + 1;
+            } else if (origin == kinds.getEQEQ() && call.getArguments().size() == 2) {
                 var types = context.getIrBuiltIns();
                 var type = subject.getOwner().getType();
                 var ieeeEquality = type instanceof IrSimpleType simple
