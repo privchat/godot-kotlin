@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r122-nav.9qqW1g/stock/parity/editor_tooling.py", line 2399, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r122-nav.9qqW1g/stock/parity/editor_tooling.py", line 2268, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetrenamedcallreceiver (KOTLIN_BUDGET_RENAMED_CALL_RECEIVER_RESULT) exit 1; see /private/tmp/godot-r122-nav.9qqW1g/stock/logs/development/kbudgetrenamedcallreceiver.log

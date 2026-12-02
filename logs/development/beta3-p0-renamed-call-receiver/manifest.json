@@ -1,0 +1,61 @@
+{
+  "headless": true,
+  "baseline_commit": "e5d7db570f91b61958b1a182c2288608c9b0da1a",
+  "native_artifacts_commit": "f2fa61f5f5248f2c2c627eeee5dd643cf44aab2c",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "native_library": "0ae7a4982cb27e98da4f7e6758ad5759a2620134d1b9d7ae2c9665ebc57c21c6",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "6a4ca1af8d5915a32a293f33bf7632c7f956749bd8dcbb9b59ea90fb7f649097",
+    "probe": "6633c22404b59d81221a7e993b5053b9c0a82d94cae667709356b52a8ea9e587",
+    "disk_fixture": "891a0c6fd111c2e9bda5e092a1a2f6dfa9aa4417ec8933692061230d23b86575"
+  },
+  "host_sha256": {
+    "baseline": "a930fbf062d9f0287461ea10f9335d5dcdfc8ab9c62acd3713647346c96f54bd",
+    "candidate": "0d04de6a004f37990e6188dca8a539c064c7d527a8ad4023cb677ff205ec3b16"
+  },
+  "candidate_patch_sha256": "3fa4bec257baafc213c619ebaa63d0618c4f4a15ce2064ca961d09e0442e9cb8",
+  "before": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetrenamedcallreceiver",
+    "runner_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 147.9,
+    "marker": "KOTLIN_BUDGET_RENAMED_CALL_RECEIVER direct=false grouped=false secondary_extension=false shadow_refused=true template_refused=true factory_refused=true explicit_factory_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "8928d43de63ac58714a37bc3f485c2cc91d85bea1c24f2b3591fd905efc74486"
+  },
+  "after": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetrenamedcallreceiver",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 96.1,
+    "marker": "KOTLIN_BUDGET_RENAMED_CALL_RECEIVER direct=true grouped=true secondary_extension=true shadow_refused=true template_refused=true factory_refused=true explicit_factory_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "3c020258247881580731daecbec2f5b5d24ab5a88a9b60b2388bab6ed2388ab5"
+  },
+  "ordinary_control": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetconstructedcallreceiver",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 75.0,
+    "marker": "KOTLIN_BUDGET_CONSTRUCTED_CALL_RECEIVER direct=true grouped=true secondary_extension=true shadow_refused=true template_refused=true factory_refused=true explicit_factory_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "6c14db11ed5e83ae367008f217cb7909e94dbc2c30ad0378787ea714bd983c42"
+  },
+  "scope_cases": {
+    "before": 30,
+    "after": 30
+  },
+  "archived_artifacts": {},
+  "files_sha256": {
+    "README.md": "1a43073b7d8d72d24b1d8161c688dfc3ae45e92cd3fd75c5731d51278afc88a8",
+    "after-engine.log": "3c020258247881580731daecbec2f5b5d24ab5a88a9b60b2388bab6ed2388ab5",
+    "after-runner.log": "256711d895295959cfaf265c8a29fab609814e69c42c5609343ad2119189756c",
+    "before-engine.log": "8928d43de63ac58714a37bc3f485c2cc91d85bea1c24f2b3591fd905efc74486",
+    "before-runner.log": "1a2e6f4067fe6f6b2ce7bccf34d43c62d0fed3bbb17e1ae451554dc80c524661",
+    "control-engine.log": "6c14db11ed5e83ae367008f217cb7909e94dbc2c30ad0378787ea714bd983c42",
+    "control-runner.log": "a66d8898a1d8149c8c656dc41c41133339fad1df2ac176e8b5d361b9b4768d85",
+    "scope-after.log": "213eca72cb710a0123bbbabc4f0cdc8ee1b00e34f866a28831e38313d46f9f25",
+    "scope-before.log": "a52c2b422a70ceb6be1babba33cd225cf38d54c24c4aeac1a6dd8292b6df57d5",
+    "scope.py": "5d3f235a535652e2a452960b555646ac6e89f2269f8991dffdf57c13d1ea8c7f"
+  }
+}

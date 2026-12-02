@@ -2841,6 +2841,15 @@ CONSTRUCTOR_RECEIVER = re.compile(
 )
 
 
+class ConstructedReceiver(NamedTuple):
+    name: str
+    safe: bool
+    grouped: bool
+    arguments: set[str]
+    start: int
+    name_span: tuple[int, int]
+
+
 def constructor_call_receiver(masked, original, offset):
     """Recognize one unqualified constructor-shaped receiver with explicit arguments."""
     end = len(masked[:offset].rstrip()) - 1
@@ -2864,7 +2873,8 @@ def constructor_call_receiver(masked, original, offset):
     if receiver in KOTLIN_HARD_KEYWORDS:
         return None
     arguments = preserved_mask(match["arguments"])
-    return receiver, safe, bool(match["opening"]), set(INDEX_IDENTIFIER.findall(arguments)), start + match.start()
+    return ConstructedReceiver(receiver, safe, bool(match["opening"]), set(INDEX_IDENTIFIER.findall(arguments)),
+                               start + match.start(), (start + match.start("name"), start + match.end("name")))
 
 
 def declaration_signature(masked, start):
@@ -3382,6 +3392,14 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         return False
     alias_use = None
     receiver_uses = ()
+    qualifier = call_receiver(masked, offset)
+    construction = None
+    if qualifier is None:
+        construction = constructor_call_receiver(masked, active_text, offset)
+        if construction is None:
+            return False
+        qualifier = construction.name, construction.safe, construction.grouped
+        receiver_uses = (construction.name_span,)
     if reference_header is not None:
         _, type_start, type_end, expected, receiver, receiver_span = reference_header
         alias_use = reference_alias_use(masked, type_start, type_end)
@@ -3391,13 +3409,6 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     if alias_scope is None:
         return False
     aliases, masked, scope_text, renamed = alias_scope
-    qualifier = call_receiver(masked, offset)
-    construction = None
-    if qualifier is None:
-        construction = constructor_call_receiver(masked, scope_text, offset)
-        if construction is None:
-            return False
-        qualifier = construction[:3]
     if DESTRUCTURED.search(masked):
         return False
     receiver, safe_call, grouped_receiver = qualifier
@@ -3450,16 +3461,22 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                            or plain_function_parameters(scopes[0][0]) is None):
                 return False
             if not scopes:
-                construction_start = construction[4]
+                construction_start = construction.start
                 property_start = masked.rfind("\n", 0, construction_start) + 1
                 prior = masked[:property_start]
                 if (CONSTRUCTOR_PROPERTY.fullmatch(masked, property_start, construction_start) is None
                         or prior.count("(") != prior.count(")") or prior.count("[") != prior.count("]")):
                     return False
-            classifier = reference_import_target(readable_reference_imports(masked), receiver)
-            if classifier is None:
-                return False
-            arguments.update(construction[3])
+            imports = readable_reference_imports(masked)
+            if receiver in renamed:
+                if imports is None or any(item.rpartition(".")[2] in (receiver, "*") for item in imports):
+                    return False
+                classifier = renamed[receiver]
+            else:
+                classifier = reference_import_target(imports, receiver)
+                if classifier is None:
+                    return False
+            arguments.update(construction.arguments)
     declaration_headers = [header for header, _ in scopes if header is not None]
     guard_openings = [opening for header, opening in scopes if header is None]
     if terminal_guard is not None:
