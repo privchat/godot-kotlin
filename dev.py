@@ -14691,6 +14691,8 @@ def main():
             name = "editor-vcs-submodule-" + mode
             print(editor_suite("parity/editor_vcs_multi_https.py", name, 180, *flags,
                                "--evidence", str(LOGS / (name + ".json"))).strip())
+        print(editor_suite("parity/editor_vcs_group_ssh.py", "editor-vcs-submodule-group-ssh", 180,
+                           "--evidence", str(LOGS / "editor-vcs-submodule-group-ssh.json")).strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
             # The full beta3 run hit 960 seconds after 728 launches, before the final
             # directory, discard and history checks. Each editor still has its own 45-second limit.

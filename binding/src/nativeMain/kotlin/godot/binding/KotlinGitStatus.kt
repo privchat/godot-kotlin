@@ -2279,6 +2279,29 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     return httpsOptions(url, credentialHelper = route.helper, proxy = route.proxy)
 }
 
+private fun pinnedSubmoduleSshOptions(url: String): List<String>? {
+    val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_SSH_REMOTE_URLS")?.toKString() ?: return null
+    // Do not let the linked-worktree SSH profile supply credentials to a group.
+    if (grants.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null ||
+        listOf("REMOTE_URL", "KNOWN_HOSTS", "IDENTITY").any { getenv("GODOT_KOTLIN_VCS_SSH_$it") != null }) return null
+    val rows = grants.removeSuffix("\n").split('\n')
+    if (rows.size !in 1..SUBMODULE_PREFLIGHT_LIMIT) return null
+    val endpoints = mutableMapOf<String, List<String>>()
+    for (row in rows) {
+        val (endpoint, knownHosts, identity) = row.split('\t').takeIf { it.size == 3 } ?: return null
+        if (validateNetworkRemote(endpoint, sshUrl) != endpoint || endpoints.containsKey(endpoint)) return null
+        endpoints[endpoint] = sshOptions(knownHosts, identity) ?: return null
+    }
+    return endpoints[url]
+}
+
+private fun pinnedSubmoduleNetworkRoute(url: String): Pair<String, List<String>>? = when {
+    isPinnedSubmoduleDaemon(url) -> "git" to emptyList()
+    url.startsWith("https://") -> pinnedSubmoduleHttpsOptions(url)?.let { "https" to it }
+    url.startsWith("ssh://") -> pinnedSubmoduleSshOptions(url)?.let { "ssh" to it }
+    else -> null
+}
+
 private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: String): String? {
     if (sources.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_GIT_REMOTE_URL") != null ||
         getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS") != null ||
@@ -2290,7 +2313,7 @@ private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: 
     val advertised = mutableSetOf<Pair<String, String>>()
     for (row in rows) {
         val (endpoint, branch, oid) = row.split('\t').takeIf { it.size == 3 } ?: return null
-        if ((!isPinnedSubmoduleDaemon(endpoint) && pinnedSubmoduleHttpsOptions(endpoint) == null) || !remoteName.matches(branch) ||
+        if (pinnedSubmoduleNetworkRoute(endpoint) == null || !remoteName.matches(branch) ||
             !objectIdPattern.matches(oid) || oid.all { it == '0' } ||
             !advertised.add(endpoint to branch) || branches.put(endpoint to oid, branch) != null) return null
     }
@@ -2328,9 +2351,7 @@ private fun preflightPinnedSubmoduleNetwork(
     fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
         "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
     val url = configuredUrl() ?: return false
-    val directDaemon = isPinnedSubmoduleDaemon(url)
-    val protocol = if (directDaemon) "git" else "https"
-    val security = if (directDaemon) emptyList() else pinnedSubmoduleHttpsOptions(url) ?: return false
+    val (protocol, security) = pinnedSubmoduleNetworkRoute(url) ?: return false
     val pinned = target.indexed
     val branch = submoduleNetworkBranch(url, pinned) ?: return false
     if (!validBranch(checkout, branch, admin)) return false
@@ -3277,9 +3298,11 @@ private fun grantedProtocol(url: String, project: String): String? = when (url) 
     else -> if (allowedFileRemote(url, project) != null) "file" else null
 }
 
-private fun sshOptions(): List<String>? {
-    val knownHosts = sshGrantFile("GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS") ?: return null
-    val identity = sshGrantFile("GODOT_KOTLIN_VCS_SSH_IDENTITY") ?: return null
+private fun sshOptions(
+    knownHosts: String? = getenv("GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS")?.toKString(),
+    identity: String? = getenv("GODOT_KOTLIN_VCS_SSH_IDENTITY")?.toKString(),
+): List<String>? {
+    if (knownHosts == null || identity == null || !validSshGrantPath(knownHosts) || !validSshGrantPath(identity)) return null
     // Paths are restricted to literal shell words before constructing Git's SSH command.
     val command = listOf(
         "/usr/bin/ssh", "-F", "/dev/null", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes",
@@ -3291,8 +3314,8 @@ private fun sshOptions(): List<String>? {
     return listOf("-c", "core.sshCommand=$command", "-c", "ssh.variant=ssh")
 }
 
-private fun sshGrantFile(variable: String): String? =
-    getenv(variable)?.toKString()?.takeIf { helperPath.matches(it) && isCanonical(it) && FileAccess.fileExists(it) }
+private fun validSshGrantPath(path: String): Boolean =
+    helperPath.matches(path) && isCanonical(path) && FileAccess.fileExists(path)
 
 private val httpsLoopbackProxy = Regex("(?:http|(?<socks>socks5h?))://(?:127\\.0\\.0\\.1|\\[::1\\]):(?<port>[0-9]{1,5})")
 
