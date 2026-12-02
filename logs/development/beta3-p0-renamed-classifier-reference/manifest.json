@@ -1,0 +1,59 @@
+{
+  "headless": true,
+  "baseline_commit": "5320438026b5825b1fdee8586aa982abc822cd9b",
+  "native_artifacts_commit": "3b3234b9b7f91e18b744ddbb4b22b8fb2011d2e3",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "command": "python3 -B parity/editor_tooling.py --only kbudgetrenamedclassifierreference",
+  "inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "native_library": "270dbf073c89d2eb78882614eb26e4fd309b055b1e5ea0ce05cdec683c298cba",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "722f175b26bac806b49cbe9f725636a96fba6a2a3629d59547d39c610004bacd",
+    "probe": "06b4377ec8359c552bccdf4226c312b8a73234fb684a7164fb04164fa2c1483f",
+    "disk_fixture": "891a0c6fd111c2e9bda5e092a1a2f6dfa9aa4417ec8933692061230d23b86575"
+  },
+  "host_sha256": {
+    "baseline": "820fe0a42ff91b63ac7cb5920ad31e54e50471b852049f428434252dd1cdb86e",
+    "candidate": "8e88a8cf26f8f3d4dfd026748a5fa1edd84c06e46ddc1948877c7d331cd268c2"
+  },
+  "candidate_patch_sha256": "da431986cdeb9603f06b77803ba60bf03bfc204b9f7ae8f47984fc4a0fb7522e",
+  "before": {
+    "runner_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 106.5,
+    "marker": "KOTLIN_BUDGET_RENAMED_CLASSIFIER_REFERENCE int=false string=false untyped_refused=true mismatched_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "af3359fb5489c3b217298f135d10b2d871b9df619ac19100da7e384e50793ab3"
+  },
+  "after": {
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 71.7,
+    "marker": "KOTLIN_BUDGET_RENAMED_CLASSIFIER_REFERENCE int=true string=true untyped_refused=true mismatched_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "0ba7dd10b0748a4d4522b875756a842bedea04a787477e8ce8010d3494c73b3a"
+  },
+  "compatibility": {
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 71.9,
+    "marker": "KOTLIN_BUDGET_QUALIFIED_CLASSIFIER_REFERENCE int=true string=true untyped_refused=true mismatched_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "a8f3e76c77b10673bd3acbda125faa5fbf7a57f1cd56c6640e527e414cbdee32"
+  },
+  "scope_cases": {
+    "before": 15,
+    "after": 15
+  },
+  "archived_artifacts": {},
+  "files_sha256": {
+    "README.md": "84c021f133a10a7585d66bb490bd073584909e22a810797695669f14b3bcfb75",
+    "after-engine.log": "0ba7dd10b0748a4d4522b875756a842bedea04a787477e8ce8010d3494c73b3a",
+    "after-runner.log": "958c36d6d7a38cc7f2528d89a68dd7c7c806013bdcdb739b7181edad936b59b1",
+    "before-engine.log": "af3359fb5489c3b217298f135d10b2d871b9df619ac19100da7e384e50793ab3",
+    "before-runner.log": "1482e1e5e6a8c5c8c5eca3443ec11c63d8926a26558cf846347b88a7fee39f43",
+    "control-engine.log": "a8f3e76c77b10673bd3acbda125faa5fbf7a57f1cd56c6640e527e414cbdee32",
+    "control-runner.log": "27797b7426a549bfa69b5ca8280cbe8b530cdb5602fd3c20634111bf0301617c",
+    "scope-after.log": "beb54a1eaf3819a82f5b81177c03ef4c678ab2d177072c64917d2f316977e748",
+    "scope-before.log": "67c019d27125b55d60e60cb0073cd70caede31d81b3f85b470401cce65ccedbc",
+    "scope.py": "4bdc0f40d45ad816f8407dd56ecf5690fc1a8773e52d48e8b9a79765d8a28a91"
+  }
+}

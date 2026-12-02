@@ -240,6 +240,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "local_bound")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinferredreceiver":
 		call_deferred("_kotlin_budget_callable_reference", "inferred")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedclassifierreference":
+		call_deferred("_kotlin_budget_callable_reference", "renamed_classifier")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedclassifierreference":
 		call_deferred("_kotlin_budget_callable_reference", "qualified_classifier")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetclassifierreference":
@@ -19727,7 +19729,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 
 
 func _kotlin_budget_callable_reference(mode := "") -> void:
-	var qualified_classifier := mode == "qualified_classifier"
+	var renamed_classifier := mode == "renamed_classifier"
+	var qualified_classifier := renamed_classifier or mode == "qualified_classifier"
 	var classifier := qualified_classifier or mode == "classifier"
 	var inferred := mode == "inferred"
 	var constructed := inferred or mode == "local_bound"
@@ -19774,13 +19777,13 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		local_header = local_header.replace("subject: ExtensionReceiver", "subject")
 	var receiver := "subject" if bound else ""
 	if classifier:
-		receiver = "ExtensionReceiver"
+		receiver = "ReferenceAlias" if renamed_classifier else "ExtensionReceiver"
 	var alias_line := "typealias Expected = (Int) -> Int\n" if alias else ""
 	var prefix := local_header if local else header + alias_line
 	var ending := "\n}\n" if local else "\n"
 	var row := 3 if local or alias or external or classifier else 2
 	if classifier:
-		prefix += "import proof.reference.ExtensionReceiver\n"
+		prefix += "import proof.reference.ExtensionReceiver" + (" as ReferenceAlias" if renamed_classifier else "") + "\n"
 	if constructed:
 		row += 1
 	if inferred:
@@ -19830,6 +19833,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_CLASSIFIER_REFERENCE"
 	if qualified_classifier:
 		marker = "KOTLIN_BUDGET_QUALIFIED_CLASSIFIER_REFERENCE"
+	if renamed_classifier:
+		marker = "KOTLIN_BUDGET_RENAMED_CLASSIFIER_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
@@ -19850,7 +19855,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			source = header + "// The type below is fully qualified.\nval chosen: proof.reference.ExternalString<String> = ::referencePick\n"
 		if classifier:
 			var expected_receiver := "proof.reference.ExtensionReceiver" if qualified_classifier else "ExtensionReceiver"
-			source = prefix + "val chosen: (" + expected_receiver + ", " + kind + ") -> Int = ExtensionReceiver::referencePick\n"
+			source = prefix + "val chosen: (" + expected_receiver + ", " + kind + ") -> Int = " + receiver + "::referencePick\n"
 		var target_file: String = "Z" + kind + ".kt"
 		var target_type: String = kind
 		if wrapped_hops:
@@ -19917,7 +19922,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	if classifier:
 		refusal = "val chosen: (Int) -> Int = ExtensionReceiver()::referencePick"
 	if qualified_classifier:
-		refusal = "val chosen: (proof.other.ExtensionReceiver, Int) -> Int = ExtensionReceiver::referencePick"
+		refusal = "val chosen: (proof.other.ExtensionReceiver, Int) -> Int = " + receiver + "::referencePick"
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", refusal_row,
 		editor.get_line(refusal_row).find("referencePick") + 1))

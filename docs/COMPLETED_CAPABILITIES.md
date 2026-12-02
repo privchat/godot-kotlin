@@ -90,6 +90,8 @@
 
 - 在超预算 CodeEdit 中，未绑定成员或扩展引用的接收者可由显式导入和匹配的全限定函数参数类型共同核验。实际跳转、未保存编辑保全和不匹配类型拒绝均通过。 [实跑](../logs/development/beta3-p0-qualified-classifier-reference/manifest.json)
 
+- 在超预算 CodeEdit 中，未绑定引用的接收者可使用唯一的重命名导入。核验完整限定的预期参数后，成员和扩展引用跳到精确重载。未保存文本和光标得到保全。 [实跑](../logs/development/beta3-p0-renamed-classifier-reference/manifest.json)
+
 - 无 package 声明的 Kotlin 文件可在超预算 CodeEdit 中沿已核验的同包函数类型别名链跳到精确重载。实测私有、缺失和漏收目标拒绝，保全未保存编辑。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

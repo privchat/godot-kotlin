@@ -1030,6 +1030,7 @@ def main():
         "kbudgetinferredreceiver": "KOTLIN_BUDGET_INFERRED_RECEIVER_RESULT",
         "kbudgetclassifierreference": "KOTLIN_BUDGET_CLASSIFIER_REFERENCE_RESULT",
         "kbudgetqualifiedclassifierreference": "KOTLIN_BUDGET_QUALIFIED_CLASSIFIER_REFERENCE_RESULT",
+        "kbudgetrenamedclassifierreference": "KOTLIN_BUDGET_RENAMED_CLASSIFIER_REFERENCE_RESULT",
     }
     if args.only in budget_references:
         probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", budget_references[args.only]))
@@ -1368,7 +1369,8 @@ def main():
                             + f"\ntypealias LateHop{single} = IntRoot{int_root_arguments}\n")
                     receiver = ""
                     if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference",
-                                "kbudgetqualifiedclassifierreference", "kbudgetinferredreceiver"):
+                                "kbudgetqualifiedclassifierreference", "kbudgetrenamedclassifierreference",
+                                "kbudgetinferredreceiver"):
                         receiver = "ExtensionReceiver."
                         (sources / "Receivers.kt").write_text(
                             "package proof.reference\nclass ExtensionReceiver\n"
@@ -1376,7 +1378,7 @@ def main():
                             "    fun referencePick(value: Any): Int = 0\n"
                             "    fun referencePick(value: String): Int = value.length\n"
                             "}\n")
-                    if mode == "kbudgetqualifiedclassifierreference":
+                    if mode in ("kbudgetqualifiedclassifierreference", "kbudgetrenamedclassifierreference"):
                         (sources / "OtherReceiver.kt").write_text("package proof.other\nclass ExtensionReceiver\n")
                     if mode == "kbudgetinferredreceiver":
                         (sources / "OtherFactory.kt").write_text(
