@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+EditorExportPlatform 可接收类型化项目文件收集回调并返回 Godot Error。验收覆盖实际收集产物、共享库元数据以及失败和生命周期。 [专项证据](../logs/development/beta3-p0-editor-export-files/result.json)
+
 官方 CodeEdit 已核验显式类型属性委托的 provideDelegate、getValue、setValue 及委托初始化器导航。同名候选不足时继续拒绝跳转。 [专项证据](../logs/development/beta3-p0-psi-delegates/result.json)
 
 关联工作树 Pull 或 Switch 定向刷新受影响的无历史 JSON、Kotlin 和 C# 标签时，可以原位保留当前无关历史标签的编辑器身份、光标和撤销重做。 [专项证据](../logs/development/beta3-p0-linked-active-history-reader/manifest.json)

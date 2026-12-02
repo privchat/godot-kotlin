@@ -3418,6 +3418,52 @@ def compare_editor_scene_subresources(binary, project, env, dev):
     return result
 
 
+def compare_editor_export_files(binary, project, env, dev, languages=("csharp", "kotlin")):
+    name = "editor-export-files"
+    scripts = {"csharp": "EditorExportFilesReference.cs", "kotlin": "kotlin_editor_export_files.kt"}
+
+    def prepare(workspace):
+        fixture = workspace / "fixture"
+        fixture.mkdir()
+        (fixture / "export_anchor.tscn").write_text(
+            '[gd_scene format=3]\n\n[node name="Anchor" type="Node"]\n')
+        (fixture / "payload.probe").write_bytes(bytes((0, 127, 128, 255)))
+        (fixture / "empty.probe").write_bytes(b"")
+        (workspace / "export_presets.cfg").write_text(
+            '[preset.0]\nname="Stream148"\nplatform="Export Stream 148"\nrunnable=false\n'
+            'export_filter="all_resources"\ninclude_filter="fixture/*.probe"\n'
+            'exclude_filter="scripts/*,addons/*"\n\n[preset.0.options]\nstream/enabled=true\n')
+
+    probe = (ROOT / "parity/editor-export-files/probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+        languages=languages, editor_flags=("--disable-crash-handler",), probe_source=probe)
+    common_trace = [
+        "CSHARP_EDITOR_EXPORT_FILES_STREAM success=true cancel=true unknown=true budget=true parameter=true "
+        "shared=true optional=true cleanup=true",
+        "CSHARP_EDITOR_EXPORT_FILES_RESULT failures=0",
+    ]
+    for lang in languages:
+        item = result.get(lang)
+        if not item or "exit" not in item:
+            return result
+        trace = common_trace
+        if lang == "kotlin":
+            trace = ["CSHARP_EDITOR_EXPORT_FILES_RAW unit_cannot_cancel=true", *trace]
+            log = (LOGS / item["log"]).read_text()
+            ledger = prefixed(log, "[godot-kotlin] script counters: ")
+            counts = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger[0])) if len(ledger) == 1 else {}
+            item["callable_cleanup"] = {k: counts.get(k) for k in (
+                "conn_created", "conn_engine_freed", "conn_handouts", "conn_handout_drops",
+                "conn_handout_live", "conn_live")}
+        item["passed"] = item["exit"] == 0 and item["trace"] == trace and not item["diagnostics"]
+        if lang == "kotlin":
+            item["passed"] = item["passed"] and item["cleanup"] == EXPECTED_KOTLIN_CLEANUP and (
+                item["callable_cleanup"] == dict(conn_created="12", conn_engine_freed="12",
+                    conn_handouts="12", conn_handout_drops="12", conn_handout_live="0", conn_live="0"))
+    result["passed"] = all(result[lang]["passed"] for lang in languages)
+    return result
+
+
 def compare_editor_export_plugin_options(binary, project, env, dev):
     scripts = {"csharp": "ExportPluginOptionsReference.cs", "kotlin": "kotlin_export_plugin_options.kt"}
 
@@ -5124,6 +5170,9 @@ def main():
     print(f"editor_scene_subresources: {'passed' if scene_subresources_report['passed'] else 'FAILED'}")
     export_plugin_options_report = compare_editor_export_plugin_options(binary, project, env, dev)
     report["editor_export_plugin_options"] = export_plugin_options_report
+    editor_export_files_report = compare_editor_export_files(binary, project, env, dev)
+    report["editor_export_files"] = editor_export_files_report
+    print(f"editor_export_files: {'passed' if editor_export_files_report['passed'] else 'FAILED'}")
     print(f"editor_export_plugin_options: {'passed' if export_plugin_options_report['passed'] else 'FAILED'}")
     inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
     report["editor_inspector_authoring"] = inspector_authoring_report
@@ -5308,6 +5357,7 @@ def main():
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
+    report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_workspace_state_report["passed"]
     report["passed"] = report["passed"] and editor_highlighter_factory_report["passed"]
     report["passed"] = report["passed"] and editor_dock_layout_report["passed"]

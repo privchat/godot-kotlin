@@ -89,6 +89,7 @@ TextServerExtension 的文本方向、推断方向、排列方向和区间主导
 - `EditorImportPlugin._import` 的完整错误值先于引擎窄化校验。非法错误返回 FAILED，暂存的平台及生成文件均不发布；失败的实际重导入保持无效元数据。官方 C# 与 Kotlin 的正常导入及生成文件摘要相同。[验收](../logs/development/beta3-p0-editor-import-error-domain/manifest.json)
 
 - `EditorExportPlatformExtension` 的完整项目、PCK、ZIP 与两种补丁导出在窄化前校验回调错误码。五个引擎入口对六种无效值返回 FAILED。官方普通版与 .NET 版核对合法错误、PCK 保全和清理，同时回归实际便携产物。[验收](../logs/development/beta3-p0-custom-export-error-domain/manifest.json)
+- 自定义导出平台可在 `_export_project` 中调用 `EditorExportPlatform.streamProjectFiles(owner, preset, debug)`，获取分离的文件元数据与 `ByteArray`，也可接收共享库的路径、标签和目标目录。任一回调返回 GodotError 就把首个错误交回引擎并停止流。超出单文件字节预算时不会调用文件接收方。回调与原生引用随同步导出结束立即释放，可由接收方在成功后提交自己的输出。[官方对照](../logs/development/beta3-p0-editor-export-files/result.json)
 
 - `MultiplayerPeerExtension._put_packet_script` 的完整 `GodotError` 值在引擎窄化前校验。六个超宽或未定义值由公开 `put_packet` 返回 FAILED。实际 Kotlin 与 C# 核对合法返回、二进制载荷、调用次数、恢复与释放。[验收](../logs/development/beta3-p0-multiplayer-packet-errors/manifest.json)
 

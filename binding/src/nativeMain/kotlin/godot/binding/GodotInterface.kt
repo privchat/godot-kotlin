@@ -117,6 +117,10 @@ internal object Gd {
         get() = proc("get_variant_from_type_constructor")
     val variantToTypeConstructor: GDExtensionInterfaceGetVariantToTypeConstructor?
         get() = proc("get_variant_to_type_constructor")
+    val variantGetPtrInternalGetter: GDExtensionInterfaceVariantGetPtrInternalGetter?
+        get() = proc("variant_get_ptr_internal_getter")
+    val packedByteArrayIndexConst: GDExtensionInterfacePackedByteArrayOperatorIndexConst?
+        get() = proc("packed_byte_array_operator_index_const")
     val variantGetPtrDestructor: GDExtensionInterfaceVariantGetPtrDestructor?
         get() = proc("variant_get_ptr_destructor")
     /** P5-138 — `_err_print_error(…, ERR_HANDLER_WARNING)`; with `editor_notify` the editor shows it as a toast. */

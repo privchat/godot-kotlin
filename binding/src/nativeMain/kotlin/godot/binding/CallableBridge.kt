@@ -2,11 +2,16 @@
 
 package godot.binding
 
+import godot.api.GodotError
+import godot.api.Thread
 import godot.gdext.*
 import godot.scripting.FileSystemMenuContext
 import godot.scripting.GodotScript
 import godot.scripting.SignalArgs
 import kotlinx.cinterop.*
+
+internal typealias ExportResultCallback =
+    (CPointer<GDExtensionConstVariantPtrVar>?, Long) -> GodotError
 
 /**
  * Signal connections whose handler is a Kotlin closure (M2-C: capture, explicit disconnect, teardown).
@@ -113,6 +118,7 @@ internal object CallableBridge {
         val legacy: Boolean,
         val fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
         val editorOwned: Boolean = false,
+        val exportResultHandler: ExportResultCallback? = null,
     ) {
         /** The heap slot holding our owned `Callable`; null once the reference has been given back. */
         var callable: CPointer<COpaquePointerVar>? = null
@@ -303,20 +309,26 @@ internal object CallableBridge {
     fun makeFileSystemMenuHandout(ownerId: Long, label: String, handler: (FileSystemMenuContext) -> Unit): Long =
         handoutAt(ownerId, label, handler = null, legacy = false, fileSystemMenuHandler = handler)
 
+    fun makeExportResultHandout(ownerId: Long, label: String, handler: ExportResultCallback): Long =
+        handoutAt(ownerId, label, handler = null, legacy = false, exportResultHandler = handler)
+
     private fun handoutAt(
         ownerId: Long,
         label: String,
         handler: ((SignalArgs) -> Unit)?,
         legacy: Boolean,
         fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
+        exportResultHandler: ExportResultCallback? = null,
     ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
             report("makeCallable refused: instance $ownerId has no live script")
             return -1
         }
         val id = withBindingLock { nextId++ }
-        val connection = Connection(id, 0L, label, ownerId, handler, legacy, fileSystemMenuHandler)
-        val slot = createCallable(id, ownerId) ?: return fail(-1, "could not build a Callable for $label")
+        val connection = Connection(id, 0L, label, ownerId, handler, legacy, fileSystemMenuHandler,
+            exportResultHandler = exportResultHandler)
+        val slot = createCallable(id, ownerId, exportResultHandler != null)
+            ?: return fail(-1, "could not build a Callable for $label")
         connection.callable = slot
         withBindingLock {
             created++
@@ -800,7 +812,7 @@ internal object CallableBridge {
      * overflow whose only symptom was that the upper word — the `CallableCustom *` — had to survive on borrowed
      * memory. Reading it back is the cheapest way to know the engine really built a custom callable here.
      */
-    private fun createCallable(id: Long, ownerId: Long): CPointer<COpaquePointerVar>? {
+    private fun createCallable(id: Long, ownerId: Long, exportResult: Boolean = false): CPointer<COpaquePointerVar>? {
         val create = Gd.callableCustomCreate2 ?: return null
         val slot = nativeHeap.allocArray<COpaquePointerVar>(CALLABLE_WORDS)
         memScoped {
@@ -809,7 +821,7 @@ internal object CallableBridge {
             info.callable_userdata = tagged
             info.token = Gd.library
             info.object_id = ownerId.toULong()
-            info.call_func = staticCFunction(::callableCall)
+            info.call_func = if (exportResult) staticCFunction(::exportResultCall) else staticCFunction(::callableCall)
             info.is_valid_func = staticCFunction(::callableIsValid)
             info.free_func = staticCFunction(::callableFree)
             info.hash_func = null
@@ -936,6 +948,18 @@ internal object CallableBridge {
         return invokeHandler(connection) { handler(context) }
     }
 
+    fun dispatchExportResult(id: Long, args: CPointer<GDExtensionConstVariantPtrVar>?, count: Long): Long {
+        val connection = withBindingLock {
+            byId[id]?.takeIf { it.exportResultHandler != null }?.also { calls++ }
+        } ?: return GodotError.FAILED.value
+        val handler = requireNotNull(connection.exportResultHandler)
+        if (!Thread.isMainThread() || !ownerAlive(connection)) return GodotError.FAILED.value
+        var code = GodotError.FAILED.value
+        if (!invokeHandler(connection) { code = handler(args, count).value }) return GodotError.FAILED.value
+        return code.takeIf { it in GodotError.OK.value..GodotError.ERR_PRINTER_ON_FIRE.value }
+            ?: GodotError.FAILED.value
+    }
+
     private fun invokeHandler(connection: Connection, values: List<SArg>): Boolean {
         val handler = connection.handler ?: return false
         return invokeHandler(connection) { handler(SignalArgs(values)) }
@@ -1050,6 +1074,24 @@ private fun callableCall(
     }
     // `returnSlot` is left alone on purpose: the engine passes a live NIL Variant
     // (script_language_extension.h:950 with variant.h:168), and a Unit-returning handler has nothing to write.
+}
+
+/** The scoped editor exporter supplies an initialized NIL return slot for the native Error. */
+@Suppress("unused")
+private fun exportResultCall(
+    userdata: COpaquePointer?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    returnSlot: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    error?.pointed?.apply {
+        this.error = GDEXTENSION_CALL_OK
+        argument = 0
+        expected = 0
+    }
+    val code = CallableBridge.dispatchExportResult(readId(userdata), args, argumentCount)
+    variantWriteInt(returnSlot, code)
 }
 
 /** The engine asks this before invoking, and drops the connection when it answers false. */
