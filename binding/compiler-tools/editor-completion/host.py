@@ -1893,10 +1893,7 @@ def callable_reference_lookup(source, lookup):
     return preserved_mask(text)[:offset].rstrip().endswith("::")
 
 
-def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
-          standalone_scope=False, budget_proven_jump=False):
-    source = sources[0]
-    build = compiler_build_directory(env)
+def completion_tools(env):
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
     konan = Path(env.get("KONAN_DATA_DIR", Path.home() / ".konan"))
     compiler = Path(env.get("GODOT_KOTLIN_COMPLETION_KONANC",
@@ -1904,6 +1901,15 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     java = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
     if "JAVA_HOME" not in env and java.is_dir():
         env["JAVA_HOME"] = str(java)
+
+    return pin, compiler, Path(env.get("JAVA_HOME", java)) / "bin/java"
+
+
+def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
+          standalone_scope=False, budget_proven_jump=False, request_deadline=None):
+    source = sources[0]
+    build = compiler_build_directory(env)
+    pin, compiler, _ = completion_tools(env)
 
     native = build / "classes/kotlin/macosArm64/main"
     klib = native / "klib/godot-kotlin-binding"
@@ -1933,6 +1939,10 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # source errors may prevent IR generation. Retry against the deployed libraries and
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
+    if request_deadline is not None:
+        deadline = min(deadline, request_deadline)
+    if deadline <= time.monotonic() or not source.is_file():
+        return ""
 
     def compile_sources(inputs, destination=output, process_env=env, options=(), *, diagnostics=None):
         return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
@@ -3995,6 +4005,77 @@ def explicit_reference_types(masked, reference_header, stop, *, local=False, ren
     return dependencies, external_alias, receiver, classifier, qualifier_root
 
 
+def jump_scope_inventory(indexed, overlays, overlay_bytes, chosen):
+    """Read all declarations with the existing bounded and identity-checked snapshot census."""
+    views = {}
+    proof_bytes = JUMP_PROOF_READ_BYTES
+
+    def disk_view(index):
+        nonlocal proof_bytes
+        if index in views:
+            return views[index]
+        source = indexed[index]
+        try:
+            current = source.path.stat(follow_symlinks=False)
+        except OSError:
+            views[index] = None
+            return None
+        if not mirror_snapshot_matches(source.metadata, current):
+            views[index] = None
+            return None
+        if source.metadata.st_size <= SOURCE_HEADER_BYTES:
+            views[index] = source.header
+            return views[index]
+        # A header is not the whole file. A declaration past it still decides the call, so an excluded
+        # file is read within the proof's own allowance, and an allowance that runs out refuses.
+        snapshot = chosen.get(index)
+        try:
+            if snapshot is not None:
+                content = snapshot.read_bytes()
+            else:
+                if source.metadata.st_size > proof_bytes:
+                    views[index] = None
+                    return None
+                fd = os.open(source.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                with os.fdopen(fd, "rb") as stream:
+                    if not mirror_snapshot_matches(source.metadata, os.fstat(stream.fileno())):
+                        views[index] = None
+                        return None
+                    content = stream.read(source.metadata.st_size + 1)
+                    if not mirror_snapshot_matches(source.metadata, os.fstat(stream.fileno())):
+                        views[index] = None
+                        return None
+                if len(content) != source.metadata.st_size:
+                    views[index] = None
+                    return None
+                proof_bytes -= len(content)
+        except OSError:
+            views[index] = None
+            return None
+        views[index] = source_header(content, complete_references=True, complete_names=True)
+        return views[index]
+
+    entries = []
+    declarations = defaultdict(list)
+    for index, source in enumerate(indexed):
+        view = disk_view(index)
+        if view is None or view.escaped or view.unparsed_fun or view.incomplete_literal:
+            return None
+        entries.append((view, index in chosen, True))
+        for declared in view.names:
+            declarations[view.package, declared].append(len(entries) - 1)
+    for path, content in zip(overlays, overlay_bytes):
+        view = source_header(content, complete_references=True, complete_names=True)
+        if view.escaped or view.unparsed_fun or view.incomplete_literal:
+            return None
+        # The active buffer is traced from its call site. A declaration reached in another
+        # unsaved tab can still depend on disk files that did not fit the corpus.
+        entries.append((view, True, path != overlays[0]))
+        for declared in view.names:
+            declarations[view.package, declared].append(len(entries) - 1)
+    return entries, declarations
+
+
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, default_collection_scope=None):
     """Whether the corpus alone decides the caret's call, so a unique FIR answer is a real coordinate.
 
@@ -4192,79 +4273,13 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         return False
     call_scope = visible_packages(active)
 
-    views = {}
-    proof_bytes = JUMP_PROOF_READ_BYTES
-
-    def disk_view(index):
-        nonlocal proof_bytes
-        if index in views:
-            return views[index]
-        source = indexed[index]
-        try:
-            current = source.path.stat(follow_symlinks=False)
-        except OSError:
-            views[index] = None
-            return None
-        if not mirror_snapshot_matches(source.metadata, current):
-            views[index] = None
-            return None
-        if source.metadata.st_size <= SOURCE_HEADER_BYTES:
-            views[index] = source.header
-            return views[index]
-        # A header is not the whole file. A declaration past it still decides the call, so an excluded
-        # file is read within the proof's own allowance, and an allowance that runs out refuses.
-        snapshot = chosen.get(index)
-        try:
-            if snapshot is not None:
-                content = snapshot.read_bytes()
-            else:
-                if source.metadata.st_size > proof_bytes:
-                    views[index] = None
-                    return None
-                fd = os.open(source.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-                with os.fdopen(fd, "rb") as stream:
-                    if not mirror_snapshot_matches(source.metadata, os.fstat(stream.fileno())):
-                        views[index] = None
-                        return None
-                    content = stream.read(source.metadata.st_size + 1)
-                    if not mirror_snapshot_matches(source.metadata, os.fstat(stream.fileno())):
-                        views[index] = None
-                        return None
-                if len(content) != source.metadata.st_size:
-                    views[index] = None
-                    return None
-                proof_bytes -= len(content)
-        except OSError:
-            views[index] = None
-            return None
-        views[index] = source_header(content, complete_references=True, complete_names=True)
-        return views[index]
-
-    entries = []
-    declarations = defaultdict(list)
-    for index, source in enumerate(indexed):
-        view = disk_view(index)
-        if view is None or view.escaped or view.unparsed_fun or view.incomplete_literal:
-            return False
-        entries.append((view, index in chosen, True))
-        for declared in view.names:
-            declarations[view.package, declared].append(len(entries) - 1)
-    candidates = []
-    for path, content in zip(overlays, overlay_bytes):
-        view = source_header(content, complete_references=True, complete_names=True)
-        if view.escaped or view.unparsed_fun or view.incomplete_literal:
-            return False
-        # The active buffer is traced from its call site. A declaration reached in another
-        # unsaved tab can still depend on disk files that did not fit the corpus.
-        entries.append((view, True, path != overlays[0]))
-        for declared in view.names:
-            declarations[view.package, declared].append(len(entries) - 1)
-        if view.package in call_scope and name in view.names:
-            candidates.append((path, view))
-    for index, path in chosen.items():
-        view = entries[index][0]
-        if view.package in call_scope and name in view.names:
-            candidates.append((path, view))
+    inventory = jump_scope_inventory(indexed, overlays, overlay_bytes, chosen)
+    if inventory is None:
+        return False
+    entries, declarations = inventory
+    candidate_paths = [*zip(overlays, range(len(indexed), len(entries))), *((path, index) for index, path in chosen.items())]
+    candidates = [(path, entries[index][0]) for path, index in candidate_paths
+                  if entries[index][0].package in call_scope and name in entries[index][0].names]
 
     if lambda_scope and any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
         return False
@@ -4605,6 +4620,11 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         # Expected types and smart casts can come from other declarations in the active scope.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
+    return walk_lookup_closure(queue, entries, declarations, depth_limit,
+                               lambda view, distance: require_dependencies(view, distance, unqualified=True))
+
+
+def walk_lookup_closure(queue, entries, declarations, depth_limit, expand_dependencies):
     seen = set()
     while queue:
         item, package, distance = queue.popleft()
@@ -4617,9 +4637,150 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             view, present, expand = entries[entry]
             if not present:
                 return False
-            if expand and not require_dependencies(view, distance + 1, unqualified=True):
+            if expand and not expand_dependencies(view, distance + 1):
                 return False
     return True
+
+
+class LookupShape(NamedTuple):
+    kind: str
+    name: str
+    target: tuple[str, str] | None
+    aliases: tuple[tuple[str, tuple[str, str]], ...]
+    dependencies: LambdaDependencies
+    qualified: set[tuple[str, ...]]
+
+
+def psi_lookup_shape(source, lookup, env, deadline, attempted):
+    """Read syntax for an exact UTF-16 use. It gives neither a symbol identity nor a destination."""
+    if deadline <= time.monotonic() or not source.is_file():
+        return None
+    raw = source.read_bytes()
+    if len(raw) > 256_000:
+        return None
+    original = raw.decode("utf-8")
+    units = original.encode("utf-16-le")
+    start, end = map(int, lookup.split(":"))
+    if not 0 <= start < end <= len(units) // 2:
+        return None
+    symbol = units[start * 2:end * 2].decode("utf-16-le")
+    if not IDENTIFIER.fullmatch(symbol):
+        return None
+    offset = len(units[:start * 2].decode("utf-16-le"))
+    stop = len(units[:end * 2].decode("utf-16-le"))
+    masked = preserved_mask(original)
+    possible_template = "$" in original and not masked[offset:stop].strip()
+    possible_alias = any(item[2] == symbol for item in SIMPLE_ALIAS_IMPORT.finditer(original))
+    if not (possible_template or possible_alias):
+        return None
+
+    _, compiler, java = completion_tools(env)
+    jar = compiler.resolve().parents[1] / "konan/lib/kotlin-native-compiler-embeddable.jar"
+    plugin = compiler_build_directory(env) / "compiler-tools/godot-editor-completion.jar"
+    if not (java.is_file() and jar.is_file() and plugin.is_file()):
+        return None
+    attempted.append(True)
+    status, answer = run_cancellable(
+        [java, "-Djava.awt.headless=true", "-cp", os.pathsep.join((str(plugin), str(jar))),
+         "godot.completion.SourceLookupShape", source, str(start), str(end)], env, source,
+        min(deadline, time.monotonic() + 3))
+    if status != 0 or not answer or len(answer) > 12_288 or source.read_bytes() != raw:
+        return None
+
+    first, *rows = answer.splitlines()
+    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read)\t"
+                      r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias)\t([A-Za-z_0-9.]*)")
+    shape = re.fullmatch(format_pattern, first)
+    if shape is None or len(rows) > 4 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
+        return None
+    envelope_start, envelope_end = int(shape[3]), int(shape[4])
+    if not 0 <= envelope_start <= start < end <= envelope_end <= len(units) // 2:
+        return None
+    expression = units[envelope_start * 2:envelope_end * 2].decode("utf-16-le")
+    dependencies = closed_lambda_dependencies(expression, inherited_bindings=())
+    if dependencies is None:
+        return None
+    qualifiers = dependencies.qualified | {
+        tuple(QUALIFIED_SEPARATOR.split(name)) for name in INDEX_QUALIFIED_REFERENCE.findall(preserved_mask(expression))}
+    if any(len(reference) > 17 for reference in qualifiers):
+        return None
+    import_pattern = r"ALIAS\t([A-Za-z_][A-Za-z_0-9]*)\t([A-Za-z_0-9.]+)"
+    aliases = {}
+    for row in rows:
+        item = re.fullmatch(import_pattern, row)
+        if item is None or item[1] in aliases:
+            return None
+        package, _, declared = item[2].rpartition(".")
+        if not package or not declared:
+            return None
+        aliases[item[1]] = (package, declared)
+    target = aliases.get(symbol)
+    if (target is not None and shape[5] != "call"
+            or shape[8] != ".".join(target or ()) or (shape[7] == "alias" and target is None)
+            or (target is None and not possible_template)):
+        return None
+    return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers)
+
+
+def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
+    overlay_bytes = [path.read_bytes() for path in overlays]
+    inventory = jump_scope_inventory(indexed, overlays, overlay_bytes, chosen)
+    if inventory is None:
+        return False
+    entries, declarations = inventory
+    if any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
+        return False
+    active = entries[len(indexed)][0]
+    call_scope = visible_packages(active)
+    for visible, key in shape.aliases:
+        if visible in active.names or key not in declarations:
+            return False
+    if shape.target is not None:
+        for index in declarations[shape.target]:
+            path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
+            if path is None or shape.kind != "call" or not function_candidates(path.read_bytes(), shape.target[1]):
+                return False
+    names = shape.dependencies.names | {shape.name}
+    # The PSI envelope has no unmodelled lexical owner. A captured value initializer
+    # is accepted only using the same exact bound type/literal rules as other queries.
+    masked = preserved_mask(overlay_bytes[0].decode("utf-8"))
+    original = overlay_bytes[0].decode("utf-8")
+    bindings = local_bindings(masked)
+    for captured in shape.dependencies.captures:
+        if captured not in bindings:
+            continue
+        matches = [item for item in LOCAL_BINDING.finditer(masked) if item[1] == captured]
+        if len(matches) != 1 or not readable_lambda_capture(masked, original, matches[0]):
+            return False
+        names.update(bindings[captured])
+
+    queue = deque()
+
+    def add(declared, package, distance):
+        if (package, declared) in declarations:
+            queue.append((declared, package, distance))
+
+    def expand(view, distance):
+        if any(len(reference) > 17 for reference in view.qualified):
+            return False
+        for name, package in qualified_declarations(view.qualified):
+            add(name, package, distance)
+        for name in sorted(view.references):
+            for package in sorted(visible_packages(view)):
+                add(name, package, distance)
+        for imported in sorted(view.imports):
+            for name, package in qualified_declarations((tuple(imported.split(".")),)):
+                add(name, package, distance)
+        return True
+
+    for name in sorted(names):
+        for package in sorted(call_scope):
+            add(name, package, 0)
+    for name, package in qualified_declarations(shape.qualified):
+        add(name, package, 0)
+    for _, (package, name) in shape.aliases:
+        add(name, package, 0)
+    return bool(queue) and walk_lookup_closure(queue, entries, declarations, depth_limit, expand)
 
 
 def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), lookup_qualified=(), drops=None):
@@ -4852,7 +5013,7 @@ def verified_source_census(project, roots, model, source):
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
-                    project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None):
+                    project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None, lookup_shape=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -4868,6 +5029,10 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         if call is not None and call.lambda_scope:
             lookup_dependencies = tuple(sorted(call.names - headers[0].references))
             lookup_qualified = call.qualified
+    if lookup_shape is not None:
+        lookup_dependencies = tuple(sorted(lookup_shape.dependencies.names))
+        lookup_qualified = lookup_shape.qualified | {
+            tuple(package.split(".")) + (declared,) for _, (package, declared) in lookup_shape.aliases}
     indexed = []
     seen_small = set()
     large_mirror_groups = defaultdict(list)
@@ -4990,9 +5155,12 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A jump may only trust a unique answer when nothing that decides the call was left out. Completion
     # can use the truncated corpus because it lists candidates instead of naming one coordinate.
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
-    jump_scope = not truncated or (not scan_dropped and jump_scope_proven(
-        indexed, overlays, chosen, caret, lookup, depth_limit,
-        default_collection_scope=default_collection_scope if not external_roots else None))
+    if lookup_shape is not None and not complete:
+        jump_scope = not scan_dropped and psi_jump_scope_proven(indexed, overlays, chosen, lookup_shape, depth_limit)
+    else:
+        jump_scope = not truncated or (not scan_dropped and jump_scope_proven(
+            indexed, overlays, chosen, caret, lookup, depth_limit,
+            default_collection_scope=default_collection_scope if not external_roots else None))
     if budget_proof is not None and truncated and jump_scope:
         budget_proof.append(True)
     if coverage is not None:
@@ -5265,6 +5433,9 @@ def main():
                     env["GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"] = "1"
                     caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
+                lookup_deadline = time.monotonic() + (23 if large else 15)
+                psi_attempted = []
+                lookup_shape = psi_lookup_shape(source, lookup, env, lookup_deadline, psi_attempted) if lookup else None
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 indexed, complete, jump_scope = {}, False, project is None
                 roots = gradle_root_model(project) if project is not None else GradleRoots([], True)
@@ -5308,7 +5479,7 @@ def main():
                             project, paths, scratch, sources, configured, prefix, large, external,
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
                             root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
-                            complete_inventory=exact_completion, budget_proof=budget_proof,
+                            complete_inventory=exact_completion, budget_proof=budget_proof, lookup_shape=lookup_shape,
                             default_collection_scope=(prove_default_collection_scope if lookup and standalone_scope
                                                       and root_model_complete and not configured_attachments else None))
                 except OSError:
@@ -5324,7 +5495,8 @@ def main():
                         configured_attachments, scratch, build, model, attachment_drops)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
-                                   standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof))
+                                   standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
+                                   request_deadline=lookup_deadline if psi_attempted else None)
                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):
                         # A declaration's own file can stay unchanged while a separate type
                         # dependency changes the inferred receiver or a checked candidate.

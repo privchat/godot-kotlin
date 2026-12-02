@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r134-nav.lqZ2Rh/stock/parity/editor_tooling.py", line 2544, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r134-nav.lqZ2Rh/stock/parity/editor_tooling.py", line 2413, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsitemplatelookup (KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP_RESULT) exit 1; see /private/tmp/godot-r134-nav.lqZ2Rh/stock/logs/development/kbudgetpsitemplatelookup.log

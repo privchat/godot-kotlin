@@ -1,0 +1,536 @@
+Compiled from "SourceLookupShape.java"
+public final class godot.completion.SourceLookupShape {
+  private static final int MAX_ENVELOPE;
+
+  private static final int MAX_REFERENCES;
+
+  private static final java.util.regex.Pattern SIMPLE_NAME;
+
+  private static final java.util.regex.Pattern IMPORT_PATH;
+
+  private godot.completion.SourceLookupShape();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public static void main(java.lang.String[]) throws java.lang.Exception;
+    Code:
+       0: aload_0
+       1: arraylength
+       2: iconst_3
+       3: if_icmpeq     7
+       6: return
+       7: aload_0
+       8: iconst_0
+       9: aaload
+      10: iconst_0
+      11: anewarray     #7                  // class java/lang/String
+      14: invokestatic  #9                  // InterfaceMethod java/nio/file/Path.of:(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;
+      17: astore_1
+      18: aload_1
+      19: invokestatic  #15                 // Method java/nio/file/Files.size:(Ljava/nio/file/Path;)J
+      22: ldc2_w        #21                 // long 256000l
+      25: lcmp
+      26: ifle          30
+      29: return
+      30: aload_1
+      31: invokestatic  #23                 // Method java/nio/file/Files.readString:(Ljava/nio/file/Path;)Ljava/lang/String;
+      34: astore_2
+      35: aload_0
+      36: iconst_1
+      37: aaload
+      38: invokestatic  #27                 // Method java/lang/Integer.parseInt:(Ljava/lang/String;)I
+      41: istore_3
+      42: aload_0
+      43: iconst_2
+      44: aaload
+      45: invokestatic  #27                 // Method java/lang/Integer.parseInt:(Ljava/lang/String;)I
+      48: istore        4
+      50: iload_3
+      51: iflt          69
+      54: iload         4
+      56: iload_3
+      57: if_icmple     69
+      60: iload         4
+      62: aload_2
+      63: invokevirtual #33                 // Method java/lang/String.length:()I
+      66: if_icmple     70
+      69: return
+      70: ldc           #37                 // String Godot Kotlin lookup shape
+      72: invokestatic  #39                 // Method org/jetbrains/kotlin/com/intellij/openapi/util/Disposer.newDisposable:(Ljava/lang/String;)Lorg/jetbrains/kotlin/com/intellij/openapi/Disposable;
+      75: astore        5
+      77: new           #45                 // class org/jetbrains/kotlin/config/CompilerConfiguration
+      80: dup
+      81: invokespecial #47                 // Method org/jetbrains/kotlin/config/CompilerConfiguration."<init>":()V
+      84: astore        6
+      86: aload         6
+      88: new           #48                 // class org/jetbrains/kotlin/compiler/plugin/CompilerPluginRegistrar$ExtensionStorage
+      91: dup
+      92: invokespecial #50                 // Method org/jetbrains/kotlin/compiler/plugin/CompilerPluginRegistrar$ExtensionStorage."<init>":()V
+      95: invokestatic  #51                 // Method org/jetbrains/kotlin/cli/FrontendConfigurationKeysKt.setExtensionsStorage:(Lorg/jetbrains/kotlin/config/CompilerConfiguration;Lorg/jetbrains/kotlin/compiler/plugin/CompilerPluginRegistrar$ExtensionStorage;)V
+      98: aload         5
+     100: aload         6
+     102: getstatic     #57                 // Field org/jetbrains/kotlin/cli/jvm/compiler/EnvironmentConfigFiles.NATIVE_CONFIG_FILES:Lorg/jetbrains/kotlin/cli/jvm/compiler/EnvironmentConfigFiles;
+     105: invokestatic  #63                 // Method org/jetbrains/kotlin/cli/jvm/compiler/KotlinCoreEnvironment.createForProduction:(Lorg/jetbrains/kotlin/com/intellij/openapi/Disposable;Lorg/jetbrains/kotlin/config/CompilerConfiguration;Lorg/jetbrains/kotlin/cli/jvm/compiler/EnvironmentConfigFiles;)Lorg/jetbrains/kotlin/cli/jvm/compiler/KotlinCoreEnvironment;
+     108: astore        7
+     110: new           #69                 // class org/jetbrains/kotlin/psi/KtPsiFactory
+     113: dup
+     114: aload         7
+     116: invokevirtual #71                 // Method org/jetbrains/kotlin/cli/jvm/compiler/KotlinCoreEnvironment.getProject:()Lorg/jetbrains/kotlin/com/intellij/openapi/project/Project;
+     119: invokespecial #75                 // Method org/jetbrains/kotlin/psi/KtPsiFactory."<init>":(Lorg/jetbrains/kotlin/com/intellij/openapi/project/Project;)V
+     122: ldc           #78                 // String buffer.kt
+     124: aload_2
+     125: invokevirtual #80                 // Method org/jetbrains/kotlin/psi/KtPsiFactory.createFile:(Ljava/lang/String;Ljava/lang/String;)Lorg/jetbrains/kotlin/psi/KtFile;
+     128: astore        8
+     130: aload         8
+     132: invokevirtual #84                 // Method org/jetbrains/kotlin/psi/KtFile.getText:()Ljava/lang/String;
+     135: aload_2
+     136: invokevirtual #90                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     139: ifeq          156
+     142: getstatic     #94                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     145: aload         8
+     147: iload_3
+     148: iload         4
+     150: invokestatic  #100                // Method shape:(Lorg/jetbrains/kotlin/psi/KtFile;II)Ljava/lang/String;
+     153: invokevirtual #106                // Method java/io/PrintStream.print:(Ljava/lang/String;)V
+     156: aload         5
+     158: invokestatic  #112                // Method org/jetbrains/kotlin/com/intellij/openapi/util/Disposer.dispose:(Lorg/jetbrains/kotlin/com/intellij/openapi/Disposable;)V
+     161: goto          174
+     164: astore        9
+     166: aload         5
+     168: invokestatic  #112                // Method org/jetbrains/kotlin/com/intellij/openapi/util/Disposer.dispose:(Lorg/jetbrains/kotlin/com/intellij/openapi/Disposable;)V
+     171: aload         9
+     173: athrow
+     174: return
+    Exception table:
+       from    to  target type
+          77   156   164   any
+         164   166   164   any
+
+  private static java.lang.String shape(org.jetbrains.kotlin.psi.KtFile, int, int);
+    Code:
+       0: aload_0
+       1: iload_1
+       2: invokevirtual #116                // Method org/jetbrains/kotlin/psi/KtFile.findElementAt:(I)Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+       5: astore_3
+       6: aload_3
+       7: ifnull        72
+      10: aload_3
+      11: invokeinterface #120,  1          // InterfaceMethod org/jetbrains/kotlin/com/intellij/psi/PsiElement.getParent:()Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+      16: astore        5
+      18: aload         5
+      20: instanceof    #126                // class org/jetbrains/kotlin/psi/KtNameReferenceExpression
+      23: ifeq          72
+      26: aload         5
+      28: checkcast     #126                // class org/jetbrains/kotlin/psi/KtNameReferenceExpression
+      31: astore        4
+      33: aload         4
+      35: invokevirtual #128                // Method org/jetbrains/kotlin/psi/KtNameReferenceExpression.getReferencedNameElement:()Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+      38: aload_3
+      39: if_acmpne     72
+      42: aload_3
+      43: invokeinterface #131,  1          // InterfaceMethod org/jetbrains/kotlin/com/intellij/psi/PsiElement.getTextOffset:()I
+      48: iload_1
+      49: if_icmpne     72
+      52: aload_3
+      53: invokeinterface #134,  1          // InterfaceMethod org/jetbrains/kotlin/com/intellij/psi/PsiElement.getTextRange:()Lorg/jetbrains/kotlin/com/intellij/openapi/util/TextRange;
+      58: invokevirtual #138                // Method org/jetbrains/kotlin/com/intellij/openapi/util/TextRange.getEndOffset:()I
+      61: iload_2
+      62: if_icmpne     72
+      65: aload_0
+      66: invokestatic  #143                // Method org/jetbrains/kotlin/com/intellij/psi/util/PsiTreeUtil.hasErrorElements:(Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;)Z
+      69: ifeq          75
+      72: ldc           #149                // String
+      74: areturn
+      75: aload_3
+      76: invokeinterface #151,  1          // InterfaceMethod org/jetbrains/kotlin/com/intellij/psi/PsiElement.getText:()Ljava/lang/String;
+      81: astore        5
+      83: getstatic     #152                // Field SIMPLE_NAME:Ljava/util/regex/Pattern;
+      86: aload         5
+      88: invokevirtual #156                // Method java/util/regex/Pattern.matcher:(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
+      91: invokevirtual #162                // Method java/util/regex/Matcher.matches:()Z
+      94: ifne          100
+      97: ldc           #149                // String
+      99: areturn
+     100: aload         4
+     102: iconst_2
+     103: anewarray     #168                // class java/lang/Class
+     106: dup
+     107: iconst_0
+     108: ldc           #170                // class org/jetbrains/kotlin/psi/KtSimpleNameStringTemplateEntry
+     110: aastore
+     111: dup
+     112: iconst_1
+     113: ldc           #172                // class org/jetbrains/kotlin/psi/KtBlockStringTemplateEntry
+     115: aastore
+     116: invokestatic  #174                // Method org/jetbrains/kotlin/com/intellij/psi/util/PsiTreeUtil.getParentOfType:(Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;[Ljava/lang/Class;)Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+     119: ifnull        126
+     122: iconst_1
+     123: goto          127
+     126: iconst_0
+     127: istore        6
+     129: aload         4
+     131: invokevirtual #178                // Method org/jetbrains/kotlin/psi/KtNameReferenceExpression.getParent:()Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+     134: astore        9
+     136: aload         9
+     138: instanceof    #179                // class org/jetbrains/kotlin/psi/KtCallExpression
+     141: ifeq          165
+     144: aload         9
+     146: checkcast     #179                // class org/jetbrains/kotlin/psi/KtCallExpression
+     149: astore        8
+     151: aload         8
+     153: invokevirtual #181                // Method org/jetbrains/kotlin/psi/KtCallExpression.getCalleeExpression:()Lorg/jetbrains/kotlin/psi/KtExpression;
+     156: aload         4
+     158: if_acmpne     165
+     161: iconst_1
+     162: goto          166
+     165: iconst_0
+     166: istore        7
+     168: aload         4
+     170: invokevirtual #178                // Method org/jetbrains/kotlin/psi/KtNameReferenceExpression.getParent:()Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+     173: astore        10
+     175: aload         10
+     177: instanceof    #185                // class org/jetbrains/kotlin/psi/KtQualifiedExpression
+     180: ifeq          206
+     183: aload         10
+     185: checkcast     #185                // class org/jetbrains/kotlin/psi/KtQualifiedExpression
+     188: astore        9
+     190: aload         9
+     192: invokeinterface #187,  1          // InterfaceMethod org/jetbrains/kotlin/psi/KtQualifiedExpression.getSelectorExpression:()Lorg/jetbrains/kotlin/psi/KtExpression;
+     197: aload         4
+     199: if_acmpne     206
+     202: iconst_1
+     203: goto          207
+     206: iconst_0
+     207: istore        8
+     209: iload         7
+     211: ifne          227
+     214: iload         6
+     216: ifeq          224
+     219: iload         8
+     221: ifeq          227
+     224: ldc           #149                // String
+     226: areturn
+     227: aload         4
+     229: aload_0
+     230: invokedynamic #190,  0            // InvokeDynamic #0:value:(Lorg/jetbrains/kotlin/psi/KtFile;)Lorg/jetbrains/kotlin/com/intellij/openapi/util/Condition;
+     235: invokestatic  #194                // Method org/jetbrains/kotlin/com/intellij/psi/util/PsiTreeUtil.findFirstParent:(Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;Lorg/jetbrains/kotlin/com/intellij/openapi/util/Condition;)Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+     238: astore        9
+     240: aload         9
+     242: instanceof    #198                // class org/jetbrains/kotlin/psi/KtProperty
+     245: ifeq          294
+     248: aload         9
+     250: checkcast     #198                // class org/jetbrains/kotlin/psi/KtProperty
+     253: astore        12
+     255: aload         12
+     257: invokevirtual #200                // Method org/jetbrains/kotlin/psi/KtProperty.getDelegateExpression:()Lorg/jetbrains/kotlin/psi/KtExpression;
+     260: ifnonnull     294
+     263: aload         12
+     265: invokevirtual #203                // Method org/jetbrains/kotlin/psi/KtProperty.getReceiverTypeReference:()Lorg/jetbrains/kotlin/psi/KtTypeReference;
+     268: ifnonnull     294
+     271: aload         12
+     273: invokevirtual #207                // Method org/jetbrains/kotlin/psi/KtProperty.getContextParameters:()Ljava/util/List;
+     276: invokeinterface #211,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     281: ifeq          294
+     284: aload         12
+     286: invokevirtual #216                // Method org/jetbrains/kotlin/psi/KtProperty.getInitializer:()Lorg/jetbrains/kotlin/psi/KtExpression;
+     289: astore        10
+     291: goto          377
+     294: aload         9
+     296: instanceof    #219                // class org/jetbrains/kotlin/psi/KtNamedFunction
+     299: ifeq          374
+     302: aload         9
+     304: checkcast     #219                // class org/jetbrains/kotlin/psi/KtNamedFunction
+     307: astore        11
+     309: aload         11
+     311: invokevirtual #221                // Method org/jetbrains/kotlin/psi/KtNamedFunction.hasBlockBody:()Z
+     314: ifne          374
+     317: aload         11
+     319: invokevirtual #224                // Method org/jetbrains/kotlin/psi/KtNamedFunction.getReceiverTypeReference:()Lorg/jetbrains/kotlin/psi/KtTypeReference;
+     322: ifnonnull     374
+     325: aload         11
+     327: invokevirtual #225                // Method org/jetbrains/kotlin/psi/KtNamedFunction.getValueParameters:()Ljava/util/List;
+     330: invokeinterface #211,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     335: ifeq          374
+     338: aload         11
+     340: invokevirtual #228                // Method org/jetbrains/kotlin/psi/KtNamedFunction.getTypeParameters:()Ljava/util/List;
+     343: invokeinterface #211,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     348: ifeq          374
+     351: aload         11
+     353: invokevirtual #231                // Method org/jetbrains/kotlin/psi/KtNamedFunction.getContextParameters:()Ljava/util/List;
+     356: invokeinterface #211,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     361: ifeq          374
+     364: aload         11
+     366: invokevirtual #232                // Method org/jetbrains/kotlin/psi/KtNamedFunction.getBodyExpression:()Lorg/jetbrains/kotlin/psi/KtExpression;
+     369: astore        10
+     371: goto          377
+     374: ldc           #149                // String
+     376: areturn
+     377: aload         10
+     379: ifnull        426
+     382: aload         10
+     384: invokeinterface #235,  1          // InterfaceMethod org/jetbrains/kotlin/psi/KtExpression.getTextLength:()I
+     389: sipush        16384
+     392: if_icmpgt     426
+     395: aload         10
+     397: aload         4
+     399: iconst_0
+     400: invokestatic  #240                // Method org/jetbrains/kotlin/com/intellij/psi/util/PsiTreeUtil.isAncestor:(Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;Z)Z
+     403: ifeq          426
+     406: aload         4
+     408: ldc           #244                // class org/jetbrains/kotlin/psi/KtLambdaExpression
+     410: iconst_1
+     411: iconst_1
+     412: anewarray     #168                // class java/lang/Class
+     415: dup
+     416: iconst_0
+     417: ldc           #85                 // class org/jetbrains/kotlin/psi/KtFile
+     419: aastore
+     420: invokestatic  #246                // Method org/jetbrains/kotlin/com/intellij/psi/util/PsiTreeUtil.getParentOfType:(Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;Ljava/lang/Class;Z[Ljava/lang/Class;)Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+     423: ifnull        429
+     426: ldc           #149                // String
+     428: areturn
+     429: aload         10
+     431: ldc           #126                // class org/jetbrains/kotlin/psi/KtNameReferenceExpression
+     433: invokestatic  #249                // Method org/jetbrains/kotlin/com/intellij/psi/util/PsiTreeUtil.findChildrenOfType:(Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;Ljava/lang/Class;)Ljava/util/Collection;
+     436: astore        12
+     438: aload         12
+     440: invokeinterface #253,  1          // InterfaceMethod java/util/Collection.size:()I
+     445: sipush        256
+     448: if_icmple     454
+     451: ldc           #149                // String
+     453: areturn
+     454: aload         12
+     456: invokeinterface #257,  1          // InterfaceMethod java/util/Collection.iterator:()Ljava/util/Iterator;
+     461: astore        13
+     463: aload         13
+     465: invokeinterface #261,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     470: ifeq          517
+     473: aload         13
+     475: invokeinterface #266,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     480: checkcast     #126                // class org/jetbrains/kotlin/psi/KtNameReferenceExpression
+     483: astore        14
+     485: aload         14
+     487: invokevirtual #128                // Method org/jetbrains/kotlin/psi/KtNameReferenceExpression.getReferencedNameElement:()Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+     490: invokeinterface #151,  1          // InterfaceMethod org/jetbrains/kotlin/com/intellij/psi/PsiElement.getText:()Ljava/lang/String;
+     495: astore        15
+     497: getstatic     #152                // Field SIMPLE_NAME:Ljava/util/regex/Pattern;
+     500: aload         15
+     502: invokevirtual #156                // Method java/util/regex/Pattern.matcher:(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
+     505: invokevirtual #162                // Method java/util/regex/Matcher.matches:()Z
+     508: ifne          514
+     511: ldc           #149                // String
+     513: areturn
+     514: goto          463
+     517: ldc           #149                // String
+     519: astore        13
+     521: new           #270                // class java/util/ArrayList
+     524: dup
+     525: invokespecial #272                // Method java/util/ArrayList."<init>":()V
+     528: astore        14
+     530: new           #273                // class java/util/TreeSet
+     533: dup
+     534: invokespecial #275                // Method java/util/TreeSet."<init>":()V
+     537: astore        15
+     539: aload_0
+     540: invokevirtual #276                // Method org/jetbrains/kotlin/psi/KtFile.getImportDirectives:()Ljava/util/List;
+     543: invokeinterface #279,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     548: astore        16
+     550: aload         16
+     552: invokeinterface #261,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     557: ifeq          736
+     560: aload         16
+     562: invokeinterface #266,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     567: checkcast     #280                // class org/jetbrains/kotlin/psi/KtImportDirective
+     570: astore        17
+     572: aload         17
+     574: invokevirtual #282                // Method org/jetbrains/kotlin/psi/KtImportDirective.getAliasName:()Ljava/lang/String;
+     577: astore        18
+     579: aload         18
+     581: ifnonnull     587
+     584: goto          550
+     587: aload         17
+     589: invokevirtual #285                // Method org/jetbrains/kotlin/psi/KtImportDirective.getImportedFqName:()Lorg/jetbrains/kotlin/name/FqName;
+     592: astore        19
+     594: getstatic     #152                // Field SIMPLE_NAME:Ljava/util/regex/Pattern;
+     597: aload         18
+     599: invokevirtual #156                // Method java/util/regex/Pattern.matcher:(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
+     602: invokevirtual #162                // Method java/util/regex/Matcher.matches:()Z
+     605: ifeq          657
+     608: aload         19
+     610: ifnull        657
+     613: getstatic     #289                // Field IMPORT_PATH:Ljava/util/regex/Pattern;
+     616: aload         19
+     618: invokevirtual #292                // Method org/jetbrains/kotlin/name/FqName.asString:()Ljava/lang/String;
+     621: invokevirtual #156                // Method java/util/regex/Pattern.matcher:(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
+     624: invokevirtual #162                // Method java/util/regex/Matcher.matches:()Z
+     627: ifeq          657
+     630: aload         17
+     632: invokevirtual #297                // Method org/jetbrains/kotlin/psi/KtImportDirective.isAllUnder:()Z
+     635: ifne          657
+     638: aload         15
+     640: aload         18
+     642: invokevirtual #300                // Method java/util/TreeSet.add:(Ljava/lang/Object;)Z
+     645: ifeq          657
+     648: aload         14
+     650: invokevirtual #303                // Method java/util/ArrayList.size:()I
+     653: iconst_4
+     654: if_icmplt     660
+     657: ldc           #149                // String
+     659: areturn
+     660: aload_0
+     661: invokevirtual #276                // Method org/jetbrains/kotlin/psi/KtFile.getImportDirectives:()Ljava/util/List;
+     664: invokeinterface #304,  1          // InterfaceMethod java/util/List.stream:()Ljava/util/stream/Stream;
+     669: aload         18
+     671: invokedynamic #308,  0            // InvokeDynamic #1:test:(Ljava/lang/String;)Ljava/util/function/Predicate;
+     676: invokeinterface #312,  2          // InterfaceMethod java/util/stream/Stream.filter:(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;
+     681: invokeinterface #318,  1          // InterfaceMethod java/util/stream/Stream.count:()J
+     686: lstore        20
+     688: lload         20
+     690: lconst_1
+     691: lcmp
+     692: ifeq          698
+     695: ldc           #149                // String
+     697: areturn
+     698: aload         14
+     700: aload         18
+     702: aload         19
+     704: invokevirtual #292                // Method org/jetbrains/kotlin/name/FqName.asString:()Ljava/lang/String;
+     707: invokedynamic #322,  0            // InvokeDynamic #2:makeConcatWithConstants:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+     712: invokevirtual #326                // Method java/util/ArrayList.add:(Ljava/lang/Object;)Z
+     715: pop
+     716: aload         18
+     718: aload         5
+     720: invokevirtual #90                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     723: ifeq          733
+     726: aload         19
+     728: invokevirtual #292                // Method org/jetbrains/kotlin/name/FqName.asString:()Ljava/lang/String;
+     731: astore        13
+     733: goto          550
+     736: iload         6
+     738: ifne          752
+     741: aload         13
+     743: invokevirtual #327                // Method java/lang/String.isEmpty:()Z
+     746: ifeq          752
+     749: ldc           #149                // String
+     751: areturn
+     752: aload         10
+     754: invokeinterface #328,  1          // InterfaceMethod org/jetbrains/kotlin/psi/KtExpression.getTextRange:()Lorg/jetbrains/kotlin/com/intellij/openapi/util/TextRange;
+     759: astore        16
+     761: new           #329                // class java/lang/StringBuilder
+     764: dup
+     765: ldc_w         #331                // String PSI1\t
+     768: invokespecial #333                // Method java/lang/StringBuilder."<init>":(Ljava/lang/String;)V
+     771: iload_1
+     772: invokevirtual #335                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     775: bipush        9
+     777: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     780: iload_2
+     781: invokevirtual #335                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     784: bipush        9
+     786: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     789: aload         16
+     791: invokevirtual #342                // Method org/jetbrains/kotlin/com/intellij/openapi/util/TextRange.getStartOffset:()I
+     794: invokevirtual #335                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     797: bipush        9
+     799: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     802: aload         16
+     804: invokevirtual #138                // Method org/jetbrains/kotlin/com/intellij/openapi/util/TextRange.getEndOffset:()I
+     807: invokevirtual #335                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     810: bipush        9
+     812: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     815: iload         7
+     817: ifeq          826
+     820: ldc_w         #345                // String call
+     823: goto          829
+     826: ldc_w         #347                // String read
+     829: invokevirtual #349                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     832: bipush        9
+     834: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     837: aload         5
+     839: invokevirtual #349                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     842: bipush        9
+     844: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     847: iload         6
+     849: ifeq          858
+     852: ldc_w         #352                // String template
+     855: goto          861
+     858: ldc_w         #354                // String alias
+     861: invokevirtual #349                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     864: bipush        9
+     866: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     869: aload         13
+     871: invokevirtual #349                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     874: bipush        10
+     876: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     879: astore        17
+     881: aload         14
+     883: invokevirtual #356                // Method java/util/ArrayList.iterator:()Ljava/util/Iterator;
+     886: astore        18
+     888: aload         18
+     890: invokeinterface #261,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     895: ifeq          932
+     898: aload         18
+     900: invokeinterface #266,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     905: checkcast     #7                  // class java/lang/String
+     908: astore        19
+     910: aload         17
+     912: ldc_w         #357                // String ALIAS\t
+     915: invokevirtual #349                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     918: aload         19
+     920: invokevirtual #349                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     923: bipush        10
+     925: invokevirtual #339                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     928: pop
+     929: goto          888
+     932: aload         17
+     934: invokevirtual #359                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     937: areturn
+
+  private static boolean lambda$shape$1(java.lang.String, org.jetbrains.kotlin.psi.KtImportDirective);
+    Code:
+       0: aload_1
+       1: invokevirtual #285                // Method org/jetbrains/kotlin/psi/KtImportDirective.getImportedFqName:()Lorg/jetbrains/kotlin/name/FqName;
+       4: astore_2
+       5: aload_2
+       6: ifnull        16
+       9: aload_1
+      10: invokevirtual #297                // Method org/jetbrains/kotlin/psi/KtImportDirective.isAllUnder:()Z
+      13: ifeq          18
+      16: iconst_0
+      17: ireturn
+      18: aload_0
+      19: aload_1
+      20: invokevirtual #282                // Method org/jetbrains/kotlin/psi/KtImportDirective.getAliasName:()Ljava/lang/String;
+      23: ifnonnull     36
+      26: aload_2
+      27: invokevirtual #362                // Method org/jetbrains/kotlin/name/FqName.shortName:()Lorg/jetbrains/kotlin/name/Name;
+      30: invokevirtual #366                // Method org/jetbrains/kotlin/name/Name.asString:()Ljava/lang/String;
+      33: goto          40
+      36: aload_1
+      37: invokevirtual #282                // Method org/jetbrains/kotlin/psi/KtImportDirective.getAliasName:()Ljava/lang/String;
+      40: invokevirtual #90                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      43: ireturn
+
+  private static boolean lambda$shape$0(org.jetbrains.kotlin.psi.KtFile, org.jetbrains.kotlin.com.intellij.psi.PsiElement);
+    Code:
+       0: aload_1
+       1: invokeinterface #120,  1          // InterfaceMethod org/jetbrains/kotlin/com/intellij/psi/PsiElement.getParent:()Lorg/jetbrains/kotlin/com/intellij/psi/PsiElement;
+       6: aload_0
+       7: if_acmpne     14
+      10: iconst_1
+      11: goto          15
+      14: iconst_0
+      15: ireturn
+
+  static {};
+    Code:
+       0: ldc_w         #369                // String [A-Za-z_][A-Za-z_0-9]*
+       3: invokestatic  #371                // Method java/util/regex/Pattern.compile:(Ljava/lang/String;)Ljava/util/regex/Pattern;
+       6: putstatic     #152                // Field SIMPLE_NAME:Ljava/util/regex/Pattern;
+       9: ldc_w         #375                // String [A-Za-z_][A-Za-z_0-9]*(?:\\.[A-Za-z_][A-Za-z_0-9]*)+
+      12: invokestatic  #371                // Method java/util/regex/Pattern.compile:(Ljava/lang/String;)Ljava/util/regex/Pattern;
+      15: putstatic     #289                // Field IMPORT_PATH:Ljava/util/regex/Pattern;
+      18: return
+}

@@ -1,0 +1,113 @@
+{
+  "headless": true,
+  "baseline_commit": "adf17455ab5d82603a942b6b4211b310e4f0a5f6",
+  "native_artifacts_commit": "adf17455ab5d82603a942b6b4211b310e4f0a5f6",
+  "native_source_diff": [],
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "inputs_sha256": {
+    "engine": {
+      "candidate": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "baseline": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+    },
+    "tools_lock": {
+      "candidate": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "baseline": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    },
+    "native_library": {
+      "candidate": "0946885a5370b40d3e13efc7d3e166b446ccf404ab192c2aa57ea6a1c2640d9a",
+      "baseline": "931c18de61e8e0410aa0b58116ae8a3a752013cf6be48dc46cdb6bb9906feb81"
+    },
+    "binding_klib": {
+      "candidate": "cbff012857194b4aa12d2640bb052dbfc00a37f8bb68469370854793bde60859",
+      "baseline": "0a4678a279a9660b9844cc4e5a464c50dc900c78153bbaf6c82465a2e078f24a"
+    },
+    "interop_klib": {
+      "candidate": "c496842ad316381706863231b252f7cf48fc81fc57298e306a24e937f03b1091",
+      "baseline": "c496842ad316381706863231b252f7cf48fc81fc57298e306a24e937f03b1091"
+    },
+    "konan_version": {
+      "candidate": "b2355e3c8015c5390f8f1e0948408ed0849f9b97977294cc7e6f24c482d30576",
+      "baseline": "b2355e3c8015c5390f8f1e0948408ed0849f9b97977294cc7e6f24c482d30576"
+    },
+    "compiler_plugin": {
+      "candidate": "1d5565e1afabcb4af0e1b970e9103544af6028e537a20666ce4b991e759f0bd7",
+      "baseline": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8"
+    },
+    "runner": {
+      "candidate": "42ad429c84f66cfcbba677951d84944cee7b0eec619853f2527e5e0bc0c3b804",
+      "baseline": "42ad429c84f66cfcbba677951d84944cee7b0eec619853f2527e5e0bc0c3b804"
+    },
+    "probe": {
+      "candidate": "cd10a77c2d7c04b43cc39bc23d46da5cc8930f288e2f42019298611b11ae589a",
+      "baseline": "cd10a77c2d7c04b43cc39bc23d46da5cc8930f288e2f42019298611b11ae589a"
+    },
+    "disk_fixture": {
+      "candidate": "891a0c6fd111c2e9bda5e092a1a2f6dfa9aa4417ec8933692061230d23b86575",
+      "baseline": "891a0c6fd111c2e9bda5e092a1a2f6dfa9aa4417ec8933692061230d23b86575"
+    }
+  },
+  "host_sha256": {
+    "baseline": "bb8de268ba7d8217381632d03b9fb51f2c2f3a6132c55ea1e38ec0195124ee51",
+    "candidate": "009de5cb5842ae6f3863a7837546b4b478e705d1761c0e822f8855a7c06028fb"
+  },
+  "candidate_patch_sha256": "52ec69a34deda65b76bbe5a60a721d41172b27789e9fc0f5bfdd180f9a66ab65",
+  "before": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetpsitemplatelookup",
+    "runner_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 271.3,
+    "marker": "KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP ordinary=false raw=false double=false triple=false alias_template=false alias_plain=false qualified=false literal_refused=true threshold_refused=true escaped_refused=true ambiguous_refused=true shadow_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "3baacef59bd8d19ff4e7880e6bb6180674270ac25e25abe2c3b53ee7f2b3869d"
+  },
+  "after": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetpsitemplatelookup",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 150.9,
+    "marker": "KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP ordinary=true raw=true double=true triple=true alias_template=true alias_plain=true qualified=true literal_refused=true threshold_refused=true escaped_refused=true ambiguous_refused=true shadow_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "c37458d717ea43796fe9eaada0ff33e89c330df3d1852431762d329ca71da2fc"
+  },
+  "outer_control": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetnestedtemplates",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 121.8,
+    "marker": "KOTLIN_BUDGET_NESTED_TEMPLATES ordinary=true raw=true double=true triple=true opaque_capture_refused=true mutation_refused=true unclosed_refused=true parts_limit_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "82e8ecafd75241822ac6fa670a993f08c2f15b3b8313a521f76e81b44132c5f3"
+  },
+  "index_controls": {
+    "cases": 111,
+    "checks": 790,
+    "failures": 0
+  },
+  "cancel_marker": "PSI_CANCEL child_started=true child_reaped=true response_absent=true elapsed_ms=75",
+  "candidate_build_exit": 0,
+  "native_only_exit": 0,
+  "large_marker": "PSI_LARGE files=1084 selected=768 exact=true omitted_preferred_refused=true",
+  "archived_artifacts": {
+    "direct.zip": {
+      "direct.log": "aa80f405109442667d08bc223a80e5896a8f549ca48b2eeea863c4211a13bfca"
+    }
+  },
+  "files_sha256": {
+    "README.md": "d1119715c032ef448b8c1f34727972b2a7ba3b5cad08d6cf608b7c220aadf3cf",
+    "after-engine.log": "c37458d717ea43796fe9eaada0ff33e89c330df3d1852431762d329ca71da2fc",
+    "after-runner.log": "6e83a85b81785064ab5c03a7bcea21824d81f81944303b67f23bfcc3b5e11ee0",
+    "before-engine.log": "3baacef59bd8d19ff4e7880e6bb6180674270ac25e25abe2c3b53ee7f2b3869d",
+    "before-runner.log": "6c9ff913ad1eb0aea451b0c211b111c53c14e7c0bfe9e02aa027b2a5c8b83fad",
+    "build.log": "f3c30248ef51f7ffe1f215b5a7f0fbed5fab9c1d8f5d25941697d37401d82671",
+    "cancel.log": "fb913ed519c765f75f2b27f860c32a636e331dd43801cac5d48f677f5ea768fd",
+    "cancel.py": "b5bb8c167756b86a5a597bb6380f97bb89f5fba92de321b30242735c02e22af4",
+    "checked-shape.javap": "00aec6721ef8d1e4b7a366bfce2522e5ce5fdaa9b3a64b90d3e8105247c95e3b",
+    "control-engine.log": "82e8ecafd75241822ac6fa670a993f08c2f15b3b8313a521f76e81b44132c5f3",
+    "control-runner.log": "7d22f5042a9346ef50cd854a8fe0f863587ef28b42750e2a69cca84e648dd8a4",
+    "direct-large.log": "8e3741ed2a42ca9e576f71603b8afbc86d11bae8ce4098e7fde6923d01b176ee",
+    "direct.py": "7ae85bdbe6c5c309ee84ae096d9cb8d6177a9d860a2c3e73bc143b9d90c5a886",
+    "direct.zip": "85f4c808764edad2fb5e831b25c05a46440467f029835a8a7ddd3d1f52c98536",
+    "direct_large.py": "698ff12d1416d29e7f8c2ec2f0b46f47152f9f59c8f5dfa0193a0587acc3e7ff",
+    "gradle-shape.javap": "00aec6721ef8d1e4b7a366bfce2522e5ce5fdaa9b3a64b90d3e8105247c95e3b",
+    "index-selection.json": "7b04983aa1d558581384754e6c42668561dbea93244f938bcf54d1834c5be7ec",
+    "index-selection.log": "036027c2ac674675447e837d0455b208d686d690efc8db83343d2e3e81b1b121",
+    "native-only.log": "e4eb79ea16b4b17fedd0157128f685e940c1a0d0b34846600330c1bc726f2b18"
+  }
+}

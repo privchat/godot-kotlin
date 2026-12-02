@@ -9461,6 +9461,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-raw-templates", "kbudgetrawtemplates"),
         ("editor-budget-qualified-templates", "kbudgetqualifiedtemplates"),
         ("editor-budget-nested-templates", "kbudgetnestedtemplates"),
+        ("editor-budget-psi-template-lookup", "kbudgetpsitemplatelookup"),
         ("editor-budget-constructed-call-receiver", "kbudgetconstructedcallreceiver"),
         ("editor-budget-renamed-call-receiver", "kbudgetrenamedcallreceiver"),
         ("editor-budget-qualified-call-receiver", "kbudgetqualifiedcallreceiver"),

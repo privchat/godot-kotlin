@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsitemplatelookup":
+		_kotlin_budget_psi_template_lookup()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnestedtemplates":
 		_kotlin_budget_nested_templates()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedtemplates":
@@ -19956,6 +19958,81 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_template_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI template probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.foreign.templateQualified as choose\n"
+	var cases := [
+		['"😃 value $templateLabel"', "templateLabel", "ZTemplateLabel.kt", "val templateLabel"],
+		['"""😃 value ${templateLabel}"""', "templateLabel", "ZTemplateLabel.kt", "val templateLabel"],
+		['$$"😃 $literal $$templateLabel"', "templateLabel", "ZTemplateLabel.kt", "val templateLabel"],
+		['$$$"""😃 $$literal $$$templateLabel"""', "templateLabel", "ZTemplateLabel.kt", "val templateLabel"],
+		['"😃 value ${choose(3)}"', "choose", "ZQualifiedTemplate.kt", "value: Int"],
+		['choose(3)', "choose", "ZQualifiedTemplate.kt", "value: Int"],
+		['"😃 value ${proof.foreign.templateQualified(3)}"', "templateQualified", "ZQualifiedTemplate.kt", "value: Int"],
+	]
+	var row := prefix.count("\n")
+	var positives: Array[bool] = []
+	for fixture in cases:
+		var source := prefix + "val query = " + str(fixture[0]) + "\n"
+		positives.append(await _budget_lambda_target(editor, base, source, fixture[2], fixture[3], row, fixture[1]))
+	var refusals: Array[bool] = []
+	for fixture in [
+		['"😃 value templateLabel"', "templateLabel", prefix],
+		['$$"😃 $templateLabel"', "templateLabel", prefix],
+		['"😃 \\$templateLabel"', "templateLabel", prefix],
+		['"😃 value ${choose(3)}"', "choose", prefix + "import proof.arguments.templateRender as choose\n"],
+		['"😃 value ${choose(3)}"', "choose", prefix + "val choose = { value: Int -> value }\n"],
+	]:
+		var header: String = fixture[2]
+		var lookup_row := header.count("\n")
+		editor.text = header + "val query = " + str(fixture[0]) + "\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var producer := "res://scripts/ZQualifiedTemplate.kt"
+	var producer_source := FileAccess.get_file_as_string(producer)
+	var late := FileAccess.open(producer, FileAccess.WRITE)
+	_check(late != null, "could not move the narrow overload behind the index header")
+	if late != null:
+		late.store_string(producer_source.replace("fun templateQualified", "// " + "x".repeat(16384) + "\nfun templateQualified"))
+		late.close()
+	editor.text = prefix + 'val query = "😃 value ${choose(3)}"' + "\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "choose", row, editor.get_line(row).find("choose") + 1)
+	var restore := FileAccess.open(producer, FileAccess.WRITE)
+	_check(restore != null, "could not restore the narrow overload")
+	if restore != null:
+		restore.store_string(producer_source)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(producer) == producer_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP ordinary=", positives[0], " raw=", positives[1],
+		" double=", positives[2], " triple=", positives[3], " alias_template=", positives[4],
+		" alias_plain=", positives[5], " qualified=", positives[6], " literal_refused=", refusals[0],
+		" threshold_refused=", refusals[1], " escaped_refused=", refusals[2], " ambiguous_refused=", refusals[3],
+		" shadow_refused=", refusals[4], " omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
+		"PSI request selected an incorrect source or ignored a lexical boundary")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close PSI template probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

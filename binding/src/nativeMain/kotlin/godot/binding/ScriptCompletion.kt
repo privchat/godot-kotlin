@@ -287,7 +287,9 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         // Keep the literal as one opaque token so `val name = "text"` still shadows that name.
         masked[start] = '\uFFFC'
         val interpolates = delimiter.startsWith('"')
-        val simpleEntry = interpolates && source.getOrNull(start - 1) != '$'
+        var prefix = start
+        while (source.getOrNull(prefix - 1) == '$') prefix--
+        val threshold = (start - prefix).coerceAtLeast(1)
         while (index < source.length) {
             when {
                 source.startsWith(delimiter, index) -> {
@@ -299,16 +301,20 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                     return true
                 }
                 delimiter.length == 1 && delimiter != "`" && source[index] == '\\' -> hide(2)
-                interpolates && source[index] == '$' && source.getOrNull(index + 1) == '{' -> {
-                    hide(2)
-                    if (!scan(true, depth + 1)) return false
-                }
-                simpleEntry && source[index] == '$' -> {
-                    hide()
-                    val nameStart = index
-                    while (index < source.length &&
-                        (index == lookupCaret || source[index].isIdentifierPart())) hide()
-                    if (lookupCaret in nameStart until index && index - nameStart > 1) templateLookup = true
+                interpolates && source[index] == '$' -> {
+                    val runStart = index
+                    while (source.getOrNull(index) == '$') hide()
+                    if (index - runStart >= threshold) {
+                        if (source.getOrNull(index) == '{') {
+                            hide()
+                            if (!scan(true, depth + 1)) return false
+                        } else {
+                            val nameStart = index
+                            while (index < source.length &&
+                                (index == lookupCaret || source[index].isIdentifierPart())) hide()
+                            if (lookupCaret in nameStart until index && index - nameStart > 1) templateLookup = true
+                        }
+                    }
                 }
                 else -> hide()
             }

@@ -259,6 +259,8 @@ Git 更新可定向刷新同时打开的无历史 Kotlin／JSON／内置 C# 源�
 
 - 超预算 CodeEdit 能核验普通及原始模板里的嵌套引号、嵌套插值和双、三美元外层调用。实测保留 UTF-16 前缀、精确重载与脏缓冲区，低于阈值的美元符号保持字面量，未闭合、缺少候选、未核验捕获和越界均拒绝。 [实跑](../logs/development/beta3-p0-nested-templates/manifest.json)
 
+- 超预算 CodeEdit 能在模板内查找有界顶层表达式的普通与原始短名读取、花括号内顶层调用以及双、三美元短名。唯一的显式重命名顶层函数在模板内外采用同一套 PSI 请求形状和候选闭包，指向原名精确重载。受限索引、别名遮蔽和未达到阈值的字面文本保持拒绝。 [实跑](../logs/development/beta3-p0-psi-template-lookup/manifest.json)
+
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
 - 显式构造接收者也可以使用唯一的重命名导入。超预算 CodeEdit 实测直接构造、分组安全调用及次构造的成员或扩展重载，并保全未保存编辑及光标。别名遮蔽、模板、漏收的竞争工厂及显式将工厂重命名为构造入口均被拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)
