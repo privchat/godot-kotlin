@@ -1,0 +1,126 @@
+@tool
+extends EditorPlugin
+
+func _samples() -> Array:
+	return [
+		[&"outlines", TYPE_PACKED_VECTOR2_ARRAY, "PackedVector2Array",
+			PackedVector2Array([Vector2(1, 2)]), PackedVector2Array([Vector2(3, -4)])],
+		[&"routes", TYPE_PACKED_VECTOR3_ARRAY, "PackedVector3Array",
+			PackedVector3Array([Vector3(1, 2, 3)]), PackedVector3Array([Vector3(4, -5, 6)])],
+		[&"tangents", TYPE_PACKED_VECTOR4_ARRAY, "PackedVector4Array",
+			PackedVector4Array([Vector4(1, 0, 0, -1)]), PackedVector4Array([Vector4(0, 0, 1, 1)])],
+		[&"palettes", TYPE_PACKED_COLOR_ARRAY, "PackedColorArray",
+			PackedColorArray([Color(2.0, 0.25, 0.5, 0.125)]), PackedColorArray([Color(0.25, 4.0, 0.5, 1.0)])],
+	]
+
+
+func _enter_tree() -> void:
+	_probe.call_deferred()
+
+
+func _frames(count: int) -> void:
+	for _i in count:
+		await get_tree().process_frame
+
+
+func _widget(property: StringName) -> EditorProperty:
+	for candidate in EditorInterface.get_inspector().find_children("*", "EditorProperty", true, false):
+		if candidate.get_edited_property() == property:
+			return candidate as EditorProperty
+	return null
+
+
+func _matches(resource: Resource, property: StringName, kind: int, sample: Variant) -> bool:
+	var value: Variant = resource.get(property)
+	if not value is Dictionary or value.get_typed_key_builtin() != TYPE_STRING_NAME \
+			or value.get_typed_value_builtin() != kind or value.size() != 1:
+		return false
+	var key: Variant = value.keys()[0]
+	return typeof(key) == TYPE_STRING_NAME and key == &"路🎮" and value[key] == sample
+
+
+func _hint(resource: Resource, row: Array) -> bool:
+	# GodotSharp encodes equivalent builtin metadata with numeric type/hint pairs.
+	var numeric_hints := ["%d/0:;%d/0:" % [TYPE_STRING_NAME, row[1]],
+		"%d:;%d:" % [TYPE_STRING_NAME, row[1]]]
+	for info in resource.get_property_list():
+		if info.name == row[0]:
+			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == "StringName;" + str(row[2])
+			var numeric: bool = info.hint == PROPERTY_HINT_TYPE_STRING and info.hint_string in numeric_hints
+			var valid: bool = info.type == TYPE_DICTIONARY and (named or numeric)
+			print("NAMED_MATH_INSPECTOR_HINT field=", row[0], " metadata=", info.hint,
+				" encoding=", info.hint_string, " valid=", valid)
+			return valid
+	return false
+
+
+func _edit_row(resource: Resource, row: Array) -> Array:
+	var widget: EditorProperty
+	for _frame in range(200):
+		widget = _widget(row[0])
+		if widget != null:
+			break
+		await get_tree().process_frame
+	if widget == null:
+		return [false, false, 0]
+	var widget_id := widget.get_instance_id()
+	for child in widget.get_children():
+		if child is Button and child.toggle_mode:
+			child.button_pressed = true
+			child.pressed.emit()
+			break
+	await _frames(4)
+	var delivered := false
+	for current in widget.find_children("*", "EditorProperty", true, false):
+		if current.get_edited_property() == &"indices/0":
+			current.emit_changed(&"indices/0", row[4])
+			delivered = true
+			break
+	var edited := delivered and _matches(resource, row[0], row[1], row[4])
+	var manager := get_undo_redo()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+	var undo_redo := false
+	if edited and history != null and history.has_undo():
+		history.undo()
+		undo_redo = _matches(resource, row[0], row[1], row[3])
+		history.redo()
+		undo_redo = undo_redo and _matches(resource, row[0], row[1], row[4])
+	return [edited, undo_redo, widget_id]
+
+
+func _probe() -> void:
+	var script := load("@SCRIPT@") as Script
+	var resource := Resource.new()
+	if script == null:
+		print("CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_RESULT failures=1")
+		get_tree().quit(1)
+		return
+	resource.set_script(script)
+	var seeded := true
+	var metadata := true
+	var samples := _samples()
+	for row in samples:
+		resource.set(row[0], Dictionary({&"路🎮": row[3]}, TYPE_STRING_NAME, "", null, row[1], "", null))
+		seeded = seeded and _matches(resource, row[0], row[1], row[3])
+		metadata = metadata and _hint(resource, row)
+	EditorInterface.inspect_object(resource)
+	var ids: Array[int] = []
+	var edited := true
+	var undo_redo := true
+	for row in samples:
+		var result := await _edit_row(resource, row)
+		edited = edited and result[0]
+		undo_redo = undo_redo and result[1]
+		ids.append(result[2])
+	for row in samples:
+		edited = edited and _matches(resource, row[0], row[1], row[4])
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.all(func(id: int): return id != 0 and not is_instance_id_valid(id))
+	get_undo_redo().clear_history(get_undo_redo().get_object_history_id(resource), false)
+	resource = null
+	var passed := seeded and metadata and edited and undo_redo and cleaned
+	print("CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_SHARED seeded=", seeded, " metadata=", metadata,
+		" edited=", edited, " undo_redo=", undo_redo, " widgets_released=", cleaned)
+	print("CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_RESULT failures=", 0 if passed else 1)
+	get_tree().quit(0 if passed else 1)

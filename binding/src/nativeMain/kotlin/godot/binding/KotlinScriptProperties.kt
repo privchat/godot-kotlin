@@ -641,6 +641,30 @@ internal class PackedVector3MapValue(val value: Map<String, PackedVector3Array>)
         writePropertyContainer(slot) { buildPackedVector3Map(this, value) }
 }
 
+internal class NamedPackedVector2MapValue(val value: Map<StringName, PackedVector2Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedVector2Map(this, value) }
+}
+
+internal class NamedPackedVector3MapValue(val value: Map<StringName, PackedVector3Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedVector3Map(this, value) }
+}
+
+internal class NamedPackedVector4MapValue(val value: Map<StringName, PackedVector4Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedVector4Map(this, value) }
+}
+
+internal class NamedPackedColorMapValue(val value: Map<StringName, PackedColorArray>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedColorMap(this, value) }
+}
+
 internal class PackedVector2GroupsValue(val value: Map<String, List<PackedVector2Array>>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1256,6 +1280,14 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is NamedPackedVector2MapValue)
+        return readNamedPackedVector2Map(slot)?.let(::NamedPackedVector2MapValue)
+    if (property.default is NamedPackedVector3MapValue)
+        return readNamedPackedVector3Map(slot)?.let(::NamedPackedVector3MapValue)
+    if (property.default is NamedPackedVector4MapValue)
+        return readNamedPackedVector4Map(slot)?.let(::NamedPackedVector4MapValue)
+    if (property.default is NamedPackedColorMapValue)
+        return readNamedPackedColorMap(slot)?.let(::NamedPackedColorMapValue)
     if (property.default is PackedColorMapValue)
         return readPackedColorMap(slot)?.let(::PackedColorMapValue)
     if (property.default is PackedVector2MapValue)

@@ -396,6 +396,14 @@ val engineTypes = mapOf(
         "NamedPackedVector3GroupsValue", "namedPackedVector3GroupsArg", "returnNamedPackedVector3Groups", true),
     "Map<String, List<PackedVector3Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector3GroupsValue",
         "packedVector3GroupsArg", "returnPackedVector3Groups", true),
+    "Map<StringName, PackedVector2Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedVector2MapValue", "namedPackedVector2MapArg", "returnNamedPackedVector2Map", true),
+    "Map<StringName, PackedVector3Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedVector3MapValue", "namedPackedVector3MapArg", "returnNamedPackedVector3Map", true),
+    "Map<StringName, PackedVector4Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedVector4MapValue", "namedPackedVector4MapArg", "returnNamedPackedVector4Map", true),
+    "Map<StringName, PackedColorArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedColorMapValue", "namedPackedColorMapArg", "returnNamedPackedColorMap", true),
     "Map<String, PackedVector4Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector4MapValue",
         "packedVector4MapArg", "returnPackedVector4Map", true),
     "Map<String, PackedColorArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedColorMapValue",
@@ -2102,6 +2110,22 @@ fun exportShape(type: String): ExportShape? = when {
     )
     type == "List<List<Vector2>>" -> ExportShape(
         "PROPERTY_HINT_TYPE_STRING", "35:", "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedVector2Array>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedVector2Array",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedVector3Array>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedVector3Array",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedVector4Array>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedVector4Array",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedColorArray>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedColorArray",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY.toLong()", "",
     )
     type == "Map<String, PackedVector2Array>" -> ExportShape(
         "PROPERTY_HINT_TYPE_STRING", "4:;35:",

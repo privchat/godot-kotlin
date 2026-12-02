@@ -495,6 +495,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
+                    is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
+                    is NamedPackedVector4MapValue, is NamedPackedColorMapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
                     is PackedVector4GroupsValue, is PackedColorGroupsValue,
                     is NamedPackedByteGroupsValue, is NamedPackedInt32GroupsValue, is NamedPackedInt64GroupsValue,
@@ -1378,26 +1380,61 @@ private fun Vector4.isFinitePackedPoint(): Boolean =
 private fun Color.isFinitePackedColor(): Boolean =
     r.toFloat().isFinite() && g.toFloat().isFinite() && b.toFloat().isFinite() && a.toFloat().isFinite()
 
-private fun <Packed, Value> buildPackedMathMap(
-    mem: MemScope,
-    values: Map<String, Packed>,
+private fun <Key, Packed, Value> packedMathEntries(
+    values: Map<Key, Packed>,
     type: GDExtensionVariantType,
+    keyText: (Key) -> String,
     elements: (Packed) -> List<Value>,
     valid: (Value) -> Boolean,
     encode: (Value) -> PropValue,
-): VariantSlot? {
-    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+): List<Pair<String, CValue>>? {
+    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(keyText(it)) } ||
         values.values.sumOf { elements(it).size.toLong() } > MAX_PACKED_MATH_MAP_VALUES ||
         values.values.any { packed -> elements(packed).any { !valid(it) } }
     ) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val entries = values.map { (key, packed) ->
-        key to CValue.Packed(type, elements(packed).map { CValue.Prop(encode(it)) })
+    return values.map { (key, packed) ->
+        keyText(key) to CValue.Packed(type, elements(packed).map { CValue.Prop(encode(it)) })
     }
+}
+
+private fun <Packed, Value> buildPackedMathMap(
+    mem: MemScope, values: Map<String, Packed>, type: GDExtensionVariantType,
+    elements: (Packed) -> List<Value>, valid: (Value) -> Boolean, encode: (Value) -> PropValue,
+): VariantSlot? {
+    val entries = packedMathEntries(values, type, { it }, elements, valid, encode) ?: return null
     return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
+
+private fun <Packed, Value> buildNamedPackedMathMap(
+    mem: MemScope, values: Map<StringName, Packed>, type: GDExtensionVariantType,
+    elements: (Packed) -> List<Value>, valid: (Value) -> Boolean, encode: (Value) -> PropValue,
+): VariantSlot? {
+    val entries = packedMathEntries(values, type, StringName::text, elements, valid, encode) ?: return null
+    return CValue.FileDictionary(entries.map { (name, value) -> CValue.Name(name) to value },
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(), type.toLong()).build(mem)
+}
+
+internal fun buildNamedPackedVector2Map(mem: MemScope, values: Map<StringName, PackedVector2Array>): VariantSlot? =
+    buildNamedPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
+        PackedVector2Array::values, Vector2::isFinitePackedPoint, ::Vector2Value)
+
+
+internal fun buildNamedPackedVector3Map(mem: MemScope, values: Map<StringName, PackedVector3Array>): VariantSlot? =
+    buildNamedPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+        PackedVector3Array::values, Vector3::isFinitePackedPoint, ::Vector3Value)
+
+
+internal fun buildNamedPackedVector4Map(mem: MemScope, values: Map<StringName, PackedVector4Array>): VariantSlot? =
+    buildNamedPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
+        PackedVector4Array::values, Vector4::isFinitePackedPoint, ::Vector4Value)
+
+
+internal fun buildNamedPackedColorMap(mem: MemScope, values: Map<StringName, PackedColorArray>): VariantSlot? =
+    buildNamedPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
+        PackedColorArray::values, Color::isFinitePackedColor, ::ColorValue)
 
 internal fun buildPackedVector2Map(mem: MemScope, values: Map<String, PackedVector2Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
@@ -2578,22 +2615,49 @@ internal fun readPackedFloat64Map(self: GDExtensionConstVariantPtr?): Map<String
         { value -> value.takeIf(Double::isFinite) }, ::PackedFloat64Array)
 
 private fun <Packed, Value> readPackedMathMap(
-    self: GDExtensionConstVariantPtr?,
-    type: GDExtensionVariantType,
-    kind: MathKind,
-    decode: (DoubleArray) -> Value?,
-    pack: (List<Value>) -> Packed,
-): Map<String, Packed>? {
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, kind: MathKind,
+    decode: (DoubleArray) -> Value?, pack: (List<Value>) -> Packed,
+): Map<String, Packed>? =
+    readPackedMathMapWithKeys(self, type, kind, decode, pack, GDEXTENSION_VARIANT_TYPE_STRING,
+        { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, ::readStringGroupKey)
+
+private fun <Packed, Value> readNamedPackedMathMap(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, kind: MathKind,
+    decode: (DoubleArray) -> Value?, pack: (List<Value>) -> Packed,
+): Map<StringName, Packed>? =
+    readPackedMathMapWithKeys(self, type, kind, decode, pack, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+        ::readBoundedGroupName, ::readNameGroupKey)
+
+private fun <Key : Any, Packed, Value> readPackedMathMapWithKeys(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, kind: MathKind,
+    decode: (DoubleArray) -> Value?, pack: (List<Value>) -> Packed,
+    keyType: GDExtensionVariantType, readKeyText: (GDExtensionConstVariantPtr) -> String?, decodeKey: (CValue) -> Key?,
+): Map<Key, Packed>? {
     if (!boundedRowMap(self)) return null
     var remaining = MAX_PACKED_MATH_MAP_VALUES
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
-        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+    return readDictionaryValues(self, keyType, decodeKey, readKeyText) { packed ->
         if (variantTypeOf(packed) != type) return@readDictionaryValues null
         walkIndexedWith(packed) { element ->
             if (remaining-- <= 0) null else readMath(element, kind)?.let(decode)
         }?.let(pack)
     }
 }
+
+internal fun readNamedPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedVector2Array>? =
+    readNamedPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,
+        { Vector2(it[0], it[1]).takeIf(Vector2::isFinitePackedPoint) }, ::PackedVector2Array)
+
+internal fun readNamedPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedVector3Array>? =
+    readNamedPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
+        { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }, ::PackedVector3Array)
+
+internal fun readNamedPackedVector4Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedVector4Array>? =
+    readNamedPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, MathKind.VECTOR4,
+        { Vector4(it[0], it[1], it[2], it[3]).takeIf(Vector4::isFinitePackedPoint) }, ::PackedVector4Array)
+
+internal fun readNamedPackedColorMap(self: GDExtensionConstVariantPtr?): Map<StringName, PackedColorArray>? =
+    readNamedPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR,
+        { it.toColor().takeIf(Color::isFinitePackedColor) }, ::PackedColorArray)
 
 internal fun readPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector2Array>? =
     readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,

@@ -1593,6 +1593,18 @@ internal class ScriptCallFrame(
     fun packedVector2MapArg(index: Int): Map<String, PackedVector2Array>? =
         readPackedVector2Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun namedPackedVector2MapArg(index: Int): Map<StringName, PackedVector2Array>? =
+        readNamedPackedVector2Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedVector3MapArg(index: Int): Map<StringName, PackedVector3Array>? =
+        readNamedPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedVector4MapArg(index: Int): Map<StringName, PackedVector4Array>? =
+        readNamedPackedVector4Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun namedPackedColorMapArg(index: Int): Map<StringName, PackedColorArray>? =
+        readNamedPackedColorMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun packedVector3MapArg(index: Int): Map<String, PackedVector3Array>? =
         readPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2656,6 +2668,18 @@ internal class ScriptCallFrame(
     fun returnPackedColorMap(value: Map<String, PackedColorArray>) = returnContainer { buildPackedColorMap(this, value) }
 
     fun returnPackedVector2Map(value: Map<String, PackedVector2Array>) = returnContainer { buildPackedVector2Map(this, value) }
+
+    fun returnNamedPackedVector2Map(value: Map<StringName, PackedVector2Array>) =
+        returnContainer { buildNamedPackedVector2Map(this, value) }
+
+    fun returnNamedPackedVector3Map(value: Map<StringName, PackedVector3Array>) =
+        returnContainer { buildNamedPackedVector3Map(this, value) }
+
+    fun returnNamedPackedVector4Map(value: Map<StringName, PackedVector4Array>) =
+        returnContainer { buildNamedPackedVector4Map(this, value) }
+
+    fun returnNamedPackedColorMap(value: Map<StringName, PackedColorArray>) =
+        returnContainer { buildNamedPackedColorMap(this, value) }
 
     fun returnPackedVector3Map(value: Map<String, PackedVector3Array>) = returnContainer { buildPackedVector3Map(this, value) }
 
