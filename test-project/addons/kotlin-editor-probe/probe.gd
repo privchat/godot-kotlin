@@ -220,6 +220,8 @@ func _enter_tree() -> void:
 		call_deferred("_budget_renamed_expected_reference", true, "multiline")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetimportedcollectionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "imported_collection")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrootfunctionchain":
+		call_deferred("_budget_renamed_expected_reference", true, "root_function")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedfunctionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "renamed_function")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedcollectionchain":
@@ -19994,12 +19996,16 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 	var positive := header + "import proof.reference.ExternalString as Selected\nval chosen: Selected<String> = ::referencePick\n"
 	if qualified_chain:
 		positive = header + "import proof.reference.QualifiedChain\nval chosen: QualifiedChain<String> = ::referencePick\n"
+	if variant == "root_function":
+		positive = "import proof.reference.referencePick\n\n\nval chosen: RootExpected<String> = ::referencePick\n"
 	editor.text = positive
 	editor.set_caret_line(0)
 	editor.symbol_lookup.emit("referencePick", 3, editor.get_line(3).find("referencePick") + 1)
 	var target := "value: kotlin.collections.Map<Int, kotlin.collections.List<String?>>"
 	if variant in ["default_collection", "imported_collection", "renamed_collection"]:
 		target = "value: kotlin.collections.Map<Int, kotlin.collections.List<kotlin.collections.Set<String?>>>"
+	if variant == "root_function":
+		target = "value: String"
 	var exact := await _until_ms(func():
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview == null or not preview.visible or not preview.title.ends_with("/ZString.kt"):
@@ -20018,8 +20024,12 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		names[2] = "QualifiedShadow"
 	elif variant == "renamed_function":
 		names[2] = "QualifiedUnused"
+	var expected_alias := "QualifiedChain" if qualified_chain else "ExternalString"
+	if variant == "root_function":
+		expected_alias = "RootExpected"
+		names = ["RootPrivate", "RootOmitted", "RootAbsent"]
 	for name: String in names:
-		editor.text = positive.replace("QualifiedChain" if qualified_chain else "ExternalString", name)
+		editor.text = positive.replace(expected_alias, name)
 		if name == "ExternalString":
 			editor.text += "val other: Selected<String>? = null\n"
 		controls.append(await _p5295_lookup_refused(editor, base, "referencePick", 3, editor.get_line(3).find("referencePick") + 1))
@@ -20036,6 +20046,8 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		marker = "KOTLIN_BUDGET_RENAMED_COLLECTION_CHAIN"
 	elif variant == "renamed_function":
 		marker = "KOTLIN_BUDGET_RENAMED_FUNCTION_CHAIN"
+	elif variant == "root_function":
+		marker = "KOTLIN_BUDGET_ROOT_FUNCTION_CHAIN"
 	var rename_control := "" if qualified_chain else " other_use_refused=" + str(controls[3])
 	var last_refusal := " shadow_refused=" if variant in ["default_collection", "imported_collection", "renamed_collection"] else " absent_refused="
 	if variant == "renamed_function":

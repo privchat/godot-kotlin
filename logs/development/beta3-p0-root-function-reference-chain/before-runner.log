@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r113-nav.6BCnps/stock/parity/editor_tooling.py", line 2326, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r113-nav.6BCnps/stock/parity/editor_tooling.py", line 2195, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetrootfunctionchain (KOTLIN_BUDGET_ROOT_FUNCTION_CHAIN_RESULT) exit 1; see /private/tmp/godot-r113-nav.6BCnps/stock/logs/development/kbudgetrootfunctionchain.log

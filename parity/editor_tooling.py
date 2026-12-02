@@ -1021,6 +1021,7 @@ def main():
         "kbudgetimportedcollectionchain": "KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN_RESULT",
         "kbudgetrenamedcollectionchain": "KOTLIN_BUDGET_RENAMED_COLLECTION_CHAIN_RESULT",
         "kbudgetrenamedfunctionchain": "KOTLIN_BUDGET_RENAMED_FUNCTION_CHAIN_RESULT",
+        "kbudgetrootfunctionchain": "KOTLIN_BUDGET_ROOT_FUNCTION_CHAIN_RESULT",
         "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
@@ -1128,6 +1129,15 @@ def main():
                     wrapped_hops = custom_hops or mode == "kbudgetwrappedhopsreference"
                     # This workflow requires a clean compile. The default fixture omits ChainBase.
                     (sources / "chain_middle.kt").unlink()
+                    if mode == "kbudgetrootfunctionchain":
+                        (sources / "RootExpected.kt").write_text("typealias RootExpected<T> = RootHop<T>\n")
+                        (sources / "RootPrivate.kt").write_text("private typealias RootPrivate<T> = RootHop<T>\n")
+                        (sources / "RootOmitted.kt").write_text("typealias RootOmitted<T> = RootLate<T>\n")
+                        (sources / "RootHop.kt").write_text(
+                            "typealias RootHop<T> = RootFunction<T>\n")
+                        (sources / "RootFunction.kt").write_text("typealias RootFunction<T> = (T) -> Int\n")
+                        (sources / "ZZOmittedRoot.kt").write_text(
+                            "// " + "x" * 16_384 + "\ntypealias RootLate<T> = (T) -> Int\n")
                     if qualified_chain:
                         (sources / "QualifiedChain.kt").write_text(
                             "package proof.reference\n"

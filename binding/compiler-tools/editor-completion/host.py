@@ -2917,7 +2917,9 @@ def reference_collection_imports(masked):
 
 def reference_package(masked):
     directive = REFERENCE_PACKAGE.search(masked)
-    if directive is None or masked.startswith(".", skip_whitespace(masked, directive.end())):
+    if directive is None:
+        return None if REFERENCE_PACKAGE_HEAD.search(masked) else ""
+    if masked.startswith(".", skip_whitespace(masked, directive.end())):
         return None
     return directive[1]
 
@@ -3097,11 +3099,11 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
                 linked = follow_link(renamed[hop], remaining - len(visited), hop_arity)
                 return None if linked is None else visited | linked
             packages = explicit_imports.get(hop)
-            if packages is None and external_package and hop not in declarations:
+            if packages is None and external_package is not None and hop not in declarations:
                 packages = [external_package]
             if packages is not None:
-                if (renamed or follow_link is None or len(packages) != 1 or not packages[0]
-                        or hop in declarations):
+                if (renamed or follow_link is None or len(packages) != 1 or hop in declarations
+                        or (hop in explicit_imports and not packages[0])):
                     return None
                 linked = follow_link((packages[0], hop), remaining - len(visited), hop_arity)
                 return None if linked is None else visited | linked
@@ -3436,7 +3438,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     followed_aliases = set()
     wrapper_dependencies = set()
     # Nested block comments can hide declarations from the ordinary header reader.
-    if default_collection_scope is not None and any(view.nested_comment for view, _, _ in entries):
+    has_nested_comments = any(view.nested_comment for view, _, _ in entries)
+    if has_nested_comments:
         default_collection_scope = None
     kotlin_declarations = ({declared for package, declared in declarations
                             if package == "kotlin" or package.startswith("kotlin.")}
@@ -3516,7 +3519,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         return True
 
     def follow_alias(key, scope, remaining, arity=0, *, qualified=False):
-        if remaining <= 0 or key in followed_aliases:
+        if remaining <= 0 or key in followed_aliases or (not key[0] and has_nested_comments):
             return None
         if qualified:
             # A visible declaration at the first segment can make the RHS a nested type.
