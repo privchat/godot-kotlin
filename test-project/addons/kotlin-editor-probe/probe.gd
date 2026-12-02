@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrawtemplates":
+		_kotlin_budget_string_templates(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetstringtemplates":
 		_kotlin_budget_string_templates()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetfunctionlambdas":
@@ -19953,7 +19955,7 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_string_templates() -> void:
+func _kotlin_budget_string_templates(raw: bool = false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19973,6 +19975,10 @@ func _kotlin_budget_string_templates() -> void:
 	var tail := 'budgetLambda { withText { item -> "score $item ${templateRender(item + captured)}" } }'
 	var positional := 'budgetTemplate("text $templateLabel ${templateRender(3)}")'
 	var escaped := 'budgetLambda({ withText { item -> "\\$notABinding ${templateRender(item)}" } })'
+	if raw:
+		tail = 'budgetLambda { withText { item -> """score "$item"\n${templateRender(item + captured)}""" } }'
+		positional = 'budgetTemplate("""C:\\$templateLabel\n${templateRender(3)}""")'
+		escaped = 'budgetLambda({ withText { item -> """\\${templateRender(item)}""" } })'
 	var positives: Array[bool] = []
 	for fixture in [
 		["val captured: Int = 7\n", tail, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
@@ -19993,12 +19999,13 @@ func _kotlin_budget_string_templates() -> void:
 		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
 		var row := header.count("\n")
 		refusals.append(await _p5295_lookup_refused(editor, base, fixture[2], row, editor.get_line(row).find(fixture[2]) + 1))
-	var producer := "res://scripts/ZTemplateProducer.kt"
+	var producer := "res://scripts/ZTemplateLabel.kt" if raw else "res://scripts/ZTemplateProducer.kt"
+	var declaration := "val templateLabel" if raw else "fun templateRender"
 	var producer_source := FileAccess.get_file_as_string(producer)
 	var late := FileAccess.open(producer, FileAccess.WRITE)
 	_check(late != null, "could not move the template producer behind the index header")
 	if late != null:
-		late.store_string(producer_source.replace("fun templateRender", "// " + "x".repeat(16384) + "\nfun templateRender"))
+		late.store_string(producer_source.replace(declaration, "// " + "x".repeat(16384) + "\n" + declaration))
 		late.close()
 	editor.text = prefix + "val chosen = " + positional + "\n"
 	var omitted := await _p5295_lookup_refused(editor, base, "budgetTemplate", 2, editor.get_line(2).find("budgetTemplate") + 1)
@@ -20009,7 +20016,9 @@ func _kotlin_budget_string_templates() -> void:
 		restore.close()
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(producer) == producer_source
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
-	print("KOTLIN_BUDGET_STRING_TEMPLATES tail=", positives[0], " positional=", positives[1], " escaped=", positives[2],
+	var marker := "KOTLIN_BUDGET_RAW_TEMPLATES" if raw else "KOTLIN_BUDGET_STRING_TEMPLATES"
+	var backslash_flag := " raw_backslash=" if raw else " escaped="
+	print(marker, " tail=", positives[0], " positional=", positives[1], backslash_flag, positives[2],
 		" opaque_capture_refused=", refusals[0], " mutation_refused=", refusals[1], " nested_quote_refused=", refusals[2],
 		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
 	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
@@ -20018,7 +20027,7 @@ func _kotlin_budget_string_templates() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close template probe")
 	await _frames(4)
-	print("KOTLIN_BUDGET_STRING_TEMPLATES_RESULT failures=", failures)
+	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

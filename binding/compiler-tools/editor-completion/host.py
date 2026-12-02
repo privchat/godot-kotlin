@@ -2641,15 +2641,17 @@ CLOSED_LAMBDA_ATOM = (r"(?:" + IDENTIFIER.pattern + r"|(?=[+.\-0-9])" + PLAIN_PA
 # Qualified references inside strings are masked by the project inventory. A braced part
 # must use unqualified expressions so the existing closure can account for every lookup.
 LAMBDA_TEMPLATE_EXPRESSION = r"""[^"'\\{}.\r\n]+"""
-LAMBDA_TEMPLATE_PART = re.compile(
-    LITERAL_ESCAPE + r"|\$(?:(" + IDENTIFIER.pattern + r")|\{(" + LAMBDA_TEMPLATE_EXPRESSION + r")\})")
-LAMBDA_TEMPLATE_LITERAL = re.compile(
-    r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r"|\$(?:" + IDENTIFIER.pattern
-    + r"|\{" + LAMBDA_TEMPLATE_EXPRESSION + r'\}))*"')
+LAMBDA_TEMPLATE_BINDING = r"\$(?:(" + IDENTIFIER.pattern + r")|\{(" + LAMBDA_TEMPLATE_EXPRESSION + r")\})"
+LAMBDA_TEMPLATE_PART = re.compile(LITERAL_ESCAPE + "|" + LAMBDA_TEMPLATE_BINDING)
+LAMBDA_RAW_TEMPLATE_PART = re.compile(LAMBDA_TEMPLATE_BINDING)
+LAMBDA_TEMPLATE_ENTRY = r"\$(?:" + IDENTIFIER.pattern + r"|\{" + LAMBDA_TEMPLATE_EXPRESSION + r"\})"
+LAMBDA_TEMPLATE_LITERAL = r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + "|" + LAMBDA_TEMPLATE_ENTRY + r')*"'
+LAMBDA_RAW_TEMPLATE_LITERAL = r'"{3}(?:[^"$]|"(?!"{2})|' + LAMBDA_TEMPLATE_ENTRY + r')*"{3}'
 LAMBDA_EXPRESSION_TOKEN = re.compile(
-    r"(?P<space>\s+)|(?P<literal>" + PLAIN_STRING_LITERAL.pattern + "|" + PLAIN_CHAR_LITERAL.pattern + "|"
+    r"(?P<space>\s+)|(?P<raw_template>" + LAMBDA_RAW_TEMPLATE_LITERAL + r")|"
+    r"(?P<literal>" + PLAIN_STRING_LITERAL.pattern + "|" + PLAIN_CHAR_LITERAL.pattern + "|"
     + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<template>"
-    + LAMBDA_TEMPLATE_LITERAL.pattern + r")|(?P<name>" + IDENTIFIER.pattern + r")|"
+    + LAMBDA_TEMPLATE_LITERAL + r")|(?P<name>" + IDENTIFIER.pattern + r")|"
     r"(?P<symbol>\?\.|\?:|->|===|!==|==|!=|<=|>=|&&|\|\||\+\+|--|!!|::|\.\.<|\.\.|[+*/%<>=!\-]=|"
     r"[.(),:{}?\[\]+*/%<>=!\-])"
 )
@@ -2830,7 +2832,11 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
         return parsed
 
     def template(text):
-        for count, part in enumerate(LAMBDA_TEMPLATE_PART.finditer(text[1:-1]), start=1):
+        if text.startswith('"""'):
+            parts = LAMBDA_RAW_TEMPLATE_PART.finditer(text[3:-3])
+        else:
+            parts = LAMBDA_TEMPLATE_PART.finditer(text[1:-1])
+        for count, part in enumerate(parts, start=1):
             if count > 16:
                 return False
             name, fragment = part.groups()
@@ -2864,7 +2870,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
         elif take("{"):
             if not lambda_body(depth + 1) or not take("}"):
                 return False
-        elif tokens[cursor][1] == "template":
+        elif tokens[cursor][1] in ("raw_template", "template"):
             if not template(tokens[cursor][0]):
                 return False
             cursor += 1
