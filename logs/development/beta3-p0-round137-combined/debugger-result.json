@@ -1,0 +1,157 @@
+{
+  "property-inline-value-member-extensions": [
+    [
+      "res://scripts/break_store.kt",
+      11242,
+      "set inlineVectorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11237,
+      "get inlineVectorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11247,
+      "get inlineColorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11247,
+      "get inlineColorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11264,
+      "kotlin_debug_inline_value_member_extensions"
+    ]
+  ],
+  "property-inline-member-extension-accessors": [
+    [
+      "res://scripts/break_store.kt",
+      11194,
+      "set inlineMemberExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11191,
+      "get inlineMemberExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11199,
+      "get inlineMemberExtensionNullable"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11199,
+      "get inlineMemberExtensionNullable"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11229,
+      "kotlin_debug_inline_member_extension_accessors"
+    ]
+  ],
+  "property-value-member-extensions": [
+    [
+      "res://scripts/break_store.kt",
+      10889,
+      "set vectorExtensionOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10885,
+      "get vectorExtensionOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10886,
+      "get vectorExtensionOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10895,
+      "get colorExtensionAlpha"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10895,
+      "get colorExtensionAlpha"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10912,
+      "kotlin_debug_value_member_extensions"
+    ]
+  ],
+  "property-declared-inline-math-accessors": [
+    [
+      "res://scripts/break_store.kt",
+      11044,
+      "set inlineCameraOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11039,
+      "get inlineCameraOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11040,
+      "get inlineCameraOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11051,
+      "get inlineMaterialTint"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11070,
+      "kotlin_debug_inline_math_accessors"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11044,
+      "set inlineCameraOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11039,
+      "get inlineCameraOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11040,
+      "get inlineCameraOffset"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11051,
+      "get inlineMaterialTint"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11070,
+      "kotlin_debug_inline_math_accessors"
+    ]
+  ],
+  "property-inline-top-level-extension-accessors": [
+    [
+      "res://scripts/break_store.kt",
+      48,
+      "set inlineTopLevelFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      45,
+      "get inlineTopLevelFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10829,
+      "kotlin_debug_inline_top_level_extension_accessors"
+    ]
+  ]
+}
