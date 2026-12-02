@@ -5009,7 +5009,11 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-structure-retained-interior-parent-replaced": 33,
                                 "single-structure-retained-interior-no-witness": 33,
                                 "single-structure-retained-interior-multiple": 33,
-                                "single-structure-retained-interior-overflow": 62}
+                                "single-structure-retained-interior-overflow": 62,
+                                "single-structure-retained-interior-double-target": 33,
+                                "single-structure-retained-interior-double-original": 34,
+                                "single-structure-retained-interior-double-edited": 33,
+                                "single-structure-retained-interior-double-parent-replaced": 33}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
@@ -5032,6 +5036,8 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     retained_name = (("vault" if original else GROUPED_MIXED_ORIGINAL_ROOT) if retain_other_slot else
                      "reshape" if ordinary_with_opposite else None)
     retained_path = child / retained_name if retained_name else None
+    two_retained_slots = retain_other_slot and "-double-" in fixture
+    retained_layouts = {}
     whole_and_ancestor = whole.startswith("and-ancestor-")
     whole_and_interior = whole.startswith("and-interior-") or whole_and_ancestor or retain_other_slot
     whole_and_partial = whole.startswith("and-partial-") or whole_and_interior
@@ -5043,8 +5049,8 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     if ordinary_with_opposite:
         shutil.rmtree(retained_path)
         retained_path.write_bytes(STRUCTURAL_ORIGINAL["reshape"])
-        destination_shape = {name: data for name, data in STRUCTURAL_TARGET.items()
-                             if name.startswith(retained_name + "/")}
+        retained_layouts[retained_name] = {name: data for name, data in STRUCTURAL_TARGET.items()
+                                          if name.startswith(retained_name + "/")}
     elif fixture == "single-structure-edited":
         (child / "reshape/deep/first.bin").write_bytes(b"protected unrecorded structural edit")
     ancestor = whole.startswith("ancestor-") or whole_and_ancestor
@@ -5055,7 +5061,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     if retain_other_slot:
         # Materialize an exact recorded opposite-side slot in the fixture. Both
         # directions use the selected side everywhere outside this one slot.
-        destination_shape = STRUCTURAL_VAULT_ORIGINAL if original else {
+        retained_layouts[retained_name] = STRUCTURAL_VAULT_ORIGINAL if original else {
             GROUPED_MIXED_ORIGINAL_ROOT: b"target structural file"}
         if original:
             shutil.rmtree(retained_path)
@@ -5065,7 +5071,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             retained_path.unlink()
             retained_path.mkdir()
             (retained_path / "data.bin").write_bytes(b"original whole directory")
-            if fixture.endswith("-edited"):
+            if fixture.endswith("-edited") and not two_retained_slots:
                 (retained_path / "data.bin").write_bytes(b"protected edit in the opposite layout")
             if fixture.endswith("-multiple"):
                 other = child / "vault"
@@ -5073,6 +5079,20 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                 other.mkdir()
                 (other / "side.bin").write_bytes(STRUCTURAL_VAULT_ORIGINAL["vault/side.bin"])
                 structural_paths += (other,)
+        if two_retained_slots or fixture.endswith("-multiple"):
+            tail = child / "tail-shape"
+            if original:
+                tail.unlink()
+                (tail / "deep").mkdir(parents=True)
+                (tail / "deep/leaf.bin").write_bytes(STRUCTURAL_EXTRA_TARGET["tail-shape/deep/leaf.bin"])
+            else:
+                shutil.rmtree(tail)
+                tail.write_bytes(STRUCTURAL_EXTRA_ORIGINAL["tail-shape"])
+                if fixture.endswith("-edited"):
+                    tail.write_bytes(b"protected edit in the second opposite layout")
+            retained_layouts[tail.name] = STRUCTURAL_EXTRA_ORIGINAL if original else STRUCTURAL_EXTRA_TARGET
+            structural_paths += (tail,)
+    retained_order = sorted(retained_layouts)
     structural_paths += tuple(path for slot in structural_paths if slot.is_dir() for path in slot.rglob("*"))
     parent_identity = {parent: (parent.lstat().st_dev, parent.lstat().st_ino) for parent in parents}
     ordinary_missing = sorted(path for parent in parents for path in parent.glob("asset-*.bin"))
@@ -5128,7 +5148,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                    expect_grouped_missing_count=True, recovery_refused_at_preview=refused_at_preview,
                    mixed_staging=whole_and_partial, expect_leaf_mixed_staging=whole_and_partial)
     if whole_and_partial and refused_at_preview:
-        reason = (fixture.removeprefix("single-structure-retained-interior-") if retain_other_slot else
+        reason = (fixture.removeprefix("single-structure-retained-interior-").removeprefix("double-") if retain_other_slot else
                   whole.removeprefix("and-partial-").removeprefix("and-interior-").removeprefix("and-ancestor-"))
         payload["expected_recovery_refusal"] = {
             "edited": "submodule file bytes differ from the recorded trees",
@@ -5148,7 +5168,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     early_exchange = None
     if retained_path and not refused_at_preview and not parent_replaced:
         early = {**payload, "receipt_phase": "complete-original-file" if original else "complete-target-file",
-                 "reverse_mixed_file": original, "mixed_next_file": retained_name, "structural_recovery": True,
+                 "reverse_mixed_file": original, "mixed_next_file": retained_order[0], "structural_recovery": True,
                  "mixed_stage_preserved": whole_and_partial, "recovery_refused_at_preview": True}
         (root / "submodule-checkout.json").write_text(json.dumps(early))
         rejected = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
@@ -5219,7 +5239,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                                      env=env, capture_output=True, text=True, timeout=30)
             assert publish.returncode == 0 and json.loads(publish.stdout)["file"] == relative, (case, publish.stdout, publish.stderr)
             if retained_path:
-                next_paths = [] if remaining_paths else [retained_name]
+                next_paths = [] if remaining_paths else retained_order
                 assert preview.get("pending_structural_exchanges", []) == next_paths, (case, preview)
                 assert json.loads(publish.stdout).get("pending_structural_exchanges", []) == next_paths, case
             cli_exits.extend((inspect.returncode, publish.returncode))
@@ -5251,7 +5271,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                       replaced_parent_refused=parent_replaced)
         if structural:
             result["structural_layout_preserved"] = True
-        if partial or whole:
+        if partial or whole or retain_other_slot:
             prerequisites = ([whole_directory] if whole_directory else []) + structural_missing
             if interior_directory:
                 prerequisites.append(interior_directory)
@@ -5263,35 +5283,54 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                             if path.is_dir() else path.read_bytes())
                 return info.st_dev, info.st_ino, info.st_mode, contents
 
-            opposite_custody = custody(retained_path)
+            exchanges = []
+            retained_archives = {}
             archive_pattern = "kotlin-submodule-structure-*"
-            archives = set(admin.glob(archive_pattern))
-            payload.update(receipt_phase="complete-original-file" if original else "complete-target-file",
-                           reverse_mixed_file=original, mixed_next_file=retained_name, structural_recovery=True,
-                           mixed_stage_preserved=whole_and_partial, mixed_remaining=0)
-            (root / "submodule-checkout.json").write_text(json.dumps(payload))
-            exchange = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
-            assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in exchange["output"], case
-            assert "ERROR:" not in exchange["output"], case
-            archive, = set(admin.glob(archive_pattern)) - archives
-            assert custody(archive / "retained") == opposite_custody, case
-            record = json.loads((archive / "record.json").read_text())
-            assert record["schema"] == "godot-kotlin-submodule-structural-swap-v1", case
-            assert record["path"] == retained_name and record["receipt"] == receipt.name, case
-            live_paths = [path for path in retained_path.rglob("*") if path.is_file()] if retained_path.is_dir() else [retained_path]
-            assert {path.relative_to(child).as_posix(): path.read_bytes() for path in live_paths} == destination_shape, case
-            final = git_snapshot()
-            assert final[1:3] == before[1:3] and receipt.read_bytes() == witness, case
-            assert (index.lstat().st_ino, index.read_bytes()) == index_identity, case
-            assert [(path.lstat().st_ino, path.read_bytes()) for path in head] == head_identity, case
-            assert all(before[0][path] == current for path, current in final[0].items()
-                       if path != retained_path and retained_path not in path.parents), case
-            assert all((path.lstat().st_ino, path.lstat().st_mtime_ns) == original_identity
-                       for path, original_identity in preserved_files.items()
-                       if path != retained_path and retained_path not in path.parents), case
-            result.update(early_exchange_refusal_exit=early_exchange, exchange_editor_exit=exchange["exit"],
-                          exchanged_slot=retained_name, retained_inode_preserved=True,
-                          retained_kind="directory" if isinstance(opposite_custody[3], dict) else "file")
+            for offset, name in enumerate(retained_order, 1):
+                exchange_path = child / name
+                opposite_custody = custody(exchange_path)
+                other_identities = {path: custody(path) for path in structural_paths
+                                    if path.exists() and path != exchange_path and exchange_path not in path.parents}
+                archives = set(admin.glob(archive_pattern))
+                payload.update(receipt_phase="complete-original-file" if original else "complete-target-file",
+                               reverse_mixed_file=original, mixed_next_file=name, structural_recovery=True,
+                               mixed_stage_preserved=whole_and_partial, mixed_remaining=len(retained_order) - offset)
+                (root / "submodule-checkout.json").write_text(json.dumps(payload))
+                exchange = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+                assert f"case={case} phase={payload['receipt_phase']} cleanup=true ok=true" in exchange["output"], case
+                assert "ERROR:" not in exchange["output"], case
+                archive, = set(admin.glob(archive_pattern)) - archives
+                assert custody(archive / "retained") == opposite_custody, case
+                assert all(custody(path) == identity for path, identity in retained_archives.items()), case
+                retained_archives[archive] = custody(archive)
+                record = json.loads((archive / "record.json").read_text())
+                assert record["schema"] == "godot-kotlin-submodule-structural-swap-v1", case
+                assert record["path"] == name and record["receipt"] == receipt.name, case
+                live_paths = ([path for path in exchange_path.rglob("*") if path.is_file()]
+                              if exchange_path.is_dir() else [exchange_path])
+                assert {path.relative_to(child).as_posix(): path.read_bytes() for path in live_paths} == retained_layouts[name], case
+                final = git_snapshot()
+                assert final[1:3] == before[1:3] and receipt.read_bytes() == witness, case
+                assert (index.lstat().st_ino, index.read_bytes()) == index_identity, case
+                assert [(path.lstat().st_ino, path.read_bytes()) for path in head] == head_identity, case
+                assert all(before[0][path] == current for path, current in final[0].items()
+                           if path != exchange_path and exchange_path not in path.parents), case
+                assert all(custody(path) == identity for path, identity in other_identities.items()), case
+                assert all((path.lstat().st_ino, path.lstat().st_mtime_ns) == original_identity
+                           for path, original_identity in preserved_files.items()
+                           if path != exchange_path and exchange_path not in path.parents), case
+                preserved_files = {path: identity for path, identity in preserved_files.items()
+                                   if path != exchange_path and exchange_path not in path.parents}
+                for live in live_paths:
+                    preserved_files[live] = live.lstat().st_ino, live.lstat().st_mtime_ns
+                before = final
+                exchanges.append({"slot": name, "editor_exit": exchange["exit"], "inode_preserved": True,
+                                  "kind": "directory" if isinstance(opposite_custody[3], dict) else "file"})
+            result.update(early_exchange_refusal_exit=early_exchange, exchanges=exchanges)
+            if len(exchanges) == 1:
+                exchange = exchanges[0]
+                result.update(exchange_editor_exit=exchange["editor_exit"], exchanged_slot=exchange["slot"],
+                              retained_inode_preserved=exchange["inode_preserved"], retained_kind=exchange["kind"])
         if direct:
             pending_edits = git(child, "diff", "--name-only").splitlines()
             assert len(restored) == len(missing) and pending_edits == (["variant.txt"] if whole_and_partial else []), case
@@ -6540,8 +6579,9 @@ MacFiles.rename = _rename_after_comparison
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(contents)
         if restage == "recover-grouped-files":
-            return verify_grouped_missing_submodule_files(
+            recovered = verify_grouped_missing_submodule_files(
                 engine, root, payload, child, admins[2], git_snapshot, options, saved[0], original=original)
+            return {**recovered, "interruption_exit": killed.returncode}
         return verify_sequential_missing_submodule_directories(
             engine, root, payload, child, admins[2], git_snapshot, options, saved[0], original=original, grouped=True,
             mixed_grouped=restage == "recover-grouped-mixed")
@@ -6928,6 +6968,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     shared_ancestor_one_sided = any("-parent-chain-ordinary-" in case and case.endswith("-one-sided")
                                     for case in cases or ())
     grouped_retained_opposite_fixture = any("-retained-interior-" in case for case in cases or ())
+    grouped_add_tail = any("-retained-interior-double-" in case or case.endswith("-retained-interior-multiple")
+                           for case in cases or ())
     grouped_whole_ancestor_fixture = any("-whole-and-ancestor-" in case for case in cases or ())
     grouped_ancestor_fixture = grouped_whole_ancestor_fixture or any(
         "-mixed-absent-ancestor-" in case or "-whole-ancestor-" in case for case in cases or ())
@@ -7054,6 +7096,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         initial_structure = STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)
         if grouped_retained_opposite_fixture:
             initial_structure |= STRUCTURAL_VAULT_ORIGINAL
+        if grouped_add_tail:
+            initial_structure |= STRUCTURAL_EXTRA_ORIGINAL
         if parent_chain_fixture:
             initial_structure = nested_structural_fixture(initial_structure, chain_review_fixture)
             if shared_ancestor_fixture:
@@ -7122,6 +7166,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if grouped_retained_opposite_fixture:
             shutil.rmtree(leaf / "vault")
             target_structure |= STRUCTURAL_VAULT_TARGET
+        if grouped_add_tail:
+            (leaf / "tail-shape").unlink()
+            target_structure |= STRUCTURAL_EXTRA_TARGET
         if parent_chain_fixture:
             if chain_review_fixture:
                 (leaf / (nested_structural_path("reshape") + "-second")).unlink()

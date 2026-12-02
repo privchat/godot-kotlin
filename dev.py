@@ -14703,7 +14703,11 @@ def main():
                               ("single-structure-retained-interior-parent-replaced", 180),
                               ("single-structure-retained-interior-no-witness", 180),
                               ("single-structure-retained-interior-multiple", 180),
-                              ("single-structure-retained-interior-overflow", 180)):
+                              ("single-structure-retained-interior-overflow", 180),
+                              ("single-structure-retained-interior-double-target", 240),
+                              ("single-structure-retained-interior-double-original", 240),
+                              ("single-structure-retained-interior-double-edited", 180),
+                              ("single-structure-retained-interior-double-parent-replaced", 180)):
             recovery_cases.append(("editor-vcs-submodule-grouped-file-" + mode, timeout,
                                    "--grouped-missing-file-case", mode))
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",

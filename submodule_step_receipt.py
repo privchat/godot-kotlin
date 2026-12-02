@@ -1567,9 +1567,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 if grouped_recovery:
                     need(absent_roots == grouped_absent,
                          "a missing structural slot changed during recovery inspection")
-                    # capture_missing has already checked the entire opposite slot.
-                    # Keep it bound in the snapshot until the last missing path is restored.
-                    one_retained_slot = len(opposite_roots) <= 1
+                    # capture_missing checked every disjoint opposite slot. Keep their
+                    # identities bound until the missing paths have all been restored.
+                    bounded_retained_slots = len(opposite_roots) <= 2
                     exclusive = (files.keys() ^ other_tree.keys()) - structural_paths
                     need(all(captured.get(path.decode(), (None,))[0] == "target" for path in exclusive),
                          "finish all recorded additions and retirements before grouped recovery")
@@ -1615,7 +1615,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         verified_interiors = all(path.rpartition("/")[0] in structural_witnesses
                                                  for path in partial_directories)
                         partial_slots = grouped_partial and (bool(partial_directories) or not recover_directory)
-                        single_loose_parent = (one_retained_slot and verified_interiors and
+                        single_loose_parent = (bounded_retained_slots and verified_interiors and
                                                (grouped_absent or partial_slots))
                         directories, loose_paths = missing_directory_plan(
                             checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True,
@@ -1632,10 +1632,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                             ordinary_missing = {path.encode() for path in loose_paths}
                     elif grouped_paths:
                         groups = Counter(path.decode().rpartition("/")[0] for path in grouped_paths)
-                        # Once structural prerequisites are present, a recorded opposite
-                        # slot can remain in place during one witnessed parent's recovery.
+                        # Recorded opposite slots can stay in place while a witnessed parent
+                        # is restored after its structural prerequisites.
                         single_ordinary_parent = (len(groups) == 1 and "" not in groups and
-                                                  not absent_roots and one_retained_slot and
+                                                  not absent_roots and bounded_retained_slots and
                                                   structural_paths.isdisjoint(missing))
                         need(single_ordinary_parent or (len(groups) > 1 and
                              all(parent and count <= MAX_MISSING_FILES for parent, count in groups.items())),
