@@ -1,0 +1,1447 @@
+{
+  "source_base": "5dea691c5ad9c4353d952bcfb37c35348c374eeb",
+  "source_patch_sha256": "eb784654813eb7331009569733916e36f58682acad99c43105f86142020624e5",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "e01d193caa1b513360f806a5d9c3bda5c04831768e8346843c82619b3f3dfa41",
+    "dev.py": "d902ba231df6419322fbaf7be88e44c2fc88615f249f1bc7afb736384609f8e0",
+    "docs/LINKED_PULL_RECOVERY.md": "a4a885ca69f8bcb9a3ef524603c914990f45bbd9009e3109468d89e0cbeda00d",
+    "parity/editor_vcs_multi_https.py": "cc897a67a274c2c57da28b726db8b3efad85abc4866bff21e42d6c305a2281e9"
+  },
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "stock_native_build_base": "ff31c7b8b9ed94d6039f7de54a738a1b7ef7c4c0",
+    "stock_native_debug_sha256": "4dac5e6fd38c06d0ec256222f1e4643b54189789d04923b49ac3c8f11b6bbb12",
+    "candidate_native_debug_sha256": "0e9d82473a999b7862c75788910770f5c79a2a2c710448969d231566e78402df"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "commands": {
+    "candidate": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --socks-cases --evidence <json>",
+    "stock": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --case socks-remote-ready <stock bundle paths>",
+    "direct": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --evidence <json>",
+    "http": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --proxy-cases --evidence <json>"
+  },
+  "run_exits": {
+    "stock-tools-final": 1,
+    "build": 0,
+    "candidate-tools": 0,
+    "control-direct": 0,
+    "control-http": 0
+  },
+  "stock_native_git_control": [
+    {
+      "branch": "first-pin",
+      "commit": "41cedc5c747c4cdfc81f048edd71a5a6562867bb",
+      "verified_exact_objects": true,
+      "exit": 0
+    },
+    {
+      "branch": "second-pin",
+      "commit": "e64f4beb5afeea8dbe370d732457d4b33b91a1ec",
+      "verified_exact_objects": true,
+      "exit": 0
+    }
+  ],
+  "candidate_tools": {
+    "socks-remote-ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "154786f61e88a4869e9e36a9c49273ae0778102e",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "b4ddae71b939fffd5c596694c415f74f7990c5e4",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          [
+            "godot-origin.invalid",
+            61305
+          ],
+          [
+            "godot-origin.invalid",
+            61305
+          ],
+          [
+            "godot-origin.invalid",
+            61305
+          ],
+          [
+            "godot-origin.invalid",
+            61305
+          ],
+          [
+            "godot-origin.invalid",
+            61305
+          ],
+          [
+            "godot-origin.invalid",
+            61305
+          ]
+        ],
+        [
+          [
+            "godot-origin.invalid",
+            61306
+          ],
+          [
+            "godot-origin.invalid",
+            61306
+          ],
+          [
+            "godot-origin.invalid",
+            61306
+          ],
+          [
+            "godot-origin.invalid",
+            61306
+          ],
+          [
+            "godot-origin.invalid",
+            61306
+          ],
+          [
+            "godot-origin.invalid",
+            61306
+          ]
+        ]
+      ],
+      "origin_authorities": [
+        "godot-origin.invalid:61305",
+        "godot-origin.invalid:61306"
+      ],
+      "proxy_expected_peers": [
+        [
+          "godot-origin.invalid",
+          61305
+        ],
+        [
+          "godot-origin.invalid",
+          61306
+        ]
+      ],
+      "proxy_connection_counts": [
+        6,
+        6
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "socks-local-and-remote": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "3fbf09b9e5118d135a51019428239497f718ae52",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "2a254f80c283ca411b82dffb7b0ea846c364036c",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          [
+            "127.0.0.1",
+            61362
+          ],
+          [
+            "127.0.0.1",
+            61362
+          ],
+          [
+            "127.0.0.1",
+            61362
+          ],
+          [
+            "127.0.0.1",
+            61362
+          ],
+          [
+            "127.0.0.1",
+            61362
+          ],
+          [
+            "127.0.0.1",
+            61362
+          ]
+        ],
+        [
+          [
+            "godot-origin.invalid",
+            61363
+          ],
+          [
+            "godot-origin.invalid",
+            61363
+          ],
+          [
+            "godot-origin.invalid",
+            61363
+          ],
+          [
+            "godot-origin.invalid",
+            61363
+          ],
+          [
+            "godot-origin.invalid",
+            61363
+          ],
+          [
+            "godot-origin.invalid",
+            61363
+          ]
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61362",
+        "godot-origin.invalid:61363"
+      ],
+      "proxy_expected_peers": [
+        [
+          "127.0.0.1",
+          61362
+        ],
+        [
+          "godot-origin.invalid",
+          61363
+        ]
+      ],
+      "proxy_connection_counts": [
+        6,
+        6
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "socks-direct-mixed": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "25d4f9d85844cc58e221bcd6df02e9c8cd0a97bc",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "686b5e1298441789918e76153aff3aff8fa3cd1a",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          [
+            "godot-origin.invalid",
+            61418
+          ],
+          [
+            "godot-origin.invalid",
+            61418
+          ],
+          [
+            "godot-origin.invalid",
+            61418
+          ],
+          [
+            "godot-origin.invalid",
+            61418
+          ],
+          [
+            "godot-origin.invalid",
+            61418
+          ],
+          [
+            "godot-origin.invalid",
+            61418
+          ]
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "godot-origin.invalid:61418",
+        "[::1]:61419"
+      ],
+      "proxy_expected_peers": [
+        [
+          "godot-origin.invalid",
+          61418
+        ],
+        [
+          "::1",
+          61419
+        ]
+      ],
+      "proxy_connection_counts": [
+        6,
+        0
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "socks-crossed": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          [
+            "godot-origin.invalid",
+            61461
+          ],
+          [
+            "godot-origin.invalid",
+            61461
+          ],
+          [
+            "godot-origin.invalid",
+            61461
+          ],
+          [
+            "godot-origin.invalid",
+            61461
+          ],
+          [
+            "godot-origin.invalid",
+            61461
+          ],
+          [
+            "godot-origin.invalid",
+            61461
+          ],
+          [
+            "godot-origin.invalid",
+            61462
+          ]
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "godot-origin.invalid:61461",
+        "godot-origin.invalid:61462"
+      ],
+      "proxy_expected_peers": [
+        [
+          "godot-origin.invalid",
+          61461
+        ],
+        [
+          "godot-origin.invalid",
+          61462
+        ]
+      ],
+      "proxy_connection_counts": [
+        7,
+        0
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "socks-embedded-auth": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "godot-origin.invalid:61482",
+        "godot-origin.invalid:61483"
+      ],
+      "proxy_expected_peers": [
+        [
+          "godot-origin.invalid",
+          61482
+        ],
+        [
+          "godot-origin.invalid",
+          61483
+        ]
+      ],
+      "proxy_connection_counts": [
+        0,
+        0
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "socks-untrusted-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          [
+            "godot-origin.invalid",
+            61489
+          ],
+          [
+            "godot-origin.invalid",
+            61489
+          ],
+          [
+            "godot-origin.invalid",
+            61489
+          ],
+          [
+            "godot-origin.invalid",
+            61489
+          ],
+          [
+            "godot-origin.invalid",
+            61489
+          ],
+          [
+            "godot-origin.invalid",
+            61489
+          ]
+        ],
+        [
+          [
+            "godot-origin.invalid",
+            61490
+          ]
+        ]
+      ],
+      "origin_authorities": [
+        "godot-origin.invalid:61489",
+        "godot-origin.invalid:61490"
+      ],
+      "proxy_expected_peers": [
+        [
+          "godot-origin.invalid",
+          61489
+        ],
+        [
+          "godot-origin.invalid",
+          61490
+        ]
+      ],
+      "proxy_connection_counts": [
+        6,
+        1
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "direct_group_compatibility": {
+    "ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "c10247aaa397d87a057ed41155d51130c4717ea4",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "9c4fd3cbe503a42e74a6f5107d504a5f62a27eef",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ungranted-url": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "duplicate-url": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "legacy-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "wrong-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "untrusted-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "redirect": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "redirect",
+            "GET"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "wrong-branch": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "http_group_compatibility": {
+    "proxy-ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "c10247aaa397d87a057ed41155d51130c4717ea4",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "9c4fd3cbe503a42e74a6f5107d504a5f62a27eef",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:61513",
+          "127.0.0.1:61513",
+          "127.0.0.1:61513",
+          "127.0.0.1:61513",
+          "127.0.0.1:61513",
+          "127.0.0.1:61513"
+        ],
+        [
+          "[::1]:61514",
+          "[::1]:61514",
+          "[::1]:61514",
+          "[::1]:61514",
+          "[::1]:61514",
+          "[::1]:61514"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61513",
+        "[::1]:61514"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61513",
+        "[::1]:61514"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-direct-mixed": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "3c05f27be2d6cddebb0dfd173e0dca8bbec5db51",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "38f7d879c30ba34bc111a228765573b9666ac6a8",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:61597",
+          "127.0.0.1:61597",
+          "127.0.0.1:61597",
+          "127.0.0.1:61597",
+          "127.0.0.1:61597",
+          "127.0.0.1:61597"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61597",
+        "[::1]:61598"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61597",
+        "[::1]:61598"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-crossed": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:61648",
+          "127.0.0.1:61648",
+          "127.0.0.1:61648",
+          "127.0.0.1:61648",
+          "127.0.0.1:61648",
+          "127.0.0.1:61648",
+          "[::1]:61649"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61648",
+        "[::1]:61649"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61648",
+        "[::1]:61649"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-global-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61672",
+        "[::1]:61673"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61672",
+        "[::1]:61673"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-auth-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61693",
+        "[::1]:61694"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61693",
+        "[::1]:61694"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-invalid-authority": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61710",
+        "[::1]:61712"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61710",
+        "[::1]:61712"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-invalid-port": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61723",
+        "[::1]:61726"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61723",
+        "[::1]:61726"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-untrusted-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:61740",
+          "127.0.0.1:61740",
+          "127.0.0.1:61740",
+          "127.0.0.1:61740",
+          "127.0.0.1:61740",
+          "127.0.0.1:61740"
+        ],
+        [
+          "[::1]:61741"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61740",
+        "[::1]:61741"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61740",
+        "[::1]:61741"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-missing-origin-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:61769",
+          "127.0.0.1:61769",
+          "127.0.0.1:61769",
+          "127.0.0.1:61769",
+          "127.0.0.1:61769",
+          "127.0.0.1:61769"
+        ],
+        [
+          "[::1]:61770"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:61769",
+        "[::1]:61770"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:61769",
+        "[::1]:61770"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "logs_zip_sha256": "69e11e5ac96c9bc3a0bc55b67d9b4d0311794a2819cc4878d068c80d3f8d324c",
+  "log_sha256": {
+    "build.log": "b959d6b0c3a96e2d8b4ef8770714f6bc89e191e8aa20515dfe1ff635379934c8",
+    "candidate-tools.json": "f8f4428d1d3bc77070c17a5894775e7fd9a1e5c286f2aac6132176c6d11f6099",
+    "candidate-tools.log": "6b4bbe357b629f8ba529a04725e46f1b2e41ee32710331631f0db3d0f1f3209b",
+    "control-direct.json": "f233ef504a2a3766c067ff98ecb11ebf28f123fb1c2ed2cb144e64d1d092fe7c",
+    "control-direct.log": "8aee222c1254cb31b64b93695bbe3e1e158aae5448ce76c788fbec1094dea9f8",
+    "control-http.json": "136f78cf620d138b32c03d2a245bfaab2b525d2bf7b330864c2608ce3ba3df8b",
+    "control-http.log": "a27c059fe93393fee89a055164da5f41988d5c7965ce4b98a5381ff0b19b306d",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "stock-tools-final.log": "a9a5b8d60e173a97de44b58131daa832c51c897e4d76bc4f180ab5e081c29b58"
+  }
+}

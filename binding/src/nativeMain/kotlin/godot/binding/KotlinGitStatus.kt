@@ -2252,7 +2252,7 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     if (grants == null) {
         return if (allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url) httpsOptions(url) else null
     }
-    // Assign each helper and optional anonymous CONNECT route to its exact
+    // Assign each helper and optional anonymous HTTP or SOCKS route to its exact
     // endpoint. Reject ambient proxy authentication and trust configuration.
     if (grants.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null ||
         getenv("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL") != null || getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER") != null ||
@@ -2271,7 +2271,7 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
         if (proxy != null) {
             val route = httpsLoopbackProxy.matchEntire(proxy) ?: return null
             val port = route.groups["port"]?.value?.toIntOrNull() ?: return null
-            if (route.groups["socks"] != null || port !in 1..65535) return null
+            if (port !in 1..65535) return null
         }
         endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy)
     }
