@@ -4680,9 +4680,10 @@ class LookupShape(NamedTuple):
     qualified: set[tuple[str, ...]]
     owner: tuple[str, str] | None = None
     local_line: int = 0
+    lexical: bool = False
 
 
-def psi_lookup_shape(source, lookup, env, deadline, attempted):
+def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
     """Read syntax for an exact UTF-16 use. It gives neither a symbol identity nor a destination."""
     if deadline <= time.monotonic() or not source.is_file():
         return None
@@ -4702,7 +4703,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
     masked = preserved_mask(original)
     possible_template = "$" in original and not masked[offset:stop].strip()
     possible_alias = any(item[2] == symbol for item in SIMPLE_ALIAS_IMPORT.finditer(original))
-    if not (possible_template or possible_alias):
+    possible_ordinary = (ordinary and masked[offset:stop] == symbol
+                         and not masked[:offset].rstrip().endswith("::"))
+    if not (possible_template or possible_alias or possible_ordinary):
         return None
 
     _, compiler, java = completion_tools(env)
@@ -4720,7 +4723,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
 
     first, *rows = answer.splitlines()
     format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read)\t"
-                      r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias)\t([A-Za-z_0-9.]*)")
+                      r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
     if shape is None or len(rows) > 269 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
         return None
@@ -4730,6 +4733,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
     expression = units[envelope_start * 2:envelope_end * 2].decode("utf-16-le")
     import_pattern = r"ALIAS\t([A-Za-z_][A-Za-z_0-9]*)\t([A-Za-z_0-9.]+)"
     lexical_pattern = r"LEXICAL\t(\d{1,6})\t([A-Za-z_0-9.]*)\t([A-Za-z_0-9]*)"
+    ordinary_lexical = shape[7] == "lexical"
+    if ordinary_lexical and not (possible_ordinary or possible_alias):
+        return None
     aliases = {}
     scoped_names = set()
     qualifiers = set()
@@ -4743,7 +4749,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
             aliases[item[1]] = (package, declared)
             continue
         item = re.fullmatch(lexical_pattern, row)
-        if item is not None and lexical is None and possible_template:
+        if item is not None and lexical is None and (possible_template or ordinary_lexical):
             lexical = item
             continue
         if lexical is not None and row.startswith("NAME\t") and IDENTIFIER.fullmatch(row[5:]):
@@ -4758,6 +4764,8 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
     local_line = 0
     owner = None
     if lexical is None:
+        if ordinary_lexical:
+            return None
         dependencies = closed_lambda_dependencies(expression, inherited_bindings=())
         if dependencies is None:
             return None
@@ -4776,9 +4784,10 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
     target = None if local_line else aliases.get(symbol)
     if (target is not None and shape[5] != "call"
             or shape[8] != ".".join(target or ()) or (shape[7] == "alias" and target is None)
-            or (target is None and not possible_template)):
+            or (target is None and not (possible_template or ordinary_lexical))):
         return None
-    return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line)
+    return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
+                       ordinary_lexical)
 
 
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
@@ -5077,7 +5086,8 @@ def verified_source_census(project, roots, model, source):
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
-                    project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None, lookup_shape=None):
+                    project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None,
+                    lookup_shape=None, ordinary_lookup_shape=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -5093,14 +5103,6 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         if call is not None and call.lambda_scope:
             lookup_dependencies = tuple(sorted(call.names - headers[0].references))
             lookup_qualified = call.qualified
-    if lookup_shape is not None:
-        lookup_dependencies = tuple(sorted(lookup_shape.dependencies.names))
-        lookup_qualified = lookup_shape.qualified | {
-            tuple(package.split(".")) + (declared,) for _, (package, declared) in lookup_shape.aliases}
-        if lookup_shape.owner is not None:
-            package, declared = lookup_shape.owner
-            if package:
-                lookup_qualified.add(tuple(package.split(".")) + (declared,))
     indexed = []
     seen_small = set()
     large_mirror_groups = defaultdict(list)
@@ -5169,6 +5171,19 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     selected = {}
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 128) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
+    # First count exact mirrors and read the authorized inventory. Normal in-budget
+    # source navigation keeps its existing compiler request without starting PSI.
+    if lookup_shape is None and ordinary_lookup_shape is not None and not scan_dropped:
+        if len(indexed) > min(file_limit, 256) or sum(source.metadata.st_size for source in indexed) > remaining:
+            lookup_shape = ordinary_lookup_shape()
+    if lookup_shape is not None:
+        lookup_dependencies = tuple(sorted(lookup_shape.dependencies.names))
+        lookup_qualified = lookup_shape.qualified | {
+            tuple(package.split(".")) + (declared,) for _, (package, declared) in lookup_shape.aliases}
+        if lookup_shape.owner is not None:
+            package, declared = lookup_shape.owner
+            if package:
+                lookup_qualified.add(tuple(package.split(".")) + (declared,))
     drops = []
     # A lexically relevant subset is useful for ordinary completion and navigation, but
     # exact menus will not use it. Offer these requests the full inventory when it fits
@@ -5224,6 +5239,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # can use the truncated corpus because it lists candidates instead of naming one coordinate.
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
     if lookup_shape is not None and not complete:
+        # A recognized PSI scope that could not close its candidates must stay
+        # unresolved. The independent legacy proof applies to unrecognized syntax.
         jump_scope = not scan_dropped and psi_jump_scope_proven(indexed, overlays, chosen, lookup_shape, depth_limit)
     else:
         jump_scope = not truncated or (not scan_dropped and jump_scope_proven(
@@ -5525,6 +5542,13 @@ def main():
                 attachment_model = None
                 default_collections_complete = None
 
+                def load_ordinary_lookup_shape():
+                    nonlocal lookup_shape
+                    candidate = psi_lookup_shape(source, lookup, env, lookup_deadline, psi_attempted, ordinary=True)
+                    if candidate is not None and candidate.lexical:
+                        lookup_shape = candidate
+                    return lookup_shape
+
                 def attachment_inputs():
                     nonlocal attachment_model
                     if attachment_model is None:
@@ -5552,6 +5576,7 @@ def main():
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
                             root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
                             complete_inventory=exact_completion, budget_proof=budget_proof, lookup_shape=lookup_shape,
+                            ordinary_lookup_shape=load_ordinary_lookup_shape if lookup else None,
                             default_collection_scope=(prove_default_collection_scope if lookup and standalone_scope
                                                       and root_model_complete and not configured_attachments else None))
                 except OSError:

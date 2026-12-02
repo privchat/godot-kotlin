@@ -9463,6 +9463,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-nested-templates", "kbudgetnestedtemplates"),
         ("editor-budget-psi-template-lookup", "kbudgetpsitemplatelookup"),
         ("editor-budget-psi-function-scope", "kbudgetpsifunctionscope"),
+        ("editor-budget-psi-ordinary-scope", "kbudgetpsiordinaryscope"),
         ("editor-call-lambda-completion", "kcalllambdacompletion"),
         ("editor-budget-constructed-call-receiver", "kbudgetconstructedcallreceiver"),
         ("editor-budget-renamed-call-receiver", "kbudgetrenamedcallreceiver"),

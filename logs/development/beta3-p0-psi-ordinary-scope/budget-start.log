@@ -1,0 +1,4 @@
+small complete=True ordinary_psi_requests=0
+file_limit complete=False ordinary_psi_requests=1
+byte_limit complete=False ordinary_psi_requests=1
+incomplete_witness complete=False jump=False traced=['psi']

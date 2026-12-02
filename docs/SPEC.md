@@ -79,6 +79,8 @@ Kotlin/Native 附件跳转校验唯一的 KLIB 与源码归档配对、内容摘
 
 固定的 Kotlin Compiler PSI 可从不可变缓冲区确认模板内用点、唯一显式重命名导入和真实 UTF-16 范围。PSI 只提供语法事实和现有闭包的种子。Native K2 仍解析实际符号。授权源码盘点、限定候选、镜像校验、源摘要和取消沿用同一套入口，编辑器进程的现有截止时间包含该选路。游戏和导出不会加载该工具。 PSI 也验证有界函数体的显式类型形参、返回前按序声明的局部 val、当前命名类的显式 this 及接收者类型依赖。K2 的本地结果必须与 PSI 声明行一致。 [实跑](../logs/development/beta3-p0-psi-template-lookup/manifest.json)
 
+普通函数体请求仅在源码盘点超过文件或字节预算时启动 PSI 作用域验证。语法证据可确认参数、有限前置局部声明和显式接收者，K2 仍确认实际声明。取得语法证据后无法证明候选闭包时直接拒绝。 [官方 CodeEdit 实测](../logs/development/beta3-p0-psi-ordinary-scope/result.json)
+
 Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格式化。两者独立于编辑器语义协议。参考 [Kotlin Analysis API](https://analysis-api.kotlinlang.org/) 和 [现有编辑器工具](../binding/compiler-tools/editor-completion/README.md)。
 
 显式跳转将裸导入属性交给 FIR 按当前 Kotlin 模块的可见性解析。源码附件只展示实际解析到的外部声明，局部遮蔽和不可见重载不能以附件内容替代解析结果。

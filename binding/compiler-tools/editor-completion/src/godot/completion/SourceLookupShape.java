@@ -83,23 +83,22 @@ public final class SourceLookupShape {
         boolean isCall = reference.getParent() instanceof KtCallExpression call && call.getCalleeExpression() == reference;
         boolean isSelector = reference.getParent() instanceof KtQualifiedExpression scope
                 && scope.getSelectorExpression() == reference;
-        if (!isCall && !insideTemplate) return "";
+        boolean aliasUse = isCall && file.getImportDirectives().stream()
+                .anyMatch(directive -> visibleName.equals(directive.getAliasName()));
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
         KtExpression envelope;
         FunctionScope lexical = null;
-        if (top instanceof KtProperty property && property.getDelegateExpression() == null
+        if ((insideTemplate || aliasUse) && top instanceof KtProperty property && property.getDelegateExpression() == null
                 && property.getReceiverTypeReference() == null && property.getContextParameters().isEmpty()) {
             envelope = property.getInitializer();
-        } else if (top instanceof KtNamedFunction function && !function.hasBlockBody()
+        } else if ((insideTemplate || aliasUse) && top instanceof KtNamedFunction function && !function.hasBlockBody()
                 && function.getReceiverTypeReference() == null && function.getValueParameters().isEmpty()
                 && function.getTypeParameters().isEmpty() && function.getContextParameters().isEmpty()) {
             envelope = function.getBodyExpression();
-        } else if (insideTemplate) {
+        } else {
             lexical = FunctionScope.forUse(file, reference);
             if (lexical == null) return "";
             envelope = lexical.envelope;
-        } else {
-            return "";
         }
         if ((!isCall && isSelector && lexical == null) || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
                 || !PsiTreeUtil.isAncestor(envelope, reference, false)
@@ -132,14 +131,15 @@ public final class SourceLookupShape {
             aliases.add(alias + "\t" + path.asString());
             if (alias.equals(visibleName)) target = path.asString();
         }
-        if (!insideTemplate && target.isEmpty()) return "";
+        if (!insideTemplate && lexical == null && target.isEmpty()) return "";
         var binding = lexical == null || isSelector || isCall ? null : lexical.bindings.get(visibleName);
         if (binding != null) target = "";
         var range = envelope.getTextRange();
+        String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
                 .append(isCall ? "call" : "read").append('\t').append(visibleName).append('\t')
-                .append(insideTemplate ? "template" : "alias").append('\t').append(target).append('\n');
+                .append(scopeKind).append('\t').append(target).append('\n');
         for (String alias : aliases) out.append("ALIAS\t").append(alias).append('\n');
         if (lexical != null) {
             out.append("LEXICAL\t").append(binding == null ? 0 : binding.line()).append('\t');

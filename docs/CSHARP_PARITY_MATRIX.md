@@ -84,6 +84,8 @@ Kotlin WebRTC 网格可按脚本持有单个对端或完整快照。官方普通
 
 CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展调用可给出类型匹配的补全。保留已有回调和显式类型实参，官方 beta3 验证原生确认、显式替换与撤销，五类无效或不可证明的候选正确拒绝。 [专项验收](../logs/development/beta3-p0-authored-trailing-lambda-completion/result.json)
 
+普通表达式中的函数参数、前置显式类型 val、同名局部、无继承类的显式 this、可空访问和重命名扩展均已走 PSI 词法范围与 K2 重载证明。官方 beta3 CodeEdit 核对未保存覆盖和精确行，无法证明范围内候选完整时拒绝。小项目普通查询保持现有路径。 [专项验收](../logs/development/beta3-p0-psi-ordinary-scope/result.json)
+
 同一干净源码提交通过官方 beta3 CodeEdit 尾随 lambda 补全、两层资源分组、成员扩展比较断点及 WebRTC 原生网格。 [联合验收](../logs/development/beta3-p0-round136-combined/manifest.json)
 
 同一干净源码提交通过官方 beta3 CodeEdit 函数体内 PSI 导航、通用资源字典、成员扩展中缀操作符断点及既有索引回归。 [联合验收](../logs/development/beta3-p0-round135-combined/manifest.json)
