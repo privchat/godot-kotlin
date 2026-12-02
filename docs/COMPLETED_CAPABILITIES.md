@@ -131,6 +131,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 - 官方 beta3 同一干净提交通过嵌套 lambda 导航、按 HTTPS origin 匹配 CA、VideoStreamPlayer 无头混音暂停与恢复、StringName 整数容器的联合验收。 [证据](../logs/development/beta3-p0-round126-combined/manifest.json)
 
+- 本批联合验收的源码提交 `cd8de2ac6` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round136-exports/manifest.json)
+
 - 本批联合验收的源码提交 `b1e2ddb10` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round135-exports/manifest.json)
 
 - 本批联合验收的源码提交 `d34b159b7` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round134-exports/manifest.json)
