@@ -2867,6 +2867,23 @@ def grouped_infix(source):
     return fixture, expected
 
 
+def member_extension_infix(source):
+    function = "kotlin_member_extension_infix"
+    body = method_lines(source, function)
+    markers = ("member extension plain", "member extension opener", "member extension nested",
+               "member extension dot control")
+    anchors = [next(i for i, text in body if f"/* {marker} */" in text) for marker in markers]
+    interior = next(i for i, text in body if 'continuationRangeEnd("R", 5L)' in text)
+    fixture = {
+        "anchors": [*anchors, interior],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "13:15:44:16:14:alrmLRnstmxym"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors[:3], ("al", "alrmL", "alrmLRns"), (7, 7, 11), strict=True)]
+    return fixture, expected
+
+
 def grouped_operator_receivers(source):
     function = "kotlin_grouped_operator_receivers"
     body = method_lines(source, function)
@@ -6049,6 +6066,7 @@ CASES = {
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "grouped-infix": grouped_infix,
+    "member-extension-infix": member_extension_infix,
     "grouped-operator-receivers": grouped_operator_receivers,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,

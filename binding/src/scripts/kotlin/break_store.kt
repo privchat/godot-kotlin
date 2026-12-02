@@ -5926,6 +5926,34 @@ class BreakStore : GodotScript() {
         return "$first:$second:$explicit:$observed:$continuationTrace"
     }
 
+    private infix fun ContinuationInfixValue.mergeMember(right: Long): Long {
+        continuationTrace += "m"
+        return value + right
+    }
+
+    private infix fun ContinuationInfixValue.`shift member`(right: Long): Long {
+        continuationTrace += "n"
+        return value - right
+    }
+
+    fun kotlin_member_extension_infix(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 7L
+        val first = (run { continuationTrace += "a"; continuationInfixValue("l", 10L) }) mergeMember
+            /* member extension plain */ continuationRangeEnd("r", 3L)
+        val second = continuationInfixValue("L", 20L) `shift member`
+            /* member extension opener */ (
+                run { observed += 4L; continuationRangeEnd("R", 5L) }
+            )
+        val third = continuationInfixValue("s", 30L) mergeMember
+            /* member extension nested */ (run { observed += 3L; continuationRangeEnd("t", observed) })
+        val explicit = continuationInfixValue("x", 2L).mergeMember(
+            /* member extension dot control */ (continuationRangeEnd("y", observed))
+        )
+        return "$first:$second:$third:$explicit:$observed:$continuationTrace"
+    }
+
     fun kotlin_explicit_infix_calls(): String {
         continuationTrace = ""
         val first = continuationInfixValue("x", 2L).combine(

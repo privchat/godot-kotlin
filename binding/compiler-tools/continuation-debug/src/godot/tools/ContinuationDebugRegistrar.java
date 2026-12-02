@@ -1600,8 +1600,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (instrumented == value && binary != null) {
                         instrumented = instrumentIndexedCompoundValue(binary, left, value);
                         if (instrumented == value) instrumented = instrumentPropertyCompoundValue(binary, left, value);
-                        if (instrumented == value && binaryReceiver == 0)
-                            instrumented = instrumentInfixOperand(binary, value);
+                        if (instrumented == value)
+                            instrumented = instrumentInfixOperand(binary, left, value);
                         if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, left, value);
                     }
                     if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
@@ -2025,12 +2025,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 variable.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED();
         }
 
-        private IrExpression instrumentInfixOperand(IrCall call, IrExpression value) {
+        private IrExpression instrumentInfixOperand(IrCall call, IrExpression left, IrExpression value) {
             var function = call.getSymbol().getOwner();
-            if (!function.isInfix()) return value;
-            var left = call.getArguments().get(0);
+            if (!function.isInfix() || left == null) return value;
             var right = operatorOperandStart(value);
-            var leftEnd = left == null ? null : site(left.getEndOffset());
+            var leftEnd = site(left.getEndOffset());
             if (leftEnd == null || right == null) return value;
             var token = splitOperators.infixOperands().get(
                 new SourcePosition(right.line(), entry.getColumnNumber(right.offset())));

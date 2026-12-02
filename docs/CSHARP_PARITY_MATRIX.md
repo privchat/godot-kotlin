@@ -76,6 +76,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 Git 更新可定向刷新同时打开的无历史 Kotlin／JSON／内置 C# 源码标签。保留活动标签、光标以及无关 GDScript 的撤销和重做。在官方 beta3 .NET 下验证 C# 源码更新后，现有实例、程序集及其执行结果保持；目标已有历史、迟到编辑时拒绝。 [无头对照](../logs/development/beta3-p0-linked-targeted-mixed-tabs/manifest.json)
 
+成员扩展中缀调用可在右操作数的作者位置停住。官方 beta3 无头验证普通操作数、带反引号的中缀名、括号与内联语句包裹，分派及扩展接收者先于右操作数执行。显式点调用保持原行为。原版停在括号内部并漏掉两条续行，修复后精确命中三条，返回值和副作用相同。 [断点证据](../logs/development/beta3-p0-member-extension-infix/result.json)
+
 同一干净源码提交通过官方 beta3 CodeEdit PSI 模板内导航、成员扩展操作符断点、Git 更新后的定向源码刷新与索引选取回归。 [联合验收](../logs/development/beta3-p0-round134-combined/manifest.json)
 
 同一干净源码提交通过官方 beta3 CodeEdit 嵌套模板实参导航、整槽缺失时的 Git 恢复、命名动画库工作流及索引选取回归。 [联合验收](../logs/development/beta3-p0-round133-combined/manifest.json)
