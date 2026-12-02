@@ -15120,6 +15120,9 @@ def main():
                        "--case", "grouped-type-operands", "--log", str(LOGS / "debugger-grouped-type-operands-engine.log")],
                       "debugger-grouped-type-operands", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "closing-type-operands", "--log", str(LOGS / "debugger-closing-type-operands-engine.log")],
+                      "debugger-closing-type-operands", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "split-bound-references", "--log", str(LOGS / "debugger-split-bound-references-engine.log")],
                       "debugger-split-bound-references", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9584, 9585, 9588, 9593, 9594] log=/private/tmp/godot-r114-debug.S1G73D/closing-reference-receivers-engine.log case=closing-reference-receivers

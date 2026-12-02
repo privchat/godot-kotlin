@@ -241,6 +241,27 @@ def split_type_operands(source, *, grouped=False):
     return fixture, expected
 
 
+def closing_type_operands(source):
+    function = "kotlin_closing_type_operands"
+    body = method_lines(source, function)
+    markers = ("closing safe cast type", "closing positive test type", "closing negative test type",
+               "closing checked cast type", "ordinary inline type control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    next_line = next(i for i, line in body if line.strip() == 'continuationTrace += "q"')
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "step_after": [anchors[0]], "results": ["null:false:true:caught:false:11:sqinheo",
+                                                       "ok:true:false:ok:true:11:sqinho"]}
+    fixtures = [
+        [(anchors[0], "s", 3), (next_line, "s", 3), (anchors[1], "sqi", 5),
+         (anchors[2], "sqin", 7), (anchors[3], "sqinh", 9), (anchors[4], "sqinhe", 9)],
+        [(anchors[0], "s", 3), (next_line, "s", 3), (anchors[1], "sqi", 5),
+         (anchors[2], "sqin", 7), (anchors[3], "sqinh", 9), (anchors[4], "sqinh", 9)],
+    ]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for case in fixtures for line, trace, observed in case]
+    return fixture, expected
+
+
 def grouped_type_operands(source):
     return split_type_operands(source, grouped=True)
 
@@ -5619,6 +5640,7 @@ CASES = {
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-type-operands": grouped_type_operands,
+    "closing-type-operands": closing_type_operands,
     "split-bound-references": split_bound_references,
     "split-unbound-references": split_unbound_references,
     "split-parameterized-references": split_parameterized_references,

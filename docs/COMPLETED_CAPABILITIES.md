@@ -100,6 +100,8 @@
 
 - 多行 Kotlin 接收者可在结束行的 `)::` 引用处停下。真实远程调试核对绑定方法、属性、动态类引用、接收者求值次数和续行单步。 [实跑](../logs/development/beta3-p0-closing-reference-receivers/result.json)
 
+- 多行操作数结束行的 `as?`、`as`、`is` 和 `!is` 支持作者断点。两组输入的真实远程调试共有 12 次停点，包含两次续行单步和两次单行对照，局部值、类型失败路径与所有权清理通过。 [实跑](../logs/development/beta3-p0-closing-type-operands/result.json)
+
 - 多行插值中的单例、限定的 `kotlin.Unit` 和枚举成员可停在作者操作数。真实远程调试达到 14 个停点，核对局部值、副作用顺序及未进入分支。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 
 - 多行字符串插值中的静态与动态 `::class` 可停在作者操作数。真实远程调试达到 11 个停点，未进入的分支保持不触发，局部值、顺序和返回值保持正确。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)

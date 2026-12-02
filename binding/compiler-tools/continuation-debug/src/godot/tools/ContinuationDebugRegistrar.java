@@ -461,7 +461,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     pendingSpelling = text.substring(start, lexer.getTokenEnd());
                 }
                 if (pendingTypeOperator != null) {
-                    if (line > pendingTypeOperator.line() && (token == KtTokens.IDENTIFIER || token == KtTokens.LPAR))
+                    if (token == KtTokens.IDENTIFIER || token == KtTokens.LPAR)
                         typeOperands.put(pendingTypeOperator, new TypeOperandToken(pendingTypeOperation, position));
                     pendingTypeOperator = null;
                 }
@@ -5717,6 +5717,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (operator == null) return conversion;
             var proof = splitOperators.typeOperands().get(operator);
             if (proof == null || proof.operation() != conversion.getOperator()) return conversion;
+            if (proof.type().line() == operator.line()) {
+                var argumentStart = site(argument.getStartOffset());
+                if (argumentStart == null || proof.type().line() <= argumentStart.line()) return conversion;
+                if (argument instanceof IrTypeOperatorCall previous && explicitTypeOperator(previous) != null)
+                    return conversion;
+            }
             var location = splitOperandLocation(proof.type());
             if (location == null || location.offset() >= conversion.getEndOffset()) return conversion;
 

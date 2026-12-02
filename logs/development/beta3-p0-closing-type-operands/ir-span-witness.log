@@ -1,0 +1,10 @@
+IrTypeOperatorCallImpl 84-125 SAFE_CAST ((\n        operand("s")\n    )) as? String
+IrCallImpl 95-107 argument operand("s")
+IrTypeOperatorCallImpl 145-185 INSTANCEOF ((\n        operand("i")\n    )) is String
+IrCallImpl 156-168 argument operand("i")
+IrTypeOperatorCallImpl 205-246 NOT_INSTANCEOF ((\n        operand("n")\n    )) !is String
+IrCallImpl 216-228 argument operand("n")
+IrTypeOperatorCallImpl 262-302 CAST ((\n        operand("h")\n    )) as String
+IrCallImpl 273-285 argument operand("h")
+IrTypeOperatorCallImpl 322-344 INSTANCEOF operand("o") is String
+IrCallImpl 322-334 argument operand("o")

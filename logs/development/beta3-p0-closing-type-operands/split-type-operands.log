@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2988, 2990, 2992, 2995, 2988, 2990, 2992, 2995, 3001] log=/private/tmp/godot-r114-debug.S1G73D/split-type-operands-engine.log case=split-type-operands

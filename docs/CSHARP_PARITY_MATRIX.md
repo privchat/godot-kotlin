@@ -93,6 +93,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 补验多行接收者结束行的三个引用断点、续行单步及求值顺序。 [实跑](../logs/development/beta3-p0-closing-reference-receivers/result.json)
 
+官方 beta3 补验多行操作数结束行的类型转换、类型测试、实际单步和求值顺序。 [实跑](../logs/development/beta3-p0-closing-type-operands/result.json)
+
 官方 beta3 远程调试补验插值中的单例、限定 Unit 和枚举成员，14 个作者停点通过。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 
 官方 beta3 远程调试补验字符串插值中的静态和动态 `::class`，共 11 个作者停点。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)

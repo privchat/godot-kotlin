@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9412, 9413, 9416, 9419, 9423, 9428, 9412, 9413, 9416, 9419, 9423, 9428] log=/private/tmp/godot-r114-debug.S1G73D/after-engine.log case=closing-type-operands

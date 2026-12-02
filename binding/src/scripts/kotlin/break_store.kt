@@ -9399,6 +9399,36 @@ class BreakStore : GodotScript() {
         return "$result:$observed:$continuationTrace"
     }
 
+    fun kotlin_closing_type_operands(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun value(mark: String): Any {
+            continuationTrace += mark
+            observed += 2L
+            return if (enabled) "ok" else 3L
+        }
+        val safe = ((
+            value("s")
+        )) as? String // closing safe cast type
+        continuationTrace += "q"
+        val tested = ((
+            value("i")
+        )) is String // closing positive test type
+        val rejected = ((
+            value("n")
+        )) !is String // closing negative test type
+        val hard = try {
+            ((
+                value("h")
+            )) as String // closing checked cast type
+        } catch (_: ClassCastException) {
+            continuationTrace += "e"
+            "caught"
+        }
+        val ordinary = value("o") is String // ordinary inline type control
+        return "$safe:$tested:$rejected:$hard:$ordinary:$observed:$continuationTrace"
+    }
+
     fun kotlin_grouped_type_operands(enabled: Boolean): String {
         continuationTrace = ""
         var observed = 1L
