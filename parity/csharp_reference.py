@@ -3835,6 +3835,52 @@ def compare_tile_map_region_snapshots(binary, project, env, dev):
     return result
 
 
+def compare_shape_cast_snapshots(binary, project, env, dev):
+    name = "shape-cast-snapshots"
+    scripts = {"kotlin": "kotlin_shape_cast_snapshots.kt", "csharp": "ShapeCastSnapshotsReference.cs"}
+    source = (ROOT / f"parity/{name}/probe.gd").read_text()
+    expected = [
+        "SHAPE_CAST_SNAPSHOTS_SHARED hit=true travel=true cap=true atomic=true overlap=true expired=true clear=true cleanup=true",
+        "SHAPE_CAST_SNAPSHOTS_RESULT failures=0",
+    ]
+    workspace = WORK / f"{name}-kotlin"
+    workspace.mkdir()
+    (workspace / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="ShapeCast snapshots"\n'
+        '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    stage_kotlin_extension(workspace, scripts["kotlin"], dev)
+    warmup = LOGS / f"csharp-reference-{name}-kotlin-warmup.log"
+    code, output, _ = run(
+        [str(dev.ENGINE), "--headless", "--disable-crash-handler", "--path", str(workspace),
+         "--log-file", str(workspace / "warmup-engine.log"), "--import", "--quit-after", "120"],
+        warmup, env=env, timeout=45)
+    diagnostics = dev.engine_diagnostic_lines(output)
+    manifest = workspace / ".godot/extension_list.cfg"
+    discovered = manifest.is_file() and "res://addons/godot-kotlin/godot_kotlin.gdextension" in manifest.read_text()
+    preflight = {"exit": code, "diagnostics": diagnostics, "extension_discovered": discovered, "log": warmup.name}
+    result = {"passed": False, "kotlin_preflight": preflight}
+    if code or diagnostics or not discovered:
+        return result
+    for language, engine, root in (("csharp", binary, project), ("kotlin", dev.ENGINE, workspace)):
+        driver = WORK / f"{name}-{language}.gd"
+        driver.write_text(source.replace(scripts["kotlin"], scripts[language]))
+        log = LOGS / f"csharp-reference-{name}-{language}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(root),
+             "--log-file", str(root / f"{name}-engine.log"), "--script", str(driver)],
+            log, env=env, timeout=45)
+        trace = prefixed(output, "SHAPE_CAST_SNAPSHOTS_")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        trial = result[language] = {"exit": code, "seconds": seconds, "trace": trace,
+                                    "diagnostics": diagnostics, "log": log.name}
+        trial["passed"] = code == 0 and trace == expected and not diagnostics
+        if language == "kotlin":
+            trial["cleanup"] = kotlin_instance_cleanup(output)
+            trial["passed"] &= trial["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create="1", instance_free="1")
+    result["passed"] = result["csharp"]["passed"] and result["kotlin"]["passed"]
+    return result
+
+
 def compare_native_resource_rows(binary, project, env, dev):
     return compare_flat_packed_maps(
         binary, project, env, dev, "native-resource-rows", "NativeResourceRowsReference.cs", "4",
@@ -4996,6 +5042,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    shape_cast_snapshots_report = compare_shape_cast_snapshots(binary, project, env, dev)
+    report["shape_cast_snapshots"] = shape_cast_snapshots_report
+    print(f"shape_cast_snapshots: {'passed' if shape_cast_snapshots_report['passed'] else 'FAILED'}")
     tile_map_region_snapshots_report = compare_tile_map_region_snapshots(binary, project, env, dev)
     report["tile_map_region_snapshots"] = tile_map_region_snapshots_report
     print(f"tile_map_region_snapshots: {'passed' if tile_map_region_snapshots_report['passed'] else 'FAILED'}")
@@ -5074,6 +5123,7 @@ def main():
     report["passed"] = report["passed"] and graph_connection_snapshots_report["passed"]
     report["passed"] = report["passed"] and input_action_bindings_report["passed"]
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
+    report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:

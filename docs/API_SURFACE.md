@@ -346,6 +346,8 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 `AudioStreamWAV.importWav` 提供带 `WavImportOptions` 的运行时缓冲区与路径导入。支持重采样上限、声道和位深转换、归一化、修剪、音频循环以及 PCM、IMA ADPCM、QOA。自定义循环使用处理后的帧位置，超出输出长度会释放临时采样并返回空结果。正式 .NET 对照从实际 RIFF PCM 输入运行相同的 Godot 加载器，覆盖三类编码、错误选项和文本／二进制资源往返。测试只处理样本数据，无需音频设备。
 
+ShapeCast2D 和 ShapeCast3D 的 `collisionSnapshot()` 读取上次扫掠的安全分数及分离的接触点、法线、线速度、RID 和碰撞体 ID。`refreshCollisionSnapshot(owner)` 在可访问物理空间的主线程校验有效形状、变换、行进向量及 1–256 个结果上限，再刷新。零运动查询保留引擎的 0/0 分数，碰撞体销毁后可重新检查快照中的 ID。[官方双引擎对照](../logs/development/beta3-p0-shape-cast-snapshots/result.json)
+
 `PhysicsDirectSpaceState2D` 和 `PhysicsDirectSpaceState3D` 的 `intersectShapeSnapshot` 复用调用者的 beta3 原生结果缓冲区，并复制命中的碰撞体 ID、RID 和形状索引。无命中返回空列表。查询没有形状或输入对象不可用时返回空值。已保存命中在缓冲区复用和碰撞体释放后仍保留原始数据，可以用 `isColliderAlive` 再检查实例。该 API 应在主线程的可访问物理阶段调用。官方 .NET 对照在两个真实物理世界检验容量、排除、旧结果和释放。
 
 `intersectRaySnapshot` 同时支持 2D 和 3D。传入可复用的 `PhysicsIntersectRayResult`，返回独立的命中位置、法线、碰撞体 ID、RID、形状编号，3D 另包含引擎返回的面编号。查询在可访问物理空间的主线程执行。空命中、退化端点和无效实例返回 `null`。之前的命中结果可跨查询保留，使用碰撞体前仍需检查存活状态。

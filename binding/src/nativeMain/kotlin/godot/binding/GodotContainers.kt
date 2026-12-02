@@ -3872,6 +3872,52 @@ private fun graphConnectionFromFields(fields: Map<String, CValue>): godot.script
     return godot.scripting.GraphConnection(StringName(from), fromPort, StringName(to), toPort, keepAlive)
 }
 
+/** ShapeCast publishes an untyped array of dictionaries. The object field is only checked, never retained. */
+internal fun <V : Any> readShapeCastRows(
+    value: GDExtensionConstVariantPtr, count: Int, kind: MathKind, vector: (PropValue) -> V?,
+): List<godot.scripting.ShapeCastContact<V>>? {
+    if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_ARRAY ||
+        typedArrayElementBuiltin(value) != GDEXTENSION_VARIANT_TYPE_NIL.toLong()
+    ) return null
+    var index = 0
+    val rows = walkIndexedWith(value) { row ->
+        if (index >= count || !boundedRowMap(row)) return@walkIndexedWith null
+        val fields = readDictionaryValues<String, CValue>(row, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey) { field ->
+            when (variantTypeOf(field)) {
+                GDEXTENSION_VARIANT_TYPE_VECTOR2, GDEXTENSION_VARIANT_TYPE_VECTOR3 -> {
+                    val actual = if (variantTypeOf(field) == GDEXTENSION_VARIANT_TYPE_VECTOR2) MathKind.VECTOR2 else MathKind.VECTOR3
+                    if (actual != kind) null else readMath(field, actual)?.takeIf { it.all(Double::isFinite) }?.let {
+                        if (actual == MathKind.VECTOR2) CValue.Prop(Vector2Value(Vector2(it[0], it[1])))
+                        else CValue.Prop(Vector3Value(Vector3(it[0], it[1], it[2])))
+                    }
+                }
+                GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(field)?.let { CValue.Number(it) }
+                GDEXTENSION_VARIANT_TYPE_RID -> readRid(field)?.let { CValue.Prop(RidPropValue(it)) }
+                GDEXTENSION_VARIANT_TYPE_OBJECT -> Gd.variantGetObjectInstanceId?.invoke(field)?.toLong()?.let { CValue.Instance(it) }
+                GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
+                else -> null
+            }
+        } ?: return@walkIndexedWith null
+        if (fields.size != 7) return@walkIndexedWith null
+        val point = (fields["point"] as? CValue.Prop)?.value?.let(vector) ?: return@walkIndexedWith null
+        val normal = (fields["normal"] as? CValue.Prop)?.value?.let(vector) ?: return@walkIndexedWith null
+        val velocity = (fields["linear_velocity"] as? CValue.Prop)?.value?.let(vector) ?: return@walkIndexedWith null
+        val rid = ((fields["rid"] as? CValue.Prop)?.value as? RidPropValue)?.id ?: return@walkIndexedWith null
+        val colliderId = (fields["collider_id"] as? CValue.Number)?.value ?: return@walkIndexedWith null
+        val shape = (fields["shape"] as? CValue.Number)?.value ?: return@walkIndexedWith null
+        val objectId = when (val collider = fields["collider"]) {
+            is CValue.Instance -> collider.value
+            CValue.Nil -> 0L
+            else -> return@walkIndexedWith null
+        }
+        if (rid == 0L || shape !in 0L..Int.MAX_VALUE.toLong() || (objectId != 0L && objectId != colliderId))
+            return@walkIndexedWith null
+        index++
+        godot.scripting.ShapeCastContact(point, normal, velocity, godot.scripting.PhysicsShapeHit(colliderId, godot.scripting.RID(rid), shape))
+    } ?: return null
+    return rows.takeIf { index == count }
+}
+
 private fun <K : Any, T> readDictionaryValues(
     self: GDExtensionConstVariantPtr?,
     exactKeyType: GDExtensionVariantType?,
