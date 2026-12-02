@@ -1,0 +1,44 @@
+{
+  "headless": true,
+  "tested_commit": "a235ebbd1d3a358c40bee82e68d81daadf8536c3",
+  "exits": {
+    "kbudgetpsielvisexit": 0,
+    "kbudgetpsicasts": 0,
+    "api": 0,
+    "standard": 0,
+    "dotnet": 0
+  },
+  "git_cases": 6,
+  "frozen_compiler": {
+    "commit": "c5288bb8759fa87dd8e3850712a3080291d23377",
+    "exit": 0,
+    "second_tab_inferred": true,
+    "second_tab_revised": true,
+    "disk_unchanged": true
+  },
+  "library_sha256": "c226a30a7156f7c148f91f4a5500eabb2df04acb758315e7cb5d7deb9fdc2259",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "0b6ffe60632181dcbbe8a1693eee2220da08d96a55cdb5a2f03066c2ad485eda",
+  "members_sha256": {
+    "api/logs/csharp-reference-codesign.log": "51f44cab4af21f5ea81f0cf3766222e6be2d8d2e53f1e84b1273324bfefb00d1",
+    "api/logs/csharp-warmup.log": "a406645d411a184fadcceb4635e196684735007ef2fbbaa83b2c9dbf85acf846",
+    "api/logs/csharp.log": "cfdbf8d3cf75f09dc0e8002fa4c455d2e0cf0cfa9e8902a478144902b01631cc",
+    "api/logs/dotnet-build.log": "e4d5969208d5e0a24ed7a43020c2e2f5b00a8e4e730d76102d5c9bfb22ccfc73",
+    "api/logs/kotlin-warmup.log": "4ef4c11c1902ad170a5c77a2a313e82f841d1d78241a68ee842cb3234574d0d9",
+    "api/logs/kotlin.log": "2080c8111b14cb5f0abadffcc3bef7d613d57f9545a705da28c4fed8c898f132",
+    "api/logs/official-engine-codesign.log": "39273008c5a9aa379ceae4dec1de9c2b42a48382372a6f88dbda883087abff65",
+    "engine/kbudgetpsicasts.log": "21a7e49d86d6a96c616b7d13a4924bfb87b01b3dc58529ab3a9ef82ae2521080",
+    "engine/kbudgetpsielvisexit.log": "d82d628d7030d8fd45c5e3b9e5cdb1177eef0ee6772ebde1ad640e40af735e0f",
+    "runner/api.log": "26f53f08ac51ad0b7187370e3c32e1cf8aa08c06e5262f3f33622b24a92470b5",
+    "runner/build.log": "b91ad4835aee9505cbbb36f0d5a0befcd11fd064a6651f932334650969f87585",
+    "runner/dotnet.log": "58a0cdf537692dcc0cb1a7d0a7cd7ce30a628a9a15282d8f968368584cb37677",
+    "runner/frozen-compiler.log": "d9a1bfe942410c1ae220d3ff4576f8ee7d3ebdd1cc7f9dc0f72a26925109552e",
+    "runner/kbudgetpsicasts.log": "2272c0185c7288059d5c44804a09bf5b9d443066db7a676b6767c7c45ea5689a",
+    "runner/kbudgetpsielvisexit.log": "d31b1dfd6a17e4d5a18ba2830ec7ae6fc291839a1a5f36fc52303e21c0ee4531",
+    "runner/orchestration.log": "f2f3d2f4201e34e08a4f4dd6562f6767950aab55e9dc921b225cb7dbb9198a4c",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/standard.log": "354467c590ab4e8772ac9c01881bd0f86b7cad0b6c3556770dd395aa35cfb92f",
+    "vcs-baseline/READY.json": "d7cd00f377cf9530cbaab2a57117faee6696357dcb7b174ab1054075596c804b",
+    "vcs-baseline/red.log": "0767b95adf98d464d003590040b00789afb58b747297a8001bf78a31e3b2517c"
+  }
+}

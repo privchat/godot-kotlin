@@ -1,0 +1,93 @@
+{
+  "tested_base_sha": "4873a935557d6863843e02c15fa9c52ffce8c953",
+  "apply_check_sha": "e869804bd840287ec3f3c028f507c22a53ed3c57",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "d4634819dc8aae5269e71f2041a6ba4ed279afc74123bcc096ef0796d4fd8faa",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "6bf8689311915f291bf8025e8f65a055a5afec1a27e9d03ce24b04f18d9f9103",
+    "parity/editor_tooling.py": "56c6ad207f5d426f666075c31060114a7335133463036ba4d15879399f720a75",
+    "binding/compiler-tools/editor-completion/host.py": "8faf5fa98a888044ac6fe802ac07e6a8f37a0c55b880e71a700274ebc317ab25",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "aae79bfb5400b5dc9c82563546a7907d509c3622df1fbb98a4747c66973ba8d1",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "6dcfdbc90f8a37d5d1504e409445f71f76d2752a0d0a36705f681be29775c6d0"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "65e90cebc4d4ace230815315736750afb8d3fd5aecc0b764494259b9fae4912d",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "99fe73d7cbe9c0aac24d96e4a89572b5a7447619773d57cb8c035b58f0796ff4"
+  },
+  "source_patch_sha256": "be253b526bd2a30f3b3fa0dcf4e932280f1b35f6f2ff5a03783abd66009eb884",
+  "scope": "Bounded Elvis initializers for immutable locals with direct unlabeled return or throw fallbacks. PSI traces the original nullable value and abrupt exit, and the downstream lookup requires a complete source closure and clean FIR.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsielvisexit",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 25.5,
+      "flags": {
+        "control": true,
+        "qualified_source": true,
+        "plain_source": true,
+        "nullable_local": true,
+        "unit_return": true,
+        "throw_exit": true,
+        "wrong_return_refused": false,
+        "omitted_source_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsielvisexit",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 61.5,
+      "flags": {
+        "control": true,
+        "qualified_source": true,
+        "plain_source": true,
+        "nullable_local": true,
+        "unit_return": true,
+        "throw_exit": true,
+        "wrong_return_refused": true,
+        "omitted_source_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "existing_cast_receiver_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicasts",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 59.7
+    }
+  },
+  "raw_sha256": "6d5cc3e6ab4504d95da51c92143cb608935e6149f9e07dcbe3c73eb638b9092b",
+  "raw_members_sha256": {
+    "baseline-kbudgetpsielvisexit.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetpsielvisexit-engine.log": "926f0f5660a2c9d00c22d4c3371418cc7c457bb39aeedcb813e82a0ad7a12047",
+    "baseline-kbudgetpsielvisexit-runner.log": "f6a3cb52f0b43ef58644aa8e80d17b76d55e9299b26da08afd6ed8e022500ec3",
+    "candidate-kbudgetpsielvisexit.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsielvisexit-engine.log": "c68370f2285a282dd3f9ef354146f61a813b5d50e4bd9428dcd66ba573a1fc0e",
+    "candidate-kbudgetpsielvisexit-runner.log": "d31b1dfd6a17e4d5a18ba2830ec7ae6fc291839a1a5f36fc52303e21c0ee4531",
+    "candidate-kbudgetpsicasts.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsicasts-engine.log": "d2f7a1cb479615354e840c029bb093ed5180ae71ecf30a2d6fcf6297aefc4c2c",
+    "candidate-kbudgetpsicasts-runner.log": "2272c0185c7288059d5c44804a09bf5b9d443066db7a676b6767c7c45ea5689a",
+    "codesign.log": "702e526f0f56923b0cc2fd636096339cf11b1360705896dbbd2e0b09258ac5bd",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "InspectUnit.kt": "52c3aae6d8acae4eb1d91fe48440526eefef2a40a5c5910f07f7fac8fb8c5ff3",
+    "InspectUnit.shape": "ad7dbaef4e062f2cdc6433f9f9d696cde7c63859d375ba61c1defceeef913627",
+    "InspectThrow.kt": "b6567c09b2708a623fea7b218c69f8ce79da073324d72c32797e79d9d919fe90",
+    "InspectThrow.shape": "338b899994d591bf4cd6304815092453842721961e073b5d6395aaa83bfbe208",
+    "trace-host.jsonl": "992f6ac972b7085134571003fcdd85e58fc7aefcf1e7a18278728a6a971b136d",
+    "trace-kbudgetpsielvisexit-engine.log": "426e2ab0579279791cab472880fa724bdad3d0e570c442cdc68dc46054e0a2ab",
+    "source.sha": "c1333285b20426c6f3528f79df98d80104f7b21d78b58544b3ceacab66268b09",
+    "apply-check.sha": "b919852bbace3448816d784c6964fc49f72afefc9c8ea62df471d3c76f2b4dd7",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab"
+  }
+}

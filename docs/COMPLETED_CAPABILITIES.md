@@ -60,6 +60,8 @@
 
 - 定向 Git 更新保留未受影响 Kotlin、C# 或 GDScript 标签中的未保存草稿和编辑历史，并复验磁盘、缓存及草稿。 [专项证据](../logs/development/beta3-p0-linked-native-reader-drafts/manifest.json)
 
+- 超预算 CodeEdit 已验收 Elvis 的 return／throw 提前退出以及后续非空成员导航，包括 Unit 返回。错型退出与遗漏更窄可空工厂时拒绝。 [专项验收](../logs/development/beta3-p0-psi-elvis-exits/result.json)
+
 - 超预算 CodeEdit 已验收单个限定 lambda 调用的结果成员导航，覆盖尾随和具名实参、类型化回调正文和复制绑定。回调错型或遗漏更具体生产者时拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
 
 - CodeEdit 支持推断形参、命名实参和隐式 it 的回调正文导航，仍按完整候选及精确 FIR 核对。 [专项证据](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
@@ -320,6 +322,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+- 官方 beta3 无头复验通过 Elvis 提前退出导航、两版引擎的动画嵌套状态字典、打开的超限 C# 标签拒绝与闭合文件对照。 [证据](../logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json)
+
 - 同一候选通过原生帮助页身份与滚动保全、回调导航对照及普通版和 .NET 版的场景根脚本选择、替换和清除。 [联合证据](../logs/development/beta3-p0-round173-help-root-script/manifest.json)
 
 - 官方 beta3 无头回调结果导航及内嵌 GDScript 保全通过，含三项导航、五项 Git 和拒绝对照。 [联合证据](../logs/development/beta3-p0-round172-callback-embedded/manifest.json)
@@ -503,6 +507,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - NodePath 纹理字典在官方 beta3 Kotlin 与 C# 下通过同一套 `GradientTexture2D` 配置运行场景 Sprite2D 和 HUD TextureRect。双方验证纹理及其 Gradient 子资源的持有、替换和释放、两种资源格式重载，以及 Inspector 替换和置空槽位的撤销重做。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-sprite-textures/result.json)
 
 - 命名动画库配置在官方 beta3 Kotlin 与 C# 中安装、替换和移除库。实际 PopupMenu 持有 StringName 选择值，队列保留名称类型，播放选中轨道改写目标位置。两侧复验损坏配置拒绝、资源重载、Inspector 撤销重做和释放。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
+- 实际 AnimationPlayer 离散值轨道验证了嵌套状态的改写、原始键保全、原样返回、有类型容器保全、同步数值轨道和播放对象释放。 [专项证据](../logs/development/beta3-p0-animation-key-dictionaries/manifest.json)
 - NodePath 或 StringName 键的原生 Resource 字典共用脚本方法和 Inspector 绑定。官方 beta3 与 .NET 同跑 Theme、2D 碰撞、PackedScene 实例和 TileMapLayer。四种字典保存重开和撤销重做，替换、清空及销毁归还全部引用。[资源字典验收](../logs/development/beta3-p0-native-resource-maps/result.json)
 - 两层 Resource 配置可混用 NodePath 和 StringName 键。官方 beta3 与 .NET 共用动画组、WAV 播放、主题样式和场景实例化夹具，核对实际内层类、保存重开、内层资源选择器及撤销重做。Kotlin 对缺失或错型整组拒绝，对晚失败归还暂取票据。[资源配置验收](../logs/development/beta3-p0-native-resource-groups/result.json)
 - NodePath 和 StringName 键的原生 Resource 行保留数组类标签、顺序、重复项与可空槽。官方 beta3 和 .NET 实跑音频列表、glTF 图像与动画帧、PathFollow3D 和场景瓦片，并在内层 Inspector 编辑和撤销重做。[资源行验收](../logs/development/beta3-p0-native-resource-rows/result.json)

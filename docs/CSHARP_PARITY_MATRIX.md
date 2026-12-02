@@ -60,6 +60,8 @@ Git 更新后显式增量 .NET 构建已验实际 DLL 替换、同程序集全�
 
 定向 Git 更新保留未受影响 Kotlin、C# 或 GDScript 标签中的未保存草稿和编辑历史，并复验磁盘、缓存及草稿。 [专项证据](../logs/development/beta3-p0-linked-native-reader-drafts/manifest.json)
 
+官方 beta3 CodeEdit 实测 Elvis 提前退出后的成员导航，覆盖可空工厂、局部值、Unit 返回与抛错回退。 [专项验收](../logs/development/beta3-p0-psi-elvis-exits/result.json)
+
 官方 beta3 CodeEdit 补验限定 lambda 初始化结果的准确下游成员跳转，保留错型回调与缺失更具体生产者的拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
 
 CodeEdit 支持推断形参、命名实参和隐式 it 的回调正文导航，仍按完整候选及精确 FIR 核对。 [专项证据](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
@@ -312,6 +314,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+官方 beta3 无头复验通过 Elvis 提前退出导航、两版引擎的动画嵌套状态字典、打开的超限 C# 标签拒绝与闭合文件对照。 [证据](../logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json)
+
 同一候选通过原生帮助页身份与滚动保全、回调导航对照及普通版和 .NET 版的场景根脚本选择、替换和清除。 [联合证据](../logs/development/beta3-p0-round173-help-root-script/manifest.json)
 
 官方 beta3 无头回调结果导航及内嵌 GDScript 保全通过，含三项导航、五项 Git 和拒绝对照。 [联合证据](../logs/development/beta3-p0-round172-callback-embedded/manifest.json)
@@ -497,6 +501,8 @@ NodePath 材质字典在官方 beta3 Kotlin 与 C# 下通过按路径更换和�
 NodePath 纹理字典在官方 beta3 Kotlin 与 C# 下通过同一套 `GradientTexture2D` 配置运行场景 Sprite2D 和 HUD TextureRect。双方验证纹理及其 Gradient 子资源的持有、替换和释放、两种资源格式重载，以及 Inspector 替换和置空槽位的撤销重做。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-sprite-textures/result.json)
 
 命名动画库配置在官方 beta3 Kotlin 与 C# 中安装、替换和移除库。实际 PopupMenu 持有 StringName 选择值，队列保留名称类型，播放选中轨道改写目标位置。两侧复验损坏配置拒绝、资源重载、Inspector 撤销重做和释放。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
+
+实际 AnimationPlayer 离散值轨道验证了嵌套状态的改写、原始键保全、原样返回、有类型容器保全、同步数值轨道和播放对象释放。 [专项证据](../logs/development/beta3-p0-animation-key-dictionaries/manifest.json)
 
 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 

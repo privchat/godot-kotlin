@@ -1,0 +1,53 @@
+{
+  "base_commit": "4873a935557d6863843e02c15fa9c52ffce8c953",
+  "tested_source_patch_sha256": "93d8cf50ed3ee5a1fdea9cf5b28348c4e90d46344858322e02eb8e8b1fb18b1b",
+  "tested_source_tree": "0230d1bfe811292e41f95d8123ea90c73d4a75db",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/animation-key-dictionaries/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "a231d16ca7180b81544f4528e3ab49424316064f76f565dee3be1f70230477a1",
+      "bytes": 2748
+    },
+    "baseline.json": {
+      "sha256": "662ada691e026ad8e27f065c3f0346ab29b16bfbfd6d8aa8640ae06d44c2b756",
+      "bytes": 1150
+    },
+    "scalar-vector-control.log": {
+      "sha256": "4a03e12d23938a906d216b711ae2b9559292b3a78f4b28a5644c50a915442efd",
+      "bytes": 5125
+    },
+    "raw.zip": {
+      "sha256": "cabb6bd80cd1649f46bfb1449b28e6deb207b81dcbc12429c08bdacede9c2d4c",
+      "bytes": 10753
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "baseline-build": 0,
+    "baseline": 1,
+    "candidate-build": 0,
+    "candidate": 0,
+    "adjacent": 0
+  },
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "native_callback": "scene/animation/animation_mixer.cpp:1060-1069",
+    "discrete_application": "scene/animation/animation_mixer.cpp:1679-1702",
+    "same_blend_failure_cache_reset": "scene/animation/animation_mixer.cpp:1910"
+  },
+  "scope": "macOS arm64 headless AnimationPlayer discrete Dictionary value and simultaneous numeric track",
+  "observations": {
+    "before": "Nested state keys skipped the Kotlin author callback, including the later numeric track in the blend.",
+    "after": "Native seeking applied rewritten nested state, preserved the authored key, and respected identity.",
+    "refusal": "The unsupported nested Array[int] retained its native typed schema, and the next numeric track still doubled.",
+    "fallback": "Previously representable keys still use the original callback argument reader.",
+    "adjacent": "Existing scalar Float and Vector2 animation value rows passed in three rigs."
+  }
+}

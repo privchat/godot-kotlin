@@ -55,6 +55,8 @@ NodePath 键可用在 `Map<NodePath, PackedVector3Array>` 和 `Map<NodePath, Lis
 
 StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方法参数、返回值和导出属性，并在写入及销毁时管理资源引用。`AnimationLibrary.getAnimationNames()`、`AnimationMixer.getAnimationLibraryNames()` 和 `AnimationPlayer.getQueuedAnimationNames()` 校验并保留原生 `Array[StringName]`。旧列表入口继续返回文本元素。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
 
+`AnimationMixer._post_process_key_value` 的 `Any?` 支持未定型字符串键 Dictionary 中的有界嵌套 Array 和 Dictionary。Kotlin 可用 Map 和 List 读取快照并返回改写后的键值。引擎仍把结果应用到离散值轨道目标。不支持的 Dictionary 保留原生值及类型信息，同一帧的其他轨道继续调用回调。 [官方无头对照](../logs/development/beta3-p0-animation-key-dictionaries/manifest.json)
+
 已生成包装的 Godot `Resource` 类可用于 `Map<NodePath, R>`、`Map<StringName, R>` 及其值可空形式的脚本方法参数、返回值和导出属性。返回及 Inspector 保留声明的原生类标签。读取接受兼容的派生标签，先核对所有条目再持有引用。每份字典最多 256 项，键最多 256 个 Unicode 码点。官方 beta3 实测覆盖 StyleBox、Shape2D、PackedScene 和 TileSet。[共享运行与 Inspector](../logs/development/beta3-p0-native-resource-maps/result.json)
 
 两层 Resource 配置可用 `Map<K, Map<L, R>>` 或 `Map<K, Map<L, R?>>`，其中两级键各可选 NodePath 或 StringName。方法参数与属性先验证整份输入，属性写入保存两级只读快照。外层 Variant 保留键类型和 Dictionary 值类型，每个实际内层 Dictionary 保留自己的键和 Resource 类标签。允许空外层和带标签的空内层。每层单份字典最多 256 项，整份最多 4096 个叶值，键最多 256 个 Unicode 码点。Inspector 递归显示内层 Resource 类选择器。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-groups/result.json)
