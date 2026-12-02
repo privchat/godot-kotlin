@@ -11229,6 +11229,41 @@ class BreakStore : GodotScript() {
         return "$result:$nullResult:$textResult:$foreignResult:$objectResult:$assigned" // inline member extension caller
     }
 
+    private var inlineVectorExtensionTrace = godot.scripting.Vector2i(0, 0)
+
+    private var godot.scripting.Vector2i.inlineVectorExtensionFixture: godot.scripting.Vector2i
+        inline get() {
+            val base = x.toLong() + y
+            check(base == 10L) // inline value extension getter
+            return godot.scripting.Vector2i(x + inlineVectorExtensionTrace.x, y + inlineVectorExtensionTrace.y)
+        }
+        inline set(entered) {
+            val delta = entered.x.toLong() - x
+            inlineVectorExtensionTrace = godot.scripting.Vector2i(delta.toInt(), y + entered.y) // inline value extension setter
+        }
+
+    private val godot.scripting.Color?.inlineColorExtensionFixture: Long
+        inline get() =
+            this?.let { (it.a * 100.0).toLong() } ?: -1L // inline value extension nullable
+
+    private fun callInlineValueExtensionAsForeign(point: godot.scripting.Vector2i): godot.scripting.Vector2i {
+        point.inlineVectorExtensionFixture = godot.scripting.Vector2i(5, 1)
+        return point.inlineVectorExtensionFixture
+    }
+
+    fun kotlin_debug_inline_value_member_extensions(): String {
+        val assigned = 97L
+        val point = godot.scripting.Vector2i(3, 7)
+        val foreign = BreakStore().callInlineValueExtensionAsForeign(point)
+        point.inlineVectorExtensionFixture = godot.scripting.Vector2i(2, 9) // inline value extension set invoke
+        val result = point.inlineVectorExtensionFixture // inline value extension get invoke
+        val none: godot.scripting.Color? = null
+        val absent = none.inlineColorExtensionFixture // inline value extension null invoke
+        val tint: godot.scripting.Color? = godot.scripting.Color(0.25, 0.5, 0.75, 0.5)
+        val present = tint.inlineColorExtensionFixture // inline value extension tint invoke
+        return "${result.x}:${result.y}:${foreign.x}:${foreign.y}:$absent:$present:$assigned" // inline value extension caller
+    }
+
     fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
         val captured = 43L
         detachedDebugCallback = { value ->

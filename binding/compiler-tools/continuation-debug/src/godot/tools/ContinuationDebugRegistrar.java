@@ -780,8 +780,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrValueParameter valueReceiver = null;
             if (receiver != null) {
                 if (extension != null && !isDebuggerScalar(extension.getType())) {
-                    if (accessor.isInline() || accessor.isSuspend() ||
-                        !isAccessorMathType(extension.getType())) return null;
+                    if (accessor.isSuspend() || !isAccessorMathType(extension.getType())) return null;
                     // The immutable value is a debugger local. The dispatch receiver still owns the frame.
                     valueReceiver = extension;
                 }

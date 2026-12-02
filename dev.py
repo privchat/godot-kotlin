@@ -15159,6 +15159,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-inline-member-extension-accessors-engine.log")],
                       "debugger-property-inline-member-extension-accessors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-inline-value-member-extensions",
+                       "--log", str(LOGS / "debugger-property-inline-value-member-extensions-engine.log")],
+                      "debugger-property-inline-value-member-extensions", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "detached-stored-lambda-frame",
                        "--log", str(LOGS / "debugger-detached-stored-lambda-frame-engine.log")],
                       "debugger-detached-stored-lambda-frame", timeout=150).strip())

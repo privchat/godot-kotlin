@@ -2446,6 +2446,51 @@ def property_inline_member_extension_accessors(source):
     ]
 
 
+def property_inline_value_member_extensions(source):
+    function = "kotlin_debug_inline_value_member_extensions"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// inline value extension " + label))
+
+    setter, getter, nullable, caller = [marked(label) for label in ("setter", "getter", "nullable", "caller")]
+    frames = [
+        (setter, "set inlineVectorExtensionFixture", marked("set invoke"), {"delta": -1}),
+        (getter, "get inlineVectorExtensionFixture", marked("get invoke"), {"base": 10}),
+        (nullable, "get inlineColorExtensionFixture", marked("null invoke"), {}),
+        (nullable, "get inlineColorExtensionFixture", marked("tint invoke"), {}),
+    ]
+    caller_values = {"assigned": 97, "absent": -1, "present": 50}
+    scalars = {"delta", "base", *caller_values}
+    names = {"entered", "this", *scalars}
+    return {
+        "anchors": [setter, getter, nullable, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, accessor, STORE, invoke, function] for line, accessor, invoke, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {setter: ["this", "entered", "delta"], getter: ["this", "base"], nullable: ["this"],
+                           caller: sorted(caller_values)},
+        "absent_locals": {setter: sorted(scalars - {"delta"}), getter: sorted(names - {"this", "base"}),
+                          nullable: sorted(names - {"this"}), caller: ["entered", "this", "delta", "base"]},
+        "variant_frame_prefix": "",
+        "variant_values": {"this": ["Vector2i(3, 7)", "Vector2i(3, 7)", "null", "Color(0.25, 0.5, 0.75, 0.5)"],
+                           "entered": ["Vector2i(2, 9)"]},
+        "expected_variants": [
+            [setter, "this", "Vector2i"], [setter, "entered", "Vector2i"], [getter, "this", "Vector2i"],
+            [nullable, "this", "Nil"], [nullable, "this", "Color"],
+        ],
+        "results": ["2:23:5:15:-1:50:97"],
+    }, [
+        *[([STORE, line, accessor], {name: values.get(name) for name in sorted(scalars)})
+          for line, accessor, _, values in frames],
+        ([STORE, caller, function], {"delta": None, "base": None, **caller_values}),
+    ]
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -5982,6 +6027,7 @@ CASES = {
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
+    "property-inline-value-member-extensions": property_inline_value_member_extensions,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
