@@ -1,0 +1,239 @@
+{
+  "property-visible-inline-accessors": [
+    [
+      "res://scripts/break_store.kt",
+      11368,
+      "set visibleInlinePublic"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11363,
+      "get visibleInlinePublic"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11381,
+      "set visibleInlineVector"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11376,
+      "get visibleInlineVector"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11363,
+      "get visibleInlinePublic"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11402,
+      "kotlin_debug_visible_inline_accessors"
+    ]
+  ],
+  "property-public-accessor-independent-frame": [
+    [
+      "res://scripts/break_store.kt",
+      10105,
+      "set debugPublicPropertyFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10106,
+      "set debugPublicPropertyFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10100,
+      "get debugPublicPropertyFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10122,
+      "kotlin_debug_public_property_frame"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10105,
+      "set debugPublicPropertyFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10106,
+      "set debugPublicPropertyFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10100,
+      "get debugPublicPropertyFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10122,
+      "kotlin_debug_public_property_frame"
+    ]
+  ],
+  "property-declared-inline-block": [
+    [
+      "res://scripts/break_store.kt",
+      11201,
+      "set declaredInlineBlockFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11196,
+      "get declaredInlineBlockFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11224,
+      "kotlin_debug_declared_inline_block"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11201,
+      "set declaredInlineBlockFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11196,
+      "get declaredInlineBlockFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11224,
+      "kotlin_debug_declared_inline_block"
+    ]
+  ],
+  "property-node-setter-arguments": [
+    [
+      "res://scripts/break_store.kt",
+      10449,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10451,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10449,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10451,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10457,
+      "set borrowedNode2DSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10464,
+      "set borrowedObjectSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10464,
+      "set borrowedObjectSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10464,
+      "set borrowedObjectSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10470,
+      "set concreteReferenceSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10470,
+      "set concreteReferenceSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10470,
+      "set concreteReferenceSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10476,
+      "set engineMainLoopSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10531,
+      "kotlin_debug_node_setter_arguments"
+    ]
+  ],
+  "property-inline-value-member-extensions": [
+    [
+      "res://scripts/break_store.kt",
+      11282,
+      "set inlineVectorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11277,
+      "get inlineVectorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11287,
+      "get inlineColorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11287,
+      "get inlineColorExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11304,
+      "kotlin_debug_inline_value_member_extensions"
+    ]
+  ],
+  "property-object-member-extensions": [
+    [
+      "res://scripts/break_store.kt",
+      11317,
+      "set objectExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11319,
+      "set objectExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11312,
+      "get objectExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11324,
+      "get inlineReferenceExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11324,
+      "get inlineReferenceExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11324,
+      "get inlineReferenceExtensionFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11355,
+      "kotlin_debug_object_member_extensions"
+    ]
+  ]
+}

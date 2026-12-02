@@ -1,0 +1,74 @@
+[
+  {
+    "mode": "single-structure-retained-interior-target",
+    "exit": 0,
+    "seconds": 91.44,
+    "restored": 36,
+    "editor_sessions": 4,
+    "actual_git_cli_calls": 64
+  },
+  {
+    "mode": "single-structure-retained-interior-original",
+    "exit": 0,
+    "seconds": 94.29,
+    "restored": 37,
+    "editor_sessions": 4,
+    "actual_git_cli_calls": 66
+  },
+  {
+    "mode": "single-structure-retained-interior-edited",
+    "exit": 0,
+    "seconds": 10.46,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-retained-interior-parent-replaced",
+    "exit": 0,
+    "seconds": 12.89,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-retained-interior-no-witness",
+    "exit": 0,
+    "seconds": 11.06,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-retained-interior-multiple",
+    "exit": 0,
+    "seconds": 9.9,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-retained-interior-overflow",
+    "exit": 0,
+    "seconds": 10.4,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-opposite",
+    "exit": 0,
+    "seconds": 82.37,
+    "restored": 33,
+    "editor_sessions": 2,
+    "actual_git_cli_calls": 62
+  },
+  {
+    "mode": "single-structure-whole-and-interior-target",
+    "exit": 0,
+    "seconds": 91.61,
+    "restored": 36,
+    "editor_sessions": 4,
+    "actual_git_cli_calls": 64
+  }
+]
