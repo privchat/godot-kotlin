@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r114-nav.0oIYtd/stock/parity/editor_tooling.py", line 2340, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r114-nav.0oIYtd/stock/parity/editor_tooling.py", line 2209, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetcombinedrenamedchain (KOTLIN_BUDGET_COMBINED_RENAMED_CHAIN_RESULT) exit 1; see /private/tmp/godot-r114-nav.0oIYtd/stock/logs/development/kbudgetcombinedrenamedchain.log

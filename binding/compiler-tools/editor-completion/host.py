@@ -2978,7 +2978,7 @@ def reference_alias_arguments(spelling, start, formals, prove_wrapper=None, *, r
     return len(arguments)
 
 
-def reference_alias_forward(spelling, formals, prove_wrapper=None):
+def reference_alias_forward(spelling, formals, prove_wrapper=None, *, resolve_collection=None):
     """Read a fixed or parameter-dependent type argument without assuming a classifier binding."""
     target = re.match(ANCHOR_TYPE_NAME, spelling)
     if target is None:
@@ -2989,7 +2989,7 @@ def reference_alias_forward(spelling, formals, prove_wrapper=None):
     start = skip_whitespace(spelling, target.end())
     if start == len(spelling):
         return None if formals else (qualified, 0)
-    arity = reference_alias_arguments(spelling, start, formals, prove_wrapper)
+    arity = reference_alias_arguments(spelling, start, formals, prove_wrapper, resolve_collection=resolve_collection)
     return None if arity is None else (qualified, arity)
 
 
@@ -3057,6 +3057,18 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
     for imported in imports:
         package, _, leaf = imported.rpartition(".")
         explicit_imports[leaf].append(package)
+    used_renames = set()
+
+    def resolve_renamed_wrapper(name):
+        if name not in renamed or name in explicit_imports or name in declarations:
+            return None
+        target = ".".join(renamed[name])
+        # Only source wrappers are proved here. The collection resolver owns pinned Kotlin defaults.
+        if target in REFERENCE_ALIAS_CONTAINER_ARITY:
+            return None
+        used_renames.add(name)
+        return target
+
     visited = set()
     for _ in range(remaining):
         aliases = declarations.get(name, ())
@@ -3079,7 +3091,8 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         spelling, line_end, continued = rhs
         semicolon = spelling.endswith(";")
         spelling = spelling.removesuffix(";").rstrip()
-        forward = reference_alias_forward(spelling, formals, prove_wrapper)
+        forward = reference_alias_forward(spelling, formals, prove_wrapper,
+                                          resolve_collection=resolve_renamed_wrapper if renamed else None)
         hop, hop_arity = forward if forward is not None else (None, 0)
         needs_boundary = continued or arity or hop is not None or len(visited) > 1 or remaining < REFERENCE_ALIAS_CHAIN_LIMIT
         if needs_boundary and not semicolon and line_end >= 0:
@@ -3089,12 +3102,14 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         if hop is not None:
             package, _, declared = hop.rpartition(".")
             if package:
-                if renamed or follow_link is None:
+                if follow_link is None or (renamed and used_renames != renamed.keys()):
                     return None
                 linked = follow_link((package, declared), remaining - len(visited), hop_arity, qualified=True)
                 return None if linked is None else visited | linked
             if renamed and hop in renamed:
-                if follow_link is None or hop in declarations or hop in explicit_imports:
+                used_renames.add(hop)
+                if (follow_link is None or hop in declarations or hop in explicit_imports
+                        or used_renames != renamed.keys()):
                     return None
                 linked = follow_link(renamed[hop], remaining - len(visited), hop_arity)
                 return None if linked is None else visited | linked
@@ -3102,7 +3117,8 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
             if packages is None and external_package is not None and hop not in declarations:
                 packages = [external_package]
             if packages is not None:
-                if (renamed or follow_link is None or len(packages) != 1 or hop in declarations
+                if (follow_link is None or len(packages) != 1 or hop in declarations
+                        or (renamed and used_renames != renamed.keys())
                         or (hop in explicit_imports and not packages[0])):
                     return None
                 linked = follow_link((packages[0], hop), remaining - len(visited), hop_arity)
@@ -3537,7 +3553,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         if bindings is None or reference_package(alias_text) != alias_package:
             return None
         imports, renamed_links = bindings
-        if len(renamed_links) > 1 or any((alias_package, name) in declarations for name in renamed_links):
+        if len(renamed_links) > 4 or any((alias_package, name) in declarations for name in renamed_links):
             return None
         links = {name: tuple(target.rsplit(".", 1)) for name, target in renamed_links.items()}
         alias_scope = visible_packages(entries[index][0])

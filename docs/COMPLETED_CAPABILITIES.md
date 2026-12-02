@@ -74,6 +74,8 @@
 
 - 函数类型别名可通过不同文件中唯一且实际用于转发的重命名导入补齐超预算导航闭包。官方 beta3 CodeEdit 跳到精确重载，保留光标、未保存文本和磁盘源码，并拒绝私有、漏收及无关重命名。 [实跑](../logs/development/beta3-p0-renamed-function-reference-chain/manifest.json)
 
+- 同一文件的函数类型别名可通过已核验的重命名导入同时解析转发目标和集合类型实参。超预算 CodeEdit 跳转到准确重载，保留未保存内容，并拒绝私有、漏收和未使用的重命名。 [实跑](../logs/development/beta3-p0-combined-renamed-reference-chain/manifest.json)
+
 - 无 package 声明的 Kotlin 文件可在超预算 CodeEdit 中沿已核验的同包函数类型别名链跳到精确重载。实测私有、缺失和漏收目标拒绝，保全未保存编辑。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

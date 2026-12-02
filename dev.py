@@ -9388,6 +9388,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-imported-collection-chain", "kbudgetimportedcollectionchain"),
         ("editor-budget-renamed-collection-chain", "kbudgetrenamedcollectionchain"),
         ("editor-budget-renamed-function-chain", "kbudgetrenamedfunctionchain"),
+        ("editor-budget-combined-renamed-chain", "kbudgetcombinedrenamedchain"),
         ("editor-budget-root-function-chain", "kbudgetrootfunctionchain"),
     )
     # Each mode creates a separate editor, compiler workspace and log. Preserve each

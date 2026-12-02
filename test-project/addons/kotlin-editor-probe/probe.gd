@@ -224,6 +224,8 @@ func _enter_tree() -> void:
 		call_deferred("_budget_renamed_expected_reference", true, "root_function")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedfunctionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "renamed_function")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcombinedrenamedchain":
+		call_deferred("_budget_renamed_expected_reference", true, "combined_renamed")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedcollectionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "renamed_collection")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultcollectionchain":
@@ -20022,7 +20024,7 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		"ExternalPrivate", "ExternalLate", "Absent", "ExternalString"]
 	if variant in ["default_collection", "imported_collection", "renamed_collection"]:
 		names[2] = "QualifiedShadow"
-	elif variant == "renamed_function":
+	elif variant in ["renamed_function", "combined_renamed"]:
 		names[2] = "QualifiedUnused"
 	var expected_alias := "QualifiedChain" if qualified_chain else "ExternalString"
 	if variant == "root_function":
@@ -20046,11 +20048,13 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		marker = "KOTLIN_BUDGET_RENAMED_COLLECTION_CHAIN"
 	elif variant == "renamed_function":
 		marker = "KOTLIN_BUDGET_RENAMED_FUNCTION_CHAIN"
+	elif variant == "combined_renamed":
+		marker = "KOTLIN_BUDGET_COMBINED_RENAMED_CHAIN"
 	elif variant == "root_function":
 		marker = "KOTLIN_BUDGET_ROOT_FUNCTION_CHAIN"
 	var rename_control := "" if qualified_chain else " other_use_refused=" + str(controls[3])
 	var last_refusal := " shadow_refused=" if variant in ["default_collection", "imported_collection", "renamed_collection"] else " absent_refused="
-	if variant == "renamed_function":
+	if variant in ["renamed_function", "combined_renamed"]:
 		last_refusal = " unused_rename_refused="
 	print(marker, " exact=", exact, " preserved=", preserved,
 		" private_refused=", controls[0], " omitted_refused=", controls[1],
