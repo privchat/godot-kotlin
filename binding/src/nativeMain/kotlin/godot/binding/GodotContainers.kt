@@ -497,6 +497,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is PackedFloat64MapValue,
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedFloat32MapValue, is NamedPackedFloat64MapValue,
+                    is NamedPackedStringMapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
                     is NamedPackedVector4MapValue, is NamedPackedColorMapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
@@ -1353,16 +1354,27 @@ private class PackedStringMapBudget {
     }
 }
 
-internal fun buildPackedStringMap(mem: MemScope, values: Map<String, PackedStringArray>): VariantSlot? {
+private fun <Key> packedStringEntries(
+    values: Map<Key, PackedStringArray>, keyText: (Key) -> String,
+): List<Pair<String, CValue>>? {
     val budget = PackedStringMapBudget()
-    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(keyText(it)) } ||
         values.values.any { row -> row.values.any { !budget.accept(it) } }
     ) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val entries = values.map { (key, row) -> key to CValue.PackedTexts(row.values) }
+    return values.map { (key, row) -> keyText(key) to CValue.PackedTexts(row.values) }
+}
+
+internal fun buildPackedStringMap(mem: MemScope, values: Map<String, PackedStringArray>): VariantSlot? {
+    val entries = packedStringEntries(values) { it } ?: return null
     return CValue.Entries(entries, valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()).build(mem)
+}
+
+internal fun buildNamedPackedStringMap(mem: MemScope, values: Map<StringName, PackedStringArray>): VariantSlot? {
+    val entries = packedStringEntries(values, StringName::text) ?: return null
+    return buildNamedPackedEntries(mem, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, entries)
 }
 
 private const val PACKED_FLOAT32_CELL_BYTES = 4
@@ -2667,12 +2679,24 @@ internal fun readNamedPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<Str
 internal fun readNamedPackedInt64Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedInt64Array>? =
     readNamedPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, Long.SIZE_BYTES, { it }, ::PackedInt64Array)
 
+internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String, PackedStringArray>? =
+    readPackedStringMapWithKeys(self, GDEXTENSION_VARIANT_TYPE_STRING,
+        { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, ::readStringGroupKey)
+
+internal fun readNamedPackedStringMap(self: GDExtensionConstVariantPtr?): Map<StringName, PackedStringArray>? {
+    if (!matchesNamedPackedMapType(self, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)) return null
+    return readPackedStringMapWithKeys(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+        ::readBoundedGroupName, ::readNameGroupKey)
+}
+
 /** Detached packed text rows, with shared cell and code-point budgets across all entries. */
-internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String, PackedStringArray>? {
+private fun <Key : Any> readPackedStringMapWithKeys(
+    self: GDExtensionConstVariantPtr?, keyType: GDExtensionVariantType,
+    readKeyText: (GDExtensionConstVariantPtr) -> String?, decodeKey: (CValue) -> Key?,
+): Map<Key, PackedStringArray>? {
     if (!boundedRowMap(self)) return null
     val budget = PackedStringMapBudget()
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
-        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+    return readDictionaryValues(self, keyType, decodeKey, readKeyText) { packed ->
         if (variantTypeOf(packed) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return@readDictionaryValues null
         walkIndexedWith(packed) { cell ->
             readBoundedString(cell, MAX_PACKED_STRING_MAP_CELL_POINTS)?.takeIf(budget::accept)

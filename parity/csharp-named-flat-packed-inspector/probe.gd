@@ -37,6 +37,12 @@ func _samples() -> Array:
 				[&"maxima", TYPE_PACKED_FLOAT64_ARRAY, "PackedFloat64Array",
 					PackedFloat64Array([2.0, 4.0]), PackedFloat64Array([1.0000000000000004, 8.0])],
 			]
+		"named-flat-packed-strings":
+			return [
+				[&"plurals", TYPE_PACKED_STRING_ARRAY, "PackedStringArray",
+					PackedStringArray(["руна ✨", "руны ✨", "рун ✨"]),
+					PackedStringArray(["новая руна 🌐", "новые руны 🌐", "новых рун 🌐"])],
+			]
 	return []
 
 

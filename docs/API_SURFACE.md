@@ -41,6 +41,8 @@ StringName 键的扁平字典支持 PackedVector2Array、PackedVector3Array、Pa
 
 以 `StringName` 为键、以 `PackedFloat32Array` 或 `PackedFloat64Array` 为值的扁平字典可用作脚本方法参数、返回值和导出属性。每次最多 256 项，名称最多 256 个 Unicode 码点，数组负载合计最多 64 KiB。错型、非有限浮点数、NIL 或超限整次拒绝，清空保留字典类型。 [官方 beta3 对照](../logs/development/beta3-p0-named-flat-packed-floats/result.json)
 
+以 `StringName` 为键、以 `PackedStringArray` 为值的扁平字典支持脚本方法参数、返回值和导出属性。每次最多 256 项，名称最多 256 个 Unicode 码点，文本总计最多 4096 个单元及 65536 个码点，每个单元最多 1024 个码点。错型、NIL、NUL 或超限整次拒绝，清空保留字典类型。StringName 键由此覆盖 Godot 的十种打包数组。 [官方 beta3 对照](../logs/development/beta3-p0-named-flat-packed-strings/result.json)
+
 ## 已复核的虚方法调用点
 
 TextServerExtension 的抗锯齿、微调、亚像素位置和固定字号缩放回调在枚举窄化前校验。无效结果保留底层的零值默认，亚像素自动模式的像素阈值只用于尺寸比较。用官方 C# 和 Kotlin 复验合法读写、RID 隔离、注销与清理。 [无头对照](../logs/development/beta3-p0-round124-combined/font-policy-result.json)

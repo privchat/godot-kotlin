@@ -1608,6 +1608,9 @@ internal class ScriptCallFrame(
     fun namedPackedFloat64MapArg(index: Int): Map<StringName, PackedFloat64Array>? =
         readNamedPackedFloat64Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun namedPackedStringMapArg(index: Int): Map<StringName, PackedStringArray>? =
+        readNamedPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun namedPackedVector2MapArg(index: Int): Map<StringName, PackedVector2Array>? =
         readNamedPackedVector2Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2698,6 +2701,9 @@ internal class ScriptCallFrame(
 
     fun returnNamedPackedFloat64Map(value: Map<StringName, PackedFloat64Array>) =
         returnContainer { buildNamedPackedFloat64Map(this, value) }
+
+    fun returnNamedPackedStringMap(value: Map<StringName, PackedStringArray>) =
+        returnContainer { buildNamedPackedStringMap(this, value) }
 
     fun returnNamedPackedVector2Map(value: Map<StringName, PackedVector2Array>) =
         returnContainer { buildNamedPackedVector2Map(this, value) }
