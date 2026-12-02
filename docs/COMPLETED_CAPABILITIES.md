@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
+
 - 原生 Git 定向刷新保留无关有效 JSON 草稿及撤销重做。无效草稿和迟到编辑会拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-unsaved-json-reader-history/manifest.json)
 
 - 编辑器可接收有界调试消息快照并回包。已验收精确 Int64、嵌套打包数据、超限拒绝和卸载。 [专项验收](../logs/development/beta3-p0-editor-debugger-payload/result.json)

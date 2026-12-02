@@ -52,6 +52,7 @@ import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtReturnExpression;
+import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor;
 import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
@@ -811,11 +812,19 @@ public final class SourceLookupShape {
                     && binding(reference.getReferencedName()) != null;
             // Keep the existing narrower proof for an inferred when subject.
             if (subject) return copiesBinding && bindName(property.getNameIdentifier());
-            if (property.getModifierList() != null || (!copiesBinding && !(initializer instanceof KtCallExpression)))
+            if (property.getModifierList() != null || (!copiesBinding && !inferredLocalInitializer(initializer)))
                 return false;
             // The initializer's candidates are part of the witness. FIR decides the resulting type.
             inferredLocalScope = true;
             return bindName(property.getNameIdentifier());
+        }
+
+        private static boolean inferredLocalInitializer(KtExpression initializer) {
+            if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression) return true;
+            return initializer instanceof KtBinaryExpression fallback
+                    && fallback.getOperationToken() == KtTokens.ELVIS
+                    && fallback.getLeft() instanceof KtSafeQualifiedExpression
+                    && fallback.getRight() instanceof KtCallExpression;
         }
 
         private boolean cases(KtWhenExpression choice, int depth) {

@@ -26,6 +26,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 超索引预算的 CodeEdit 导航可核对最多两层显式签名的具名局部函数。表达式体和块体中的类型化参数、外层捕获及名称遮蔽沿用 PSI 作用域，K2 核对跨文件重载和已声明同层函数的目标。私有声明、越界参数及遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-named-local-helper-scope/result.json)
 
+超预算 CodeEdit 的不可变推断局部变量可以由受控的限定调用、属性读取及安全调用加 Elvis 回退初始化。PSI 收集显式导入、接收者链、成员和扩展候选，位置仍由完整闭包和干净的 Native FIR 给出。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
+
 在索引超预算的 CodeEdit 导航中，PSI 按作用域核对不可变推断局部变量的初始化顺序。已经验收受控构造和工厂调用、命名实参、复制已有绑定、内层遮蔽和退出后恢复。成员位置仍须由干净 FIR 给出，实参错型或遗漏可决定推断类型的工厂时拒绝。 [专项验收](../logs/development/beta3-p0-psi-inferred-locals/result.json)
 
 CodeEdit 在索引超预算时可导航到推断参数的回调正文，覆盖具名形参与混合注解、单个尾随或具名实参 lambda，以及无外层同名绑定的隐式 it 接收者。K2 使用外层调用与候选闭包推断类型，核对同名遮蔽和跨文件重载。私有声明、未建模的隐式接收者和遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-inferred-callback-navigation/result.json)

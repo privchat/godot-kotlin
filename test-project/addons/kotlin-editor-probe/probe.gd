@@ -234,6 +234,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_branch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidestructuredscope":
 		call_deferred("_kotlin_budget_psi_destructured_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiquallocal":
+		call_deferred("_kotlin_budget_psi_qualified_local")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferredlocals":
 		call_deferred("_kotlin_budget_psi_inferred_locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiordinaryscope":
@@ -22555,6 +22557,89 @@ func _kotlin_budget_psi_destructured_scope() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close destructuring scope probe")
 	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_qualified_local() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "qualified locals require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.quallocal.*\nimport proof.quallocal.QualProviders\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: QualExact): Int {
+    return value.inspectRank(3)
+}
+"""
+	var qualified_factory := """fun inspect(catalog: QualCatalog, seed: QualSeed): Int {
+    val selected = catalog.chooseQualified(seed, count = 3)
+    return selected.inspectRank(3)
+}
+"""
+	var named_provider := """fun inspect(seed: QualSeed): Int {
+    val selected = QualProviders.catalog.chooseQualified(seed, count = 3)
+    return selected.inspectRank(3)
+}
+"""
+	var property := """fun inspect(catalog: QualCatalog): Int {
+    val selected = catalog.preferred
+    return selected.inspectRank(3)
+}
+"""
+	var nullable := """fun inspect(catalog: QualCatalog?, seed: QualSeed): Int {
+    val selected = catalog?.chooseQualified(seed, count = 3) ?: QualExact()
+    return selected.inspectRank(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 1, "inspectRank")
+	var call := await _budget_lambda_target(editor, base, prefix + qualified_factory,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	var chained := await _budget_lambda_target(editor, base, prefix + named_provider,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	var property_target := await _budget_lambda_target(editor, base, prefix + property,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	var safe_target := await _budget_lambda_target(editor, base, prefix + nullable,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	editor.text = prefix + qualified_factory.replace("count = 3", "count = \"invalid\"")
+	var wrong_argument := await _p5295_lookup_refused(editor, base, "inspectRank", row + 2,
+		editor.get_line(row + 2).find("inspectRank") + 1)
+	var omitted_path := "res://scripts/ZQualFactory.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "qualified local factory witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + qualified_factory
+	var omitted := await _p5295_lookup_refused(editor, base, "inspectRank", row + 2,
+		editor.get_line(row + 2).find("inspectRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore qualified local factory witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_QUAL_LOCAL control=", control, " qualified_call=", call,
+		" imported_chain=", chained, " property=", property_target, " safe_fallback=", safe_target,
+		" wrong_argument_refused=", wrong_argument, " omitted_factory_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and call and chained and property_target and safe_target and wrong_argument and omitted and unchanged and indexed,
+		"qualified local scope did not preserve exact members or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close qualified local probe")
+	print("KOTLIN_BUDGET_PSI_QUAL_LOCAL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_inferred_locals() -> void:

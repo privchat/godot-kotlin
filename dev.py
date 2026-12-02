@@ -9510,6 +9510,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-ordinary-scope", "kbudgetpsiordinaryscope"),
         ("editor-budget-psi-destructured-scope", "kbudgetpsidestructuredscope"),
         ("editor-budget-psi-inferred-locals", "kbudgetpsiinferredlocals"),
+        ("editor-budget-psi-qualified-local", "kbudgetpsiquallocal"),
         ("editor-budget-psi-branch-scope", "kbudgetpsibranchscope"),
         ("editor-budget-psi-when-scope", "kbudgetpsiwhenscope"),
         ("editor-budget-psi-loop-scope", "kbudgetpsiloopscope"),
