@@ -527,7 +527,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                     && isLookupBuffer(context);
                             if ((!exact && !qualified) || invalidInvocationReceiver(context, access)) return;
                             if (qualified) reportExpressionQualifierLookup(context, access);
-                            if (exact && !isAssignmentTarget(context, access)) {
+                            if (exact && !isAssignmentTarget(context, access)
+                                    && (!SCOPED_SOURCE_WRITE_LOOKUP || binaryInPlaceAssignment(context, access))) {
                                 if (PACKAGE_SOURCE != null) reportPackageSourceProof(context, reference);
                                 reportLookup(context, reference, access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
                             }
@@ -1301,6 +1302,21 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return null;
     }
 
+    private static boolean binaryInPlaceAssignment(CheckerContext context, FirPropertyAccessExpression access) {
+        var symbol = exactLookup(context, access.getCalleeReference());
+        if (!(symbol instanceof FirPropertySymbol property) || property.getOrigin().getFromSource()) return false;
+        // Kotlin lowers an in-place augmented write to a real operator call on the
+        // property's value. Only that exact read may bypass scoped setter reporting.
+        return context.getCallsOrAssignments().stream().anyMatch(statement ->
+                statement instanceof FirFunctionCall call && call.getExplicitReceiver() == access
+                        && call.getCalleeReference() instanceof FirResolvedNamedReference reference
+                        && !(reference instanceof FirResolvedErrorReference)
+                        && switch (reference.getName().asString()) {
+                            case "plusAssign", "minusAssign", "timesAssign", "divAssign", "remAssign" -> true;
+                            default -> false;
+                        });
+    }
+
     private static boolean isAssignmentTarget(CheckerContext context, FirPropertyAccessExpression access) {
         // A write's LHS can also be visited as a property access. Let the assignment checker
         // own the coordinate so a rejected write cannot still surface as an ordinary read.
@@ -1628,7 +1644,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                      KtSourceElement expression, BinarySourceLookup.Access lookup,
                                      KtSourceElement delegationOwner) {
         var symbol = exactLookup(context, reference);
-        if (symbol == null || SCOPED_SOURCE_WRITE_LOOKUP && lookup == BinarySourceLookup.Access.PROPERTY_READ) return;
+        if (symbol == null) return;
         if (lookup != BinarySourceLookup.Access.CALL && symbol instanceof FirBackingFieldSymbol backing) {
             reportSourceBackingField(context, reference, backing);
             return;

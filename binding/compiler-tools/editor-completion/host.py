@@ -4967,8 +4967,17 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     if any(key not in declarations for key in shape.chain_imports):
         return False
     for visible, key in shape.aliases:
-        if visible in active.names or key not in declarations:
+        if visible in active.names:
             return False
+        if key not in declarations:
+            # A write can coexist with an imported library alias in the same buffer.
+            # The full declaration census rules out every source prefix. The clean
+            # FIR write check must still resolve the directive and actual assignment.
+            imported = (*key[0].split("."), key[1])
+            if (shape.kind != "write" or shape.target is not None or len(imported) > 17
+                    or ("", imported[0]) in declarations
+                    or any((package, name) in declarations for name, package in qualified_declarations((imported,)))):
+                return False
     if shape.target is not None:
         for index in declarations[shape.target]:
             path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
@@ -5444,7 +5453,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     if lookup_shape is not None and (not complete or receiver_menu):
         # A recognized PSI scope that could not close its candidates must stay
         # unresolved. The independent legacy proof applies to unrecognized syntax.
-        prune_scope = (lookup_shape.receiver_chain or lookup_shape.effects
+        prune_scope = (lookup_shape.receiver_chain or lookup_shape.effects or lookup_shape.kind == "write"
                        or lookup_shape.authored_callback or lookup_shape.named_local_scope or receiver_menu)
         chain_closure = set() if prune_scope and receiver_chain_stubs is not None else None
         missing_packages = set() if chain_closure is not None else None

@@ -1,0 +1,85 @@
+{
+  "base_sha": "83f4ba7812fb6bd71e74f688f65164c4fce5af4d",
+  "frozen_sha": "550cdc18b05da65e6e730b2c2a4196883655eae3",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_patch_sha256": "0ebf2955b1c0f7ceede6db334b7584df18d03c42864fb0b59fe8aac446647907",
+  "sidecar_exit": 0,
+  "native_matches_unmodified_current": true,
+  "overlay_note": "Both focused baselines delivered correct dirty/revised overlays. The earlier full-run isolated overlay miss was not reproduced and no overlay fix is claimed.",
+  "runs": [
+    {
+      "case": "frozen",
+      "runner_exit": 1,
+      "engine_exit": 2,
+      "engine_seconds": 242.1,
+      "result_log": "frozen-markers.log",
+      "full_private_log_sha256": "34e1e4171e3b4692bc3d3ba7291a8329454c0b59ecc5206eaaf6127304c1fef7",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--skip-compiler-context"
+      ],
+      "fixture": "Original overlay, property getter, direct setter, compound and prefix/postfix groups with observational timing lines. Unrelated group bodies skipped in the private fixture."
+    },
+    {
+      "case": "current",
+      "runner_exit": 1,
+      "engine_exit": 2,
+      "engine_seconds": 243.0,
+      "result_log": "current-markers.log",
+      "full_private_log_sha256": "94741c368f28bf237308e0282e6aabab99f9e35f11036d639d1514932fd26123",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--skip-compiler-context"
+      ],
+      "fixture": "Original overlay, property getter, direct setter, compound and prefix/postfix groups with observational timing lines. Unrelated group bodies skipped in the private fixture."
+    },
+    {
+      "case": "fixed",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 162.5,
+      "result_log": "fixed-markers.log",
+      "full_private_log_sha256": "57124ad2678b69f4f359463b54aef565f16b4475c5047a47010b2cf996726737",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--skip-compiler-context"
+      ],
+      "fixture": "Original overlay, property getter, direct setter, compound and prefix/postfix groups with observational timing lines. Unrelated group bodies skipped in the private fixture."
+    },
+    {
+      "case": "source-write-control",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 140.6,
+      "result_log": "source-write-control-engine.log",
+      "full_private_log_sha256": "761de853129716d5d512e89fa69166eabadca63fbd8e1a16cd580f9423e47522",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsisourcewrites"
+      ]
+    }
+  ]
+}

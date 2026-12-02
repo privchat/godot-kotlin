@@ -1,0 +1,14 @@
+KOTLIN_COMPILER_OVERLAYS inferred=true revised=true disk_unchanged=true
+KOTLIN_FORMAL_PROPERTY_TIMING symbol=p5249BinaryMember elapsed_ms=25041 visible=false title=library/external/attached/p5233/External.kt actual=val String.`métrica`: Int get() = length
+KOTLIN_FORMAL_PROPERTY_TIMING symbol=p5249WriteAlias elapsed_ms=10846 visible=true title=library/external/attached/p5233/External.kt actual=    set(value) { check(value >= 0) }
+KOTLIN_FORMAL_PROPERTY_TIMING symbol=p5256Compound elapsed_ms=25038 visible=false title=library/external/attached/p5233/External.kt actual=    set(value) { check(value >= 0) }
+KOTLIN_COMPILER_BINARY_DIRECT_SETTER_ANCHORS default_declaration=false explicit_alias_setter=true explicit_member_setter=false
+KOTLIN_FORMAL_PROPERTY_TIMING symbol=p5256Compound elapsed_ms=25048 visible=false title=library/external/attached/p5233/External.kt actual=    set(value) { check(value >= 0) }
+KOTLIN_FORMAL_PROPERTY_TIMING symbol=p5256UpdateAlias elapsed_ms=11179 visible=true title=library/external/attached/p5233/External.kt actual=    set(value) { check(value >= 1) }
+KOTLIN_FORMAL_PROPERTY_TIMING symbol=p5256Accumulator elapsed_ms=25039 visible=false title=library/external/attached/p5233/External.kt actual=    set(value) { check(value >= 1) }
+KOTLIN_COMPILER_BINARY_COMPOUND_SOURCE member_setter=false safe_alias_setter=true inplace_getter=false
+KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=true safe_alias_postfix_decrement=true
+KOTLIN_COMPILER_BINARY_UPDATE_TIMING elapsed_ms=[10483, 10799]
+KOTLIN_COMPILER_COMPLETION_RESULT failures=2
+[exit 2]
+[engine 242.1s, total 311.8s]
