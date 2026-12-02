@@ -242,6 +242,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_overlay_isolation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
 		call_deferred("_kotlin_budget_psi_callback_result")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiboundresult":
+		call_deferred("_kotlin_budget_psi_bound_result")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
 		call_deferred("_kotlin_budget_psi_cast_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
@@ -22884,6 +22886,74 @@ func _kotlin_budget_psi_callback_result() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close callback result probe")
 	print("KOTLIN_BUDGET_PSI_CALLBACK_RESULT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_bound_result() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "bound reference result requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.boundresult.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: RefExact): Int {
+    return value.rankAfterReference(3)
+}
+"""
+	var direct := """fun inspect(relay: RefRelay, key: RefKey): Int {
+    val selected = relay::produceResult
+    val payload = selected(key)
+    return payload.rankAfterReference(3)
+}
+"""
+	var property := direct.replace("relay: RefRelay", "holder: RefHolder").replace("relay::produceResult", "holder.relay::produceResult")
+	var typed := direct.replace("val selected =", "val selected: (RefKey) -> RefExact =")
+	var copied := direct.replace("val payload = selected(key)", "val duplicate = selected\n    val payload = duplicate(key)")
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"RefExact.kt", "fun rankAfterReference(value: Int)", row + 1, "rankAfterReference")
+	var targets: Array[bool] = []
+	for fixture in [[direct, 3], [property, 3], [typed, 3], [copied, 4]]:
+		targets.append(await _budget_lambda_target(editor, base, prefix + str(fixture[0]),
+			"RefExact.kt", "fun rankAfterReference(value: Int)", row + int(fixture[1]), "rankAfterReference"))
+	editor.text = prefix + direct.replace("selected(key)", 'selected("invalid")')
+	var invalid := await _p5295_lookup_refused(editor, base, "rankAfterReference", row + 3,
+		editor.get_line(row + 3).find("rankAfterReference") + 1)
+	var omitted_path := "res://scripts/ZRefProducer.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "bound reference witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + direct
+	var omitted := await _p5295_lookup_refused(editor, base, "rankAfterReference", row + 3,
+		editor.get_line(row + 3).find("rankAfterReference") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore bound reference witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_BOUND_RESULT control=", control, " direct=", targets[0], " property_chain=", targets[1],
+		" typed=", targets[2], " copied=", targets[3], " wrong_argument_refused=", invalid, " omitted_reference_refused=", omitted,
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(control and not targets.has(false) and invalid and omitted and unchanged and indexed,
+		"bound reference result did not preserve exact targets or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close bound reference result probe")
+	print("KOTLIN_BUDGET_PSI_BOUND_RESULT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_cast_receivers() -> void:

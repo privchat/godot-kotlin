@@ -373,22 +373,23 @@ static func _tab_document(tab: ScriptEditorBase, lists: Array[Node]) -> Resource
 
 # reload_open_files also updates scripts attached to the edited scene when their
 # language uses an external editor. Accept only the pinned, proven opt-outs.
-static func _scene_external_reload_possible(scoped_csharp: bool = false) -> bool:
+static func _scene_external_reload_possible(scoped_scripts: Dictionary = {}) -> bool:
 	var root := EditorInterface.get_edited_scene_root()
 	if root == null:
 		return false
 	var editor_settings := EditorInterface.get_editor_settings()
 	var native_only: bool = editor_settings.get_setting("text_editor/external/use_external_editor") == false
 	var builtin_kotlin := _kotlin_uses_builtin_editor()
-	var builtin_csharp := scoped_csharp and _csharp_uses_builtin_editor()
+	var builtin_csharp := not scoped_scripts.is_empty() and _csharp_uses_builtin_editor()
 	var nodes: Array[Node] = [root]
 	while not nodes.is_empty():
 		var node: Node = nodes.pop_back()
 		if node != root and node.owner != root:
 			continue
 		var script := node.get_script() as Script
-		if script != null and not script.is_built_in():
-			var known_kotlin: bool = (builtin_kotlin or scoped_csharp) and script.get_class() == "KotlinScript" \
+		if script != null and not script.is_built_in() \
+				and (scoped_scripts.is_empty() or scoped_scripts.has(script.resource_path)):
+			var known_kotlin: bool = builtin_kotlin and script.get_class() == "KotlinScript" \
 				and script.has_method(&"kotlin_compiled_source_digest")
 			var known_csharp := builtin_csharp and script.get_class() == "CSharpScript"
 			if not native_only or not (script is GDScript or known_kotlin or known_csharp):
@@ -861,10 +862,10 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary, 
 		if EditorInterface.get_editor_settings().get_setting("text_editor/external/use_external_editor") != false:
 			return {}
 		var active := editor.get_current_editor()
-		var only_csharp := true
+		var only_scripts := true
 		for path: String in tabs:
 			var target: Dictionary = tabs[path]
-			only_csharp = only_csharp and target.csharp
+			only_scripts = only_scripts and (target.csharp or target.kotlin)
 			var code := instance_from_id(target.editor) as CodeEdit
 			if not (target.json or target.kotlin or target.csharp) or code == null or not _pristine_caret(code):
 				return {}
@@ -878,9 +879,9 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary, 
 				return {"reason": "\nThe incoming file is too large for scoped editor refresh: %s (%d byte limit)." % [path, limit]}
 			if active != null and active.get_base_editor() == code:
 				active_local = path
-		# The pinned editor filters scene reload to the non-null Script passed by
-		# edit_script. edit_resource(JSON) passes a null Script and scans the scene.
-		if _scene_external_reload_possible(only_csharp):
+		# The pinned editor filters scene reload to each non-null Script passed by
+		# edit_script. A JSON tab uses edit_resource and can scan the whole scene.
+		if _scene_external_reload_possible(tabs if only_scripts else {}):
 			return {}
 		if active_local.is_empty() and active != null:
 			var witnessed := history_readers.duplicate()

@@ -26,6 +26,7 @@ import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtBreakExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtClassInitializer;
@@ -830,7 +831,8 @@ public final class SourceLookupShape {
         private static boolean inferredLocalInitializer(KtExpression initializer) {
             if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
                     || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
-                    || initializer instanceof KtBinaryExpressionWithTypeRHS) return true;
+                    || initializer instanceof KtBinaryExpressionWithTypeRHS
+                    || initializer instanceof KtCallableReferenceExpression) return true;
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
@@ -1038,6 +1040,21 @@ public final class SourceLookupShape {
             return false;
         }
 
+        private boolean boundReference(KtCallableReferenceExpression reference) {
+            var receiver = reference.getReceiverExpression();
+            var root = receiver;
+            for (int depth = 0; depth < 6 && root instanceof KtDotQualifiedExpression access; ++depth) {
+                if (!(access.getSelectorExpression() instanceof KtNameReferenceExpression)) return false;
+                root = access.getReceiverExpression();
+            }
+            if (!(root instanceof KtNameReferenceExpression bound) || binding(bound.getReferencedName()) == null
+                    || !(reference.getCallableReference() instanceof KtNameReferenceExpression target)
+                    || target == use || !receiver(receiver) || !name(target, true)) return false;
+            // A later invocation depends on the same bound-reference overload census.
+            receiverChain = true;
+            return true;
+        }
+
         private boolean castReceiver(KtBinaryExpressionWithTypeRHS cast, int depth) {
             var operator = cast.getOperationReference().getReferencedNameElementType();
             if ((operator != KtTokens.AS_KEYWORD && operator != KtTokens.AS_SAFE)
@@ -1211,6 +1228,7 @@ public final class SourceLookupShape {
                 return type(checked.getTypeReference()) && expression(checked.getLeftHandSide(), false, nested);
             }
             if (!selector && value instanceof KtBinaryExpressionWithTypeRHS cast) return castReceiver(cast, nested);
+            if (!selector && value instanceof KtCallableReferenceExpression reference) return boundReference(reference);
             if (value instanceof KtStringTemplateExpression template) {
                 int interpolations = 0;
                 for (var entry : template.getEntries()) {

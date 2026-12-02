@@ -3823,12 +3823,28 @@ internal fun audioStreamParameterItems(value: AudioStreamParameters): List<CValu
             is Default.Text -> GDEXTENSION_VARIANT_TYPE_STRING to
                 CValue.Text(item.value.takeIf { it.length <= 4096 } ?: return null)
         }
-        CValue.Entries(listOf(
-            "name" to CValue.Text(name),
-            "type" to CValue.Number(type.toLong()),
-            "usage" to CValue.Number(PROPERTY_USAGE_DEFAULT.toLong()),
-            "default_value" to default,
-        ))
+        val hint = parameter.enumChoices?.let { choices ->
+            val index = (parameter.default as? Default.Integer)?.value ?: return null
+            val labels = choices.labels
+            if (labels.size !in 1..32 || index !in 0L until labels.size.toLong()) return null
+            val distinct = HashSet<String>()
+            for (label in labels) {
+                if (label.length !in 1..64 || label != label.trim() || !distinct.add(label) ||
+                    label.any { it < ' ' || it in '\u007f'..'\u009f' || it == ',' || it == ':' }
+                ) return null
+            }
+            labels.joinToString(",")
+        }
+        CValue.Entries(buildList {
+            add("name" to CValue.Text(name))
+            add("type" to CValue.Number(type.toLong()))
+            add("usage" to CValue.Number(PROPERTY_USAGE_DEFAULT.toLong()))
+            add("default_value" to default)
+            if (hint != null) {
+                add("hint" to CValue.Number(godot.api.PropertyHint.ENUM.value))
+                add("hint_string" to CValue.Text(hint))
+            }
+        })
     }
 }
 

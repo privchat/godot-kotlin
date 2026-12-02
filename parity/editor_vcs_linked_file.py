@@ -181,11 +181,12 @@ func _run() -> void:
 	var kotlin_script := mode.begins_with("tab-kt-")
 	var csharp_script := mode.begins_with("tab-cs-")
 	var scene_script := mode.begins_with("tab-gd-scene")
-	var filtered_scene := mode.begins_with("tab-cs-local-kotlin-scene-")
+	var filtered_kotlin_scene := mode.begins_with("tab-kt-local-csharp-scene-")
+	var filtered_scene := filtered_kotlin_scene or mode.begins_with("tab-cs-local-kotlin-scene-")
 	var filtered_scene_json := filtered_scene and "-json-" in mode
 	var filtered_scene_redo := filtered_scene and "-redo-" in mode
 	var attached_path: String = facts.get("attached_path", "attached.gd")
-	var marked_suffix := ("//" if attached_path.ends_with(".kt") else "#") + " unrelated in-memory witness\n"
+	var marked_suffix := ("//" if attached_path.ends_with(".kt") or attached_path.ends_with(".cs") else "#") + " unrelated in-memory witness\n"
 	if scene_script or filtered_scene:
 		if filtered_scene:
 			EditorInterface.get_editor_settings().set_setting("text_editor/behavior/files/open_dominant_script_on_scene_change", false)
@@ -270,7 +271,7 @@ func _run() -> void:
 				target.text = "// existing target history\n" + target.text
 				target.undo()
 				target.tag_saved_version()
-			if mixed_local or filtered_scene:
+			if mixed_local or (filtered_scene and (not filtered_kotlin_scene or filtered_scene_json)):
 				var extras := ["res://scripts/button_virtuals.kt", second_json_path]
 				if filtered_scene:
 					extras = [second_json_path] if filtered_scene_json else ["res://Neighbor.cs"]
@@ -541,7 +542,9 @@ func _run() -> void:
 		disk.store_string(attached_original)
 		disk.close()
 		EditorInterface.get_editor_settings().set_setting("text_editor/external/use_external_editor", mode == "tab-gd-scene-external")
-		if filtered_scene:
+		if filtered_kotlin_scene:
+			EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 1)
+		elif filtered_scene:
 			ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", false)
 	var original := ""
 	var drafted := ""
@@ -1021,8 +1024,13 @@ func _run() -> void:
 			var scene_retained: bool = (child != null and child.get_script() == attached_script
 				and attached_script.source_code == attached_original + marked_suffix
 				and FileAccess.get_file_as_string("res://" + attached_path) == attached_original)
+			var other_language_external: bool = (EditorInterface.get_editor_settings().get_setting("dotnet/editor/external_editor") != 0
+				if filtered_kotlin_scene else not ProjectSettings.get_setting("godot_kotlin/editor/use_builtin_editor"))
 			print("VCS_LINKED_FILTERED_SCENE case=", mode, " scene_retained=", scene_retained,
-				" other_language_external=", not ProjectSettings.get_setting("godot_kotlin/editor/use_builtin_editor"))
+				" other_language_external=", other_language_external)
+			preserved = preserved and other_language_external
+			if filtered_kotlin_scene:
+				EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 0)
 			preserved = preserved and scene_retained
 		ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 		print("VCS_LINKED_TARGETED_SCRIPT case=", mode, " refreshed=", refreshed, " runtime=", retained_instance,
@@ -1222,11 +1230,13 @@ NATIVE_READERS = (*ASSEMBLY_BUILD_CASES, *NATIVE_KOTLIN_READERS, *NATIVE_CSHARP_
 
 FILTERED_SCENE_CASES = ("tab-cs-local-kotlin-scene-active-reader", "tab-cs-local-kotlin-scene-json-active-reader",
                         "tab-cs-local-kotlin-scene-redo-active-reader")
+FILTERED_KOTLIN_SCENE_CASES = ("tab-kt-local-csharp-scene-active-reader",
+                               "tab-kt-local-csharp-scene-json-active-reader")
 MANUAL_SCOPE_KOTLIN = "tab-kt-local-no-auto-active-reader"
 MANUAL_SCOPE_CSHARP = "tab-cs-local-no-auto-active-reader"
 OVERSIZED_OPEN_CSHARP = "tab-cs-local-no-auto-oversized"
 OVERSIZED_CLOSED_CSHARP = "expanded-closed-csharp-over-budget"
-CSHARP_TAB_CASES = (OVERSIZED_OPEN_CSHARP, MANUAL_SCOPE_CSHARP, *FILTERED_SCENE_CASES, "tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
+CSHARP_TAB_CASES = (OVERSIZED_OPEN_CSHARP, MANUAL_SCOPE_CSHARP, *FILTERED_SCENE_CASES, *FILTERED_KOTLIN_SCENE_CASES, "tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
                     "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
                     "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS, *DRAFT_CSHARP_READERS, *ASSEMBLY_BUILD_CASES)
 FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
@@ -1266,7 +1276,7 @@ CASES = (OVERSIZED_CLOSED_CSHARP, *HELP_READER_CASES, *EMBEDDED_READER_CASES, *C
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {OVERSIZED_CLOSED_CSHARP, HELP_READER_CASES[0], EMBEDDED_READER_CASES[0], EMBEDDED_READER_CASES[2], *CONFIG_READER_CASES[:2], *MALFORMED_JSON_READERS[:2], MANUAL_SCOPE_KOTLIN, MANUAL_SCOPE_CSHARP, *MANUAL_REFRESH_CASES[:2], FILTERED_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+APPLIED = {OVERSIZED_CLOSED_CSHARP, HELP_READER_CASES[0], EMBEDDED_READER_CASES[0], EMBEDDED_READER_CASES[2], *CONFIG_READER_CASES[:2], *MALFORMED_JSON_READERS[:2], MANUAL_SCOPE_KOTLIN, MANUAL_SCOPE_CSHARP, *MANUAL_REFRESH_CASES[:2], FILTERED_SCENE_CASES[0], FILTERED_KOTLIN_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
            NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
@@ -1288,6 +1298,7 @@ EXPECTED = {
     MANUAL_REFRESH_CASES[3]: "Close the affected file",
     MALFORMED_JSON_READERS[2]: "after verification",
     FILTERED_SCENE_CASES[1]: "Close the affected file",
+    FILTERED_KOTLIN_SCENE_CASES[1]: "Close the affected file",
     FILTERED_SCENE_CASES[2]: "Close the affected file",
     JSON_HISTORY_READERS[1]: "after verification",
     JSON_DRAFT_READERS[2]: "after verification",
@@ -1399,6 +1410,8 @@ def changes_for(case):
         changes = {f"scripts/{filename}": (original, compiled)}
         if case.startswith("tab-kt-local-mixed"):
             changes.update(targeted_refresh_companions())
+        if case == FILTERED_KOTLIN_SCENE_CASES[1]:
+            changes["profiles/stats.json"] = ('{"rating":3}\n', '{"rating":9}\n')
         return changes
     if case.startswith("tab-cs-"):
         original = "using Godot;\npublic partial class Target : Node { public int Revision() => 1; }\n"
@@ -1581,7 +1594,16 @@ def check(case, engine, extension_dir):
                 f'script/source = "{saved_script}"\n[node name="Offline" type="Node"]\n'
                 'script = SubResource("GDScript_buffer")\n')
         attached_path = "attached.gd"
-        if case.startswith("tab-gd-scene") or case in FILTERED_SCENE_CASES:
+        if case in FILTERED_KOTLIN_SCENE_CASES:
+            attached_path = "Independent.cs"
+            (primary / attached_path).write_text(
+                "using Godot;\n[Tool]\npublic partial class Independent : Node {}\n")
+            (primary / "scope_scene.tscn").write_text(
+                '[gd_scene load_steps=2 format=3]\n'
+                '[ext_resource type="Script" path="res://Independent.cs" id="1"]\n'
+                '[node name="Scope" type="Node"]\n'
+                '[node name="Independent" type="Node" parent="."]\nscript = ExtResource("1")\n')
+        elif case.startswith("tab-gd-scene") or case in FILTERED_SCENE_CASES:
             if case.startswith("tab-gd-scene-kotlin") or case in FILTERED_SCENE_CASES:
                 attached_path = "scripts/tool_store.kt"
                 (primary / "scripts").mkdir(exist_ok=True)
@@ -1670,11 +1692,12 @@ def check(case, engine, extension_dir):
             tool = alias / tool.name
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve())}
         managed_library = None
-        if case.startswith("tab-cs-"):
+        using_dotnet = case.startswith("tab-cs-") or case in FILTERED_KOTLIN_SCENE_CASES
+        if using_dotnet:
             dotnet = Path(shutil.which("dotnet") or "/usr/local/share/dotnet/dotnet").resolve()
             launch.update(DOTNET_ROOT=str(dotnet.parent), DOTNET_CLI_HOME=str(root / "dotnet-home"),
                           DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
-            if case.startswith("tab-cs-local-"):
+            if case.startswith("tab-cs-local-") or case in FILTERED_KOTLIN_SCENE_CASES:
                 managed_library = build_csharp_fixture(engine, linked, root, dotnet, launch)
                 managed_digest = hashlib.sha256(managed_library.read_bytes()).hexdigest()
             if case in ASSEMBLY_BUILD_CASES:
@@ -1709,7 +1732,7 @@ def check(case, engine, extension_dir):
             stamp = int(time.time()) + (600 if case == "tab-timestamp" else -60)
             for path in changes:
                 os.utime(linked / path, (stamp, stamp))
-            if case.startswith("tab-gd-scene") or case in FILTERED_SCENE_CASES:
+            if case.startswith("tab-gd-scene") or case in (*FILTERED_SCENE_CASES, *FILTERED_KOTLIN_SCENE_CASES):
                 os.utime(linked / attached_path, (stamp, stamp))
             if case == "tab-global-redo-boundary" or case.startswith(("tab-reader-", "tab-json-local-", "tab-kt-local-", "tab-cs-local-")):
                 scripted_reader = case.startswith(("tab-kt-local-mixed", "tab-cs-local-")) and "-unsaved-active-reader" not in case
@@ -1736,7 +1759,7 @@ def check(case, engine, extension_dir):
             attributes = reader_file.lstat()
             reader_before = reader_file.read_bytes(), attributes.st_ino, attributes.st_mtime_ns
         timeout = 240 if case in ("expanded-max", "larger-max") else 45
-        version = {"expected_version": "4.8.beta3.mono.official.c51ff06e8"} if case.startswith("tab-cs-") else {}
+        version = {"expected_version": "4.8.beta3.mono.official.c51ff06e8"} if using_dotnet else {}
         result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout, **version)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
         if case == OVERSIZED_OPEN_CSHARP:
