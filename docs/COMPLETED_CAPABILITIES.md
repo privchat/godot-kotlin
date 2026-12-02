@@ -107,6 +107,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 CodeEdit 验证超预算时带主题或无主题的 when 跳转。覆盖分支可见性、已绑定或显式类型的主题、is／空值分支和 guard、分支遮蔽与别名；K2 歧义和遗漏更具体重载均拒绝。 [专项验收](../logs/development/beta3-p0-psi-when-scope/result.json)
 
+官方 beta3 CodeEdit 验证超预算时 for／while／do while 的作者作用域，覆盖循环变量、局部遮蔽、do 循环条件和离开后恢复。K2 核验 operator iterator，候选有歧义或遗漏更具体的迭代器时拒绝。 [专项验收](../logs/development/beta3-p0-psi-loop-scope/result.json)
+
 当 Int／Long 旋转前的操作数已证明非零、两个参数读取均无副作用时，内联除法与取余保留作者续行和当前局部值。官方 beta3 远程调试覆盖负位移、超宽位移、动态零分母与带副作用的实参。后两者继续使用安全快照。 [专项验收](../logs/development/beta3-p0-rotated-divisor-continuations/result.json)
 
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)

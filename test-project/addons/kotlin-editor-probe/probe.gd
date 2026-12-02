@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiloopscope":
+		call_deferred("_kotlin_budget_psi_loop_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiwhenscope":
 		call_deferred("_kotlin_budget_psi_when_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsibranchscope":
@@ -20045,6 +20047,120 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_loop_scope() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI loop scope requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.lexical.*\n"
+	prefix += "import proof.lexical.LexicalItem as ChosenItem\n"
+	var row := prefix.count("\n")
+	var inferred := """fun describe(source: LoopRange, enabled: Boolean): Int {
+    val entry: LexicalAlternative = LexicalAlternative("😃 outer")
+    for (entry in source) {
+        if (enabled) continue
+        return entry.rank(3)
+    }
+    return entry.rank(3)
+}
+"""
+	var typed := inferred.replace("for (entry in", "for (entry: ChosenItem in")
+	var range_loop := """fun describe(item: ChosenItem): Int {
+    for (index in 0..3) return item.rank(index)
+    return 0
+}
+"""
+	var while_loop := """fun describe(item: Any, enabled: Boolean): Int {
+    while (enabled && item is ChosenItem) {
+        if (enabled) return item.rank(3)
+        break
+    }
+    return 0
+}
+"""
+	var do_loop := """fun describe(): Int {
+    val cycle: LexicalAlternative = LexicalAlternative("outer")
+    do {
+        val cycle: ChosenItem = ChosenItem("😃 inner")
+    } while (cycle.rank(3) == 0)
+    return cycle.rank(3)
+}
+"""
+	var iterator_ok := await _budget_lambda_target(editor, base, prefix + inferred,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 4, "rank")
+	var typed_ok := await _budget_lambda_target(editor, base, prefix + typed,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 4, "rank")
+	var local_ok := await _analysis_probe_lookup(editor, prefix + inferred, "entry", row + 4, row + 2)
+	local_ok = local_ok and editor.text == prefix + inferred and editor.get_line(row + 2).contains("for (entry in source)")
+	var restored_ok := await _budget_lambda_target(editor, base, prefix + inferred,
+		"ZLexicalAlternative.kt", "fun rank(value: Int)", row + 6, "rank")
+	var inclusive_ok := await _budget_lambda_target(editor, base, prefix + range_loop,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 1, "rank")
+	var exclusive_ok := await _budget_lambda_target(editor, base, prefix + range_loop.replace("0..3", "0..<3"),
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 1, "rank")
+	var while_ok := await _budget_lambda_target(editor, base, prefix + while_loop,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 2, "rank")
+	var condition_ok := await _budget_lambda_target(editor, base, prefix + do_loop,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 4, "rank")
+	var condition_local_ok := await _analysis_probe_lookup(editor, prefix + do_loop, "cycle", row + 4, row + 3)
+	condition_local_ok = condition_local_ok and editor.text == prefix + do_loop and editor.get_line(row + 3).contains("😃 inner")
+	var do_restored_ok := await _budget_lambda_target(editor, base, prefix + do_loop,
+		"ZLexicalAlternative.kt", "fun rank(value: Int)", row + 5, "rank")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[while_loop.replace("item is ChosenItem", "item !is ChosenItem"), "rank", row + 2],
+		[inferred.replace("entry.rank(3)", "entry.rank(null)"), "rank", row + 4],
+		[inferred.replace("source: LoopRange", "source: AmbiguousLoop"), "rank", row + 4],
+		[inferred.replace('    val entry: LexicalAlternative = LexicalAlternative("😃 outer")', ""), "rank", row + 6],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/ZLoopExactIterator.kt"
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact iterator behind the index header")
+	if late != null:
+		late.store_string(exact.replace("operator fun LoopRange.iterator", "// " + "x".repeat(16384) + "\noperator fun LoopRange.iterator"))
+		late.close()
+	editor.text = prefix + inferred
+	var omitted := await _p5295_lookup_refused(editor, base, "rank", row + 4, editor.get_line(row + 4).find("rank") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the exact iterator")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_LOOP_SCOPE iterator=", iterator_ok, " explicit_loop_type=", typed_ok,
+		" loop_local=", local_ok, " restored_outer=", restored_ok, " closed_range=", inclusive_ok,
+		" open_range=", exclusive_ok, " while_narrow=", while_ok, " do_condition=", condition_ok,
+		" do_condition_local=", condition_local_ok, " do_restored=", do_restored_ok,
+		" wrong_guard_refused=", refusals[0], " incompatible_refused=", refusals[1], " ambiguous_iterator_refused=", refusals[2],
+		" escaped_loop_local_refused=", refusals[3], " omitted_exact_iterator_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(iterator_ok and typed_ok and local_ok and restored_ok and inclusive_ok and exclusive_ok and while_ok and condition_ok
+		and condition_local_ok and do_restored_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		"loop scope selected an incorrect binding or ignored a missing iterator")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close PSI loop scope probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_LOOP_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

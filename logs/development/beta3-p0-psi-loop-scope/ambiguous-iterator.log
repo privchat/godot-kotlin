@@ -1,0 +1,6 @@
+ambiguous-consumer.kt:3:19: error: method 'iterator()' is ambiguous for this expression. Applicable candidates:
+fun Any.iterator(): BroadIterator
+fun Left.iterator(): ExactIterator
+fun Right.iterator(): BroadIterator
+    for (value in range) return
+                  ^^^^^

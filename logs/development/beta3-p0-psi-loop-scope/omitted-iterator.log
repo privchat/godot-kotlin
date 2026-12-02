@@ -1,0 +1,3 @@
+iterator-consumer.kt:3:33: error: return type mismatch: expected 'Item', actual 'Wrong'.
+    for (value in range) return value
+                                ^^^^^

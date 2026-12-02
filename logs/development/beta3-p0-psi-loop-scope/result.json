@@ -1,0 +1,103 @@
+{
+  "baseline": "c552d82409ee5c46a6abf6bb53d548e38e805a57",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "6600f71f4352abd9cebec15bf8203b2936e115a16fbcb30481c0d3bd5e597808",
+  "binding_sha256": "48d03af708ae50486a20e1fcbe5fe6b7cb343cdbd00839ce69d952b6e5f92f3c",
+  "compiler_plugin_sha256": [
+    "61a4c3bb36ba7e6e1908efbf396ed91e5ac8aa1fbdc3982293f7698753eb708a",
+    "4d9ce09dccb4f384f1f98ee4725fa9753529fc1f9d78c8a0e491b383117d70e1"
+  ],
+  "artifact_and_sidecar_prepare_exit": 0,
+  "standalone_language_compile_exit": 0,
+  "standalone_iterator_compile_exits": {
+    "exact": 0,
+    "omitted": 1,
+    "ambiguous": 1
+  },
+  "scope_coordinates": [
+    "iteration_binding declaration_line=4 exact_utf16=128:133 operator_seeds=present",
+    "do_condition_binding declaration_line=8 exact_utf16=198:203 operator_seeds=present",
+    "restored_outer declaration_line=3 exact_utf16=222:227 operator_seeds=present"
+  ],
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiloopscope"
+      ],
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 308.5,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_LOOP_SCOPE iterator=false explicit_loop_type=false loop_local=false restored_outer=false closed_range=false open_range=false while_narrow=false do_condition=false do_condition_local=false do_restored=false wrong_guard_refused=true incompatible_refused=true ambiguous_iterator_refused=true escaped_loop_local_refused=true omitted_exact_iterator_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_LOOP_SCOPE_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiloopscope"
+      ],
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 139.0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_LOOP_SCOPE iterator=true explicit_loop_type=true loop_local=true restored_outer=true closed_range=true open_range=true while_narrow=true do_condition=true do_condition_local=true do_restored=true wrong_guard_refused=true incompatible_refused=true ambiguous_iterator_refused=true escaped_loop_local_refused=true omitted_exact_iterator_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_LOOP_SCOPE_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "when-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiwhenscope"
+      ],
+      "log": "when-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 138.9,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_WHEN_SCOPE type_test=true negated_else=true null_else=true subject_inferred=true subject_typed=true subjectless=true inner_local=true sibling_outer=true renamed_no_params=true wrong_branch_refused=true incompatible_refused=true invisible_refused=true ambiguous_refused=true omitted_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_WHEN_SCOPE_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "if-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsibranchscope"
+      ],
+      "log": "if-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 114.7,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE type_test=true nullable_guard=true inner_receiver=true restored_outer=true shadowed_local=true this=true safe=true alias=true wrong_branch_refused=true incompatible_refused=true invisible_refused=true omitted_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE_RESULT failures=0"
+      ]
+    }
+  ]
+}

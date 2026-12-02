@@ -1,0 +1,3 @@
+2513c573d28455744d4acfe03b838ecb36c81b32a0801acc089bc26a398c6684  repo/test-project/addons/kotlin-editor-probe/probe.gd
+95be70a6baa4b038b7350e8b083a33720a4aeb36e1dd77acce7c13f10fb3b43d  repo/parity/editor_tooling.py
+3a2f54de170bcd1e5cc6c420eac66c794bcfd32b4d4bb92fdcc51e349a676712  repo/binding/compiler-tools/editor-completion/host.py

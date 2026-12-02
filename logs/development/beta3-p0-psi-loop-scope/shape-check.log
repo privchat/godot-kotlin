@@ -1,0 +1,3 @@
+iteration_binding declaration_line=4 exact_utf16=128:133 operator_seeds=present
+do_condition_binding declaration_line=8 exact_utf16=198:203 operator_seeds=present
+restored_outer declaration_line=3 exact_utf16=222:227 operator_seeds=present

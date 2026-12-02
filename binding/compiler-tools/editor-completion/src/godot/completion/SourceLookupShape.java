@@ -20,15 +20,21 @@ import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry;
+import org.jetbrains.kotlin.psi.KtBreakExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
+import org.jetbrains.kotlin.psi.KtContinueExpression;
+import org.jetbrains.kotlin.psi.KtDoWhileExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
+import org.jetbrains.kotlin.psi.KtExpressionWithLabel;
 import org.jetbrains.kotlin.psi.KtFile;
+import org.jetbrains.kotlin.psi.KtForExpression;
 import org.jetbrains.kotlin.psi.KtIfExpression;
 import org.jetbrains.kotlin.psi.KtIsExpression;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
+import org.jetbrains.kotlin.psi.KtLoopExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtNullableType;
@@ -45,6 +51,7 @@ import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
 import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
+import org.jetbrains.kotlin.psi.KtWhileExpressionBase;
 
 /** Extracts a bounded authored use shape. Only the subsequent compiler run can resolve it. */
 public final class SourceLookupShape {
@@ -253,18 +260,60 @@ public final class SourceLookupShape {
         }
 
         private boolean block(KtBlockExpression block, int depth) {
-            var statements = block.getStatements();
-            if (statements.size() > 16) return false;
             frames.push(new TreeMap<>());
             try {
-                for (var statement : statements) {
-                    if (statement instanceof KtProperty property) {
-                        if (!local(property, depth, false)) return false;
-                    } else if (!expression(statement, false, depth)) {
-                        return false;
-                    }
+                return statements(block, depth);
+            } finally {
+                frames.pop();
+            }
+        }
+
+        private boolean statements(KtBlockExpression block, int depth) {
+            var statements = block.getStatements();
+            if (statements.size() > 16) return false;
+            for (var statement : statements) {
+                if (statement instanceof KtProperty property) {
+                    if (!local(property, depth, false)) return false;
+                } else if (!expression(statement, false, depth)) {
+                    return false;
                 }
-                return true;
+            }
+            return true;
+        }
+
+        private boolean forLoop(KtForExpression loop, int depth) {
+            var parameter = loop.getLoopParameter();
+            if (parameter == null || loop.getDestructuringDeclaration() != null
+                    || !expression(loop.getLoopRange(), false, depth)) return false;
+
+            // The compiler introduces these calls even though the source only writes `in`.
+            names.add("iterator");
+            names.add("hasNext");
+            names.add("next");
+            frames.push(new TreeMap<>());
+            try {
+                var declared = parameter.getTypeReference();
+                boolean bound = declared == null ? bindName(parameter.getNameIdentifier())
+                        : bind(parameter.getNameIdentifier(), declared);
+                return bound && expression(loop.getBody(), false, depth);
+            } finally {
+                frames.pop();
+            }
+        }
+
+        private boolean whileLoop(KtWhileExpressionBase loop, int depth) {
+            var body = loop.getBody();
+            var condition = loop.getCondition();
+            if (!(loop instanceof KtDoWhileExpression)) {
+                return expression(condition, false, depth) && expression(body, false, depth);
+            }
+            if (!(body instanceof KtBlockExpression blockBody)) {
+                return expression(body, false, depth) && expression(condition, false, depth);
+            }
+            // Kotlin exposes direct do-block declarations to the trailing condition.
+            frames.push(new TreeMap<>());
+            try {
+                return statements(blockBody, depth) && expression(condition, false, depth);
             } finally {
                 frames.pop();
             }
@@ -352,6 +401,13 @@ public final class SourceLookupShape {
             if (value instanceof KtConstantExpression) return true;
             if (value instanceof KtParenthesizedExpression group) return expression(group.getExpression(), false, nested);
             if (!selector && value instanceof KtBlockExpression block) return block(block, nested);
+            if (!selector && value instanceof KtForExpression loop) return forLoop(loop, nested);
+            if (!selector && value instanceof KtWhileExpressionBase loop) return whileLoop(loop, nested);
+            if (!selector && value instanceof KtExpressionWithLabel jump
+                    && (jump instanceof KtBreakExpression || jump instanceof KtContinueExpression)) {
+                return jump.getTargetLabel() == null
+                        && PsiTreeUtil.getParentOfType(jump, KtLoopExpression.class, true, KtNamedFunction.class) != null;
+            }
             if (!selector && value instanceof KtReturnExpression returned) {
                 return returned.getTargetLabel() == null && expression(returned.getReturnedExpression(), false, nested);
             }
@@ -395,6 +451,8 @@ public final class SourceLookupShape {
             if (!selector && value instanceof KtBinaryExpression binary) {
                 var token = binary.getOperationToken();
                 if (token == KtTokens.EQEQ || token == KtTokens.EXCLEQ) names.add("equals");
+                else if (token == KtTokens.RANGE) names.add("rangeTo");
+                else if (token == KtTokens.RANGE_UNTIL) names.add("rangeUntil");
                 else if (token != KtTokens.ELVIS && token != KtTokens.ANDAND && token != KtTokens.OROR
                         && token != KtTokens.EQEQEQ && token != KtTokens.EXCLEQEQEQ) return false;
                 return expression(binary.getLeft(), false, nested) && expression(binary.getRight(), false, nested);
