@@ -1,0 +1,29 @@
+{
+  "headless": true,
+  "clean_checkout": "9472cfe52afa95d53b34f6e07b55120e95265a8f",
+  "exits": {
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "codeedit": 0,
+    "csharp_kotlin_audio_metadata": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "fb53c5efdb1afd9612aa594e2df0cabfb0c09167d165ae82193964c7df25f86b",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "audio.log": "6b6f8fb49452c9013c37f922f55a60343ee4fc5f246e83483c21a4e428857f67",
+    "build.log": "0836206f54fe8f2dd6a45f05802c0c501c2f3912b68245b0c197afa7cb64f646",
+    "codeedit.log": "3375b2a041f3365065f2e7cc7626dc6dddc2f9a51a827e9479ab14863b7f3246",
+    "debugger-engine.log": "23e38d3014f9128696b117dc61f7d7512add141667cbc778e642a79f9b1312e3",
+    "debugger.log": "84171b5107615a3c58f5da58eb857b2e8305e5dfc7a605bdff248e31c4258123",
+    "git.json": "a83f2b743fe925d79b9a590d3003b42c9d8df9dcc61782506b41a622d587f686",
+    "git.log": "bccec0a253e80f67702e680627f49edce7ff3f3f87ad2174fe93f1ff5241ed6b",
+    "kbudgetcombinedrenamedchain.log": "fddf2783f9a5d7dcb2327a84c94c70a2e099c15492fcf063f4ff2f27731578b6",
+    "reference-logs/csharp-reference-audio-playlist-metadata-csharp.log": "2561285603c67d55f4bd9d88e80a827805f6c6f311b70e58a26e302cc97d329c",
+    "reference-logs/csharp-reference-audio-playlist-metadata-kotlin.log": "2e7d4cca0ae000d0686b9e3a18d06bd8cd297c09c5c1d2214a8a4e2f7eeca90f",
+    "reference-logs/csharp-reference-codesign.log": "a24190959c164440fb43d02a0acb92d515cef92d0c31065c87fd5f602fb2727a",
+    "reference-result.json": "1f20df4635e038c6d7225573be2543949f92d7a670ba7c510191830ae0e90cad",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}
