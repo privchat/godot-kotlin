@@ -5007,6 +5007,7 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
 
 
 GROUPED_DIRECTORY_ROOTS = ("witness-a/content", "witness-b/content")
+GROUPED_ADDITIONAL_ROOTS = ("witness-c/content", "witness-d/content", "witness-e/content")
 GROUPED_DIRECTORY_FILE_COUNT = 20
 GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "single-overflow": 65,
                                 "single-no-witness": 33, "single-parent-replaced": 33,
@@ -5076,7 +5077,14 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-structure-retained-interior-double-shared-parent-pair-parent-replaced": 33,
                                 "single-structure-retained-interior-double-shared-parent-pair-no-witness": 33,
                                 "single-structure-retained-interior-double-shared-parent-pair-edited": 33,
-                                "single-structure-retained-interior-double-shared-parent-pair-multiple": 33}
+                                "single-structure-retained-interior-double-shared-parent-pair-multiple": 33,
+                                "single-structure-retained-interior-double-shared-parent-wide-target": 33,
+                                "single-structure-retained-interior-double-shared-parent-wide-original": 34,
+                                "single-structure-retained-interior-double-shared-parent-wide-late": 33,
+                                "single-structure-retained-interior-double-shared-parent-wide-parent-replaced": 33,
+                                "single-structure-retained-interior-double-shared-parent-wide-no-witness": 33,
+                                "single-structure-retained-interior-double-shared-parent-wide-parent-limit": 33,
+                                "single-structure-retained-interior-double-shared-parent-wide-nested-parent": 33}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
@@ -5085,10 +5093,19 @@ GROUPED_MIXED_TARGET_ROOT = "z-target"
 GROUPED_SHARED_PARENT_SUBTREES = ("z-fragments-a", "z-fragments-b")
 
 
-def shared_parent_subtrees(foreign_parent):
+def grouped_extra_parents(fixture):
+    if "-shared-parent-wide-" in fixture:
+        if fixture.endswith("-nested-parent"):
+            return (GROUPED_DIRECTORY_ROOTS[0] + "/nested-parent", GROUPED_ADDITIONAL_ROOTS[1])
+        return GROUPED_ADDITIONAL_ROOTS[:3 if fixture.endswith("-parent-limit") else 2]
+    return GROUPED_ADDITIONAL_ROOTS[:1] if fixture.endswith("-third-parent") else ()
+
+
+def shared_parent_subtrees(foreign_parent, extra=()):
     first, second = GROUPED_DIRECTORY_ROOTS
     return (f"{first}/{GROUPED_SHARED_PARENT_SUBTREES[0]}",
-            f"{second if foreign_parent else first}/{GROUPED_SHARED_PARENT_SUBTREES[1]}")
+            f"{second if foreign_parent else first}/{GROUPED_SHARED_PARENT_SUBTREES[1]}",
+            *(f"{parent}/z-fragments-{index}" for index, parent in enumerate(extra, 3)))
 
 
 
@@ -5099,13 +5116,13 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     fixture = case.removeprefix("receipt-before-missing-grouped-file-").removesuffix("-original-direction")
     single_count = GROUPED_SINGLE_PARENT_COUNTS.get(fixture)
     shared_parent_group = "-shared-parent-" in fixture
-    two_parents = "-shared-parent-pair-" in fixture
-    foreign_parent = two_parents or fixture.endswith("-different-parent")
-    shared_roots = tuple(child / path for path in shared_parent_subtrees(foreign_parent)) if shared_parent_group else ()
+    wide = "-shared-parent-wide-" in fixture
+    multiple_parents = "-shared-parent-pair-" in fixture or wide
+    foreign_parent = multiple_parents or fixture.endswith("-different-parent")
+    extra_parents = grouped_extra_parents(fixture)
+    shared_roots = tuple(child / path for path in shared_parent_subtrees(foreign_parent, extra_parents if wide else ())) if shared_parent_group else ()
     parent_dirs = GROUPED_DIRECTORY_ROOTS[:1] if single_count and not foreign_parent else GROUPED_DIRECTORY_ROOTS
-    third_parent = fixture.endswith("-third-parent")
-    if third_parent:
-        parent_dirs += ("witness-c/content",)
+    parent_dirs += extra_parents
     parents = [(child / directory) for directory in parent_dirs]
     structural = fixture.startswith("single-structure-")
     partial = fixture.startswith("single-structure-partial-")
@@ -5123,7 +5140,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     refused_at_preview = fixture in ("single-overflow", "single-no-witness",
                                      "single-structure-edited", "single-structure-partial-no-witness",
                                      "single-structure-partial-edited") or fixture.endswith((
-                                         "-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness", "-multiple", "-different-parent", "-one-sided", "-third-parent"))
+                                         "-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness", "-multiple", "-different-parent", "-one-sided", "-parent-limit", "-nested-parent"))
     parent_replaced = fixture.endswith("-parent-replaced")
     if ordinary_with_opposite:
         shutil.rmtree(retained_path)
@@ -5175,7 +5192,9 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     structural_paths += tuple(path for slot in structural_paths if slot.is_dir() for path in slot.rglob("*"))
     parent_identity = {parent: (parent.lstat().st_dev, parent.lstat().st_ino) for parent in parents}
     ordinary_missing = sorted(path for parent in parents for path in parent.glob("asset-*.bin"))
-    assert len(ordinary_missing) == (single_count or GROUPED_DIRECTORY_FILE_COUNT * len(parents)) + (2 if two_parents else 0) + third_parent, case
+    loose_count = single_count or GROUPED_DIRECTORY_FILE_COUNT * len(parents)
+    loose_count += (2 if multiple_parents else 0) + len(extra_parents) * (2 if wide else 1)
+    assert len(ordinary_missing) == loose_count, case
     slot = "flatten" if original else "reshape"
     file_slot = child / ("reshape" if original else "flatten")
     interior_directory = None
@@ -5226,7 +5245,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="", restore_original_file=original,
                    expect_grouped_missing_count=True, recovery_refused_at_preview=refused_at_preview,
                    mixed_staging=whole_and_partial, expect_leaf_mixed_staging=whole_and_partial)
-    if whole_and_partial and refused_at_preview and not two_parents:
+    if whole_and_partial and refused_at_preview and not multiple_parents:
         reason = (fixture.removeprefix("single-structure-retained-interior-").removeprefix("double-") if retain_other_slot else
                   whole.removeprefix("and-partial-").removeprefix("and-interior-").removeprefix("and-ancestor-"))
         reason = reason.removeprefix("shared-parent-")
@@ -5240,12 +5259,13 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             "different-parent": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "one-sided": "directory recovery requires between 1 and 32 missing files",
         }[reason]
-    if two_parents and refused_at_preview:
+    if multiple_parents and refused_at_preview:
         payload["expected_recovery_refusal"] = {
             "witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
             "edited": "submodule file bytes differ from the recorded trees",
             "multiple": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "overflow": "directory recovery requires between 1 and 64 missing files",
+            "limit": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "parent": "grouped directory recovery requires at most 32 files per subtree or loose parent",
         }[fixture.rsplit("-", 1)[1]]
     if late:
@@ -5256,7 +5276,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
         else:
             payload["late_recovery_directory"] = interior_directory.relative_to(child).as_posix()
     if parent_replaced:
-        payload["late_trusted_parent"] = (parent_dirs[1] if two_parents else retained_name or
+        payload["late_trusted_parent"] = (parent_dirs[-1] if multiple_parents else retained_name or
                                           (slot if whole_and_interior and not shared_roots else parent_dirs[0]))
     early_exchange = None
     if retained_path and not refused_at_preview and not parent_replaced:
@@ -7262,9 +7282,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                                     for case in cases or ())
     grouped_retained_opposite_fixture = any("-retained-interior-" in case for case in cases or ())
     grouped_shared_parent_fixture = any("-shared-parent-" in case for case in cases or ())
-    two_ordinary_parents = any("-shared-parent-pair-" in case for case in cases or ())
-    third_ordinary_parent = any(case.endswith("-third-parent") for case in cases or ())
-    grouped_shared_foreign = two_ordinary_parents or any(case.endswith("-different-parent") for case in cases or ())
+    wide_ordinary_parents = any("-shared-parent-wide-" in case for case in cases or ())
+    multiple_ordinary_parents = wide_ordinary_parents or any("-shared-parent-pair-" in case for case in cases or ())
+    extra_ordinary_parents = next((extras for case in cases or () if (extras := grouped_extra_parents(case))), ())
+    grouped_shared_foreign = multiple_ordinary_parents or any(case.endswith("-different-parent") for case in cases or ())
     grouped_shared_target_only = any(case.endswith("-shared-parent-one-sided") for case in cases or ())
     grouped_add_tail = any("-retained-interior-double-" in case or case.endswith("-retained-interior-multiple")
                            for case in cases or ())
@@ -7377,9 +7398,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             case == "receipt-before-missing-grouped-file-" + name or
             case == "receipt-before-missing-grouped-file-" + name + "-original-direction"
             for case in cases or ())), None)
-        directories = GROUPED_DIRECTORY_ROOTS[:1] if single and not two_ordinary_parents else GROUPED_DIRECTORY_ROOTS
-        if third_ordinary_parent:
-            directories += ("witness-c/content",)
+        directories = GROUPED_DIRECTORY_ROOTS[:1] if single and not multiple_ordinary_parents else GROUPED_DIRECTORY_ROOTS
+        directories += extra_ordinary_parents
         for directory in directories:
             subtree = leaf / directory
             subtree.mkdir(parents=True)
@@ -7387,12 +7407,12 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 grouped_mixed_fixture and directory == GROUPED_DIRECTORY_ROOTS[1] and not grouped_retirement)
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             omit_witness = single and single.endswith("-no-witness") and (
-                not two_ordinary_parents or directory == GROUPED_DIRECTORY_ROOTS[1])
+                not multiple_ordinary_parents or directory == directories[-1])
             if not omit_witness:
                 witness.write_bytes(b"unchanged ordinary parent witness")
                 grouped_paths.append(witness.relative_to(leaf).as_posix())
-            file_count = (1 if directory == "witness-c/content" else
-                          2 if two_ordinary_parents and directory == GROUPED_DIRECTORY_ROOTS[1] else
+            file_count = ((2 if wide_ordinary_parents else 1) if directory in extra_ordinary_parents else
+                          2 if multiple_ordinary_parents and directory == GROUPED_DIRECTORY_ROOTS[1] else
                           GROUPED_SINGLE_PARENT_COUNTS[single] if single else
                           3 if grouped_small_partial_mix else GROUPED_COMBINED_CAP_FILE_COUNT
                           if grouped_combined_cap else GROUPED_DIRECTORY_FILE_COUNT)
@@ -7401,14 +7421,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
                 grouped_paths.append(leaf_path.relative_to(leaf).as_posix())
     if grouped_shared_parent_fixture:
-        for offset, relative in enumerate(shared_parent_subtrees(grouped_shared_foreign)):
+        for offset, relative in enumerate(shared_parent_subtrees(grouped_shared_foreign, extra_ordinary_parents if wide_ordinary_parents else ())):
             names = ("data.bin", "deep/leaf.bin") if offset == 0 else ("data.bin",)
             for filename in names:
                 path = leaf / relative / filename
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(f"ordinary original subtree {relative}/{filename}\0".encode())
                 grouped_paths.append(path.relative_to(leaf).as_posix())
-            if grouped_shared_foreign and not two_ordinary_parents and offset == 1:
+            if grouped_shared_foreign and not multiple_ordinary_parents and offset == 1:
                 path = leaf / relative / ".." / "witness.bin"
                 path.write_bytes(b"unchanged tracked sibling in different parent")
                 grouped_paths.append(path.resolve().relative_to(leaf).as_posix())
@@ -7973,9 +7993,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 if grouped_exchange_fixture:
                     directory_paths += ("ward-a", "ward-b")
                 if grouped_directory_fixture:
-                    directory_paths += GROUPED_DIRECTORY_ROOTS
+                    directory_paths += (*GROUPED_DIRECTORY_ROOTS, *extra_ordinary_parents)
                 if grouped_shared_parent_fixture:
-                    shared_roots = shared_parent_subtrees(grouped_shared_foreign)
+                    shared_roots = shared_parent_subtrees(grouped_shared_foreign, extra_ordinary_parents if wide_ordinary_parents else ())
                     directory_paths += (*shared_roots, f"{shared_roots[0]}/deep")
                 if grouped_ancestor_fixture:
                     directory_paths += ("world", GROUPED_STRUCTURAL_ANCESTOR)

@@ -1,0 +1,185 @@
+{
+  "shared_base": "0ba2ed134ff8fcc6207cdf36b34abfbcc0ec0afb",
+  "candidate_context": "Verified R148 and R149 source patches applied privately atop the shared base.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "debug_dylib_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "debug_product_provenance": "Copied from the signed R143 isolated gate. No native binding source changed in this patch.",
+  "source_sha256": {
+    "submodule_step_receipt.py": "f8f73104b5f4250a0aff2c3e15a1247911924edbf4fc2ae1476cb0a166163198",
+    "parity/editor_vcs.py": "d5bb1becb8d5a46d92ac0f8ac2c126e3ec3ee88811fe3d1a8d30b90bf781b59a",
+    "dev.py": "dce27584d821f7a9d8d37dc22128e1c95e49f6c19dbbd80dc2dc2a1a93d94e6e"
+  },
+  "headless_runner": "python3 -B parity/editor_vcs.py --grouped-missing-file-case <mode> --evidence <json>",
+  "raw_sha256": "e2dcf990a7228c2e8f319ae57d7de564ab3a14770ddf4a804e5b14b385d5cd74",
+  "cases": {
+    "baseline": {
+      "exit": 1,
+      "log_sha256": "a2a31ee4fecd5198f05228643b402360b068b6cc994b6cc77c9c3f65183ad83f"
+    },
+    "candidate-target": {
+      "exit": 0,
+      "log_sha256": "0b1de9aa667a46b46f7c03bef34c5f8012e23e35ce5dce0bd057f1a75a7ba9b9",
+      "requested": 47,
+      "restored": 47,
+      "exchanges": [
+        {
+          "slot": "tail-shape",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "file"
+        },
+        {
+          "slot": "z-original",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        }
+      ],
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "interruption_exit": -9,
+      "preserved": true
+    },
+    "single-shared-parent-pair-third-parent": {
+      "exit": 0,
+      "elapsed_s": 83.437,
+      "restored": 39,
+      "requested": 39,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "d50bd4d1f52364574c34a5cc02cd53454ab6a8ac1c91725f34bccec5f27a00a7",
+      "json_sha256": "29cde94e4ce67cb1eb016585a4b47b5b9dfd4c7ac8022369785f4b37dbdc4711"
+    },
+    "single-structure-retained-interior-double-shared-parent-pair-target": {
+      "exit": 0,
+      "elapsed_s": 122.716,
+      "restored": 41,
+      "requested": 41,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "59415f0c191a2538867eb771dd9070fee715b1831ea227b8c02779d9331440ed",
+      "json_sha256": "7f9587f1f337f3a04f6a3679e90a26e10ee17a6fdcf1238502a51609f21b5ac7"
+    },
+    "single-structure-retained-interior-double-shared-parent-wide-late": {
+      "exit": 0,
+      "elapsed_s": 14.471,
+      "restored": 0,
+      "requested": 47,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "da85f219aa9fd02908c2299daad70e0f60bea9e2b0c06c58c0b896024b135281",
+      "json_sha256": "21f28f3bc6d95a4f53f3feafc178b6606ab5e4ec08916bb619f4389ea11aaf4e"
+    },
+    "single-structure-retained-interior-double-shared-parent-wide-nested-parent": {
+      "exit": 0,
+      "elapsed_s": 10.883,
+      "restored": 0,
+      "requested": 47,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "63676ee1aec082172bcdb869db662f8851da1411a38ffdcd87809688bcd70239",
+      "json_sha256": "462d1ccb0322fc3dc5d32ad8acb1395b059e9437aa6dff2ff2f5be594529b7ce"
+    },
+    "single-structure-retained-interior-double-shared-parent-wide-no-witness": {
+      "exit": 0,
+      "elapsed_s": 10.707,
+      "restored": 0,
+      "requested": 47,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "227b0ea2f8c0b76c744478d528694d842fb516ae06898b10953b69498250cc6d",
+      "json_sha256": "8bd3314cb2f0d5af163ddac2b02752767dbdb0118f3631320b1f2839d502acc9"
+    },
+    "single-structure-retained-interior-double-shared-parent-wide-original": {
+      "exit": 0,
+      "elapsed_s": 160.525,
+      "restored": 48,
+      "requested": 48,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "exchanges": [
+        {
+          "slot": "tail-shape",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        },
+        {
+          "slot": "vault",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "file"
+        }
+      ],
+      "log_sha256": "4681e5fb4d24e0d81f569270007d34ed739aabe273da4dab5e1ea94d9a4c05ad",
+      "json_sha256": "aa1a4333d66e11197c86fb57bc4ea6173a7226d0396f97933157609f06a55dba"
+    },
+    "single-structure-retained-interior-double-shared-parent-wide-parent-limit": {
+      "exit": 0,
+      "elapsed_s": 12.068,
+      "restored": 0,
+      "requested": 50,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "21d93b139fde85f06dec48852aa5f98fd86550ef25920562f2f32a2a1b84ca58",
+      "json_sha256": "b4d02ddf44fefc04cedc298eda288f91a4652192c885e294a48ab91869d43ff8"
+    },
+    "single-structure-retained-interior-double-shared-parent-wide-parent-replaced": {
+      "exit": 0,
+      "elapsed_s": 13.244,
+      "restored": 0,
+      "requested": 47,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "log_sha256": "b8ef707b95e4d3fc4441bd6c3034d33ff288c19dd3c9f4f5b65ec8a4795dd3ab",
+      "json_sha256": "a50f4c454dac1c6edf1de8922541eb95c1b59190a762e64ea594389f5c3dec41"
+    }
+  }
+}

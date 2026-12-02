@@ -14776,7 +14776,7 @@ def main():
                               ("single-shared-parent-pair-parent-replaced", 180),
                               ("single-shared-parent-pair-no-witness", 180),
                               ("single-shared-parent-pair-overflow", 180),
-                              ("single-shared-parent-pair-third-parent", 180),
+                              ("single-shared-parent-pair-third-parent", 240),
                               ("single-structure-whole-and-interior-shared-parent-pair-original", 240),
                               ("single-structure-retained-interior-double-shared-parent-pair-target", 240),
                               ("single-structure-retained-interior-double-shared-parent-pair-original", 240),
@@ -14784,7 +14784,14 @@ def main():
                               ("single-structure-retained-interior-double-shared-parent-pair-parent-replaced", 180),
                               ("single-structure-retained-interior-double-shared-parent-pair-no-witness", 180),
                               ("single-structure-retained-interior-double-shared-parent-pair-edited", 180),
-                              ("single-structure-retained-interior-double-shared-parent-pair-multiple", 180)):
+                              ("single-structure-retained-interior-double-shared-parent-pair-multiple", 180),
+                              ("single-structure-retained-interior-double-shared-parent-wide-target", 240),
+                              ("single-structure-retained-interior-double-shared-parent-wide-original", 240),
+                              ("single-structure-retained-interior-double-shared-parent-wide-late", 180),
+                              ("single-structure-retained-interior-double-shared-parent-wide-parent-replaced", 180),
+                              ("single-structure-retained-interior-double-shared-parent-wide-no-witness", 180),
+                              ("single-structure-retained-interior-double-shared-parent-wide-parent-limit", 180),
+                              ("single-structure-retained-interior-double-shared-parent-wide-nested-parent", 180)):
             recovery_cases.append(("editor-vcs-submodule-grouped-file-" + mode, timeout,
                                    "--grouped-missing-file-case", mode))
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",

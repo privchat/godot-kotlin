@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+中断后的 Git 恢复可按见证恢复四个互不重叠父目录中的散文件与完整子树，在正反两向恢复 47／48 个文件后分别核验两处保留结构交换，缺见证或路径被替换仍拒绝。 [专项证据](../logs/development/beta3-p0-submodule-four-witnessed-parents/manifest.json)
+
 暂停的存储回调可读取有界标准 List／Map 中的不可变 Godot 数学值和空槽。回调清空原集合后仍显示入口快照，自定义容器不会调用作者访问器，超限只报告说明。 [专项证据](../logs/development/beta3-p0-stored-math-rows/result.json)
 
 EditorExportPlatform 的 PCK、ZIP 与补丁保存方法提供类型化结果和共享库清单，嵌入范围保留原生 64 位数值。官方 beta3 标准版和 .NET 版产物均由独立无头进程挂载读取。 [专项证据](../logs/development/beta3-p0-editor-export-archives/result.json)
