@@ -234,6 +234,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_branch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidestructuredscope":
 		call_deferred("_kotlin_budget_psi_destructured_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferredlocals":
+		call_deferred("_kotlin_budget_psi_inferred_locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiordinaryscope":
 		call_deferred("_kotlin_budget_psi_ordinary_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsifunctionscope":
@@ -22553,6 +22555,89 @@ func _kotlin_budget_psi_destructured_scope() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close destructuring scope probe")
 	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_inferred_locals() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "inferred locals require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.inferredlocal.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(seed: LocalExact): Int {
+    return seed.localRank(3)
+}
+"""
+	var constructed := """fun inspect(): Int {
+    val current = LocalExact()
+    return current.localRank(3)
+}
+"""
+	var named_factory := """fun inspect(seed: LocalSeed): Int {
+    val current = chooseLocal(seed, count = 3)
+    val copied = current
+    return copied.localRank(3)
+}
+"""
+	var shadowing := """fun inspect(seed: LocalSeed): Int {
+    val current = chooseLocal(seed, count = 3)
+    if (true) {
+        val current = LocalBroad()
+        return current.localRank(3)
+    }
+    return current.localRank(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 1, "localRank")
+	var constructor := await _budget_lambda_target(editor, base, prefix + constructed,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 2, "localRank")
+	var copied := await _budget_lambda_target(editor, base, prefix + named_factory,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 3, "localRank")
+	var inner := await _budget_lambda_target(editor, base, prefix + shadowing,
+		"LocalBroad.kt", "fun localRank(value: Int)", row + 4, "localRank")
+	var outer := await _budget_lambda_target(editor, base, prefix + shadowing,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 6, "localRank")
+	editor.text = prefix + named_factory.replace("count = 3", "count = \"invalid\"")
+	var wrong_argument := await _p5295_lookup_refused(editor, base, "localRank", row + 3,
+		editor.get_line(row + 3).find("localRank") + 1)
+	var omitted_path := "res://scripts/ZLocalExactFactory.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "exact inferred local factory witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + named_factory
+	var omitted := await _p5295_lookup_refused(editor, base, "localRank", row + 3,
+		editor.get_line(row + 3).find("localRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore inferred local factory witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=", control, " constructor=", constructor,
+		" copied_factory=", copied, " inner=", inner, " outer=", outer, " wrong_argument_refused=", wrong_argument,
+		" omitted_factory_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and constructor and copied and inner and outer and wrong_argument and omitted and unchanged and indexed,
+		"inferred local scope did not preserve exact members or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close inferred local probe")
+	print("KOTLIN_BUDGET_PSI_INFERRED_LOCALS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_ordinary_scope() -> void:

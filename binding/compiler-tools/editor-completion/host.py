@@ -4759,6 +4759,7 @@ class LookupShape(NamedTuple):
     named_local_scope: bool = False
     callback_body: bool = False
     destructured_scope: bool = False
+    inferred_local_scope: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4832,6 +4833,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     named_local_scope = False
     callback_body = False
     destructured_scope = False
+    inferred_local_scope = False
     chain_imports = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
@@ -4878,6 +4880,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and row == "DESTRUCTURED_SCOPE" and not destructured_scope:
             destructured_scope = True
+            continue
+        if lexical is not None and row == "INFERRED_LOCAL_SCOPE" and not inferred_local_scope:
+            inferred_local_scope = True
             continue
         if lexical is not None and receiver_chain and row.startswith("CHAIN_IMPORT\t"):
             package, _, name = row[13:].rpartition(".")
@@ -4939,7 +4944,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
                        tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback,
-                       named_local_scope, callback_body, destructured_scope)
+                       named_local_scope, callback_body, destructured_scope, inferred_local_scope)
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -4977,6 +4982,7 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     receiver_menu = receiver_menu_prefix is not None
     implicit = receiver_chain_operators(declarations) if (shape.receiver_chain or shape.authored_callback
                                                          or shape.named_local_scope or shape.destructured_scope
+                                                         or shape.inferred_local_scope
                                                          or receiver_menu) else frozenset()
     if any(key not in declarations for key in shape.chain_imports):
         return False
@@ -5049,7 +5055,7 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
         add(name, package, 0)
     if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write"
             or shape.receiver_chain or shape.effects or shape.authored_callback or shape.named_local_scope
-            or shape.destructured_scope or receiver_menu
+            or shape.destructured_scope or shape.inferred_local_scope or receiver_menu
             or "by" in active.references):
         if not expand(active, 0):
             return False
@@ -5417,6 +5423,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                                                                            or lookup_shape.authored_callback
                                                                            or lookup_shape.named_local_scope
                                                                            or lookup_shape.destructured_scope
+                                                                           or lookup_shape.inferred_local_scope
                                                                            or receiver_menu)), drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
@@ -5470,7 +5477,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         # unresolved. The independent legacy proof applies to unrecognized syntax.
         prune_scope = (lookup_shape.receiver_chain or lookup_shape.effects or lookup_shape.kind == "write"
                        or lookup_shape.authored_callback or lookup_shape.named_local_scope
-                       or lookup_shape.destructured_scope or receiver_menu)
+                       or lookup_shape.destructured_scope or lookup_shape.inferred_local_scope or receiver_menu)
         chain_closure = set() if prune_scope and receiver_chain_stubs is not None else None
         missing_packages = set() if chain_closure is not None else None
         jump_scope = not scan_dropped and psi_jump_scope_proven(
@@ -5878,7 +5885,7 @@ def main():
                         if (scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.initialization
                                 or lookup_shape.generic_owner or lookup_shape.delegated or lookup_shape.receiver_chain
                                 or lookup_shape.authored_callback or lookup_shape.named_local_scope
-                                or lookup_shape.destructured_scope
+                                or lookup_shape.destructured_scope or lookup_shape.inferred_local_scope
                                 or lookup_shape.kind in ("type", "invoke", "write")):
                             if lookup:
                                 verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)

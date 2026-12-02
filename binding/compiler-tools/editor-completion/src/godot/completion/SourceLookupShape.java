@@ -210,6 +210,7 @@ public final class SourceLookupShape {
             }
             if (lexical.namedLocalScope) out.append("NAMED_LOCAL_SCOPE\n");
             if (lexical.destructuredScope) out.append("DESTRUCTURED_SCOPE\n");
+            if (lexical.inferredLocalScope) out.append("INFERRED_LOCAL_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
@@ -250,6 +251,7 @@ public final class SourceLookupShape {
         private boolean authoredLambdaBody;
         private boolean namedLocalScope;
         private boolean destructuredScope;
+        private boolean inferredLocalScope;
         private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
@@ -805,9 +807,15 @@ public final class SourceLookupShape {
             }
             if (!expression(initializer, false, depth)) return false;
             if (declared != null) return bind(property.getNameIdentifier(), declared);
-            // A when subject can copy a binding whose type was already proved by this scope.
-            return subject && initializer instanceof KtNameReferenceExpression reference
-                    && binding(reference.getReferencedName()) != null && bindName(property.getNameIdentifier());
+            boolean copiesBinding = initializer instanceof KtNameReferenceExpression reference
+                    && binding(reference.getReferencedName()) != null;
+            // Keep the existing narrower proof for an inferred when subject.
+            if (subject) return copiesBinding && bindName(property.getNameIdentifier());
+            if (property.getModifierList() != null || (!copiesBinding && !(initializer instanceof KtCallExpression)))
+                return false;
+            // The initializer's candidates are part of the witness. FIR decides the resulting type.
+            inferredLocalScope = true;
+            return bindName(property.getNameIdentifier());
         }
 
         private boolean cases(KtWhenExpression choice, int depth) {

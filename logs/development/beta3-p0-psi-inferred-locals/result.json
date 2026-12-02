@@ -1,0 +1,90 @@
+{
+  "tested_base_sha": "d436f837953f485d025a29b34ffaabbe8f923dc5",
+  "apply_check_sha": "1c7c477310fa27ab9b6d59fd6db373db12f9cde4",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "65092045e34c0adcc1db8e5dbcdad469579ae43db6ad23a952dbea7d83604505",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "4c530fd5b9a851cca51931f3547c09b355c259079b2533d2deeee53f7ffcb836",
+    "parity/editor_tooling.py": "419130ae2cb8d0dd136135d08aa37061b8157217b73212c488c460044ba2a1ad",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "1c1c536422a93324565e2cd5a209dc1e524c8b0862c3b909fae7db22efe95cc2",
+    "binding/compiler-tools/editor-completion/host.py": "e2c35079278ecf5e2b986fae6e0c96f54bbf810128fa14d5b4995f146ad0ff99",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "a46ced73ad57dc0862ec5cf847d5445a9fa006fc6a30e4be7e40cfa03edf0bf0"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "a89f554390a8385965bd7dc5241728cfbfa48ab800ea03a0a97724283364f0b5",
+    "binding/compiler-tools/editor-completion/host.py": "df5ced70a3654a79737ed05df104ac71ce843973f71d7e7614e17e41c0ced1df",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "819db738b51fa9ced6688612f3e2e4fb3025467481c510b8e01d47294bca7c30"
+  },
+  "source_patch_sha256": "0aac619605ed141a6c38ad2088e3006c44773baaeec219518f5a471bb450ef68",
+  "scope": "Bounded ordinary immutable inferred local values initialized by an unqualified construction, factory call or an existing binding. Preserve initializer precedence and capture input dependencies. The exact overload requires a complete candidate closure and clean FIR.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredlocals",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 22.6,
+      "flags": {
+        "control": true,
+        "constructor": true,
+        "copied_factory": true,
+        "inner": true,
+        "outer": true,
+        "wrong_argument_refused": false,
+        "omitted_factory_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredlocals",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 59.7,
+      "flags": {
+        "control": true,
+        "constructor": true,
+        "copied_factory": true,
+        "inner": true,
+        "outer": true,
+        "wrong_argument_refused": true,
+        "omitted_factory_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "existing_ordinary_scope_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiordinaryscope",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 112.6
+    }
+  },
+  "raw_sha256": "ac1f93c2d630699b7fcd0a0413c72ec5b4d1bc989f27ed555d611a8b6585275b",
+  "raw_members_sha256": {
+    "baseline-final-kbudgetpsiinferredlocals.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-final-kbudgetpsiinferredlocals-engine.log": "2140bf1e4ccea29dc95ad23e3b76064e61297593f7bf407b31e14cdfca6bfa81",
+    "baseline-final-kbudgetpsiinferredlocals-runner.log": "494d7b4f7c60c4c8e4ea8be8c28b100c09963ab44ee1c31ae18781b71e7d1217",
+    "candidate-final-kbudgetpsiinferredlocals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-final-kbudgetpsiinferredlocals-engine.log": "456b5af98863492c9dca0882e9c0f76ea6879a7a9e83a84518a87fb468aa7d55",
+    "candidate-final-kbudgetpsiinferredlocals-runner.log": "62e195de4bb0aca70980fda7f157b46b8b80f0da7ffcc9679d78824af6a730ae",
+    "candidate-final-kbudgetpsiordinaryscope.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-final-kbudgetpsiordinaryscope-engine.log": "5eaa9b9d007e4d2dd0168305fc100b5cee94a195024837883559d24c30d59ec8",
+    "candidate-final-kbudgetpsiordinaryscope-runner.log": "4ba5a7f419c24c66ad1b7068b828aaf8be22e65f7cd1a0edf90960b005a8171c",
+    "codesign-final.log": "12c837128cf48fe09e7885452c76480ce77ad9055cdab7228083f540b052e79b",
+    "codesign-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native-copy.sha": "b3a8caf650e67841ac600d3581794e8dacf16fd754d933ec839006cfabb6ef3f",
+    "source.sha": "eec3e971094736e5da06c997536ad8a0f4301a39ad78aa2dd0260caf1731a6ef",
+    "apply-check.sha": "0d920a281dd2635a6b0ac2ef65a8543623b1e0e9e85d16d5286c71105533741c",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab",
+    "baseline-inferred-shape.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate-inferred-shape.log": "ab4d2c00b1aa37ff5206ce63c6bc52e8e0e9f558959ef5171b8931bd16e2656d",
+    "inferred.kt": "96db8074848e58135b1fe83375cf92dcc4cc09fed385fc0dcd80052496e6e7df"
+  }
+}
