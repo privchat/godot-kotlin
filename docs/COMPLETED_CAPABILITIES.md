@@ -75,6 +75,12 @@
 
 - 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+- 同一干净提交通过函数类型 lambda 的 CodeEdit 跳转、HTTPS 子模块分端点 SOCKS 认证、NodePath 轮廓与颜色字典、原生部署设备菜单。 [联合验收](../logs/development/beta3-p0-round129-combined/manifest.json)
+
+- 多 HTTPS 子模块可以分别配置精确回环或私有 Unix socket 的 SOCKS5/5h 助手。复验同用户名的不同 socket 仍独立，错误授权拒绝并保全项目状态。 [专项](../logs/development/beta3-p0-submodule-https-socks-auth/manifest.json)
+
+- 原生 Remote Deploy 菜单接受正常设备数量，超宽 Kotlin 回调结果回到 0，注销时清空条目并释放图标。 [官方 C# 对照](../logs/development/beta3-p0-export-device-count/manifest.json)
+
 - 同一干净提交经官方 beta3 测过解构 lambda 导航、多个固定 HTTPS 子模块的 TLS 代理认证、StringName 复数翻译列表以及导入预设菜单。 [联合验收](../logs/development/beta3-p0-round128-combined/manifest.json)
 
 - 导入预设数量在交给引擎前保留 Int32 值域。官方 C# 与 Kotlin 的 Import Dock 均显示默认项和两项有效预设。Kotlin 的两个超宽结果按原生默认值处理，两个导入器实例全部释放。 [专项](../logs/development/beta3-p0-import-preset-width/manifest.json)

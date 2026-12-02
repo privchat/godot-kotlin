@@ -106,6 +106,8 @@ ResourceFormatLoader 的扩展名、依赖和类型清单允许 Kotlin List 返�
 
 EditorImportPlugin.`_get_preset_count` 在构建实际 Import Dock 菜单前核对 Int32 值域。越界时使用 0，保留 Default 项。正常两项及导入清单回归均通过。 [官方对照](../logs/development/beta3-p0-import-preset-width/manifest.json)
 
+EditorExportPlatformExtension.`_get_options_count` 按原生 Int32 值域核对。实际 Remote Deploy 菜单验证正常条目与提示、超宽结果回到 0、恢复和注销。 [官方对照](../logs/development/beta3-p0-export-device-count/manifest.json)
+
 MovieWriter 在官方普通版和 .NET 版均暴露 add_writer 与七个虚方法。固定源码用原始指针保存注册项，脚本接口缺注销与查找，且帧回调传递原始音频指针。实际帧输出需在独立生命周期内验证注册、图像及音频传递。此处记录公开入口和生命周期边界。[实跑与源码行号](../logs/development/beta3-p0-movie-writer-boundary/result.json) 两版官方引擎均在 SceneTree 脚本初始化前选择写入器，未注册的扩展名先被拒绝且没有产物。自定义写入器须在 GDExtension 场景初始化阶段供引擎选择。[启动顺序实跑](../logs/development/beta3-p0-movie-writer-startup/result.json)
 
 官方 beta3 的 .NET Debug 和 Release 都公开 `MovieWriter.AddWriter` 与六个生命周期虚方法。原生 `_write_frame` 使用音频数据指针，C# 未提供 `_WriteFrame`。帧回调计入 C# 对标范围外，公开注册与生命周期仍待实跑。 [程序集核对](../logs/development/beta3-csharp-movie-writer-pointer-surface.json)
