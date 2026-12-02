@@ -972,13 +972,26 @@ fun isNullableEngineEnumValue(type: String): Boolean {
         (engineEnumRowShape(base)?.cellType != "ULong" && generatedKeyDictionaryBoundary(base) != null)
 }
 
-// Only active modes belong here. The SubpixelPositioning MAX_SIZE values are
-// pixel thresholds for AUTO, not values passed to the renderer as a mode.
-val textServerFontModeReturns = mapOf(
-    "_font_get_antialiasing" to ("godot.api.TextServer.FontAntialiasing" to "LCD"),
-    "_font_get_hinting" to ("godot.api.TextServer.Hinting" to "NORMAL"),
-    "_font_get_subpixel_positioning" to ("godot.api.TextServer.SubpixelPositioning" to "ONE_QUARTER"),
-    "_font_get_fixed_size_scale_mode" to ("godot.api.TextServer.FixedSizeScaleMode" to "ENABLED"),
+data class TextServerEnumReturn(
+    val enumType: String,
+    val maxMode: String,
+    val fallback: Long = 0L,
+    val arguments: List<String> = listOf("RID"),
+)
+
+// Both font and shaping callbacks enter the native enum channel. Pixel limits
+// for automatic subpixel positioning and unknown integers are not modes.
+val textServerEnumReturns = mapOf(
+    "_font_get_antialiasing" to TextServerEnumReturn("godot.api.TextServer.FontAntialiasing", "LCD"),
+    "_font_get_hinting" to TextServerEnumReturn("godot.api.TextServer.Hinting", "NORMAL"),
+    "_font_get_subpixel_positioning" to TextServerEnumReturn("godot.api.TextServer.SubpixelPositioning", "ONE_QUARTER"),
+    "_font_get_fixed_size_scale_mode" to TextServerEnumReturn("godot.api.TextServer.FixedSizeScaleMode", "ENABLED"),
+    "_shaped_text_get_direction" to TextServerEnumReturn("godot.api.TextServer.Direction", "INHERITED"),
+    "_shaped_text_get_inferred_direction" to TextServerEnumReturn("godot.api.TextServer.Direction", "INHERITED", 1L),
+    "_shaped_text_get_orientation" to TextServerEnumReturn("godot.api.TextServer.Orientation", "VERTICAL"),
+    "_shaped_text_get_dominant_direction_in_range" to TextServerEnumReturn(
+        "godot.api.TextServer.Direction", "INHERITED", arguments = listOf("RID", "Long", "Long"),
+    ),
 )
 
 fun isNullableValue(type: String): Boolean =
@@ -9455,15 +9468,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             // Godot stores types from script overrides as int. PORT_TYPE_MAX is only a bound.
             line("    frame.returnLong($number.takeIf { it in 0L..godot.api.VisualShaderNode.PortType.SAMPLER.value } ?: 0L)")
         } else if (engineDerives(script.baseType, "TextServerExtension") &&
-            method.arguments.singleOrNull()?.type == "RID" &&
-            textServerFontModeReturns[method.name]?.let { (enumType, _) ->
-                method.returnType in setOf(enumType, "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+            textServerEnumReturns[method.name]?.let { enumReturn ->
+                method.arguments.map { it.type } == enumReturn.arguments &&
+                    method.returnType in setOf(enumReturn.enumType, "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
             } == true
         ) {
-            val (enumType, lastMode) = textServerFontModeReturns.getValue(method.name)
-            val number = if (method.returnType == enumType) "$call.value" else "$call.toLong()"
-            // TextServerExtension's native fallback is zero for all four modes.
-            line("    frame.returnLong($number.takeIf { it in 0L..$enumType.$lastMode.value } ?: 0L)")
+            val enumReturn = textServerEnumReturns.getValue(method.name)
+            val number = if (method.returnType == enumReturn.enumType) "$call.value" else "$call.toLong()"
+            val max = "${enumReturn.enumType}.${enumReturn.maxMode}.value"
+            line("    frame.returnLong($number.takeIf { it in 0L..$max } ?: ${enumReturn.fallback}L)")
         } else if (method.name == "_get_format" && method.arguments.isEmpty() &&
             method.returnType in setOf("godot.api.Image.Format", "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             (engineDerives(script.baseType, "Texture2D") || engineDerives(script.baseType, "Texture3D") ||
