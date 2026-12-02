@@ -54,6 +54,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 Git 补验纯结构路径超过单批上限时的分组恢复、分槽边界及保全。 [实跑](../logs/development/beta3-p0-grouped-structural-only/manifest.json)
 
+官方 beta3 Git 补验两个部分缺失结构目录超过单批总数时的分组恢复和拒绝边界。 [实跑](../logs/development/beta3-p0-grouped-partial-structural-directories/manifest.json)
+
 官方 beta3 Git 补验含结构槽和普通文件的整棵缺失祖先，覆盖索引保全、正确发布、父路径变化拒绝和后续交换。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
 官方 beta3 Git 补验多处完整缺失的结构槽，正反向恢复保全原索引、引用和用户文件。 [实跑](../logs/development/beta3-p0-grouped-missing-multiple-absent-structure/manifest.json)

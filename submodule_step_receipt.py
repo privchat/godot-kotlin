@@ -1559,7 +1559,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                  "restore an incomplete destination directory before grouped ordinary recovery")
                         grouped_partial = True
                         partial_directories, partial_loose = missing_directory_plan(
-                            checkout, partial_missing, files, allow_no_directories=True)
+                            checkout, partial_missing, files, allow_no_directories=True, grouped=True)
                     if grouped_paths and (recover_directory or grouped_absent or grouped_partial):
                         directories, loose_paths = missing_directory_plan(
                             checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True, grouped=True)
