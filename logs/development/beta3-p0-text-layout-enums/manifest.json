@@ -1,0 +1,29 @@
+{
+  "headless": true,
+  "source_baseline": "27c1f8c8d9bb38503584ab270b99d72d0834501c",
+  "baseline_rebuilt_with_new_probe_only": true,
+  "source_patch_sha256": "5a5c5ef99e450851f911856eb570ad95c04e9a81618b4b5c1903c8ee741d45d2",
+  "exits": {
+    "before-build": 0,
+    "kotlin-before": 1,
+    "csharp": 0,
+    "after-build": 0,
+    "verified": 0
+  },
+  "archived_log_sha256": {
+    "after-build.log": "f1df949c99edbdf038c98628edab5803aa8c2364075cf2b5fe943ff2bab8d05b",
+    "before-build.log": "db622850516aa341f28f30e0df7ff3a607b25f5b4056850408d0bbd8eb828bc5",
+    "csharp-build.log": "65d35ad796249c49a1e6b0f6c266166aa68e09f31bf0225d21419421934c1bf9",
+    "csharp-reference-codesign.log": "7c23efb7d0268aa46b7cdba31db5ce135376288caea4da0159af14672c86e1ac",
+    "csharp-reference-font-rasterization-policy-csharp.log": "450814f4a2a5daac2c7419d5dbecc61f59c9b5021cac85a9b48348f4ea332793",
+    "csharp-reference-font-rasterization-policy-kotlin.log": "86e771b1b1195fa3d8d4169195cbf61404c242dce4614f9bd82ba577804ce597",
+    "csharp-reference-text-layout-policy-csharp.log": "bf6d9c5292231ff1274537fe77a557483f644075aa9160f1acee84ca9d9d109c",
+    "csharp-reference-text-layout-policy-kotlin.log": "de6cd6f8ed81c236459e2f8a498e240a8dd203e80afa83d6f009b44bdbca16da",
+    "csharp.log": "9412ac04605dd9fd0de23e3ae7b4f897be30e218dfe45fb564c05444914af3e7",
+    "kotlin-before.log": "6c6ded15006ea4090887aade86d16e8b110b05a229935dbf6a934d63572abdd4",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "verified.log": "30f50df56e7652a0c4b01f8cddaaa48699ebfa412698d58f537a8310f77355d7"
+  },
+  "debug_library_sha256": "67d8d878e2dd7b7d707f76ccf8bb67bb87271efea74d7195728985a7bdba43e0",
+  "archive_sha256": "0566526039d02008b61dffe967b95e33126b49bc4499339bf119d2079d3028da"
+}

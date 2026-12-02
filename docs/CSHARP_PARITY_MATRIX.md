@@ -66,6 +66,10 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+私有 IPv4 Git daemon 可按独立授权 URL、分支及对象 ID 预检，支持与回环混用。在同一 Mac 的真实 Tools 工作流核对成功、拒绝、Git 状态及对象库。 [验收](../logs/development/beta3-p0-submodule-private-git-daemons/manifest.json)
+
+Kotlin 和官方 C# 通过公开 TextServer API 验证布局方向、方向推断、横竖排及选区方向。Kotlin 在窄化前拒绝非法结果，回调的 RID 隔离和释放通过。 [对照](../logs/development/beta3-p0-text-layout-enums/csharp-reference.json)
+
 真实远程调试进入同实例直接调用的已核验普通 Kotlin 方法。覆盖未设断点时进入和返回调用方、三层调用栈、命名实参顺序、抛错清理及无调试对照。 [实跑](../logs/development/beta3-p0-direct-authored-method-debug/result.json)
 
 Kotlin 与官方 C# 通过 TextServerExtension 的真实接口注册、字体栅格化选项读写和 RID 清理。Kotlin 额外拒绝四类枚举的越界结果并保留原生缺省。 [C# 对照](../logs/development/beta3-p0-round124-combined/font-policy-result.json)
