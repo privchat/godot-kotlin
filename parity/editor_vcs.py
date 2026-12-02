@@ -4993,7 +4993,16 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-structure-whole-and-partial-unwitnessed": 33,
                                 "single-structure-whole-and-partial-late": 33,
                                 "single-structure-whole-and-partial-parent-replaced": 33,
-                                "single-structure-whole-and-partial-overflow": 62}
+                                "single-structure-whole-and-partial-overflow": 62,
+                                "single-structure-whole-and-interior-target": 33,
+                                "single-structure-whole-and-interior-original": 34,
+                                "single-structure-whole-and-interior-late": 33,
+                                "single-structure-whole-and-interior-parent-replaced": 33,
+                                "single-structure-whole-and-interior-unwitnessed": 33,
+                                "single-structure-whole-and-interior-overflow": 62,
+                                "single-structure-whole-and-ancestor-target": 33,
+                                "single-structure-whole-and-ancestor-original": 34,
+                                "single-structure-whole-and-ancestor-missing-anchor-witness": 33}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
@@ -5011,17 +5020,19 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     structural = fixture.startswith("single-structure-")
     partial = fixture.startswith("single-structure-partial-")
     whole = fixture.removeprefix("single-structure-whole-") if fixture.startswith("single-structure-whole-") else ""
-    whole_and_partial = whole.startswith("and-partial-")
+    whole_and_ancestor = whole.startswith("and-ancestor-")
+    whole_and_interior = whole.startswith("and-interior-") or whole_and_ancestor
+    whole_and_partial = whole.startswith("and-partial-") or whole_and_interior
     refused_at_preview = fixture in ("single-overflow", "single-no-witness", "single-structure-opposite",
                                      "single-structure-edited", "single-structure-partial-no-witness",
-                                     "single-structure-partial-edited") or whole.endswith(("-no-witness", "-overflow", "-edited", "-unwitnessed"))
+                                     "single-structure-partial-edited") or whole.endswith(("-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness"))
     parent_replaced = fixture.endswith("-parent-replaced")
     if fixture == "single-structure-opposite":
         shutil.rmtree(child / "reshape")
         (child / "reshape").write_bytes(STRUCTURAL_ORIGINAL["reshape"])
     elif fixture == "single-structure-edited":
         (child / "reshape/deep/first.bin").write_bytes(b"protected unrecorded structural edit")
-    ancestor = whole.startswith("ancestor-")
+    ancestor = whole.startswith("ancestor-") or whole_and_ancestor
     structural_paths = ((child / GROUPED_STRUCTURAL_ANCESTOR,) if ancestor else
                         tuple(child / name for name in ("reshape", "flatten")) if structural else ())
     if whole_and_partial:
@@ -5032,20 +5043,31 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     assert len(ordinary_missing) == (single_count or GROUPED_DIRECTORY_FILE_COUNT * len(parents)), case
     slot = "flatten" if original else "reshape"
     file_slot = child / ("reshape" if original else "flatten")
+    interior_directory = None
     if whole_and_partial:
-        whole_directory = child / (GROUPED_MIXED_ORIGINAL_ROOT if original else GROUPED_MIXED_TARGET_ROOT)
-        structural_missing = [file_slot, child / slot / "second.bin"]
-        if fixture.endswith("-unwitnessed"):
-            structural_missing.append(child / slot / "deep/first.bin")
+        mixed_slot = GROUPED_MIXED_ORIGINAL_ROOT if original else GROUPED_MIXED_TARGET_ROOT
+        whole_directory = child / (GROUPED_STRUCTURAL_ANCESTOR if whole_and_ancestor else mixed_slot)
+        if whole_and_interior:
+            if whole_and_ancestor:
+                slot = mixed_slot
+            interior_directory = child / slot / "deep"
+            structural_missing = [] if whole_and_ancestor else [file_slot]
+            if fixture.endswith("-unwitnessed"):
+                structural_missing.append(child / slot / "second.bin")
+        else:
+            structural_missing = [file_slot, child / slot / "second.bin"]
+            if fixture.endswith("-unwitnessed"):
+                structural_missing.append(child / slot / "deep/first.bin")
     else:
         whole_directory = (child / GROUPED_STRUCTURAL_ANCESTOR if ancestor else
                            child / slot if whole.startswith(("dir-", "mixed-")) else None)
         structural_missing = [child / slot / "second.bin"] if partial else [file_slot] if whole.startswith(("file-", "mixed-")) else []
-    directory_files = sorted(path for path in whole_directory.rglob("*") if path.is_file()) if whole_directory else []
-    missing = directory_files + structural_missing + ordinary_missing
+    directory_groups = {directory: sorted(path for path in directory.rglob("*") if path.is_file())
+                        for directory in (whole_directory, interior_directory) if directory is not None}
+    missing = [path for group in directory_groups.values() for path in group] + structural_missing + ordinary_missing
     expected = {path: path.read_bytes() for path in missing}
-    if whole_directory:
-        shutil.rmtree(whole_directory)
+    for directory in directory_groups:
+        shutil.rmtree(directory)
     for path in structural_missing + ordinary_missing:
         path.unlink()
     if fixture == "single-structure-partial-edited" or (whole_and_partial and fixture.endswith("-edited")):
@@ -5070,25 +5092,34 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                    expect_grouped_missing_count=True, recovery_refused_at_preview=refused_at_preview,
                    mixed_staging=whole_and_partial, expect_leaf_mixed_staging=whole_and_partial)
     if whole_and_partial and refused_at_preview:
-        reason = whole.removeprefix("and-partial-")
+        reason = whole.removeprefix("and-partial-").removeprefix("and-interior-").removeprefix("and-ancestor-")
         payload["expected_recovery_refusal"] = {
             "edited": "submodule file bytes differ from the recorded trees",
             "no-witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
             "overflow": "directory recovery requires between 1 and 64 missing files",
             "unwitnessed": "an incomplete destination directory has no verified remaining file",
+            "missing-anchor-witness": "each missing structural ancestor needs matching ordinary paths and an unchanged tracked witness",
         }[reason]
     if late:
-        payload["late_partial_file"] = missing[-1].relative_to(child).as_posix()
+        if interior_directory is None:
+            payload["late_partial_file"] = missing[-1].relative_to(child).as_posix()
+        else:
+            payload["late_recovery_directory"] = interior_directory.relative_to(child).as_posix()
     if parent_replaced:
-        payload["late_trusted_parent"] = parent_dirs[0]
+        payload["late_trusted_parent"] = slot if whole_and_interior else parent_dirs[0]
     exits = []
     restored = {}
     cli_exits = []
     refused = late or refused_at_preview or parent_replaced
     direct = not refused and single_count is not None
-    steps = ([(whole_directory, directory_files)] if whole_directory else []) + [
-        (path, [path]) for path in structural_missing + ordinary_missing]
-    menu_steps = 4 if whole_and_partial else 3 if whole.startswith("mixed-") else 2
+    steps = []
+    if whole_directory:
+        steps.append((whole_directory, directory_groups[whole_directory]))
+    steps.extend((path, [path]) for path in structural_missing)
+    if interior_directory:
+        steps.append((interior_directory, directory_groups[interior_directory]))
+    steps.extend((path, [path]) for path in ordinary_missing)
+    menu_steps = 3 if whole_and_ancestor or whole.startswith("mixed-") else 4 if whole_and_partial else 2
     if not direct:
         steps = steps[:1 if refused else menu_steps]
     tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
@@ -5098,17 +5129,19 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
         relative = selected.relative_to(child).as_posix()
         remaining_paths.difference_update(restored_paths)
         if step <= menu_steps:
-            directory_step = selected == whole_directory
+            directory_step = selected in directory_groups
             current_phase = f"recover-{side}-directory" if directory_step else phase
             follows_structure = directory_step or selected in structural_missing
             payload.update(receipt_phase=current_phase, missing_file=relative, expect_grouped_missing_count=not follows_structure,
                            recover_more_missing=0 if follows_structure else len(remaining_paths))
             if directory_step:
-                payload.update(missing_directory=relative, expected_file_count=len(directory_files),
+                payload.update(missing_directory=relative, expected_file_count=len(restored_paths),
                                restore_original_directory=original)
-            if whole_and_partial and follows_structure and step < 3:
+            if whole_and_interior and step == (1 if whole_and_ancestor else 2):
+                payload["follow_up_recovery"] = "1 verified missing directory remains."
+            elif whole_and_partial and follows_structure and step < 3 and not whole_and_ancestor:
                 payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
-            elif directory_step and structural_missing:
+            elif selected == whole_directory and structural_missing:
                 payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
             elif follows_structure:
                 payload["follow_up_recovery"] = f"{len(ordinary_missing)} verified missing files remain under existing parents."
@@ -5149,7 +5182,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             assert path.read_bytes() == expected[path], case
             preserved_files[path] = path.lstat().st_ino, path.lstat().st_mtime_ns
             restored[path.relative_to(child).as_posix()] = hashlib.sha256(expected[path]).hexdigest()
-        if selected == whole_directory:
+        if selected in directory_groups:
             created_dirs = [selected, *(path for path in selected.rglob("*") if path.is_dir())]
             structural_paths += tuple(created_dirs)
             structural_identities.update({path: (path.lstat().st_dev, path.lstat().st_ino) for path in created_dirs})
@@ -5163,6 +5196,8 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             result["structural_layout_preserved"] = True
         if partial or whole:
             prerequisites = ([whole_directory] if whole_directory else []) + structural_missing
+            if interior_directory:
+                prerequisites.append(interior_directory)
             result["structural_prerequisites"] = [path.relative_to(child).as_posix() for path in prerequisites]
         if direct:
             pending_edits = git(child, "diff", "--name-only").splitlines()
@@ -6799,8 +6834,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     shared_ancestor_fixture = any("-parent-chain-ordinary-" in case for case in cases or ())
     shared_ancestor_one_sided = any("-parent-chain-ordinary-" in case and case.endswith("-one-sided")
                                     for case in cases or ())
-    grouped_ancestor_fixture = any("-mixed-absent-ancestor-" in case or "-whole-ancestor-" in case
-                                   for case in cases or ())
+    grouped_whole_ancestor_fixture = any("-whole-and-ancestor-" in case for case in cases or ())
+    grouped_ancestor_fixture = grouped_whole_ancestor_fixture or any(
+        "-mixed-absent-ancestor-" in case or "-whole-ancestor-" in case for case in cases or ())
+    grouped_ancestor_no_witness = any(case.endswith("-missing-anchor-witness") for case in cases or ())
     grouped_combined_cap = any("-mixed-combined-cap-structure-" in case for case in cases or ())
     grouped_partial_only = any("-mixed-partial-structures-" in case for case in cases or ())
     grouped_small_ancestor_mix = any("-mixed-small-ancestor-partial-" in case for case in cases or ())
@@ -6811,8 +6848,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     grouped_structural_only = grouped_partial_only or any("-mixed-only-structure-" in case for case in cases or ())
     if grouped_partial_only:
         interior_size = 17
-    grouped_absent_and_partial = grouped_combined_cap or grouped_structural_only or any(
-        "-mixed-absent-and-partial-structure-" in case or "-whole-and-partial-" in case for case in cases or ())
+    grouped_absent_and_partial = grouped_combined_cap or grouped_structural_only or grouped_whole_ancestor_fixture or any(
+        "-mixed-absent-and-partial-structure-" in case or "-whole-and-partial-" in case or "-whole-and-interior-" in case for case in cases or ())
     grouped_structural_fixture = step_restage == "recover-grouped-mixed" and (
         grouped_small_ancestor_mix or grouped_ancestor_fixture or any(
         any(marker in case for marker in ("-mixed-completed-structure-", "-mixed-pending-structure-",
@@ -6926,7 +6963,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 initial_structure |= SHARED_ANCESTOR_ORIGINAL
         if grouped_ancestor_fixture:
             initial_structure = {f"{GROUPED_STRUCTURAL_ANCESTOR}/{path}": data for path, data in initial_structure.items()}
-            initial_structure["world/witness.bin"] = b"unchanged structural ancestor witness"
+            if not grouped_ancestor_no_witness:
+                initial_structure["world/witness.bin"] = b"unchanged structural ancestor witness"
             initial_structure[f"{GROUPED_STRUCTURAL_ANCESTOR}/notes/keep.bin"] = b"recorded ordinary descendant"
         if grouped_small_ancestor_mix:
             initial_structure.update({
@@ -6938,6 +6976,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if grouped_absent_and_partial:
             initial_structure[f"{GROUPED_MIXED_ORIGINAL_ROOT}/data.bin"] = b"original whole directory"
             initial_structure[GROUPED_MIXED_TARGET_ROOT] = b"original structural file"
+        if grouped_whole_ancestor_fixture:
+            initial_structure[f"{GROUPED_MIXED_ORIGINAL_ROOT}/deep/leaf.bin"] = b"original inner leaf"
         if grouped_structural_only:
             initial_structure.update(structural_interior_files(
                 GROUPED_MIXED_ORIGINAL_ROOT, 18 if grouped_partial_only else 32))
@@ -6993,7 +7033,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                     target_structure["levels/arena/notes/target-only.bin"] = b"only present in target\x00"
         if grouped_ancestor_fixture:
             target_structure = {f"{GROUPED_STRUCTURAL_ANCESTOR}/{path}": data for path, data in target_structure.items()}
-            target_structure["world/witness.bin"] = b"unchanged structural ancestor witness"
+            if not grouped_ancestor_no_witness:
+                target_structure["world/witness.bin"] = b"unchanged structural ancestor witness"
             target_structure[f"{GROUPED_STRUCTURAL_ANCESTOR}/notes/keep.bin"] = b"recorded ordinary descendant"
         if grouped_small_ancestor_mix:
             shutil.rmtree(leaf / GROUPED_STRUCTURAL_ANCESTOR)
@@ -7008,6 +7049,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             (leaf / GROUPED_MIXED_TARGET_ROOT).unlink()
             target_structure[GROUPED_MIXED_ORIGINAL_ROOT] = b"target structural file"
             target_structure[f"{GROUPED_MIXED_TARGET_ROOT}/data.bin"] = b"target whole directory"
+        if grouped_whole_ancestor_fixture:
+            target_structure[f"{GROUPED_MIXED_TARGET_ROOT}/deep/leaf.bin"] = b"target inner leaf"
         if grouped_structural_only:
             target_structure.update(structural_interior_files(
                 GROUPED_MIXED_TARGET_ROOT, 18 if grouped_partial_only else 32))
@@ -7465,7 +7508,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 if grouped_absent_and_partial:
                     mixed_roots = (GROUPED_MIXED_ORIGINAL_ROOT, GROUPED_MIXED_TARGET_ROOT)
                     directory_paths += mixed_roots
-                    if grouped_structural_only:
+                    if grouped_structural_only or grouped_whole_ancestor_fixture:
                         directory_paths += tuple(path + "/deep" for path in mixed_roots)
                 names = {part: sorted(os.listdir(child / part)) for part in directory_paths
                          if (child / part).is_dir()} if path_set_fixture or grouped_directory_fixture else {}

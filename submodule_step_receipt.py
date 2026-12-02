@@ -1480,6 +1480,15 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                 grouped_paths <= other_tree.keys())
             grouped_absent = absent_structural_roots() if grouped_recovery else ()
             grouped_anchors = structural_anchors(grouped_absent)
+            planned_interior = set()
+            if grouped_recovery:
+                for stem, descendants in structural_roots.items():
+                    if stem in grouped_absent or stem in files:
+                        continue
+                    for path in missing & descendants:
+                        directory_name = outer_missing_parent(checkout, path.decode())
+                        if directory_name and directory_name.startswith(stem.decode() + "/"):
+                            planned_interior.add(directory_name)
             grouped_partial = False
             exchange_witnesses = ()
             if completing_file:
@@ -1501,10 +1510,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             elif recover_directory:
                 # Select only recorded structural anchors here. The full capture below
                 # must still prove the structure, all ordinary paths and their witness.
+                structural_directory_choices = grouped_anchors | planned_interior
                 roots, loose = missing_directory_plan(
                     checkout, missing, files, grouped=grouped_recovery,
-                    structural_files=structural_paths if grouped_anchors else structural_roots,
-                    allow_single_loose_parent=bool(grouped_anchors), structural_anchors=grouped_anchors)
+                    structural_files=structural_paths if structural_directory_choices else structural_roots,
+                    allow_single_loose_parent=bool(structural_directory_choices),
+                    structural_anchors=structural_directory_choices)
                 # Independent paths can only resume after structural recovery. Do not
                 # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
                 structural_directories = [path for path in roots if any(
@@ -1589,18 +1600,23 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         grouped_partial = True
                         partial_directories, partial_loose = missing_directory_plan(
                             checkout, partial_missing, files, allow_no_directories=True, grouped=True)
+                        need(partial_directories.keys() == planned_interior,
+                             "the missing structural interior directories changed during inspection")
                     if grouped_paths and (recover_directory or grouped_absent or grouped_partial):
-                        # Whole slots and verified loose structural leaves may coexist.
-                        # Keep missing ancestors and interior directories out of that combination.
-                        whole_slots = grouped_absent and (not grouped_partial or (
-                            not partial_directories and all(anchor.encode() in absent_roots for anchor in grouped_anchors)))
-                        partial_leaves = (grouped_partial and not grouped_absent and
-                                          not recover_directory and not partial_directories)
-                        single_loose_parent = not opposite_roots and (whole_slots or partial_leaves)
+                        # A fully missing interior directory must have a surviving
+                        # structural sibling in its existing parent, not just a nearby path.
+                        structural_witnesses = {path.rpartition("/")[0] for path, (side, content, _) in captured.items()
+                                                if path.encode() in structural_paths and side == "target" and
+                                                content is not None}
+                        verified_interiors = all(path.rpartition("/")[0] in structural_witnesses
+                                                 for path in partial_directories)
+                        partial_slots = grouped_partial and (bool(partial_directories) or not recover_directory)
+                        single_loose_parent = (not opposite_roots and verified_interiors and
+                                               (grouped_absent or partial_slots))
                         directories, loose_paths = missing_directory_plan(
                             checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True,
                             grouped=True, allow_single_loose_parent=single_loose_parent,
-                            structural_anchors=grouped_anchors if whole_slots else ())
+                            structural_anchors=grouped_anchors)
                         prefixes = tuple(root.encode() + b"/" for root in directories)
                         need(not any(path.startswith(prefixes) for path in exclusive),
                              "a grouped missing directory contains a recorded addition or retirement")

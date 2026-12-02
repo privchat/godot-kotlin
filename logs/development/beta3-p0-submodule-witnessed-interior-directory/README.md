@@ -1,0 +1,9 @@
+# Witnessed missing subtrees in a grouped Git recovery
+
+The same official Godot 4.8-beta3 Tools menu and Git fixtures were used before and after the change. The original implementation refused both grouped layouts at the 32-file-per-parent guard. The new path restores complete file and directory slots plus a missing interior subtree of a different destination directory. It also handles a wholly missing recorded structural ancestor with a shared ordinary path before restoring the separate interior subtree. The direct structural parent must retain a recorded tracked sibling. The ancestor must have an unchanged tracked witness in its existing parent.
+
+The whole-slot cases restore 36 files forward and 37 files in reverse. The ancestor cases restore 38 forward and 39 in reverse. Each case uses actual Tools confirmations for all structural prerequisites and the first ordinary file. The remaining files use the same recovery commands called by the menu. Before and after each publication, the fixtures compare the actual mixed stage-zero index, detached HEAD, reflog, refs, objects, receipt, surviving files and directory identities.
+
+The refusal cases cover an incomplete destination without a remaining structural witness, a missing ancestor parent witness, a late directory occupying the pending interior path, a byte-identical APFS parent replacement, and 65 missing files. Two previous whole-slot controls also pass. The existing 64-file combined budget, per-subtree limit and exclusive directory publication still apply.
+
+Run `python3 -B parity/editor_vcs.py --grouped-missing-file-case single-structure-whole-and-interior-target --evidence <json>` with the locked official editor and deployed Debug binding. Use the modes recorded in [manifest.json](manifest.json) to repeat the remaining cases. [raw.zip](raw.zip) contains the headless logs, result JSON and process exit codes.
