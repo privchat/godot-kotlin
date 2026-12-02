@@ -184,6 +184,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final boolean SCOPED_LAZY_DELEGATE_LOOKUP = QUALIFIED_NAVIGATION
             && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_LAZY_DELEGATE_LOOKUP"));
 
+    private static final boolean SCOPED_SOURCE_WRITE_LOOKUP = QUALIFIED_NAVIGATION
+            && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_SOURCE_WRITE_LOOKUP"));
+
     private static final boolean ARGUMENT_LABEL_PROOF =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
     private static final boolean CONSTRUCTOR_ALIAS_COMPLETION =
@@ -1233,7 +1236,64 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var diagnostics = new DiagnosticsCollectorImpl();
         FirAssignmentTypeMismatchChecker.INSTANCE.check(context, diagnostics, assignment);
         FirReassignmentAndInvisibleSetterChecker.INSTANCE.check(context, diagnostics, assignment);
-        if (!diagnostics.getHasErrors()) reportLookup(context, reference, assignment.getSource(), write);
+        if (diagnostics.getHasErrors()) return;
+        if (SCOPED_SOURCE_WRITE_LOOKUP && symbol instanceof FirPropertySymbol property && property.getOrigin().getFromSource()) {
+            reportScopedSourceWrite(context, property, reference.getName());
+            return;
+        }
+        reportLookup(context, reference, assignment.getSource(), write);
+    }
+
+    private static void reportScopedSourceWrite(CheckerContext context, FirPropertySymbol selected, Name visibleName) {
+        var original = authoredWriteSymbol(selected);
+        if (!(original instanceof FirPropertySymbol property) || ClassMembersKt.isDelegated(property)
+                || ClassMembersKt.isIntersectionOverride(property)) return;
+        var source = property.getSource();
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.PROPERTY) return;
+        var file = declarationFile(context, property);
+        if (file == null || file.getSourceFile() == null || file.getSourceFileLinesMapping() == null) return;
+        var fileName = file.getSourceFile().getName();
+        if (!BUFFER.matcher(fileName).matches()) return;
+        int bindingLine = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(source)) + 1;
+        var setter = property.getFir().getSetter();
+        if (property.getFir().getDelegate() != null) {
+            var target = delegateSetter(setter);
+            if (target == null) return;
+            reportMember(context, target, visibleName, 4);
+        } else {
+            var accessor = setter == null ? null : setter.getSource();
+            boolean explicit = accessor != null && accessor.getKind() == KtRealSourceElementKind.INSTANCE
+                    && accessor.getElementType() == KtNodeTypes.PROPERTY_ACCESSOR;
+            reportSourceLocation(file, explicit ? accessor : source, visibleName, 4);
+        }
+        System.out.println("GODOT_K2_SOURCE_WRITE " + fileName + " " + bindingLine);
+    }
+
+    private static FirNamedFunctionSymbol delegateSetter(FirPropertyAccessor setter) {
+        var body = setter == null ? null : setter.getBody();
+        if (body == null || body.getStatements().size() != 1) return null;
+        var statement = body.getStatements().get(0);
+        var expression = statement instanceof FirReturnExpression returned ? returned.getResult() : statement;
+        if (!(expression instanceof FirFunctionCall call)
+                || !(call.getCalleeReference() instanceof FirResolvedNamedReference reference)
+                || reference instanceof FirResolvedErrorReference
+                || !(reference.getResolvedSymbol() instanceof FirNamedFunctionSymbol resolved)) return null;
+        var target = authoredWriteSymbol(resolved);
+        return target instanceof FirNamedFunctionSymbol function && "setValue".equals(function.getName().asString())
+                && function.getSource() != null
+                && function.getSource().getKind() == KtRealSourceElementKind.INSTANCE ? function : null;
+    }
+
+    private static FirCallableSymbol<?> authoredWriteSymbol(FirCallableSymbol<?> symbol) {
+        for (int depth = 0; depth < 32; depth++) {
+            var base = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
+            if (base == null || base.getSymbol() == symbol) {
+                return symbol.getOrigin().getFromSource() ? symbol : null;
+            }
+            symbol = base.getSymbol();
+        }
+        return null;
     }
 
     private static boolean isAssignmentTarget(CheckerContext context, FirPropertyAccessExpression access) {
@@ -1563,7 +1623,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                      KtSourceElement expression, BinarySourceLookup.Access lookup,
                                      KtSourceElement delegationOwner) {
         var symbol = exactLookup(context, reference);
-        if (symbol == null) return;
+        if (symbol == null || SCOPED_SOURCE_WRITE_LOOKUP && lookup == BinarySourceLookup.Access.PROPERTY_READ) return;
         if (lookup != BinarySourceLookup.Access.CALL && symbol instanceof FirBackingFieldSymbol backing) {
             reportSourceBackingField(context, reference, backing);
             return;

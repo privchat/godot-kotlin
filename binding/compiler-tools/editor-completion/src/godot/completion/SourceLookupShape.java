@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment;
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer;
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
+import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.lexer.KtTokens;
@@ -59,6 +60,7 @@ import org.jetbrains.kotlin.psi.KtSuperTypeEntry;
 import org.jetbrains.kotlin.psi.KtThisExpression;
 import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
+import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
 import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
@@ -171,7 +173,8 @@ public final class SourceLookupShape {
         if (binding != null) target = "";
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
-        String useKind = isType ? "type" : !isCall ? "read" : binding == null ? "call" : "invoke";
+        String useKind = isType ? "type" : lexical != null && lexical.write ? "write"
+                : !isCall ? "read" : binding == null ? "call" : "invoke";
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
                 .append(useKind).append('\t').append(visibleName).append('\t')
@@ -221,6 +224,7 @@ public final class SourceLookupShape {
         private boolean delegated;
         private boolean delegatedOwner;
         private boolean delegateValue;
+        private boolean write;
         private boolean instanceReceiver;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
@@ -666,7 +670,7 @@ public final class SourceLookupShape {
             var initializer = property.getInitializer();
             var declared = property.getTypeReference();
             var delegate = property.getDelegateExpression();
-            if (property.isVar()) return false;
+            if (property.isVar() && delegate == null) return false;
             if (delegate != null) {
                 if (subject) return false;
                 delegateOperators(property);
@@ -831,6 +835,23 @@ public final class SourceLookupShape {
             return match != null && match.getDelegateExpression() != null ? match : null;
         }
 
+        private static String compoundOperator(IElementType token) {
+            if (token == KtTokens.PLUSEQ) return "plus";
+            if (token == KtTokens.MINUSEQ) return "minus";
+            if (token == KtTokens.MULTEQ) return "times";
+            if (token == KtTokens.DIVEQ) return "div";
+            if (token == KtTokens.PERCEQ) return "rem";
+            return null;
+        }
+
+        private boolean writeTarget(KtExpression value, int depth) {
+            var leaf = value instanceof KtQualifiedExpression qualified ? qualified.getSelectorExpression() : value;
+            if (!(leaf instanceof KtNameReferenceExpression reference)) return false;
+            if (reference == use) write = true;
+            names.add("setValue");
+            return expression(value, false, depth);
+        }
+
         private boolean expression(KtExpression value, boolean selector, int depth) {
             if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
             int nested = depth + 1;
@@ -887,8 +908,24 @@ public final class SourceLookupShape {
                 }
                 return true;
             }
+            if (!selector && value instanceof KtUnaryExpression unary) {
+                var operation = unary.getOperationToken();
+                if (operation != KtTokens.PLUSPLUS && operation != KtTokens.MINUSMINUS) return false;
+                names.add(operation == KtTokens.PLUSPLUS ? "inc" : "dec");
+                names.add("getValue");
+                return writeTarget(unary.getBaseExpression(), nested);
+            }
             if (!selector && value instanceof KtBinaryExpression binary) {
                 var token = binary.getOperationToken();
+                var operator = compoundOperator(token);
+                if (token == KtTokens.EQ || operator != null) {
+                    if (operator != null) {
+                        names.add(operator);
+                        names.add(operator + "Assign");
+                        names.add("getValue");
+                    }
+                    return writeTarget(binary.getLeft(), nested) && expression(binary.getRight(), false, nested);
+                }
                 if (token == KtTokens.EQEQ || token == KtTokens.EXCLEQ) names.add("equals");
                 else if (token == KtTokens.RANGE) names.add("rangeTo");
                 else if (token == KtTokens.RANGE_UNTIL) names.add("rangeUntil");

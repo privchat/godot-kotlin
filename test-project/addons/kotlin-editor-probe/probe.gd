@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsisourcewrites":
+		call_deferred("_kotlin_budget_psi_source_writes")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferreddelegates":
 		call_deferred("_kotlin_budget_psi_inferred_delegates")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinterfacedelegation":
@@ -20067,6 +20069,110 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_source_writes() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "source setter lookup requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	for fixture in ["WriteSlotBase.kt", "ZSpecificSetter.kt", "DifferentStorage.kt", "AuthoredSetter.kt", "ExternalWriteOwner.kt", "InPlaceWrite.kt"]:
+		_check(FileAccess.file_exists("res://scripts/" + str(fixture)), "missing source setter fixture " + str(fixture))
+	if failures > 0:
+		get_tree().quit(failures)
+		return
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.sourcewrite.*\nimport proof.externalwrite.ExternalWriteOwner\n"
+	var row := prefix.count("\n")
+	var top := "var total by SpecificSlot(2)\nfun update(): Unit { total = 3 }\n"
+	var owner := """class ActiveWrites {
+    private var score by SpecificSlot(2)
+    fun apply(): Unit { this.score = 4 }
+    fun advance(): Unit { this.score += 1 }
+    fun enter(): Unit { ++this.score }
+    fun leave(): Unit { this.score-- }
+    fun nested(outer: Boolean, inner: Boolean): Unit {
+        var score by LocalSlot(1)
+        if (outer) {
+            var score by SpecificSlot(2)
+            score = 4
+            if (inner) {
+                var score by LocalSlot(3)
+                score = 7
+            }
+            score += 1
+        }
+        score = 8
+    }
+}
+"""
+	var external := "fun change(view: ExternalWriteOwner): Unit { view.individual = 7 }\n"
+	var authored := "fun change(view: SetterOwner): Unit { view.amount = 7 }\n"
+	var matches: Array[bool] = []
+	for item in [
+		[top, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 1, "total"],
+		[owner, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 2, "score"],
+		[owner, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 3, "score"],
+		[owner, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 4, "score"],
+		[owner, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 5, "score"],
+		[owner, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 10, "score"],
+		[owner, "DifferentStorage.kt", "operator fun setValue", row + 13, "score"],
+		[owner, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row + 15, "score"],
+		[owner, "DifferentStorage.kt", "operator fun setValue", row + 17, "score"],
+		[external, "ZSpecificSetter.kt", "fun SpecificSlot.setValue", row, "individual"],
+		[authored, "AuthoredSetter.kt", "set(value)", row, "amount"],
+	]:
+		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),
+			item[1], item[2], item[3], item[4]))
+	var refusals: Array[bool] = []
+	var in_place := "val accumulator by AccumulatedSlot()\nfun apply(): Unit { accumulator += 1 }\n"
+	for item in [
+		[top.replace("var total", "val total"), row + 1, "total"],
+		[top.replace("= 3", "= \"wrong\""), row + 1, "total"],
+		[authored.replace(".amount", ".restricted"), row, "restricted"],
+		[in_place, row + 1, "accumulator"],
+	]:
+		editor.text = prefix + str(item[0])
+		var lookup_row: int = item[1]
+		refusals.append(await _p5295_lookup_refused(editor, base, item[2], lookup_row,
+			editor.get_line(lookup_row).find(item[2]) + 1))
+	var hidden_path := "res://scripts/ZSpecificSetter.kt"
+	var content := FileAccess.get_file_as_string(hidden_path)
+	var moved := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(moved != null and not content.is_empty(), "could not move most-specific setter past the index header")
+	if moved != null:
+		moved.store_string("// " + "x".repeat(16384) + "\n" + content)
+		moved.close()
+	editor.text = prefix + top
+	var omitted := await _p5295_lookup_refused(editor, base, "total", row + 1, editor.get_line(row + 1).find("total") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore omitted setter")
+	if restore != null:
+		restore.store_string(content)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == content
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_SOURCE_WRITES destinations=", matches, " readonly_refused=", refusals[0],
+		" incompatible_refused=", refusals[1], " invisible_refused=", refusals[2], " inplace_refused=", refusals[3],
+		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
+		"source write lookup missed its actual setter or used a read-only/omitted candidate")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close source-write lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_SOURCE_WRITES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

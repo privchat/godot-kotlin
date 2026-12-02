@@ -25,6 +25,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[3]
 ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
+SOURCE_WRITE = re.compile(r"^GODOT_K2_SOURCE_WRITE (buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) (\d{1,6})$", re.MULTILINE)
 STANDARD_LAZY = re.compile(r"^GODOT_K2_STANDARD_LAZY (\d{1,6}) (\d{1,6})$", re.MULTILINE)
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
 CONTEXT_DEFERRED = re.compile(r"^GODOT_K2_CONTEXT_DEFERRED ([^\s]+)$", re.MULTILINE)
@@ -1922,7 +1923,8 @@ def completion_tools(env):
 
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
           standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None, scoped_effect_lookup=False,
-          scoped_owner_type_lookup=False, scoped_interface_delegate_lookup=False, expected_lazy_calls=()):
+          scoped_owner_type_lookup=False, scoped_interface_delegate_lookup=False, expected_lazy_calls=(),
+          source_write_binding=None):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1945,6 +1947,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_OWNER_TYPE_LOOKUP", None)
     env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP", None)
     env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_LAZY_DELEGATE_LOOKUP", None)
+    env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_SOURCE_WRITE_LOOKUP", None)
+    if source_write_binding is not None:
+        env["GODOT_KOTLIN_COMPLETION_SCOPED_SOURCE_WRITE_LOOKUP"] = "1"
     if expected_lazy_calls:
         env["GODOT_KOTLIN_COMPLETION_SCOPED_LAZY_DELEGATE_LOOKUP"] = "1"
     if scoped_owner_type_lookup:
@@ -2024,6 +2029,13 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         # rather than the exception for diagnostics outside an otherwise resolved call.
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
+        if source_write_binding is not None:
+            writes = set(SOURCE_WRITE.findall(stdout))
+            if source_write_binding:
+                if writes != {("buffer.kt", str(source_write_binding))}:
+                    return ""
+            elif len(writes) != 1 and not (not writes and BINARY.search(stdout)):
+                return ""
         if expected_lazy_calls:
             actual_lazy_calls = {tuple(map(int, match)) for match in STANDARD_LAZY.findall(stdout)}
             if not set(expected_lazy_calls).issubset(actual_lazy_calls):
@@ -4756,7 +4768,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         return None
 
     first, *rows = answer.splitlines()
-    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke)\t"
+    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke|write)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
     if shape is None or len(rows) > 282 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
@@ -4847,7 +4859,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             return None
     else:
         local_line = int(lexical[1])
-        allowed_local = ("read", "invoke", "type") if generic_owner else ("read", "invoke")
+        allowed_local = ("read", "invoke", "write", "type") if generic_owner else ("read", "invoke", "write")
         if local_line and (shape[5] not in allowed_local or local_line > original.count("\n") + 1):
             return None
         owner = (lexical[2], lexical[3]) if lexical[3] else None
@@ -4933,7 +4945,8 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
         add(name, package, 0)
     for _, (package, name) in shape.aliases:
         add(name, package, 0)
-    if (shape.owner is not None or shape.initialization or shape.delegated or "by" in active.references):
+    if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write"
+            or "by" in active.references):
         if not expand(active, 0):
             return False
     if shape.owner is not None:
@@ -5685,16 +5698,19 @@ def main():
                     scoped_owner_type_lookup = False
                     scoped_interface_delegate_lookup = False
                     expected_lazy_calls = ()
+                    source_write_binding = None
                     if lookup_shape is not None and not complete:
                         scoped_effect_lookup = lookup_shape.effects
                         scoped_interface_delegate_lookup = lookup_shape.delegated_owner
                         expected_lazy_calls = lookup_shape.lazy_calls
+                        if lookup_shape.kind == "write":
+                            source_write_binding = lookup_shape.local_line
                         scoped_owner_type_lookup = (lookup_shape.generic_owner and lookup_shape.kind == "type"
                                                     and lookup_shape.local_line > 0)
-                        kinds = {"type": "0", "invoke": "4", "call": "1"}
+                        kinds = {"type": "0", "invoke": "4", "call": "1", "write": "4"}
                         if (scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.initialization
                                 or lookup_shape.generic_owner or lookup_shape.delegated
-                                or lookup_shape.kind in ("type", "invoke")):
+                                or lookup_shape.kind in ("type", "invoke", "write")):
                             verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
@@ -5703,8 +5719,8 @@ def main():
                                    verified_lookup=verified_lookup, scoped_effect_lookup=scoped_effect_lookup,
                                    scoped_owner_type_lookup=scoped_owner_type_lookup,
                                    scoped_interface_delegate_lookup=scoped_interface_delegate_lookup,
-                                   expected_lazy_calls=expected_lazy_calls)
-                    if result and lookup_shape is not None and lookup_shape.local_line:
+                                   expected_lazy_calls=expected_lazy_calls, source_write_binding=source_write_binding)
+                    if result and lookup_shape is not None and lookup_shape.local_line and source_write_binding is None:
                         location = re.compile(
                             rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")
                         if sum(bool(location.fullmatch(row)) for row in result.splitlines()) != 1:

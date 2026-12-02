@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r151-nav.iAHnFE/stock/parity/editor_tooling.py", line 2923, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r151-nav.iAHnFE/stock/parity/editor_tooling.py", line 2792, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsisourcewrites (KOTLIN_BUDGET_PSI_SOURCE_WRITES_RESULT) exit 1; see /private/tmp/godot-r151-nav.iAHnFE/stock/logs/development/kbudgetpsisourcewrites.log
