@@ -598,6 +598,7 @@ val engineTypes = mapOf(
     "MultiplayerRpcPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "multiplayerRpcPayloadArg", "", false),
     "EditorDebuggerPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "editorDebuggerPayloadArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
+    "GltfObjectModelMapping" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnGltfObjectModelMapping", false),
     "EditorHighlighterFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorHighlighterFactoryResult", false),
     "EditorIconResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorIconResult", false),
     "EditorResourceConversionResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorResourceConversionResult", false),
@@ -967,7 +968,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
-            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorGizmoFactoryResult" && type != "EditorIconResult" && type != "EditorResourceConversionResult" && type != "PostImportSceneCopy" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "EditorDebuggerPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorGizmoFactoryResult" && type != "EditorIconResult" && type != "EditorResourceConversionResult" && type != "PostImportSceneCopy" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "EditorDebuggerPayload" && type != "GltfObjectModelMapping" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6879,7 +6880,7 @@ fun parseFunction(c: Cursor): MethodShape? {
     var rejected = false
     val returnType = when {
         declaredReturn == null || declaredReturn.isEmpty() || declaredReturn == "Unit" -> null
-        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?", "EditorIconResult?", "EditorResourceConversionResult?", "ExportResourceCopy?", "ExportSceneCopy?", "PostImportSceneCopy?") -> declaredReturn
+        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?", "EditorIconResult?", "EditorResourceConversionResult?", "ExportResourceCopy?", "ExportSceneCopy?", "PostImportSceneCopy?", "GltfObjectModelMapping?") -> declaredReturn
         declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) -> {
             c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
                 "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
@@ -8136,10 +8137,27 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         (chain.baseType != "GLTFDocumentExtension" || method.name != "_import_object_model_property" ||
                             method.arguments.map { it.type } != listOf("GLTFState", "PackedStringArray", "List<NodePath>") ||
                             method.arguments.any { it.vararg || it.default != null } ||
-                            method.returnType != "GLTFObjectModelProperty?" || signaled || rpcAnnotation != null))
+                            method.returnType !in setOf("GLTFObjectModelProperty?", "GltfObjectModelMapping?") || signaled || rpcAnnotation != null))
                 ) {
                     body.failAt(parsed.nameToken, "List<NodePath> is the exact typed partial-path argument of " +
                         "GLTFDocumentExtension._import_object_model_property() only")
+                    return null
+                }
+                if (method.arguments.any { it.type.removeSuffix("?") == "GltfObjectModelMapping" } ||
+                    (method.returnType?.removeSuffix("?") == "GltfObjectModelMapping" &&
+                        (!engineDerives(chain.baseType, "GLTFDocumentExtension") || signaled || rpcAnnotation != null ||
+                            method.arguments.any { it.vararg || it.default != null } || when (method.name) {
+                                "_import_object_model_property" ->
+                                    method.arguments.map { it.type } != listOf("GLTFState", "PackedStringArray", "List<NodePath>")
+                                "_export_object_model_property" -> method.arguments.map { it.type }.let { args ->
+                                    args.size != 6 || args.take(3) != listOf("GLTFState", "NodePath", "Node") ||
+                                        args[3] !in setOf("Long", "Int") || args[4] != "GodotObject" || args[5] !in setOf("Long", "Int")
+                                }
+                                else -> true
+                            }))
+                ) {
+                    body.failAt(parsed.nameToken, "GltfObjectModelMapping is the return of GLTFDocumentExtension " +
+                        "object-model import or export callbacks")
                     return null
                 }
                 val exportOptionsArguments = when (chain.baseType) {
@@ -9728,6 +9746,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    frame.returnEditorImportOutputs(")
             line("        kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name},")
             line("        state.user.instanceId, kotlinArg_${method.arguments[0].name},")
+            line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
+            line("    ) { $call }")
+        } else if (method.returnType?.removeSuffix("?") == "GltfObjectModelMapping") {
+            val importing = method.name == "_import_object_model_property"
+            line("    frame.returnGltfObjectModelMapping(state.user, $importing,")
             line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
             line("    ) { $call }")
         } else if (method.returnType?.removeSuffix("?") == "PostImportSceneCopy") {

@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.api.duplicate
+import godot.api.asGLTFObjectModelProperty
 import godot.api.AnimationLibrary
 import godot.api.Material
 import godot.api.Texture2D
@@ -2287,6 +2288,30 @@ internal class ScriptCallFrame(
             else -> null
         }
         returnLong(code?.takeIf { it in failed..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value } ?: failed)
+    }
+
+    fun returnGltfObjectModelMapping(
+        owner: godot.scripting.GodotScript,
+        importing: Boolean,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        choose: () -> godot.scripting.GltfObjectModelMapping?,
+    ) {
+        val published = userBoundary(site, false, sourcePath, line) {
+            val plan = choose() ?: return@userBoundary false
+            val owned = godot.scripting.Godot.instantiateRef("GLTFObjectModelProperty", owner)
+            try {
+                val mapping = owned.asGLTFObjectModelProperty()
+                if (!plan.configure(mapping) || !owned.isAlive || !owned.ownsReference) return@userBoundary false
+                val mapped = if (importing) mapping.hasNodePaths() else mapping.hasJsonPointers()
+                mapped && writeObjectId(mapping.instanceId)
+            } finally {
+                // The native return Variant holds the accepted mapping independently of this ticket.
+                owned.release()
+            }
+        }
+        if (!published) returnVoid()
     }
 
     /** A declared `Node` return value. */

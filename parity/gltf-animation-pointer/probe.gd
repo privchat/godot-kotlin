@@ -55,7 +55,7 @@ func _pointers(data: Dictionary) -> Array[String]:
 				pointers.append(animation_pointer.pointer)
 	return pointers
 
-func _round_trip(active: bool) -> Dictionary:
+func _round_trip(active: bool, artifact_path: String = "") -> Dictionary:
 	var root := _make_scene()
 	var state := GLTFState.new()
 	var document := GLTFDocument.new()
@@ -67,6 +67,12 @@ func _round_trip(active: bool) -> Dictionary:
 	root.free()
 	if binary.size() < 20 or binary.slice(0, 4).get_string_from_ascii() != "glTF":
 		return {}
+	if not artifact_path.is_empty():
+		var output := FileAccess.open(artifact_path, FileAccess.WRITE)
+		if output == null:
+			return {}
+		output.store_buffer(binary)
+		output.close()
 	var imported := GLTFState.new()
 	var reader := GLTFDocument.new()
 	if reader.append_from_buffer(binary, "res://camera-framing.glb", imported) != OK:
