@@ -2244,29 +2244,39 @@ private fun isPinnedSubmoduleDaemon(url: String): Boolean {
     return (host == "127.0.0.1" || host == "[::1]") && port in 1..65535
 }
 
+private data class SubmoduleHttpsRoute(val helper: String?, val proxy: String?)
+
 private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     if (getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY") != null) return null
     val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")?.toKString()
     if (grants == null) {
         return if (allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url) httpsOptions(url) else null
     }
-    // A multi-endpoint grant assigns each helper to exactly one declared
-    // endpoint. The ordinary single-endpoint credentials are never inherited.
+    // Assign each helper and optional anonymous CONNECT route to its exact
+    // endpoint. Reject ambient proxy authentication and trust configuration.
     if (grants.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null ||
-        getenv("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL") != null || getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER") != null) return null
+        getenv("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL") != null || getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER") != null ||
+        listOf("USER", "HELPER", "AUTH_METHOD", "CA_FILE").any { getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_$it") != null }) return null
     val rows = grants.removeSuffix("\n").split('\n')
     if (rows.size !in 1..SUBMODULE_PREFLIGHT_LIMIT) return null
-    val endpoints = mutableMapOf<String, String?>()
+    val endpoints = mutableMapOf<String, SubmoduleHttpsRoute>()
     for (row in rows) {
         val fields = row.split('\t')
-        if (fields.size !in 1..2) return null
+        if (fields.size !in 1..3) return null
         val endpoint = fields[0]
         if (validateNetworkRemote(endpoint, httpsUrl) != endpoint || endpoints.containsKey(endpoint)) return null
-        val helper = fields.getOrNull(1)
+        val helper = fields.getOrNull(1)?.takeUnless { it.isEmpty() && fields.size == 3 }
         if (helper != null && !validHttpsHelper(helper)) return null
-        endpoints[endpoint] = helper
+        val proxy = fields.getOrNull(2)
+        if (proxy != null) {
+            val route = httpsLoopbackProxy.matchEntire(proxy) ?: return null
+            val port = route.groups["port"]?.value?.toIntOrNull() ?: return null
+            if (route.groups["socks"] != null || port !in 1..65535) return null
+        }
+        endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy)
     }
-    return if (url in endpoints) httpsOptions(url, credentialHelper = endpoints[url]) else null
+    val route = endpoints[url] ?: return null
+    return httpsOptions(url, credentialHelper = route.helper, proxy = route.proxy)
 }
 
 private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: String): String? {
@@ -3349,8 +3359,8 @@ private fun trustedSocksSocket(path: String): Boolean = memScoped {
 
 private fun httpsOptions(
     url: String, credentialHelper: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString(),
+    proxy: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString(),
 ): List<String>? {
-    val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
     // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)

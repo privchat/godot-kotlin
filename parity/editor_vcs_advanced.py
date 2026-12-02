@@ -829,7 +829,11 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
             with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
                 self.send_response(200)
                 self.end_headers()
-                relay(self.connection, upstream)
+                try:
+                    relay(self.connection, upstream)
+                except ConnectionResetError:
+                    # Git can reset the tunnel when origin TLS verification fails.
+                    pass
 
     class LoopbackServer(ThreadingHTTPServer):
         address_family = socket.AF_INET6 if ":" in host else socket.AF_INET

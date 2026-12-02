@@ -8,7 +8,7 @@ import shutil
 import tempfile
 
 from editor_vcs import ROOT, SUBMODULE_PREFLIGHT_MENU_PROBE, git, prepare, run
-from editor_vcs_advanced import linked_https_source
+from editor_vcs_advanced import https_connect_proxy, linked_https_source
 
 
 CA = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
@@ -21,14 +21,21 @@ CASES = ("ready", "ungranted-url", "duplicate-url", "legacy-conflict", "wrong-he
          "untrusted-endpoint", "redirect", "wrong-branch")
 
 
-def control(scratch, urls, grants, ca_bundle, original, targets):
+PROXY_CASES = ("proxy-ready", "proxy-direct-mixed", "proxy-crossed", "proxy-global-conflict",
+               "proxy-auth-conflict", "proxy-invalid-authority", "proxy-socks-refused",
+               "proxy-untrusted-endpoint", "proxy-missing-origin-helper")
+PROXY = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
+
+
+def control(scratch, urls, grants, proxies, ca_bundle, original, targets):
     """Real Git independently authenticates each origin and fetches its pinned branch."""
     proof = []
     for index, (url, (branch, pinned)) in enumerate(zip(urls, targets, strict=True)):
         repo = scratch / f"control-{index}"
         git(scratch, "init", "--bare", "--quiet", str(repo))
         options = ("-c", "http.sslVerify=true", "-c", f"http.sslCAInfo={ca_bundle}",
-                   "-c", "http.followRedirects=false", "-c", "credential.helper=",
+                   "-c", "http.followRedirects=false", "-c", f"http.proxy={proxies[index] or ''}",
+                   "-c", "credential.helper=",
                    "-c", f"credential.{url}.helper={grants[index][HELPER]}", "-c", "credential.useHttpPath=true")
         remote = git(repo, *options, "ls-remote", "--exit-code", "--refs", "--", url, f"refs/heads/{branch}").strip()
         assert remote == f"{pinned}\trefs/heads/{branch}"
@@ -75,7 +82,8 @@ def verify_case(engine, root, extension, case):
     git(project, *AUTHOR, "commit", "-qm", "Record exact Gitlinks")
     shutil.copytree(ROOT / "editor-addons/kotlin-buffer-diff", project / "addons/kotlin-buffer-diff")
     (project / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_MENU_PROBE)
-    ready = case == "ready"
+    ready = case in ("ready", "proxy-ready", "proxy-direct-mixed")
+    proxy_case = case in PROXY_CASES
     fixture = "multi-https-" + case
     (project / "submodule-checkout.json").write_text(json.dumps({
         "case": fixture, "paths": paths, "expected": ready, "authorized": True,
@@ -103,21 +111,46 @@ def verify_case(engine, root, extension, case):
         assert urls[0].split("/")[2] != urls[1].split("/")[2]
         bundle = root / "bundle.pem"
         bundle.write_bytes(Path(grants[0][CA]).read_bytes() + Path(grants[1][CA]).read_bytes())
-        git_control = control(root, urls, grants, bundle, original, targets) if ready else []
+        proxy_requests = ([], [])
+        proxies = [None, None]
+        if proxy_case:
+            proxy_routes = [stack.enter_context(https_connect_proxy(url)) for url in urls]
+            proxies = [item[0] for item in proxy_routes]
+            proxy_requests = tuple(item[1] for item in proxy_routes)
+            if case == "proxy-direct-mixed":
+                proxies[1] = None
+        git_control = control(root, urls, grants, proxies, bundle, original, targets) if ready else []
         if git_control:
+            if proxy_case:
+                for index, proxy in enumerate(proxies):
+                    assert bool(proxy_requests[index]) == bool(proxy), case
             print("VCS_MULTI_HTTPS_NATIVE " + json.dumps(git_control), flush=True)
-        for request_log in requests:
+        for request_log in (*requests, *proxy_requests):
             request_log.clear()
         if case == "redirect":
             urls[1] = urls[1].replace("/authorized.git", "/redirect.git")
         for path, url in zip(paths, urls, strict=True):
             git(project, "config", "--local", f"submodule.{path}.url", url)
         options = {
-            CA: grants[0][CA] if case == "untrusted-endpoint" else str(bundle),
+            CA: grants[0][CA] if case.endswith("untrusted-endpoint") else str(bundle),
             "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
             "TMPDIR": str(private_probes),
         }
         entries = [f"{url}\t{grant[HELPER]}" for url, grant in zip(urls, grants, strict=True)]
+        if proxy_case:
+            if case == "proxy-crossed":
+                proxies[1] = proxies[0]
+            elif case == "proxy-invalid-authority":
+                proxies[1] = "http://proxy.invalid:3128"
+            elif case == "proxy-socks-refused":
+                proxies[1] = proxies[1].replace("http://", "socks5://")
+            elif case == "proxy-missing-origin-helper":
+                entries[1] = urls[1] + "\t"
+            elif case == "proxy-global-conflict":
+                options[PROXY] = proxies[0]
+            elif case == "proxy-auth-conflict":
+                options[PROXY + "_USER"] = "parity"
+            entries = [f"{row}\t{proxy}" if proxy else row for row, proxy in zip(entries, proxies, strict=True)]
         if case == "ungranted-url":
             entries.pop()
         elif case == "duplicate-url":
@@ -140,8 +173,24 @@ def verify_case(engine, root, extension, case):
         assert all(server[3] not in result["output"] for server in (first, second)), case
         marker = f"VCS_SUBMODULE_PREFLIGHT_MENU case={fixture} ready={str(ready).lower()} cancelled=false result=true cleanup=true"
         assert marker in result["output"] and "ERROR:" not in result["output"], case
+        authorities = [url.split("/")[2] for url in urls]
         if ready:
             assert all(("authenticated", "GET") in log and ("authenticated", "POST") in log for log in requests), case
+            if proxy_case:
+                assert set(proxy_requests[0]) == {authorities[0]}, case
+                expected_second = {authorities[1]} if proxies[1] else set()
+                assert set(proxy_requests[1]) == expected_second, case
+        elif case in ("proxy-global-conflict", "proxy-auth-conflict", "proxy-invalid-authority", "proxy-socks-refused"):
+            assert not any(requests) and not any(proxy_requests), case
+        elif case == "proxy-crossed":
+            assert set(proxy_requests[0]) == set(authorities) and not proxy_requests[1], case
+            assert requests[0] and not requests[1], case
+        elif case == "proxy-untrusted-endpoint":
+            assert all(set(rows) == {authority} for rows, authority in zip(proxy_requests, authorities, strict=True)), case
+            assert requests[0] and not requests[1], case
+        elif case == "proxy-missing-origin-helper":
+            assert all(set(rows) == {authority} for rows, authority in zip(proxy_requests, authorities, strict=True)), case
+            assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case
         elif case in ("ungranted-url", "duplicate-url", "legacy-conflict"):
             assert not any(requests), case
         elif case == "wrong-helper":
@@ -154,21 +203,25 @@ def verify_case(engine, root, extension, case):
             assert ("authenticated", "GET") in requests[1], case
 
     return {"exit": result["exit"], "ready": ready, "distinct_authorities": 2,
-            "git_control": git_control, "https_requests": requests, "git_unchanged": True, "private_probes_removed": True}
+            "git_control": git_control, "https_requests": requests,
+            **({"proxy_connects": proxy_requests, "origin_authorities": authorities} if proxy_case else {}),
+            "git_unchanged": True, "private_probes_removed": True}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
-    parser.add_argument("--case", choices=CASES)
+    selected = parser.add_mutually_exclusive_group()
+    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES))
+    selected.add_argument("--proxy-cases", action="store_true")
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     engine = args.godot_app.resolve() / "Contents/MacOS/Godot"
     assert engine.is_file()
     with tempfile.TemporaryDirectory(prefix="godot-group-https-") as scratch:
         results = {}
-        for case in (args.case,) if args.case else CASES:
+        for case in (args.case,) if args.case else PROXY_CASES if args.proxy_cases else CASES:
             results[case] = verify_case(engine, Path(scratch).resolve() / case, args.extension_dir.resolve(), case)
             print(f"VCS_SUBMODULE_MULTI_HTTPS case={case} ready={str(results[case]['ready']).lower()} preserved=true", flush=True)
     if args.evidence:

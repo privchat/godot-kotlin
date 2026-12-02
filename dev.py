@@ -14685,8 +14685,10 @@ def main():
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
                                "--submodule-structural-neighbor-only", case).strip())
-        print(editor_suite("parity/editor_vcs_multi_https.py", "editor-vcs-submodule-multiple-https", 180,
-                           "--evidence", str(LOGS / "editor-vcs-submodule-multiple-https.json")).strip())
+        for mode, flags in (("multiple-https", ()), ("multiple-https-proxies", ("--proxy-cases",))):
+            name = "editor-vcs-submodule-" + mode
+            print(editor_suite("parity/editor_vcs_multi_https.py", name, 180, *flags,
+                               "--evidence", str(LOGS / (name + ".json"))).strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
             # The full beta3 run hit 960 seconds after 728 launches, before the final
             # directory, discard and history checks. Each editor still has its own 45-second limit.
