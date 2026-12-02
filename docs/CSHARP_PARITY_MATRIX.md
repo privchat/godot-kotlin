@@ -78,6 +78,8 @@ Git 更新可定向刷新同时打开的无历史 Kotlin／JSON／内置 C# 源�
 
 成员扩展中缀调用可在右操作数的作者位置停住。官方 beta3 无头验证普通操作数、带反引号的中缀名、括号与内联语句包裹，分派及扩展接收者先于右操作数执行。显式点调用保持原行为。原版停在括号内部并漏掉两条续行，修复后精确命中三条，返回值和副作用相同。 [断点证据](../logs/development/beta3-p0-member-extension-infix/result.json)
 
+Kotlin WebRTC 网格可按脚本持有单个对端或完整快照。官方普通版和签名 .NET 版执行同一原生网格，覆盖三通道创建、两个对端、连接轮询、移除和同 ID 重连。单条及两份全表快照分别释放，销毁时对象全部释放。失败的通道创建被拒绝，保留既有 API 行为。 [专项验收](../logs/development/beta3-p0-webrtc-mesh-owned-snapshots/manifest.json)
+
 同一干净源码提交通过官方 beta3 CodeEdit 函数体内 PSI 导航、通用资源字典、成员扩展中缀操作符断点及既有索引回归。 [联合验收](../logs/development/beta3-p0-round135-combined/manifest.json)
 
 同一干净源码提交通过官方 beta3 CodeEdit PSI 模板内导航、成员扩展操作符断点、Git 更新后的定向源码刷新与索引选取回归。 [联合验收](../logs/development/beta3-p0-round134-combined/manifest.json)

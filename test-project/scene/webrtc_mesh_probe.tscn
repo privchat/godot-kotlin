@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://webrtcmesh26"]
+
+[ext_resource type="Script" path="res://scene/webrtc_mesh_probe.gd" id="1"]
+
+[node name="WebRtcMeshProbe" type="Node" unique_id=1705348791]
+script = ExtResource("1")

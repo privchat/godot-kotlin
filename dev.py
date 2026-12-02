@@ -14563,6 +14563,9 @@ def main():
         run_scene("animation_probe", "animation-probe", expected="ANIM_RESULT failures=0")
         # P5-335 (matrix 1.6): the physics parity cell, shared with the official C# reference run.
         run_scene("physics_probe", "physics-probe", expected="PHYS_RESULT failures=0")
+        mesh = execute([sys.executable, "-B", "parity/webrtc_mesh.py", "--godot-app", str(ENGINE.parents[2])],
+                       "webrtc-mesh-native", timeout=180)
+        print(mesh.strip().splitlines()[-1])
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

@@ -1,0 +1,63 @@
+{
+  "source_base": "d34b159b782936168174ff5a54e0750ce343af62",
+  "source_patch_sha256": "89d728927460b4ae387757fe127b921683f8cc72bca532c5cb958b74a1ea9cc6",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/scripting/WebRtcPeerSnapshots.kt": "287cdc420b3edba951d7b710357c3ccf3a7109e3701299c8386b55da3975311e",
+    "binding/src/scripts/kotlin/kotlin_webrtc_mesh_connection.kt": "f1449daf90ada7e4208a5e5826913be04059b2c6d721e2019b268f689dcfcd7e",
+    "binding/src/scripts/kotlin/kotlin_webrtc_mesh_owner.kt": "67f7e593ee9620318125edf9b4db13211bb519048773194b86566f67b88df182",
+    "docs/API_SURFACE.md": "89a392379ef6ddf5cf1efd174c186ae1b7850f3035555d5ad31f30fdbe64013d",
+    "parity/webrtc-mesh/MeshChannel.cs": "771f50dd145baa2aa900af04edb7d89b540cbb463544096df65159f0800fabaf",
+    "parity/webrtc-mesh/MeshConnection.cs": "b75f5299228ca8615671cbc76c6abd2fc47bc9db91a1e5d9ddf8b8601604be2c",
+    "parity/webrtc-mesh/MeshOwner.cs": "a5895ea88426db49424d3575431e38c4ed9783ad0f65a671d39d9ee2fe1f446d",
+    "parity/webrtc_mesh.py": "212d60d979811410b953a923bb24aaeeb9fd39d2c0d7995e14fe989584e0deed",
+    "test-project/scene/webrtc_mesh_probe.gd": "6f901c852dca2d2f0c9ed50c08d04be792bac09d3aedf8e44b55cbcf5d6dfb1f",
+    "test-project/scene/webrtc_mesh_probe.tscn": "8d41fd9b8cab2c5e45df34258d6cf106e8a4d6d8f9c0f4e4407145726fb26ea5"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "official_plain_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "official_dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_debug_sha256": "0fe80096af683057c1d3754d3177d9e5fcb3452f87c2dbe5b6eba36315e0c7b9",
+  "official_dotnet_archive_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+  "dotnet_sdk": "10.0.403",
+  "commands": {
+    "kotlin": "binding/gradlew -p binding --offline --console=plain deployDebugMacos",
+    "plain": "python3 -B -u parity/webrtc_mesh.py --godot-app <official>",
+    "dotnet": "python3 -B -u parity/webrtc_mesh.py --dotnet-app <signed official>"
+  },
+  "run_exits": {
+    "build-final": 0,
+    "kotlin-shared": 0,
+    "dotnet-final": 0,
+    "dotnet-codesign": 0
+  },
+  "expected_engine_rejections": {
+    "kotlin-shared": "ERROR: Condition \"peer->channels.get(CH_UNRELIABLE).is_null()\" is true. Returning: FAILED",
+    "dotnet-final": "ERROR: Condition \"peer->channels.get(CH_UNRELIABLE).is_null()\" is true. Returning: FAILED"
+  },
+  "shared_checks": [
+    "native create_mesh",
+    "stock AddPeer creates exactly three configured channels",
+    "failed channel never attaches",
+    "peer IDs 7 and 2147483647",
+    "single and group snapshot shape",
+    "native poll updates and signals",
+    "remove and reconnect",
+    "single reading survives clearing both group reads"
+  ],
+  "kotlin_owned_checks": [
+    "legacy nonempty answers remain refused",
+    "invalid owner and wide peer ID preserve reference counts",
+    "one owner's release cannot destroy another owner's snapshot",
+    "releasing group rows preserves independently read single rows",
+    "selected peer reference counts return to zero after all releases",
+    "owner destruction frees remaining peer"
+  ],
+  "isolation": "Shared game scene, in-process controlled WebRTC extension, no network socket or remote service.",
+  "logs_zip_sha256": "2f0ba57dea17e5f70d4c4a1f424ec337c7ca50b75ddcc7c690d25c050a2fbed5",
+  "log_sha256": {
+    "build-final.log": "11ce36b727a06bccd06a50e1c230c1c4708c1d5019c32a2d5a01436bd7a450fe",
+    "dotnet-codesign.log": "504b34e76dca2733965387a11a710df2dd8a166c532f62efd293271b16906efb",
+    "dotnet-final.log": "09d910fc4fcf25a2f9f042698086d608958b3e201b73a017246ad6c50cb1029b",
+    "kotlin-shared.log": "5fee5d8d4f548a176163bda6378d30fd63e84add4c3a97d0e89381b990862fc5"
+  }
+}

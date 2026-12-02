@@ -313,6 +313,8 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 `WebRTCDataChannelExtension` 的可用包数、频道 ID、最大包寿命、最大重传次数及已缓冲字节数使用原生有符号 Int32。超宽返回按引擎默认值 0 处理，合法的可靠性哨兵 −1 保留。官方 beta3 对照使用公开查询及轮询、状态和关闭入口。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)
 
+`WebRTCMultiplayerPeer.getOwnedPeer(owner, peerId)` 和 `getOwnedPeers(owner)` 返回原生网格连接状态快照。保留 Int32 对端 ID、连接与按原顺序排列的数据通道。每个快照绑定给调用脚本的引用凭证，在删除对端后仍可查询，显式释放或销毁拥有方时归还。相同对端可由多个脚本独立持有。实际进程内 mesh 验证 AddPeer 创建三通道、失败拒绝、连接信号、移除及同 ID 再接入，并与官方 .NET 公开字典对账。[验收](../logs/development/beta3-p0-webrtc-mesh-owned-snapshots/manifest.json)
+
 `Control._get_cursor_shape(Vector2)` 的 Kotlin 整数结果须是 ARROW 至 HELP。域外时使用控件配置的光标。`TextureLayered._get_layered_type()` 的整数和枚举包装值须是三种有效层类型，域外时使用 2D Array。 [实跑](../logs/development/beta3-p0-cursor-layer-enum-domains/manifest.json) [原位宽对照](../logs/development/beta3-p0-cursor-layer-extension-widths/result.json)
 
 `PhysicsDirectBodyState2DExtension` 和 `PhysicsDirectBodyState3DExtension` 的碰撞层、掩码使用 UInt32，接触数和双方接触形状使用 Int32。超宽 Kotlin 返回按引擎默认值 0 处理。[官方对照](../logs/development/beta3-p0-direct-body-extension-widths/result.json)

@@ -1,0 +1,23 @@
+{
+  "headless": true,
+  "exits": {
+    "native_mesh": 0,
+    "signed_dotnet_mesh": 0,
+    "scene_uids": 0
+  },
+  "csharp_reference": {
+    "exit": 0,
+    "seconds": 3.2,
+    "trace": [
+      "WEBRTC_MESH_RESULT created_channels=3 peers=2 reconnect=true failures=0"
+    ],
+    "log": "csharp-reference-webrtc-mesh.log",
+    "passed": true
+  },
+  "archived_log_sha256": {
+    "result.json": "4b01c52b63dc0e5419353d51f7ef0a5ffbf76fa4d78073b510ab341ddf857fdf",
+    "native.log": "01ccc3eea1df64d9c7d108d182ecc0d1ddf3fc0ec578bd9de8d0293d024ed594",
+    "csharp-reference-webrtc-mesh.log": "6ef262900594b926d2b7dc78e1e1f910c562c7dead641831e9471ce32a1c9d22",
+    "uids.log": "f7f4c116898fb9480c943815379fa5dd8c5522cd5eea56e2b317e13370ff8b3f"
+  }
+}
