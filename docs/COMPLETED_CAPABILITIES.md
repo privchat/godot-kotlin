@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 真实 Inspector 的撤销钩子可在当前编辑动作中安全附加经过核验的属性写入。官方标准版与 .NET 版记录动作与生命周期。 [专项证据](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)
+
 - CodeEdit 从直接赋值、复合赋值和递增表达式定位实际源码 setter。委托属性核对 setValue、嵌套局部遮蔽及恢复，缺失或不可写的入口拒绝。 [专项证据](../logs/development/beta3-p0-psi-source-writes/result.json)
 
 - 可在见证齐全、各发布路径互不重叠的嵌套父目录内恢复普通或混合暂存的文件。真实中断后恢复 44／47／48 个路径，保留索引、对象和已核对结构的 inode。 [专项证据](../logs/development/beta3-p0-submodule-nested-witnessed-parents/manifest.json)

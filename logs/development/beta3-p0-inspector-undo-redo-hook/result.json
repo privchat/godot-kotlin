@@ -1,0 +1,152 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.1,
+    "log": "dotnet-build.log"
+  },
+  "passed": true,
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "51cf4a9823f18e02e9caddbe5176b6733b5b13749ae5e13c11f045d5a36ee186",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.6,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-undo-redo-hook-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.0,
+      "trace": [
+        "CSHARP_INSPECTOR_UNDO_REDO_HOOK_SCENE staged=true single=true guarded=true undo=true redo=true refused=true refused_undo=true refused_redo=true removed=true inactive=true persisted=true",
+        "CSHARP_INSPECTOR_UNDO_REDO_HOOK_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-undo-redo-hook-csharp.log",
+      "callbacks": "",
+      "saved_artifact": {
+        "file": "inspector-undo-redo-hook-csharp-saved.tscn",
+        "sha256": "b72a09a6cb1a61273a564bbe062c7000687fc17cd5fe067b7384729a0bf61ac4"
+      },
+      "checks": {
+        "staged": true,
+        "single": true,
+        "guarded": true,
+        "undo": true,
+        "redo": true,
+        "refused": true,
+        "refused_undo": true,
+        "refused_redo": true,
+        "removed": true,
+        "inactive": true,
+        "persisted": true
+      },
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.6,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-undo-redo-hook-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_INSPECTOR_UNDO_REDO_HOOK_SCENE staged=true single=true guarded=true undo=true redo=true refused=true refused_undo=true refused_redo=true removed=true inactive=true persisted=true",
+        "CSHARP_INSPECTOR_UNDO_REDO_HOOK_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-undo-redo-hook-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "saved_artifact": {
+        "file": "inspector-undo-redo-hook-kotlin-saved.tscn",
+        "sha256": "3ea0d14faad9bb0397babfdcde3453643d7ec548ed407f93e4072f010c75ace8"
+      },
+      "checks": {
+        "staged": true,
+        "single": true,
+        "guarded": true,
+        "undo": true,
+        "redo": true,
+        "refused": true,
+        "refused_undo": true,
+        "refused_redo": true,
+        "removed": true,
+        "inactive": true,
+        "persisted": true
+      },
+      "passed": true,
+      "callable_cleanup": {
+        "conn_created": "1",
+        "conn_engine_freed": "1",
+        "conn_handouts": "1",
+        "conn_handout_drops": "1",
+        "conn_handout_live": "0",
+        "conn_live": "0"
+      }
+    }
+  },
+  "built_base": {
+    "git_head": "0d226cfd8bb73411e87b2a9e9d248e97792fdf3d",
+    "applied_r150_source_sha256": "4b2ec3e3a72da00280c24a01adc76ecfeba5178cce8865a797cb2bcc9d23a1ef"
+  },
+  "baseline": {
+    "pre_r151_build": "61f22b9dd4139be6b5d3dccacd533378b8f85bb4",
+    "applied_r150_source_sha256": "4b2ec3e3a72da00280c24a01adc76ecfeba5178cce8865a797cb2bcc9d23a1ef",
+    "exit": 1,
+    "missing_public_symbol": "attachInspectorUndoRedoHook",
+    "log": "baseline-compiler.log"
+  },
+  "without_staging": {
+    "engine_exit": 1,
+    "checks": {
+      "staged": true,
+      "single": true,
+      "guarded": true,
+      "undo": true,
+      "redo": true,
+      "refused": false,
+      "refused_undo": true,
+      "refused_redo": false,
+      "removed": true,
+      "inactive": false,
+      "persisted": false
+    },
+    "raw_log": "eager-companion-red-engine.log",
+    "source_delta": "eager-companion.diff"
+  }
+}

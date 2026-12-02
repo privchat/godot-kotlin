@@ -3625,6 +3625,50 @@ def compare_inspector_property_batch(binary, project, env, dev, languages=("csha
     return result
 
 
+def compare_inspector_undo_redo_hook(binary, project, env, dev, languages=("csharp", "kotlin")):
+    name = "inspector-undo-redo-hook"
+    fixture = ROOT / "parity/inspector-undo-redo-hook"
+    scripts = {"csharp": "InspectorUndoRedoHookReference.cs", "kotlin": "kotlin_inspector_undo_redo_hook.kt"}
+
+    def prepare(workspace):
+        shutil.copy2(fixture / "target.tscn", workspace / "undo_hook_target.tscn")
+        script = next(script for script in scripts.values() if (workspace / "scripts" / script).is_file())
+        addon = workspace / "addons/inspector_undo_hook_subject"
+        addon.mkdir(parents=True)
+        (addon / "plugin.cfg").write_text(
+            f'[plugin]\nname="Inspector undo hook subject"\nscript="../../scripts/{script}"\n')
+
+    probe = (fixture / "probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+        languages=languages, editor_flags=("--disable-crash-handler",), probe_source=probe)
+    expected = [
+        "CSHARP_INSPECTOR_UNDO_REDO_HOOK_SCENE staged=true single=true guarded=true undo=true redo=true "
+        "refused=true refused_undo=true refused_redo=true removed=true inactive=true persisted=true",
+        "CSHARP_INSPECTOR_UNDO_REDO_HOOK_RESULT failures=0",
+    ]
+    for lang in languages:
+        item = result.get(lang)
+        if not item or "exit" not in item:
+            return result
+        scene = WORK / f"{name}-{lang}" / "undo_hook_target.tscn"
+        copied = LOGS / f"{name}-{lang}-saved.tscn"
+        shutil.copy2(scene, copied)
+        item["saved_artifact"] = {"file": copied.name, "sha256": sha256(copied)}
+        outcome = next((line for line in item["trace"] if line.startswith("CSHARP_INSPECTOR_UNDO_REDO_HOOK_SCENE ")), "")
+        item["checks"] = {key: value == "true" for key, value in re.findall(r"(\w+)=(true|false)", outcome)}
+        item["passed"] = item["exit"] == 0 and not item["diagnostics"] and item["trace"] == expected
+        if lang == "kotlin":
+            ledger = prefixed((LOGS / item["log"]).read_text(), "[godot-kotlin] script counters: ")
+            counters = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger[0])) if len(ledger) == 1 else {}
+            target = dict(conn_created="1", conn_engine_freed="1", conn_handouts="1",
+                          conn_handout_drops="1", conn_handout_live="0", conn_live="0")
+            item["callable_cleanup"] = {k: counters.get(k) for k in target}
+            item["passed"] = item["passed"] and item["cleanup"] == EXPECTED_KOTLIN_CLEANUP and (
+                item["callable_cleanup"] == target)
+    result["passed"] = all(result[lang]["passed"] for lang in languages)
+    return result
+
+
 def compare_editor_inspector_authoring(binary, project, env, dev):
     scripts = {"csharp": "AuthoredInspectorReference.cs", "kotlin": "kotlin_authored_inspector.kt"}
 
@@ -5311,6 +5355,9 @@ def main():
     report["editor_inspector_authoring"] = inspector_authoring_report
     inspector_property_batch_report = compare_inspector_property_batch(binary, project, env, dev)
     report["inspector_property_batch"] = inspector_property_batch_report
+    inspector_undo_redo_hook_report = compare_inspector_undo_redo_hook(binary, project, env, dev)
+    report["inspector_undo_redo_hook"] = inspector_undo_redo_hook_report
+    print(f"inspector_undo_redo_hook: {'passed' if inspector_undo_redo_hook_report['passed'] else 'FAILED'}")
     print(f"inspector_property_batch: {'passed' if inspector_property_batch_report['passed'] else 'FAILED'}")
     print(f"editor_inspector_authoring: {'passed' if inspector_authoring_report['passed'] else 'FAILED'}")
     editor_script_report = compare_editor_script(binary, project, env, dev)
@@ -5493,6 +5540,7 @@ def main():
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
+    report["passed"] = report["passed"] and inspector_undo_redo_hook_report["passed"]
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_export_archives_report["passed"]

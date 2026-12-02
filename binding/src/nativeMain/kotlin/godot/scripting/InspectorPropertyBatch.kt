@@ -120,7 +120,7 @@ private fun inspectorTarget(id: Long, type: String): Long? {
     return target
 }
 
-private fun inspectorEditableTypes(id: Long, properties: List<StringName>): List<Long>? {
+internal fun inspectorEditableTypes(id: Long, properties: List<StringName>): List<Long>? {
     val descriptors = GodotObject.wrap(id).getPropertyList()
     return properties.map { property ->
         val descriptor = descriptors.singleOrNull { it["name"] == property.text || it["name"] == property } ?: return null
@@ -140,7 +140,7 @@ private val batchEditTypes = setOf(
     godot.binding.MathKind.entries.map { it.variantType.toLong() } +
     godot.binding.packedTypes.map { it.toLong() }
 
-private fun inspectorEditValue(value: Any?, expected: Long): CValue? {
+internal fun inspectorEditValue(value: Any?, expected: Long): CValue? {
     if (value == null || value is List<*> || value is Map<*, *>) return null
     val snapshot = if (value is PackedArray || value is PackedStringArray) variantSArg(value) else signalArgument(value)
     val type = when (snapshot) {
