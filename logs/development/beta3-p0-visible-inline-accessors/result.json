@@ -1,0 +1,1115 @@
+{
+  "headless": true,
+  "baseline": "c552d82409ee5c46a6abf6bb53d548e38e805a57",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "c18e1c3c631fef1a67bb08a2e01131ab44ed3cc3fecfeee83e9b1ca60707748d",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "before_compile_exit": 1,
+  "published_hook_only": {
+    "stack": [
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11402,
+        "kotlin_debug_visible_inline_accessors"
+      ]
+    ],
+    "stop": [
+      [
+        [
+          "res://scripts/break_store.kt",
+          11402,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        {
+          "caught": true,
+          "foreignValue": 16,
+          "observed": 44
+        }
+      ]
+    ],
+    "variant": [],
+    "done": [
+      [
+        [
+          "44:16:2:23:true:42"
+        ],
+        "headless",
+        0
+      ]
+    ],
+    "exit": 1
+  },
+  "after": {
+    "stack": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11368,
+        "set visibleInlinePublic",
+        "res://scripts/break_store.kt",
+        11388,
+        "kotlin_debug_visible_inline_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11363,
+        "get visibleInlinePublic",
+        "res://scripts/break_store.kt",
+        11389,
+        "kotlin_debug_visible_inline_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11381,
+        "set visibleInlineVector",
+        "res://scripts/break_store.kt",
+        11391,
+        "kotlin_debug_visible_inline_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11376,
+        "get visibleInlineVector",
+        "res://scripts/break_store.kt",
+        11392,
+        "kotlin_debug_visible_inline_accessors"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11363,
+        "get visibleInlinePublic",
+        "res://scripts/break_store.kt",
+        11395,
+        "kotlin_debug_visible_inline_accessors"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11402,
+        "kotlin_debug_visible_inline_accessors"
+      ]
+    ],
+    "stop": [
+      [
+        [
+          "res://scripts/break_store.kt",
+          11368,
+          "set visibleInlinePublic"
+        ],
+        {
+          "newValue": 21,
+          "doubled": 42
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11363,
+          "get visibleInlinePublic"
+        ],
+        {
+          "published": 44
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11381,
+          "set visibleInlineVector"
+        ],
+        {
+          "delta": -1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11376,
+          "get visibleInlineVector"
+        ],
+        {
+          "base": 10
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11363,
+          "get visibleInlinePublic"
+        ],
+        {
+          "published": -3
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11402,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        {
+          "caught": true,
+          "foreignValue": 16,
+          "observed": 44
+        }
+      ]
+    ],
+    "variant": [
+      [
+        11381,
+        "this",
+        "Vector2i",
+        "Vector2i(3, 7)",
+        true
+      ],
+      [
+        11381,
+        "entered",
+        "Vector2i",
+        "Vector2i(2, 9)",
+        true
+      ]
+    ],
+    "done": [
+      [
+        [
+          "44:16:2:23:true:42"
+        ],
+        "headless",
+        0
+      ]
+    ],
+    "exit": 0
+  },
+  "external_program_link_exit": 0,
+  "controls": {
+    "property-public-accessor-independent-frame": {
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10105,
+          "set debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          10116,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10106,
+          "set debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          10116,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10100,
+          "get debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          10118,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10122,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10105,
+          "set debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          10116,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10106,
+          "set debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          10116,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10100,
+          "get debugPublicPropertyFixture",
+          "res://scripts/break_store.kt",
+          10118,
+          "kotlin_debug_public_property_frame"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10122,
+          "kotlin_debug_public_property_frame"
+        ]
+      ],
+      "stop": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            10105,
+            "set debugPublicPropertyFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10106,
+            "set debugPublicPropertyFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10100,
+            "get debugPublicPropertyFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10122,
+            "kotlin_debug_public_property_frame"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10105,
+            "set debugPublicPropertyFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10106,
+            "set debugPublicPropertyFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10100,
+            "get debugPublicPropertyFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10122,
+            "kotlin_debug_public_property_frame"
+          ],
+          {}
+        ]
+      ],
+      "variant": [],
+      "done": [
+        [
+          [
+            "27:7:47:sr",
+            "-1:7:47:sr"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "exit": 0
+    },
+    "property-declared-inline-block": {
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11201,
+          "set declaredInlineBlockFixture",
+          "res://scripts/break_store.kt",
+          11213,
+          "kotlin_debug_declared_inline_block"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11196,
+          "get declaredInlineBlockFixture",
+          "res://scripts/break_store.kt",
+          11218,
+          "kotlin_debug_declared_inline_block"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11224,
+          "kotlin_debug_declared_inline_block"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11201,
+          "set declaredInlineBlockFixture",
+          "res://scripts/break_store.kt",
+          11213,
+          "kotlin_debug_declared_inline_block"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11196,
+          "get declaredInlineBlockFixture",
+          "res://scripts/break_store.kt",
+          11218,
+          "kotlin_debug_declared_inline_block"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11224,
+          "kotlin_debug_declared_inline_block"
+        ]
+      ],
+      "stop": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            11201,
+            "set declaredInlineBlockFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11196,
+            "get declaredInlineBlockFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11224,
+            "kotlin_debug_declared_inline_block"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11201,
+            "set declaredInlineBlockFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11196,
+            "get declaredInlineBlockFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11224,
+            "kotlin_debug_declared_inline_block"
+          ],
+          {}
+        ]
+      ],
+      "variant": [],
+      "done": [
+        [
+          [
+            "34:20:33:81",
+            "-1:20:5:81"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "exit": 0
+    },
+    "property-node-setter-arguments": {
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10449,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10491,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10451,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10491,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10449,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10497,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10451,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10497,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10457,
+          "set borrowedNode2DSetter",
+          "res://scripts/break_store.kt",
+          10502,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10464,
+          "set borrowedObjectSetter",
+          "res://scripts/break_store.kt",
+          10503,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10464,
+          "set borrowedObjectSetter",
+          "res://scripts/break_store.kt",
+          10510,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10464,
+          "set borrowedObjectSetter",
+          "res://scripts/break_store.kt",
+          10511,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10470,
+          "set concreteReferenceSetter",
+          "res://scripts/break_store.kt",
+          10517,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10470,
+          "set concreteReferenceSetter",
+          "res://scripts/break_store.kt",
+          10524,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10470,
+          "set concreteReferenceSetter",
+          "res://scripts/break_store.kt",
+          10525,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10476,
+          "set engineMainLoopSetter",
+          "res://scripts/break_store.kt",
+          10528,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10531,
+          "kotlin_debug_node_setter_arguments"
+        ]
+      ],
+      "stop": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            10449,
+            "set borrowedNodeSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10451,
+            "set borrowedNodeSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10449,
+            "set borrowedNodeSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10451,
+            "set borrowedNodeSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10457,
+            "set borrowedNode2DSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10464,
+            "set borrowedObjectSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10464,
+            "set borrowedObjectSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10464,
+            "set borrowedObjectSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10470,
+            "set concreteReferenceSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10470,
+            "set concreteReferenceSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10470,
+            "set concreteReferenceSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10476,
+            "set engineMainLoopSetter"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            10531,
+            "kotlin_debug_node_setter_arguments"
+          ],
+          {}
+        ]
+      ],
+      "variant": [
+        [
+          10449,
+          "nodeInput",
+          "EncodedObjectAsID",
+          "27883734536",
+          true
+        ],
+        [
+          10451,
+          "nodeInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10449,
+          "nodeInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10451,
+          "nodeInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10457,
+          "node2DInput",
+          "EncodedObjectAsID",
+          "27917288968",
+          true
+        ],
+        [
+          10464,
+          "objectInput",
+          "EncodedObjectAsID",
+          "27917288968",
+          true
+        ],
+        [
+          10464,
+          "objectInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10464,
+          "objectInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10470,
+          "referenceInput",
+          "EncodedObjectAsID",
+          "-9223372008887155192",
+          true
+        ],
+        [
+          10470,
+          "referenceInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10470,
+          "referenceInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10476,
+          "loopInput",
+          "EncodedObjectAsID",
+          "27380418038",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            ":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:false:false:true:true:73:true:false:false"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "exit": 0
+    },
+    "property-inline-value-member-extensions": {
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11282,
+          "set inlineVectorExtensionFixture",
+          "res://scripts/break_store.kt",
+          11298,
+          "kotlin_debug_inline_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11277,
+          "get inlineVectorExtensionFixture",
+          "res://scripts/break_store.kt",
+          11299,
+          "kotlin_debug_inline_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11287,
+          "get inlineColorExtensionFixture",
+          "res://scripts/break_store.kt",
+          11301,
+          "kotlin_debug_inline_value_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11287,
+          "get inlineColorExtensionFixture",
+          "res://scripts/break_store.kt",
+          11303,
+          "kotlin_debug_inline_value_member_extensions"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11304,
+          "kotlin_debug_inline_value_member_extensions"
+        ]
+      ],
+      "stop": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            11282,
+            "set inlineVectorExtensionFixture"
+          ],
+          {
+            "delta": -1
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11277,
+            "get inlineVectorExtensionFixture"
+          ],
+          {
+            "base": 10
+          }
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11287,
+            "get inlineColorExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11287,
+            "get inlineColorExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11304,
+            "kotlin_debug_inline_value_member_extensions"
+          ],
+          {}
+        ]
+      ],
+      "variant": [
+        [
+          11282,
+          "this",
+          "Vector2i",
+          "Vector2i(3, 7)",
+          true
+        ],
+        [
+          11282,
+          "entered",
+          "Vector2i",
+          "Vector2i(2, 9)",
+          true
+        ],
+        [
+          11277,
+          "this",
+          "Vector2i",
+          "Vector2i(3, 7)",
+          true
+        ],
+        [
+          11287,
+          "this",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11287,
+          "this",
+          "Color",
+          "Color(0.25, 0.5, 0.75, 0.5)",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            "2:23:5:15:-1:50:97"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "exit": 0
+    },
+    "property-object-member-extensions": {
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11317,
+          "set objectExtensionFixture",
+          "res://scripts/break_store.kt",
+          11332,
+          "kotlin_debug_object_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11319,
+          "set objectExtensionFixture",
+          "res://scripts/break_store.kt",
+          11332,
+          "kotlin_debug_object_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11312,
+          "get objectExtensionFixture",
+          "res://scripts/break_store.kt",
+          11338,
+          "kotlin_debug_object_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11324,
+          "get inlineReferenceExtensionFixture",
+          "res://scripts/break_store.kt",
+          11347,
+          "kotlin_debug_object_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11324,
+          "get inlineReferenceExtensionFixture",
+          "res://scripts/break_store.kt",
+          11352,
+          "kotlin_debug_object_member_extensions"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11324,
+          "get inlineReferenceExtensionFixture",
+          "res://scripts/break_store.kt",
+          11354,
+          "kotlin_debug_object_member_extensions"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11355,
+          "kotlin_debug_object_member_extensions"
+        ]
+      ],
+      "stop": [
+        [
+          [
+            "res://scripts/break_store.kt",
+            11317,
+            "set objectExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11319,
+            "set objectExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11312,
+            "get objectExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11324,
+            "get inlineReferenceExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11324,
+            "get inlineReferenceExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11324,
+            "get inlineReferenceExtensionFixture"
+          ],
+          {}
+        ],
+        [
+          [
+            "res://scripts/break_store.kt",
+            11355,
+            "kotlin_debug_object_member_extensions"
+          ],
+          {
+            "observed": 31
+          }
+        ]
+      ],
+      "variant": [
+        [
+          11317,
+          "this",
+          "EncodedObjectAsID",
+          "27866957320",
+          true
+        ],
+        [
+          11319,
+          "this",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11312,
+          "this",
+          "EncodedObjectAsID",
+          "27900511752",
+          true
+        ],
+        [
+          11324,
+          "this",
+          "EncodedObjectAsID",
+          "-9223372008920709624",
+          true
+        ],
+        [
+          11324,
+          "this",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11324,
+          "this",
+          "Nil",
+          "null",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            "31:17:-1:-1:17"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "exit": 0
+    }
+  },
+  "archived_log_sha256": {
+    "before-engine.log": "11f15210cbdce6487f168f9ca317c341b464a1a0b5d417ca00e7fc88cda286dd",
+    "before-runner.log": "52310624901a4abadedbb5522d93cec0b8bb915acf72f48d5acc74aff5c7d35a",
+    "after-engine.log": "be3a9c3987740337c243920a7cd17f82c2dce8d3b728e19cdd1c7ac4af248446",
+    "after-runner.log": "ce8ffabd4d722fca151d8b26006276cbd4255a3079cbd32e7b23f81c24e56b63",
+    "property-public-accessor-independent-frame-engine.log": "30ca0179eeecb52cd6a750eb7aa579cc1c517aa6fd0d8d594192553cc2da1e07",
+    "property-public-accessor-independent-frame-runner.log": "a0c875510c55bf9a3d1c6d3f2fa374c17be5a2593c87b5e5b8c48a7036702294",
+    "property-declared-inline-block-engine.log": "6c96c2cde14a728620d362adf5875ab811b7f200538a733b57972ef34f4839d1",
+    "property-declared-inline-block-runner.log": "839b859cb8ac9699038817bf28ea2ce8114c36be3ec49bbd6b348dcb6843c684",
+    "property-node-setter-arguments-engine.log": "77315d4d6dd7c93ca6f1bda2fd50e9ef4e5cd054816547dd11b97fbc764be340",
+    "property-node-setter-arguments-runner.log": "00a77ef9bfcd6b0c34287ac21e198395fccf4a513f54794e7eeec81d19bf7492",
+    "property-inline-value-member-extensions-engine.log": "b4b8472d9f177dc8351f36c5f6d2782edd1e092731a73849f2878d195f1236fc",
+    "property-inline-value-member-extensions-runner.log": "b827c0445ba8da28bb76715a4bc1678bdc48d0415a8c6f280664af4df8a5b7aa",
+    "property-object-member-extensions-engine.log": "b5105c8571dcfd38034bd1742f352d7f6e9cd27d568058c3d6fd725190f1bc0d",
+    "property-object-member-extensions-runner.log": "7a2a8f4ddca20fc671eb33aaa1fe54ef89e5ee471937f5ed65fd6eb447c8aed9",
+    "public-inline-original-build.log": "bb28b4a2d329a7d66d5e2006a172e783e68971f740e127053f07e86fdf93bc9e",
+    "before-build.log": "75b8cee4ad6bf436079784fb140c72abc028f0710ae43c7b98ecb7f980a3bc86",
+    "after-build.log": "4acb212df43df859b7c3bcbba454eb8e5daa66c55f4daa8c886095cee6315a26",
+    "external-client.kt": "2c04fecce3c836247af51f9c8398ded02b8e224bf47aa0d849dd86e1a2a06f58",
+    "external-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "external-run.log": "8050d8036da4765af8dca0151a7ab41fabea50273a20291d45f10f3c571c8b16",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

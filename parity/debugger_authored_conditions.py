@@ -2531,6 +2531,49 @@ def property_object_member_extensions(source):
     ]
 
 
+def property_visible_inline_accessors(source):
+    function = "kotlin_debug_visible_inline_accessors"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// visible inline " + label))
+
+    setter, getter, vector_setter, vector_getter, caller = [marked(label) for label in
+        ("public setter", "public getter", "internal setter", "internal getter", "caller")]
+    frames = [
+        (setter, "set visibleInlinePublic", "public set invoke", {"newValue": 21, "doubled": 42}),
+        (getter, "get visibleInlinePublic", "public get invoke", {"published": 44}),
+        (vector_setter, "set visibleInlineVector", "internal set invoke", {"delta": -1}),
+        (vector_getter, "get visibleInlineVector", "internal get invoke", {"base": 10}),
+        (getter, "get visibleInlinePublic", "throws invoke", {"published": -3}),
+    ]
+    accessors = {"newValue", "doubled", "published", "delta", "base"}
+    caller_values = {"observed": 44, "foreignValue": 16, "caught": True}
+    names = accessors | caller_values.keys()
+    return {
+        "anchors": [setter, getter, vector_setter, vector_getter, caller],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": sorted(names),
+        "expected_full_stacks": [
+            *([6, STORE, line, label, STORE, marked(invoke), function] for line, label, invoke, _ in frames),
+            [3, STORE, caller, function],
+        ],
+        "present_locals": {**{line: sorted(values) for line, _, _, values in frames},
+                           caller: sorted(caller_values)},
+        "absent_locals": {**{line: sorted(names - values.keys()) for line, _, _, values in frames},
+                          caller: sorted(accessors)},
+        "variant_frame_prefix": "set visibleInlineVector",
+        "variant_values": {"this": ["Vector2i(3, 7)"], "entered": ["Vector2i(2, 9)"]},
+        "expected_variants": [[vector_setter, "this", "Vector2i"], [vector_setter, "entered", "Vector2i"]],
+        "results": ["44:16:2:23:true:42"],
+    }, [
+        *[([STORE, line, label], {name: values.get(name) for name in sorted(names)})
+          for line, label, _, values in frames],
+        ([STORE, caller, function], {name: caller_values.get(name) for name in sorted(names)}),
+    ]
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6095,6 +6138,7 @@ CASES = {
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,
     "property-inline-value-member-extensions": property_inline_value_member_extensions,
     "property-object-member-extensions": property_object_member_extensions,
+    "property-visible-inline-accessors": property_visible_inline_accessors,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,

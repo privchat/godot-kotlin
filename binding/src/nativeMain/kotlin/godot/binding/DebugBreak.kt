@@ -419,6 +419,8 @@ internal fun debugContinuationWithLocals(
  * after type checking. A short-circuited expression has no stop. Continuation stops refresh supported initialized
  * scalar locals and use the last statement snapshot for other locals.
  */
+// Generated statement hooks also appear inside public Kotlin inline bodies.
+@PublishedApi
 internal object ScriptBreaks {
     private var checked = false
     private var active = false

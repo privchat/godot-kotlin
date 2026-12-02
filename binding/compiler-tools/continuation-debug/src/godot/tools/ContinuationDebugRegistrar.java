@@ -805,7 +805,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (inlineAccessor) {
                 var authoredType = getter ? accessor.getReturnType() : argument == null ? null : argument.getType();
                 inlineMath = authoredType != null && isAccessorMathType(authoredType);
-                if (accessor.isSuspend() || accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
+                var visibility = accessor.getVisibility();
+                boolean authoredVisibility = visibility == DescriptorVisibilities.PRIVATE ||
+                    accessor.getModality() == Modality.FINAL &&
+                    (visibility == DescriptorVisibilities.PUBLIC || visibility == DescriptorVisibilities.INTERNAL);
+                if (accessor.isSuspend() || !authoredVisibility ||
                     authoredType == null || (!inlineMath && !isDebuggerScalar(authoredType)) ||
                     (!getter && !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))) return null;
             }

@@ -11355,6 +11355,53 @@ class BreakStore : GodotScript() {
         return "$observed:$live:$dead:$absent:$foreign" // object extension caller
     }
 
+    var visibleInlineState = 4L
+
+    var visibleInlinePublic: Long
+        inline get() {
+            val published = visibleInlineState + 2L
+            check(published >= 0L) // visible inline public getter
+            return published
+        }
+        inline set(newValue) {
+            val doubled = newValue * 2L
+            visibleInlineState = doubled // visible inline public setter
+        }
+
+    private var visibleInlineVectorValue = godot.scripting.Vector2i(0, 0)
+
+    internal var godot.scripting.Vector2i.visibleInlineVector: godot.scripting.Vector2i
+        inline get() {
+            val base = x.toLong() + y
+            check(base == 10L) // visible inline internal getter
+            return godot.scripting.Vector2i(x + visibleInlineVectorValue.x, y + visibleInlineVectorValue.y)
+        }
+        inline set(entered) {
+            val delta = (entered.x - x).toLong()
+            visibleInlineVectorValue = godot.scripting.Vector2i(delta.toInt(), y + entered.y) // visible inline internal setter
+        }
+
+    fun kotlin_debug_visible_inline_accessors(): String {
+        val foreign = BreakStore()
+        foreign.visibleInlinePublic = 7L
+        val foreignValue = foreign.visibleInlinePublic
+        visibleInlinePublic = 21L // visible inline public set invoke
+        val observed = visibleInlinePublic // visible inline public get invoke
+        val point = godot.scripting.Vector2i(3, 7)
+        point.visibleInlineVector = godot.scripting.Vector2i(2, 9) // visible inline internal set invoke
+        val vector = point.visibleInlineVector // visible inline internal get invoke
+        visibleInlineState = -5L
+        val caught = try {
+            visibleInlinePublic // visible inline throws invoke
+            false
+        } catch (_: IllegalStateException) {
+            true
+        } finally {
+            visibleInlineState = observed - 2L
+        }
+        return "$observed:$foreignValue:${vector.x}:${vector.y}:$caught:$visibleInlineState" // visible inline caller
+    }
+
     fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
         val captured = 43L
         detachedDebugCallback = { value ->
