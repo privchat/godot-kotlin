@@ -1,0 +1,9 @@
+{
+  "exit": 0,
+  "seconds": 1.8,
+  "trace": [
+    "SCENE_STATE_RESULT packed_scene=true compound=true persistent_signal=true independent_owners=true failures=0"
+  ],
+  "log": "csharp-reference-scene-state-snapshots.log",
+  "passed": true
+}

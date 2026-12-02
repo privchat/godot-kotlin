@@ -14572,6 +14572,11 @@ def main():
         mesh = execute([sys.executable, "-B", "parity/webrtc_mesh.py", "--godot-app", str(ENGINE.parents[2])],
                        "webrtc-mesh-native", timeout=180)
         print(mesh.strip().splitlines()[-1])
+        snapshots = execute(
+            [sys.executable, "-B", "parity/scene_state_snapshots.py", "--godot-app", str(ENGINE.parents[2])],
+            "scene-state-snapshots-native", timeout=180,
+        )
+        print(snapshots.strip().splitlines()[-1])
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

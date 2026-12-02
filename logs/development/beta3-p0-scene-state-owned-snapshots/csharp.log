@@ -1,0 +1,18 @@
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 -B parity/scene_state_snapshots.py --dotnet-app /private/tmp/godot-r137-scene.n15QAJ/Godot_mono.app --dotnet /usr/local/share/dotnet/dotnet
+An issue was encountered verifying workloads. For more information, run "dotnet workload update".
+  Determining projects to restore...
+  Restored /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-scene-state-snapshots-csharp-vk0ceqge/SceneSnapshotProbe.csproj (in 146 ms).
+  SceneSnapshotProbe -> /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-scene-state-snapshots-csharp-vk0ceqge/.godot/mono/temp/bin/Debug/SceneSnapshotProbe.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.85
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+SCENE_STATE_LEGACY mode=csharp-native verified=true
+SCENE_STATE_RESULT packed_scene=true compound=true persistent_signal=true independent_owners=true failures=0
+scene-state-snapshots: passed
+
+[exit 0]

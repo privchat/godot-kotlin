@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://scenestate26"]
+
+[ext_resource type="Script" path="res://scene/scene_state_snapshot_probe.gd" id="1"]
+
+[node name="SceneStateSnapshotProbe" type="Node" unique_id=1705350189]
+script = ExtResource("1")
