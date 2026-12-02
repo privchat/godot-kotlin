@@ -1,0 +1,54 @@
+{
+  "base_commit": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "tested_source_patch_sha256": "105341e39e50892115c9e86e6985b2936b9de4d90ea595423f45facbccb61aa2",
+  "tested_source_tree": "f639aa276ff00976e3f366042dc6b468bd85a431",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/texture-volume-handoff/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "a1382106c4cae5aeeb225013d6b25d44bd8dd1c5391b8b21535393b1d35789ba",
+      "bytes": 4794
+    },
+    "baseline.json": {
+      "sha256": "5bdaef73b34d2d4b92da356c10ac11657c90cc0b661c5db0fdc46647ab4c1289",
+      "bytes": 4800
+    },
+    "raw-volume-layered-control.json": {
+      "sha256": "640d7e4db925bcbf908eb1bf95b61820d752840f2a640de53b0b8c4e4c1e75b5",
+      "bytes": 2233
+    },
+    "raw.zip": {
+      "sha256": "e677586bb2b6ab057d26dcfd2cad502b7f1cc3645b30b254dcd9e31efa1deabc",
+      "bytes": 19246
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless native Texture3D.get_data and CPU Image PNG; no GPU texture readbacks",
+  "baseline_fixture": "same native get_data and caller with plain Kotlin List<Image> retaining author tickets during texture life",
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "texture_source": "scene/resources/texture.cpp:197\u2013205",
+    "allocation_limits": "core/io/image.h:69\u201371"
+  },
+  "observations": {
+    "rounds_per_engine": 3,
+    "released_while_texture_remains_active": 6,
+    "old_kotlin_had_live_images_in_each_round": true,
+    "paired_png_artifacts": "all four per engine byte-identical",
+    "managed_control": "clears the authored array and disposes author Image wrappers after get_data returns",
+    "rejected_batch": "second slice declines after both were allocated; a typed empty Array[Image] is published"
+  }
+}

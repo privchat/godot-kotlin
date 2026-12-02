@@ -1,0 +1,90 @@
+{
+  "tested_base_sha": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "apply_check_sha": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "62bd229191f2ead3d43c67756b78cc942c49f4bf1141bbadbe3f4d2134244013",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "8d3077dec4ec9ac617f60f453470e6c41f851d709437cd4cbce624d7a9ddb181",
+    "parity/editor_tooling.py": "f6b4917fc638754ee52b5c3a3c58915765a21e20d0734864b93b0d92c711fe86",
+    "binding/compiler-tools/editor-completion/host.py": "8faf5fa98a888044ac6fe802ac07e6a8f37a0c55b880e71a700274ebc317ab25",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "ae842c319e24e6753275e0890600e62393b72454043bb097c559077ab8dceeca",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "2eb211c3350224721c6f6b556664d514b526e343a501efdc7b35c0e72f9dd3c6"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "39acf6394cc0b46f5ade0e57b08cb51b84530a17b28824c23a6eb84434c492bb",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "78273c1cfa2639c999dc9c74f7bfe3f6712e25c4ef0a68b641e15e239daca038"
+  },
+  "source_patch_sha256": "a69cf554374c8548e199e417a777f83712e9dcef11bf8d1123e5bd98926227a6",
+  "scope": "Bounded binary arithmetic expressions used as receivers or inferred immutable locals. PSI traces both operands and the implicit plus, minus, times, div, or rem candidates. Exact destination requires a complete source closure and clean FIR.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiarithmetic",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 24.5,
+      "flags": {
+        "control": true,
+        "plus": true,
+        "minus": true,
+        "times": true,
+        "div": true,
+        "rem": true,
+        "bad_operand_refused": false,
+        "omitted_operator_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiarithmetic",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 61.5,
+      "flags": {
+        "control": true,
+        "plus": true,
+        "minus": true,
+        "times": true,
+        "div": true,
+        "rem": true,
+        "bad_operand_refused": true,
+        "omitted_operator_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "existing_cast_receiver_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicasts",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 59.0
+    }
+  },
+  "raw_sha256": "e58790d193f033f5a784fefaccece369a4b3287e7f179b7c7311c73767d111f5",
+  "raw_members_sha256": {
+    "baseline-kbudgetpsiarithmetic.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetpsiarithmetic-engine.log": "671091634eabd5db294847c6b3df47c4bf595401c6f3f56f2d200ed92759c1d6",
+    "baseline-kbudgetpsiarithmetic-runner.log": "8768b3c640f50f1460ee0b31718d423d47ad2d2b40cec493253e09260eca6c22",
+    "candidate-kbudgetpsiarithmetic.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsiarithmetic-engine.log": "3a10f601d5e66aa1c631ddbdd3f10ce2433127c27b0b3fcbdd541e34555e1f4d",
+    "candidate-kbudgetpsiarithmetic-runner.log": "461bd60271121f7f17ab5a9d1f790d3ae0d4b5de96fc2e811f79be9b8f9e3f2d",
+    "candidate-kbudgetpsicasts.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsicasts-engine.log": "4f161daab5f251c1883677da50c5914dee88773a69ce76fdd94f29a3845a14c4",
+    "candidate-kbudgetpsicasts-runner.log": "2272c0185c7288059d5c44804a09bf5b9d443066db7a676b6767c7c45ea5689a",
+    "codesign.log": "e3f9837b6324d5e2de43a9508badff00313a2ba764690dd0f2d406361c13d4df",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native-copy.sha": "59302506fd8964545961fe43b723775fd05fada16994eb3302f96343338f23b6",
+    "trace-host.jsonl": "a91e82f924586bbe627f3ceb8d3e08197d555d884e5476cdee0d12cdacc2afa8",
+    "trace-kbudgetpsiarithmetic-engine.log": "ffa304fff4eb2a1fc82e1bb66fe23ec06cfb2e8c665a3fd65fea97a5bf2244e4",
+    "source.sha": "1047046cd8a34ad4fbdbc3d96ddaf2a072b895906386f01bd01dc6cc11ddf52c",
+    "apply-check.sha": "1047046cd8a34ad4fbdbc3d96ddaf2a072b895906386f01bd01dc6cc11ddf52c",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab"
+  }
+}

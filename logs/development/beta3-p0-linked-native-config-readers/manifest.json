@@ -1,0 +1,74 @@
+{
+  "source_base": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "tested_source_commit": "65219951417a558855c84d25ce1d273e8501b965",
+  "source_patch_sha256": "a35c8636886f293401aaac50888e276e797ca29f9134e97d51e41ca0b7467181",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "codesign_exit": 0,
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "headless": true,
+  "case_exits": {
+    "saved_cfg": 0,
+    "yaml_draft": 0,
+    "late_cfg_refusal": 0,
+    "affected_cfg_refusal": 0,
+    "plain_text_control": 0,
+    "malformed_json_control": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "saved_cfg": "tab-json-local-batch-config-active-reader",
+    "yaml_draft": "tab-json-local-batch-config-unsaved-active-reader",
+    "late_cfg_refusal": "tab-json-local-batch-config-active-reader-late-disk",
+    "affected_cfg_refusal": "tab-config-affected",
+    "plain_text_control": "tab-json-local-batch-active-reader",
+    "malformed_json_control": "tab-json-local-batch-json-invalid-draft-active-reader"
+  },
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <official Standard beta3> --extension-dir <editor extension fixture> --case <mode>",
+  "editor_config_basis": {
+    "commit": "c51ff06e8",
+    "source": "editor/settings/editor_settings.cpp",
+    "line": 734
+  },
+  "scope": "Stock default config/log formats are admitted only when their native TextFile reader, disk and edit history are witnessed. Existing affected extensions and global reload eligibility are unchanged. Saved CFG and dirty YAML were verified in native CodeEdit.",
+  "assertions": {
+    "applied": [
+      "two affected JSON tabs reopened",
+      "active native TextFile and caret retained",
+      "real undo/redo replayed",
+      "YAML unsaved draft retained",
+      "exact disk bytes and same inode",
+      "expected Git ref, unchanged staging and verified retained originals"
+    ],
+    "refused": [
+      "late CFG disk edit preserved or affected CFG retained unchanged",
+      "both original tabs/history where present",
+      "index and refs unchanged",
+      "no new journal"
+    ]
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "9c2cc9428ece34a1ca341f6e25e9433a7b3c5c4417737fc2eda45f1ee706f488",
+    "members": {
+      "stock.log": "d9615803d786518c78104e6eb9420201faae84c06b72af468cb2e383fa54c38b",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "tab-json-local-batch-config-active-reader.log": "afbb855815205d7b793d6c826d29682c13c849b2c509853c1a99fc07c3f6b22a",
+      "tab-json-local-batch-config-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-config-unsaved-active-reader.log": "b0350d410d42b92e8717ef184c2856af85b75c274bef304b9d93a56528dd3003",
+      "tab-json-local-batch-config-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-config-active-reader-late-disk.log": "3bef77d93916636c0332b9e21a5ece7b5e20e74d65d1e1fcb623324362b629a6",
+      "tab-json-local-batch-config-active-reader-late-disk.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-config-affected.log": "c0f787f9cbf01bf21c0fcb3a5b1ee4b5c2bf518220eb43ef0ac1194d99c08ecd",
+      "tab-config-affected.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-active-reader.log": "c58c6fccd86ee9000671839ebbc2fa8ecd3d75149c7cbb88030135359f0a63b9",
+      "tab-json-local-batch-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-invalid-draft-active-reader.log": "be89797269bdae662fdc6938a6237cf9cf0354270ac842bc179f0323ff247053",
+      "tab-json-local-batch-json-invalid-draft-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}

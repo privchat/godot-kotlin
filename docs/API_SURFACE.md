@@ -332,6 +332,8 @@ Mesh 表面的 `_surface_get_array_len` 和 `_surface_get_array_index_len` 使�
 
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
 
+`Texture3D._get_data()` 可返回 `TextureVolumeImages`，按原生顺序准备 CPU 图像切片。发布类型化 `Array[Image]` 后归还每个 Kotlin 引用。任一切片拒绝或无效时归还整批临时图像并发布类型化空数组。官方普通版与 .NET beta3 核对真实 `get_data()`、仍存活的纹理、切片释放及 PNG 保存重载。[验收](../logs/development/beta3-p0-texture-volume-handoff/result.json)
+
 `WebRTCDataChannelExtension` 的可用包数、频道 ID、最大包寿命、最大重传次数及已缓冲字节数使用原生有符号 Int32。超宽返回按引擎默认值 0 处理，合法的可靠性哨兵 −1 保留。官方 beta3 对照使用公开查询及轮询、状态和关闭入口。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)
 
 `WebRTCMultiplayerPeer.getOwnedPeer(owner, peerId)` 和 `getOwnedPeers(owner)` 返回原生网格连接状态快照。保留 Int32 对端 ID、连接与按原顺序排列的数据通道。每个快照绑定给调用脚本的引用凭证，在删除对端后仍可查询，显式释放或销毁拥有方时归还。相同对端可由多个脚本独立持有。实际进程内 mesh 验证 AddPeer 创建三通道、失败拒绝、连接信号、移除及同 ID 再接入，并与官方 .NET 公开字典对账。[验收](../logs/development/beta3-p0-webrtc-mesh-owned-snapshots/manifest.json)

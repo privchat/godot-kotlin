@@ -2,6 +2,8 @@
 
 - Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
+- 超预算 CodeEdit 已验收五种二元算术的结果成员导航，覆盖分组接收者和推断局部变量。操作数错型或遗漏更窄的运算符候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-arithmetic-receivers/result.json)
+
 - 超预算 CodeEdit 已验收显式转换和安全转换后的成员导航，包括类型推断局部变量及安全回退。无效类型参数或遗漏更窄扩展时拒绝。 [专项验收](../logs/development/beta3-p0-psi-cast-receivers/result.json)
 
 - 超预算 CodeEdit 已验收方括号索引读取后的成员导航。直接接收者、属性链和多索引推断局部变量均准确跳转，错型或遗漏 get 安全拒绝。 [专项验收](../logs/development/beta3-p0-psi-indexed-reads/result.json)
@@ -310,6 +312,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+- 同一候选通过官方 beta3 无头算术结果与转换导航、CFG/YAML 保全及双引擎三轮 Texture3D 切片交接。 [原始证据](../logs/development/beta3-p0-round171-arithmetic-texture-readers/manifest.json)
 
 - 干净候选通过 beta3 双引擎两轮 glTF 动画指针映射、GLB 产物及释放校验。 [联合证据](../logs/development/beta3-p0-round170-gltf-pointer/manifest.json)
 
@@ -2042,6 +2046,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - **KLIB 父类构造器**。继承声明使用编译器解析和 Native 签名确认主构造器及次构造器。真 CodeEdit 七项核对选择、类体、只读坐标、internal 拒绝、歧义拒绝及普通构造调用兼容。[真实 CodeEdit](../logs/development/beta3-constructors-debug-postimport/constructors/editor-secondary-constructors.json)
 - **纯布尔分支的续行局部值**。自定义内联 helper 的纯 `if` 或无主体 `when` 用作布尔条件时，真实断点读到已更新的 `calls` 和 `delta`。12 个停点及其全部局部值逐项比对。含副作用的未知条件保持保守快照，原运行结果和调用序列保持一致。[调试器记录](../logs/development/beta3-constructors-debug-postimport/boolean-choice-debug.log)
 - **场景后处理的 C# 对照**。实际 `.escn` 导入经过 `EditorScenePostImport` 和 `EditorScenePostImportPlugin`。两侧七条行为一致，核对设置改动、产物、错误类型拒绝、注销和实例释放。[共同证据](../logs/development/beta3-constructors-debug-postimport/csharp-reference.json)
+
+- **3D 纹理切片交接**。普通版与 .NET beta3 的真实 CPU 切片查询验收发布、整批拒绝、再次读取、纹理存活时的切片释放，以及 PNG 像素和尺寸往返。 [验收](../logs/development/beta3-p0-texture-volume-handoff/manifest.json)
 
 - **glTF 动画指针映射交接**。官方普通版与 .NET beta3 验证实际 GLB 动画往返、未知指针拒绝、保留常规动画、连续操作后的映射释放与扩展卸载。 [验收](../logs/development/beta3-p0-gltf-pointer-handoff/manifest.json)
 
