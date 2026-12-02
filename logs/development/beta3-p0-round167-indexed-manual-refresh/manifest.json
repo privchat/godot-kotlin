@@ -1,0 +1,39 @@
+{
+  "tested_commit": "cbf5753cb395b2d758d68cc97e3aeaa538c4767a",
+  "headless": true,
+  "exits": {
+    "kbudgetpsiindexedread": 0,
+    "kbudgetpsiquallocal": 0,
+    "kbudgetpsibranchlocal": 0,
+    "vcs-standard": 0,
+    "vcs-dotnet": 0
+  },
+  "engine": {
+    "standard": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "cases": 6
+    },
+    "dotnet": {
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "cases": 1
+    }
+  },
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "2d8c86bf37042d9573b7bf067d066bb509957bbbcd4575586b43e2a98f97168d",
+  "archive_sha256": "f58f185677471429b08e7354f3ea8645e5f3a710114bced1b618ae7b61aad92f",
+  "members_sha256": {
+    "engine/kbudgetpsibranchlocal.log": "bc9260f1f70fbafb4edf13c633fb6e72707cfde1940cb28404a6390495844519",
+    "engine/kbudgetpsiindexedread.log": "0b4d3932849779f5087a1326c84b8226745d3917e5b2ae810c24dd2d0f1ae9ba",
+    "engine/kbudgetpsiquallocal.log": "2767d13222e06bfd196b3b9f4b370f65bbce547fbe12b219ef0be953e1555bbe",
+    "runner/build.log": "72eada8b8e728487fc55087c701de272311c81fc13bf0a937edb64e4e8f582ea",
+    "runner/kbudgetpsibranchlocal.log": "60e660d6f2696dc444eb28b391b04fe099a86e374657e2915179dcd516952cda",
+    "runner/kbudgetpsiindexedread.log": "66ad424a430d60ce965bcbf19fcfba2ba48983d6037f645c0dc5810246cdf47d",
+    "runner/kbudgetpsiquallocal.log": "3876f1c2272a3600f66193424ab6c2df68fe6182318fc99dfd59184f273c3e49",
+    "runner/orchestration.log": "ad419070e6618a165ac30a4d7c416077fd18dd124d58f985a49468e72327b8e8",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs-dotnet.log": "e31b234da6bb5bbcdcc6774613e99a38f2c1450fe315b108a41983dbe236b2bc",
+    "runner/vcs-standard.log": "521ed072e9c988bfbd3d5053b4d0fe84343ff5d32b0cc9ca8439282a04f0db25"
+  }
+}

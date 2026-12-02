@@ -1,0 +1,105 @@
+{
+  "source_base": "f7d92bb2e307c5df3457356243b8e5a8b58401f0",
+  "tested_source_commit": "40cf1363c16559e8adec2422e021c57c8c54a568",
+  "source_patch_sha256": "12852c8a57c0e4cbb036b1e03477429252eb2536afd7a92e0edc4e1223abbbae",
+  "engines": {
+    "standard": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "codesign_exit": 0
+    },
+    "dotnet": {
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "codesign_exit": 0
+    }
+  },
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "headless": true,
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <verified official Godot beta3> --extension-dir <editor extension fixture> --case <mode>",
+  "case_exits": {
+    "json_draft_reader": 0,
+    "json_pristine_reader": 0,
+    "kotlin_target": 0,
+    "managed_target": 0,
+    "late_target_refusal": 0,
+    "global_text_refusal": 0,
+    "auto_enabled_control": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "json_draft_reader": {
+      "case": "tab-json-local-batch-no-auto-unsaved-active-reader",
+      "engine": "standard"
+    },
+    "json_pristine_reader": {
+      "case": "tab-json-local-batch-no-auto-pristine-active-reader",
+      "engine": "standard"
+    },
+    "kotlin_target": {
+      "case": "tab-kt-local-no-auto-active-reader",
+      "engine": "standard"
+    },
+    "managed_target": {
+      "case": "tab-cs-local-no-auto-active-reader",
+      "engine": "dotnet"
+    },
+    "late_target_refusal": {
+      "case": "tab-json-local-batch-no-auto-late-target-active-reader",
+      "engine": "standard"
+    },
+    "global_text_refusal": {
+      "case": "tab-no-auto-replace",
+      "engine": "standard"
+    },
+    "auto_enabled_control": {
+      "case": "tab-json-local-batch-unsaved-active-reader",
+      "engine": "standard"
+    }
+  },
+  "assertions": {
+    "apply": [
+      "automatic native external reload setting stayed disabled",
+      "affected pristine JSON, Kotlin and C# reopened individually",
+      "dirty reader draft, prior undo and pending redo replayed",
+      "pristine reader kept its empty history",
+      "active reader identity, caret, raw file bytes and inode stayed in place",
+      "managed runtime and installed build stayed loaded",
+      "verified retained preimages and affected Git state"
+    ],
+    "refusals": [
+      "no journal, no index or ref change",
+      "global-only text buffer stayed unchanged",
+      "two affected JSON files stayed unchanged and late JSON draft stayed editable"
+    ]
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "e5903e7e8e9b51c941448aa67941e6cdc0124059ce5e9262f29a439e4947d32a",
+    "members": {
+      "stock.log": "1066ca7c18fc7bd990405b7c08798ce31fa738962e03d5cc8f23e0f8aa7b3c41",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "standard-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "standard-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "standard-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "dotnet-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dotnet-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-version.log": "f6da5531161ab7041d2093d7c4086723d0c58458c387a7c2125968ecccecd845",
+      "tab-json-local-batch-no-auto-unsaved-active-reader.log": "14da0488b58b300f58a157ddb2c65d4f370a6fdabeeb895b373968622ee47b35",
+      "tab-json-local-batch-no-auto-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-no-auto-pristine-active-reader.log": "7528e0998092dc60f4e9d7b9528672d12d76eb2f9a2c40f3a44b5741726fef7d",
+      "tab-json-local-batch-no-auto-pristine-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-kt-local-no-auto-active-reader.log": "627ab6d29e09059bf065eacdc379046c6114ccbfc728f7f5068e19c5f65ce550",
+      "tab-kt-local-no-auto-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-cs-local-no-auto-active-reader.log": "cdcff5810a8587820b6a5310f624311f1bb515d6544ca4f8fdfa5909bb4c0aae",
+      "tab-cs-local-no-auto-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-no-auto-late-target-active-reader.log": "aa9799b5b64d390d218c80f7c9b1c2e22d579b89c0ac6bf083e20aa5d87183fa",
+      "tab-json-local-batch-no-auto-late-target-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-no-auto-replace.log": "cc1d46be2443e4576e555839d050792af9384ecf23eb861215523b196d704fd5",
+      "tab-no-auto-replace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-unsaved-active-reader.log": "d197ea217fd16946b4ba2fb9b044a9c4211c7b8860ff9a9ac2602b28f26c5dd9",
+      "tab-json-local-batch-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}

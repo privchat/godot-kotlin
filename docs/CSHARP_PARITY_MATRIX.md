@@ -2,6 +2,8 @@
 
 Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
+官方 beta3 CodeEdit 实测有界索引读取后的准确成员导航，包含属性链、多索引局部变量及错型或遗漏 get 的拒绝。 [专项验收](../logs/development/beta3-p0-psi-indexed-reads/result.json)
+
 官方 beta3 CodeEdit 实测分支局部推断的准确覆盖跳转，以及条件错型或缺少更窄工厂时的拒绝。 [专项验收](../logs/development/beta3-p0-psi-branch-locals/result.json)
 
 CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
@@ -291,6 +293,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+同一候选通过官方 beta3 无头索引读取、限域导航和关闭自动重载时的手动定向刷新，合计三项 CodeEdit 与七项 Git 验收。 [联合证据](../logs/development/beta3-p0-round167-indexed-manual-refresh/manifest.json)
 
 官方 beta3 独立复验场景根替换中接受、拒绝、空计划和恢复的产物与临时节点释放，同根导入及 Kotlin PCK 对照通过。 [联合验收](../logs/development/beta3-p0-round166-postimport/manifest.json)
 
