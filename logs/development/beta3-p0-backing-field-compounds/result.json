@@ -1,0 +1,872 @@
+{
+  "base": "5dea691c5ad9c4353d952bcfb37c35348c374eeb",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "library_sha256": {
+    "before": "d07656735b5e65028846d95bcf82becf3e11b4d24a2f20d600dc513628a4ffb2",
+    "after": "83b589cd30e4af4f78b51bf2a8a6cdfa38ec26b7e99fa21fac80e53772b1b89b"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "fa7bd6617381bfe85cc090b5e698b347d011ba0ae40704bf2976887752e97f39",
+    "binding/src/scripts/kotlin/break_store.kt": "06a16688da9a8945b5a8f27e07266ead16145a3678bf26d6449e0612b578fc0f",
+    "dev.py": "36c470a45e77b7571220a69eb7a097c65822757bff8920f0725b2ee82db5dd8e",
+    "parity/debugger_authored_conditions.py": "312dfa14bad1f9ef88aaec1af0db86669a60878f6aeacb4bb450dc2f7576d5fa"
+  },
+  "artifact_sha256": {
+    "BackingCompoundIr.java": "88074289ce60aece3907a9a7a5fa41fb58b95e7a5b25e524897ad39945a4657c",
+    "Fixture.kt": "702b78cfceef482ff229104754dd97d5deed7d015bd18383c21d75c582e4f0a5",
+    "README.md": "25b2890249bde65e5a07e2326603a2aa0cec54314f43c45dd1a41685750b277d",
+    "after-build.log": "7f747e1834f456c18a6033318e847127b798956cc4f89181c05664b0830657e7",
+    "after-engine.log": "dcf3c3705d2b2fda0ee05ea016c751081fecec04d0f8cf12d85f96ba6fbc6a9a",
+    "after.log": "f800c3a376d6c15a911016588afc2a3d010e902558f542a0aa4137543bfef09f",
+    "arithmetic-control-engine.log": "c0c1abc2c3f27c8b52263fa1fb180340082cfcc775998f3322c664dc5b4a1e9e",
+    "arithmetic-control.log": "3ad72cf40572757d6c1dfc978152822823cb8c055d3ef03791d07c7e4ed57b4b",
+    "before-build.log": "9dc7aeaeb22be863fc244a8ccc68d959a2ae57aea46f312ca3848b2ff57fa5fb",
+    "before-engine.log": "d225207fdf94069b920de0d952c34727843892a4eaecfb6bdd0eb7d6e5c12012",
+    "before.log": "97e4b0eaa3e9b4cf627988638d7bd9ca377908679faff66f64aa7d5765ed87c5",
+    "direct-field-control-engine.log": "90acdffac9448bd364ed3279f24048386fb709a8d9410b018210389f882d02cb",
+    "direct-field-control.log": "1972b3b6d208cf3c6a5b291c508302524288429b6d8053a2dadaeb0923a42d6a",
+    "indexed-operator-control-engine.log": "c4fb701bc89f4583617581205aecd84f80c8477abb539b14c23e38bdc4d0c61f",
+    "indexed-operator-control.log": "0ef53bed031c43a5e12d170059d1d2c5f2251cdcb1feb92b71f917d92dc0d5e0",
+    "ir-span-witness.log": "4b3f4cd98c6b67a7806aed50f2e652f7dd29f91b60d9cf6f99fdba3f44a6671c",
+    "property-operator-control-engine.log": "2b5e72ff12f8608c6d330bc08280ebe4f17c30416f5cf813150d8a87f4f9da39",
+    "property-operator-control.log": "2602c7c5b83ac12910f8ad3261b7e1d06a53fb319e5d8f5f37b97422e3b801d2",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  },
+  "results": {
+    "before": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "ABFCDEUA:2:1:24:false",
+        "aBFCUA:15:1:24:true"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3817,
+        "slot_destroyed": 3817
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10867,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10867,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10867,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10867,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ]
+      ],
+      "variants": [],
+      "paused_values": [
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": null,
+          "foreignValue": 1,
+          "caught": false,
+          "compoundWriteTrace": "ABFCDEUA",
+          "compoundWriteValue": 2
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "aBFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "aBFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": null,
+          "foreignValue": 1,
+          "caught": true,
+          "compoundWriteTrace": "aBFCUA",
+          "compoundWriteValue": 15
+        }
+      ]
+    },
+    "after": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "ABFCDEUA:2:1:24:false",
+        "aBFCUA:15:1:24:true"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 8633,
+        "slot_destroyed": 8633
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10871,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10871,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter",
+          "res://scripts/break_store.kt",
+          10906,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter",
+          "res://scripts/break_store.kt",
+          10906,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ]
+      ],
+      "variants": [],
+      "paused_values": [
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "",
+          "compoundWriteValue": 2
+        },
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "A",
+          "compoundWriteValue": 7
+        },
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABF",
+          "compoundWriteValue": 5
+        },
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": 5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABFCD",
+          "compoundWriteValue": 7
+        },
+        {
+          "replaced": null,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "ABFCDE",
+          "compoundWriteValue": 2
+        },
+        {
+          "replaced": null,
+          "foreignValue": 1,
+          "caught": false,
+          "compoundWriteTrace": "ABFCDEUA",
+          "compoundWriteValue": 2
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "",
+          "compoundWriteValue": 2
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "a",
+          "compoundWriteValue": 7
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "aBF",
+          "compoundWriteValue": 5
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "aBFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": -5,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "aBFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": null,
+          "foreignValue": null,
+          "caught": null,
+          "compoundWriteTrace": "aBFC",
+          "compoundWriteValue": 15
+        },
+        {
+          "replaced": null,
+          "foreignValue": 1,
+          "caught": true,
+          "compoundWriteTrace": "aBFCUA",
+          "compoundWriteValue": 15
+        }
+      ],
+      "unarmed_step_line": 10866
+    },
+    "direct-field-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "ABDFE:11:7:false",
+        "ACF:-2:7:true"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 5847,
+        "slot_destroyed": 5847
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10803,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10804,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10805,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10811,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10840,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10803,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10804,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10805,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10811,
+          "set backingWriteFixture"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10840,
+          "kotlin_debug_backing_field_writes"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10803,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10804,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10805,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10811,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10840,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10803,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10804,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10805,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10811,
+          "set backingWriteFixture",
+          "res://scripts/break_store.kt",
+          10833,
+          "kotlin_debug_backing_field_writes"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10840,
+          "kotlin_debug_backing_field_writes"
+        ]
+      ],
+      "variants": []
+    },
+    "property-operator-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "disabled:",
+        "10:13:19:127:agvsbgvscgvsdgvsegvsngqsihvpxgw",
+        "3:13:12:115:agvsbgvscgvsdgvsegvsnihvpxgw"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 7839,
+        "slot_destroyed": 7839
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          621,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          625,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          627,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          629,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          631,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          634,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          636,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          621,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          625,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          627,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          629,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          631,
+          "kotlin_grouped_property_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          636,
+          "kotlin_grouped_property_compound"
+        ]
+      ],
+      "stacks": [],
+      "variants": []
+    },
+    "indexed-operator-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "disabled:",
+        "27:35:94:53:0:13:19:109:arcgvsbrcgvscrcgvsdrcgvsercgvsirchvpxgw"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 4104,
+        "slot_destroyed": 4104
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          581,
+          "kotlin_grouped_index_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          586,
+          "kotlin_grouped_index_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          589,
+          "kotlin_grouped_index_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          592,
+          "kotlin_grouped_index_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          595,
+          "kotlin_grouped_index_compound"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          598,
+          "kotlin_grouped_index_compound"
+        ]
+      ],
+      "stacks": [],
+      "variants": []
+    },
+    "arithmetic-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "290",
+        "",
+        "5",
+        "abp",
+        "12",
+        "cd",
+        "6",
+        "efg",
+        "11",
+        "efgh",
+        "13",
+        "ijp"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3382,
+        "slot_destroyed": 3382
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          2778,
+          "kotlin_structured_arithmetic"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2786,
+          "kotlin_structured_arithmetic"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2795,
+          "kotlin_structured_arithmetic"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2795,
+          "kotlin_structured_arithmetic"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2810,
+          "kotlin_structured_arithmetic"
+        ]
+      ],
+      "stacks": [],
+      "variants": []
+    }
+  }
+}

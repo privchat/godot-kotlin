@@ -69,6 +69,14 @@
 
 - 官方 beta3 的同一干净提交通过重命名构造器跳转、后备字段单步、分端点 CONNECT 和 glTF 导出 Inspector 四项回归。 [验收](../logs/development/beta3-p0-round122-combined/manifest.json)
 
+- 官方 beta3 的同一干净提交通过限定构造器导航、后备字段复合赋值单步、分端点 SOCKS 和高级场景导入四项回归。 [联合验收](../logs/development/beta3-p0-round123-combined/manifest.json)
+
+- 多 HTTPS 子模块对象预检可为每个端点单独授权匿名回环 SOCKS5 或 SOCKS5h。独立 DNS 路由、交叉路由拒绝、TLS 校验和 Git 状态保全均通过。 [VCS 验收](../logs/development/beta3-p0-submodule-multiple-https-socks/manifest.json)
+
+- 真实远程调试可以单步检查 setter 的五种原生数值复合赋值和自定义原地加法，验证正常写入及抛出异常时的副作用。 [调试器实跑](../logs/development/beta3-p0-backing-field-compounds/result.json)
+
+- Kotlin 和官方 C# 在高级场景导入面板根据选项显示属性、应用重导入并在注销后移除字段。生成的 PackedScene 仅给目标节点写入预期元数据。 [C# 对照](../logs/development/beta3-p0-round123-combined/scene-options-result.json)
+
 - 多个 HTTPS 子模块端点可使用各自明确授权的匿名回环 HTTP CONNECT 代理或直连。实际地址族、交叉路由拒绝、无回退和 Git 状态保全均通过。 [实跑](../logs/development/beta3-p0-submodule-multiple-https-proxies/manifest.json)
 
 - 真实远程调试可在 setter 的后备字段赋值停在跨行函数调用、条件和 try，保持写入与异常副作用顺序。 [实跑](../logs/development/beta3-p0-backing-field-writes/result.json)
