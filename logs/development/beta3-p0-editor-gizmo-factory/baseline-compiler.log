@@ -1,0 +1,48 @@
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:8:24: error: unresolved reference 'EditorGizmoFactoryResult'.
+import godot.scripting.EditorGizmoFactoryResult
+                       ^^^^^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:11:24: error: unresolved reference 'prepareScriptedGizmo'.
+import godot.scripting.prepareScriptedGizmo
+                       ^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:16:28: error: unresolved reference 'EditorGizmoFactoryResult'.
+    private var abandoned: EditorGizmoFactoryResult? = null
+                           ^^^^^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:28:38: error: unresolved reference 'EditorGizmoFactoryResult'.
+    fun _create_gizmo(node: Node3D): EditorGizmoFactoryResult? {
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:38:16: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+            }?.also { result ->
+               ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:38:16: error: candidate 'fun <T> T.also(block: (T) -> Unit): T' is inapplicable because of a receiver type mismatch.
+            }?.also { result ->
+               ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:38:23: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+            }?.also { result ->
+                      ^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:39:24: error: unresolved reference 'cancel'.
+                result.cancel()
+                       ^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:44:17: error: null cannot be a value of a non-null type 'uninferred K (of fun <K> WHEN_CALL)'.
+                null
+                ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:46:35: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+            "Replay" -> abandoned.also { replayed = it != null }
+                                  ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:46:35: error: candidate 'fun <T> T.also(block: (T) -> Unit): T' is inapplicable because of a receiver type mismatch.
+            "Replay" -> abandoned.also { replayed = it != null }
+                                  ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:46:40: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+            "Replay" -> abandoned.also { replayed = it != null }
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:53:17: error: null cannot be a value of a non-null type 'uninferred K (of fun <K> WHEN_CALL)'.
+                null
+                ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:55:21: error: null cannot be a value of a non-null type 'uninferred K (of fun <K> WHEN_CALL)'.
+            else -> null
+                    ^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:59:79: error: unresolved reference 'EditorGizmoFactoryResult'.
+    private fun prepare(path: String, setup: (EditorNode3DGizmo) -> Boolean): EditorGizmoFactoryResult? {
+                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_gizmo_factory_plugin.kt:62:13: error: unresolved reference 'prepareScriptedGizmo'.
+            prepareScriptedGizmo(owned.asScript(), setup)
+            ^^^^^^^^^^^^^^^^^^^^

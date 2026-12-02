@@ -2191,6 +2191,20 @@ internal class ScriptCallFrame(
         }
     }
 
+    fun returnEditorGizmoFactoryResult(
+        owner: godot.scripting.GodotScript,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        invoke: () -> godot.scripting.EditorGizmoFactoryResult?,
+    ) {
+        godot.scripting.withEditorGizmoFactory(owner) { scope ->
+            val result = userBoundary(site, null, sourcePath, line, invoke)
+            // The return Variant holds its own reference before the scope returns the author leases.
+            returnObjectId(scope.select(result))
+        }
+    }
+
     fun returnNode(value: Node?) = returnObjectId(value?.instanceId)
 
     /** A declared `Node2D` return value — separate from [returnNode] so the generated call site stays typed. */

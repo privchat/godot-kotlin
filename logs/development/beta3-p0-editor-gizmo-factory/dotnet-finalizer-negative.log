@@ -1,0 +1,37 @@
+$ /private/tmp/godot-r154-gizmo-factory.ei9I9r/csharp-first/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --editor --path /private/tmp/godot-r154-gizmo-factory.ei9I9r/csharp-first/work/editor-gizmo-factory-csharp --max-fps 60 --quit-after 2100 --disable-crash-handler
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reopening scenes...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Loading central editor layout...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Loading plugin window layout...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Editor layout ready.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+ERROR: /root/@EditorNode@20533/@Panel@14/@VBoxContainer@16/DockVSplitMain/DockHSplitMain/@VBoxContainer@38/DockVSplitCenter/@VSplitContainer@102/@VBoxContainer@103/@EditorMainScreen@166/2D/@VBoxContainer@9879/@VSplitContainer@9885/@HSplitContainer@9887/@HSplitContainer@9889/@Control@9890/@SubViewportContainer@9891/@SubViewport@9892/FactoryScene/ValidA: The caller thread can't call the function `remove_gizmo()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.
+   at: remove_gizmo (scene/3d/node_3d.cpp:928)
+   C# backtrace (most recent call first):
+       [0] void Godot.GodotObject.Dispose(bool) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GodotObject.base.cs:137)
+       [1] void Godot.GodotObject.Finalize() (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GodotObject.base.cs:100)
+       [2] uint System.GC.RunFinalizers()
+ERROR: /root/@EditorNode@20533/@Panel@14/@VBoxContainer@16/DockVSplitMain/DockHSplitMain/@VBoxContainer@38/DockVSplitCenter/@VSplitContainer@102/@VBoxContainer@103/@EditorMainScreen@166/2D/@VBoxContainer@9879/@VSplitContainer@9885/@HSplitContainer@9887/@HSplitContainer@9889/@Control@9890/@SubViewportContainer@9891/@SubViewport@9892/FactoryScene: The caller thread can't call the function `get_child_count()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.
+   at: get_child_count (scene/main/node.cpp:1856)
+   C# backtrace (most recent call first):
+       [0] void Godot.GodotObject.Dispose(bool) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GodotObject.base.cs:137)
+       [1] void Godot.GodotObject.Finalize() (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GodotObject.base.cs:100)
+       [2] uint System.GC.RunFinalizers()
+CSHARP_EDITOR_GIZMO_FACTORY_SHARED scoped=true setup=true attached=true refused=true redraw=true scene_closed=true reopened=true cleanup=false
+CSHARP_EDITOR_GIZMO_FACTORY_RESULT failures=1
+
+[exit 1]

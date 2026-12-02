@@ -1,0 +1,39 @@
+{
+  "candidate_base": "c97e3c851f4b0ed11486afef2ca07c969b3a6076",
+  "source_patch_sha256": "8f14f686096c0cc36af4b56d3ee419b573894ac6622108ba1a04b2da05305b72",
+  "baseline": {
+    "compiled_binding": "57554dd0b0b8563ff4fe01c2b3618ff5efc552e8",
+    "factory_boundary_unchanged_at_base": true,
+    "exit": 1,
+    "unresolved": [
+      "EditorGizmoFactoryResult",
+      "prepareScriptedGizmo"
+    ]
+  },
+  "candidate": {
+    "build_exit": 0,
+    "comparison_exit": 0,
+    "default_gizmo_regression_exit": 0
+  },
+  "dotnet_finalizer_negative": {
+    "exit": 1,
+    "procedure": "Omit dispose_on_main_thread from the shared unregister step and allow managed finalization after the live plugin is unregistered.",
+    "diagnostic": "remove_gizmo called off the editor main thread from GodotObject.Finalize"
+  },
+  "file_sha256": {
+    "baseline-compiler.log": "ecb036b43b5495c2167d251253cf20699d3805d7219a361810365904d3d82896",
+    "candidate-build-summary.log": "5eb2def6aded16c32dd3a7632feb982aba119ddaf739bf021e9642fa50bff383",
+    "csharp-reference-codesign.log": "9b7369d9fbe24e476fff0ce98db65a81bbe3c40bc50dde4581c833deb0780df6",
+    "csharp-reference-editor-gizmo-factory-csharp-warmup.log": "73f5d2476f614feff904a4aed91e546e63bc89a5589a41560c6cbbbc4352febe",
+    "csharp-reference-editor-gizmo-factory-csharp.log": "3e9554b31a9ab3f06184dd1a401e3ee454649d86675199b90a409f4c0bb7409f",
+    "csharp-reference-editor-gizmo-factory-kotlin-warmup.log": "c528e07a3e95829caabf17c2eaa81286dfdecc479eba866c034d82551661e15c",
+    "csharp-reference-editor-gizmo-factory-kotlin.log": "2797e1a732afd7c110f4d76b2ae239db1dbc9747319774c5cdaabac4989cad51",
+    "default-gizmo-regression.log": "e0aec7138a4d44aa0503665ad9bec03db674f28c40807a27e5f793d86c44cbd4",
+    "default-gizmo-verification.log": "c04e16549e5ef1712929130fe54f6374361e34179c11390b720f99da8cafb4a6",
+    "dotnet-build.log": "852c3dd3b86bece8332070e9b5c0e38b01553379cd772565743997ac51e98478",
+    "dotnet-finalizer-negative.json": "e9033d2ad2c639754e151e2ad497cbcecb41e462ad71f159264ffcd8f490119f",
+    "dotnet-finalizer-negative.log": "dd281768e223e11ecb25f7480bc24fb4477186416f46aa7e11fd961d1d693554",
+    "official-engine-codesign.log": "1672cf0821698d5ec9e3baab29d40c32f6be767c959bbfc654ae129784b95f1b",
+    "result.json": "1373bc41f20ab55ddea9e042e231969ccfe2c90300a181909c02aac84df8e01e"
+  }
+}

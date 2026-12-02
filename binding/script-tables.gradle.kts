@@ -598,6 +598,7 @@ val engineTypes = mapOf(
     "MultiplayerRpcPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "multiplayerRpcPayloadArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "EditorHighlighterFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorHighlighterFactoryResult", false),
+    "EditorGizmoFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorGizmoFactoryResult", false),
     "EditorDockLayoutDraft" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "editorDockLayoutDraftArg", "", false),
     "EditorDockLayoutSnapshot" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "editorDockLayoutSnapshotArg", "", false),
     "EditorWorkspaceState" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "editorWorkspaceStateArg", "returnEditorWorkspaceState", false),
@@ -956,7 +957,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
-            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorGizmoFactoryResult" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6868,7 +6869,7 @@ fun parseFunction(c: Cursor): MethodShape? {
     var rejected = false
     val returnType = when {
         declaredReturn == null || declaredReturn.isEmpty() || declaredReturn == "Unit" -> null
-        declaredReturn == "EditorHighlighterFactoryResult?" -> declaredReturn
+        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?") -> declaredReturn
         declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) -> {
             c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
                 "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
@@ -8205,6 +8206,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             method.name != "_create" || method.arguments.isNotEmpty() || signaled || rpcAnnotation != null))
                 ) {
                     body.failAt(parsed.nameToken, "EditorHighlighterFactoryResult is the return of @Tool EditorSyntaxHighlighter._create")
+                    return null
+                }
+                if (method.arguments.any { it.type.removeSuffix("?") == "EditorGizmoFactoryResult" } ||
+                    (method.returnType?.removeSuffix("?") == "EditorGizmoFactoryResult" &&
+                        (!engineDerives(chain.baseType, "EditorNode3DGizmoPlugin") || !shape.tool ||
+                            method.name != "_create_gizmo" || method.arguments.map { it.type } != listOf("Node3D") ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "EditorGizmoFactoryResult is the return of @Tool EditorNode3DGizmoPlugin._create_gizmo(node: Node3D)")
                     return null
                 }
                 if (method.arguments.any { it.type.removeSuffix("?") in setOf("EditorDockLayoutDraft", "EditorDockLayoutSnapshot") }) {
@@ -9621,6 +9632,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         }
         if (method.returnType?.removeSuffix("?") == "EditorHighlighterFactoryResult") {
             line("    frame.returnEditorHighlighterFactoryResult(state.user, $call)")
+        } else if (method.returnType?.removeSuffix("?") == "EditorGizmoFactoryResult") {
+            line("    frame.returnEditorGizmoFactoryResult(state.user,")
+            line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
+            line("    ) { $call }")
         } else if (method.arguments.firstOrNull()?.type == "EditorDockLayoutDraft") {
             line("    frame.returnEditorDockLayoutDraft(kotlinArg_${method.arguments.first().name}) { $call }")
         } else if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {
