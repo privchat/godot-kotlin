@@ -9344,6 +9344,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 "_save" -> engineDerives(script.baseType, "ResourceFormatSaver") &&
                     method.arguments.map { it.type } in listOf(listOf("Resource", "String", "Int"),
                         listOf("Resource", "String", "UInt"), listOf("Resource", "String", "Long"))
+                "_rename_dependencies" -> engineDerives(script.baseType, "ResourceFormatLoader") &&
+                    method.arguments.map { it.type } == listOf("String", "Map<String, String>")
                 "_set_uid" -> engineDerives(script.baseType, "ResourceFormatSaver") &&
                     method.arguments.map { it.type } == listOf("String", "Long")
                 "_load_image" -> engineDerives(script.baseType, "ImageFormatLoaderExtension") &&

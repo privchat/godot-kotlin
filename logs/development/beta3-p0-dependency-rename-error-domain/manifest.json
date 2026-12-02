@@ -1,0 +1,234 @@
+{
+  "base": "95df87fa5b6321edb6a285f2e7839dc6a33fcba8",
+  "headless": true,
+  "cases": {
+    "before": {
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "cases": {
+        "success": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.1
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 1.9,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+            ]
+          },
+          "owner": "res://dependency_third.tres"
+        },
+        "legal": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.0
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 1.9,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=legal moved=true owner_preserved=true error_reported=true detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        },
+        "wrap-zero": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.3
+          },
+          "probe": {
+            "exit": 1,
+            "seconds": 1.9,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=wrap-zero moved=true owner_preserved=true error_reported=false detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        },
+        "negative-wrap-zero": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.1
+          },
+          "probe": {
+            "exit": 1,
+            "seconds": 1.7,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=negative-wrap-zero moved=true owner_preserved=true error_reported=false detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        }
+      }
+    },
+    "after": {
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "cases": {
+        "success": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.4
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 1.7,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+            ]
+          },
+          "owner": "res://dependency_third.tres"
+        },
+        "legal": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 2.9
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 1.7,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=legal moved=true owner_preserved=true error_reported=true detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        },
+        "wrap-zero": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.2
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 1.7,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=wrap-zero moved=true owner_preserved=true error_reported=true detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        },
+        "negative-wrap-zero": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 3.2
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 1.5,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=negative-wrap-zero moved=true owner_preserved=true error_reported=true detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        }
+      }
+    },
+    "csharp": {
+      "archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet_build": {
+        "exit": 0,
+        "seconds": 1.3
+      },
+      "dotnet": "10.0.403",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "cases": {
+        "success": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 2.8
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 2.2,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+            ]
+          },
+          "owner": "res://dependency_third.tres"
+        },
+        "legal": {
+          "warmup": {
+            "exit": 0,
+            "seconds": 2.8
+          },
+          "probe": {
+            "exit": 0,
+            "seconds": 2.2,
+            "trace": [
+              "CSHARP_DEPENDENCYRENAME_RESULT mode=legal moved=true owner_preserved=true error_reported=true detached=true"
+            ]
+          },
+          "owner": "res://dependency_first.tres"
+        }
+      }
+    }
+  },
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "library_sha256": {
+    "before": "bee073d562c446c18dc1f0b92aaa158fea7c9805bdd87ef378933ae2310ad2b3",
+    "after": "bda7b9e4a592251a38f9065599aa010477d123eb6e34a752499b6f00d151001b"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "b743e99152db8837e66348b5b64c0bc04f64856b744e9ca44b7ac1a1ceb23ef9",
+    "binding/src/scripts/kotlin/kotlin_resource_loader.kt": "67733e8d6e19ebf23d129ff860744bc1664bb26ade89427d87b9a0e2ce1c923d",
+    "parity/csharp_reference.py": "ba4e650d6a4faf68b15d566af387e5f782a063e17c1018c86bb3505852ff72ef",
+    "parity/csharp-dependencyrename/probe.gd": "98d363b10e78bec82b01cd23230a845e43669921dbc03cc8e2a93d702a222be5",
+    "parity/csharp-reference/scripts/DependencyRenameLoader.cs": "843da389e029509b2a7576da88211c334e2d54d568a823a656a892060d682cd5"
+  },
+  "files_sha256": {
+    "after-build.log": "6b5148bad2151117a22cf71501275f85d003c0f7d72ffde14fd3258489e504a3",
+    "after-legal-warmup.log": "3a81dc09fb885dd7f22648fa2ac7824fbfc2edc5c0f6e4fdf6fa6c61b1fed8c3",
+    "after-legal.log": "c90e5996ad0567439652c31fd13f0c00ef88e9cfc1c3b79bc775cfee4f729b6d",
+    "after-negative-wrap-zero-warmup.log": "a154fc8f9750315d63a7f25b26e0844454a4a6bc71217faf7f084159907ea8f5",
+    "after-negative-wrap-zero.log": "11c50c7aeee16b097c4ee55cce36d2fd9104bf3fe7c33ae4ce4bf79f122dc6df",
+    "after-success-warmup.log": "76946e80446b712a85f276d8ad7c4bc7b41232f00c259c25cf4953ec5a446d54",
+    "after-success.log": "413e273f39c537d7f191e139c600867883a948a2a7c5468f252065ce6230deec",
+    "after-wrap-zero-warmup.log": "0a62f548f176a75483dfd9f4cf1c19d59270df3465979668a014a98ba1677252",
+    "after-wrap-zero.log": "7700b4c47ec45c9def40e886721bb9f2e4bc8766943d68f9d65e384bcb99d9ae",
+    "before-build.log": "7857c431f59e0fb236d861fe29e5a0fdbf1dc7cc6de0260252c6e44cad92161f",
+    "before-legal-warmup.log": "7b113b765304ac05acc59d4fc157461af1d724d4938e6ad52516001c5be74435",
+    "before-legal.log": "0d52e6c3c9c3520ace77790232bb17f405da74607f235e64de314bda200ec032",
+    "before-negative-wrap-zero-warmup.log": "ac4c6523b072f7606eb94fbf5001320d06f30b32f68ed50046deb8bfbc0ef32e",
+    "before-negative-wrap-zero.log": "fd23d6a462338ebb4e60a0a98e5d080edf5d39c34f75031cb895c61fa4154e0f",
+    "before-success-warmup.log": "ac96dee4de32d6c2c3114e758a1e4dfd79712547045c8b33885b28646b1c5ca0",
+    "before-success.log": "d24d74ba415244d5b641de2d8dd61d15ced0f828418c338cf337d5986988c64e",
+    "before-wrap-zero-warmup.log": "2abbf2d3907f9c98b4ed47e8fdf615cee298eae17a7d53d27ac68fadfd401013",
+    "before-wrap-zero.log": "dddec3c8891f3c0da9607f10c98dbb853bf68ab66e4e658e77c401fdc8fdfcb7",
+    "csharp-dotnet-build.log": "7734641b6a3aa3aeb324f1fc5b311090855d8acb84156b9c07f0a5b01389f066",
+    "csharp-legal-warmup.log": "485c70d9f636e1c9d1890002590dcda163ecdc5ef839049afe5f4a976b0a8765",
+    "csharp-legal.log": "36b2d965ce21650bf17ec9145f6c7aa8533c0b6ab718d8ce7ef6506e0b1a19c3",
+    "csharp-success-warmup.log": "a693439a60a43a1bc53651ce9bc595458a373ce031be1981db69bf1b7ed973e7",
+    "csharp-success.log": "51b0ef5df4f15605010b71fffab51170828b211d8029a3f69da738ffaed066b5",
+    "run-rename.py": "a5f913f320c148e9ec1eaa683a2864620c5e894e00d36fa38bb066729bfc0459",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

@@ -930,6 +930,23 @@ def compare_dependency_rename(binary, project, env, dev):
         item.get("exit") == 0 and not item["diagnostics"] and item["trace"] == expected
         and len(item["artifacts"]) == 1 and item["artifacts"][0]["sha256"] == digest
         for item in (result.get("csharp", {}), result.get("kotlin", {})))
+
+    original = hashlib.sha256(b"res://dependency_first.tres").hexdigest()
+    result["failure_modes"] = failures = {}
+    for mode, languages in (("legal", ("csharp", "kotlin")), ("wrap-zero", ("kotlin",)),
+                            ("negative-wrap-zero", ("kotlin",))):
+        name = f"dependencyrename-{mode}"
+        failure = failures[mode] = run_editor_asset_workflow(
+            binary, project, dict(env, GODOT_DEPENDENCY_RENAME_RESULT=mode), dev, name, scripts,
+            lambda _project: None, probe_name="dependencyrename", languages=languages, editor_flags=("--language", "en"))
+        record_editor_artifacts(failure, name, "dependency_owner.kres")
+        marker = (f"CSHARP_DEPENDENCYRENAME_RESULT mode={mode} moved=true owner_preserved=true "
+                  "error_reported=true detached=true")
+        failure["passed"] = all(
+            failure.get(lang, {}).get("exit") == 0 and not failure[lang]["diagnostics"]
+            and failure[lang]["trace"] == [marker] and len(failure[lang]["artifacts"]) == 1
+            and failure[lang]["artifacts"][0]["sha256"] == original for lang in languages)
+    result["passed"] = result["passed"] and all(failure["passed"] for failure in failures.values())
     return result
 
 
@@ -2887,13 +2904,14 @@ TRANSLATION_EDITOR_TRACE = [
 
 def run_editor_asset_workflow(
     binary, project, env, dev, name, scripts, prepare_fixture, *, extra_kotlin_scripts=(), editor_flags=(),
-    probe_name=None,
+    probe_name=None, languages=("csharp", "kotlin"),
 ):
     """Run one shared editor driver in isolated C# and Kotlin projects."""
     result = {"passed": False}
     probe_name = probe_name or name
     probe = (ROOT / f"parity/csharp-{probe_name}/probe.gd").read_text()
-    for lang, engine in (("csharp", binary), ("kotlin", dev.ENGINE)):
+    for lang in languages:
+        engine = binary if lang == "csharp" else dev.ENGINE
         workspace = WORK / f"{name}-{lang}"
         if workspace.exists():
             shutil.rmtree(workspace)

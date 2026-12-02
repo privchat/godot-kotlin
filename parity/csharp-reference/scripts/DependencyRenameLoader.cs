@@ -6,6 +6,9 @@ public partial class DependencyRenameLoader : ResourceFormatLoader
 {
     private const string Owner = "res://dependency_owner.kres";
     private int _renames;
+    private Error? _renameResult;
+
+    public void kotlin_set_dependency_rename_result(long result) => _renameResult = (Error)result;
 
     public override string[] _GetRecognizedExtensions() => new[] { "kres" };
     public override bool _RecognizePath(string path, StringName type) => path == Owner;
@@ -21,6 +24,8 @@ public partial class DependencyRenameLoader : ResourceFormatLoader
     {
         if (path != Owner)
             return Error.Unavailable;
+        if (_renameResult is Error result)
+            return result;
         var before = FileAccess.GetFileAsString(path);
         if (!remaps.TryGetValue(before, out var after))
             return Error.Ok;

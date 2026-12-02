@@ -28,6 +28,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 资源加载器实测错误域与同步回退，官方 .NET 对照验证真实资源和合法非零错误。 [实跑](../logs/development/beta3-p0-resource-loader-error-domain/manifest.json)
 
+官方 beta3 文件系统面板补验资源依赖重命名的成功、合法拒绝和 Kotlin 错误码边界。 [实跑](../logs/development/beta3-p0-dependency-rename-error-domain/manifest.json)
+
 官方 beta3 补验其余十个 glTF 错误回调签名，90 格通过。对比四组官方 .NET 共享工作流的场景及产物。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
 
 官方 beta3 验证 glTF 三个阶段回调的错误域与引擎传播行为，两个官方 .NET 共享工作流行为一致。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)

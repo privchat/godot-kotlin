@@ -111,17 +111,24 @@ class KotlinResourceLoader : ResourceFormatLoader() {
         }
     }
 
-    fun _rename_dependencies(path: String, remaps: Map<String, String>): GodotError {
-        if (!accept || path != "res://dependency_owner.kres") return GodotError.ERR_UNAVAILABLE
+    private var dependencyRenameResult: Long? = null
+
+    fun kotlin_set_dependency_rename_result(result: Long) {
+        dependencyRenameResult = result
+    }
+
+    fun _rename_dependencies(path: String, remaps: Map<String, String>): Long {
+        if (!accept || path != "res://dependency_owner.kres") return GodotError.ERR_UNAVAILABLE.value
+        dependencyRenameResult?.let { return it }
         val before = FileAccess.getFileAsString(path)
-        val after = remaps[before] ?: return GodotError.OK
-        val file = FileAccess.open(this, path, FileAccess.ModeFlags.WRITE) ?: return GodotError.ERR_CANT_OPEN
+        val after = remaps[before] ?: return GodotError.OK.value
+        val file = FileAccess.open(this, path, FileAccess.ModeFlags.WRITE) ?: return GodotError.ERR_CANT_OPEN.value
         val saved = file.storeString(after)
         file.close()
         file.release()
-        if (!saved) return GodotError.ERR_FILE_CANT_WRITE
+        if (!saved) return GodotError.ERR_FILE_CANT_WRITE.value
         dependencyRenames += 1
-        return GodotError.OK
+        return GodotError.OK.value
     }
 
     fun kotlin_dependency_renames(): Long = dependencyRenames
