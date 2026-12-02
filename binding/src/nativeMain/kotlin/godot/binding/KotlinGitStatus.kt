@@ -2236,12 +2236,32 @@ private fun removeSubmoduleProbeDirectory(path: String): Boolean = memScoped {
     rmdir(path) == 0 && clean
 }
 
+private fun submoduleDaemonHost(url: String): String? {
+    if (validateNetworkRemote(url, daemonUrl) == null) return null
+    val authority = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/')) ?: return null
+    val port = authority.groups["port"]?.value?.toIntOrNull() ?: return null
+    return authority.groups["host"]?.value?.takeIf { port in 1..65535 }
+}
+
+private fun privateSubmoduleDaemon(url: String): Boolean {
+    val host = submoduleDaemonHost(url) ?: return false
+    if (!canonicalNonLoopbackIpv4(host)) return false
+    val parts = host.split('.')
+    return parts[0] == "10" || (parts[0] == "172" && parts[1].toInt() in 16..31) ||
+        (parts[0] == "192" && parts[1] == "168")
+}
+
 private fun isPinnedSubmoduleDaemon(url: String): Boolean {
-    if (validateNetworkRemote(url, daemonUrl) == null) return false
-    val authority = linkedGitDaemonAuthority.matchEntire(url.removePrefix("git://").substringBefore('/')) ?: return false
-    val host = authority.groups["host"]?.value
-    val port = authority.groups["port"]?.value?.toIntOrNull() ?: return false
-    return (host == "127.0.0.1" || host == "[::1]") && port in 1..65535
+    val host = submoduleDaemonHost(url) ?: return false
+    if (host == "127.0.0.1" || host == "[::1]") return true
+    // Git daemons do not authenticate peers. Limit this separate opt-in to
+    // canonical private IPv4 endpoints with an independently pinned branch/OID.
+    if (getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null) return false
+    val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_PRIVATE_GIT_REMOTE_URLS")?.toKString() ?: return false
+    if (grants.length !in 1..8192) return false
+    val endpoints = grants.removeSuffix("\n").split('\n')
+    return endpoints.size in 1..SUBMODULE_PREFLIGHT_LIMIT && endpoints.toSet().size == endpoints.size &&
+        url in endpoints && endpoints.all(::privateSubmoduleDaemon)
 }
 
 private data class SubmoduleHttpsRoute(val helper: String?, val proxy: String?)

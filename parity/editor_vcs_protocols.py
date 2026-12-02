@@ -1849,11 +1849,13 @@ def check_crisscross_merge(engine, scratch, extension, *, shapes=None):
 
 
 @contextmanager
-def self_only_ipv6_daemon(host, arguments, log):
-    """Run stock upload-pack for IPv6 connections originating on this exact host."""
+def self_only_git_daemon(host, arguments, log):
+    """Run stock upload-pack only for connections from this exact local address."""
     stop = threading.Event()
-    with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as listener, log.open("w") as output:
-        listener.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as listener, log.open("w") as output:
+        if family == socket.AF_INET6:
+            listener.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
         listener.bind((host, 0))
         listener.listen(4)
         listener.settimeout(0.2)
@@ -1879,7 +1881,7 @@ def self_only_ipv6_daemon(host, arguments, log):
         finally:
             stop.set()
             worker.join(timeout=11)
-            assert not worker.is_alive(), "local IPv6 Git listener did not exit"
+            assert not worker.is_alive(), "local Git listener did not exit"
 
 
 @contextmanager
@@ -1891,7 +1893,7 @@ def linked_daemon_source(scratch, bare, case, base, incoming, host, *, loopback_
     executable = ["/usr/bin/git", "daemon"]
     with ExitStack() as stack:
         if self_only:
-            port = stack.enter_context(self_only_ipv6_daemon(
+            port = stack.enter_context(self_only_git_daemon(
                 host, [*executable, "--inetd", "--log-destination=stderr", *options], log))
         else:
             port = free_port(host)

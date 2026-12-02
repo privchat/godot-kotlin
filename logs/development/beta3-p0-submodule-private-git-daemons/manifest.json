@@ -1,0 +1,373 @@
+{
+  "source_base": "27c1f8c8d9bb38503584ab270b99d72d0834501c",
+  "source_patch_sha256": "b25d54148ea59a7e7c24a882f0579f1171baa99158dbe5025448e80a60cecb07",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "28845614e77da729d8144293a08f759b018992fcfffaa44caa034f579f5cfbc7",
+    "docs/LINKED_PULL_RECOVERY.md": "bf0335839d022cc942e483795792b0ab2de535ea3a869680a418eded8f49f771",
+    "parity/editor_vcs_group_private_daemon.py": "5a605f2406aa25915894a51cd4172d919cb5c3094c3017d969cae076fac7dc48",
+    "parity/editor_vcs_protocols.py": "8573272633957ad390210c2a8591093bba1b16c421a40e9d839a78d3abe70f7c"
+  },
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "stock_native_build_base": "1c577e8e82e2f42d86052b0c7707a190c2233077",
+    "stock_native_debug_sha256": "1d932444595f18e61e9131281f37cd9b43c267936cb890fa9ac23aa532ee5914",
+    "candidate_native_debug_sha256": "0854f50799be1a83389025699c19d8bdd390582721148deb73332e1bb75670d2"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "fixture_scope": "same Mac, RFC1918 IPv4; only same-source-address connections accepted; receive-pack disabled",
+  "private_ipv4_literal_retained": false,
+  "commands": {
+    "candidate": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_group_private_daemon.py --private-host <this Mac's private IPv4 address> --evidence <json>",
+    "stock": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_group_private_daemon.py --private-host <this Mac's private IPv4 address> --case ready <stock bundle paths>",
+    "loopback": "python3 -B -u parity/editor_vcs.py --submodule-network-group-only --evidence <json>",
+    "loopback_group": "python3 -B -u parity/editor_vcs.py --submodule-network-multiple-sources-only --evidence <json>"
+  },
+  "run_exits": {
+    "stock-tools": 1,
+    "build": 0,
+    "candidate-tools": 0,
+    "control-loopback": 0,
+    "control-loopback-group": 0
+  },
+  "stock_native_git_control": [
+    {
+      "branch": "first-pin",
+      "commit": "1008fe287af5b8ab1deb8550b809f5e6d13afcde",
+      "verified_exact_objects": true,
+      "exit": 0
+    },
+    {
+      "branch": "second-pin",
+      "commit": "9ad72933a6a37e2884de971f4d4dce23ce47189d",
+      "verified_exact_objects": true,
+      "exit": 0
+    }
+  ],
+  "candidate_tools": {
+    "ready": {
+      "exit": 0,
+      "ready": true,
+      "upload_pack_calls": [
+        2,
+        2
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "50ab65f68830c36c52d2f2a3a9542ff654051716",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "d75f0afed6984334868bd2688cfb5e59bdc4f59c",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "mixed-loopback": {
+      "exit": 0,
+      "ready": true,
+      "upload_pack_calls": [
+        2,
+        2
+      ],
+      "endpoint_profiles": [
+        "loopback-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "a19dfee3bc7704f5a8b3d913ab0c482affe26738",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "7e318fa291a448417bddc8c40b3a9070d5c7983e",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "missing-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "upload_pack_calls": [
+        0,
+        0
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "duplicate-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "upload_pack_calls": [
+        0,
+        0
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "legacy-conflict": {
+      "exit": 0,
+      "ready": false,
+      "upload_pack_calls": [
+        0,
+        0
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "changed-url": {
+      "exit": 0,
+      "ready": false,
+      "upload_pack_calls": [
+        2,
+        0
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "noncanonical-address": {
+      "exit": 0,
+      "ready": false,
+      "upload_pack_calls": [
+        0,
+        0
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "wrong-advertised-pin": {
+      "exit": 0,
+      "ready": false,
+      "upload_pack_calls": [
+        2,
+        1
+      ],
+      "endpoint_profiles": [
+        "private-ipv4",
+        "private-ipv4"
+      ],
+      "git_control": [],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "loopback_compatibility": {
+    "ready-ipv4": {
+      "exit": 0,
+      "ready": true,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "ready-ipv6": {
+      "exit": 0,
+      "ready": true,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "missing-pin": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "wrong-pin": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "wrong-branch": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "wrong-url": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "hidden-branch": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "dirty-sibling": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 1,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    }
+  },
+  "loopback_group_compatibility": {
+    "ready-sources-ipv4": {
+      "exit": 0,
+      "ready": true,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "ready-sources-ipv6": {
+      "exit": 0,
+      "ready": true,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "missing-source": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "misbound-source": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "duplicate-source": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "duplicate-source-branch": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "conflicting-source-mode": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    },
+    "nonnumeric-source": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": null,
+      "isolated_scratch_removed": true
+    }
+  },
+  "logs_zip_sha256": "b35e91ba4bce928891e20099818c17fea7e9c503179a02a26940b6290b654c1e",
+  "log_sha256": {
+    "build.log": "5fae7f66d49f87ba5f77b31df89a71b346dab62328887cba5521ad1f3f781fa9",
+    "candidate-tools.json": "fe1cc886bd625aa6206a174de9fcf457d09428d7e5d0c82991c38e05a9a6de39",
+    "candidate-tools.log": "f34a2c4ec7a41ebcf4336ea352fa28ca2f8354945caba835ee93f0a00a057f5b",
+    "control-loopback-group.json": "0d0176bfbb31d4b22fc1fa25d2e633b32b6c40544fb3c3f63a94bcea4b553748",
+    "control-loopback-group.log": "f810a207c66ce2b749e983c518238b5045dfe8144802e9e14dce244c9098e181",
+    "control-loopback.json": "f3b02f3efbcfe02875e2c7f2d08ea4dce078e10d19683633c223f7e97d0f5097",
+    "control-loopback.log": "34d562d17bfe9a7630dc59a737ed9ecf59affa41327f7fc38121db77096a29c1",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "stock-tools.log": "00b473b30f93ad80f4186d3cafbb3e6b3761b6763604f30f104a7d64376fa51a"
+  }
+}
