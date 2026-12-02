@@ -1,0 +1,19 @@
+{
+  "commit": "ca74a2c245eedc2e4ed6ee6855510dd37eb0d656",
+  "headless": true,
+  "scope": "unmodified compiler graph in CI step 4",
+  "engine_exit": 0,
+  "observed_witnesses": [
+    "KOTLIN_COMPILER_OVERLAYS inferred=true revised=true disk_unchanged=true",
+    "KOTLIN_COMPILER_BINARY_DIRECT_SETTER_ANCHORS default_declaration=true explicit_alias_setter=true explicit_member_setter=true",
+    "KOTLIN_COMPILER_BINARY_COMPOUND_SOURCE member_setter=true safe_alias_setter=true inplace_getter=true",
+    "KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=true safe_alias_postfix_decrement=true",
+    "KOTLIN_COMPILER_COMPLETION_RESULT failures=0"
+  ],
+  "archive_sha256": "b495bada146d70116dabeb7a5689173354307bb9b83f93a9b242b2c63a916a79",
+  "members_sha256": {
+    "kcompilercompletion.log": "85dd99b5273b2ba138a211312efe0f960eed58b399605fc7525fe58488e638cd",
+    "editor-compiler-graph.log": "0f5044019102570eabc65a3d8b49cb5a86acf6bebc2dd208dcc1ff4c66f7d2fb",
+    "ci-results.json": "230d982f03eda548556819ba2234d3e70cae7c06c3d2d0611be5f586936a1c40"
+  }
+}
