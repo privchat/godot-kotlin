@@ -865,6 +865,30 @@ internal class ScriptCallFrame(
         return runCatching { variantValue(read) { "argument $index" } }.getOrNull()
     }
 
+    /** AnimationMixer may apply whole nested state dictionaries to a discrete keyed target property. */
+    fun animationKeyValueArg(index: Int): Any? {
+        val arguments = args ?: return null
+        if (!hasArgument(index)) return null
+        val detached = readAnimationKeyDictionary(arguments[index.toLong()]) ?: return variantArg(index)
+        KotlinScriptType.count("arg_reads")
+        return detached
+    }
+
+    /** Preserve the original unsupported Dictionary, including its schema, and continue the native blend. */
+    fun returnOriginalAnimationKeyDictionary(index: Int): Boolean {
+        val arguments = args ?: return false
+        if (!hasArgument(index) || argumentCount != 5L ||
+            variantTypeOf(arguments[3L]) != GDEXTENSION_VARIANT_TYPE_INT ||
+            variantTypeOf(arguments[4L]) != GDEXTENSION_VARIANT_TYPE_INT
+        ) return false
+        val original = arguments[index.toLong()] ?: return false
+        if (variantTypeOf(original) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
+        val copy = Gd.variantNewCopy ?: return false
+        copy.invoke(rReturn, original)
+        ok(rError)
+        return true
+    }
+
     /** Matrix 1.13 — a declared `GodotSignal` parameter: a SIGNAL Variant only (no conversion from anything else). */
     fun signalArg(index: Int): godot.scripting.GodotSignal? {
         val arguments = args ?: return null

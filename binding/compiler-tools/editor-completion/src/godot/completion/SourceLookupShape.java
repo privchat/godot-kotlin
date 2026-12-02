@@ -63,6 +63,7 @@ import org.jetbrains.kotlin.psi.KtSuperExpression;
 import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry;
 import org.jetbrains.kotlin.psi.KtSuperTypeEntry;
 import org.jetbrains.kotlin.psi.KtThisExpression;
+import org.jetbrains.kotlin.psi.KtThrowExpression;
 import org.jetbrains.kotlin.psi.KtTryExpression;
 import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
@@ -833,9 +834,17 @@ public final class SourceLookupShape {
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
-            return arithmeticOperator(token) != null
-                    || (token == KtTokens.ELVIS && safeInitializer(binary.getLeft())
-                        && binary.getRight() instanceof KtCallExpression);
+            if (arithmeticOperator(token) != null) return true;
+            if (token != KtTokens.ELVIS) return false;
+
+            var fallback = binary.getRight();
+            return fallback instanceof KtReturnExpression || fallback instanceof KtThrowExpression
+                    || (safeInitializer(binary.getLeft()) && fallback instanceof KtCallExpression);
+        }
+
+        private static boolean elvisFallback(KtExpression value) {
+            return value.getParent() instanceof KtBinaryExpression binary
+                    && binary.getOperationToken() == KtTokens.ELVIS && binary.getRight() == value;
         }
 
         private static boolean safeInitializer(KtExpression value) {
@@ -1183,7 +1192,12 @@ public final class SourceLookupShape {
                         && PsiTreeUtil.getParentOfType(jump, KtLoopExpression.class, true, KtNamedFunction.class) != null;
             }
             if (!selector && value instanceof KtReturnExpression returned) {
-                return returned.getTargetLabel() == null && expression(returned.getReturnedExpression(), false, nested);
+                var result = returned.getReturnedExpression();
+                return returned.getTargetLabel() == null
+                        && (result == null ? elvisFallback(returned) : expression(result, false, nested));
+            }
+            if (!selector && value instanceof KtThrowExpression thrown && elvisFallback(thrown)) {
+                return expression(thrown.getThrownExpression(), false, nested);
             }
             if (!selector && value instanceof KtTryExpression attempt) return tryScope(attempt, nested);
             if (!selector && value instanceof KtWhenExpression choice) return cases(choice, nested);

@@ -565,6 +565,13 @@ func _run() -> void:
 	var dialog := base.find_child("KotlinGitApplyFile", true, false) as ConfirmationDialog
 	var outcome := false
 	var expected: String = facts.expected
+	if mode == "tab-cs-local-no-auto-oversized":
+		var exposed := dialog != null and dialog.visible
+		if exposed:
+			dialog.get_ok_button().pressed.emit()
+		var disk_sha := FileAccess.get_sha256("res://" + leaf)
+		print("VCS_LINKED_SCOPED_OVERSIZED preview_exposed=", exposed,
+			" published=", disk_sha == facts.incoming_sha, " tab_stale=", target.text.sha256_text() != disk_sha)
 	if bool(facts.refused):
 		outcome = dialog == null and expected in panel.text
 	elif dialog != null and dialog.visible and dialog.title == apply_menu and str(facts.new) in dialog.dialog_text:
@@ -1199,7 +1206,9 @@ FILTERED_SCENE_CASES = ("tab-cs-local-kotlin-scene-active-reader", "tab-cs-local
                         "tab-cs-local-kotlin-scene-redo-active-reader")
 MANUAL_SCOPE_KOTLIN = "tab-kt-local-no-auto-active-reader"
 MANUAL_SCOPE_CSHARP = "tab-cs-local-no-auto-active-reader"
-CSHARP_TAB_CASES = (MANUAL_SCOPE_CSHARP, *FILTERED_SCENE_CASES, "tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
+OVERSIZED_OPEN_CSHARP = "tab-cs-local-no-auto-oversized"
+OVERSIZED_CLOSED_CSHARP = "expanded-closed-csharp-over-budget"
+CSHARP_TAB_CASES = (OVERSIZED_OPEN_CSHARP, MANUAL_SCOPE_CSHARP, *FILTERED_SCENE_CASES, "tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
                     "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
                     "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS, *DRAFT_CSHARP_READERS, *ASSEMBLY_BUILD_CASES)
 FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
@@ -1225,7 +1234,7 @@ EMBEDDED_READER_CASES = ("tab-json-local-batch-no-auto-builtin-unsaved-active-re
 CONFIG_READER_CASES = ("tab-json-local-batch-config-active-reader", "tab-json-local-batch-config-unsaved-active-reader",
                         "tab-json-local-batch-config-active-reader-late-disk")
 CONFIG_AFFECTED_CASE = "tab-config-affected"
-CASES = (*HELP_READER_CASES, *EMBEDDED_READER_CASES, *CONFIG_READER_CASES, CONFIG_AFFECTED_CASE, MANUAL_SCOPE_KOTLIN, *MANUAL_REFRESH_CASES, *JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
+CASES = (OVERSIZED_CLOSED_CSHARP, *HELP_READER_CASES, *EMBEDDED_READER_CASES, *CONFIG_READER_CASES, CONFIG_AFFECTED_CASE, MANUAL_SCOPE_KOTLIN, *MANUAL_REFRESH_CASES, *JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
          "tab-json-local-batch-unsaved-active-reader-disk", *NATIVE_KOTLIN_READERS, *DRAFT_KOTLIN_READERS, "tab-kt-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
@@ -1237,7 +1246,7 @@ CASES = (*HELP_READER_CASES, *EMBEDDED_READER_CASES, *CONFIG_READER_CASES, CONFI
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {HELP_READER_CASES[0], EMBEDDED_READER_CASES[0], *CONFIG_READER_CASES[:2], *MALFORMED_JSON_READERS[:2], MANUAL_SCOPE_KOTLIN, MANUAL_SCOPE_CSHARP, *MANUAL_REFRESH_CASES[:2], FILTERED_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+APPLIED = {OVERSIZED_CLOSED_CSHARP, HELP_READER_CASES[0], EMBEDDED_READER_CASES[0], *CONFIG_READER_CASES[:2], *MALFORMED_JSON_READERS[:2], MANUAL_SCOPE_KOTLIN, MANUAL_SCOPE_CSHARP, *MANUAL_REFRESH_CASES[:2], FILTERED_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
            NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
@@ -1249,6 +1258,7 @@ OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    OVERSIZED_OPEN_CSHARP: "too large for scoped editor refresh",
     CONFIG_READER_CASES[2]: "after verification",
     CONFIG_AFFECTED_CASE: "Only regular non-executable project text and script files",
     EMBEDDED_READER_CASES[1]: "after verification",
@@ -1333,6 +1343,15 @@ def targeted_refresh_companions():
 
 
 def changes_for(case):
+    if case in (OVERSIZED_OPEN_CSHARP, OVERSIZED_CLOSED_CSHARP):
+        original, incoming = changes_for(MANUAL_SCOPE_CSHARP)["Target.cs"]
+        size = 1024 * 1024 + 1
+        line = "// " + "x" * 60 + "\n"
+        padding = size - len(incoming) - 2
+        full_lines, tail = divmod(padding, len(line))
+        incoming += line * full_lines + "//" + "x" * tail
+        assert len(incoming.encode("utf-8")) == size
+        return {"Target.cs": (original, incoming)}
     if case == CONFIG_AFFECTED_CASE:
         original = "[reader]\nsetting=unchanged\n"
         return {"settings.cfg": (original, original.replace("unchanged", "incoming"))}
@@ -1610,7 +1629,7 @@ def check(case, engine, extension_dir):
             "incoming_sha": hashlib.sha256(str(after[leaf]).encode()).hexdigest(),
             "attached_path": attached_path, "native_reader": native_reader,
             "apply_menu": "Verify and Apply Larger Linked Git Files" if case.startswith("larger-") else
-            "Verify and Apply Expanded Linked Git Files" if case.startswith("expanded-") and
+            "Verify and Apply Expanded Linked Git Files" if (case.startswith("expanded-") or case == OVERSIZED_OPEN_CSHARP) and
             case != "expanded-legacy-limit" else "Verify and Apply Linked Git Files",
             "expected": "Applied verified linked Pull" if case in APPLIED else EXPECTED.get(case, ""),
             "changes": [f"{'Add' if pair[0] is None else 'Delete' if pair[1] is None else 'Replace'} {path}"
@@ -1696,6 +1715,8 @@ def check(case, engine, extension_dir):
         version = {"expected_version": "4.8.beta3.mono.official.c51ff06e8"} if case.startswith("tab-cs-") else {}
         result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout, **version)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
+        if case == OVERSIZED_OPEN_CSHARP:
+            assert "VCS_LINKED_SCOPED_OVERSIZED preview_exposed=false published=false tab_stale=false" in result
         factory = "factory: allocated=0 freed=0 live=0" if case == "tab-global-redo-boundary" else "factory: allocated=1 freed=1 live=0"
         assert "ERROR:" not in result and factory in result
         if managed_library is not None:

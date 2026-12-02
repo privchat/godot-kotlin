@@ -3408,9 +3408,9 @@ private fun readDetachedMessage(source: GDExtensionConstVariantPtr?): List<RpcVa
 }
 
 private fun editorDebuggerPayload(values: List<RpcValue>): godot.scripting.EditorDebuggerPayload =
-    godot.scripting.EditorDebuggerPayload(values.map(::debuggerValue))
+    godot.scripting.EditorDebuggerPayload(values.map(::detachedPayloadValue))
 
-private fun debuggerValue(value: RpcValue): Any? = when (value) {
+private fun detachedPayloadValue(value: RpcValue): Any? = when (value) {
     RpcValue.Nil -> null
     is RpcValue.Flag -> value.value
     is RpcValue.Integer -> value.value
@@ -3418,11 +3418,20 @@ private fun debuggerValue(value: RpcValue): Any? = when (value) {
     is RpcValue.Text -> value.value
     is RpcValue.Bytes -> value.value
     is RpcValue.Int32s -> value.value
-    is RpcValue.Array -> value.values.map(::debuggerValue)
-    is RpcValue.Dictionary -> value.entries.mapValues { debuggerValue(it.value) }
+    is RpcValue.Array -> value.values.map(::detachedPayloadValue)
+    is RpcValue.Dictionary -> value.entries.mapValues { detachedPayloadValue(it.value) }
 }
 
-private class DetachedMessageReader {
+/** Detach bounded nested state from an untyped AnimationMixer Dictionary key. */
+internal fun readAnimationKeyDictionary(source: GDExtensionConstVariantPtr?): Map<String, Any?>? {
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val dictionary = DetachedMessageReader(requireUntypedContainers = true).read(source, 0) as? RpcValue.Dictionary
+        ?: return null
+    if (dictionary.entries.values.none { it is RpcValue.Array || it is RpcValue.Dictionary }) return null
+    return dictionary.entries.mapValues { detachedPayloadValue(it.value) }
+}
+
+private class DetachedMessageReader(private val requireUntypedContainers: Boolean = false) {
     private var remainingValues = 4096
     private var remainingPackedBytes = 65536
     private var remainingTextUnits = 65536
@@ -3446,15 +3455,27 @@ private class DetachedMessageReader {
                 source, 4, Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong(),
             )?.let { RpcValue.Int32s(PackedInt32Array(it.map(Long::toInt))) }
             GDEXTENSION_VARIANT_TYPE_ARRAY -> {
-                if (!fits(source, remainingValues)) return null
+                if (!fits(source, remainingValues) || !allowedContainer(source)) return null
                 walkIndexedWith(source) { read(it, depth + 1) }?.let { RpcValue.Array(it) }
             }
             GDEXTENSION_VARIANT_TYPE_DICTIONARY -> {
-                if (!fits(source, remainingValues)) return null
+                if (!fits(source, remainingValues) || !allowedContainer(source)) return null
                 readDictionaryValues(source, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value },
                     readKeyText = ::text) { read(it, depth + 1) }?.let { RpcValue.Dictionary(it) }
             }
             else -> null
+        }
+    }
+
+    private fun allowedContainer(source: GDExtensionConstVariantPtr): Boolean {
+        if (!requireUntypedContainers) return true
+        return memScoped {
+            val flag = callNoArgs(this, source, "is_typed") ?: return@memScoped false
+            try {
+                variantReadBoolean(flag.pointer) == false
+            } finally {
+                flag.destroy()
+            }
         }
     }
 

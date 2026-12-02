@@ -957,6 +957,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
         # staged file and index fingerprints will only increase its size.
         encode_manifest(manifest)
         readiness = []
+        editor_preview = preview and os.environ.get("GODOT_KOTLIN_LINKED_PULL_EDITOR_PREVIEW") == "1"
         planned_paths = {}
         for name, row in incoming.items():
             added = name in additions
@@ -984,12 +985,15 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                     planned_paths[name] = record
                 if preview:
                     deleted = row.incoming_bytes is None
-                    readiness.append({
+                    change = {
                         "path": name,
                         "operation": "add" if added else "delete" if deleted else "replace",
                         "old_mode": None if added else "100755" if row.original_executable else "100644",
                         "incoming_mode": None if deleted else "100755" if row.incoming_executable else "100644",
-                    })
+                    }
+                    if editor_preview and not added and not deleted:
+                        change["editor_incoming_bytes"] = len(row.incoming_bytes)
+                    readiness.append(change)
         files.ordinary(entries, "index", index, flush=not preview)
         if needs_plan:
             verify_apply_slots(entries, admin, manifest)

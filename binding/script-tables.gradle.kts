@@ -9640,8 +9640,14 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         line("    val state = self as $holder")
         for ((index, argument) in method.publishedArguments.withIndex()) {
             val engine = types.getValue(argument.type.removeSuffix("?"))
-            val readArgument = if (index < 2 && isVisualShaderCodeVirtual(script.baseType, method.name))
-                "visualShaderNamesArg($index)" else readerCall(engine, index.toString())
+            val animationKey = index == 2 && argument.type == "Any?" &&
+                method.name == "_post_process_key_value" && method.arguments.size == 5 &&
+                script.baseType in setOf("AnimationMixer", "AnimationPlayer", "AnimationTree")
+            val readArgument = when {
+                animationKey -> "animationKeyValueArg($index)"
+                index < 2 && isVisualShaderCodeVirtual(script.baseType, method.name) -> "visualShaderNamesArg($index)"
+                else -> readerCall(engine, index.toString())
+            }
             if (isNullableObject(argument.type) || isNullableValue(argument.type)) {
                 // P1-6 — a supplied NIL is the caller's `null` and arrives as Kotlin's; anything else still has to
                 // be a live object of the declared class, so a wrong class or a freed object is refused exactly as
@@ -9651,6 +9657,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 line("    val kotlinArg_${argument.name}: $declared = ${omitted}if (frame.isNilArg($index)) null else {")
                 line("        val given = frame.$readArgument")
                 line("        if (given == null) {")
+                if (animationKey) line("            if (frame.returnOriginalAnimationKeyDictionary($index)) return")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
                 line("            return")
                 line("        }")

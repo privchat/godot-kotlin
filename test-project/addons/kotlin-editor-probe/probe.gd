@@ -236,6 +236,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_destructured_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiarithmetic":
 		call_deferred("_kotlin_budget_psi_arithmetic_receivers")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsielvisexit":
+		call_deferred("_kotlin_budget_psi_elvis_exit")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
 		call_deferred("_kotlin_budget_psi_callback_result")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
@@ -22643,6 +22645,83 @@ func _kotlin_budget_psi_arithmetic_receivers() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close arithmetic receiver probe")
 	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_elvis_exit() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Elvis exit requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.elvisexit.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: ExitExact): Int {
+    return value.exitRank(3)
+}
+"""
+	var qualified := """fun inspect(feeder: ExitFeeder, key: ExitKey): Int {
+    val selected = feeder.pickExit(key) ?: return 0
+    val copied = selected
+    return copied.exitRank(3)
+}
+"""
+	var plain := """fun inspect(key: ExitKey): Int {
+    val selected = pickLocalExit(key) ?: return 0
+    return selected.exitRank(3)
+}
+"""
+	var borrowed := """fun inspect(existing: ExitExact?): Int {
+    val selected = existing ?: return 0
+    return selected.exitRank(3)
+}
+"""
+	var discarded := qualified.replace("): Int", "): Unit").replace("?: return 0", "?: return").replace("return copied", "copied")
+	var throwing := qualified.replace("return 0", 'throw IllegalStateException("missing")')
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ExitExact.kt", "fun exitRank(value: Int)", row + 1, "exitRank")
+	var targets: Array[bool] = []
+	for fixture in [[qualified, 3], [plain, 2], [borrowed, 2], [discarded, 3], [throwing, 3]]:
+		targets.append(await _budget_lambda_target(editor, base, prefix + str(fixture[0]),
+			"ExitExact.kt", "fun exitRank(value: Int)", row + int(fixture[1]), "exitRank"))
+	editor.text = prefix + qualified.replace("return 0", 'return "invalid"')
+	var invalid := await _p5295_lookup_refused(editor, base, "exitRank", row + 3,
+		editor.get_line(row + 3).find("exitRank") + 1)
+	var omitted_path := "res://scripts/ZExitFactory.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "nullable producer witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + qualified
+	var omitted := await _p5295_lookup_refused(editor, base, "exitRank", row + 3,
+		editor.get_line(row + 3).find("exitRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore nullable producer witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_ELVIS_EXIT control=", control, " qualified_source=", targets[0], " plain_source=", targets[1],
+		" nullable_local=", targets[2], " unit_return=", targets[3], " throw_exit=", targets[4],
+		" wrong_return_refused=", invalid, " omitted_source_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and not targets.has(false) and invalid and omitted and unchanged and indexed,
+		"Elvis exit did not preserve exact non-null members or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close Elvis exit probe")
+	print("KOTLIN_BUDGET_PSI_ELVIS_EXIT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_callback_result() -> void:

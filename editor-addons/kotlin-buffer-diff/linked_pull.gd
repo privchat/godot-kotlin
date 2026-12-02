@@ -85,6 +85,7 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 	var paths := PackedStringArray()
 	var operations := PackedStringArray()
 	var replacements := {}
+	var replacement_sizes := {}
 	var incoming_hashes: Dictionary = result.get("editor_text_sha256", {})
 	var incoming_json: Dictionary = result.get("editor_json_base64", {})
 	for change in changes:
@@ -105,8 +106,9 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 		if operation == "replace" and incoming_hash.length() == 64 and incoming_hash.is_valid_hex_number(false):
 			if path.get_extension().to_lower() != "json" or _verified_json_source(incoming_json.get(path), incoming_hash):
 				replacements[path] = incoming_hash
+				replacement_sizes[path] = change.get("editor_incoming_bytes")
 		operations.append("%s %s" % [operation.capitalize(), path])
-	var open_plan := _open_file_plan(paths, replacements)
+	var open_plan := _open_file_plan(paths, replacements, replacement_sizes)
 	if not open_plan.has("tabs"):
 		return {"reason": "Close the affected file and resolve any open text tabs before applying the update." \
 			+ str(open_plan.get("reason", ""))}
@@ -150,7 +152,8 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 			if not directory_notice.is_empty():
 				directory_notice += "\n"
 			directory_notice += "Create directory: " + parent + " (retained if rolled back)"
-	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "readers": open_plan.readers,
+	return {"paths": paths, "replacements": replacements, "replacement_sizes": replacement_sizes,
+		"tabs": open_plan.tabs, "readers": open_plan.readers,
 		"history_readers": open_plan.get("history_readers", {}), "active_local": open_plan.get("active_local", ""),
 		"active_help": open_plan.get("active_help", 0),
 		"operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
@@ -161,7 +164,7 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty() or tools != confirmation["tools"]:
 		return {"reason": "The linked Pull tool configuration changed. Verify the update again."}
-	var current := _open_file_plan(confirmation["paths"], confirmation["replacements"])
+	var current := _open_file_plan(confirmation["paths"], confirmation["replacements"], confirmation["replacement_sizes"])
 	if not current.has("tabs") or current.tabs != confirmation.tabs or current.readers != confirmation.readers \
 			or current.get("history_readers", {}) != confirmation.history_readers \
 			or current.get("active_local", "") != confirmation.active_local \
@@ -728,7 +731,7 @@ static func _readers_match(readers: Dictionary, after_reload: bool = false) -> b
 	return true
 
 
-static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) -> Dictionary:
+static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary, replacement_sizes: Dictionary) -> Dictionary:
 	var editor := EditorInterface.get_script_editor()
 	if editor.get_open_scripts().size() == editor.get_open_script_editors().size() and _can_change(paths):
 		return {"tabs": {}, "readers": {}}
@@ -819,6 +822,12 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 				return {}
 			if target.kotlin and not _kotlin_uses_builtin_editor():
 				return {}
+			var size: Variant = replacement_sizes.get(path.trim_prefix("res://"))
+			var limit := MAX_JSON_PREVIEW_BYTES if target.json else MAX_EDITOR_TEXT_BYTES
+			if not (size is float or size is int) or size < 0 or size != floorf(size):
+				return {"reason": "\nThe linked Pull tool did not verify the incoming editor file size for %s." % path}
+			if size > limit:
+				return {"reason": "\nThe incoming file is too large for scoped editor refresh: %s (%d byte limit)." % [path, limit]}
 			if active != null and active.get_base_editor() == code:
 				active_local = path
 		# The pinned editor filters scene reload to the non-null Script passed by
