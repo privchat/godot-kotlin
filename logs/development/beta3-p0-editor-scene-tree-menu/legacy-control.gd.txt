@@ -1,0 +1,39 @@
+@tool
+extends EditorPlugin
+var old: EditorContextMenuPlugin
+
+func _enter_tree() -> void:
+	old = EditorContextMenuPlugin.new()
+	old.set_script(load("res://scripts/kotlin_context_menu.kt"))
+	add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE, old)
+	run.call_deferred()
+
+func run() -> void:
+	for frame in 8:
+		await get_tree().process_frame
+	EditorInterface.open_scene_from_path("res://menu_scene.tscn")
+	for frame in 8:
+		await get_tree().process_frame
+	var root := EditorInterface.get_edited_scene_root()
+	var docks := EditorInterface.get_base_control().find_children("*", "SceneTreeDock", true, false)
+	var passed := old.has_method(&"_get_menu_options") and old.has_method(&"kotlin_modern_action") and root != null and docks.size() == 1
+	if passed:
+		var node := root.get_node("Alpha")
+		EditorInterface.get_selection().clear()
+		EditorInterface.get_selection().add_node(node)
+		var dock: Node = docks[0]
+		var tree: Node = dock.find_children("*", "SceneTreeEditor", true, false).front()
+		tree.emit_signal(&"rmb_pressed", Vector2.ZERO)
+		var popup_built := false
+		var present := false
+		for popup in dock.get_children(true):
+			if popup is PopupMenu and popup.item_count > 0:
+				popup_built = true
+				for index in range(popup.item_count):
+					present = present or popup.get_item_text(index) == "Mark with Kotlin (modern)"
+				popup.hide()
+		passed = popup_built and not present
+		print("SCENE_TREE_LEGACY_CONTROL popup=", popup_built, " old_modern_item=", present, " untouched=", node.name == &"Alpha")
+	remove_context_menu_plugin(old)
+	old = null
+	get_tree().quit(0 if passed else 1)

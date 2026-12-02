@@ -1,0 +1,36 @@
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:7:24: error: unresolved reference 'SceneTreeMenuContext'.
+import godot.scripting.SceneTreeMenuContext
+                       ^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:13:24: error: unresolved reference 'SceneTreeMenuContext'.
+    private var saved: SceneTreeMenuContext? = null
+                       ^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:20:33: error: unresolved reference 'SceneTreeMenuContext'.
+    fun _get_menu_options(data: SceneTreeMenuContext) {
+                                ^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:21:30: error: unresolved reference 'selectedNodes'.
+        val selection = data.selectedNodes ?: return
+                             ^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:27:52: error: unresolved reference 'makeSceneTreeMenuCallable'.
+    private fun mark(): Callable = action ?: Godot.makeSceneTreeMenuCallable(this) { data ->
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:27:86: error: cannot infer type for value parameter 'data'. Specify it explicitly.
+    private fun mark(): Callable = action ?: Godot.makeSceneTreeMenuCallable(this) { data ->
+                                                                                     ^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:28:21: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+        val nodes = requireNotNull(data.selectedNodes)
+                    ^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:28:41: error: unresolved reference 'selectedNodes'.
+        val nodes = requireNotNull(data.selectedNodes)
+                                        ^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:31:34: error: unresolved reference 'name' on receiver of type 'Char'.
+        for (node in nodes) node.name += "_Marked"
+                                 ^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:32:7: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+    }.also { action = it }
+      ^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:32:12: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+    }.also { action = it }
+           ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_scene_tree_menu.kt:37:66: error: unresolved reference 'selectedNodes'.
+    fun saved_context_stale(): Boolean = saved != null && saved?.selectedNodes == null
+                                                                 ^^^^^^^^^^^^^

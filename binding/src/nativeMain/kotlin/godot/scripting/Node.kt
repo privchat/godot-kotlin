@@ -396,6 +396,21 @@ object Godot {
     }
 
     /**
+     * An owner-scoped action for the Scene Tree dock's modern context menu. The engine's original selection is
+     * checked at activation. If a node is no longer usable, the action is skipped for the entire selection.
+     */
+    fun makeSceneTreeMenuCallable(
+        owner: GodotScript,
+        label: String = "scene-tree-menu",
+        handler: (SceneTreeMenuContext) -> Unit,
+    ): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val id = godot.binding.CallableBridge.makeSceneTreeMenuHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build a Scene Tree menu Callable for $label")
+        return Callable.ofHandout(id)
+    }
+
+    /**
      * [makeCallable] for a closure that reads the arguments GDScript gives it.
      *
      * A handout is callable-shaped, not signal-shaped: whoever holds it decides the arity, so a GDScript caller

@@ -1,0 +1,38 @@
+{
+  "candidate_base": "c97e3c851f4b0ed11486afef2ca07c969b3a6076",
+  "source_patch_sha256": "cc3928db091ab7b38a7044c03c1fd8b70e62415a5282e8c4f8a5c96d8c62891c",
+  "baseline": {
+    "compiled_binding": "57554dd0b0b8563ff4fe01c2b3618ff5efc552e8",
+    "menu_boundary_unchanged_at_base": true,
+    "compile_exit": 1,
+    "native_menu_control_exit": 0,
+    "native_invalid_arguments": 1,
+    "native_menu_trace": "SCENE_TREE_LEGACY_CONTROL popup=true old_modern_item=false untouched=true",
+    "unresolved": [
+      "SceneTreeMenuContext",
+      "makeSceneTreeMenuCallable"
+    ]
+  },
+  "candidate": {
+    "build_exit": 0,
+    "comparison_exit": 0,
+    "filesystem_menu_regression_exit": 0
+  },
+  "file_sha256": {
+    "baseline-compiler.log": "869a57b2db7af98a056404d9932c26ce7643cf02446b7100ce4de98ca0f390fb",
+    "candidate-build-summary.log": "2dfc5aabe9ae1f570f30381881584fb3af97330a41213359e4d44f4ebdee5bc0",
+    "csharp-reference-codesign.log": "547fc346fb4289692d98df2d08f3375de6fb7ddcac0190854f6b3be572605800",
+    "csharp-reference-editor-scene-tree-menu-csharp-warmup.log": "35640c6c9194dffea3d2c2d18a7e7e88e00a854f9255536f34d873f71d3c177c",
+    "csharp-reference-editor-scene-tree-menu-csharp.log": "57bfcb4de22f4f7edc90d1f95b368398bb87f31b9dd9cf1e19460c855d56907a",
+    "csharp-reference-editor-scene-tree-menu-kotlin-warmup.log": "0df56e6669997e3c68d4f51b106ca4e35d42cd6be4c3ab408d6ba940881ba8b9",
+    "csharp-reference-editor-scene-tree-menu-kotlin.log": "952fd6d8272778d9d75d58d8509ddb6274bb899d9f7ba76c9e35442004911fd5",
+    "csharp-reference-old-scene-tree-menu-kotlin-warmup.log": "5466455bcf9a640d8ce360874ac74f4dbf68ed014a957cfe8c073ae567528a02",
+    "csharp-reference-old-scene-tree-menu-kotlin.log": "345b44e4c8d9ec5e56f858308a32b40cb7b30928f6a6342bde05224c5cc6d881",
+    "dotnet-build.log": "89e5b392d029b111d96627bb9b3be0205b6878872cddd03f8aa3aaae9a37ec4b",
+    "filesystem-menu-regression.log": "98ba47a24a60c77fe23872dca076293243467dec6c6b4b788eac621d36c59d8b",
+    "filesystem-menu-verification.log": "7a458a9c4ec4b3f619f3bb520493e8f3eeba31f032a5f1bef79d03db933c90d8",
+    "legacy-control.gd.txt": "09d252e2dad512c56a14811e8ad07089f82859657b04cec7d26b095d61d7d4e7",
+    "official-engine-codesign.log": "9cbf0d2fafc7832478099212fabd7336b8f2f934ae06df68029a5a8ebd875fbf",
+    "result.json": "266e4d73f0a18c191d13d39421f6d3e1d0127bba812d364766fafb5978f7f480"
+  }
+}

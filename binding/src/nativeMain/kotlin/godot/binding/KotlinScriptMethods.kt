@@ -1349,6 +1349,14 @@ internal class ScriptCallFrame(
         return context
     }
 
+    fun sceneTreeMenuContextArg(index: Int): godot.scripting.SceneTreeMenuContext? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val context = readSceneTreeMenuContext(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return context
+    }
+
     fun packedStringArrayArg(index: Int): godot.scripting.PackedStringArray? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+原生 Scene Tree 菜单可读取有序选择并注册类型化的 Kotlin 操作。核对空选、有效选择、取消、过期和卸载，与官方 C# 对照。 [专项证据](../logs/development/beta3-p0-editor-scene-tree-menu/result.json)
+
 Git 编辑器可一次确认并按回执倒序撤回已完成的子模块操作。新修改导致停止，退出后可从剩余记录继续。 [专项证据](../logs/development/beta3-p0-submodule-batch-rollback/manifest.json)
 
 目标文件完全可核验时，一次确认可恢复子模块原索引及 detached HEAD。中断恢复仍保留已安装索引并仅处理 HEAD。 [专项证据](../logs/development/beta3-p0-submodule-restore-whole/manifest.json)
