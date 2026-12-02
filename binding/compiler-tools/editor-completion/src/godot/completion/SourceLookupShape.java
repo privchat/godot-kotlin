@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
+import org.jetbrains.kotlin.psi.KtBinaryExpressionWithTypeRHS;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtBreakExpression;
@@ -826,12 +827,20 @@ public final class SourceLookupShape {
 
         private static boolean inferredLocalInitializer(KtExpression initializer) {
             if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
-                    || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression) return true;
+                    || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
+                    || initializer instanceof KtBinaryExpressionWithTypeRHS) return true;
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             return initializer instanceof KtBinaryExpression fallback
                     && fallback.getOperationToken() == KtTokens.ELVIS
-                    && fallback.getLeft() instanceof KtSafeQualifiedExpression
+                    && safeInitializer(fallback.getLeft())
                     && fallback.getRight() instanceof KtCallExpression;
+        }
+
+        private static boolean safeInitializer(KtExpression value) {
+            while (value instanceof KtParenthesizedExpression group) value = group.getExpression();
+            return value instanceof KtSafeQualifiedExpression
+                    || value instanceof KtBinaryExpressionWithTypeRHS cast
+                    && cast.getOperationReference().getReferencedNameElementType() == KtTokens.AS_SAFE;
         }
 
         private boolean tryScope(KtTryExpression attempt, int depth) {
@@ -989,6 +998,7 @@ public final class SourceLookupShape {
                         && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
+            if (receiver instanceof KtBinaryExpressionWithTypeRHS cast) return castReceiver(cast, depth + 1);
             if (receiver instanceof KtArrayAccessExpression access) {
                 return receiver(access.getArrayExpression(), depth + 1) && readIndex(access, depth + 1);
             }
@@ -1012,6 +1022,14 @@ public final class SourceLookupShape {
                 return true;
             }
             return false;
+        }
+
+        private boolean castReceiver(KtBinaryExpressionWithTypeRHS cast, int depth) {
+            var operator = cast.getOperationReference().getReferencedNameElementType();
+            if ((operator != KtTokens.AS_KEYWORD && operator != KtTokens.AS_SAFE)
+                    || !expression(cast.getLeft(), false, depth) || !type(cast.getRight())) return false;
+            receiverChain = true;
+            return true;
         }
 
         private boolean readIndex(KtArrayAccessExpression access, int depth) {
@@ -1155,6 +1173,7 @@ public final class SourceLookupShape {
             if (!selector && value instanceof KtIsExpression checked) {
                 return type(checked.getTypeReference()) && expression(checked.getLeftHandSide(), false, nested);
             }
+            if (!selector && value instanceof KtBinaryExpressionWithTypeRHS cast) return castReceiver(cast, nested);
             if (value instanceof KtStringTemplateExpression template) {
                 int interpolations = 0;
                 for (var entry : template.getEntries()) {

@@ -234,6 +234,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_branch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidestructuredscope":
 		call_deferred("_kotlin_budget_psi_destructured_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
+		call_deferred("_kotlin_budget_psi_cast_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
 		call_deferred("_kotlin_budget_psi_indexed_read")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsibranchlocal":
@@ -22563,6 +22565,87 @@ func _kotlin_budget_psi_destructured_scope() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close destructuring scope probe")
 	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_cast_receivers() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "cast receivers require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.castscope.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: CastExact): Int {
+    return value.castRank(3)
+}
+"""
+	var direct := """fun inspect(value: Any): Int {
+    return (value as CastExact).castRank(3)
+}
+"""
+	var safe := """fun inspect(value: Any?): Int? {
+    return (value as? CastExact)?.castRank(3)
+}
+"""
+	var local := """fun inspect(holder: CastHolder): Int {
+    val selected = holder.item as CastExact
+    return selected.castRank(3)
+}
+"""
+	var fallback := """fun inspect(value: Any?): Int {
+    val selected = (value as? CastExact) ?: CastExact()
+    return selected.castRank(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ZCastExtension.kt", "fun CastExact.castRank(value: Int)", row + 1, "castRank")
+	var direct_target := await _budget_lambda_target(editor, base, prefix + direct,
+		"ZCastExtension.kt", "fun CastExact.castRank(value: Int)", row + 1, "castRank")
+	var safe_target := await _budget_lambda_target(editor, base, prefix + safe,
+		"ZCastExtension.kt", "fun CastExact.castRank(value: Int)", row + 1, "castRank")
+	var local_target := await _budget_lambda_target(editor, base, prefix + local,
+		"ZCastExtension.kt", "fun CastExact.castRank(value: Int)", row + 2, "castRank")
+	var fallback_target := await _budget_lambda_target(editor, base, prefix + fallback,
+		"ZCastExtension.kt", "fun CastExact.castRank(value: Int)", row + 2, "castRank")
+	editor.text = prefix + direct.replace("as CastExact", "as CastExact<String>")
+	var invalid := await _p5295_lookup_refused(editor, base, "castRank", row + 1,
+		editor.get_line(row + 1).find("castRank") + 1)
+	var omitted_path := "res://scripts/ZCastExtension.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "cast extension witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + direct
+	var omitted := await _p5295_lookup_refused(editor, base, "castRank", row + 1,
+		editor.get_line(row + 1).find("castRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore cast extension witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_CAST_RECEIVERS control=", control, " explicit_cast=", direct_target,
+		" safe_cast=", safe_target, " inferred_local=", local_target, " nullable_fallback=", fallback_target,
+		" bad_cast_arity_refused=", invalid, " omitted_cast_extension_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and direct_target and safe_target and local_target and fallback_target and invalid and omitted and unchanged and indexed,
+		"cast receiver did not preserve exact extension or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close cast receiver probe")
+	print("KOTLIN_BUDGET_PSI_CAST_RECEIVERS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_indexed_read() -> void:

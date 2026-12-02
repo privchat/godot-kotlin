@@ -556,38 +556,53 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     return journal
 
 
-def verify_path_metadata(files, directory, leaf, journal, slot, active, parked, *, flush=True, alternate=None):
+def verify_path_metadata(files, directory, leaf, journal, slot, active, parked, *, flush=True, stage_only=False,
+                         alternate=None):
+    ordinary = partial(files.ordinary, flush=flush, stage_only=stage_only)
     if active is None:
         need(optional_file(directory, leaf, alternate=alternate)[1] is None, "an absent checkout path acquired a file")
-        files.ordinary(journal, slot, parked, flush=flush)
+        ordinary(journal, slot, parked)
     elif parked is None:
         need(optional_file(journal, slot)[1] is None, "an empty archive slot acquired a file")
-        files.ordinary(directory, leaf, active, flush=flush)
+        ordinary(directory, leaf, active)
     else:
-        need(files.ordinary(directory, leaf, active, flush=flush) == files.ordinary(journal, slot, parked, flush=flush),
+        need(ordinary(directory, leaf, active) == ordinary(journal, slot, parked),
              "staged and original file provenance differ")
 
 
 def verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state):
     # The larger profile flushes each staged file and every individual exchange.
     # The complete rescan observes metadata without reflushing unchanged bytes.
-    flush = manifest["schema"] != LARGER_SCHEMA
+    schema = manifest["schema"]
+    flush = schema != LARGER_SCHEMA
+    paths = journal_files(manifest)
+    stage_only = False
+    if schema == EXPANDED_SCHEMA:
+        device = os.fstat(journal).st_dev
+        stage_only = (os.fstat(project).st_dev == os.fstat(entries).st_dev == device and
+                      all(record is None or record[0] == device for _, _, pair in paths for record in pair) and
+                      all(record[0] == device for record in manifest["index"]))
     absent_parents = {directory for directory in created_directories(manifest)
                       if not checkout_parent_present(project, manifest, directory)}
     alternates = manifest_rename(manifest)
-    for position, (name, saved, pair) in enumerate(journal_files(manifest)):
+    for position, (name, saved, pair) in enumerate(paths):
         active, parked = pair[::-1] if position < prefix else pair
         if created_tree_root(manifest, name) in absent_parents:
             need(active is None and parked is not None, "absent directory should contain no active files")
-            files.ordinary(journal, saved, parked, flush=flush)
+            files.ordinary(journal, saved, parked, flush=flush, stage_only=stage_only)
             continue
         alternate = alternates.get(name)
         with worktree_target(project, name, manifest.get("parents"), allow_absent=active is None, alternate=alternate) as (directory, leaf):
-            verify_path_metadata(files, directory, leaf, journal, saved, active, parked, flush=flush, alternate=alternate)
+            verify_path_metadata(files, directory, leaf, journal, saved, active, parked, flush=flush,
+                                 stage_only=stage_only, alternate=alternate)
     active, parked = manifest["index"][::-1] if index_state == "new" else manifest["index"]
-    need(files.ordinary(entries, "index", active, flush=flush) ==
-         files.ordinary(journal, "swap-index", parked, flush=flush),
+    need(files.ordinary(entries, "index", active, flush=flush, stage_only=stage_only) ==
+         files.ordinary(journal, "swap-index", parked, flush=flush, stage_only=stage_only),
          "staged and original index provenance differ")
+    if stage_only:
+        # F_FULLFSYNC drains earlier fsync calls on this device. Complete
+        # the barrier before returning to any path, index, or ref exchange.
+        files.sync(journal)
 
 
 def ref_lock_identities(admin, manifest):
