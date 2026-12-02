@@ -651,7 +651,38 @@ def verify_restored_step(stack, root, before, observed):
          "a later submodule lacks the exact reverse checkout transition")
 
 
-def group_rollback(root, observed):
+def verify_completed_group_step(stack, root, recorded, observed):
+    checkout, admin, admin_fd = recovery_repository(stack, root, observed["checkout"])
+    for name, digest in observed["checkout"]["metadata"].items():
+        _, current = owned_file(admin_fd, name, limit=16_777_216 if name == "index" else 1_048_576)
+        need(current[-1] == digest, "a completed submodule changed during group inspection")
+    for lock in ("HEAD.lock", "index.lock", "config.lock"):
+        need(absent(admin_fd, lock), "a recorded submodule has a competing Git lock")
+    logs = owned_directory(stack, admin / "logs")
+    history, _ = owned_file(logs, "HEAD", limit=1_048_576)
+    original, target = (recorded[key].encode() for key in ("current", "target"))
+    transition, _, message = history[:-1].rsplit(b"\n", 1)[-1].partition(b"\t")
+    prefix = b"checkout: moving from "
+    suffix = b" to " + target
+    need(history.endswith(b"\n") and transition.startswith(original + b" " + target + b" ") and
+         message.startswith(prefix) and message.endswith(suffix),
+         "a completed submodule lacks its verified native checkout transition")
+    previous = message[len(prefix):-len(suffix)]
+    if previous == original:
+        before_head = original + b"\n"
+    else:
+        branch = git(checkout, admin, "check-ref-format", "--branch", previous.decode()).strip()
+        need(branch == previous, "the recorded original branch is not exact")
+        reference = "refs/heads/" + previous.decode()
+        git(checkout, admin, "symbolic-ref", "--quiet", "--no-recurse", reference, status=1)
+        need(git(checkout, admin, "rev-parse", "--verify", reference).strip() == original,
+             "the recorded original branch moved")
+        before_head = b"ref: " + reference.encode() + b"\n"
+    need(hashlib.sha256(before_head).hexdigest() == recorded["checkout"]["metadata"]["HEAD"],
+         "the completed submodule no longer proves the recorded original HEAD")
+
+
+def group_rollback(root, observed, *, all_steps=False):
     with ExitStack() as stack:
         admin, directory = receipt_directory(stack, root)
         _, names = records(directory)
@@ -659,24 +690,43 @@ def group_rollback(root, observed):
         tip = max(names)[1]
         chain = read_chain(directory, tip, root)
         need(len(chain) > 1, "no recorded submodule group exists")
-        current = observed["entries"]
         restored = {}
+        steps = []
+        next_step = {}
         for identifier, receipt in chain:
             plan = receipt["plan"]
             rows = plan["entries"]
+            current = observed["entries"]
             index = pending_index(rows)
             need(index is not None and len(rows) == len(current), "the group checkout paths changed")
             before, actual = rows[index], current[index]
             if matches_completed_step(before, actual):
                 need(observed == with_steps(plan, {**restored, index: actual}),
                      "a submodule outside the verified reverse progression changed")
-                verify_directory_binding(root, admin, directory)
-                return {"state": "ready", "tip": tip, "record": identifier, "plan": plan, "entry": before}
-            verify_restored_step(stack, root, before, actual)
-            restored[index] = actual
+                if not all_steps:
+                    verify_directory_binding(root, admin, directory)
+                    return {"state": "ready", "tip": tip, "record": identifier, "plan": plan, "entry": before}
+                verify_completed_group_step(stack, root, before, actual)
+                if not steps:
+                    next_step = {"record": identifier, "plan": plan, "entry": before}
+                steps.append({"record": identifier, "path": before["path"],
+                              "from": before["target"], "to": before["current"]})
+                # Project only the verified rollback at this position. This is
+                # a preview, so the live plan is read again before any step.
+                restored[index] = before
+                observed = with_steps(plan, restored)
+            else:
+                verify_restored_step(stack, root, before, actual)
+                restored[index] = actual
         need(observed == with_steps(chain[-1][1]["plan"], restored),
              "a submodule outside the restored group changed")
         verify_directory_binding(root, admin, directory)
+        if all_steps:
+            _, current_names = records(directory)
+            need(current_names and max(current_names)[1] == tip and read_chain(directory, tip, root) == chain,
+                 "the recorded group changed during preview")
+            if steps:
+                return {"state": "ready", "tip": tip, "steps": steps, **next_step}
         return {"state": "complete", "tip": tip}
 
 
@@ -2511,6 +2561,7 @@ def main():
     options.add_argument("--inspect-retained-exchange-at-receipt")
     options.add_argument("--export-retained-exchange-at-receipt", nargs=4)
     options.add_argument("--inspect-group-rollback")
+    options.add_argument("--inspect-all-group-rollback")
     parser.add_argument("--shared-index-backup", type=Path)
     args = parser.parse_args()
     if args.shared_index_backup is not None and not (args.inspect_missing_shared_index or args.recover_shared_index):
@@ -2590,10 +2641,11 @@ def main():
             result = retained_exchange_files(args.project, args.inspect_retained_exchange_at_receipt, exact=True)
         elif args.export_retained_exchange_at_receipt:
             result = retained_exchange_files(args.project, *args.export_retained_exchange_at_receipt, exact=True)
-        elif args.inspect_group_rollback:
-            need(len(args.inspect_group_rollback) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
-            observed = decode(base64.b64decode(args.inspect_group_rollback, validate=True), args.project)["plan"]
-            result = group_rollback(args.project, observed)
+        elif args.inspect_group_rollback or args.inspect_all_group_rollback:
+            encoded = args.inspect_group_rollback or args.inspect_all_group_rollback
+            need(len(encoded) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
+            observed = decode(base64.b64decode(encoded, validate=True), args.project)["plan"]
+            result = group_rollback(args.project, observed, all_steps=args.inspect_all_group_rollback is not None)
         elif args.latest:
             result = latest(args.project)
         else:

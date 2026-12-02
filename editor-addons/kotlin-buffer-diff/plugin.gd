@@ -22,6 +22,7 @@ const SUBMODULE_RECEIPT_MENU_LABEL := "Inspect Latest Submodule Step Recovery Re
 const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
 const SUBMODULE_CONTINUE_MENU_LABEL := "Continue Recorded Local Submodule Group"
 const SUBMODULE_GROUP_ROLLBACK_MENU_LABEL := "Restore Previous Recorded Submodule in Group"
+const SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL := "Restore All Verified Recorded Submodules"
 const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
 const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Checkout"
 const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Original Files"
@@ -164,6 +165,7 @@ var _submodule_plan: Dictionary
 var _submodule_plan_inspected := false
 var _submodule_step: Dictionary
 var _submodule_step_dialog: ConfirmationDialog
+var _submodule_step_paths: TextEdit
 var _submodule_shared_backup_dialog: ConfirmationDialog
 var _submodule_shared_backup_path: LineEdit
 var _submodule_retained_lookup: ConfirmationDialog
@@ -200,6 +202,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL, _confirm_recorded_submodule_step)
 	add_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL, _confirm_recorded_submodule_continuation)
 	add_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL, _confirm_recorded_group_rollback)
+	add_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL, _confirm_all_recorded_group_rollback)
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
 	add_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-whole"))
@@ -246,6 +249,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_RETRY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL)
@@ -283,6 +287,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
 		_submodule_step_dialog = null
+		_submodule_step_paths = null
 	if is_instance_valid(_submodule_shared_backup_dialog):
 		_submodule_shared_backup_dialog.free()
 		_submodule_shared_backup_dialog = null
@@ -916,19 +921,26 @@ func _confirm_submodule_step(resuming: bool = false, recording: bool = false) ->
 	_open_submodule_step_dialog(title, instructions)
 
 
-func _open_submodule_step_dialog(title: String, instructions: String, reverse: bool = false) -> void:
+func _open_submodule_step_dialog(title: String, instructions: String, reverse: bool = false, details: String = "") -> void:
 	if not is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog = ConfirmationDialog.new()
 		_submodule_step_dialog.name = &"KotlinGitSubmodulePlanStep"
 		_submodule_step_dialog.confirmed.connect(_apply_submodule_step)
 		_submodule_step_dialog.canceled.connect(func(): _submodule_step.clear())
+		_submodule_step_paths = TextEdit.new()
+		_submodule_step_paths.name = &"KotlinGitSubmoduleStepPaths"
+		_submodule_step_paths.editable = false
+		_submodule_step_paths.custom_minimum_size = Vector2(540, 200)
+		_submodule_step_dialog.add_child(_submodule_step_paths)
 		EditorInterface.get_base_control().add_child(_submodule_step_dialog)
 	var entry: Dictionary = _submodule_step["entry"]
 	_submodule_step_dialog.title = title
 	_submodule_step_dialog.ok_button_text = "Restore Original Checkout" if reverse else "Apply One Step"
 	var from: String = entry["target"] if reverse else entry["current"]
 	var to: String = entry["current"] if reverse else entry["target"]
-	_submodule_step_dialog.dialog_text = "%s\n%s\n%s → %s" % [instructions, entry["path"], from, to]
+	_submodule_step_paths.text = details
+	_submodule_step_paths.visible = not details.is_empty()
+	_submodule_step_dialog.dialog_text = "%s\n%s\n%s → %s" % [instructions, entry["path"], from, to] if details.is_empty() else instructions
 	_submodule_step_dialog.popup_centered()
 
 
@@ -936,6 +948,9 @@ func _apply_submodule_step() -> void:
 	var step := _submodule_step
 	_submodule_step = {}
 	if step.is_empty():
+		return
+	if step.has("all_group_steps"):
+		_apply_all_recorded_group_rollback(step)
 		return
 	var receipt: String = step.get("recovery", "")
 	var paths: PackedStringArray = step["paths"]
@@ -1030,13 +1045,7 @@ func _apply_submodule_step() -> void:
 			return
 
 	var entry: Dictionary = step["entry"]
-	var leaf: Dictionary = entry["checkout"]
-	var metadata: Dictionary = leaf["metadata"]
-	var witness := PackedStringArray([
-		entry["path"], entry["current"], entry["target"], recorded_plan["root"]["commit"],
-		entry["parent"]["metadata"]["index"], leaf["checkout_identity"], leaf["administration_identity"],
-		metadata["HEAD"], metadata["index"], metadata["config"],
-	])
+	var witness := _recorded_submodule_witness(entry, recorded_plan)
 	var method := &"rollback_recorded_local_submodule_step" if reverse else &"apply_planned_local_submodule_step"
 	var adapter := _git_adapter(method)
 	if adapter == null:
@@ -1054,6 +1063,16 @@ func _apply_submodule_step() -> void:
 	if not receipt.is_empty():
 		message += "\nRecovery record: " + receipt
 	_show_result(message)
+
+
+func _recorded_submodule_witness(entry: Dictionary, recorded_plan: Dictionary) -> PackedStringArray:
+	var leaf: Dictionary = entry["checkout"]
+	var metadata: Dictionary = leaf["metadata"]
+	return PackedStringArray([
+		entry["path"], entry["current"], entry["target"], recorded_plan["root"]["commit"],
+		entry["parent"]["metadata"]["index"], leaf["checkout_identity"], leaf["administration_identity"],
+		metadata["HEAD"], metadata["index"], metadata["config"],
+	])
 
 
 func _verified_submodule_step_receipt() -> Dictionary:
@@ -1512,6 +1531,86 @@ func _confirm_recorded_group_rollback() -> void:
 		"recovery": identifier, "group_tip": receipt["record"], "reverse": true}
 	_open_submodule_step_dialog(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL,
 		"Restore this one checkout in reverse recorded order.\nRecovery record: " + str(identifier), true)
+
+
+func _confirm_all_recorded_group_rollback() -> void:
+	_submodule_step.clear()
+	var receipt := _verified_submodule_step_receipt()
+	if receipt.has("reason"):
+		_show_result(receipt["reason"])
+		return
+	var current := _read_submodule_plan(receipt["paths"])
+	var checked := LinkedPull.recorded_group_rollback(current, true)
+	var rows: Variant = checked.get("steps", [])
+	if checked.get("state") == "complete" and checked.get("tip") == receipt["record"]:
+		_show_result("Every recorded checkout is at its original state.")
+		return
+	if checked.get("state") != "ready" or checked.get("tip") != receipt["record"] or not rows is Array \
+			or rows.is_empty() or rows.size() > SUBMODULE_GROUP_LIMIT:
+		_show_result("Git could not verify the recorded submodule group. " + str(checked.get("reason", "")))
+		return
+	var descriptions := PackedStringArray()
+	var staged_rows := {}
+	for observed: Dictionary in current.get("entries", []):
+		staged_rows[observed["path"]] = observed
+	for row: Variant in rows:
+		if not row is Dictionary or not row.get("record") in receipt["chain"] \
+				or not row.get("path") in receipt["paths"] or not row.get("from") is String or not row.get("to") is String:
+			_show_result("Git could not verify the recorded submodule group.")
+			return
+		descriptions.append("%s\n%s → %s\nRecovery record: %s" % [row["path"], row["from"], row["to"], row["record"]])
+	_submodule_step = {"paths": receipt["paths"], "all_group_steps": rows, "plan": current, "observed_rows": staged_rows,
+		"group_tip": receipt["record"], "entry": receipt["entry"]}
+	_open_submodule_step_dialog(SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL,
+		"Restore these checkouts in the reviewed reverse order. Each checkout is separate. If Git stops, reopen this action to review the remaining checkouts.",
+		true, "\n\n".join(descriptions))
+	_submodule_step_dialog.ok_button_text = "Restore Verified Group"
+
+
+func _apply_all_recorded_group_rollback(step: Dictionary) -> void:
+	var paths: PackedStringArray = step["paths"]
+	var reviewed: Array = step["all_group_steps"]
+	var completed := 0
+	var failure := ""
+	while completed < reviewed.size():
+		var current := _read_submodule_plan(paths)
+		var pending := LinkedPull.recorded_group_rollback(current, true)
+		if (completed == 0 and current != step["plan"]) or pending.get("state") != "ready" \
+				or pending.get("tip") != step["group_tip"] or pending.get("steps") != reviewed.slice(completed):
+			failure = "The recorded submodule group changed after confirmation opened. " + str(pending.get("reason", ""))
+			break
+		var remaining_are_unchanged := true
+		for pending_step: Dictionary in reviewed.slice(completed):
+			if not step["observed_rows"][pending_step["path"]] in current["entries"]:
+				remaining_are_unchanged = false
+				break
+		if not remaining_are_unchanged:
+			failure = "A reviewed checkout changed after confirmation opened."
+			break
+		var plan: Variant = pending.get("plan")
+		var entry: Variant = pending.get("entry")
+		var expected: Dictionary = reviewed[completed]
+		if pending.get("record") != expected["record"] \
+				or not SubmodulePlan._valid_stored_plan(plan) or not entry is Dictionary or not entry in plan["entries"] \
+				or entry["path"] != expected["path"] or entry["target"] != expected["from"] or entry["current"] != expected["to"]:
+			failure = "Git could not verify the next reviewed checkout."
+			break
+		var adapter := _git_adapter(&"rollback_recorded_local_submodule_step")
+		if adapter == null:
+			failure = "Kotlin Git rollback is unavailable in this editor."
+			break
+		var applied: bool = adapter.call(&"rollback_recorded_local_submodule_step", _recorded_submodule_witness(entry, plan))
+		adapter.free()
+		if not applied:
+			failure = "Git refused to restore the reviewed checkout: " + expected["path"]
+			break
+		completed += 1
+	if failure.is_empty():
+		var settled := LinkedPull.recorded_group_rollback(_read_submodule_plan(paths), true)
+		if settled.get("state") != "complete" or settled.get("tip") != step["group_tip"]:
+			failure = "Git could not verify the final recorded group."
+	var summary := "Restored %d of %d reviewed submodule checkouts." % [completed, reviewed.size()]
+	_show_result(summary if failure.is_empty() else summary + "\n" + failure + "\nReview the remaining checkouts before retrying.")
 
 
 func _confirm_recorded_submodule_rollback() -> void:

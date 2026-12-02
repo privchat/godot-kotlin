@@ -2249,6 +2249,7 @@ const RECEIPT := "Inspect Latest Submodule Step Recovery Record"
 const RETRY := "Retry Recorded Local Submodule Step"
 const GROUP_CONTINUE := "Continue Recorded Local Submodule Group"
 const GROUP_UNDO := "Restore Previous Recorded Submodule in Group"
+const GROUP_UNDO_ALL := "Restore All Verified Recorded Submodules"
 const ROLLBACK := "Restore Original Recorded Submodule Checkout"
 const FINISH_PARTIAL := "Finish Interrupted Detached Submodule Checkout"
 const FINISH_WHOLE := "Finish Complete Interrupted Submodule Step"
@@ -3141,6 +3142,35 @@ func _recover_missing_shared_index(plan: Dictionary, paths: PackedStringArray) -
         and String(plan.record_name) in _panel() and FileAccess.file_exists(plan.shard_path)
 
 
+func _restore_reviewed_group(plan: Dictionary, paths: PackedStringArray) -> bool:
+    if not _menu(GROUP_UNDO_ALL, true):
+        print("VCS_GROUP_BATCH_MENU missing verified group action")
+        return false
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
+    if plan.has("batch_preview_refusal"):
+        return dialog == null and String(plan.batch_preview_refusal) in _panel()
+    var sequence := dialog.find_child("KotlinGitSubmoduleStepPaths", true, false) as TextEdit if dialog != null else null
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Restore Verified Group" \
+            or sequence == null or not sequence.visible or sequence.editable \
+            or ("%s → %s" % [plan.target, plan.current]) not in sequence.text:
+        print("VCS_GROUP_BATCH_PREVIEW panel=", _panel())
+        return false
+    var observed := -1
+    for row: Array in plan.batch_expected:
+        var position := sequence.text.find(paths[int(row[0])] + "\n")
+        if position <= observed or String(row[1]) not in sequence.text:
+            return false
+        observed = position
+    if plan.get("batch_cancel", false):
+        dialog.get_cancel_button().pressed.emit()
+        await get_tree().process_frame
+        return not dialog.visible
+    if plan.has("batch_late_edit") and not _replace("res://" + paths[0] + "/asset.txt", String(plan.batch_late_edit).to_utf8_buffer()):
+        return false
+    dialog.get_ok_button().pressed.emit()
+    return String(plan.batch_expected_message) in _panel()
+
+
 func _finish_whole_checkout(plan: Dictionary, paths: PackedStringArray) -> bool:
     var restoring: bool = plan.receipt_phase == "restore-whole-checkout"
     if not _menu(RESTORE_WHOLE if restoring else FINISH_WHOLE, true):
@@ -3217,6 +3247,9 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
         displayed = _panel()
     elif plan.receipt_phase == "export-mixed":
         ok = await _export_mixed_files(plan, paths)
+        displayed = _panel()
+    elif plan.receipt_phase == "group-batch-reverse":
+        ok = await _restore_reviewed_group(plan, paths)
         displayed = _panel()
     elif plan.receipt_phase.begins_with("group-undo-"):
         ok = _reverse_group_receipt(plan, paths)
@@ -3523,8 +3556,99 @@ def verify_resumed_submodule_plan(engine, root, payload, repositories, admins, g
             "named_refs_objects_and_unselected_state_preserved": True}
 
 
+def verify_batch_reversed_group(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved, second):
+    case = payload["case"].removeprefix("receipt-after-group-undo-batch-")
+    original, target = payload["current"], payload["target"]
+    input_file = root / "submodule-checkout.json"
+    reports = []
+    receipts = {item: (item.lstat().st_ino, item.read_bytes()) for item in (saved, second)}
+
+    def menu(expected_steps, expected_message, **flags):
+        input_file.write_text(json.dumps({**payload, "receipt_phase": "group-batch-reverse", "batch_expected": expected_steps,
+                                         "batch_expected_message": expected_message, **flags}))
+        result = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert "phase=group-batch-reverse cleanup=true ok=true" in result["output"], case
+        assert "ERROR:" not in result["output"], case
+        reports.append(result["exit"])
+
+    def protected(before, allowed=(), late_path=None):
+        after = git_snapshot()
+        assert after[1:] == before[1:] and set(after[0]) == set(before[0]), case
+        permitted = {late_path} if late_path else set()
+        for index in allowed:
+            repo, admin = (child, admins[2]) if index == 0 else (sibling, admins[3])
+            permitted.update({repo / "asset.txt", admin / "HEAD", admin / "logs/HEAD", admin / "index"})
+            assert git(repo, "rev-parse", "HEAD").strip() == original, case
+            branch = "keep-leaf-branch" if index == 0 else "keep-sibling-branch"
+            assert (admin / "HEAD").read_text() == f"ref: refs/heads/{branch}\n", case
+            assert (repo / "asset.txt").read_bytes() == b"before\x00", case
+        assert {path for path in before[0] if before[0][path] != after[0][path]} <= permitted, case
+        assert {item: (item.lstat().st_ino, item.read_bytes()) for item in receipts} == receipts, case
+
+    if case == "foreign-log":
+        with (admins[2] / "logs/HEAD").open("ab") as stream:
+            stream.write(b"not the recorded checkout transition\n")
+    before = git_snapshot()
+    all_steps = [[1, second.name], [0, saved.name]]
+    if case == "cancel":
+        menu(all_steps, "", batch_cancel=True)
+        protected(before)
+        return {"cancelled": True, "reversed": [], "editor_exits": reports, "preserved": True}
+    if case == "late":
+        late = "original user's late working edit"
+        menu(all_steps, "Restored 0 of 2 reviewed submodule checkouts.", batch_late_edit=late)
+        asset = child / "asset.txt"
+        assert asset.read_bytes() == late.encode(), case
+        protected(before, late_path=asset)
+        return {"late_refused": True, "reversed": [], "editor_exits": reports, "preserved": True}
+    if case == "foreign-log":
+        menu(all_steps, "", batch_preview_refusal="verified native checkout transition")
+        protected(before)
+        return {"foreign_reflog_refused": True, "reversed": [], "editor_exits": reports, "preserved": True}
+    if case in ("interrupted", "mid"):
+        addon = root / "addons/kotlin-buffer-diff/plugin.gd"
+        source = addon.read_text()
+        marker = "\t\tcompleted += 1\n"
+        assert source.count(marker) == 1, case
+        late_path = None
+        if case == "interrupted":
+            addon.write_text(source.replace(marker, marker + "\t\tOS.kill(OS.get_process_id())\n"))
+            input_file.write_text(json.dumps({**payload, "receipt_phase": "group-batch-reverse", "batch_expected": all_steps,
+                                             "batch_expected_message": "unreachable after interruption"}))
+            killed = subprocess.run([str(engine), "--headless", "--path", str(root), "--editor"], cwd=root,
+                                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90)
+            print(killed.stdout, end="")
+            assert killed.returncode == -signal.SIGKILL and EXPECTED_VERSION in killed.stdout and "ERROR:" not in killed.stdout, case
+        else:
+            late_path = child / "asset.txt"
+            original_target = late_path.read_bytes()
+            injected = ('\t\tif completed == 1:\n'
+                        '\t\t\tvar outside_edit := FileAccess.open("res://" + paths[0] + "/asset.txt", FileAccess.WRITE)\n'
+                        '\t\t\toutside_edit.store_string("user edit between confirmed checkout steps")\n'
+                        '\t\t\toutside_edit.close()\n')
+            addon.write_text(source.replace(marker, marker + injected))
+            menu(all_steps, "Restored 1 of 2 reviewed submodule checkouts.")
+            assert late_path.read_bytes() == b"user edit between confirmed checkout steps", case
+        addon.write_text(source)
+        protected(before, (1,), late_path=late_path)
+        assert git(child, "rev-parse", "HEAD").strip() == target, case
+        if late_path is not None:
+            late_path.write_bytes(original_target)
+        before = git_snapshot()
+        menu([[0, saved.name]], "Restored 1 of 1 reviewed submodule checkouts.")
+        protected(before, (0,))
+    else:
+        menu(all_steps, "Restored 2 of 2 reviewed submodule checkouts.")
+        protected(before, (0, 1))
+    menu([], "", batch_preview_refusal="Every recorded checkout is at its original state.")
+    return {"reversed": [1, 0], "interrupted_exit": -signal.SIGKILL if case == "interrupted" else None,
+            "editor_exits": reports, "mid_batch_edit_preserved": case == "mid", "preserved": True}
+
+
 def verify_reversed_group(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved, second):
     case = payload["case"]
+    if "-undo-batch-" in case:
+        return verify_batch_reversed_group(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved, second)
     first_bytes, second_bytes = saved.read_bytes(), second.read_bytes()
     original = payload["current"]
     input_file = root / "submodule-checkout.json"
@@ -10177,6 +10301,7 @@ def main() -> int:
     parser.add_argument("--submodule-staged-files-export-split", choices=("complete", "refusals"))
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
+    parser.add_argument("--submodule-group-rollback-batch", choices=("complete", "cancel", "late", "mid", "interrupted", "foreign-log"))
     args = parser.parse_args()
     if args.aggregate_group and any(value for name, value in vars(args).items()
                                     if name not in ("aggregate_group", "godot_app", "extension_dir", "evidence")):
@@ -10242,7 +10367,7 @@ def main() -> int:
                 args.submodule_structural_retained_export_only or
                 args.submodule_staged_files_export_only or args.grouped_missing_directory_case or args.grouped_missing_file_case or
                 args.grouped_missing_mixed_case or
-                args.submodule_group_receipt_only or args.submodule_group_rollback_only):
+                args.submodule_group_receipt_only or args.submodule_group_rollback_only or args.submodule_group_rollback_batch):
             partial_cases = ("forward-leaf", "reverse-leaf", "forward-leaf-late", "forward-leaf-parent-replaced",
                              "forward-leaf-edited", "forward-leaf-missing-parent")
             interior_cases = ("forward-interior", "reverse-interior", "forward-interior-late", "forward-interior-edited")
@@ -10398,6 +10523,8 @@ def main() -> int:
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.submodule_structural_custody:
                 cases = ("receipt-before-structural-completion-custody-" + args.submodule_structural_custody,)
+            if args.submodule_group_rollback_batch:
+                cases = ("receipt-after-group-undo-batch-" + args.submodule_group_rollback_batch,)
             if args.submodule_step_recover_shared_index:
                 cases = ("receipt-before-missing-shared-index-" + args.submodule_step_recover_shared_index,)
             if args.submodule_step_finish_whole:
@@ -10464,7 +10591,7 @@ def main() -> int:
                                                                    "restore-paths" if args.submodule_step_restore_index_paths_only else
                                                                    "finish" if args.submodule_step_finish_index_only else args.submodule_step_restore_index_only),
                                                      step_group=args.submodule_group_receipt_only,
-                                                     step_group_rollback=args.submodule_group_rollback_only)
+                                                     step_group_rollback=args.submodule_group_rollback_only or bool(args.submodule_group_rollback_batch))
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
             print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")

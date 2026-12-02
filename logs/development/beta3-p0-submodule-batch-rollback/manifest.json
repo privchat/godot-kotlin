@@ -1,0 +1,190 @@
+{
+  "baseline_commit": "929125b449cbbb7e6ec9fdf97ecf4c209b07d53b",
+  "baseline_exit": 1,
+  "baseline_menu": "missing verified group action",
+  "baseline_probe_has_updated_fixture_only": true,
+  "codesign_exit": 0,
+  "control_runner": "python3 -B parity/editor_vcs.py --submodule-group-rollback-only --evidence JSON",
+  "debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "groups": {
+    "cancel": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "96b4b5279e62dbd5038a33a23db976f80e48186cc031452a741517de39a790af",
+        "log": "c5ba05c13c13349510c83bbb11746602bd3fd48492eab60a814dc7f653544e73"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-batch-cancel": {
+          "cancelled": true,
+          "editor_exits": [
+            0
+          ],
+          "preserved": true,
+          "reversed": []
+        }
+      }
+    },
+    "complete": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "ed5f1edc891133e123157841e59fbbb414e06a0fc757c9f60ad48a57894efb0d",
+        "log": "1e47622ddd69c868c5c838ad18f18a9c46b3306886ee4a2b0483025623e95c47"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-batch-complete": {
+          "editor_exits": [
+            0,
+            0
+          ],
+          "interrupted_exit": null,
+          "mid_batch_edit_preserved": false,
+          "preserved": true,
+          "reversed": [
+            1,
+            0
+          ]
+        }
+      }
+    },
+    "foreign-log": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "4336819a0622a77e1f8e80537ab83b07a59faf677cebad18782dccd7b3caaa34",
+        "log": "e6ba98d2a32617639a72a42324a6529d13c46a868ac4a1ef1f7e966b3ea674dc"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-batch-foreign-log": {
+          "editor_exits": [
+            0
+          ],
+          "foreign_reflog_refused": true,
+          "preserved": true,
+          "reversed": []
+        }
+      }
+    },
+    "interrupted": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "18494bfa03534ea53452f515c54324857f1c3d83ac9368477f87016e4dddd76b",
+        "log": "00b43f946c67dac428c549a5a250c77cb57cee0c64c8616ae17153709bd3ade9"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-batch-interrupted": {
+          "editor_exits": [
+            0,
+            0
+          ],
+          "interrupted_exit": -9,
+          "mid_batch_edit_preserved": false,
+          "preserved": true,
+          "reversed": [
+            1,
+            0
+          ]
+        }
+      }
+    },
+    "late": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "b863da15f362a09eeac37c53ebb9470aef1c5076e96cfc9e1560eb3dca08f52d",
+        "log": "8deb2b2967f3c03d791a1573929aa7bdbd7bd2eb2c09e209c769455afb82b296"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-batch-late": {
+          "editor_exits": [
+            0
+          ],
+          "late_refused": true,
+          "preserved": true,
+          "reversed": []
+        }
+      }
+    },
+    "mid": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "91ab305dd0ccb5a50a027a925024ccd76073f4b20534b9c952bc10e61fba00d9",
+        "log": "898e17709ea20ecb3e772095da1a90dffc4bc40665135b1766370f36beea1081"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-batch-mid": {
+          "editor_exits": [
+            0,
+            0,
+            0
+          ],
+          "interrupted_exit": null,
+          "mid_batch_edit_preserved": true,
+          "preserved": true,
+          "reversed": [
+            1,
+            0
+          ]
+        }
+      }
+    },
+    "single-step-control": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "2fc4fb1a754f2dd213aca00ec5645c4b463c3ba977ff8bf9647292845ffec4c1",
+        "log": "72e0e4ab125fe57090b6a0c35ec0485bf0fd374c0e62e2f21a08583e919c3a04"
+      },
+      "exit": 0,
+      "records": {
+        "receipt-after-group-undo-all": {
+          "final_exit": 0,
+          "first_undo_exit": -9,
+          "preserved": true,
+          "reversed": [
+            1,
+            0
+          ],
+          "unexpected_reflog_refused": false
+        },
+        "receipt-after-group-undo-dirty": {
+          "final_exit": 0,
+          "preserved": true,
+          "reversed": [],
+          "skipped_pending_checkpoint": false
+        },
+        "receipt-after-group-undo-late": {
+          "final_exit": 0,
+          "preserved": true,
+          "reversed": [],
+          "skipped_pending_checkpoint": false
+        },
+        "receipt-after-group-undo-pending": {
+          "final_exit": 0,
+          "preserved": true,
+          "reversed": [
+            0
+          ],
+          "skipped_pending_checkpoint": true
+        },
+        "receipt-after-group-undo-reflog": {
+          "final_exit": 0,
+          "first_undo_exit": -9,
+          "preserved": true,
+          "reversed": [
+            1
+          ],
+          "unexpected_reflog_refused": true
+        }
+      }
+    }
+  },
+  "raw_zip_sha256": "ca219ea5f5e6403bfef6982f2c473da839366e884a34e23cae641a387df8fda5",
+  "runner": "python3 -B parity/editor_vcs.py --submodule-group-rollback-batch MODE --evidence JSON",
+  "source_patch_sha256": "371d0f792070daa921b7c945e1e38c111474e3e593e045f16de35ab9d2f1610f"
+}

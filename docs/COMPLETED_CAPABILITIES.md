@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- Git 编辑器可一次确认并按回执倒序撤回已完成的子模块操作。新修改导致停止，退出后可从剩余记录继续。 [专项证据](../logs/development/beta3-p0-submodule-batch-rollback/manifest.json)
+
 - 目标文件完全可核验时，一次确认可恢复子模块原索引及 detached HEAD。中断恢复仍保留已安装索引并仅处理 HEAD。 [专项证据](../logs/development/beta3-p0-submodule-restore-whole/manifest.json)
 
 - 存储回调可观察有界固定数组。IntArray 扩展接收者保留入口值，命名的布尔数组和混合数组参数显示修改后的当前值，超过预算时明确拒绝。 [专项证据](../logs/development/beta3-p0-detached-fixed-array-callbacks/result.json)
