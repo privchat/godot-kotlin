@@ -10789,6 +10789,46 @@ class BreakStore : GodotScript() {
         return "$result:$foreignResult:$absent:$present:$vectorExtensionTrace" // value extension caller
     }
 
+    private var inlineMathOrigin = godot.scripting.Vector2i(1, 2)
+    private var inlineMathThrows = false
+    private var inlineMathTint: godot.scripting.Color? = null
+
+    private var inlineCameraOffset: godot.scripting.Vector2i
+        inline get() {
+            val xPosition = inlineMathOrigin.x.toLong() + 1L // inline math getter
+            return godot.scripting.Vector2i(xPosition.toInt(), inlineMathOrigin.y) // inline math step
+        }
+        inline set(offset) {
+            val previous = inlineMathOrigin.x.toLong()
+            val nextX = previous + offset.x // inline math setter
+            if (inlineMathThrows) throw IllegalStateException("inline math fixture")
+            inlineMathOrigin = godot.scripting.Vector2i(nextX.toInt(), inlineMathOrigin.y + offset.y)
+        }
+
+    private val inlineMaterialTint: godot.scripting.Color?
+        inline get() =
+            inlineMathTint // inline math tint
+
+    fun kotlin_debug_inline_math_accessors(throwing: Boolean): String {
+        inlineMathOrigin = godot.scripting.Vector2i(1, 2)
+        inlineMathTint = if (throwing) null else godot.scripting.Color(0.25, 0.5, 0.75, 0.5)
+        val foreign = BreakStore()
+        foreign.inlineCameraOffset = godot.scripting.Vector2i(10, 20)
+        val foreignValue = foreign.inlineCameraOffset
+        inlineMathThrows = throwing
+        val caught = try {
+            inlineCameraOffset = godot.scripting.Vector2i(3, 7) // inline math write
+            false
+        } catch (_: IllegalStateException) {
+            true
+        } finally {
+            inlineMathThrows = false
+        }
+        val point = inlineCameraOffset // inline math read
+        val tint = inlineMaterialTint // inline math read tint
+        return "${point.x}:${point.y}:${foreignValue.x}:${foreignValue.y}:${tint?.a ?: -1.0}:$caught" // inline math caller
+    }
+
     private var declaredInlineGetterRaw = 23L
     private var declaredInlineGetterThrows = false
 

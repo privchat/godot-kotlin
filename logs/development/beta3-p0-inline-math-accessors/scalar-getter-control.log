@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10837, 10857, 10837, 10857] log=/private/tmp/godot-r120-debug.licoYr/scalar-getter-control-engine.log case=property-declared-inline-getter

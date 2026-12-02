@@ -2173,6 +2173,47 @@ def property_value_member_extensions(source):
     }, expected
 
 
+def property_declared_inline_math_accessors(source):
+    function = "kotlin_debug_inline_math_accessors"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// inline math " + label))
+
+    setter, getter, step, tint, caller = [
+        marked(label) for label in ("setter", "getter", "step", "tint", "caller")
+    ]
+    frame_targets = [
+        (setter, "set inlineCameraOffset", marked("write")),
+        (getter, "get inlineCameraOffset", marked("read")),
+        (step, "get inlineCameraOffset", marked("read")),
+        (tint, "get inlineMaterialTint", marked("read tint")),
+    ]
+    stacks = [[6, STORE, line, accessor, STORE, invoked, function]
+              for line, accessor, invoked in frame_targets]
+    stacks.append([3, STORE, caller, function])
+    values = [{"previous": 1}, {}, {"xPosition": 5}, {}, {"caught": False}]
+    alternate_values = [{"previous": 1}, {}, {"xPosition": 2}, {}, {"caught": True}]
+    names = ["offset", "previous", "xPosition", "caught"]
+    expected = [
+        (stack[1:4], {name: row.get(name) for name in names if name != "offset"})
+        for stack, row in zip(stacks * 2, [*values, *alternate_values], strict=True)
+    ]
+    return {
+        "anchors": [setter, getter, tint, caller],
+        "step_after": [getter],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "unique_locals": names,
+        "expected_full_stacks": stacks * 2,
+        "present_locals": {setter: ["previous", "offset"], step: ["xPosition"], caller: ["caught", "point", "tint"]},
+        "absent_locals": {setter: ["xPosition", "caught"], getter: names, step: ["offset", "previous", "caught"],
+                          tint: names, caller: ["offset", "previous", "xPosition"]},
+        "variant_values": {"offset": ["Vector2i(3, 7)"] * 2},
+        "expected_variants": [[setter, "offset", "Vector2i"]] * 2,
+        "results": ["5:9:12:22:0.5:false", "2:2:12:22:-1.0:true"],
+    }, expected
+
+
 def property_declared_inline_getter(source):
     function = "kotlin_debug_declared_inline_getter"
     getter = "get declaredInlineGetterFixture"
@@ -5705,6 +5746,7 @@ CASES = {
     "property-top-level-extension-accessors": property_top_level_extension_accessors,
     "property-inline-top-level-extension-accessors": property_inline_top_level_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
+    "property-declared-inline-math-accessors": property_declared_inline_math_accessors,
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,

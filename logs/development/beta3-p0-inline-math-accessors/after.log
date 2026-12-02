@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10803, 10798, 10799, 10810, 10829, 10803, 10798, 10799, 10810, 10829] log=/private/tmp/godot-r120-debug.licoYr/after-engine.log case=property-declared-inline-math-accessors

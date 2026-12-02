@@ -36,12 +36,13 @@ internal fun beginDebugAccessor(
     argumentValue: Any?,
     hasValueReceiver: Boolean,
     valueReceiver: Any?,
+    mainThreadOnly: Boolean,
 ): ScriptStackFrame? {
     if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
         withBindingLock { ScriptBreaks.reason != null }) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
     if (caller.continuationLinesBlocked || receiver !== caller.state.scriptUser) return null
-    if (hasValueReceiver && !godot.api.Thread.isMainThread()) return null
+    if (mainThreadOnly && !godot.api.Thread.isMainThread()) return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
     val frame = ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,

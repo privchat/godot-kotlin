@@ -633,7 +633,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
-                                     IrValueParameter setterArgument, IrValueParameter valueReceiver) {}
+                                     IrValueParameter setterArgument, IrValueParameter valueReceiver,
+                                     boolean mainThreadOnly) {}
         private AccessorFrame accessorHookFrame;
 
         @Override public IrStatement visitFunction(IrFunction function) {
@@ -771,15 +772,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrValueParameter valueReceiver = null;
             if (receiver != null) {
                 if (extension != null && !isDebuggerScalar(extension.getType())) {
-                    var extensionClass = IrTypesKt.getClassFqName(extension.getType());
-                    if (accessor.isInline() || accessor.isSuspend() || extensionClass == null ||
-                        !ACCESSOR_MATH_TYPES.contains(extensionClass)) return null;
+                    if (accessor.isInline() || accessor.isSuspend() ||
+                        !isAccessorMathType(extension.getType())) return null;
                     // The immutable value is a debugger local. The dispatch receiver still owns the frame.
                     valueReceiver = extension;
                 }
             } else {
                 // The runtime accepts a top-level extension only on the same live script object.
-                // Inline accessors must also satisfy the authored private scalar checks below.
+                // Inline accessors must also satisfy the authored private value checks below.
                 if (!(property.getParent() instanceof IrFile) || extension == null || accessor.isSuspend() ||
                     !isClassOrDerivedFrom(extension.getType(), "godot.scripting.GodotScript")) return null;
                 receiver = extension;
@@ -793,11 +793,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isAccessorArgumentType(it.getType()))
                 .findFirst().orElse(null);
             boolean inlineAccessor = accessor.isInline();
-            if (inlineAccessor && (accessor.isSuspend() || accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
-                (getter ? !isDebuggerScalar(accessor.getReturnType()) :
-                    argument == null || !isDebuggerScalar(argument.getType()) ||
-                        !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))))
-                return null;
+            boolean inlineMath = false;
+            if (inlineAccessor) {
+                var authoredType = getter ? accessor.getReturnType() : argument == null ? null : argument.getType();
+                inlineMath = authoredType != null && isAccessorMathType(authoredType);
+                if (accessor.isSuspend() || accessor.getVisibility() != DescriptorVisibilities.PRIVATE ||
+                    authoredType == null || (!inlineMath && !isDebuggerScalar(authoredType)) ||
+                    (!getter && !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))) return null;
+            }
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
             boolean statementBody = firstHook >= 0 && firstHook <= end.line();
             if (!statementBody || (inlineAccessor && !authoredAccessorHeader(accessor, start, getter, false))) {
@@ -805,7 +808,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (start == null || end.line() < start.line()) return null;
             }
             String prefix = getter ? "get " : "set ";
-            return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument, valueReceiver);
+            return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument,
+                valueReceiver, valueReceiver != null || inlineMath);
+        }
+
+        private static boolean isAccessorMathType(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            return name != null && ACCESSOR_MATH_TYPES.contains(name);
         }
 
         private boolean isAccessorArgumentType(IrType type) {
@@ -935,6 +944,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             begin.getArguments().set(6, BuildersKt.IrConstImpl(o, o, types.getBooleanType(),
                 IrConstKind.Boolean.INSTANCE, valueReceiver != null));
             begin.getArguments().set(7, boxedAccessorValue(valueReceiver, o));
+            begin.getArguments().set(8, BuildersKt.IrConstImpl(o, o, types.getBooleanType(),
+                IrConstKind.Boolean.INSTANCE, frame.mainThreadOnly()));
             IrExpression entry = begin;
             if (argument != null || valueReceiver != null) {
                 // Preserve the inactive debugger fast path without boxing an authored value.

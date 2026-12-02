@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10920, 10915, 10943, 10920, 10915, 10943] log=/private/tmp/godot-r120-debug.licoYr/scalar-block-control-engine.log case=property-declared-inline-block
