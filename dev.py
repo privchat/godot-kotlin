@@ -14669,7 +14669,7 @@ def main():
                               ("single-original", 300), ("single-overflow", 180),
                               ("single-no-witness", 180), ("single-parent-replaced", 180),
                               ("single-structure-target", 240), ("single-structure-original", 240),
-                              ("single-structure-opposite", 180), ("single-structure-edited", 180),
+                              ("single-structure-opposite", 240), ("single-structure-edited", 180),
                               ("single-structure-parent-replaced", 180),
                               ("single-structure-partial-target", 240), ("single-structure-partial-original", 240),
                               ("single-structure-partial-no-witness", 180), ("single-structure-partial-edited", 180),
@@ -14695,7 +14695,14 @@ def main():
                               ("single-structure-whole-and-interior-overflow", 180),
                               ("single-structure-whole-and-ancestor-target", 240),
                               ("single-structure-whole-and-ancestor-original", 240),
-                              ("single-structure-whole-and-ancestor-missing-anchor-witness", 180)):
+                              ("single-structure-whole-and-ancestor-missing-anchor-witness", 180),
+                              ("single-structure-retained-interior-target", 240),
+                              ("single-structure-retained-interior-original", 240),
+                              ("single-structure-retained-interior-edited", 180),
+                              ("single-structure-retained-interior-parent-replaced", 180),
+                              ("single-structure-retained-interior-no-witness", 180),
+                              ("single-structure-retained-interior-multiple", 180),
+                              ("single-structure-retained-interior-overflow", 180)):
             recovery_cases.append(("editor-vcs-submodule-grouped-file-" + mode, timeout,
                                    "--grouped-missing-file-case", mode))
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",

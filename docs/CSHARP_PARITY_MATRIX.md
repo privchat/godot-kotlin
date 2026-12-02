@@ -9,6 +9,8 @@
 
 在同一普通目录仍有 33 个以上缺失文件时，关联工作树可先恢复完整结构槽或缺失结构祖先，再恢复另一已核验目录的内部缺失子树。每个结构内部目录的直接父路径有跟踪见证，缺失祖先的普通路径集合与另一侧一致。官方 beta3 Tools 正反向实际复验，保全混合暂存和既有 inode，拒绝迟到占位和目录替换。[专项验收](../logs/development/beta3-p0-submodule-witnessed-interior-directory/manifest.json)
 
+有见证的同一普通目录缺失 33 个以上文件，可在另一结构槽完整保留异侧记录时继续按顺序恢复。缺失结构和普通文件恢复后，Tools 才可单独确认交换。正反向覆盖目录换文件、文件换目录，原件按收据保留原 inode。实际混合暂存、引用与收据逐步保持。异侧内容变化、父证缺失、目录替换、多个异侧槽或超限均安全拒绝。[专项验收](../logs/development/beta3-p0-submodule-retained-during-grouped-recovery/manifest.json)
+
 已验证结构目录仅缺跟踪叶子时，关联工作树可先补结构叶，再补同一有见证的普通目录，合计不超过 64 个。官方 beta3 Tools 两方向各恢复 34 个文件，缺见证、已编辑结构及确认后出现占用时保全工作树和索引。 [记录](../logs/development/beta3-p0-submodule-single-parent-partial-structure/manifest.json)
 三个 AudioFrame 指针虚方法在官方 .NET Debug 和 Release 程序集中均未导出，已按 C# 公开工作流范围核对。[官方程序集记录](../logs/development/beta3-csharp-audio-pointer-surface.json)
 

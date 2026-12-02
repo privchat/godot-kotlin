@@ -1,0 +1,9 @@
+# Grouped recovery with one retained opposite-side Git layout
+
+The official macOS Godot 4.8-beta3 Tools menu runs the same recorded Git fixtures before and after the change. The original implementation refuses the large witnessed ordinary group in both directions. The corrected implementation restores 36 files toward target and 37 toward original. Each run first verifies that a premature exchange is refused, then uses real Tools confirmations for the whole directory, whole file, interior subtree and first ordinary file. The same receipt commands invoked by the menus recover the remaining files.
+
+The public follow-up names the retained structural slot only after the last missing file has been recovered. A separate Tools confirmation exchanges the slot. The forward case replaces a directory with a file and the reverse case replaces a file with a directory. Both retain the displaced inode, its bytes and any descendant inodes in the private Git administration directory with the recorded receipt. The exact mixed stage-zero index, detached HEAD, reflog, refs and other working paths are preserved.
+
+The five refusals cover an edited opposite slot, an APFS inode replacement with unchanged file bytes after opening confirmation, a missing ordinary parent witness, a second opposite slot and 65 missing files. The ordinary-only case restores 33 files before exchanging its one retained slot. The previous full and partial recovery workflow without an opposite slot still passes.
+
+Run `python3 -B parity/editor_vcs.py --grouped-missing-file-case single-structure-retained-interior-target --evidence <json>` from a checkout with the locked official editor and deployed Debug binding. Use the modes in [manifest.json](manifest.json) for the other controls. [raw.zip](raw.zip) contains the exact headless logs, exit codes and JSON.
