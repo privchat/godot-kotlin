@@ -11556,6 +11556,36 @@ class BreakStore : GodotScript() {
         return "$computed:$destructured" // complex lambda header caller
     }
 
+    private var storedTuples: ((Pair<Long?, String>, Triple<Long, Boolean?, Double>?) -> String)? = null
+
+    fun kotlin_debug_store_tuple_callback(): String {
+        storedTuples = {
+            pair: Pair<Long?, String>,
+            triple: Triple<Long, Boolean?, Double>? ->
+            val amount = (pair.first ?: 0L) + (triple?.first ?: 0L)
+            check(amount >= 0L) // tuple callback stop
+            if (pair.second == "throw") error("tuple fixture")
+            "$amount:${pair.second}:${triple?.second}:${triple?.third}"
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_tuple_callback(mode: String): String {
+        val active = checkNotNull(storedTuples)
+        val reply = try {
+            active((if (mode == "nil") null else 3L) to mode,
+                   if (mode == "nil") null else Triple(6L, null, 0.25)) // tuple callback call
+        } catch (_: IllegalStateException) {
+            "recovered"
+        }
+        return reply // tuple callback caller
+    }
+
+    fun kotlin_debug_clear_tuple_callback(): String {
+        storedTuples = null
+        return "cleared"
+    }
+
     private var detachedMathNodeCallback:
         ((godot.scripting.Vector2i, godot.scripting.Color?, godot.scripting.Node?) -> Long)? = null
 

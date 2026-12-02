@@ -1,0 +1,159 @@
+{
+  "baseline_commit": "ca096f0121592ef6cad0101dee80ded4424be0d3",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "before_debugger_exit": 1,
+  "after_debugger_exit": 0,
+  "original_frames": [
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11581,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11581,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11581,
+      "kotlin_debug_invoke_tuple_callback"
+    ]
+  ],
+  "candidate_frames": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11566,
+      "lambda in kotlin_debug_store_tuple_callback",
+      "res://scripts/break_store.kt",
+      11577,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11581,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11566,
+      "lambda in kotlin_debug_store_tuple_callback",
+      "res://scripts/break_store.kt",
+      11577,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11581,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11566,
+      "lambda in kotlin_debug_store_tuple_callback",
+      "res://scripts/break_store.kt",
+      11577,
+      "kotlin_debug_invoke_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11581,
+      "kotlin_debug_invoke_tuple_callback"
+    ]
+  ],
+  "variant_checks": [
+    [
+      11566,
+      "pair",
+      "Array",
+      "[3, \"live\"]",
+      true
+    ],
+    [
+      11566,
+      "triple",
+      "Array",
+      "[6, null, 0.25]",
+      true
+    ],
+    [
+      11566,
+      "pair",
+      "Array",
+      "[null, \"nil\"]",
+      true
+    ],
+    [
+      11566,
+      "triple",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11566,
+      "pair",
+      "Array",
+      "[3, \"throw\"]",
+      true
+    ],
+    [
+      11566,
+      "triple",
+      "Array",
+      "[6, null, 0.25]",
+      true
+    ]
+  ],
+  "execution_results": [
+    [
+      [
+        "stored",
+        "9:live:null:0.25",
+        "0:nil:null:null",
+        "recovered",
+        "cleared"
+      ],
+      "headless",
+      0
+    ]
+  ],
+  "controls": {
+    "detached-container-callback-frame": 0,
+    "detached-typed-math-callback-frame": 0,
+    "detached-stored-lambda-frame": 0,
+    "complex-lambda-headers": 0
+  },
+  "archived_sha256": {
+    "after-build.log": "82abd3a1472405acbf92d8d02ac0310a44522ab9754b46072c8cbfe7fed4ec28",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "a3119531024e4f5f18c24e52c46ffbad12681172255e3dde10143e9aa1d5dc60",
+    "before-engine.log": "8e83b4d22d31f344c0e88e203192fc8ca87ef95678c6364902926e4786dec3fe",
+    "before-runner.log": "6b381a123eeaa1c1b762c415d372f0cc72f4ac60cb8f004beee66f1c9eb89d65",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "complex-lambda-headers-engine.log": "6baf9280cc4c4a6e034697f71b08fc07a47c56246d7fc9fdd3d3a19a9cff8443",
+    "complex-lambda-headers-runner.log": "694536ad568cb7db1ec8b98a0650bc8ac32666ee728b6d56acf464480bab2bd6",
+    "complex-lambda-headers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-container-callback-frame-engine.log": "404cc4b9ae1c3c97419c9622d392ab5b42cb862608fcf6ef051ad5cb8a3f343c",
+    "detached-container-callback-frame-runner.log": "73bf9c7a7176253d2540b0aec953503b79ca4a8874d82c12afd212b37064494a",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-stored-lambda-frame-engine.log": "43d9a8f9d5612defc35468f90df9cf5923f6f00bb2cb34e88edd982253f172e6",
+    "detached-stored-lambda-frame-runner.log": "12527e8e26dc8f4c6134e52914d945f10c8e302cccd5566c8edf9a4d97b41328",
+    "detached-stored-lambda-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-tuple-callback-frames-engine.log": "38aa4b241b5745ee6b2941f317fdf4df6c61d31abf5c81eb9609d981359d23f2",
+    "detached-tuple-callback-frames-runner.log": "cb818ff435458fe4a862634b83639a38b33e3d8eda37208b47a7fd7bde95a213",
+    "detached-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-typed-math-callback-frame-engine.log": "619e1dce5c65ba457955be6429ca42c10d3c9fa35db3104adc8813cf56cc88c9",
+    "detached-typed-math-callback-frame-runner.log": "c8638f7806b7a2b0e80b97a73d3b21a1e441ab9ca8c0f3e9e03b4a3e788d76ba",
+    "detached-typed-math-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

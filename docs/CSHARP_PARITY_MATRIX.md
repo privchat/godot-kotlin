@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+存储 Kotlin 回调的显式标量 Pair／Triple 形参可在独立远程栈检查。进入时复制标准元组组件，支持可空元组和空组件，异常仍恢复调用者。 [6 个停点及 6 个 Variant](../logs/development/beta3-p0-stored-scalar-tuple-callbacks/result.json)
+
 EditorSyntaxHighlighter 的工厂为每个脚本标签转交独立实例。真实脚本编辑器分别验证颜色、关闭后释放、无效脚本和配置拒绝，并核对注销后停止创建。 [专项验收](../logs/development/beta3-p0-editor-highlighter-factory/result.json)
 
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)

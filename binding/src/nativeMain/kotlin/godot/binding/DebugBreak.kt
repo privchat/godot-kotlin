@@ -318,6 +318,21 @@ internal fun saveStoredDebugContinuationScope(owner: DebugContinuationFrameIdent
     return DebugContinuationScope(frame, blockForeignLines = owner == null || owner !== frame.continuationIdentity)
 }
 
+private fun snapshotStoredScalarTuple(value: Any?): Any? {
+    // Kotlin's final tuple classes only expose immutable component slots.
+    val items = when (value) {
+        is Pair<*, *> -> listOf(value.first, value.second)
+        is Triple<*, *, *> -> listOf(value.first, value.second, value.third)
+        else -> return null
+    }
+    val budget = AccessorCollectionBudget()
+    return CValue.Items(items.map {
+        val scalar = scalarAccessorItem(it) ?: return "<tuple unavailable>"
+        if (scalar is CValue.Text && !budget.text(scalar.value.length)) return "<tuple exceeds debug limit>"
+        scalar
+    })
+}
+
 internal fun beginStoredDebugCallback(
     original: DebugContinuationFrameIdentity?,
     source: String,
@@ -344,7 +359,7 @@ internal fun beginStoredDebugCallback(
         snapshotObjectLocals = hasObjectArguments,
         authoredArguments = (formals.indices step 2).map { index ->
             val value = formals[index + 1]
-            val snapshot = snapshotAuthoredContainer(value)
+            val snapshot = snapshotStoredScalarTuple(value) ?: snapshotAuthoredContainer(value)
                 ?: if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
             (formals[index] as String) to snapshot
         },

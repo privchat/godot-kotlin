@@ -1068,6 +1068,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isAccessorCollectionType(type, name.asString(), 0));
         }
 
+        private boolean isDetachedScalarTuple(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            if (name == null || !(type instanceof IrSimpleType tuple)) return false;
+            int size = switch (name.asString()) {
+                case "kotlin.Pair" -> 2;
+                case "kotlin.Triple" -> 3;
+                default -> 0;
+            };
+            return size != 0 && tuple.getArguments().size() == size && tuple.getArguments().stream()
+                .allMatch(item -> item instanceof IrTypeProjection projection && isDebuggerScalar(projection.getType()));
+        }
+
         private DetachedCallback detachedCallback(IrSimpleFunction function, int firstHook) {
             if (function == null) return null;
             var arguments = function.getParameters();
@@ -1075,7 +1087,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
                     !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType()) ||
                         isAccessorMathType(argument.getType()) ||
-                        isDetachedContainerArgument(argument.getType())))) return null;
+                        isDetachedContainerArgument(argument.getType()) ||
+                        isDetachedScalarTuple(argument.getType())))) return null;
             var declaration = site(function.getStartOffset());
             if (declaration == null || firstHook <= declaration.line()) return null;
 

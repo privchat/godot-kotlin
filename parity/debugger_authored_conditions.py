@@ -2743,6 +2743,42 @@ def complex_lambda_headers(source):
     ]
 
 
+def detached_tuple_callback_frames(source):
+    store = "kotlin_debug_store_tuple_callback"
+    invoke = "kotlin_debug_invoke_tuple_callback"
+    clear = "kotlin_debug_clear_tuple_callback"
+
+    def marked(label):
+        return next(line for line, value in enumerate(source, 1)
+                    if value.rstrip().endswith("// tuple callback " + label))
+
+    stop, call, caller = map(marked, ("stop", "call", "caller"))
+    label = "lambda in " + store
+    snapshots = (
+        ("live", 9, "[3, \"live\"]", "Array", "[6, null, 0.25]", "9:live:null:0.25"),
+        ("nil", 0, "[null, \"nil\"]", "Nil", "null", "0:nil:null:null"),
+        ("throw", 9, "[3, \"throw\"]", "Array", "[6, null, 0.25]", "recovered"),
+    )
+    frames, expected, variants = [], [], []
+    values = {"pair": [], "triple": []}
+    for _, amount, pair, kind, triple, reply in snapshots:
+        frames.extend(([6, STORE, stop, label, STORE, call, invoke], [3, STORE, caller, invoke]))
+        expected.extend((([STORE, stop, label], {"amount": amount, "reply": None}),
+                         ([STORE, caller, invoke], {"amount": None, "reply": reply})))
+        variants.extend(([stop, "pair", "Array"], [stop, "triple", kind]))
+        values["pair"].append(pair)
+        values["triple"].append(triple)
+    return {
+        "anchors": [stop, caller], "calls": [[store], *[[invoke, mode] for mode, *_ in snapshots], [clear]],
+        "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["pair", "triple", "amount", "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": values, "expected_variants": variants,
+        "present_locals": {stop: ["pair", "triple", "amount"], caller: ["reply"]},
+        "absent_locals": {caller: ["pair", "triple", "amount"], stop: ["reply"]},
+        "results": ["stored", *(reply for *_, reply in snapshots), "cleared"],
+    }, expected
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6410,6 +6446,7 @@ CASES = {
     "inline-structured-accessors": inline_structured_accessors,
     "property-container-accessor-receivers": property_container_accessor_receivers,
     "complex-lambda-headers": complex_lambda_headers,
+    "detached-tuple-callback-frames": detached_tuple_callback_frames,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
