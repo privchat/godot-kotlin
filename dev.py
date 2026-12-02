@@ -14675,6 +14675,10 @@ def main():
                      "small-ancestor-partial", "small-ancestor-partial-finished"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-mixed-" + mode, 180,
                                "--grouped-missing-mixed-case", mode).strip())
+        for mode in ("grouped-forward", "grouped-missing-reverse"):
+            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-exchange-" + mode, 180,
+                               "--submodule-step-complete-bounded-mixed-files-only",
+                               "--bounded-mixed-files-case", mode).strip())
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
                                "--submodule-structural-neighbor-only", case).strip())

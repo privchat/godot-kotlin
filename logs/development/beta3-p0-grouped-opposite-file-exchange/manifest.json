@@ -1,0 +1,826 @@
+{
+  "source_base": "6396d43b3c37fb6d90f2a509b93eb5547af08d8e",
+  "source_patch_sha256": "81bedc415f3ee783e26d6fa58d98cacf66094236bafda3fac358bf1db6576e27",
+  "source_sha256": {
+    "submodule_step_receipt.py": "097658e018e235b2a36658227467d8aebabe39b450583a2d111ea00c546274e2",
+    "parity/editor_vcs.py": "b7c1b30d5d2ea2a07b6318aabf9484e55e5e10be7df2f8b509b6f518c95eb333",
+    "dev.py": "e8ef51380d3f88fc8f34f736f135eab4191d19e865bc39b856a04d70176d560c",
+    "docs/LINKED_PULL_RECOVERY.md": "bc155064ce75f8b74b76fb8c0e8f3321d072101973b6cd7c4f0e827b494e444e"
+  },
+  "stock_helper_sha256": "7a6a9222486019d280bd6cd1ca47cecc9fe19e4ae346067bf93219fe04d9cfc4",
+  "reproduce_sha256": "f5abd3ce06104554818310ec1e385e6f3dcb40e76adbb31956f9d8d9bc88793e",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "native_build_base": "6396d43b3c37fb6d90f2a509b93eb5547af08d8e",
+    "native_debug_sha256": "d8007fcc99fe5976d1a79c5d7dbd01e2ddd02897af24ac07442bb3586e3923fc"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "commands": {
+    "tools": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs.py --submodule-step-complete-bounded-mixed-files-only --bounded-mixed-files-case grouped-forward|grouped-missing-reverse",
+    "direct": "python3 -B reproduce.py /path/to/submodule_step_receipt.py --side original|target --variant complete|missing|missing-directory"
+  },
+  "run_exits": {
+    "stock-target-complete": 0,
+    "stock-target-missing": 0,
+    "stock-target-missing-directory": 0,
+    "stock-original-complete": 0,
+    "stock-original-missing": 0,
+    "stock-original-missing-directory": 0,
+    "candidate-target-complete": 0,
+    "candidate-target-missing": 0,
+    "candidate-target-missing-directory": 0,
+    "candidate-original-complete": 0,
+    "candidate-original-missing": 0,
+    "candidate-original-missing-directory": 0,
+    "candidate-target-upper-limit": 0,
+    "candidate-target-missing-witness": 0,
+    "candidate-target-per-parent-limit": 0,
+    "candidate-target-over-limit": 0,
+    "candidate-target-untracked": 0,
+    "candidate-target-edited": 0,
+    "candidate-target-late-parent": 0,
+    "stock-tools-grouped-forward": 1,
+    "stock-tools-grouped-missing-reverse": 1,
+    "candidate-tools-grouped-forward-final": 0,
+    "candidate-tools-grouped-missing-reverse-final": 0,
+    "control-tools-forward": 0,
+    "control-tools-limit": 0
+  },
+  "tools_cases": {
+    "candidate-tools-grouped-forward-final": {
+      "receipt-before-bounded-exchange-grouped-forward": {
+        "requested_files": 34,
+        "recovered_missing": false,
+        "reverse": false,
+        "exchanged_paths": [
+          "ward-a/cell-00.bin",
+          "ward-a/cell-01.bin",
+          "ward-a/cell-02.bin"
+        ],
+        "remaining": 31,
+        "retained_original_inodes": 3,
+        "editor_exits": [
+          0,
+          0,
+          0
+        ],
+        "protected_state_preserved": true
+      }
+    },
+    "candidate-tools-grouped-missing-reverse-final": {
+      "receipt-before-bounded-exchange-grouped-missing-reverse": {
+        "requested_files": 34,
+        "recovered_missing": true,
+        "reverse": true,
+        "exchanged_paths": [
+          "ward-a/cell-00.bin",
+          "ward-a/cell-01.bin",
+          "ward-a/cell-02.bin"
+        ],
+        "remaining": 31,
+        "retained_original_inodes": 3,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "protected_state_preserved": true
+      }
+    },
+    "control-tools-forward": {
+      "receipt-before-bounded-exchange-forward": {
+        "requested_files": 4,
+        "reverse": false,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "exchanged_paths": [
+          "retired/old.txt",
+          "asset.txt",
+          "extra/file-00.txt",
+          "extra/file-01.txt"
+        ],
+        "retained_original_inodes": 4,
+        "protected_state_preserved": true,
+        "export": {
+          "retained_export_exit": 0,
+          "retained_export_copied": true,
+          "retained_export_side": "original",
+          "retained_export_without_write_or_switch_grants": true
+        }
+      }
+    },
+    "control-tools-limit": {
+      "receipt-before-bounded-exchange-limit": {
+        "requested_files": 33,
+        "limit_refused": true,
+        "edited_refused": false,
+        "editor_exits": [
+          0
+        ],
+        "protected_state_preserved": true
+      }
+    }
+  },
+  "native_git_transactions": {
+    "stock-target-complete": {
+      "summary": {
+        "variant": "complete",
+        "side": "target",
+        "verified": true,
+        "stock": true,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "complete",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "complete",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "stock-target-missing": {
+      "summary": {
+        "variant": "missing",
+        "side": "target",
+        "verified": true,
+        "stock": true,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "missing",
+        "side": "target",
+        "action": "--inspect-missing-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "missing",
+        "side": "target",
+        "action": "--inspect-missing-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      }
+    },
+    "stock-target-missing-directory": {
+      "summary": {
+        "variant": "missing-directory",
+        "side": "target",
+        "verified": true,
+        "stock": true,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "missing-directory",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "missing-directory",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      }
+    },
+    "stock-original-complete": {
+      "summary": {
+        "variant": "complete",
+        "side": "original",
+        "verified": true,
+        "stock": true,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "complete",
+        "side": "original",
+        "action": "--inspect-complete-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 target files and at least one original file must be present"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "complete",
+        "side": "original",
+        "action": "--inspect-complete-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 target files and at least one original file must be present"
+        }
+      }
+    },
+    "stock-original-missing": {
+      "summary": {
+        "variant": "missing",
+        "side": "original",
+        "verified": true,
+        "stock": true,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "missing",
+        "side": "original",
+        "action": "--inspect-missing-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "missing",
+        "side": "original",
+        "action": "--inspect-missing-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      }
+    },
+    "stock-original-missing-directory": {
+      "summary": {
+        "variant": "missing-directory",
+        "side": "original",
+        "verified": true,
+        "stock": true,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "missing-directory",
+        "side": "original",
+        "action": "--inspect-missing-original-directory",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "missing-directory",
+        "side": "original",
+        "action": "--inspect-missing-original-directory",
+        "exit": 1,
+        "result": {
+          "reason": "the remaining files do not match the verified missing-path recovery shape"
+        }
+      }
+    },
+    "candidate-target-complete": {
+      "summary": {
+        "variant": "complete",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 34
+      },
+      "initial_inspection": {
+        "variant": "complete",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "f946b37b8b8bd41ea64af89f69cb5efacac1b595916dff1559dc6e66a5299ea9",
+          "head": "4bd5d29964fb3c63b1fdf860943c92b36c9ec806",
+          "file": "sector-0/cell-00.bin",
+          "files": 1,
+          "split_index_preserved": false,
+          "remaining": 33,
+          "retire": false,
+          "mixed_staging": false
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "complete",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-target-missing": {
+      "summary": {
+        "variant": "missing",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 34
+      },
+      "initial_inspection": {
+        "variant": "missing",
+        "side": "target",
+        "action": "--inspect-missing-target-file",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "09b6f0f9466efab51440f04be67c9234e06150d1a4e982ebeada519bd74522f3",
+          "head": "4bd5d29964fb3c63b1fdf860943c92b36c9ec806",
+          "file": "staged.bin",
+          "files": 1,
+          "split_index_preserved": false,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": false
+        }
+      },
+      "recovery": {
+        "variant": "missing",
+        "side": "target",
+        "action": "--recover-target-file",
+        "exit": 0,
+        "result": {
+          "state": "target-file-recovered",
+          "file": "staged.bin",
+          "files": 1,
+          "split_index_preserved": false,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": false
+        }
+      },
+      "last_action": {
+        "variant": "missing",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-target-missing-directory": {
+      "summary": {
+        "variant": "missing-directory",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 34
+      },
+      "initial_inspection": {
+        "variant": "missing-directory",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "5d3814b7d99a6aa7dcd996b920cc5600a897a54f5c9ed6ada843240f39ce55ef",
+          "head": "e85b3f4d68d5769657e1d4acef8b84628e4a7590",
+          "file": "lost/subtree",
+          "files": 2,
+          "split_index_preserved": false,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": false,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      "recovery": {
+        "variant": "missing-directory",
+        "side": "target",
+        "action": "--recover-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "target-directory-recovered",
+          "file": "lost/subtree",
+          "files": 2,
+          "split_index_preserved": false,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": false,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      "last_action": {
+        "variant": "missing-directory",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-original-complete": {
+      "summary": {
+        "variant": "complete",
+        "side": "original",
+        "verified": true,
+        "stock": false,
+        "exchanged": 34
+      },
+      "initial_inspection": {
+        "variant": "complete",
+        "side": "original",
+        "action": "--inspect-complete-original-file",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "f9245936f60a8c8637a119fbb3022f99eb26efbb419f7af81e15309c4069090b",
+          "head": "237be897ee2a7d00af8d4bad5ff4dca40bc71c6d",
+          "file": "sector-0/cell-00.bin",
+          "files": 1,
+          "split_index_preserved": true,
+          "remaining": 33,
+          "retire": false,
+          "mixed_staging": true
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "complete",
+        "side": "original",
+        "action": "--inspect-complete-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 target files and at least one original file must be present"
+        }
+      }
+    },
+    "candidate-original-missing": {
+      "summary": {
+        "variant": "missing",
+        "side": "original",
+        "verified": true,
+        "stock": false,
+        "exchanged": 34
+      },
+      "initial_inspection": {
+        "variant": "missing",
+        "side": "original",
+        "action": "--inspect-missing-original-file",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "4f16bd1e450cee4c17f01fe9d61334fa383238c16424446c903465ecfa40f26f",
+          "head": "237be897ee2a7d00af8d4bad5ff4dca40bc71c6d",
+          "file": "staged.bin",
+          "files": 1,
+          "split_index_preserved": true,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": true
+        }
+      },
+      "recovery": {
+        "variant": "missing",
+        "side": "original",
+        "action": "--recover-original-file",
+        "exit": 0,
+        "result": {
+          "state": "original-file-recovered",
+          "file": "staged.bin",
+          "files": 1,
+          "split_index_preserved": true,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": true
+        }
+      },
+      "last_action": {
+        "variant": "missing",
+        "side": "original",
+        "action": "--inspect-complete-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 target files and at least one original file must be present"
+        }
+      }
+    },
+    "candidate-original-missing-directory": {
+      "summary": {
+        "variant": "missing-directory",
+        "side": "original",
+        "verified": true,
+        "stock": false,
+        "exchanged": 34
+      },
+      "initial_inspection": {
+        "variant": "missing-directory",
+        "side": "original",
+        "action": "--inspect-missing-original-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "5adaf1354fe7c04e56b5f6d9653adb9aace7c1ed3297c2fb5f4f2ba6e8c9c24b",
+          "head": "1695564fb37ecf7f8f397c0f1d37bb5a80cb4a2e",
+          "file": "lost/subtree",
+          "files": 2,
+          "split_index_preserved": true,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": true,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      "recovery": {
+        "variant": "missing-directory",
+        "side": "original",
+        "action": "--recover-original-directory",
+        "exit": 0,
+        "result": {
+          "state": "original-directory-recovered",
+          "file": "lost/subtree",
+          "files": 2,
+          "split_index_preserved": true,
+          "pending_exchange": 34,
+          "remaining_missing": 0,
+          "mixed_staging": true,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      "last_action": {
+        "variant": "missing-directory",
+        "side": "original",
+        "action": "--inspect-complete-original-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 target files and at least one original file must be present"
+        }
+      }
+    },
+    "candidate-target-upper-limit": {
+      "summary": {
+        "variant": "upper-limit",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 64
+      },
+      "initial_inspection": {
+        "variant": "upper-limit",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "b3b8214fdb67b73611776c23ac670051c4a27417b3973174fa868912eb89d224",
+          "head": "b242beec018836b7ef5bffc9da9c3303c3396a60",
+          "file": "sector-0/cell-00.bin",
+          "files": 1,
+          "split_index_preserved": false,
+          "remaining": 63,
+          "retire": false,
+          "mixed_staging": false
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "upper-limit",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-target-missing-witness": {
+      "summary": {
+        "variant": "missing-witness",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "missing-witness",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "missing-witness",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-target-per-parent-limit": {
+      "summary": {
+        "variant": "per-parent-limit",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "per-parent-limit",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "per-parent-limit",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-target-over-limit": {
+      "summary": {
+        "variant": "over-limit",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "over-limit",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "over-limit",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "between 1 and 32 original files and at least one target file must be present"
+        }
+      }
+    },
+    "candidate-target-untracked": {
+      "summary": {
+        "variant": "untracked",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "untracked",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "submodule contains untracked files"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "untracked",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "submodule contains untracked files"
+        }
+      }
+    },
+    "candidate-target-edited": {
+      "summary": {
+        "variant": "edited",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "edited",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "submodule file bytes differ from the recorded trees"
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "edited",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "submodule file bytes differ from the recorded trees"
+        }
+      }
+    },
+    "candidate-target-late-parent": {
+      "summary": {
+        "variant": "late-parent",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "exchanged": 0
+      },
+      "initial_inspection": {
+        "variant": "late-parent",
+        "side": "target",
+        "action": "--inspect-complete-target-file",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "85ed0f471b6f914fcb9625630982c054dfc6438cda578f8806c5b7bbf1a1b0f4",
+          "head": "4bd5d29964fb3c63b1fdf860943c92b36c9ec806",
+          "file": "sector-0/cell-00.bin",
+          "files": 1,
+          "split_index_preserved": false,
+          "remaining": 33,
+          "retire": false,
+          "mixed_staging": false
+        }
+      },
+      "recovery": null,
+      "last_action": {
+        "variant": "late-parent",
+        "side": "target",
+        "action": "--complete-target-file",
+        "exit": 1,
+        "result": {
+          "reason": "working path, staging or detached HEAD changed after confirmation opened"
+        }
+      }
+    }
+  },
+  "logs_zip_sha256": "7679d993b4e707ff65534c1ac27d5bbbce81407ddce3c785c81a9a17a7f95a0b",
+  "log_sha256": {
+    "candidate-original-complete.log": "29d312c8434ce04747c64285eb15d42ab6b56e70fa035e04e9fd8bea77ce8298",
+    "candidate-original-missing-directory.log": "0cf57a1f933c98f9c41d26d27d39a76184ab6447cda5b0a3c30824c0779eadeb",
+    "candidate-original-missing.log": "a9e42bf18f6c6d9bff54ebcfbf1792154aecba36ac93ff6cbba7626216c859e2",
+    "candidate-target-complete.log": "6592173f792d79d5f05c79264ee734ad3c79a60a896008e085a11a3789d5f809",
+    "candidate-target-edited.log": "178cad2f9ea48e3345256e9189deb08fb268427eec796f3a29db3e536cc26c1d",
+    "candidate-target-late-parent.log": "578918db31d7720f5ba7c41a05b6eeaaa608835e8cfee47cdb419dd48da85081",
+    "candidate-target-missing-directory.log": "f63e3a6739a0e64b0d453088ab92f02bb0e3355261f85bab4a8da9962feb29b5",
+    "candidate-target-missing-witness.log": "177eefcb14ccf3e679d76a885c6d5b21ac712c253d8a93797bdb95fa3acf5eda",
+    "candidate-target-missing.log": "49b84899442277f7ef634afb4960cd419204a9c7f787c81f2bebb57b6b46ee1c",
+    "candidate-target-over-limit.log": "2be750d13a9fde7f70f6541f3c6a31c621ccace10ca09b088834ad259e4c7357",
+    "candidate-target-per-parent-limit.log": "9ccd018b86d7cd147a8e243ecf6310b8b2bf6486f05bd19be21a07adeaa179b0",
+    "candidate-target-untracked.log": "b008cfba54ee639017799c0961e17e053b23ee8817b1d6aa3f6faaffdb1cd89f",
+    "candidate-target-upper-limit.log": "efb3566c05de6f5ca4d85d871e14265108af52068c19e0fd66afe8d43cbf4d2c",
+    "candidate-tools-grouped-forward-final.json": "594065532067223168c474c0868824029b5a0eb9921f9d17d0de2d24bbcc1208",
+    "candidate-tools-grouped-forward-final.log": "50b4da6f8c91bf36b9f4f8ded011a1443354cbee56bbf0c1c8d30fc56651c49d",
+    "candidate-tools-grouped-missing-reverse-final.json": "eb0e2db97bd46889b5eb8f01bbf881357baccb5cd56fc2ff1a91fea9e9f210df",
+    "candidate-tools-grouped-missing-reverse-final.log": "42168239a5a9d26731e213937b7fcf4f81228215f30aadbd1270e5d4f984bdce",
+    "control-tools-forward.json": "de1d40de5fd586b68e4a862f7dc1ccabddc8dee8e52d33dd1847a46caea144cf",
+    "control-tools-forward.log": "6e169e3e5206ca86ada53b9aac393e8d38946081d82e3bf802e15bafe27c4872",
+    "control-tools-limit.json": "ad88d74da0355ed0fc2a581fd5f89b9b60460a39ddfa2e1ea2723e875967df76",
+    "control-tools-limit.log": "d67ad7f0fa206fa9114f9580ce926466efc9d67c1c039344ac7301c16274f037",
+    "stock-original-complete.log": "e22c14e0ba8a59bbd6c2353e8df66eaf150e1df29298f8b028512e53b567ca2d",
+    "stock-original-missing-directory.log": "c16eb68c62df65ee10d140a3edb767df7afc0b6daa52a8100ff08d1b540917e5",
+    "stock-original-missing.log": "299cd892cb1a80854cddd8a823c80dea2df69f77b07c508befafcb52f3e3640e",
+    "stock-target-complete.log": "7dfd0275dcb508f8ed109d0434932e68e544111558cf12cd12079314f30a624f",
+    "stock-target-missing-directory.log": "214adef4f2ccc6014c62d32efbe0fe9a6c889f4639f8250878f9070ab35548f2",
+    "stock-target-missing.log": "7e56a9c91f3fd748f89dd86525d43ee297abf496d8f87570c8458bfe95b140fc",
+    "stock-tools-grouped-forward.log": "c404e99877d016c6e08cd66e10a291a097ed7c8d3641e9ae127a6dd0f49e9738",
+    "stock-tools-grouped-missing-reverse.log": "e9b246192c113b37a99e90153ad4ecca855b5a7dc76cfbbb88b45f704bf7024c"
+  }
+}

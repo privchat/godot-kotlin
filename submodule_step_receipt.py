@@ -33,6 +33,7 @@ MAX_ENTRIES = 64
 MAX_MISSING_FILES = 32
 MAX_GROUPED_MISSING_FILES = 2 * MAX_MISSING_FILES
 MAX_MIXED_FILE_EXCHANGES = 32
+MAX_GROUPED_MIXED_FILE_EXCHANGES = 2 * MAX_MIXED_FILE_EXCHANGES
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
@@ -664,6 +665,23 @@ def verify_absent_directory_roots(checkout, roots, parents):
     for root in roots:
         with worktree_target(checkout, root, parents, allow_absent=True) as (parent, leaf):
             need(absent(parent, leaf), "a planned missing directory now exists")
+
+
+def grouped_mixed_exchange_witnesses(opposite, captured, destination):
+    if not MAX_MIXED_FILE_EXCHANGES < len(opposite) <= MAX_GROUPED_MIXED_FILE_EXCHANGES:
+        return ()
+    # Keep retirements and root files under the original mixed exchange limit.
+    if any(path.encode() not in destination for path in opposite):
+        return ()
+    groups = Counter(path.rpartition("/")[0] for path in opposite)
+    if not all(parent and count <= MAX_MIXED_FILE_EXCHANGES for parent, count in groups.items()):
+        return ()
+    witnesses = {}
+    for path, (side, content, _) in captured.items():
+        parent = path.rpartition("/")[0]
+        if side == "shared" and content is not None and parent in groups:
+            witnesses.setdefault(parent, path)
+    return tuple(witnesses[parent] for parent in sorted(groups)) if groups.keys() <= witnesses.keys() else ()
 
 
 def prepare_missing_directory(stack, admin, admin_fd, root, data):
@@ -1460,6 +1478,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             grouped_absent = absent_structural_roots() if grouped_recovery else ()
             grouped_anchors = structural_anchors(grouped_absent)
             grouped_partial = False
+            exchange_witnesses = ()
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
                 captured, layout_parents = capture_completion()
@@ -1467,7 +1486,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 source_only = [path for path in unchanged if path.encode() not in files]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
-                need(1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES and
+                exchange_witnesses = grouped_mixed_exchange_witnesses(unchanged, captured, files)
+                need((1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses) and
                      (source_only or any(side == "target" for side, _, _ in captured.values())),
                      f"between 1 and {MAX_MIXED_FILE_EXCHANGES} {counterpart} files and at least one {desired_side} file must be present")
                 remaining_files = len(unchanged) - 1
@@ -1673,7 +1693,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                          "complete structural replacements before restoring independent missing paths")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original" and
                                     not (opposite_roots and path.encode() in structural_paths)]
-                need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES,
+                exchange_witnesses = grouped_mixed_exchange_witnesses(pending_exchange, captured, files)
+                need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
                     with worktree_target(checkout_fd, path) as (parent_fd, name_in_parent):
@@ -1691,6 +1712,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 checked_names = tuple(path.decode() for path in sorted(names))
             initially_missing = () if completing_file else checked_names
             parent_identities = capture_parents(checkout_fd, checked_names, missing=initially_missing)
+            exchange_parents = capture_parents(checkout_fd, exchange_witnesses) if exchange_witnesses else {}
+
+            def verify_exchange_parents():
+                if exchange_parents:
+                    need(capture_parents(checkout_fd, exchange_witnesses) == exchange_parents,
+                         "a grouped exchange parent changed identity")
+
             missing_roots = roots if recover_directory else ordinary_directories | partial_directories
             verify_absent_directory_roots(checkout_fd, missing_roots, parent_identities)
             if completing_file:
@@ -1719,6 +1747,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 snapshot.append(fingerprint)
             if shared_index:
                 snapshot.append(shared_index)
+            if exchange_parents:
+                snapshot.append(exchange_parents)
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
@@ -1790,8 +1820,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                      f"the recorded checkout changed; see {archive}")
                 if mixed_staging or shared_index:
                     verify_completion_metadata()
+                verify_exchange_parents()
                 publish_file_exchange(checkout_fd, recovered_path, parent_identities, old_file, archive, source, replacement)
                 try:
+                    verify_exchange_parents()
                     if mixed_staging or shared_index:
                         verify_completion_metadata()
                     need(os.path.samestat(checkout_info, checkout.lstat()), "the recovered checkout path moved")
@@ -1815,6 +1847,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     need(actual == content and known[:2] == [inode.st_dev, inode.st_ino], "the recovery file changed")
 
             verify_prepared(source, prepared)
+            verify_exchange_parents()
             if mixed_staging or shared_index:
                 verify_completion_metadata()
             need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
@@ -1827,6 +1860,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             with worktree_target(checkout_fd, recovered_path, parent_identities) as (parent_fd, leaf_name):
                 verify_prepared(parent_fd, leaf_name)
                 need(os.path.samestat(checkout_info, checkout.lstat()), "verify the recovered path in the recorded checkout")
+            verify_exchange_parents()
             still_absent = tuple(path for path in checked_names if path != recovered_path)
             need(capture_parents(checkout_fd, checked_names, missing=still_absent) == parent_identities,
                  "a recovery parent changed after publication")
