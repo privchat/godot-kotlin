@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+EditorSyntaxHighlighter 的工厂为每个脚本标签转交独立实例。真实脚本编辑器分别验证颜色、关闭后释放、无效脚本和配置拒绝，并核对注销后停止创建。 [专项验收](../logs/development/beta3-p0-editor-highlighter-factory/result.json)
+
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
 真实 Git 中断后，可分组处理 36 个路径中的单侧跟踪文件。正反向各退役两份，保留原 inode 和修改时间、索引、引用及收据。迟到目录替换、待退役文件修改或缺见证均拒绝。 [专项验收](../logs/development/beta3-p0-submodule-grouped-retirements/manifest.json)

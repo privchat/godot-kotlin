@@ -409,6 +409,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `EditorImportPlugin._get_import_order` 和 `_get_format_version` 使用原生有符号 Int32。超宽返回按引擎默认值 0 处理。官方 beta3 无头验收核对真实重导入次序、版本边界、资源产物和 Kotlin 实例释放。[官方 C# 对照](../logs/development/beta3-p0-editor-import-metadata-widths/result.json)
 
+在 `@Tool EditorSyntaxHighlighter._create` 返回 `EditorHighlighterFactoryResult?` 可为脚本编辑器的每个标签创建并配置新高亮器。`createTabHighlighter` 验证工具脚本和原生父类，配置失败时归还临时引用。引擎接收结果时归还 Kotlin 票据，各标签依各自生命周期释放。[官方无头编辑器对照](../logs/development/beta3-p0-editor-highlighter-factory/result.json)
+
 `@Tool EditorPlugin` 可在 `_get_state` 和 `_set_state` 使用 `EditorWorkspaceState` 读写每个场景的编辑状态。类型化 StringName 字典可包含嵌套表、数组、标量、NodePath 和有限 Vector2。构造时分离并校验整个值树，拒绝循环和超限；不受支持的已保存状态不会进入作者恢复回调。[官方无头编辑器对照](../logs/development/beta3-p0-editor-workspace-state/result.json)
 
 在 `@Tool EditorImportPlugin._get_import_options` 中使用 `EditorImportSchema` 可声明布尔、整数、有限小数、文本及 StringName 默认值，并保留提示和用法字段。重复项和无效描述会拒绝整份声明。`EditorImportValues` 为可见性回调和结合 `EditorImportOutput` 的导入回调提供分离的 StringName 键值。坏类型在进入回调前拒绝，导入返回 ERR_INVALID_DATA。[官方无头编辑器对照](../logs/development/beta3-p0-typed-editor-import/result.json)

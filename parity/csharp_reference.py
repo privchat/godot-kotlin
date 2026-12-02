@@ -4403,6 +4403,34 @@ def compare_editor_workspace_state(binary, project, env, dev):
     return result
 
 
+def compare_editor_highlighter_factory(binary, project, env, dev):
+    name = "editor-highlighter-factory"
+    scripts = {"kotlin": "kotlin_editor_highlighter_factory.kt", "csharp": "EditorHighlighterFactoryReference.cs"}
+    expected = [
+        "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_SHARED distinct=true colors=true isolated=true refused_type=true "
+        "refused_configuration=true stopped=true cleanup=true",
+        "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_RESULT failures=0",
+    ]
+
+    def prepare(workspace):
+        for label in ("first", "second", "wrong", "decline", "unregistered"):
+            (workspace / f"highlight-{label}.gd").write_text(f"# factory {label}\nextends Node\n")
+        (workspace / "wrong-factory-type.gd").write_text("@tool\nextends Node\n")
+
+    probe = (ROOT / "parity/editor-highlighter-factory/probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+                                       editor_flags=("--disable-crash-handler",), probe_source=probe)
+    for language in scripts:
+        trial = result.get(language)
+        if not trial or "trace" not in trial:
+            return result
+        trial["passed"] = trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+        if language == "kotlin":
+            trial["passed"] = trial["passed"] and trial["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create="4", instance_free="4")
+    result["passed"] = all(result[language]["passed"] for language in scripts)
+    return result
+
+
 def compare_editor_scene_state(binary, project, env, dev):
     scripts = {"csharp": "EditorSceneStateReference.cs", "kotlin": "kotlin_editor_scene_state.kt"}
 
@@ -5112,6 +5140,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    editor_highlighter_factory_report = compare_editor_highlighter_factory(binary, project, env, dev)
+    report["editor_highlighter_factory"] = editor_highlighter_factory_report
+    print(f"editor_highlighter_factory: {'passed' if editor_highlighter_factory_report['passed'] else 'FAILED'}")
     editor_workspace_state_report = compare_editor_workspace_state(binary, project, env, dev)
     report["editor_workspace_state"] = editor_workspace_state_report
     print(f"editor_workspace_state: {'passed' if editor_workspace_state_report['passed'] else 'FAILED'}")
@@ -5202,6 +5233,7 @@ def main():
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
     report["passed"] = report["passed"] and editor_workspace_state_report["passed"]
+    report["passed"] = report["passed"] and editor_highlighter_factory_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:

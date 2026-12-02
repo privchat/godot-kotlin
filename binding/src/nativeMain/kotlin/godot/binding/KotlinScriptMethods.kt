@@ -2142,6 +2142,18 @@ internal class ScriptCallFrame(
     }
 
     /** A declared `Node` return value. */
+    fun returnEditorHighlighterFactoryResult(
+        owner: godot.scripting.GodotScript, value: godot.scripting.EditorHighlighterFactoryResult?,
+    ) {
+        val owned = value?.takeFor(owner)
+        try {
+            returnObjectId(owned?.instanceId)
+        } finally {
+            // The return Variant has taken the native reference before this binding's lease is returned.
+            owned?.release()
+        }
+    }
+
     fun returnNode(value: Node?) = returnObjectId(value?.instanceId)
 
     /** A declared `Node2D` return value — separate from [returnNode] so the generated call site stays typed. */
