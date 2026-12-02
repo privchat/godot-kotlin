@@ -9036,11 +9036,304 @@ def verify_submodule_network_group(engine, scratch, extension, *, multiple_targe
     return result
 
 
+AGGREGATE_EDITOR_FLAGS = (
+    "index_and_status_unchanged",
+    "no_configured_remote",
+    "shell_marker_absent",
+    "filter_marker_absent",
+    "index_lock_preserved",
+    "explicit_local_commit_verified",
+    "explicit_same_tree_checkout_verified",
+    "file_remote_metadata_roundtrip_verified",
+    "public_indexed_buffer_diff_verified",
+    "commit_panel_exact_and_edited_rename_verified",
+    "commit_panel_metadata_only_files_verified",
+    "commit_panel_deleted_binary_empty_text_paths_verified",
+    "commit_panel_exact_and_edited_copies_verified",
+    "commit_panel_gitlink_add_change_delete_verified",
+    "commit_panel_eof_newline_verified",
+    "large_indexed_buffer_window_verified",
+    "sparse_indexed_buffer_diff_verified",
+    "dense_indexed_buffer_replacement_verified",
+)
+
+AGGREGATE_TRANSPORT_FIELDS = (
+    "file_remote_transport",
+    "file_remote_absolute_transport",
+    "file_remote_relative_transport",
+    "file_remote_encoded_space_transport",
+    "file_remote_encoded_reserved_transport",
+    "file_remote_encoded_utf8_transport",
+    "file_remote_encoded_punctuation_transport",
+    "file_remote_encoded_unicode_space_transport",
+    "file_remote_encoded_tab_transport",
+    "file_remote_encoded_newline_transport",
+    "file_remote_encoded_unicode_lines_transport",
+    "file_remote_encoded_ascii_controls_transport",
+    "file_remote_encoded_c1_controls_transport",
+)
+
+AGGREGATE_FIXTURES = {
+    "index": {
+        "linked_worktree": verify_linked_worktree,
+        "staged_gitlinks": verify_staged_gitlinks,
+        "unborn_unstage": verify_unborn_unstage,
+        "gitlink_unstage": verify_gitlink_unstage,
+        "gitlink_stage": verify_gitlink_stage,
+    },
+    "submodule": {
+        "submodule_init": verify_submodule_init,
+        "submodule_checkout": verify_submodule_checkout,
+        "submodule_update": verify_submodule_update,
+        "submodule_restore": verify_submodule_restore,
+        "submodule_fetch_update": verify_submodule_fetch_update,
+    },
+    "nested-submodule": {
+        "nested_submodule_update": verify_nested_submodule_update,
+        "embedded_submodule_update": verify_embedded_submodule_update,
+        "cached_submodule_checkout": verify_cached_submodule_checkout,
+    },
+    "worktree": {
+        "untracked_preview": verify_untracked_preview,
+        "untracked_control_name": verify_untracked_control_name,
+        "selected_untracked": verify_selected_untracked_file,
+        "selected_untracked_directory": verify_selected_untracked_directory,
+        "worktree_discard": verify_worktree_discard,
+        "rename_budget_history": verify_rename_budget_history,
+    },
+}
+
+AGGREGATE_GROUP_FIELDS = {
+    "editor": (*AGGREGATE_EDITOR_FLAGS, "runs"),
+    "file-transport": AGGREGATE_TRANSPORT_FIELDS,
+    **{name: tuple(fixtures) for name, fixtures in AGGREGATE_FIXTURES.items()},
+}
+AGGREGATE_PROVENANCE_FIELDS = ("engine", "godot_sha256", "library_sha256", "local_git")
+
+
+def verify_aggregate_editor(engine, scratch, extension):
+    # The refusal fixture inherits a parent repo that the adapter must never use.
+    good = scratch / f'project with "quotes" $(touch {SHELL_MARKER})'
+    bad = scratch / "without-project-git"
+    filtered = scratch / "with-git-filter"
+    linked = scratch / "with-linked-git"
+    writable = scratch / "with-write-grant"
+    locked = scratch / "with-index-lock"
+    bare = scratch / "disposable-bare.git"
+    git(scratch, "init", "--bare", "-q", str(bare))
+    bare_config = (bare / "config").read_bytes()
+    prepare(good, extension, True, gitlink_history=True)
+    prepare(writable, extension, True)
+    prepare(locked, extension, True)
+    (writable / "mutation_mode").write_text("write")
+    (writable / "remote_uri").write_text(bare.resolve().as_uri())
+    (locked / "mutation_mode").write_text("lock")
+    git(writable, "config", "user.name", "Parity Probe")
+    git(writable, "config", "user.email", "parity@example.invalid")
+    locked_index = (locked / ".git/index").read_bytes()
+    (locked / ".git/index.lock").write_bytes(b"owned-by-another-process")
+    prepare(bad, extension, False)
+    prepare(linked, extension, False)
+    (linked / ".git").symlink_to(good / ".git", target_is_directory=True)
+    prepare(filtered, extension, True)
+    (filtered / "positive").unlink()
+    (filtered / ".gitattributes").write_text("*.txt filter=probe\n")
+    git(filtered, "config", "filter.probe.clean", f"touch {FILTER_MARKER}; cat")
+    # The same length as the indexed value forces Git's content check to run a configured clean filter.
+    (filtered / "shared.txt").write_text("edited")
+    index_before = (good / ".git/index").read_bytes()
+    git_status = ("status", "--porcelain=v1", "--untracked-files=no", "--no-renames")
+    status_before = git(good, *git_status)
+    editor = run(engine, good, "--editor")
+    assert not (good / "modules").exists() and not (good / ".git/modules").exists()
+    refusal = run(engine, bad, "--editor")
+    filter_refusal = run(engine, filtered, "--editor")
+    linked_refusal = run(engine, linked, "--editor")
+    runtime = run(engine, good, "--script", "res://runtime.gd")
+    writer = run(engine, writable, "--editor", write=True, remote_root=bare)
+    lock_refusal = run(engine, locked, "--editor", write=True)
+    assert git(writable, "log", "-1", "--format=%B").strip() == "Headless editor commit\n\nExplicit local write"
+    assert git(writable, "show", "HEAD:shared.txt") == "unstaged too"
+    assert git(writable, "show", 'HEAD:含引号 "quoted".txt') == "unstaged"
+    assert git(writable, "diff", "--cached", "--name-only") == ""
+    assert git(writable, "ls-files", "--", "new.txt") == "" and (writable / "new.txt").exists()
+    assert git(writable, "remote") == ""
+    assert git(writable, "branch", "--show-current").strip() == "parity-next"
+    assert git(writable, "rev-parse", "parity-main") == git(writable, "rev-parse", "parity-next")
+    assert (bare / "config").read_bytes() == bare_config and git(bare, "for-each-ref", "--format=%(refname)") == ""
+    assert (locked / ".git/index").read_bytes() == locked_index
+    assert (locked / ".git/index.lock").read_bytes() == b"owned-by-another-process"
+    assert (good / ".git/index").read_bytes() == index_before, "editor changed the Git index"
+    assert git(good, *git_status) == status_before and git(good, "remote") == "", "repository changed"
+    assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
+    assert not list(scratch.rglob(FILTER_MARKER)), "Git filter executed"
+    positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
+    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true row_limit=true "
+                    "disk_unchanged=true identical_dispatch=true ok=true")
+    negative_buffer = positive_buffer.replace("positive=true", "positive=false")
+    refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
+                       "Could not initialize KotlinGitStatus", "KotlinGitStatus factory: allocated=2 freed=2 live=0")
+    expected = (
+        (editor, ("VCS_EDITOR positive=true", positive_buffer, large_buffer, "KotlinGitStatus initialized",
+                  "KotlinGitStatus refused stage:",
+                  "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
+        (refusal, refusal_markers),
+        (filter_refusal, refusal_markers),
+        (linked_refusal, refusal_markers),
+        (runtime, ("VCS_RUNTIME extension=true adapter=false ok=true",)),
+        (writer, (positive_buffer, "history=true diff=true mode=write reload=true", "local_actions=true",
+                  "KotlinGitStatus restored active instance", "KotlinGitStatus refused add remote metadata:",
+                  "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=1 freed=1 live=0")),
+        (lock_refusal, (positive_buffer, "history=true diff=true mode=lock", "KotlinGitStatus refused stage:",
+                        "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
+    )
+    for result, markers in expected:
+        for marker in markers:
+            if marker not in result["output"]:
+                raise RuntimeError(f"Missing engine marker: {marker}")
+        errors = [line for line in result["output"].splitlines() if "ERROR:" in line]
+        if result in (refusal, filter_refusal, linked_refusal):
+            # The pinned headless editor logs a secondary missing-image error when reporting startup refusal.
+            allowed = {'ERROR: Could not initialize KotlinGitStatus', 'ERROR: Condition "p_image.is_null()" is true.'}
+            errors = [line for line in errors if line not in allowed]
+        if errors:
+            raise RuntimeError(f"Unexpected engine errors: {errors}")
+    return {
+        **dict.fromkeys(AGGREGATE_EDITOR_FLAGS, True),
+        "runs": {
+            name: {"exit": result["exit"], "witness": [
+                line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
+            ]}
+            for name, result in (("editor", editor), ("missing_repo", refusal),
+                                 ("configured_filter", filter_refusal), ("linked_git", linked_refusal),
+                                 ("runtime", runtime), ("writable", writer), ("index_lock", lock_refusal))
+        },
+    }
+
+
+def verify_aggregate_transport(engine, scratch, extension):
+    transport = verify_transport(engine, scratch, extension)
+    absolute_scratch = scratch / "literal-absolute-remote"
+    absolute_scratch.mkdir()
+    absolute_transport = verify_transport(engine, absolute_scratch, extension,
+                                          bare_name="transport %20 #? 远🙂.git", path_style="absolute")
+    relative_scratch = scratch / "literal-relative-remote"
+    relative_scratch.mkdir()
+    relative_transport = verify_transport(engine, relative_scratch, extension,
+                                          bare_name="transport %20 #? 远🙂.git", path_style="relative")
+    encoded_scratch = scratch / "encoded-file-remote"
+    (encoded_scratch / "home").mkdir(parents=True)
+    encoded_transport = verify_transport(engine, encoded_scratch, extension,
+                                         bare_name="transport with spaces.git")
+    reserved_scratch = scratch / "reserved-file-remote"
+    (reserved_scratch / "home").mkdir(parents=True)
+    reserved_transport = verify_transport(engine, reserved_scratch, extension,
+                                          bare_name="transport #? %20.git")
+    unicode_scratch = scratch / "unicode-file-remote"
+    (unicode_scratch / "home").mkdir(parents=True)
+    unicode_transport = verify_transport(engine, unicode_scratch, extension,
+                                         bare_name="远端 🙂.git")
+    punctuation_scratch = scratch / "punctuation-file-remote"
+    (punctuation_scratch / "home").mkdir(parents=True)
+    punctuation_transport = verify_transport(engine, punctuation_scratch, extension,
+                                             bare_name=f'transport "[$(touch {FILE_SHELL_MARKER})]".git')
+    unicode_space_scratch = scratch / "unicode-space-file-remote"
+    (unicode_space_scratch / "home").mkdir(parents=True)
+    unicode_space_transport = verify_transport(engine, unicode_space_scratch, extension,
+                                               bare_name="transport\u00a0\u2003gap.git")
+    tab_scratch = scratch / "tab-file-remote"
+    (tab_scratch / "home").mkdir(parents=True)
+    tab_transport = verify_transport(engine, tab_scratch, extension, bare_name="transport\tgap.git")
+    newline_scratch = scratch / "newline-file-remote"
+    (newline_scratch / "home").mkdir(parents=True)
+    newline_transport = verify_transport(engine, newline_scratch, extension,
+                                         bare_name="transport\nline.git")
+    unicode_lines_scratch = scratch / "unicode-line-file-remote"
+    (unicode_lines_scratch / "home").mkdir(parents=True)
+    unicode_lines_transport = verify_transport(engine, unicode_lines_scratch, extension,
+                                              bare_name="transport\u2028line\u2029paragraph.git")
+    control_scratch = scratch / "ascii-control-file-remote"
+    (control_scratch / "home").mkdir(parents=True)
+    control_transport = verify_transport(engine, control_scratch, extension,
+                                         bare_name=ASCII_CONTROL_REMOTE_NAME)
+    c1_scratch = scratch / "c1-control-file-remote"
+    (c1_scratch / "home").mkdir(parents=True)
+    c1_transport = verify_transport(engine, c1_scratch, extension,
+                                    bare_name=C1_CONTROL_REMOTE_NAME)
+    assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
+    return {
+        "file_remote_transport": transport,
+        "file_remote_absolute_transport": absolute_transport,
+        "file_remote_relative_transport": relative_transport,
+        "file_remote_encoded_space_transport": encoded_transport,
+        "file_remote_encoded_reserved_transport": reserved_transport,
+        "file_remote_encoded_utf8_transport": unicode_transport,
+        "file_remote_encoded_punctuation_transport": punctuation_transport,
+        "file_remote_encoded_unicode_space_transport": unicode_space_transport,
+        "file_remote_encoded_tab_transport": tab_transport,
+        "file_remote_encoded_newline_transport": newline_transport,
+        "file_remote_encoded_unicode_lines_transport": unicode_lines_transport,
+        "file_remote_encoded_ascii_controls_transport": control_transport,
+        "file_remote_encoded_c1_controls_transport": c1_transport,
+    }
+
+
+def merge_aggregate_evidence(reports):
+    """Require every planned group exactly once and the same locked inputs in all groups."""
+    if reports.keys() != AGGREGATE_GROUP_FIELDS.keys():
+        raise RuntimeError("editor VCS aggregate group coverage differs from the plan")
+    if any(not isinstance(report, dict) for report in reports.values()):
+        raise RuntimeError("editor VCS aggregate reports must be JSON objects")
+    first = reports[next(iter(AGGREGATE_GROUP_FIELDS))]
+    shared = {key: first.get(key) for key in AGGREGATE_PROVENANCE_FIELDS}
+    if any(not isinstance(value, str) or not value for value in shared.values()) or shared["engine"] != EXPECTED_VERSION:
+        raise RuntimeError("editor VCS aggregate provenance is missing or invalid")
+    evidence = dict(shared)
+    for group, fields in AGGREGATE_GROUP_FIELDS.items():
+        report = reports[group]
+        if report.keys() != {*AGGREGATE_PROVENANCE_FIELDS, *fields}:
+            raise RuntimeError(f"editor VCS group {group} evidence fields differ from the plan")
+        if any(report[key] != value for key, value in shared.items()):
+            raise RuntimeError(f"editor VCS group {group} used different engine or extension inputs")
+        if not evidence.keys().isdisjoint(fields):
+            raise RuntimeError(f"editor VCS group {group} evidence overlaps earlier groups")
+        evidence.update((field, report[field]) for field in fields)
+    return evidence
+
+
+def verify_aggregate(engine, scratch, extension, selected_group=None):
+    # The editor refusal fixture inherits this parent and must never use it.
+    git(scratch, "init", "-q", "-b", "parent-must-not-be-used")
+    provenance = {
+        "engine": EXPECTED_VERSION,
+        "godot_sha256": hashlib.file_digest(engine.open("rb"), "sha256").hexdigest(),
+        "library_sha256": hashlib.file_digest(
+            (extension / "bin/debug/libgodot_kotlin_binding.dylib").open("rb"), "sha256").hexdigest(),
+        "local_git": subprocess.check_output(["/usr/bin/git", "--version"], text=True).strip(),
+    }
+    reports = {}
+    for group in (selected_group,) if selected_group else AGGREGATE_GROUP_FIELDS:
+        if group == "editor":
+            result = verify_aggregate_editor(engine, scratch, extension)
+        elif group == "file-transport":
+            result = verify_aggregate_transport(engine, scratch, extension)
+        else:
+            result = {key: verify(engine, scratch, extension) for key, verify in AGGREGATE_FIXTURES[group].items()}
+        fields = AGGREGATE_GROUP_FIELDS[group]
+        if result.keys() != set(fields):
+            raise RuntimeError(f"editor VCS group {group} returned incomplete evidence")
+        reports[group] = {**provenance, **result}
+        if selected_group:
+            print(f"VCS_AGGREGATE_GROUP group={group} fields={len(fields)} failures=0", flush=True)
+    return reports[selected_group] if selected_group else merge_aggregate_evidence(reports)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--aggregate-group", choices=tuple(AGGREGATE_GROUP_FIELDS))
     parser.add_argument("--submodule-restore-only", action="store_true")
     parser.add_argument("--submodule-attached-update-only", action="store_true")
     parser.add_argument("--submodule-group-preflight-only", action="store_true")
@@ -9133,6 +9426,9 @@ def main() -> int:
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     args = parser.parse_args()
+    if args.aggregate_group and any(value for name, value in vars(args).items()
+                                    if name not in ("aggregate_group", "godot_app", "extension_dir", "evidence")):
+        parser.error("--aggregate-group cannot be combined with a focused probe mode")
     if args.bounded_mixed_files_case and not args.submodule_step_complete_bounded_mixed_files_only:
         parser.error("--bounded-mixed-files-case requires --submodule-step-complete-bounded-mixed-files-only")
     if args.bounded_missing_case and not args.submodule_step_recover_bounded_missing_only:
@@ -9422,227 +9718,7 @@ def main() -> int:
             if args.evidence:
                 args.evidence.write_text(json.dumps({"submodule_restore": results}, indent=2) + "\n")
             return 0
-        # The refusal fixture inherits a parent repo that the adapter must never use.
-        git(scratch, "init", "-q", "-b", "parent-must-not-be-used")
-        good = scratch / f'project with "quotes" $(touch {SHELL_MARKER})'
-        bad = scratch / "without-project-git"
-        filtered = scratch / "with-git-filter"
-        linked = scratch / "with-linked-git"
-        writable = scratch / "with-write-grant"
-        locked = scratch / "with-index-lock"
-        bare = scratch / "disposable-bare.git"
-        git(scratch, "init", "--bare", "-q", str(bare))
-        bare_config = (bare / "config").read_bytes()
-        prepare(good, args.extension_dir, True, gitlink_history=True)
-        prepare(writable, args.extension_dir, True)
-        prepare(locked, args.extension_dir, True)
-        (writable / "mutation_mode").write_text("write")
-        (writable / "remote_uri").write_text(bare.resolve().as_uri())
-        (locked / "mutation_mode").write_text("lock")
-        git(writable, "config", "user.name", "Parity Probe")
-        git(writable, "config", "user.email", "parity@example.invalid")
-        locked_index = (locked / ".git/index").read_bytes()
-        (locked / ".git/index.lock").write_bytes(b"owned-by-another-process")
-        prepare(bad, args.extension_dir, False)
-        prepare(linked, args.extension_dir, False)
-        (linked / ".git").symlink_to(good / ".git", target_is_directory=True)
-        prepare(filtered, args.extension_dir, True)
-        (filtered / "positive").unlink()
-        (filtered / ".gitattributes").write_text("*.txt filter=probe\n")
-        git(filtered, "config", "filter.probe.clean", f"touch {FILTER_MARKER}; cat")
-        # The same length as the indexed value forces Git's content check to run a configured clean filter.
-        (filtered / "shared.txt").write_text("edited")
-        index_before = (good / ".git/index").read_bytes()
-        git_status = ("status", "--porcelain=v1", "--untracked-files=no", "--no-renames")
-        status_before = git(good, *git_status)
-        editor = run(engine, good, "--editor")
-        assert not (good / "modules").exists() and not (good / ".git/modules").exists()
-        refusal = run(engine, bad, "--editor")
-        filter_refusal = run(engine, filtered, "--editor")
-        linked_refusal = run(engine, linked, "--editor")
-        runtime = run(engine, good, "--script", "res://runtime.gd")
-        writer = run(engine, writable, "--editor", write=True, remote_root=bare)
-        lock_refusal = run(engine, locked, "--editor", write=True)
-        assert git(writable, "log", "-1", "--format=%B").strip() == "Headless editor commit\n\nExplicit local write"
-        assert git(writable, "show", "HEAD:shared.txt") == "unstaged too"
-        assert git(writable, "show", 'HEAD:含引号 "quoted".txt') == "unstaged"
-        assert git(writable, "diff", "--cached", "--name-only") == ""
-        assert git(writable, "ls-files", "--", "new.txt") == "" and (writable / "new.txt").exists()
-        assert git(writable, "remote") == ""
-        assert git(writable, "branch", "--show-current").strip() == "parity-next"
-        assert git(writable, "rev-parse", "parity-main") == git(writable, "rev-parse", "parity-next")
-        assert (bare / "config").read_bytes() == bare_config and git(bare, "for-each-ref", "--format=%(refname)") == ""
-        assert (locked / ".git/index").read_bytes() == locked_index
-        assert (locked / ".git/index.lock").read_bytes() == b"owned-by-another-process"
-        assert (good / ".git/index").read_bytes() == index_before, "editor changed the Git index"
-        assert git(good, *git_status) == status_before and git(good, "remote") == "", "repository changed"
-        assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
-        assert not list(scratch.rglob(FILTER_MARKER)), "Git filter executed"
-        transport = verify_transport(engine, scratch, args.extension_dir)
-        absolute_scratch = scratch / "literal-absolute-remote"
-        absolute_scratch.mkdir()
-        absolute_transport = verify_transport(engine, absolute_scratch, args.extension_dir,
-                                              bare_name="transport %20 #? 远🙂.git", path_style="absolute")
-        relative_scratch = scratch / "literal-relative-remote"
-        relative_scratch.mkdir()
-        relative_transport = verify_transport(engine, relative_scratch, args.extension_dir,
-                                              bare_name="transport %20 #? 远🙂.git", path_style="relative")
-        encoded_scratch = scratch / "encoded-file-remote"
-        (encoded_scratch / "home").mkdir(parents=True)
-        encoded_transport = verify_transport(engine, encoded_scratch, args.extension_dir,
-                                             bare_name="transport with spaces.git")
-        reserved_scratch = scratch / "reserved-file-remote"
-        (reserved_scratch / "home").mkdir(parents=True)
-        reserved_transport = verify_transport(engine, reserved_scratch, args.extension_dir,
-                                              bare_name="transport #? %20.git")
-        unicode_scratch = scratch / "unicode-file-remote"
-        (unicode_scratch / "home").mkdir(parents=True)
-        unicode_transport = verify_transport(engine, unicode_scratch, args.extension_dir,
-                                             bare_name="远端 🙂.git")
-        punctuation_scratch = scratch / "punctuation-file-remote"
-        (punctuation_scratch / "home").mkdir(parents=True)
-        punctuation_transport = verify_transport(engine, punctuation_scratch, args.extension_dir,
-                                                 bare_name=f'transport "[$(touch {FILE_SHELL_MARKER})]".git')
-        unicode_space_scratch = scratch / "unicode-space-file-remote"
-        (unicode_space_scratch / "home").mkdir(parents=True)
-        unicode_space_transport = verify_transport(engine, unicode_space_scratch, args.extension_dir,
-                                                   bare_name="transport\u00a0\u2003gap.git")
-        tab_scratch = scratch / "tab-file-remote"
-        (tab_scratch / "home").mkdir(parents=True)
-        tab_transport = verify_transport(engine, tab_scratch, args.extension_dir, bare_name="transport\tgap.git")
-        newline_scratch = scratch / "newline-file-remote"
-        (newline_scratch / "home").mkdir(parents=True)
-        newline_transport = verify_transport(engine, newline_scratch, args.extension_dir,
-                                             bare_name="transport\nline.git")
-        unicode_lines_scratch = scratch / "unicode-line-file-remote"
-        (unicode_lines_scratch / "home").mkdir(parents=True)
-        unicode_lines_transport = verify_transport(engine, unicode_lines_scratch, args.extension_dir,
-                                                  bare_name="transport\u2028line\u2029paragraph.git")
-        control_scratch = scratch / "ascii-control-file-remote"
-        (control_scratch / "home").mkdir(parents=True)
-        control_transport = verify_transport(engine, control_scratch, args.extension_dir,
-                                             bare_name=ASCII_CONTROL_REMOTE_NAME)
-        c1_scratch = scratch / "c1-control-file-remote"
-        (c1_scratch / "home").mkdir(parents=True)
-        c1_transport = verify_transport(engine, c1_scratch, args.extension_dir,
-                                        bare_name=C1_CONTROL_REMOTE_NAME)
-        assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
-        linked_worktree = verify_linked_worktree(engine, scratch, args.extension_dir)
-        staged_gitlinks = verify_staged_gitlinks(engine, scratch, args.extension_dir)
-        unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
-        gitlink_unstage = verify_gitlink_unstage(engine, scratch, args.extension_dir)
-        gitlink_stage = verify_gitlink_stage(engine, scratch, args.extension_dir)
-        submodule_init = verify_submodule_init(engine, scratch, args.extension_dir)
-        submodule_checkout = verify_submodule_checkout(engine, scratch, args.extension_dir)
-        submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
-        submodule_restore = verify_submodule_restore(engine, scratch, args.extension_dir)
-        submodule_fetch_update = verify_submodule_fetch_update(engine, scratch, args.extension_dir)
-        nested_submodule_update = verify_nested_submodule_update(engine, scratch, args.extension_dir)
-        embedded_submodule_update = verify_embedded_submodule_update(engine, scratch, args.extension_dir)
-        cached_submodule_checkout = verify_cached_submodule_checkout(engine, scratch, args.extension_dir)
-        untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
-        untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
-        selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
-        selected_untracked_directory = verify_selected_untracked_directory(engine, scratch, args.extension_dir)
-        worktree_discard = verify_worktree_discard(engine, scratch, args.extension_dir)
-        rename_budget_history = verify_rename_budget_history(engine, scratch, args.extension_dir)
-    positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
-    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true row_limit=true "
-                    "disk_unchanged=true identical_dispatch=true ok=true")
-    negative_buffer = positive_buffer.replace("positive=true", "positive=false")
-    refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
-                       "Could not initialize KotlinGitStatus", "KotlinGitStatus factory: allocated=2 freed=2 live=0")
-    expected = (
-        (editor, ("VCS_EDITOR positive=true", positive_buffer, large_buffer, "KotlinGitStatus initialized",
-                  "KotlinGitStatus refused stage:",
-                  "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
-        (refusal, refusal_markers),
-        (filter_refusal, refusal_markers),
-        (linked_refusal, refusal_markers),
-        (runtime, ("VCS_RUNTIME extension=true adapter=false ok=true",)),
-        (writer, (positive_buffer, "history=true diff=true mode=write reload=true", "local_actions=true",
-                  "KotlinGitStatus restored active instance", "KotlinGitStatus refused add remote metadata:",
-                  "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=1 freed=1 live=0")),
-        (lock_refusal, (positive_buffer, "history=true diff=true mode=lock", "KotlinGitStatus refused stage:",
-                        "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
-    )
-    for result, markers in expected:
-        for marker in markers:
-            if marker not in result["output"]:
-                raise RuntimeError(f"Missing engine marker: {marker}")
-        errors = [line for line in result["output"].splitlines() if "ERROR:" in line]
-        if result in (refusal, filter_refusal, linked_refusal):
-            # The pinned headless editor logs a secondary missing-image error when reporting startup refusal.
-            allowed = {'ERROR: Could not initialize KotlinGitStatus', 'ERROR: Condition "p_image.is_null()" is true.'}
-            errors = [line for line in errors if line not in allowed]
-        if errors:
-            raise RuntimeError(f"Unexpected engine errors: {errors}")
-    evidence = {
-        "engine": EXPECTED_VERSION,
-        "godot_sha256": hashlib.file_digest(
-            (args.godot_app / "Contents/MacOS/Godot").open("rb"), "sha256").hexdigest(),
-        "library_sha256": hashlib.file_digest(
-            (args.extension_dir / "bin/debug/libgodot_kotlin_binding.dylib").open("rb"), "sha256").hexdigest(),
-        "local_git": subprocess.check_output(["/usr/bin/git", "--version"], text=True).strip(),
-        "index_and_status_unchanged": True,
-        "no_configured_remote": True,
-        "shell_marker_absent": True,
-        "filter_marker_absent": True,
-        "index_lock_preserved": True,
-        "explicit_local_commit_verified": True,
-        "explicit_same_tree_checkout_verified": True,
-        "file_remote_metadata_roundtrip_verified": True,
-        "public_indexed_buffer_diff_verified": True,
-        "commit_panel_exact_and_edited_rename_verified": True,
-        "commit_panel_metadata_only_files_verified": True,
-        "commit_panel_deleted_binary_empty_text_paths_verified": True,
-        "commit_panel_exact_and_edited_copies_verified": True,
-        "commit_panel_gitlink_add_change_delete_verified": True,
-        "commit_panel_eof_newline_verified": True,
-        "large_indexed_buffer_window_verified": True,
-        "sparse_indexed_buffer_diff_verified": True,
-        "dense_indexed_buffer_replacement_verified": True,
-        "linked_worktree": linked_worktree,
-        "staged_gitlinks": staged_gitlinks,
-        "unborn_unstage": unborn_unstage,
-        "gitlink_unstage": gitlink_unstage,
-        "gitlink_stage": gitlink_stage,
-        "submodule_init": submodule_init,
-        "submodule_checkout": submodule_checkout,
-        "submodule_update": submodule_update,
-        "submodule_restore": submodule_restore,
-        "submodule_fetch_update": submodule_fetch_update,
-        "nested_submodule_update": nested_submodule_update,
-        "embedded_submodule_update": embedded_submodule_update,
-        "cached_submodule_checkout": cached_submodule_checkout,
-        "untracked_preview": untracked_preview,
-        "untracked_control_name": untracked_control_name,
-        "selected_untracked": selected_untracked,
-        "selected_untracked_directory": selected_untracked_directory,
-        "worktree_discard": worktree_discard,
-        "rename_budget_history": rename_budget_history,
-        "file_remote_transport": transport,
-        "file_remote_absolute_transport": absolute_transport,
-        "file_remote_relative_transport": relative_transport,
-        "file_remote_encoded_space_transport": encoded_transport,
-        "file_remote_encoded_reserved_transport": reserved_transport,
-        "file_remote_encoded_utf8_transport": unicode_transport,
-        "file_remote_encoded_punctuation_transport": punctuation_transport,
-        "file_remote_encoded_unicode_space_transport": unicode_space_transport,
-        "file_remote_encoded_tab_transport": tab_transport,
-        "file_remote_encoded_newline_transport": newline_transport,
-        "file_remote_encoded_unicode_lines_transport": unicode_lines_transport,
-        "file_remote_encoded_ascii_controls_transport": control_transport,
-        "file_remote_encoded_c1_controls_transport": c1_transport,
-        "runs": {
-            name: {"exit": result["exit"], "witness": [
-                line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
-            ]}
-            for name, result in (("editor", editor), ("missing_repo", refusal),
-                                 ("configured_filter", filter_refusal), ("linked_git", linked_refusal),
-                                 ("runtime", runtime), ("writable", writer), ("index_lock", lock_refusal))
-        },
-    }
+        evidence = verify_aggregate(engine, scratch, args.extension_dir, args.aggregate_group)
     if args.evidence:
         args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
     return 0

@@ -1,0 +1,120 @@
+{
+  "tested_parent": "21963865f80402b165d5dce8cb90ccd495ff50c9",
+  "tooling_source_sha256": {
+    "dev.py": "63e2f1b0bc02531cefc6c534563e33b4fcf5303b12828ace59e087202fe8ee1d",
+    "parity/editor_vcs.py": "c1e7a403a13e05eecc0528845fd1b3a359008be9ef59a38c1c2ecce23a39cf94"
+  },
+  "system": "Darwin arm64",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "godot_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "debug_dylib_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "engine_signature_exit": 0,
+  "frozen_failure": {
+    "revision": "6ab996a4af23dcb161a93ea699706e7f2e722994",
+    "result": "failed",
+    "stage": "dev.py check --headless",
+    "stage_exit_code": 1,
+    "stage_elapsed_seconds": 11717,
+    "timed_out_suite": "editor-vcs",
+    "suite_deadline_seconds": 1260,
+    "last_completed_case": "VCS_WORKTREE_DISCARD case=untracked refused=true preserved=true",
+    "raw_logs_sha256": {
+      "unified.log": "cd3bcca9bfaa103cfc64487120cf967b625604d2a356e4c060d5afe6ca2f645a",
+      "ci-results.json": "74877a2a6a6c2b1a27406160018b0db1749d0c093334265d5ef573d22509ec94",
+      "ci-dev-check.log": "58a44b936f6e4c8888667846ca571560d28dc24386affbe73f845dc1b22e464f",
+      "editor-vcs.log": "0e4044ff52312f7f95d133bbd2e4139a8cce3114c7f8b66eb957173da732f01a",
+      "editor-module-visibility.json": "8b20dede95dd0400803b1766c905d6c732bb7853aa0c2b02b296bcbb96749c67"
+    }
+  },
+  "frozen_original_logs_sha256": "98b6d184032c871e43318be1954cd173096b889b58d0161bac09724e68c200d2",
+  "per_stage_command": "python3 -B parity/editor_vcs.py --aggregate-group <group> --evidence <path>",
+  "actual_dev_entry": "dev.verify_editor_vcs_aggregate_group",
+  "merge": "merge_aggregate_evidence, fed all six real Dev stage reports",
+  "per_group_deadline_seconds": 1260,
+  "original_scenarios_unchanged": {
+    "legacy_evidence_fields": 55,
+    "groups": {
+      "editor": 19,
+      "file-transport": 13,
+      "index": 5,
+      "submodule": 5,
+      "nested-submodule": 3,
+      "worktree": 6
+    },
+    "unchanged_fixture_functions": 56,
+    "group_overlap": false,
+    "synthetic_fail_closed_controls": [
+      "missing group",
+      "extra group",
+      "different engine inputs",
+      "missing fixture evidence",
+      "extra fixture evidence",
+      "overlapping fixture plan",
+      "non-object report",
+      "interrupted early",
+      "interrupted",
+      "missing shard",
+      "duplicate marker"
+    ]
+  },
+  "real_groups": {
+    "editor": {
+      "group": "editor",
+      "fields": 19,
+      "seconds": 28.02,
+      "engine_launches": 7,
+      "exit": 0,
+      "log_sha256": "c4c900030999df37f94dac77e89a7246cb35ddc22cb9a8249e4cbfc6a4df3dc4",
+      "evidence_sha256": "02bbe70269affe0da1f0760c83182c0e55044d7c5f8ef29cff4f208cf9e06f0b"
+    },
+    "file-transport": {
+      "group": "file-transport",
+      "fields": 13,
+      "seconds": 470.19,
+      "engine_launches": 213,
+      "exit": 0,
+      "log_sha256": "1ae3442418b90bb65b31050dbab229cb2c870861a5dbc2c64dd43419810e11d9",
+      "evidence_sha256": "45e8df2c395145de33c57ff09ce14ce630006ff6c23bf47ca107fe3451022e32"
+    },
+    "index": {
+      "group": "index",
+      "fields": 5,
+      "seconds": 77.12,
+      "engine_launches": 25,
+      "exit": 0,
+      "log_sha256": "c2e1c0cc130fbd571c4bc4a327a4f078176156bc343ef97bc29a08d97db6bdb9",
+      "evidence_sha256": "b959433e2d4cc2ee1d04eeb8bcb4471cfa825938b0faabe6ef48c2d773425fbf"
+    },
+    "submodule": {
+      "group": "submodule",
+      "fields": 5,
+      "seconds": 300.23,
+      "engine_launches": 77,
+      "exit": 0,
+      "log_sha256": "c2ef82e78771b6cca10e26bd2941daa816896c43a3f326e853dd57488149b063",
+      "evidence_sha256": "b7f2b41b8ddddbbead393e5c5a1f43f450a94ce59193c03fdef7064c5dd1b952"
+    },
+    "nested-submodule": {
+      "group": "nested-submodule",
+      "fields": 3,
+      "seconds": 236.31,
+      "engine_launches": 51,
+      "exit": 0,
+      "log_sha256": "589f2a90432a20d9cba0ca691ec2d9204146a156ed47ea5236e8be3a307a6bb7",
+      "evidence_sha256": "3ca3ad346c545f7d95b6369f57e811098b6825d13c6fb5357b6a0b764f51ea6a"
+    },
+    "worktree": {
+      "group": "worktree",
+      "fields": 6,
+      "seconds": 129.61,
+      "engine_launches": 56,
+      "exit": 0,
+      "log_sha256": "503e46c8a1c35c71650ed620a4905bd209a326eadded8202591bbaaa1a61256e",
+      "evidence_sha256": "2e5a206d52dfd65518a7916bac955056bc59078242b2db24b27accab2ed4b224"
+    }
+  },
+  "actual_editor_launches": 429,
+  "merged_evidence_fields": 55,
+  "merged_evidence_sha256": "fbb186d3ae8be5f9549579ebf3f35f41fcce6979e3b85d65e1550b941cd09d45",
+  "raw_archive_sha256": "39d4725bc84891cc16c788c9350a8e53277c898f60d9af3c3f65f44ec48669a8"
+}

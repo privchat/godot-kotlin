@@ -273,6 +273,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 ## 验收与发布
 
+Git 编辑器基础回归分六组运行。各组分别记录退出状态、场景结果和同一引擎及库摘要。某组缺失、失败、重复或使用不同构建时，整组门禁失败。每场引擎时限保持。
+
 游戏模式的脚本注册专项按引擎 API 类型分流。运行时报告挂载结果与 editor-only 路径，验收脚本用生成基类元数据和锁定的引擎 API 清单分别核对两组，拒绝漏报、错分和重复。 [实跑](../logs/development/beta3-p0-frozen-registry-partition/manifest.json)
 
 脚本表生成器识别文件级注解目标（例如 `@file:OptIn(...)`），Kotlin/Native 门禁继续拒绝 `@file:JvmName` 等 JVM 专用注解。 [实跑](../logs/development/beta3-p0-round126-combined/manifest.json)

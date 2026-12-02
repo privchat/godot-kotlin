@@ -9379,6 +9379,50 @@ def verify_editor_translation():
           "_customize_strings edits them through the typed Array[PackedStringArray] (empty in, empty out, four bad inputs refused)")
 
 
+def verify_editor_vcs_aggregate_group(group, fields):
+    name = f"editor-vcs-{group}"
+    artifact = LOGS / f"{name}.json"
+    artifact.unlink(missing_ok=True)
+    # Preserve the former aggregate ceiling for each independent stage.
+    output = execute([sys.executable, "-B", "parity/editor_vcs.py", "--aggregate-group", group,
+                      "--evidence", str(artifact)], name, timeout=1260)
+    marker = f"VCS_AGGREGATE_GROUP group={group} fields={len(fields)} failures=0"
+    if output.splitlines().count(marker) != 1:
+        raise RuntimeError(f"{name}: missing or duplicate completion marker")
+    try:
+        report = json.loads(artifact.read_text())
+    except (OSError, ValueError) as error:
+        raise RuntimeError(f"{name}: missing or invalid evidence") from error
+    return report
+
+
+def verify_editor_vcs_aggregate():
+    from parity.editor_vcs import AGGREGATE_GROUP_FIELDS, merge_aggregate_evidence
+
+    LOGS.mkdir(parents=True, exist_ok=True)
+    artifact = LOGS / "editor-vcs.json"
+    artifact.unlink(missing_ok=True)
+    for group in AGGREGATE_GROUP_FIELDS:
+        for suffix in (".json", ".log"):
+            (LOGS / f"editor-vcs-{group}{suffix}").unlink(missing_ok=True)
+    reports = {}
+    with (LOGS / "editor-vcs.log").open("w") as combined:
+        for group, fields in AGGREGATE_GROUP_FIELDS.items():
+            name = f"editor-vcs-{group}"
+            log = LOGS / f"{name}.log"
+            try:
+                reports[group] = verify_editor_vcs_aggregate_group(group, fields)
+            finally:
+                if log.is_file():
+                    with log.open() as part:
+                        shutil.copyfileobj(part, combined)
+                    combined.write("\n")
+                    combined.flush()
+        merged = merge_aggregate_evidence(reports)
+        artifact.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n")
+        combined.write(f"VCS_AGGREGATE_RESULT groups={len(reports)} failures=0\n")
+
+
 def verify_linked_pull_recovery_workflows():
     cases = (
         ("linked-pull-recovery", 180, "linked_pull_recovery.py"),
@@ -14755,10 +14799,9 @@ def main():
         print(editor_suite("parity/editor_vcs_group_ssh.py", "editor-vcs-submodule-group-ssh", 180,
                            "--evidence", str(LOGS / "editor-vcs-submodule-group-ssh.json")).strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
-            # The full beta3 run hit 960 seconds after 728 launches, before the final
-            # directory, discard and history checks. Each editor still has its own 45-second limit.
-            vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 1260,
-                                "--evidence", str(LOGS / "editor-vcs.json"))
+            # Keep the aggregate's existing pool slot. Each disjoint stage has
+            # its own ceiling, and every original per-engine deadline still applies.
+            vcs = suites.submit(verify_editor_vcs_aggregate)
             # The 253-session matrix reached 242 clean shutdowns before the 840-second
             # suite deadline under parallel load. Each editor retains its own 45-second gate.
             advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 1080,
