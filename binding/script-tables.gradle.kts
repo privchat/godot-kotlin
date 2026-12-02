@@ -396,6 +396,12 @@ val engineTypes = mapOf(
         "NamedPackedVector3GroupsValue", "namedPackedVector3GroupsArg", "returnNamedPackedVector3Groups", true),
     "Map<String, List<PackedVector3Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedVector3GroupsValue",
         "packedVector3GroupsArg", "returnPackedVector3Groups", true),
+    "Map<StringName, PackedByteArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedByteMapValue", "namedPackedByteMapArg", "returnNamedPackedByteMap", true),
+    "Map<StringName, PackedInt32Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedInt32MapValue", "namedPackedInt32MapArg", "returnNamedPackedInt32Map", true),
+    "Map<StringName, PackedInt64Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        "NamedPackedInt64MapValue", "namedPackedInt64MapArg", "returnNamedPackedInt64Map", true),
     "Map<StringName, PackedVector2Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         "NamedPackedVector2MapValue", "namedPackedVector2MapArg", "returnNamedPackedVector2Map", true),
     "Map<StringName, PackedVector3Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
@@ -2110,6 +2116,18 @@ fun exportShape(type: String): ExportShape? = when {
     )
     type == "List<List<Vector2>>" -> ExportShape(
         "PROPERTY_HINT_TYPE_STRING", "35:", "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedByteArray>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedByteArray",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedInt32Array>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedInt32Array",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY.toLong()", "",
+    )
+    type == "Map<StringName, PackedInt64Array>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedInt64Array",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY.toLong()", "",
     )
     type == "Map<StringName, PackedVector2Array>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedVector2Array",

@@ -495,6 +495,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
+                    is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
                     is NamedPackedVector4MapValue, is NamedPackedColorMapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
@@ -1280,25 +1281,52 @@ internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArr
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
 }
 
-private fun <Packed, Element> buildPackedIntegerMap(
-    mem: MemScope,
-    values: Map<String, Packed>,
+private fun <Key, Packed, Element> packedIntegerEntries(
+    values: Map<Key, Packed>,
     type: GDExtensionVariantType,
     elementBytes: Int,
+    keyText: (Key) -> String,
     elements: (Packed) -> List<Element>,
     asLong: (Element) -> Long,
-): VariantSlot? {
-    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+): List<Pair<String, CValue>>? {
+    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(keyText(it)) } ||
         values.values.sumOf { elements(it).size.toLong() } > MAX_PACKED_CONTAINER_BYTES / elementBytes
     ) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val entries = values.map { (key, packed) ->
-        key to CValue.Packed(type, elements(packed).map { CValue.Number(asLong(it)) })
+    return values.map { (key, packed) ->
+        keyText(key) to CValue.Packed(type, elements(packed).map { CValue.Number(asLong(it)) })
     }
+}
+
+private fun <Packed, Element> buildPackedIntegerMap(
+    mem: MemScope, values: Map<String, Packed>, type: GDExtensionVariantType,
+    elementBytes: Int, elements: (Packed) -> List<Element>, asLong: (Element) -> Long,
+): VariantSlot? {
+    val entries = packedIntegerEntries(values, type, elementBytes, { it }, elements, asLong) ?: return null
     return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
+
+private fun <Packed, Element> buildNamedPackedIntegerMap(
+    mem: MemScope, values: Map<StringName, Packed>, type: GDExtensionVariantType,
+    elementBytes: Int, elements: (Packed) -> List<Element>, asLong: (Element) -> Long,
+): VariantSlot? {
+    val entries = packedIntegerEntries(values, type, elementBytes, StringName::text, elements, asLong) ?: return null
+    return buildNamedPackedEntries(mem, type, entries)
+}
+
+internal fun buildNamedPackedByteMap(mem: MemScope, values: Map<StringName, PackedByteArray>): VariantSlot? =
+    buildNamedPackedIntegerMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
+        Byte.SIZE_BYTES, PackedByteArray::values, UByte::toLong)
+
+internal fun buildNamedPackedInt32Map(mem: MemScope, values: Map<StringName, PackedInt32Array>): VariantSlot? =
+    buildNamedPackedIntegerMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        Int.SIZE_BYTES, PackedInt32Array::values, Int::toLong)
+
+internal fun buildNamedPackedInt64Map(mem: MemScope, values: Map<StringName, PackedInt64Array>): VariantSlot? =
+    buildNamedPackedIntegerMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
+        Long.SIZE_BYTES, PackedInt64Array::values) { it }
 
 internal fun buildPackedInt32Map(mem: MemScope, values: Map<String, PackedInt32Array>): VariantSlot? =
     buildPackedIntegerMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
@@ -1413,9 +1441,14 @@ private fun <Packed, Value> buildNamedPackedMathMap(
     elements: (Packed) -> List<Value>, valid: (Value) -> Boolean, encode: (Value) -> PropValue,
 ): VariantSlot? {
     val entries = packedMathEntries(values, type, StringName::text, elements, valid, encode) ?: return null
-    return CValue.FileDictionary(entries.map { (name, value) -> CValue.Name(name) to value },
-        GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(), type.toLong()).build(mem)
+    return buildNamedPackedEntries(mem, type, entries)
 }
+
+private fun buildNamedPackedEntries(
+    mem: MemScope, type: GDExtensionVariantType, entries: List<Pair<String, CValue>>,
+): VariantSlot? =
+    CValue.FileDictionary(entries.map { (name, value) -> CValue.Name(name) to value },
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(), type.toLong()).build(mem)
 
 internal fun buildNamedPackedVector2Map(mem: MemScope, values: Map<StringName, PackedVector2Array>): VariantSlot? =
     buildNamedPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
@@ -2549,16 +2582,39 @@ internal fun readPackedByteMap(self: GDExtensionConstVariantPtr?): Map<String, P
 }
 
 private fun <Packed, Element> readPackedIntegerMap(
-    self: GDExtensionConstVariantPtr?,
-    type: GDExtensionVariantType,
-    elementBytes: Int,
-    convert: (Long) -> Element?,
-    pack: (List<Element>) -> Packed,
-): Map<String, Packed>? {
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, elementBytes: Int,
+    convert: (Long) -> Element?, pack: (List<Element>) -> Packed,
+): Map<String, Packed>? =
+    readPackedIntegerMapWithKeys(self, type, elementBytes, convert, pack, GDEXTENSION_VARIANT_TYPE_STRING,
+        { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, ::readStringGroupKey)
+
+private fun <Packed, Element> readNamedPackedIntegerMap(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, elementBytes: Int,
+    convert: (Long) -> Element?, pack: (List<Element>) -> Packed,
+): Map<StringName, Packed>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val keyType = GDEXTENSION_VARIANT_TYPE_STRING_NAME
+    val untyped = GDEXTENSION_VARIANT_TYPE_NIL.toLong()
+    val keyBuiltin = dictionaryBuiltin(self, "get_typed_key_builtin")
+    val valueBuiltin = dictionaryBuiltin(self, "get_typed_value_builtin")
+    if ((keyBuiltin != untyped && keyBuiltin != keyType.toLong()) ||
+        (valueBuiltin != untyped && valueBuiltin != type.toLong())
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return readPackedIntegerMapWithKeys(self, type, elementBytes, convert, pack, keyType,
+        ::readBoundedGroupName, ::readNameGroupKey)
+}
+
+private fun <Key : Any, Packed, Element> readPackedIntegerMapWithKeys(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, elementBytes: Int,
+    convert: (Long) -> Element?, pack: (List<Element>) -> Packed,
+    keyType: GDExtensionVariantType, readKeyText: (GDExtensionConstVariantPtr) -> String?, decodeKey: (CValue) -> Key?,
+): Map<Key, Packed>? {
     if (!boundedRowMap(self)) return null
     var remaining = MAX_PACKED_CONTAINER_BYTES / elementBytes
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
-        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+    return readDictionaryValues(self, keyType, decodeKey, readKeyText) { packed ->
         if (variantTypeOf(packed) != type) return@readDictionaryValues null
         walkIndexedWith(packed) { cell ->
             if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
@@ -2567,12 +2623,24 @@ private fun <Packed, Element> readPackedIntegerMap(
     }
 }
 
+private fun packedInt32Cell(value: Long): Int? =
+    value.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
+
 internal fun readPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<String, PackedInt32Array>? =
-    readPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, Int.SIZE_BYTES,
-        { value -> value.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt() }, ::PackedInt32Array)
+    readPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, Int.SIZE_BYTES, ::packedInt32Cell, ::PackedInt32Array)
 
 internal fun readPackedInt64Map(self: GDExtensionConstVariantPtr?): Map<String, PackedInt64Array>? =
     readPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, Long.SIZE_BYTES, { it }, ::PackedInt64Array)
+
+internal fun readNamedPackedByteMap(self: GDExtensionConstVariantPtr?): Map<StringName, PackedByteArray>? =
+    readNamedPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, Byte.SIZE_BYTES,
+        { value -> value.takeIf { it in 0L..255L }?.toUByte() }, ::PackedByteArray)
+
+internal fun readNamedPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedInt32Array>? =
+    readNamedPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, Int.SIZE_BYTES, ::packedInt32Cell, ::PackedInt32Array)
+
+internal fun readNamedPackedInt64Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedInt64Array>? =
+    readNamedPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, Long.SIZE_BYTES, { it }, ::PackedInt64Array)
 
 /** Detached packed text rows, with shared cell and code-point budgets across all entries. */
 internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String, PackedStringArray>? {
@@ -3406,15 +3474,16 @@ internal fun objectClassMetadata(value: GDExtensionConstVariantPtr?, builtin: Lo
     try { variantText(name.pointer)?.let { it to scriptId } } finally { name.destroy() }
 }
 
+private fun dictionaryBuiltin(value: GDExtensionConstVariantPtr, method: String): Long? = memScoped {
+    val slot = callNoArgs(this, value, method) ?: return@memScoped null
+    try { variantReadInt(slot.pointer) } finally { slot.destroy() }
+}
+
 /** Preserve the engine's actual declared types. Script resources and RefCounted entries require an explicit owner. */
 internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.FileDictionary? {
     if (value == null) return null
-    fun builtin(method: String): Long? = memScoped {
-        val slot = callNoArgs(this, value, method) ?: return@memScoped null
-        try { variantReadInt(slot.pointer) } finally { slot.destroy() }
-    }
-    val keyBuiltin = builtin("get_typed_key_builtin") ?: return null
-    val valueBuiltin = builtin("get_typed_value_builtin") ?: return null
+    val keyBuiltin = dictionaryBuiltin(value, "get_typed_key_builtin") ?: return null
+    val valueBuiltin = dictionaryBuiltin(value, "get_typed_value_builtin") ?: return null
     val objectType = GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()
     val classes = if (keyBuiltin == objectType || valueBuiltin == objectType) {
         val (key, keyScript) = objectClassMetadata(value, keyBuiltin, "key_") ?: return null

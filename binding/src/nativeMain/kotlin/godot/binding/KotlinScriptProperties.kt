@@ -641,6 +641,24 @@ internal class PackedVector3MapValue(val value: Map<String, PackedVector3Array>)
         writePropertyContainer(slot) { buildPackedVector3Map(this, value) }
 }
 
+internal class NamedPackedByteMapValue(val value: Map<StringName, PackedByteArray>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedByteMap(this, value) }
+}
+
+internal class NamedPackedInt32MapValue(val value: Map<StringName, PackedInt32Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedInt32Map(this, value) }
+}
+
+internal class NamedPackedInt64MapValue(val value: Map<StringName, PackedInt64Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedInt64Map(this, value) }
+}
+
 internal class NamedPackedVector2MapValue(val value: Map<StringName, PackedVector2Array>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1280,6 +1298,12 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is NamedPackedByteMapValue)
+        return readNamedPackedByteMap(slot)?.let(::NamedPackedByteMapValue)
+    if (property.default is NamedPackedInt32MapValue)
+        return readNamedPackedInt32Map(slot)?.let(::NamedPackedInt32MapValue)
+    if (property.default is NamedPackedInt64MapValue)
+        return readNamedPackedInt64Map(slot)?.let(::NamedPackedInt64MapValue)
     if (property.default is NamedPackedVector2MapValue)
         return readNamedPackedVector2Map(slot)?.let(::NamedPackedVector2MapValue)
     if (property.default is NamedPackedVector3MapValue)

@@ -79,6 +79,8 @@
 
 - StringName 键可存储四类 packed 向量与颜色字典，支持方法快照、Curve3D 和 Gradient 应用，以及文本和二进制资源重载。官方 C# 与 Kotlin 的原生 Inspector 编辑、撤销／重做和释放一致。 [对照](../logs/development/beta3-p0-round125-combined/container-result.json)
 
+- 官方 beta3 的 Kotlin 与 C# 对照通过三种 StringName 键的打包整数字典。两侧验证字节写入 GLTFState、超过 2⁵³ 的相邻 Int64、文本及二进制资源重载、Inspector 整行替换和撤销重做，以及释放。 [官方 beta3 对照](../logs/development/beta3-p0-named-flat-packed-integrals/result.json)
+
 - 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 
 - 私有 IPv4 Git daemon 可按独立授权 URL、分支及对象 ID 预检，支持与回环混用。在同一 Mac 的真实 Tools 工作流核对成功、拒绝、Git 状态及对象库。 [验收](../logs/development/beta3-p0-submodule-private-git-daemons/manifest.json)
