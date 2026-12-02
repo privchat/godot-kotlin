@@ -659,6 +659,18 @@ internal class NamedPackedInt64MapValue(val value: Map<StringName, PackedInt64Ar
         writePropertyContainer(slot) { buildNamedPackedInt64Map(this, value) }
 }
 
+internal class NamedPackedFloat32MapValue(val value: Map<StringName, PackedFloat32Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedFloat32Map(this, value) }
+}
+
+internal class NamedPackedFloat64MapValue(val value: Map<StringName, PackedFloat64Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedPackedFloat64Map(this, value) }
+}
+
 internal class NamedPackedVector2MapValue(val value: Map<StringName, PackedVector2Array>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1304,6 +1316,10 @@ private fun readDictionaryProperty(
         return readNamedPackedInt32Map(slot)?.let(::NamedPackedInt32MapValue)
     if (property.default is NamedPackedInt64MapValue)
         return readNamedPackedInt64Map(slot)?.let(::NamedPackedInt64MapValue)
+    if (property.default is NamedPackedFloat32MapValue)
+        return readNamedPackedFloat32Map(slot)?.let(::NamedPackedFloat32MapValue)
+    if (property.default is NamedPackedFloat64MapValue)
+        return readNamedPackedFloat64Map(slot)?.let(::NamedPackedFloat64MapValue)
     if (property.default is NamedPackedVector2MapValue)
         return readNamedPackedVector2Map(slot)?.let(::NamedPackedVector2MapValue)
     if (property.default is NamedPackedVector3MapValue)

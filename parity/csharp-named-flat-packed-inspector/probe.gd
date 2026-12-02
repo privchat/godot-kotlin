@@ -1,16 +1,43 @@
 @tool
 extends EditorPlugin
 
+const PROFILE := "@PROFILE@"
+const TRACE := "@TRACE@"
+
+
 func _samples() -> Array:
-	return [
-		[&"chunks", TYPE_PACKED_BYTE_ARRAY, "PackedByteArray",
-			PackedByteArray([0, 128, 255]), PackedByteArray([255, 127, 0])],
-		[&"indices", TYPE_PACKED_INT32_ARRAY, "PackedInt32Array",
-			PackedInt32Array([-2147483648, 2147483647]), PackedInt32Array([2147483647, -2147483648])],
-		[&"identifiers", TYPE_PACKED_INT64_ARRAY, "PackedInt64Array",
-			PackedInt64Array([9007199254740992, 9007199254740993]),
-			PackedInt64Array([-9223372036854775807 - 1, 9223372036854775807])],
-	]
+	match PROFILE:
+		"named-flat-packed-math":
+			return [
+				[&"outlines", TYPE_PACKED_VECTOR2_ARRAY, "PackedVector2Array",
+					PackedVector2Array([Vector2(1, 2)]), PackedVector2Array([Vector2(3, -4)])],
+				[&"routes", TYPE_PACKED_VECTOR3_ARRAY, "PackedVector3Array",
+					PackedVector3Array([Vector3(1, 2, 3)]), PackedVector3Array([Vector3(4, -5, 6)])],
+				[&"tangents", TYPE_PACKED_VECTOR4_ARRAY, "PackedVector4Array",
+					PackedVector4Array([Vector4(1, 0, 0, -1)]), PackedVector4Array([Vector4(0, 0, 1, 1)])],
+				[&"palettes", TYPE_PACKED_COLOR_ARRAY, "PackedColorArray",
+					PackedColorArray([Color(2.0, 0.25, 0.5, 0.125)]), PackedColorArray([Color(0.25, 4.0, 0.5, 1.0)])],
+			]
+		"named-flat-packed-integrals":
+			return [
+				[&"chunks", TYPE_PACKED_BYTE_ARRAY, "PackedByteArray",
+					PackedByteArray([0, 128, 255]), PackedByteArray([255, 127, 0])],
+				[&"indices", TYPE_PACKED_INT32_ARRAY, "PackedInt32Array",
+					PackedInt32Array([-2147483648, 2147483647]), PackedInt32Array([2147483647, -2147483648])],
+				[&"identifiers", TYPE_PACKED_INT64_ARRAY, "PackedInt64Array",
+					PackedInt64Array([9007199254740992, 9007199254740993]),
+					PackedInt64Array([-9223372036854775807 - 1, 9223372036854775807])],
+			]
+		"named-flat-packed-floats":
+			return [
+				[&"blendWeights", TYPE_PACKED_FLOAT32_ARRAY, "PackedFloat32Array",
+					PackedFloat32Array([0.25, 0.5]), PackedFloat32Array([0.75, -0.25])],
+				[&"minima", TYPE_PACKED_FLOAT64_ARRAY, "PackedFloat64Array",
+					PackedFloat64Array([0.0, -1.0]), PackedFloat64Array([1.0000000000000002, -2.0])],
+				[&"maxima", TYPE_PACKED_FLOAT64_ARRAY, "PackedFloat64Array",
+					PackedFloat64Array([2.0, 4.0]), PackedFloat64Array([1.0000000000000004, 8.0])],
+			]
+	return []
 
 
 func _enter_tree() -> void:
@@ -47,7 +74,7 @@ func _hint(resource: Resource, row: Array) -> bool:
 			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == "StringName;" + str(row[2])
 			var numeric: bool = info.hint == PROPERTY_HINT_TYPE_STRING and info.hint_string in numeric_hints
 			var valid: bool = info.type == TYPE_DICTIONARY and (named or numeric)
-			print("NAMED_INTEGRALS_INSPECTOR_HINT field=", row[0], " metadata=", info.hint,
+			print("NAMED_PACKED_INSPECTOR_HINT field=", row[0], " metadata=", info.hint,
 				" encoding=", info.hint_string, " valid=", valid)
 			return valid
 	return false
@@ -90,8 +117,8 @@ func _edit_row(resource: Resource, row: Array) -> Array:
 func _probe() -> void:
 	var script := load("@SCRIPT@") as Script
 	var resource := Resource.new()
-	if script == null:
-		print("CSHARP_NAMED_FLAT_PACKED_INTEGRALS_INSPECTOR_RESULT failures=1")
+	if script == null or _samples().is_empty():
+		print(TRACE + "_RESULT failures=1")
 		get_tree().quit(1)
 		return
 	resource.set_script(script)
@@ -119,7 +146,7 @@ func _probe() -> void:
 	get_undo_redo().clear_history(get_undo_redo().get_object_history_id(resource), false)
 	resource = null
 	var passed := seeded and metadata and edited and undo_redo and cleaned
-	print("CSHARP_NAMED_FLAT_PACKED_INTEGRALS_INSPECTOR_SHARED seeded=", seeded, " metadata=", metadata,
+	print(TRACE + "_SHARED seeded=", seeded, " metadata=", metadata,
 		" edited=", edited, " undo_redo=", undo_redo, " widgets_released=", cleaned)
-	print("CSHARP_NAMED_FLAT_PACKED_INTEGRALS_INSPECTOR_RESULT failures=", 0 if passed else 1)
+	print(TRACE + "_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)

@@ -3089,12 +3089,12 @@ TRANSLATION_EDITOR_TRACE = [
 
 def run_editor_asset_workflow(
     binary, project, env, dev, name, scripts, prepare_fixture, *, extra_kotlin_scripts=(), editor_flags=(),
-    probe_name=None, languages=("csharp", "kotlin"),
+    probe_name=None, languages=("csharp", "kotlin"), probe_source=None,
 ):
     """Run one shared editor driver in isolated C# and Kotlin projects."""
     result = {"passed": False}
     probe_name = probe_name or name
-    probe = (ROOT / f"parity/csharp-{probe_name}/probe.gd").read_text()
+    probe = probe_source if probe_source is not None else (ROOT / f"parity/csharp-{probe_name}/probe.gd").read_text()
     for lang in languages:
         engine = binary if lang == "csharp" else dev.ENGINE
         workspace = WORK / f"{name}-{lang}"
@@ -3410,36 +3410,6 @@ def compare_grouped_binary_chunks(binary, project, env, dev):
     return compare_grouped_resource(binary, project, env, dev, "grouped-binary-chunks", "GroupedBinaryChunksReference.cs", expected)
 
 
-def compare_named_flat_packed_math(binary, project, env, dev):
-    expected = [
-        "NAMED_FLAT_PACKED_MATH_SHARED defaults=true methods=true detached=true applied=true refused=true "
-        "text=true binary=true cleared=true cleanup=true",
-        "NAMED_FLAT_PACKED_MATH_RESULT failures=0",
-    ]
-    return compare_grouped_resource(
-        binary, project, env, dev, "named-flat-packed-math", "NamedFlatPackedMathReference.cs", expected,
-    )
-
-
-def compare_named_flat_packed_math_inspector(binary, project, env, dev):
-    result = run_editor_asset_workflow(
-        binary, project, env, dev, "named-flat-packed-math-inspector",
-        {"csharp": "NamedFlatPackedMathReference.cs", "kotlin": "kotlin_named_flat_packed_math.kt"},
-        lambda workspace: None, editor_flags=("--disable-crash-handler",),
-    )
-    expected = [
-        "CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true "
-        "widgets_released=true",
-        "CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_RESULT failures=0",
-    ]
-    result["passed"] = all(
-        result.get(lang, {}).get("warmup_exit") == 0 and not result[lang]["warmup_diagnostics"]
-        and result[lang].get("exit") == 0 and not result[lang]["diagnostics"] and result[lang]["trace"] == expected
-        for lang in ("csharp", "kotlin")
-    )
-    return result
-
-
 def compare_grouped_palettes(binary, project, env, dev):
     expected = [
         "GROUPED_PALETTES_SHARED defaults=true methods=true detached=true sampled=true refusal=true text=true binary=true cleanup=true",
@@ -3511,6 +3481,14 @@ def compare_named_flat_packed_integrals(binary, project, env, dev):
     )
 
 
+def compare_named_flat_packed_floats(binary, project, env, dev):
+    return compare_named_flat_packed(
+        binary, project, env, dev, "named-flat-packed-floats", "NamedFlatPackedFloatsReference.cs", "4",
+        "defaults=true methods=true detached=true replaced=true applied=true refused=true "
+        "text=true precise_binary=true cleared=true cleanup=true",
+    )
+
+
 def compare_named_flat_packed(binary, project, env, dev, name, csharp_script, instances, trace):
     scripts = {"kotlin": f"kotlin_{name.replace('-', '_')}.kt", "csharp": csharp_script}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
@@ -3553,8 +3531,10 @@ def compare_named_flat_packed(binary, project, env, dev, name, csharp_script, in
             item["passed"] &= (item["refusals"] == [f"{marker}_KOTLIN malformed_atomic=true"]
                                and item["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create=instances, instance_free=instances))
     inspector = name + "-inspector"
+    probe = (ROOT / "parity/csharp-named-flat-packed-inspector/probe.gd").read_text()
+    probe = probe.replace("@PROFILE@", name).replace("@TRACE@", f"CSHARP_{marker}_INSPECTOR")
     session = run_editor_asset_workflow(binary, project, env, dev, inspector, scripts, lambda workspace: None,
-                                        editor_flags=("--disable-crash-handler",))
+                                        editor_flags=("--disable-crash-handler",), probe_source=probe)
     expected_inspector = [
         f"CSHARP_{marker}_INSPECTOR_SHARED seeded=true metadata=true edited=true "
         "undo_redo=true widgets_released=true",
@@ -4598,6 +4578,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    named_flat_packed_floats_report = compare_named_flat_packed_floats(binary, project, env, dev)
+    report["named_flat_packed_floats"] = named_flat_packed_floats_report
+    print(f"named_flat_packed_floats: {'passed' if named_flat_packed_floats_report['passed'] else 'FAILED'}")
     named_flat_packed_integrals_report = compare_named_flat_packed_integrals(binary, project, env, dev)
     report["named_flat_packed_integrals"] = named_flat_packed_integrals_report
     print(f"named_flat_packed_integrals: {'passed' if named_flat_packed_integrals_report['passed'] else 'FAILED'}")
@@ -4622,7 +4605,7 @@ def main():
     grouped_binary_chunks_report = compare_grouped_binary_chunks(binary, project, env, dev)
     report["grouped_binary_chunks"] = grouped_binary_chunks_report
     print(f"grouped_binary_chunks: {'passed' if grouped_binary_chunks_report['passed'] else 'FAILED'}")
-    report["passed"] = weight_profiles_report["passed"] and grouped_binary_chunks_report["passed"] and grouped_translation_rows_report["passed"] and grouped_integer_rows_report["passed"] and grouped_animation_inspector_report["passed"] and grouped_animation_samples_report["passed"] and named_flat_packed_integrals_report["passed"] and named_flat_packed_math_report["passed"] and grouped_geometry_inspector_report["passed"] and grouped_geometry_report["passed"] and grouped_palettes_report["passed"] and grouped_inspector_report["passed"] and named_grouped_paths_report["passed"] and named_integral_groups_report["passed"] and named_packed_resources_report["passed"] and audio_parameters_report["passed"] and video_worker_pause_report["passed"] and video_audio_report["passed"] and unicode_metadata_report["passed"] and xr_report["passed"] and loader_packing_report["passed"] and xr_suggestions_report["passed"] and extension_report["passed"] and preview_registration_report["passed"] and outline_rows_report["passed"] and visual_shader_code_report["passed"] and visual_shader_hooks_report["passed"] and visual_shader_port_types_report["passed"] and packed_file_variants_report["passed"] and file_dictionary_keys_report["passed"] and file_dictionary_types_report["passed"] and dictionary_identity_report["passed"] and numeric_values_report["passed"] and mixed_values_report["passed"] and file_name_path_keys_report["passed"] and file_integral_keys_report["passed"] and stream_packet_variants_report["passed"] and owned_metadata_report["passed"] and callable_result_value_report["passed"] and animation_track_values_report["passed"] and named_2d_paths_report["passed"] and named_mesh_indices_report["passed"] and named_mesh_tangents_report["passed"] and named_astar_routes_report["passed"] and named_translation_rows_report["passed"] and named_animation_samples_report["passed"] and projected_obstructions_report["passed"] and projected_obstructions_3d_report["passed"] and navigation_path_snapshots_report["passed"] and node_child_options_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and unsigned_boolean_rows_report["passed"] and unsigned_string_rows_report["passed"] and unsigned_integral_rows_report["passed"] and unsigned_narrow_rows_report["passed"] and unsigned_enum_rows_report["passed"] and keyed_ulong_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and wav_import_report["passed"] and text_layout_policy_report["passed"] and font_rasterization_policy_report["passed"] and font_metrics_text_server_report["passed"] and mesh_blend_shapes_report["passed"] and locale_text_server_report["passed"] and native_widths_report["passed"] and handwritten_widths_report["passed"] and rendering_widths_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and web_rtc_channel_report["passed"] and web_rtc_peer_report["passed"] and web_rtc_peer_commands_report["passed"] and saver_errors_report["passed"] and xr_status_widths_report["passed"] and peer_extension_report["passed"] and render_text_widths_report["passed"] and direct_body_widths_report["passed"] and cursor_layer_widths_report["passed"] and rpc_payload_report["passed"] and multiplayer_command_errors_report["passed"] and callback_ids_report["passed"] and physics_shape_snapshots_report["passed"] and physics_ray_snapshots_report["passed"] and physics_motion_snapshots_report["passed"] and physics_contact_snapshots_report["passed"] and physics_body_motion_snapshots_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and uid_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_document_extras_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_import_policy_report["passed"] and gltf_export_settings_report["passed"] and gltf_export_conversion_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and name_keyed_groups_report["passed"] and material_report["passed"] and volume_report["passed"] and dimensions_report["passed"] and texture_formats_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_script_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and advanced_scene_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = weight_profiles_report["passed"] and grouped_binary_chunks_report["passed"] and grouped_translation_rows_report["passed"] and grouped_integer_rows_report["passed"] and grouped_animation_inspector_report["passed"] and grouped_animation_samples_report["passed"] and named_flat_packed_floats_report["passed"] and named_flat_packed_integrals_report["passed"] and named_flat_packed_math_report["passed"] and grouped_geometry_inspector_report["passed"] and grouped_geometry_report["passed"] and grouped_palettes_report["passed"] and grouped_inspector_report["passed"] and named_grouped_paths_report["passed"] and named_integral_groups_report["passed"] and named_packed_resources_report["passed"] and audio_parameters_report["passed"] and video_worker_pause_report["passed"] and video_audio_report["passed"] and unicode_metadata_report["passed"] and xr_report["passed"] and loader_packing_report["passed"] and xr_suggestions_report["passed"] and extension_report["passed"] and preview_registration_report["passed"] and outline_rows_report["passed"] and visual_shader_code_report["passed"] and visual_shader_hooks_report["passed"] and visual_shader_port_types_report["passed"] and packed_file_variants_report["passed"] and file_dictionary_keys_report["passed"] and file_dictionary_types_report["passed"] and dictionary_identity_report["passed"] and numeric_values_report["passed"] and mixed_values_report["passed"] and file_name_path_keys_report["passed"] and file_integral_keys_report["passed"] and stream_packet_variants_report["passed"] and owned_metadata_report["passed"] and callable_result_value_report["passed"] and animation_track_values_report["passed"] and named_2d_paths_report["passed"] and named_mesh_indices_report["passed"] and named_mesh_tangents_report["passed"] and named_astar_routes_report["passed"] and named_translation_rows_report["passed"] and named_animation_samples_report["passed"] and projected_obstructions_report["passed"] and projected_obstructions_3d_report["passed"] and navigation_path_snapshots_report["passed"] and node_child_options_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and unsigned_boolean_rows_report["passed"] and unsigned_string_rows_report["passed"] and unsigned_integral_rows_report["passed"] and unsigned_narrow_rows_report["passed"] and unsigned_enum_rows_report["passed"] and keyed_ulong_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and wav_import_report["passed"] and text_layout_policy_report["passed"] and font_rasterization_policy_report["passed"] and font_metrics_text_server_report["passed"] and mesh_blend_shapes_report["passed"] and locale_text_server_report["passed"] and native_widths_report["passed"] and handwritten_widths_report["passed"] and rendering_widths_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and web_rtc_channel_report["passed"] and web_rtc_peer_report["passed"] and web_rtc_peer_commands_report["passed"] and saver_errors_report["passed"] and xr_status_widths_report["passed"] and peer_extension_report["passed"] and render_text_widths_report["passed"] and direct_body_widths_report["passed"] and cursor_layer_widths_report["passed"] and rpc_payload_report["passed"] and multiplayer_command_errors_report["passed"] and callback_ids_report["passed"] and physics_shape_snapshots_report["passed"] and physics_ray_snapshots_report["passed"] and physics_motion_snapshots_report["passed"] and physics_contact_snapshots_report["passed"] and physics_body_motion_snapshots_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and uid_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_document_extras_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_import_policy_report["passed"] and gltf_export_settings_report["passed"] and gltf_export_conversion_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and name_keyed_groups_report["passed"] and material_report["passed"] and volume_report["passed"] and dimensions_report["passed"] and texture_formats_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_script_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and advanced_scene_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
