@@ -8,8 +8,10 @@ import os
 import time
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
+from xml.sax.saxutils import quoteattr
 
 from editor_vcs import ROOT, git, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
@@ -78,7 +80,14 @@ func _run() -> void:
 	var json_old_text := ""
 	var targeted_json := mode.begins_with("tab-json-local-")
 	var targeted_kotlin := mode.begins_with("tab-kt-local-")
+	var targeted_csharp := mode.begins_with("tab-cs-local-")
+	var mixed_local := mode.begins_with("tab-kt-local-mixed") or mode == "tab-cs-local-mixed"
+	var script_reader := mixed_local or targeted_csharp
+	var reader_path := "unrelated.gd" if script_reader else "unrelated.txt"
+	var prior_reader_text := "extends Node\n# older saved text\n" if script_reader else "older saved text\n"
+	var extra_tabs: Dictionary = {}
 	var original_runtime_id := 0
+	var original_assembly_epoch := 0
 	var batch_json := mode.begins_with("tab-json-local-batch")
 	var second_json: JSON
 	var second_target_id := 0
@@ -120,6 +129,18 @@ func _run() -> void:
 			if script == null or script.get_class() != "CSharpScript" or not ClassDB.class_exists(&"CSharpScript"):
 				get_tree().quit(22)
 				return
+			if targeted_csharp:
+				live_script = Node.new()
+				live_script.set_script(script)
+				if not live_script.has_method("Revision") or live_script.call("Revision") != 1:
+					live_script.free()
+					get_tree().quit(40)
+					return
+				original_assembly_epoch = live_script.call("AssemblyEpoch")
+				if original_assembly_epoch <= 0:
+					live_script.free()
+					get_tree().quit(41)
+					return
 		elif mode.begins_with("tab-json-"):
 			json_asset = load("res://" + leaf) as JSON
 			if json_asset != null:
@@ -146,18 +167,36 @@ func _run() -> void:
 		if target == null:
 			get_tree().quit(8)
 			return
-		if targeted_json or targeted_kotlin:
+		if targeted_json or targeted_kotlin or targeted_csharp:
 			if (targeted_json and json_asset == null) or target.has_undo() or target.has_redo():
 				get_tree().quit(24)
 				return
 			original_target_id = target.get_instance_id()
-			if targeted_kotlin:
+			if targeted_kotlin or targeted_csharp:
 				original_runtime_id = live_script.get_instance_id()
 			target.set_caret_column(3)
 			if mode == "tab-json-local-target-history":
 				target.text = '{"version":0}\n'
 				target.text = json_old_text
 				target.tag_saved_version()
+			if targeted_csharp and mode == "tab-cs-local-target-history":
+				target.text = "// existing target history\n" + target.text
+				target.undo()
+				target.tag_saved_version()
+			if mixed_local:
+				for path in ["res://scripts/button_virtuals.kt", second_json_path]:
+					var resource: Resource = load(path)
+					if resource is Script:
+						EditorInterface.edit_script(resource, -1, 0, false)
+					elif resource is JSON:
+						EditorInterface.edit_resource(resource)
+					var shown := EditorInterface.get_script_editor().get_current_editor()
+					var control := shown.get_base_editor() as CodeEdit if shown != null else null
+					if control == null or control == target or control.has_undo() or control.has_redo():
+						get_tree().quit(39)
+						return
+					control.set_caret_column(4)
+					extra_tabs[path] = [resource, control.get_instance_id(), control.text]
 			if batch_json:
 				second_json = load(second_json_path) as JSON
 				if second_json == null:
@@ -171,12 +210,12 @@ func _run() -> void:
 					return
 				second_target_id = second.get_instance_id()
 				second.set_caret_column(5)
-			reader = _open_text("unrelated.txt")
+			reader = _open_buffer(reader_path) if script_reader else _open_text(reader_path)
 			if reader == null or reader == target:
 				get_tree().quit(25)
 				return
 			reader_original = reader.text
-			reader.text = "older saved text\n"
+			reader.text = prior_reader_text
 			reader.text = reader_original
 			reader.tag_saved_version()
 			reader.set_caret_column(4)
@@ -187,10 +226,10 @@ func _run() -> void:
 				return
 			reader_version = reader.get_version()
 			# A global scan of this same-byte retime loses the unrelated redo branch.
-			var same_text := FileAccess.open("res://unrelated.txt", FileAccess.WRITE)
+			var same_text := FileAccess.open("res://" + reader_path, FileAccess.WRITE)
 			same_text.store_string(reader_original)
 			same_text.close()
-			if targeted_kotlin:
+			if targeted_kotlin or targeted_csharp:
 				EditorInterface.edit_script(script, -1, 0, false)
 			else:
 				EditorInterface.edit_resource(json_asset)
@@ -377,6 +416,11 @@ func _run() -> void:
 				target.insert_text_at_caret("unsaved Kotlin draft")
 			if mode == "tab-kt-local-late-external":
 				ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", false)
+			if mode == "tab-kt-local-mixed-late-second":
+				var changed_tab := instance_from_id(extra_tabs["res://scripts/button_virtuals.kt"][1]) as CodeEdit
+				changed_tab.insert_text_at_caret("late Kotlin draft")
+			if mode == "tab-cs-local-late-edit":
+				target.insert_text_at_caret("late C# source draft")
 			if mode == "tab-json-local-batch-late-second":
 				second.insert_text_at_caret("unsaved second JSON draft")
 			if mode == "tab-json-local-batch-switch":
@@ -490,21 +534,26 @@ func _run() -> void:
 			kept_history = kept_history and reader.text == reader_original and reader.get_version() == reader_version
 		print("VCS_LINKED_JSON_LOCAL case=", mode, " refreshed=", refreshed, " preserved_reader_history=", kept_history)
 		outcome = outcome and refreshed and kept_history
-	if targeted_kotlin:
+	if targeted_kotlin or targeted_csharp:
 		var editor := EditorInterface.get_script_editor()
 		var active := editor.get_current_editor()
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
 		var resource_path := "res://" + leaf
 		var source := FileAccess.get_file_as_string(resource_path)
-		var applied := mode == "tab-kt-local-redo-reader"
+		var applied := mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"]
 		var retained_instance: bool = is_instance_valid(live_script) and live_script.get_instance_id() == original_runtime_id \
-			and live_script.get_script() == script and live_script.call("kotlin_state") == "script=KotlinResourcePickerProbe"
+			and live_script.get_script() == script
+		if targeted_csharp:
+			retained_instance = retained_instance and live_script.call("Revision") == 1 \
+				and live_script.call("AssemblyEpoch") == original_assembly_epoch
+		else:
+			retained_instance = retained_instance and live_script.call("kotlin_state") == "script=KotlinResourcePickerProbe"
 		var refreshed: bool = shown != null and script == ResourceLoader.get_cached_ref(resource_path) and script.source_code == source
 		if applied:
 			refreshed = (refreshed and shown.get_instance_id() != original_target_id and shown.text == source
 				and shown.get_caret_column() == 3 and not shown.has_undo() and not shown.has_redo()
 				and shown.get_version() == shown.get_saved_version() and source.sha256_text() == facts.incoming_sha
-				and script.call("kotlin_compiled_source_digest", resource_path) == facts.incoming_sha
+				and (targeted_csharp or script.call("kotlin_compiled_source_digest", resource_path) == facts.incoming_sha)
 				and not "Verify the open text tab" in panel.text)
 		else:
 			refreshed = refreshed and shown.get_instance_id() == original_target_id
@@ -512,18 +561,60 @@ func _run() -> void:
 				refreshed = refreshed and shown.text.contains("unsaved Kotlin draft") and shown.has_undo()
 				shown.undo()
 				refreshed = refreshed and shown.text == source and shown.has_redo()
+			elif mode == "tab-cs-local-late-edit":
+				refreshed = refreshed and shown.text.contains("late C# source draft") and shown.has_undo()
+				shown.undo()
+				refreshed = refreshed and shown.text == source and shown.has_redo()
+			elif mode == "tab-cs-local-target-history":
+				refreshed = refreshed and shown.has_redo() and shown.text == source
 			else:
 				refreshed = refreshed and shown.text == source
+		if mixed_local:
+			print("VCS_MIXED_FIRST refreshed=", refreshed, " panel=", panel.text)
+		for path in extra_tabs:
+			var fact: Array = extra_tabs[path]
+			var doc: Resource = fact[0]
+			var before: String = fact[2]
+			var on_disk := FileAccess.get_file_as_string(path)
+			if doc is Script:
+				EditorInterface.edit_script(doc, -1, 0, false)
+			else:
+				EditorInterface.edit_resource(doc)
+			var extra := editor.get_current_editor().get_base_editor() as CodeEdit
+			refreshed = refreshed and extra != null and ResourceLoader.get_cached_ref(path) == doc
+			if applied:
+				refreshed = refreshed and extra.get_instance_id() != fact[1] and extra.text == on_disk \
+					and extra.get_caret_column() == 4 and extra.get_version() == extra.get_saved_version() \
+					and not extra.has_undo() and not extra.has_redo() and on_disk != before
+				if doc is Script:
+					refreshed = refreshed and doc.source_code == on_disk \
+						and doc.call("kotlin_compiled_source_digest", path) == on_disk.sha256_text()
+				else:
+					refreshed = refreshed and doc.get_parsed_text() == on_disk and doc.data["rating"] == 9
+			else:
+				refreshed = refreshed and extra.get_instance_id() == fact[1] and on_disk == before
+				if mode == "tab-kt-local-mixed-late-second" and path.ends_with(".kt"):
+					refreshed = refreshed and extra.text.contains("late Kotlin draft") and extra.has_undo()
+					extra.undo()
+					refreshed = refreshed and extra.text == before and extra.has_redo()
+				else:
+					refreshed = refreshed and extra.text == before
+			print("VCS_MIXED_TAB path=", path, " pass=", refreshed, " caret=", extra.get_caret_column(),
+				" changed_buffer=", extra.get_instance_id() != fact[1], " disk=", extra.text == on_disk)
+			var closed := editor.close_file(path)
+			refreshed = refreshed and closed == OK
+		EditorInterface.edit_script(script, -1, 0, false)
+		refreshed = refreshed and editor.get_current_editor().get_base_editor() == shown
 		var preserved := reader.text == reader_original and reader.has_undo() and reader.has_redo()
 		reader.redo()
 		preserved = preserved and reader.text.contains("older draft")
 		reader.undo()
 		reader.undo()
-		preserved = preserved and reader.text == "older saved text\n"
+		preserved = preserved and reader.text == prior_reader_text
 		reader.redo()
 		preserved = preserved and reader.text == reader_original and reader.get_version() == reader_version
 		ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
-		print("VCS_LINKED_KOTLIN_LOCAL case=", mode, " refreshed=", refreshed, " runtime=", retained_instance,
+		print("VCS_LINKED_TARGETED_SCRIPT case=", mode, " refreshed=", refreshed, " runtime=", retained_instance,
 			" preserved_reader_history=", preserved)
 		outcome = outcome and refreshed and retained_instance and preserved
 	if mode == "tab-json-undo":
@@ -602,9 +693,13 @@ func _run() -> void:
 			outcome = outcome and reader.text.contains("late draft") and reader.has_undo()
 			reader.undo()
 			outcome = outcome and reader.text == reader_original and reader.has_redo()
-		outcome = outcome and FileAccess.get_file_as_string("res://unrelated.txt") == reader_original
-		outcome = outcome and EditorInterface.get_script_editor().close_file("res://unrelated.txt") == OK
-	if csharp_script:
+		outcome = outcome and FileAccess.get_file_as_string("res://" + reader_path) == reader_original
+		var reader_closed := EditorInterface.get_script_editor().close_file("res://" + reader_path)
+		outcome = outcome and reader_closed == OK
+	if targeted_csharp:
+		var closed := EditorInterface.get_script_editor().close_file("res://" + leaf)
+		outcome = outcome and closed == OK
+	if csharp_script and not targeted_csharp:
 		var incoming := FileAccess.get_file_as_string("res://" + leaf)
 		outcome = outcome and script == ResourceLoader.get_cached_ref("res://" + leaf) and script.source_code == incoming \
 			and not "Verify the reloaded script" in panel.text and not "Verify the open text tab" in panel.text
@@ -677,9 +772,10 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
-CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external")
+CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
+                    "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed")
 
-CASES = ("tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -689,10 +785,10 @@ CASES = ("tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-lat
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {"tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-kt-local-mixed-late-second", "tab-cs-local-late-edit", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
@@ -711,6 +807,9 @@ EXPECTED = {
     "tab-reader-undo": "Close the affected file",
     "tab-reader-late-edit": "after verification",
     "tab-cs-redo": "Close the affected file",
+    "tab-cs-local-target-history": "Close the affected file",
+    "tab-cs-local-late-edit": "after verification",
+    "tab-kt-local-mixed-late-second": "after verification",
     "tab-cs-late-edit": "after verification",
     "tab-cs-late-external": "after verification",
     "tab-json-late-data": "after verification",
@@ -754,6 +853,14 @@ EXPECTED = {
 }
 
 
+def targeted_refresh_companions():
+    source = (ROOT / "binding/src/scripts/kotlin/button_virtuals.kt").read_text()
+    return {
+        "scripts/button_virtuals.kt": (source + "\n// stale source\n", source),
+        "profiles/stats.json": ('{"rating":3}\n', '{"rating":9,"name":"杭州"}\n'),
+    }
+
+
 def changes_for(case):
     if case == "json-closed" or case.startswith("tab-json-"):
         incoming = '{"version":2,"labels":["café","✓"]}\n'
@@ -771,10 +878,21 @@ def changes_for(case):
         original = compiled.replace("script=KotlinResourcePickerProbe", "script=stale-source")
         if case in ("tab-kt-mismatch", "tab-kt-local-mismatch"):
             return {f"scripts/{filename}": (compiled, compiled.replace("script=KotlinResourcePickerProbe", "script=uncompiled-incoming"))}
-        return {f"scripts/{filename}": (original, compiled)}
+        changes = {f"scripts/{filename}": (original, compiled)}
+        if case.startswith("tab-kt-local-mixed"):
+            changes.update(targeted_refresh_companions())
+        return changes
     if case.startswith("tab-cs-"):
         original = "using Godot;\npublic partial class Target : Node { public int Revision() => 1; }\n"
-        return {"Target.cs": (original, original.replace("=> 1;", "=> 2;"))}
+        if case.startswith("tab-cs-local-"):
+            original = ("using Godot;\n[Tool]\npublic partial class Target : Node {\n"
+                        "    private static readonly long Epoch = System.DateTime.UtcNow.Ticks;\n"
+                        "    public long AssemblyEpoch() => Epoch;\n"
+                        "    public int Revision() => 1;\n}\n")
+        changes = {"Target.cs": (original, original.replace("=> 1;", "=> 2;"))}
+        if case == "tab-cs-local-mixed":
+            changes.update(targeted_refresh_companions())
+        return changes
     if case.startswith("tab-gd-"):
         original = "extends Node\nfunc revision() -> int:\n\treturn 1\n"
         return {"target.gd": (original, original.replace("return 1", "return 2"))}
@@ -891,6 +1009,30 @@ def read_paths(root, paths):
         result[path] = target.read_bytes().decode() if exact else None
     return result
 
+def build_csharp_fixture(engine, project, root, dotnet, launch):
+    assembly = "LinkedPullProbe"
+    (project / (assembly + ".csproj")).write_text(
+        '<Project Sdk="Godot.NET.Sdk/4.8.0-beta.3">\n'
+        '<PropertyGroup><TargetFramework>net10.0</TargetFramework>'
+        '<EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup>\n</Project>\n')
+    packages = engine.parents[1] / "Resources/GodotSharp/Tools/nupkgs"
+    assert (packages / "Godot.NET.Sdk.4.8.0-beta.3.nupkg").is_file()
+    (project / "NuGet.Config").write_text(
+        f'<configuration><packageSources><clear/><add key="Godot" value={quoteattr(str(packages))}/>'
+        '</packageSources></configuration>\n')
+    with (project / "project.godot").open("a") as settings:
+        settings.write(f'\n[dotnet]\nproject/assembly_name="{assembly}"\n')
+    env = dict(os.environ, **launch)
+    env["NUGET_PACKAGES"] = str(root / "nuget-packages")
+    compiled = subprocess.run([str(dotnet), "build", "--no-incremental"], cwd=project, env=env,
+                              text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    print(compiled.stdout, end="")
+    assert compiled.returncode == 0, compiled.stdout
+    dll = project / ".godot/mono/temp/bin/Debug" / (assembly + ".dll")
+    assert dll.is_file()
+    return dll
+
+
 def check(case, engine, extension_dir):
     with tempfile.TemporaryDirectory(prefix="godot-linked-file-editor-") as work:
         root = Path(work).resolve()
@@ -924,7 +1066,7 @@ def check(case, engine, extension_dir):
                 f'[ext_resource type="Script" path="res://{attached_path}" id="2"]\n'
                 '[node name="Scope" type="Node"]\nscript = ExtResource("1")\n'
                 '[node name="Independent" type="Node" parent="."]\nscript = ExtResource("2")\n')
-        if case in ("tab-unrelated", "tab-global-redo-boundary") or case.startswith(("tab-reader-", "tab-json-local-", "tab-kt-local-")):
+        if case in ("tab-unrelated", "tab-global-redo-boundary") or case.startswith(("tab-reader-", "tab-json-local-", "tab-kt-local-", "tab-cs-local-")):
             (primary / "unrelated.txt").write_text("unrelated text\n")
         (primary / "unrelated.gd").write_text("extends Node\n# original unrelated\n")
         git(primary, "add", "-A")
@@ -972,11 +1114,15 @@ def check(case, engine, extension_dir):
             alias.symlink_to(tool_home, target_is_directory=True)
             tool = alias / tool.name
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve())}
+        managed_library = None
         if case.startswith("tab-cs-"):
             dotnet = Path(shutil.which("dotnet") or "/usr/local/share/dotnet/dotnet").resolve()
             launch.update(DOTNET_ROOT=str(dotnet.parent), DOTNET_CLI_HOME=str(root / "dotnet-home"),
                           DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
-        if case.startswith("tab-kt-") or case == "tab-gd-scene-kotlin":
+            if case.startswith("tab-cs-local-"):
+                managed_library = build_csharp_fixture(engine, linked, root, dotnet, launch)
+                managed_digest = hashlib.sha256(managed_library.read_bytes()).hexdigest()
+        if case.startswith("tab-kt-") or case in ("tab-gd-scene-kotlin", "tab-cs-local-mixed"):
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
         elif case == "tab-gd-scene-kotlin-external":
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "0"
@@ -1003,8 +1149,9 @@ def check(case, engine, extension_dir):
                 os.utime(linked / path, (stamp, stamp))
             if case.startswith("tab-gd-scene"):
                 os.utime(linked / attached_path, (stamp, stamp))
-            if case == "tab-global-redo-boundary" or case.startswith(("tab-reader-", "tab-json-local-", "tab-kt-local-")):
-                os.utime(linked / "unrelated.txt", (stamp, stamp))
+            if case == "tab-global-redo-boundary" or case.startswith(("tab-reader-", "tab-json-local-", "tab-kt-local-", "tab-cs-local-")):
+                reader_path = "unrelated.gd" if case.startswith(("tab-kt-local-mixed", "tab-cs-local-")) else "unrelated.txt"
+                os.utime(linked / reader_path, (stamp, stamp))
         refs = git(primary, "show-ref")
         primary_index = (primary / ".git/index").read_bytes()
         linked_index = (admin / "index").read_bytes()
@@ -1015,6 +1162,9 @@ def check(case, engine, extension_dir):
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
         factory = "factory: allocated=0 freed=0 live=0" if case == "tab-global-redo-boundary" else "factory: allocated=1 freed=1 live=0"
         assert "ERROR:" not in result and factory in result
+        if managed_library is not None:
+            assert hashlib.sha256(managed_library.read_bytes()).hexdigest() == managed_digest
+            print(f"VCS_LINKED_CSHARP_ASSEMBLY case={case} unchanged=true sha256={managed_digest}", flush=True)
         assert (primary / ".git/index").read_bytes() == primary_index
         assert read_paths(primary, changes) == after
         assert (linked / "unrelated.gd").read_bytes() == unrelated

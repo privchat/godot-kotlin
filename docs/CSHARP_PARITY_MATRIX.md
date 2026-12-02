@@ -74,6 +74,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+Git 更新可定向刷新同时打开的无历史 Kotlin／JSON／内置 C# 源码标签。保留活动标签、光标以及无关 GDScript 的撤销和重做。在官方 beta3 .NET 下验证 C# 源码更新后，现有实例、程序集及其执行结果保持；目标已有历史、迟到编辑时拒绝。 [无头对照](../logs/development/beta3-p0-linked-targeted-mixed-tabs/manifest.json)
+
 同一干净源码提交通过官方 beta3 CodeEdit 嵌套模板实参导航、整槽缺失时的 Git 恢复、命名动画库工作流及索引选取回归。 [联合验收](../logs/development/beta3-p0-round133-combined/manifest.json)
 
 同一干净源码提交通过官方 beta3 CodeEdit 限定模板导航、部分结构槽后的 Git 恢复、NodePath 纹理字典及 Control／StyleBox 布局尺寸边界。 [联合验收](../logs/development/beta3-p0-round132-combined/manifest.json)

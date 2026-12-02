@@ -431,9 +431,15 @@ static func _pristine_local_document(path: String, tab: Dictionary, editor: Scri
 			return null
 	else:
 		var script := document as Script
-		# The bound Kotlin resource sees the published source before its old widget does.
-		if script == null or not _kotlin_uses_builtin_editor() or not _kotlin_compiled_matches(script, path, digest) \
-				or script.source_code.sha256_text() != digest:
+		if script == null:
+			return null
+		if tab.kotlin:
+			# A bound Kotlin script can read from disk or retain the old editor override.
+			var source_digest := script.source_code.sha256_text()
+			if not _kotlin_uses_builtin_editor() or not _kotlin_compiled_matches(script, path, digest) \
+					or (source_digest != digest and source_digest != tab.buffer_sha):
+				return null
+		elif not tab.csharp or not _csharp_uses_builtin_editor() or script.source_code.sha256_text() != tab.buffer_sha:
 			return null
 	for open_tab in editor.get_open_script_editors():
 		if open_tab.get_base_editor() == code:
@@ -484,7 +490,11 @@ static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Diction
 				return path
 			EditorInterface.edit_resource(document)
 		else:
-			EditorInterface.edit_script(document as Script, -1, 0, false)
+			var script := document as Script
+			if script.source_code != incoming:
+				# Replace only cached source. Kotlin's compiled digest and the .NET assembly stay in place.
+				script.source_code = incoming
+			EditorInterface.edit_script(script, -1, 0, false)
 		active = editor.get_current_editor()
 		var updated := active.get_base_editor() as CodeEdit if active != null else null
 		if updated == null or updated.text != incoming or not _pristine_caret(updated) \
@@ -496,7 +506,7 @@ static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Diction
 				return path
 		else:
 			var script := document as Script
-			if script.source_code != incoming or not _kotlin_compiled_matches(script, path, digest):
+			if script.source_code != incoming or (tab.kotlin and not _kotlin_compiled_matches(script, path, digest)):
 				return path
 		updated.set_caret_line(mini(caret.y, updated.get_line_count() - 1), false)
 		updated.set_caret_column(mini(caret.x, updated.get_line(updated.get_caret_line()).length()), false)
@@ -509,15 +519,19 @@ static func _pristine_caret(code: CodeEdit) -> bool:
 
 
 # The global reload requires exact disk text and no history to lose.
-# The local JSON refresh checks the separate history versions without visiting these tabs.
+# Targeted refresh checks readers and their saved versions without reopening them.
 static func _reader_text(path: String, code: CodeEdit, document: Resource, after_reload: bool = false,
 		allow_history: bool = false) -> Dictionary:
-	if code == null or document == null or document.get_class() != "TextFile" or document.get_script() != null \
-			or not path.begins_with("res://") or not path.get_extension().to_lower() in ["txt", "md"] \
+	if code == null or document == null or document.get_script() != null or not path.begins_with("res://") \
 			or document.resource_path != path or ResourceLoader.get_cached_ref(path) != document \
 			or (not allow_history and ((not after_reload and code.has_undo()) or code.has_redo())) \
 			or code.get_version() != code.get_saved_version() \
 			or code.text.length() > MAX_EDITOR_TEXT_BYTES:
+		return {}
+	var extension := path.get_extension().to_lower()
+	var plain_text := document.get_class() == "TextFile" and extension in ["txt", "md"]
+	var script_reader: bool = allow_history and document is GDScript and extension == "gd" and document.source_code == code.text
+	if not (plain_text or script_reader):
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > MAX_EDITOR_TEXT_BYTES or file.get_buffer(file.get_length()) != code.text.to_utf8_buffer():
@@ -600,13 +614,15 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 					or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
 				return {}
 			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
-				"script": gdscript or csharp or kotlin, "kotlin": kotlin, "json": json, "buffer_sha": code.text.sha256_text()}
+				"script": gdscript or csharp or kotlin, "kotlin": kotlin, "csharp": csharp, "json": json,
+				"buffer_sha": code.text.sha256_text()}
 			affected = true
 		if not affected and not document.is_built_in():
 			var reader := _reader_text(resource_path, code, document) if tab.get_class() == "TextEditor" else {}
 			if not reader.is_empty() and not readers.has(resource_path) and not history_readers.has(resource_path):
 				readers[resource_path] = reader
-			elif tab.get_class() == "TextEditor" and not readers.has(resource_path) and not history_readers.has(resource_path):
+			elif tab.get_class() in ["TextEditor", "ScriptTextEditor"] \
+					and not readers.has(resource_path) and not history_readers.has(resource_path):
 				var historical := _history_reader(resource_path, code, document)
 				if historical.is_empty():
 					unrelated_external = true
@@ -628,9 +644,9 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 		for path: String in tabs:
 			var target: Dictionary = tabs[path]
 			var code := instance_from_id(target.editor) as CodeEdit
-			if not (target.json or target.kotlin) or code == null or not _pristine_caret(code):
+			if not (target.json or target.kotlin or target.csharp) or code == null or not _pristine_caret(code):
 				return {}
-			if target.kotlin and (tabs.size() != 1 or not _kotlin_uses_builtin_editor()):
+			if target.kotlin and not _kotlin_uses_builtin_editor():
 				return {}
 			if active != null and active.get_base_editor() == code:
 				active_local = path

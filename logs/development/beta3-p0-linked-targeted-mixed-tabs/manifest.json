@@ -1,0 +1,145 @@
+{
+  "source_base": "adf17455ab5d82603a942b6b4211b310e4f0a5f6",
+  "source_patch_sha256": "c7c284fc17d491133d603f5c75a1c124c2447743d33f8e84a4a9a480426c2c73",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "5189cb78c15e5870a7d52587cbd3aba35b2651a2b2ead0ca87828dec33af7daa",
+    "parity/editor_vcs_linked_file.py": "6b7de4cab9d844798619a0673efb9ce914b0348529bdbf3cb927777f501e64a7",
+    "docs/LINKED_PULL_RECOVERY.md": "763423d648ef61c9b05f4a92d5b698da3aefd352cea9dbf65626ccc9351c0b88"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_artifact_base": "3c237bd29de4837dfea39a0f4c9d62b171487ae7",
+  "native_debug_sha256": "ec2409de88688eb89ca154b9d01b211ea005b603f1dc3797f56a5fe35163950d",
+  "unchanged_native_inputs": [
+    "binding/src/scripts/kotlin/button_virtuals.kt",
+    "binding/src/scripts/kotlin/kotlin_resource_picker_probe.kt",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt",
+    "tools.lock.json"
+  ],
+  "official_plain_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "official_dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "official_dotnet_archive_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+  "official_dotnet_codesign_exit": 0,
+  "dotnet_sdk": "10.0.403",
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --case <case> --engine <official beta3 executable> --extension-dir <locked debug addon>",
+  "run_exits": {
+    "final-stock-kotlin": 1,
+    "final-stock-dotnet": 1,
+    "final-tab-kt-local-mixed": 0,
+    "final-tab-kt-local-mixed-late-second": 0,
+    "managed-tab-cs-local-redo-reader": 0,
+    "managed-tab-cs-local-mixed": 0,
+    "managed-tab-cs-local-target-history": 0,
+    "managed-tab-cs-local-late-edit": 0,
+    "final-controls": 0,
+    "root-codesign": 0
+  },
+  "cases": {
+    "final-stock-kotlin": {
+      "case": "tab-kt-local-mixed",
+      "stock": true,
+      "exit": 1,
+      "git_applied": false
+    },
+    "final-stock-dotnet": {
+      "case": "tab-cs-local-mixed",
+      "stock": true,
+      "exit": 1,
+      "git_applied": false
+    },
+    "final-tab-kt-local-mixed": {
+      "case": "tab-kt-local-mixed",
+      "stock": false,
+      "exit": 0,
+      "git_applied": true,
+      "verified_source_and_active_tab": true,
+      "kept_unrelated_gdscript_undo_redo": true,
+      "kept_live_instance": true,
+      "protected_git_state_verified": true
+    },
+    "final-tab-kt-local-mixed-late-second": {
+      "case": "tab-kt-local-mixed-late-second",
+      "stock": false,
+      "exit": 0,
+      "git_applied": false,
+      "verified_source_and_active_tab": true,
+      "kept_unrelated_gdscript_undo_redo": true,
+      "kept_live_instance": true,
+      "protected_git_state_verified": true,
+      "refused_and_preserved_git": true
+    },
+    "managed-tab-cs-local-redo-reader": {
+      "case": "tab-cs-local-redo-reader",
+      "stock": false,
+      "exit": 0,
+      "git_applied": true,
+      "verified_source_and_active_tab": true,
+      "kept_unrelated_gdscript_undo_redo": true,
+      "kept_live_instance": true,
+      "protected_git_state_verified": true,
+      "loaded_assembly_unchanged": true,
+      "assembly_sha256": "4df661beac43903ef18aafe8ba5fcb12e8b32d51f6f68fa5bf0af825b0c2e12b",
+      "retained_revision": 1
+    },
+    "managed-tab-cs-local-mixed": {
+      "case": "tab-cs-local-mixed",
+      "stock": false,
+      "exit": 0,
+      "git_applied": true,
+      "verified_source_and_active_tab": true,
+      "kept_unrelated_gdscript_undo_redo": true,
+      "kept_live_instance": true,
+      "protected_git_state_verified": true,
+      "loaded_assembly_unchanged": true,
+      "assembly_sha256": "d6190173e1971ee1af4b95523e469add02e01883762e84bd11ef796faa450ec2",
+      "retained_revision": 1
+    },
+    "managed-tab-cs-local-target-history": {
+      "case": "tab-cs-local-target-history",
+      "stock": false,
+      "exit": 0,
+      "git_applied": false,
+      "verified_source_and_active_tab": true,
+      "kept_unrelated_gdscript_undo_redo": true,
+      "kept_live_instance": true,
+      "protected_git_state_verified": true,
+      "loaded_assembly_unchanged": true,
+      "assembly_sha256": "84f032d3c7e657fff7ef8df2ccf3ca2e8286e7813c1cb773683e89c3e7f68c1a",
+      "retained_revision": 1,
+      "refused_and_preserved_git": true
+    },
+    "managed-tab-cs-local-late-edit": {
+      "case": "tab-cs-local-late-edit",
+      "stock": false,
+      "exit": 0,
+      "git_applied": false,
+      "verified_source_and_active_tab": true,
+      "kept_unrelated_gdscript_undo_redo": true,
+      "kept_live_instance": true,
+      "protected_git_state_verified": true,
+      "loaded_assembly_unchanged": true,
+      "assembly_sha256": "b06ffc8a03adf7c8f854ce917217da5ac92fdb42c8e6929344812c1261d75611",
+      "retained_revision": 1,
+      "refused_and_preserved_git": true
+    }
+  },
+  "existing_controls": [
+    "tab-json-local-batch",
+    "tab-kt-local-redo-reader",
+    "tab-gd-undo",
+    "tab-global-redo-boundary",
+    "tab-other-dirty"
+  ],
+  "logs_zip_sha256": "00ee258dd9f80db0817512ef0d2d77b60308c33b58ad9336498f0ba817e99627",
+  "log_sha256": {
+    "final-controls.log": "ec31105e40be5232dcd9d010c936fb8d7061697be5018a04aafa2cc1d7189d80",
+    "final-stock-dotnet.log": "446bc5a29f8cfacd92b31839332292cc1b1a7bfc1147b5de84bd5e42be80bb3b",
+    "final-stock-kotlin.log": "c263fe5ce072e049ea1a56c7ac59c669ed5daddf2999ffe58275e11abdc98185",
+    "final-tab-kt-local-mixed.log": "3f33dfd4c390ecb7d85a839e7f3a6863a7cb617983d0a90e19adeb3af6a5eca5",
+    "final-tab-kt-local-mixed-late-second.log": "7171f80c0d36d1ccc66ecc87cffe1b901453abdd0018de5c109c6afc0da128a0",
+    "managed-tab-cs-local-late-edit.log": "371b4b8a3b24538502d1c098befc09660296fef497b24907857e6006fe5f8b43",
+    "managed-tab-cs-local-mixed.log": "c3e8dfde3a1b90d8b57802680a2e67d2bca52320bc9dad9860b6c86f6705faa9",
+    "managed-tab-cs-local-redo-reader.log": "10ac2fbe30c44631a5c8c5bdeaebd7033f10feb39f434b8e9205b41f2c84526a",
+    "managed-tab-cs-local-target-history.log": "d863d5864760ac8dde4bf93746307c4e2cd9976fe089fc657ce9a27de3dd2495",
+    "root-codesign.log": "58cf88a700d7a0d26e529e668c75acaa2d3473b73ec35b1088823844e106cf67"
+  }
+}
