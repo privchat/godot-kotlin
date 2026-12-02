@@ -422,6 +422,18 @@ object Godot {
         return Callable.ofHandout(id)
     }
 
+    /** An owner-scoped action for scene tabs, script documents or FileSystem creation. */
+    fun makeEditorPathMenuCallable(
+        owner: GodotScript,
+        label: String = "editor-path-menu",
+        handler: (EditorPathMenuContext) -> Unit,
+    ): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val id = godot.binding.CallableBridge.makeEditorPathMenuHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build an editor path menu Callable for $label")
+        return Callable.ofHandout(id)
+    }
+
     /**
      * [makeCallable] for a closure that reads the arguments GDScript gives it.
      *

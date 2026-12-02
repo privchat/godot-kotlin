@@ -3846,6 +3846,34 @@ internal fun readScriptCodeMenuContext(value: GDExtensionConstVariantPtr?): godo
     return godot.scripting.ScriptCodeMenuContext(path, codeId)
 }
 
+internal fun readEditorPathMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.EditorPathMenuContext? {
+    if (value == null || !godot.api.Thread.isMainThread() || !godot.api.Engine.isEditorHint()) return null
+    fun text(field: String): String? = readEditorMenuField(value, field) {
+        if (variantTypeOf(it) == GDEXTENSION_VARIANT_TYPE_STRING) variantText(it) else null
+    }
+    if (isTypedEditorMenu(value, 1L)) {
+        return text("selected_scene")?.let { godot.scripting.EditorPathMenuContext.SceneTab(it) }
+    }
+    if (!isTypedEditorMenu(value, 2L)) return null
+    val directory = text("base_directory")
+    if (directory != null) {
+        if (!directory.startsWith("res://") || '\u0000' in directory) return null
+        val prefix = readEditorMenuField(value, "needs_prefix", ::variantReadBoolean) ?: return null
+        return godot.scripting.EditorPathMenuContext.FileCreation(directory, prefix)
+    }
+    val path = text("path") ?: return null
+    val resource = readEditorMenuField(value, "selected_resource") {
+        when (variantTypeOf(it)) {
+            GDEXTENSION_VARIANT_TYPE_NIL -> 0L
+            GDEXTENSION_VARIANT_TYPE_OBJECT -> Gd.variantGetObjectInstanceId?.invoke(it)?.toLong()?.takeIf { id ->
+                id == 0L || NodeAccess.isClassOf(id, "Resource")
+            }
+            else -> null
+        }
+    } ?: return null
+    return godot.scripting.EditorPathMenuContext.ScriptDocument(path, resource)
+}
+
 internal fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
     if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return null
     val items = memScoped { walkIndexed(this, element) } ?: return null

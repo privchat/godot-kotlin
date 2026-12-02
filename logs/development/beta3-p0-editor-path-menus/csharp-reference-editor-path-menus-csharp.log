@@ -1,0 +1,33 @@
+$ /private/tmp/godot-r159-editor-path-menus.MwFpte/exact/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --editor --path /private/tmp/godot-r159-editor-path-menus.MwFpte/exact/work/editor-path-menus-csharp --max-fps 60 --quit-after 2100 --disable-crash-handler
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reopening scenes...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Loading central editor layout...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Loading plugin window layout...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Editor layout ready.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+PATH_MENU listed=scene:res://first.tscn action=scene:res://first.tscn count=1 item=true
+PATH_MENU listed=scene:res://second.tscn action=scene:res://second.tscn count=2 item=true
+PATH_MENU listed=scene: action=scene: count=3 item=true
+PATH_MENU listed=document:res://folder/example.gd:res://folder/example.gd action=document:res://folder/example.gd:res://folder/example.gd count=1 item=true
+PATH_MENU listed=document:help:Node: action=document:help:Node: count=2 item=true
+PATH_MENU listed=create:res://:true action=create:res://:true count=1 item=true
+PATH_MENU listed=create:res://folder:false action=create:res://folder:false count=2 item=true
+PATH_MENU_CLEANUP scene=true document=true create=true freed=true
+CSHARP_EDITOR_PATH_MENUS_SHARED scene=true active_scene=true empty_scene=true document=true help=true create_root=true create_folder=true cleanup=true
+CSHARP_EDITOR_PATH_MENUS_RESULT failures=0
+
+[exit 0]

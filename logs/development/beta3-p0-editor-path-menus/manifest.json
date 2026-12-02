@@ -1,0 +1,69 @@
+{
+  "candidate_base": "352c844439de2d92b767644070e3d70b1e6ef825",
+  "source_patch_sha256": "db2955a57bc988da8720ce868e4792ac4e746057f226efe1c2257f050eb14f1a",
+  "baseline": {
+    "revision": "352c844439de2d92b767644070e3d70b1e6ef825",
+    "generate_script_tables_exit": 1,
+    "reason": "The previous generator rejects the native path menu context type."
+  },
+  "native_inventory": {
+    "scene_tabs": {
+      "fields": {
+        "selected_scene": "String"
+      }
+    },
+    "script_document": {
+      "fields": {
+        "path": "String",
+        "selected_resource": "Resource or NIL"
+      }
+    },
+    "filesystem_create": {
+      "fields": {
+        "base_directory": "String",
+        "needs_prefix": "BOOL"
+      }
+    },
+    "remaining_inspector": {
+      "fields": {
+        "property": "EditorProperty",
+        "object": "Object",
+        "property_name": "StringName"
+      }
+    },
+    "remaining_canvas": {
+      "fields": {
+        "hovered_nodes": "Array[CanvasItem]",
+        "mouse_position": "Vector2"
+      }
+    }
+  },
+  "candidate": {
+    "build_exit": 0,
+    "comparison_exit": 0,
+    "code_menu_regression_exit": 0,
+    "filesystem_regression_exit": 0
+  },
+  "file_sha256": {
+    "baseline-generator.log": "6027cf4c6329acedde5d3d2db57ae5c869b9076c92b5510778b10206c216cfec",
+    "candidate-build-summary.log": "0d48100d4a6b398ca7a695c96aefbd436da1d94c97b79a04593fdcb37d9c8d56",
+    "code-menu-csharp-reference-codesign.log": "b203e57d9195237add820add294f9e81ff4dbe479ba9f07f23560a3ce969d7f4",
+    "code-menu-csharp-reference-editor-code-menu-csharp-warmup.log": "80a5cfd01e16a3bdd3f7a663c63a101085e9c5992ca631ae6693b88ce55381e7",
+    "code-menu-csharp-reference-editor-code-menu-csharp.log": "f8577670ca49787ea1795268d9473ab4d6b10230fceb236893e9be1992d552c4",
+    "code-menu-csharp-reference-editor-code-menu-kotlin-warmup.log": "4b6e93147f53bba38105fef056f34d0b4a979487940d4564774793dd2e11c0c2",
+    "code-menu-csharp-reference-editor-code-menu-kotlin.log": "a6488d2f3e5809f83610949f528585ba8154c790b97de08a0f1c5f4a256e1962",
+    "code-menu-dotnet-build.log": "60cbc382c4076a15410da78a2c65b6778b96118a128e75a8bbe80f1eb8f89da7",
+    "code-menu-official-engine-codesign.log": "be45a001d8c3774ec0068d50d0723969793dfaebdbb70df2b9d2f8f349c459c6",
+    "code-menu-regression.json": "beb393993df58ed7ca7cfbd1a3f783d02f5485fee3ef0886fbae2c2b90e10a91",
+    "csharp-reference-codesign.log": "5f2cb072c09e9645286a91e8c0d2fa7a43ef3dac8048310fc06c919b26ccf400",
+    "csharp-reference-editor-path-menus-csharp-warmup.log": "84ac3f9379ba671a2c8d3f2e576f508851e57319375c5b5a51194ee8522f77b7",
+    "csharp-reference-editor-path-menus-csharp.log": "2e115641db655b3d4e3276670df126cb2dc62c744129b46d321df208e18aa46e",
+    "csharp-reference-editor-path-menus-kotlin-warmup.log": "8cf771f6ab8255e34c1b378a1c3ebadd18b0ed21e449631985e0ff5cb53b1c6c",
+    "csharp-reference-editor-path-menus-kotlin.log": "6c000606b0cba9150224d009d526f8d04c3bb2a761fb8b2a61af06307d7a4f69",
+    "dotnet-build.log": "90ebb43e08829fbf93b49b22c36a029f6790b55617cbe8c1e6de21fb5290450b",
+    "filesystem-menu-regression.log": "f9f1500d08189ac2a79e3082248eff57f0ba635c4575b1bca7daf3ff5ba28fa0",
+    "filesystem-menu-verification.log": "7a458a9c4ec4b3f619f3bb520493e8f3eeba31f032a5f1bef79d03db933c90d8",
+    "official-engine-codesign.log": "be45a001d8c3774ec0068d50d0723969793dfaebdbb70df2b9d2f8f349c459c6",
+    "result.json": "9417702c27f4b2e1478ac525f8ea1c6bd90501169887f6690078ed55897be402"
+  }
+}
