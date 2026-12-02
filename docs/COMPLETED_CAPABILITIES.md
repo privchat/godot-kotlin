@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- Git 更新会显示需要匹配的 Kotlin 源码 SHA-256。显式载入匹配的新库后，真实 Tools 更新只刷新受影响 Kotlin 标签，保留无关标签的重做记录。 [专项证据](../logs/development/beta3-p0-linked-kotlin-rebuilt-target/manifest.json)
+
 - CodeEdit 中可补全已显式声明参数类型的多参数回调调用，并在正文跳转到精确成员、属性、局部声明及上下文扩展。不可见和遗漏更专用候选都保留拒绝。 [多参数菜单证据](../logs/development/beta3-p0-authored-callback-completion/result.json) [专项证据](../logs/development/beta3-p0-authored-callback-navigation/result.json)
 
 - 候选清单完整时，原生 CodeEdit 在接收者后的点或安全点处直接显示成员，保留原编辑并拒绝超预算遗漏声明。 [专项证据](../logs/development/beta3-p0-empty-dot-codeedit/result.json)

@@ -1,0 +1,48 @@
+{
+  "archive_sha256": "17ee51d61f4fe7b19361a4faa42228bb30fd73cf806e9923386198743b12ee90",
+  "archived_original_matches_compiled_old_source": true,
+  "artifacts": {
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codesign.log": "5efe84df2192468f2cbe5afefc6e25a626c74fe3e2b13c81ba560523f0978c4e",
+    "controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "controls.log": "7483b165889a0bfa9a8f1675d42b2e72f32acef33499cf4bc44adc29a96396b2",
+    "exact.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "exact.json": "8e8c861b3caf59c3ab3626d6d9743f3e58a60142430ac91705e7cd152585f3db",
+    "exact.log": "0837321fe756a2f8686c30a5b62018f4da68ae73b9fdcd6d763bde5edbef3170",
+    "existing-sequence.json": "8e8c861b3caf59c3ab3626d6d9743f3e58a60142430ac91705e7cd152585f3db",
+    "existing-sequence.log": "40d8937b15336e4b9baa0775d95413a3e1a3d76b0ecc56b8d5f16b8f62a27e1c"
+  },
+  "codesign_exit": 0,
+  "controls": [
+    "tab-kt-local-mismatch",
+    "tab-kt-local-mixed",
+    "tab-kt-redo"
+  ],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "existing_sequence_on_prior_source_exit": 0,
+  "fixture": {
+    "check.py": "52bbc46d57bfe9e76af09b52a61e897721325ecb8c9f85614068d3b43a1f6e75",
+    "probe.gd": "b7e9e35555a0806feb8132aba3fc4a5cfe7abd9e79f1aeff9810a74656d1f521"
+  },
+  "result": {
+    "after": {
+      "commit": "8d380c14aae17c488b39819f41be4f8f1913aae5",
+      "lib_sha256": "7c64aa68b1c3e0bf0f2951c72490db1123cf27c047d59850284226e07b7c415f",
+      "source_sha256": "82611a0802dcff711e081306817612cc8177ff94170c92eb9baa8b93328db4e3"
+    },
+    "before": {
+      "commit": "57554dd0b0b8563ff4fe01c2b3618ff5efc552e8",
+      "lib_sha256": "6bb56fed266538352c6c36da9eb1c8d717b712c43d2ab9c47f5356890d7958f6",
+      "source_sha256": "50ef78ee86a7feb078db5386156e8079ce4e5d2e4a0b3e7db668bc6825b1ea47"
+    },
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "exit": 0,
+    "head": "incoming",
+    "index_unchanged": false,
+    "kotlin_disk_sha256": "82611a0802dcff711e081306817612cc8177ff94170c92eb9baa8b93328db4e3"
+  },
+  "runner": "python3 -B logs/development/beta3-p0-linked-kotlin-rebuilt-target/check.py --before-build BUILD_ROOT --after-build BUILD_ROOT --evidence JSON",
+  "source_patch_sha256": "664e772f973b07893148ff3ec538acc33a914338310887fdc3e7827511a35d9e",
+  "targeted_reader_redo_replayed": true,
+  "tested_source_base": "b2e64b42da8dc0ce22cf5c6f79ccd7d25ef56d6e"
+}

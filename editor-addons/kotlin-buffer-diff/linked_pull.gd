@@ -108,7 +108,8 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 		operations.append("%s %s" % [operation.capitalize(), path])
 	var open_plan := _open_file_plan(paths, replacements)
 	if not open_plan.has("tabs"):
-		return {"reason": "Close the affected file and resolve any open text tabs before applying the update."}
+		return {"reason": "Close the affected file and resolve any open text tabs before applying the update." \
+			+ str(open_plan.get("reason", ""))}
 	var digest: String = result.get("plan_sha256", "")
 	if digest.length() != 64 or not digest.is_valid_hex_number(false):
 		return {"reason": "The linked Pull tool returned an invalid confirmation ID."}
@@ -650,11 +651,20 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 			var gdscript := known_script and extension == "gd" and script is GDScript
 			var csharp := known_script and extension == "cs" and script.get_class() == "CSharpScript" and _csharp_uses_builtin_editor()
 			var kotlin := known_script and extension == "kt" and _kotlin_compiled_matches(script, target, replacements.get(path, ""))
-			if not (plain_text or json or gdscript or csharp or kotlin) or document.resource_path != target or not path in replacements \
+			if document.resource_path != target or not path in replacements \
 					or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
 					or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
 					or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
 					or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
+				return {}
+			if not (plain_text or json or gdscript or csharp or kotlin):
+				if known_script and extension == "kt" and script.get_class() == "KotlinScript" \
+						and _kotlin_uses_builtin_editor() and script.has_method(&"kotlin_compiled_source_digest"):
+					var compiled: Variant = script.call(&"kotlin_compiled_source_digest", target)
+					if compiled is String and compiled.length() == 64 and compiled.is_valid_hex_number(false):
+						return {"reason": "\nThe loaded Kotlin library does not match the verified incoming source for %s." % target \
+							+ "\nIncoming source SHA-256: " + replacements[path] \
+							+ "\nLoad an independently rebuilt editor library for that source, then review again."}
 				return {}
 			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
 				"script": gdscript or csharp or kotlin, "kotlin": kotlin, "csharp": csharp, "json": json,
