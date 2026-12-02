@@ -1,0 +1,79 @@
+{
+  "baseline": "42ea7a0d391e07841836e829ce142ae4c37f2ef8",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "600b3346544548210be9457693336afbea99ca2afae99e2df6ed6d2ddbae01d9",
+  "binding_sha256": "d73f111ed83ffb4665c9610f40b0d8362085bf9137e5a9617272424781270967",
+  "compiler_plugin_sha256": [
+    "69ce87a053430bc84cf36d5f36dd4f9b46486e4cd1c839a7a5ba05bd07702638",
+    "512510e9aff190fcda949278dba8b685f06bcdfe4eff0a0501797589dd8692bb"
+  ],
+  "sidecar_compile_exit": 0,
+  "scope_coordinates": [
+    "initializer_uses_outer declaration_line=3 exact_utf16=144:151",
+    "inner_branch declaration_line=5 exact_utf16=167:174",
+    "outer_restored declaration_line=3 exact_utf16=192:199",
+    "safe_property actual_selector=true exact_utf16=95:101"
+  ],
+  "sessions": [
+    {
+      "case": "before-caret",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsibranchscope"
+      ],
+      "log": "before-caret-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 246.8,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE type_test=false nullable_guard=false inner_receiver=false restored_outer=false shadowed_local=false this=false safe=false alias=false wrong_branch_refused=true incompatible_refused=true invisible_refused=true omitted_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after-caret",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsibranchscope"
+      ],
+      "log": "after-caret-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 119.8,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE type_test=true nullable_guard=true inner_receiver=true restored_outer=true shadowed_local=true this=true safe=true alias=true wrong_branch_refused=true incompatible_refused=true invisible_refused=true omitted_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "ordinary-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiordinaryscope"
+      ],
+      "log": "ordinary-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 123.8,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_ORDINARY_SCOPE parameter=true block=true dirty_receiver=true local=true this=true member=true safe=true alias=true duplicate_refused=true incompatible_refused=true invisible_refused=true omitted_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_ORDINARY_SCOPE_RESULT failures=0"
+      ]
+    }
+  ]
+}

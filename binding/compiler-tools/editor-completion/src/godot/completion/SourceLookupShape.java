@@ -2,6 +2,7 @@ package godot.completion;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -25,6 +26,8 @@ import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
+import org.jetbrains.kotlin.psi.KtIfExpression;
+import org.jetbrains.kotlin.psi.KtIsExpression;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
@@ -132,7 +135,7 @@ public final class SourceLookupShape {
             if (alias.equals(visibleName)) target = path.asString();
         }
         if (!insideTemplate && lexical == null && target.isEmpty()) return "";
-        var binding = lexical == null || isSelector || isCall ? null : lexical.bindings.get(visibleName);
+        var binding = lexical == null || isSelector || isCall ? null : lexical.selectedBinding;
         if (binding != null) target = "";
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
@@ -158,15 +161,20 @@ public final class SourceLookupShape {
     private static final class FunctionScope {
         private final KtClass owner;
         private final KtFile file;
-        private final TreeMap<String, Binding> bindings = new TreeMap<>();
+        private final KtNameReferenceExpression use;
+        private final ArrayDeque<TreeMap<String, Binding>> frames = new ArrayDeque<>();
         private final TreeSet<String> names = new TreeSet<>();
         private final TreeSet<String> qualifiers = new TreeSet<>();
         private int visited;
+        private boolean visitedUse;
+        private Binding selectedBinding;
         private KtExpression envelope;
 
-        private FunctionScope(KtClass owner, KtFile file) {
+        private FunctionScope(KtClass owner, KtFile file, KtNameReferenceExpression use) {
             this.owner = owner;
             this.file = file;
+            this.use = use;
+            frames.push(new TreeMap<>());
         }
 
         static FunctionScope forUse(KtFile file, KtNameReferenceExpression use) {
@@ -185,8 +193,9 @@ public final class SourceLookupShape {
                 owner = type;
             }
             var body = function.getBodyExpression();
-            if (body == null || function.getTextLength() > MAX_ENVELOPE) return null;
-            var scope = new FunctionScope(owner, file);
+            if (body == null || function.getTextLength() > MAX_ENVELOPE
+                    || !PsiTreeUtil.isAncestor(body, use, false)) return null;
+            var scope = new FunctionScope(owner, file, use);
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
             if (owner != null && !scope.ownerMembers()) return null;
             for (var parameter : function.getValueParameters()) {
@@ -194,22 +203,7 @@ public final class SourceLookupShape {
                         || !scope.bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return null;
             }
             scope.envelope = body;
-            if (body instanceof KtBlockExpression block) {
-                var statements = block.getStatements();
-                if (statements.isEmpty() || statements.size() > 16
-                        || !(statements.get(statements.size() - 1) instanceof KtReturnExpression returned)
-                        || returned.getTargetLabel() != null) return null;
-                scope.envelope = returned.getReturnedExpression();
-                if (scope.envelope == null || !PsiTreeUtil.isAncestor(scope.envelope, use, false)) return null;
-                for (var statement : statements.subList(0, statements.size() - 1)) {
-                    if (!(statement instanceof KtProperty property) || property.isVar()
-                            || property.getDelegateExpression() != null || property.getInitializer() == null
-                            || !scope.expression(property.getInitializer(), false, 0)
-                            || !scope.bind(property.getNameIdentifier(), property.getTypeReference())) return null;
-                }
-            }
-            if (!PsiTreeUtil.isAncestor(scope.envelope, use, false)
-                    || !scope.expression(scope.envelope, false, 0)) return null;
+            if (!scope.expression(body, false, 0) || !scope.visitedUse) return null;
             return scope;
         }
 
@@ -236,7 +230,36 @@ public final class SourceLookupShape {
         private boolean bind(PsiElement name, KtTypeReference type) {
             if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches() || !type(type)) return false;
             int line = 1 + (int) file.getText().substring(0, name.getTextOffset()).chars().filter(ch -> ch == '\n').count();
-            return bindings.putIfAbsent(name.getText(), new Binding(line)) == null;
+            return frames.peek().putIfAbsent(name.getText(), new Binding(line)) == null;
+        }
+
+        private Binding binding(String name) {
+            for (var frame : frames) {
+                var bound = frame.get(name);
+                if (bound != null) return bound;
+            }
+            return null;
+        }
+
+        private boolean block(KtBlockExpression block, int depth) {
+            var statements = block.getStatements();
+            if (statements.size() > 16) return false;
+            frames.push(new TreeMap<>());
+            try {
+                for (var statement : statements) {
+                    if (statement instanceof KtProperty property) {
+                        // The initializer still sees the outer binding before the new name is introduced.
+                        if (property.isVar() || property.getDelegateExpression() != null
+                                || !expression(property.getInitializer(), false, depth)
+                                || !bind(property.getNameIdentifier(), property.getTypeReference())) return false;
+                    } else if (!expression(statement, false, depth)) {
+                        return false;
+                    }
+                }
+                return true;
+            } finally {
+                frames.pop();
+            }
         }
 
         private boolean type(KtTypeReference reference) {
@@ -259,7 +282,12 @@ public final class SourceLookupShape {
         private boolean name(KtNameReferenceExpression reference, boolean selector) {
             String value = reference.getReferencedName();
             if (!SIMPLE_NAME.matcher(value).matches()) return false;
-            if (!selector && bindings.containsKey(value)) return true;
+            var bound = selector ? null : binding(value);
+            if (reference == use) {
+                visitedUse = true;
+                selectedBinding = bound;
+            }
+            if (bound != null) return true;
             if (!selector && owner != null) return false; // Unwritten member receiver is outside this proof.
             names.add(value);
             return true;
@@ -271,6 +299,19 @@ public final class SourceLookupShape {
             if (value instanceof KtNameReferenceExpression reference) return name(reference, selector);
             if (value instanceof KtConstantExpression) return true;
             if (value instanceof KtParenthesizedExpression group) return expression(group.getExpression(), false, nested);
+            if (!selector && value instanceof KtBlockExpression block) return block(block, nested);
+            if (!selector && value instanceof KtReturnExpression returned) {
+                return returned.getTargetLabel() == null && expression(returned.getReturnedExpression(), false, nested);
+            }
+            if (!selector && value instanceof KtIfExpression conditional) {
+                var alternate = conditional.getElse();
+                return expression(conditional.getCondition(), false, nested)
+                        && expression(conditional.getThen(), false, nested)
+                        && (alternate == null || expression(alternate, false, nested));
+            }
+            if (!selector && value instanceof KtIsExpression checked) {
+                return type(checked.getTypeReference()) && expression(checked.getLeftHandSide(), false, nested);
+            }
             if (value instanceof KtStringTemplateExpression template) {
                 for (var entry : template.getEntries()) {
                     var embedded = entry.getExpression();
@@ -283,13 +324,13 @@ public final class SourceLookupShape {
                 boolean provenReceiver = receiver instanceof KtThisExpression explicitThis
                         ? owner != null && explicitThis.getTargetLabel() == null
                         : receiver instanceof KtNameReferenceExpression reference
-                                && bindings.containsKey(reference.getReferencedName());
+                                && binding(reference.getReferencedName()) != null && name(reference, false);
                 return provenReceiver && expression(qualified.getSelectorExpression(), true, nested);
             }
             if (value instanceof KtCallExpression call) {
                 names.add("invoke");
                 if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)
-                        || !name(callee, selector) || (!selector && bindings.containsKey(callee.getReferencedName()))
+                        || !name(callee, selector) || (!selector && binding(callee.getReferencedName()) != null)
                         || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
                         || call.getValueArguments().size() > 16) return false;
                 for (var argument : call.getValueArguments()) {
@@ -298,7 +339,11 @@ public final class SourceLookupShape {
                 }
                 return true;
             }
-            if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS) {
+            if (!selector && value instanceof KtBinaryExpression binary) {
+                var token = binary.getOperationToken();
+                if (token == KtTokens.EQEQ || token == KtTokens.EXCLEQ) names.add("equals");
+                else if (token != KtTokens.ELVIS && token != KtTokens.ANDAND && token != KtTokens.OROR
+                        && token != KtTokens.EQEQEQ && token != KtTokens.EXCLEQEQEQ) return false;
                 return expression(binary.getLeft(), false, nested) && expression(binary.getRight(), false, nested);
             }
             return false;

@@ -1,0 +1,9 @@
+# PSI scope for conditional branches and nested blocks
+
+The official Apple Silicon Godot 4.8-beta3 CodeEdit exercised Kotlin source lookup in a project above the 256-file limit. Both editor sessions used the frozen `42ea7a0d391e07841836e829ce142ae4c37f2ef8` Debug native binding and the same Kotlin/Native and cinterop inputs. The candidate changed the three `SourceLookupShape` classes in the editor compiler plugin. `artifact-reuse.log` records the comparisons. The editor runtime project and tests run without any desktop window.
+
+The PSI sidecar walks bounded expression and statement `if` branches with the current declaration frame. It records only the binding visible at the exact requested leaf, while it collects source dependencies from the conditions and both branches. Each block enters and leaves its own declaration scope. Its typed immutable initializer is visited before the new name is introduced. The sidecar reports syntax and source coordinates. FIR resolves overloads and smart casts using the existing complete candidate proof and source receipts.
+
+The focused CodeEdit fixture exercises nested `is` narrowing, nullable narrowing through `!= null &&`, shadowed and restored typed receivers, a local read shadowing an imported alias, explicit `this`, a safe property read, and a renamed extension. Refusals cover the wrong branch of a type test, an incompatible argument, an invisible extension, and a more specific overload omitted from the allowed index. The fixture checks dirty text and saved sources. The `ordinary-control` session rechecks the preceding R137 workflow. `shape-check.py` independently observes the exact UTF-16 leaf and the correct outer, inner and restored declaration line.
+
+This proof covers the authored condition and block forms in the fixture. More general `when`, loop, assignment, captured lambda, inherited receiver, and unconstrained local inference cases remain pending.

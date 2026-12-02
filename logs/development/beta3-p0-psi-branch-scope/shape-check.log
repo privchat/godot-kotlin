@@ -1,0 +1,4 @@
+initializer_uses_outer declaration_line=3 exact_utf16=144:151
+inner_branch declaration_line=5 exact_utf16=167:174
+outer_restored declaration_line=3 exact_utf16=192:199
+safe_property actual_selector=true exact_utf16=95:101
