@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r124-nav.HUVpJn/stock/parity/editor_tooling.py", line 2436, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r124-nav.HUVpJn/stock/parity/editor_tooling.py", line 2305, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetreceiverspine (KOTLIN_BUDGET_RECEIVER_SPINE_RESULT) exit 1; see /private/tmp/godot-r124-nav.HUVpJn/stock/logs/development/kbudgetreceiverspine.log

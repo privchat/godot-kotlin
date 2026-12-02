@@ -995,6 +995,9 @@ def main():
                    "KOTLIN_BUDGET_GENERIC_RECEIVER_RESULT"))
     probes.append(("kbudgetwherereceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                    "KOTLIN_BUDGET_WHERE_RECEIVER_RESULT"))
+    if args.only == "kbudgetreceiverspine":
+        probes.append(("kbudgetreceiverspine", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_RECEIVER_SPINE_RESULT"))
     if args.only == "kbudgetqualifiedcallreceiver":
         probes.append(("kbudgetqualifiedcallreceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_QUALIFIED_CALL_RECEIVER_RESULT"))
@@ -1069,7 +1072,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1129,6 +1132,28 @@ def main():
                             "interface ZGroupedBudgetOther {\n"
                             "    fun budgetPick(input: Double): Int\n"
                             "}\n")
+                elif mode == "kbudgetreceiverspine":
+                    sources = project / "scripts"
+                    (sources / "chain_middle.kt").unlink()
+                    for index in range(260):
+                        (sources / f"SpineFiller{index:03}.kt").write_text(
+                            f"package proof.spine\nfun unusedSpine{index:03}() = {index}\n")
+                    fixtures = {
+                        "AFactoryString": "fun makeSpineLeaf(text: String): OtherLeaf = OtherLeaf()",
+                        "LeafBase": "open class LeafBase { fun spinePick(value: String): Int = value.length }",
+                        "SpineLeaf": "class SpineLeaf : LeafBase() { fun spinePick(value: Int): Int = value }",
+                        "SpineMiddle": "class SpineMiddle(val child: SpineLeaf = SpineLeaf())",
+                        "SpineHolder": ("class SpineHolder(val child: SpineLeaf = SpineLeaf(), val nested: SpineMiddle = SpineMiddle()) {\n"
+                                        "    val implicit = SpineLeaf()\n"
+                                        "}"),
+                        "OtherLeaf": "class OtherLeaf { fun spinePick(value: Boolean): Int = 17 }",
+                        "SpineExtension": "fun SpineLeaf.spinePick(value: Boolean): Int = if (value) 1 else 0",
+                        "ZFactoryInt": "fun makeSpineLeaf(number: Int): SpineLeaf = SpineLeaf()",
+                        "ZFactoryIdentity": "fun plainIdentity(value: SpineLeaf) = value",
+                        "ZFactoryOpaque": "fun opaqueSpine() = makeSpineLeaf(0)",
+                    }
+                    for name, declaration in fixtures.items():
+                        (sources / f"{name}.kt").write_text(f"package proof.spine\n{declaration}\n")
                 elif mode in ("kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
                               "kbudgetqualifiedcallreceiver"):
                     sources = project / "scripts"
@@ -2233,7 +2258,7 @@ val String.p5244ExternalLength get() = length
                 timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
-            elif mode == "ktypeannotationlookup":
+            elif mode in ("ktypeannotationlookup", "kbudgetreceiverspine"):
                 timeout = 210
             elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle",
                           "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",

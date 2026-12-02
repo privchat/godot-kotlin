@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_function_value_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetreceiverspine":
+		call_deferred("_kotlin_budget_receiver_spine")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver", false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedcallreceiver":
@@ -19742,6 +19744,97 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	_check(scripts.close_file(path) == OK, "failed to close grouped budget probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_receiver_spine() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "budget receiver spine requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var header := "package test.project\nimport proof.spine.SpineHolder\nimport proof.spine.SpineLeaf\n"
+	header += "import proof.spine.spinePick\nimport proof.spine.makeSpineLeaf\nimport proof.spine.plainIdentity\n"
+	var typed := "fun inspect(holder: SpineHolder): Int = holder.child.spinePick(7)\n"
+	var local := "fun inspect(holder: SpineHolder): Int {\n    val chosen: SpineHolder = holder\n"
+	local += "    return chosen.nested.child.spinePick(\"label\")\n}\n"
+	var safe := "fun inspect(holder: SpineHolder?): Int? = holder?.child?.spinePick(\"label\")\n"
+	var factory := "val result = makeSpineLeaf(number = 7).spinePick(true)\n"
+	var identity := "fun inspect(holder: SpineLeaf): Int = plainIdentity(holder).spinePick(7)\n"
+	var matches: Array[bool] = []
+	for fixture in [
+		[typed, "SpineLeaf.kt", "value: Int", 0],
+		[local, "LeafBase.kt", "value: String", 2],
+		[safe, "LeafBase.kt", "value: String", 0],
+		[factory, "SpineExtension.kt", "value: Boolean", 0],
+		[identity, "SpineLeaf.kt", "value: Int", 0],
+	]:
+		var source := header + str(fixture[0])
+		editor.text = source
+		editor.set_caret_line(0)
+		var row := header.count("\n") + int(fixture[3])
+		var symbol := "spinePick"
+		editor.symbol_lookup.emit(symbol, row, editor.get_line(row).rfind(symbol) + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[1])):
+				return false
+			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[2])
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var refused: Array[bool] = []
+	for source in [typed.replace("child", "implicit"), typed.replace("(7)", "(null)"),
+		factory.replace("makeSpineLeaf(number = 7)", "opaqueSpine()")]:
+		editor.text = header + ("import proof.spine.opaqueSpine\n" if "opaqueSpine" in source else "") + source
+		var lookup_row := editor.text.left(editor.text.rfind(".spinePick")).count("\n")
+		refused.append(await _p5295_lookup_refused(editor, base, "spinePick", lookup_row,
+			editor.get_line(lookup_row).rfind("spinePick") + 1))
+	for fixture in [["SpineMiddle.kt", local], ["ZFactoryInt.kt", factory]]:
+		var fixture_path := "res://scripts/" + str(fixture[0])
+		var fixture_text := FileAccess.get_file_as_string(fixture_path)
+		var output := FileAccess.open(fixture_path, FileAccess.WRITE)
+		_check(output != null, "could not hide a spine dependency")
+		if output != null:
+			output.store_string(fixture_text.replace("package proof.spine\n", "package proof.spine\n// " + "x".repeat(16384) + "\n"))
+			output.close()
+		editor.text = header + str(fixture[1])
+		var omitted_row := editor.text.left(editor.text.rfind(".spinePick")).count("\n")
+		refused.append(await _p5295_lookup_refused(editor, base, "spinePick", omitted_row,
+			editor.get_line(omitted_row).rfind("spinePick") + 1))
+		var restore := FileAccess.open(fixture_path, FileAccess.WRITE)
+		_check(restore != null, "could not restore a spine dependency")
+		if restore != null:
+			restore.store_string(fixture_text)
+			restore.close()
+		_check(FileAccess.get_file_as_string(fixture_path) == fixture_text, "spine dependency drifted")
+	var saved := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_RECEIVER_SPINE typed=", matches[0], " local=", matches[1], " safe=", matches[2],
+		" factory=", matches[3], " identity=", matches[4], " inferred_refused=", refused[0],
+		" wrong_input_refused=", refused[1], " opaque_factory_refused=", refused[2],
+		" owner_omitted_refused=", refused[3], " factory_omitted_refused=", refused[4],
+		" disk=", saved, " over_budget=", indexed)
+	_check(not matches.has(false) and not refused.has(false) and saved and indexed,
+		"typed receiver or producer lookup lost the expected declaration or boundary")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "could not close spine probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_RECEIVER_SPINE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

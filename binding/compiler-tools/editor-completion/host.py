@@ -2719,7 +2719,7 @@ def plain_type_parameters(text):
     return names or None
 
 
-def plain_function_parameters(header):
+def plain_function_parameter_types(header):
     """Read a simple named function with no implicit receiver, including one without parameters."""
     declaration = FUNCTION_SCOPE.match(header)
     if declaration is None or not header[declaration.end():declaration.end() + 1].isspace():
@@ -2761,12 +2761,12 @@ def plain_function_parameters(header):
             if tail[cursor] != ",":
                 return None
             cursor = skip_whitespace(tail, cursor + 1)
-    names = set()
+    types = {}
     parameters = function["parameters"]
     cursor = skip_whitespace(parameters, 0)
     while cursor < len(parameters):
         parameter = PLAIN_PARAMETER.match(parameters, cursor)
-        if parameter is None or parameter[1] in names or parameter[1] in KOTLIN_HARD_KEYWORDS:
+        if parameter is None or parameter[1] in types or parameter[1] in KOTLIN_HARD_KEYWORDS:
             return None
         # Reuse the bounded type parser so generic commas remain inside their type. This
         # checks syntax only; scope_types supplies the names for the source closure.
@@ -2776,9 +2776,14 @@ def plain_function_parameters(header):
         end = PARAMETER_END.match(parameters, declared_type[1])
         if end is None:
             return None
-        names.add(parameter[1])
+        types[parameter[1]] = declared_type[0]
         cursor = end.end()
-    return names
+    return types
+
+
+def plain_function_parameters(header):
+    types = plain_function_parameter_types(header)
+    return set(types) if types is not None else None
 
 
 def has_plain_function_parameter(header, name):
@@ -2880,6 +2885,88 @@ def constructor_call_receiver(masked, original, offset):
                                (start + match.start("name"), start + match.end("name")))
 
 
+RECEIVER_SPINE = re.compile(
+    r"(?<![\w.])(?P<root>" + IDENTIFIER.pattern + r")(?P<properties>(?:\s*(?:\?\.|\.)\s*"
+    + IDENTIFIER.pattern + r"){1,4})\Z"
+)
+
+
+class TypedReceiverSpine(NamedTuple):
+    root: str
+    properties: tuple[str, ...]
+    safe: bool
+    start: int
+
+
+def typed_receiver_spine(masked, offset):
+    """Read a short property-only suffix rooted in a typed local or parameter."""
+    end = len(masked[:offset].rstrip()) - 1
+    if end < 0 or masked[end] != ".":
+        return None
+    safe = end > 0 and masked[end - 1] == "?"
+    end = len(masked[:end - safe].rstrip())
+    lower = max(0, end - REFERENCE_INITIALIZER_LIMIT)
+    match = RECEIVER_SPINE.search(masked[lower:end])
+    if match is None or (lower and match.start() == 0):
+        return None
+    start = lower + match.start()
+    before = masked[:start].rstrip()
+    if before and before[-1] not in "=([{,;" and not re.search(r"(?<![\w.])return\Z", before):
+        return None
+    properties = tuple(IDENTIFIER.findall(match["properties"]))
+    if KOTLIN_HARD_KEYWORDS.intersection({match["root"], *properties}):
+        return None
+    return TypedReceiverSpine(match["root"], properties, safe, start)
+
+
+def nested_name_shadow(masked, name):
+    """An opaque local or nested declaration can hide an ordinary source spelling."""
+    depth = 0
+    for event in declaration_scan(masked):
+        if event[0] == "{":
+            depth += 1
+        elif event[0] == "}":
+            depth = max(0, depth - 1)
+        elif depth and event[1] == name:
+            return True
+    return False
+
+
+def own_typed_property(masked, owner, name):
+    """Read exactly one explicit property type on the named ordinary source classifier."""
+    declarations = [item for item in REFERENCE_CLASSIFIER.finditer(masked) if item[2] == owner]
+    if len(declarations) != 1:
+        return None
+    classifier = declarations[0]
+    primary = skip_whitespace(masked, classifier.end())
+    if masked[primary:primary + 1] == "<":
+        return None
+    primary_end = parentheses_end(masked, primary) if masked[primary:primary + 1] == "(" else primary
+    if primary_end is None:
+        return None
+    found = []
+    for declaration in DECLARATION.finditer(masked, classifier.end()):
+        if not declaration[2]:
+            continue
+        property_name, end = callable_declaration_name(masked, declaration.end())
+        if property_name != name:
+            continue
+        if not (primary < declaration.start() < primary_end):
+            scope = enclosing_scopes(masked, masked, declaration.start(), "")
+            if scope is None or len(scope[0]) != 1 or scope[0][0][0] is None:
+                continue
+            class_header = REFERENCE_CLASSIFIER.match(scope[0][0][0])
+            if class_header is None or class_header[2] != owner:
+                continue
+        if masked[end:end + 1] != ":":
+            return None
+        target = anchor_type(masked, skip_whitespace(masked, end + 1), apply_anchor_arguments)
+        if target is None or target[0] is None or re.match(r"by\b", masked[target[1]:]):
+            return None
+        found.append(target[0])
+    return found[0] if len(found) == 1 else None
+
+
 def declaration_signature(masked, start):
     """One callable's parameter list and declared return type, or None when the shape is unreadable."""
     depth = 0
@@ -2896,7 +2983,7 @@ def declaration_signature(masked, start):
     return None
 
 
-def function_candidates(content, name):
+def function_candidates(content, name, *, known_result=False):
     """Signatures of every top-level `fun name(...)`, or None when a declaration has another shape."""
     masked = preserved_mask(content.decode("utf-8", errors="replace"))
     depth = 0
@@ -2912,6 +2999,28 @@ def function_candidates(content, name):
             signature = declaration_signature(masked, event[2])
             if signature is None:
                 return None
+            if known_result:
+                parameters_end = parentheses_end(signature, 0)
+                if parameters_end is None:
+                    return None
+                tail = signature[parameters_end:].strip()
+                if tail.startswith(":"):
+                    declared_result = anchor_type(tail, skip_whitespace(tail, 1), apply_anchor_arguments)
+                    if declared_result is None or declared_result[0] is None or declared_result[1] != len(tail):
+                        return None
+                else:
+                    # A bare parameter result has exactly the authored type of that parameter.
+                    body = event[2] + len(signature)
+                    if tail or masked[body:body + 1] != "=":
+                        return None
+                    end = masked.find("\n", body + 1)
+                    value = masked[body + 1:end if end >= 0 else len(masked)].strip()
+                    parameters = plain_function_parameters("fun " + name + signature.rstrip())
+                    if parameters is None or value not in parameters:
+                        return None
+                    following = skip_whitespace(masked, end + 1) if end >= 0 else len(masked)
+                    if following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None:
+                        return None
             signatures.append(signature)
     return signatures
 
@@ -3397,13 +3506,18 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     receiver_uses = ()
     qualifier = call_receiver(masked, offset)
     construction = None
+    spine = None
     if qualifier is None:
         construction = constructor_call_receiver(masked, active_text, offset)
-        if construction is None:
-            return False
-        qualifier = construction.name, construction.safe, construction.grouped
-        if not construction.package:
-            receiver_uses = (construction.name_span,)
+        if construction is not None:
+            qualifier = construction.name, construction.safe, construction.grouped
+            if not construction.package:
+                receiver_uses = (construction.name_span,)
+        else:
+            spine = typed_receiver_spine(masked, offset)
+            if spine is None:
+                return False
+            qualifier = spine.root, spine.safe, False
     if reference_header is not None:
         _, type_start, type_end, expected, receiver, receiver_span = reference_header
         alias_use = reference_alias_use(masked, type_start, type_end)
@@ -3420,6 +3534,21 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     if scope is None:
         return False
     scopes, terminal_guard = scope
+    inline_header = None
+    if spine is not None or construction is not None:
+        if scopes and (len(scopes) != 1 or scopes[0][0] is None or plain_function_parameters(scopes[0][0]) is None):
+            return False
+        if not scopes:
+            expression_start = spine.start if spine is not None else construction.start
+            line_start = masked.rfind("\n", 0, expression_start) + 1
+            prior = masked[:line_start]
+            prefix = masked[line_start:expression_start].strip()
+            if prior.count("(") != prior.count(")") or prior.count("[") != prior.count("]"):
+                return False
+            if prefix.endswith("=") and plain_function_parameters(prefix[:-1].rstrip()) is not None:
+                inline_header = prefix[:-1].rstrip()
+            elif spine is not None or CONSTRUCTOR_PROPERTY.fullmatch(masked, line_start, expression_start) is None:
+                return False
     external_alias = None
     classifier = None
     qualifier_root = None
@@ -3460,17 +3589,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         arguments = call_arguments(masked, scope_text, stop)
         if arguments is None:
             return False
+        if spine is not None:
+            arguments.update(spine.properties)
         if construction is not None:
-            if scopes and (len(scopes) != 1 or scopes[0][0] is None
-                           or plain_function_parameters(scopes[0][0]) is None):
-                return False
-            if not scopes:
-                construction_start = construction.start
-                property_start = masked.rfind("\n", 0, construction_start) + 1
-                prior = masked[:property_start]
-                if (CONSTRUCTOR_PROPERTY.fullmatch(masked, property_start, construction_start) is None
-                        or prior.count("(") != prior.count(")") or prior.count("[") != prior.count("]")):
-                    return False
             imports = readable_reference_imports(masked)
             if construction.package:
                 qualifier_root = construction.package.partition(".")[0]
@@ -3488,6 +3609,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                     return False
             arguments.update(construction.arguments)
     declaration_headers = [header for header, _ in scopes if header is not None]
+    if inline_header is not None:
+        declaration_headers.append(inline_header)
     guard_openings = [opening for header, opening in scopes if header is None]
     if terminal_guard is not None:
         guard_openings.append(terminal_guard)
@@ -3501,7 +3624,30 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         return False
     if construction is not None and (parameter_receiver or guarded_receiver):
         return False
-    if (safe_call or guarded_receiver or grouped_receiver) and not (parameter_receiver or construction):
+    spine_root_type = None
+    if spine is not None:
+        header = declaration_headers[-1]
+        function = FUNCTION_SCOPE.match(header)
+        if header[skip_whitespace(header, function.end()):].startswith("<"):
+            return False
+    if spine is not None and parameter_receiver:
+        spine_root_type = plain_function_parameter_types(declaration_headers[-1])[receiver]
+    elif spine is not None:
+        if len(scopes) != 1 or guarded_receiver:
+            return False
+        roots = [item for item in LOCAL_BINDING.finditer(masked) if item[1] == receiver]
+        if len(roots) != 1:
+            return False
+        binding = roots[0]
+        spelling = binding[2]
+        if (not masked.startswith("val", binding.start()) or spelling is None or not binding[3]
+                or binding.end() > spine.start or enclosing_scopes(masked, scope_text, binding.start(), receiver) != scope):
+            return False
+        declared = anchor_type(spelling, skip_whitespace(spelling, 1), apply_anchor_arguments)
+        if declared is None or declared[0] is None or declared[1] != len(spelling):
+            return False
+        spine_root_type = declared[0]
+    if (safe_call or guarded_receiver or grouped_receiver) and not (parameter_receiver or construction or spine):
         # The receiver must keep its binding through the type test. Entering a confirmed branch
         # does not introduce a binding, unlike entering another enclosing declaration.
         declarations_of_receiver = [match for match in LOCAL_BINDING.finditer(masked)
@@ -3596,13 +3742,16 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         if view.package in call_scope and name in view.names:
             candidates.append((path, view))
 
+    def snapshot_source(index):
+        return chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
+
     def visible_snapshot(key, scope):
         package, declared = key
         matches = declarations.get(key, ())
         if len(matches) != 1 or any((other, declared) in declarations for other in scope - {package}):
             return None
         index = matches[0]
-        path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
+        path = snapshot_source(index)
         if path is None or path == overlays[0]:
             return None
         try:
@@ -3616,6 +3765,31 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             or any((package, name) in declarations for package in call_scope for name in classifier_names)
             or any(view.unparsed_package or view.nested_comment for view, _, _ in entries)):
         return False
+    spine_dependencies = []
+    if spine is not None:
+        if any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
+            return False
+        owner_type, owner_source, owner_header = spine_root_type, masked, active
+        for selector in (*spine.properties, None):
+            owner_name = owner_type.removesuffix("?")
+            imports = readable_reference_imports(owner_source)
+            if (not IDENTIFIER.fullmatch(owner_name) or imports is None or
+                    nested_name_shadow(owner_source, owner_name)):
+                return False
+            matching = [item for item in imports if item.rpartition(".")[2] == owner_name]
+            if len(matching) > 1 or any(item.endswith(".*") for item in imports):
+                return False
+            package = matching[0].rpartition(".")[0] if matching else owner_header.package
+            owner = (package, owner_name)
+            witness = visible_snapshot(owner, visible_packages(owner_header))
+            if witness is None or not proven_reference_classifier(witness[1], owner_name):
+                return False
+            spine_dependencies.append(owner)
+            if selector is not None:
+                owner_type = own_typed_property(witness[1], owner_name, selector)
+                if owner_type is None:
+                    return False
+                owner_source, owner_header = witness[1], entries[witness[0]][0]
     if classifier is not None:
         classifier_package, classifier_name = classifier
         qualified_construction = construction is not None and bool(construction.package)
@@ -3631,20 +3805,36 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             additional_imports.append(f"{classifier_package}.{classifier_name}")
         witness = visible_snapshot(classifier, {classifier_package} if qualified_construction else call_scope)
         constructor = local_reference_receiver or construction is not None
-        if witness is None or not proven_reference_classifier(witness[1], classifier_name, constructor=constructor):
+        if (construction is not None or spine is not None) and any(
+                view.unparsed_package or view.nested_comment for view, _, _ in entries):
             return False
-        if construction is not None and any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
-            return False
-        if constructor and (classifier_name in bindings
-                or (declaration_headers and has_plain_function_parameter(declaration_headers[-1], classifier_name))
-                or any(event[0] == "fun" and event[1] == classifier_name
-                       for text in (masked, witness[1]) for event in declaration_scan(text))):
-            # A same-name factory or callable value can change the inferred receiver type.
-            return False
-        imports = readable_reference_imports(witness[1])
-        if imports is None:
-            return False
-        additional_imports.extend(imports)
+        if witness is not None and proven_reference_classifier(witness[1], classifier_name, constructor=constructor):
+            if constructor and (classifier_name in bindings
+                    or (declaration_headers and has_plain_function_parameter(declaration_headers[-1], classifier_name))
+                    or any(event[0] == "fun" and event[1] == classifier_name
+                           for text in (masked, witness[1]) for event in declaration_scan(text))):
+                # A same-name factory or callable value can change the inferred receiver type.
+                return False
+            imports = readable_reference_imports(witness[1])
+            if imports is None:
+                return False
+            additional_imports.extend(imports)
+        else:
+            if (construction is None or qualified_construction or receiver in renamed
+                    or not declarations.get(classifier) or nested_name_shadow(masked, receiver)):
+                return False
+            # An explicitly imported producer can be overloaded. Select no winner here:
+            # every visible declaration must be in the snapshot and have an authored result.
+            for package in sorted(call_scope):
+                for index in declarations.get((package, receiver), ()):
+                    path = snapshot_source(index)
+                    if path is None or path == overlays[0]:
+                        return False
+                    try:
+                        if not function_candidates(path.read_bytes(), receiver, known_result=True):
+                            return False
+                    except OSError:
+                        return False
 
     followed_aliases = set()
     wrapper_dependencies = set()
@@ -3803,15 +3993,18 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
                   if (package, item) in declarations)
     queue.extend((name, package, 0) for package, name in sorted(wrapper_dependencies))
-    if external_alias is not None or (reference and receiver) or construction is not None:
-        # An imported nested type can depend on its containing classifier, which is
-        # declared outside the import's immediate package. Keep each possible owner.
-        for imported in [*additional_imports, *IMPORT.findall(masked)]:
+    queue.extend((name, package, 0) for package, name in spine_dependencies)
+    def require_imported_owners(imports, distance):
+        # A nested type's containing classifier can be outside the import's immediate package.
+        for imported in sorted(imports):
             package = ""
             for part in imported.split("."):
                 if (package, part) in declarations:
-                    queue.append((part, package, 0))
+                    queue.append((part, package, distance))
                 package = f"{package}.{part}" if package else part
+
+    if external_alias is not None or (reference and receiver) or construction is not None:
+        require_imported_owners([*additional_imports, *IMPORT.findall(masked)], 0)
     for package, name in aliases:
         # Without an enumerated source target the partial scope cannot prove this import.
         if (package, name) not in declarations:
@@ -3824,6 +4017,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         queue.extend((item, package, distance) for item, package in qualified_declarations(view)
                      if (package, item) in declarations)
         if unqualified:
+            if construction is not None or spine is not None:
+                require_imported_owners(view.imports, distance)
             queue.extend((reference, package, distance)
                          for reference in sorted(view.references) for package in sorted(visible_packages(view))
                          if (package, reference) in declarations)
@@ -3832,7 +4027,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver or construction is not None:
+    if reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver or construction is not None or spine is not None:
         # Expected types and smart casts can come from other declarations in the active scope.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)

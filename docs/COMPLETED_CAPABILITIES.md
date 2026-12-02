@@ -153,6 +153,8 @@
 
 - 超预算 CodeEdit 可以解析完整包路径指定的顶层构造接收者，覆盖直接构造、分组安全调用及次构造的成员或扩展重载。实测精确跳转及未保存文本保全，并拒绝根参数重绑定、嵌套命名空间、模板与遗漏工厂。 [实跑](../logs/development/beta3-p0-qualified-call-receiver/manifest.json)
 
+- 超预算 CodeEdit 能从显式类型参数或不可变局部值沿源码属性链定位继承成员，也能从显式导入、返回类型可核验的源码工厂定位精确成员或扩展重载。实测空安全调用、重载工厂、返回形参本身的工厂和未保存内容保全。不可核验的属性和工厂、错误实参及候选漏收继续拒绝。 [实跑](../logs/development/beta3-p0-typed-receiver-spine/manifest.json)
+
 - 无 package 声明的 Kotlin 文件可在超预算 CodeEdit 中沿已核验的同包函数类型别名链跳到精确重载。实测私有、缺失和漏收目标拒绝，保全未保存编辑。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)
