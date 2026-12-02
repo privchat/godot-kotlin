@@ -681,6 +681,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
             new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
 
+        // These closed value wrappers contain text or a borrowed numeric RID, never a live object reference.
+        private static final Set<FqName> DETACHED_GODOT_VALUE_TYPES = Set.of(
+            new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
+            new FqName("godot.scripting.RID"));
+
         private static final Set<FqName> PACKED_ARGUMENT_TYPES = Set.of(
             new FqName("godot.scripting.PackedByteArray"),
             new FqName("godot.scripting.PackedInt32Array"),
@@ -891,6 +896,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return name != null && ACCESSOR_MATH_TYPES.contains(name);
         }
 
+        private static boolean isDetachedGodotValueType(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            return name != null && DETACHED_GODOT_VALUE_TYPES.contains(name);
+        }
+
         private boolean isAccessorArgumentType(IrType type) {
             if (isDebuggerScalar(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
@@ -941,7 +951,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isAccessorCollectionItem(IrType type, int depth, boolean allowDynamicLeaf) {
-            if (isDebuggerScalar(type) || isAccessorMathType(type)) return true;
+            if (isDebuggerScalar(type) || isAccessorMathType(type) || isDetachedGodotValueType(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
             // List and Map keep their dynamic leaf allowance. A tuple only admits
@@ -1160,12 +1170,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var type = argument.getType();
                 if (argument.getKind() == IrParameterKind.ExtensionReceiver) {
                     if (!formals.isEmpty() || !(isDetachedObjectArgument(type) || isAccessorMathType(type) ||
-                        isDetachedFixedArrayArgument(type))) return null;
+                        isDetachedFixedArrayArgument(type) || isDetachedGodotValueType(type))) return null;
                     // The function's compiler-owned extension receiver is the Kotlin
                     // this. It must not replace the engine invocation's instance.
                     formals.add(new DetachedFormal(argument, "this"));
                 } else if (argument.getKind() == IrParameterKind.Regular &&
                     (isDebuggerScalar(type) || isDetachedObjectArgument(type) || isAccessorMathType(type) ||
+                        isDetachedGodotValueType(type) ||
                         isDetachedContainerArgument(type) || isDetachedValueTuple(type, 0))) {
                     arguments.add(argument);
                 } else {

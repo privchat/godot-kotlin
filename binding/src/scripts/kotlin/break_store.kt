@@ -11966,6 +11966,45 @@ class BreakStore : GodotScript() {
         return "$reply:${pack?.first?.size ?: -1}:$customReads" // mixed snapshot callback caller
     }
 
+    private var nativeValueCallback: (godot.scripting.NodePath.(
+        godot.scripting.StringName?, godot.scripting.RID,
+        Pair<godot.scripting.StringName, godot.scripting.NodePath?>,
+    ) -> Int)? = null
+
+    fun kotlin_debug_store_native_values(): String {
+        nativeValueCallback = { name, token, route ->
+            val score = (if (path.isNotEmpty()) 1 else 0) + (if (name != null) 2 else 0) +
+                (if (token.isValid) 4 else 0) + (if (route.second != null) 8 else 0)
+            check(score > 0) // native value callback stop
+            score
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_native_values(): String {
+        val callback = nativeValueCallback ?: return "cleared"
+        val base = godot.scripting.NodePath("/root/World:transform:origin")
+        val anchor = godot.scripting.StringName("socket/next")
+        val allocated = godot.api.PhysicsServer2D.circleShapeCreate()
+        check(allocated.isValid)
+        val initialized = try {
+            godot.api.PhysicsServer2D.shapeSetData(allocated, 11.0)
+            println("AUTHORED_CONDITIONS_RID_ALLOCATED ${allocated.id}")
+            val route = anchor to godot.scripting.NodePath("route/branch:socket")
+            base.callback(godot.scripting.StringName("层级/ready"), allocated, route) // native value callback live
+        } finally {
+            godot.api.PhysicsServer2D.freeRid(allocated)
+            println("AUTHORED_CONDITIONS_RID_RELEASED ${allocated.id}")
+        }
+        val invalid = base.callback(null, godot.scripting.RID(0L), anchor to null) // native value callback invalid
+        return "$initialized:$invalid" // native value callback caller
+    }
+
+    fun kotlin_debug_clear_native_values(): String {
+        nativeValueCallback = null
+        return "cleared"
+    }
+
     private var fixedArrayCallback: (IntArray.(Array<Pair<godot.scripting.Vector2i, String?>>, BooleanArray) -> Int)? = null
 
     fun kotlin_debug_store_fixed_arrays(): String {

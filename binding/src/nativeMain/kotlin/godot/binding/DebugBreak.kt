@@ -202,6 +202,15 @@ internal fun snapshotDebugArray(value: Any?): CValue? {
     }
 }
 
+private fun detachedGodotDebugValue(value: Any?, budget: AccessorCollectionBudget? = null): CValue? = when (value) {
+    is godot.scripting.StringName ->
+        if (budget?.text(value.text.length) == false) null else CValue.Name(value.text)
+    is godot.scripting.NodePath ->
+        if (budget?.text(value.path.length) == false) null else CValue.Prop(NodePathValue(value))
+    is godot.scripting.RID -> CValue.Prop(RidPropValue(value.id))
+    else -> null
+}
+
 private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
     debugArrayView(value)?.let { return it.capture(depth, budget) }
     if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
@@ -217,7 +226,8 @@ private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollect
     }
     val scalar = scalarAccessorItem(value)
     if (scalar != null) return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
-    return mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
+    return detachedGodotDebugValue(value, budget)
+        ?: mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }
 
 private val singletonAccessorListClass = listOf(Unit)::class
@@ -273,7 +283,8 @@ internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
     is GodotObject -> snapshotAuthoredObject(value)
     // Only final Godot math values have a component snapshot. Arbitrary objects and
     // containers remain unavailable without consulting their fields or rendering them.
-    else -> if (mapComponentScalar(value)) value else mathComponents(value)?.let { (kind, components) ->
+    else -> if (mapComponentScalar(value)) value else detachedGodotDebugValue(value)
+        ?: mathComponents(value)?.let { (kind, components) ->
         CValue.Prop(mathPropOf(kind, components))
     }
 }

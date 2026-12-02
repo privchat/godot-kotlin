@@ -2893,6 +2893,44 @@ def detached_mixed_snapshot_callbacks(source):
     }, expected
 
 
+def detached_native_value_callbacks(source):
+    store = "kotlin_debug_store_native_values"
+    invoke = "kotlin_debug_invoke_native_values"
+    clear = "kotlin_debug_clear_native_values"
+
+    def loc(label):
+        return next(i for i, line in enumerate(source, 1)
+                    if line.endswith("// native value callback " + label))
+
+    stop, live, invalid, caller = map(loc, ("stop", "live", "invalid", "caller"))
+    function = "lambda in " + store
+    return {
+        "anchors": [stop, caller],
+        "calls": [[store], [invoke], [clear]],
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, stop, function, STORE, live, invoke],
+                                 [6, STORE, stop, function, STORE, invalid, invoke],
+                                 [3, STORE, caller, invoke]],
+        "unique_locals": ["this", "name", "token", "route", "score", "initialized", "invalid"],
+        "variant_frame_prefix": "lambda in ",
+        "variant_values": {
+            "this": ['NodePath("/root/World:transform:origin")'] * 2,
+            "name": ['&"层级/ready"', "null"],
+            "token": ["<allocated-rid>", "RID()"],
+            "route": ['[&"socket/next", NodePath("route/branch:socket")]', '[&"socket/next", null]'],
+        },
+        "expected_variants": [[stop, name, kind] for name, kind in
+                              (("this", "NodePath"), ("name", "StringName"), ("token", "RID"), ("route", "Array"),
+                               ("this", "NodePath"), ("name", "Nil"), ("token", "RID"), ("route", "Array"))],
+        "present_locals": {stop: ["this", "name", "token", "route", "score"], caller: ["initialized", "invalid"]},
+        "absent_locals": {stop: ["initialized", "invalid"], caller: ["this", "score"]},
+        "verify_rid_lifetime": True,
+        "results": ["stored", "15:1", "cleared"],
+    }, [([STORE, stop, function], {"score": 15, "initialized": None, "invalid": None}),
+        ([STORE, stop, function], {"score": 1, "initialized": None, "invalid": None}),
+        ([STORE, caller, invoke], {"score": None, "initialized": 15, "invalid": 1})]
+
+
 def detached_fixed_array_callbacks(source):
     store = "kotlin_debug_store_fixed_arrays"
     invoke = "kotlin_debug_invoke_fixed_arrays"
@@ -6826,6 +6864,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-object-receiver-callbacks": detached_object_receiver_callbacks,
     "detached-psi-signature-callbacks": detached_psi_signature_callbacks,
+    "detached-native-value-callbacks": detached_native_value_callbacks,
     "detached-fixed-array-callbacks": detached_fixed_array_callbacks,
     "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,

@@ -1,0 +1,149 @@
+{
+  "headless": true,
+  "base_commit": "5fdfd1f0e80f05a301188f545d06263d3e6ef483",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "9c15cae454d089bf12289cac2039e4fc895c894a609186669f3b875f1eef484d",
+  "before_exit": 1,
+  "case_exits": {
+    "detached-mixed-snapshot-callbacks": 0,
+    "detached-math-receiver-callback": 0,
+    "detached-native-value-callbacks": 0,
+    "detached-fixed-array-callbacks": 0,
+    "detached-general-object-callback-frames": 0,
+    "detached-object-receiver-callbacks": 0,
+    "property-container-accessor-receivers": 0,
+    "property-handle-setter-arguments": 0
+  },
+  "stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11978,
+      "lambda in kotlin_debug_store_native_values",
+      "res://scripts/break_store.kt",
+      11994,
+      "kotlin_debug_invoke_native_values"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11978,
+      "lambda in kotlin_debug_store_native_values",
+      "res://scripts/break_store.kt",
+      11999,
+      "kotlin_debug_invoke_native_values"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12000,
+      "kotlin_debug_invoke_native_values"
+    ]
+  ],
+  "typed_values": [
+    [
+      11978,
+      "this",
+      "NodePath",
+      "NodePath(\"/root/World:transform:origin\")",
+      true
+    ],
+    [
+      11978,
+      "name",
+      "StringName",
+      "&\"\u5c42\u7ea7/ready\"",
+      true
+    ],
+    [
+      11978,
+      "token",
+      "RID",
+      "RID(115964116992)",
+      true
+    ],
+    [
+      11978,
+      "route",
+      "Array",
+      "[&\"socket/next\", NodePath(\"route/branch:socket\")]",
+      true
+    ],
+    [
+      11978,
+      "this",
+      "NodePath",
+      "NodePath(\"/root/World:transform:origin\")",
+      true
+    ],
+    [
+      11978,
+      "name",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11978,
+      "token",
+      "RID",
+      "RID()",
+      true
+    ],
+    [
+      11978,
+      "route",
+      "Array",
+      "[&\"socket/next\", null]",
+      true
+    ]
+  ],
+  "released_rid": "115964116992",
+  "done": [
+    [
+      "stored",
+      "15:1",
+      "cleared"
+    ],
+    "headless",
+    0
+  ],
+  "raw_archive_sha256": "4a8e317bb06104388fdd3542d858791b9ac21bc3551e0fd4f37c750b8b3c24e6",
+  "raw_file_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "0bea251c199abec5473b87d19bb0a4011cc45f7a45a1549e42ae0ef11b319f8b",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "9a50116d4b9b60c1d2767f2cec00a3f05493ea34065d67e100cb5a659af9fa93",
+    "before-engine.log": "4f746ce0766689ad16894884cbc00255aab3911b5f21d3b7614c391f443006f5",
+    "before-runner.log": "73715145f08f46e86176bea3932883da7dc565d10e1478a2c6fda07ed785e974",
+    "before-setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "detached-fixed-array-callbacks-engine.log": "774a471f24a916a8fc008e2d629bf7bf10995e0d4418343797be9a8c9f556854",
+    "detached-fixed-array-callbacks-runner.log": "19110d3699edb18d38ce79090122358e7d0d3e4bdd6f78456624e95661e1a1b8",
+    "detached-fixed-array-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-general-object-callback-frames-engine.log": "1e00f7b57f415fca222d75e43c4eea4c4b0e001c1d87b3dd81be1abc58851a15",
+    "detached-general-object-callback-frames-runner.log": "4b40a5e162da84469c7dbac05560c0bd9cfc647ea241e5bd2583c9a17149960f",
+    "detached-general-object-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-math-receiver-callback-engine.log": "600965a231c75a95397922a39838561683b990fb95f33c9a81816dadff2d916b",
+    "detached-math-receiver-callback-runner.log": "05d05dc5c3adb8dcbfe9841d4c57c53a4ed4f24522157005ce5b0a6475c34853",
+    "detached-math-receiver-callback.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-mixed-snapshot-callbacks-engine.log": "b7bce10c490e3750deb11fdb191261788087bf1308582d1fb2ad03eb39372975",
+    "detached-mixed-snapshot-callbacks-runner.log": "4c5d98856d02dd693005463c8818a613f0f0a7b3d3f6b8956002e7ccb28bcc6e",
+    "detached-mixed-snapshot-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-native-value-callbacks-engine.log": "a4e4cb87f3880e9042a23a6b90d73fb8772222ceae4906eb5a9da75d8c5ec43f",
+    "detached-native-value-callbacks-runner.log": "5e2729656dc8908496ef29a057f0ae25e36806ac151eeb58c190b8af76d64b17",
+    "detached-native-value-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-object-receiver-callbacks-engine.log": "4d603b43c21b41eff68fa45d3d016865bd9af0523922daaec7c0bdcdf246e785",
+    "detached-object-receiver-callbacks-runner.log": "e7a72f2b76273f07d0309ae94697a8e42392e92668bc6ce11af188a4f399e734",
+    "detached-object-receiver-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-container-accessor-receivers-engine.log": "0d8b9eab444cad937f622b47763a05421f35510a088e2966c6c2d5f355dcdf11",
+    "property-container-accessor-receivers-runner.log": "1b8c946204adc5f64f494451087e02b2d7caffa26cb1f85e4c1204f99e0ed98a",
+    "property-container-accessor-receivers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-handle-setter-arguments-engine.log": "f7f105e8f1d2dd801305c8adf0c1989ce091587106f112312671b40af575e320",
+    "property-handle-setter-arguments-runner.log": "2a59c1b67f69c4114dbcf6dce73b2a3b7912d3baf4e2cdbec4813f5926fdaca2",
+    "property-handle-setter-arguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}
