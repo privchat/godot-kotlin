@@ -4649,6 +4649,8 @@ class LookupShape(NamedTuple):
     aliases: tuple[tuple[str, tuple[str, str]], ...]
     dependencies: LambdaDependencies
     qualified: set[tuple[str, ...]]
+    owner: tuple[str, str] | None = None
+    local_line: int = 0
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted):
@@ -4691,35 +4693,63 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted):
     format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
-    if shape is None or len(rows) > 4 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
+    if shape is None or len(rows) > 269 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
         return None
     envelope_start, envelope_end = int(shape[3]), int(shape[4])
     if not 0 <= envelope_start <= start < end <= envelope_end <= len(units) // 2:
         return None
     expression = units[envelope_start * 2:envelope_end * 2].decode("utf-16-le")
-    dependencies = closed_lambda_dependencies(expression, inherited_bindings=())
-    if dependencies is None:
-        return None
-    qualifiers = dependencies.qualified | {
-        tuple(QUALIFIED_SEPARATOR.split(name)) for name in INDEX_QUALIFIED_REFERENCE.findall(preserved_mask(expression))}
-    if any(len(reference) > 17 for reference in qualifiers):
-        return None
     import_pattern = r"ALIAS\t([A-Za-z_][A-Za-z_0-9]*)\t([A-Za-z_0-9.]+)"
+    lexical_pattern = r"LEXICAL\t(\d{1,6})\t([A-Za-z_0-9.]*)\t([A-Za-z_0-9]*)"
     aliases = {}
+    scoped_names = set()
+    qualifiers = set()
+    lexical = None
     for row in rows:
         item = re.fullmatch(import_pattern, row)
-        if item is None or item[1] in aliases:
+        if item is not None and lexical is None:
+            package, _, declared = item[2].rpartition(".")
+            if len(aliases) >= 4 or item[1] in aliases or not package or not declared:
+                return None
+            aliases[item[1]] = (package, declared)
+            continue
+        item = re.fullmatch(lexical_pattern, row)
+        if item is not None and lexical is None and possible_template:
+            lexical = item
+            continue
+        if lexical is not None and row.startswith("NAME\t") and IDENTIFIER.fullmatch(row[5:]):
+            scoped_names.add(row[5:])
+            continue
+        if lexical is not None and row.startswith("QUAL\t"):
+            parts = tuple(row[5:].split("."))
+            if 2 <= len(parts) <= 17 and all(IDENTIFIER.fullmatch(part) for part in parts):
+                qualifiers.add(parts)
+                continue
+        return None
+    local_line = 0
+    owner = None
+    if lexical is None:
+        dependencies = closed_lambda_dependencies(expression, inherited_bindings=())
+        if dependencies is None:
             return None
-        package, _, declared = item[2].rpartition(".")
-        if not package or not declared:
+        qualifiers = dependencies.qualified | {
+            tuple(QUALIFIED_SEPARATOR.split(name)) for name in INDEX_QUALIFIED_REFERENCE.findall(preserved_mask(expression))}
+        if any(len(reference) > 17 for reference in qualifiers):
             return None
-        aliases[item[1]] = (package, declared)
-    target = aliases.get(symbol)
+    else:
+        local_line = int(lexical[1])
+        if local_line and (shape[5] != "read" or local_line > original.count("\n") + 1):
+            return None
+        owner = (lexical[2], lexical[3]) if lexical[3] else None
+        if not owner and lexical[2]:
+            return None
+        dependencies = LambdaDependencies(scoped_names, set(), set(), qualifiers)
+    target = None if local_line else aliases.get(symbol)
     if (target is not None and shape[5] != "call"
             or shape[8] != ".".join(target or ()) or (shape[7] == "alias" and target is None)
             or (target is None and not possible_template)):
         return None
-    return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers)
+    return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line)
 
 
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
@@ -4780,7 +4810,12 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
         add(name, package, 0)
     for _, (package, name) in shape.aliases:
         add(name, package, 0)
-    return bool(queue) and walk_lookup_closure(queue, entries, declarations, depth_limit, expand)
+    if shape.owner is not None:
+        if shape.owner not in declarations or not expand(active, 0):
+            return False
+        package, name = shape.owner
+        add(name, package, 0)
+    return bool(queue or shape.local_line) and walk_lookup_closure(queue, entries, declarations, depth_limit, expand)
 
 
 def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), lookup_qualified=(), drops=None):
@@ -5033,6 +5068,10 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         lookup_dependencies = tuple(sorted(lookup_shape.dependencies.names))
         lookup_qualified = lookup_shape.qualified | {
             tuple(package.split(".")) + (declared,) for _, (package, declared) in lookup_shape.aliases}
+        if lookup_shape.owner is not None:
+            package, declared = lookup_shape.owner
+            if package:
+                lookup_qualified.add(tuple(package.split(".")) + (declared,))
     indexed = []
     seen_small = set()
     large_mirror_groups = defaultdict(list)
@@ -5497,6 +5536,11 @@ def main():
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
                                    request_deadline=lookup_deadline if psi_attempted else None)
+                    if result and lookup_shape is not None and lookup_shape.local_line:
+                        location = re.compile(
+                            rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")
+                        if sum(bool(location.fullmatch(row)) for row in result.splitlines()) != 1:
+                            result = ""
                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):
                         # A declaration's own file can stay unchanged while a separate type
                         # dependency changes the inferred receiver or a checked candidate.

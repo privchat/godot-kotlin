@@ -3,6 +3,7 @@ package godot.completion;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -10,20 +11,34 @@ import org.jetbrains.kotlin.cli.FrontendConfigurationKeysKt;
 import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles;
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment;
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer;
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.lexer.KtTokens;
+import org.jetbrains.kotlin.psi.KtBinaryExpression;
+import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtCallExpression;
+import org.jetbrains.kotlin.psi.KtClass;
+import org.jetbrains.kotlin.psi.KtClassBody;
+import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
+import org.jetbrains.kotlin.psi.KtNullableType;
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
+import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
+import org.jetbrains.kotlin.psi.KtThisExpression;
+import org.jetbrains.kotlin.psi.KtTypeReference;
+import org.jetbrains.kotlin.psi.KtUserType;
 
 /** Extracts a bounded authored use shape. Only the subsequent compiler run can resolve it. */
 public final class SourceLookupShape {
@@ -68,9 +83,10 @@ public final class SourceLookupShape {
         boolean isCall = reference.getParent() instanceof KtCallExpression call && call.getCalleeExpression() == reference;
         boolean isSelector = reference.getParent() instanceof KtQualifiedExpression scope
                 && scope.getSelectorExpression() == reference;
-        if (!isCall && (!insideTemplate || isSelector)) return "";
+        if (!isCall && !insideTemplate) return "";
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
         KtExpression envelope;
+        FunctionScope lexical = null;
         if (top instanceof KtProperty property && property.getDelegateExpression() == null
                 && property.getReceiverTypeReference() == null && property.getContextParameters().isEmpty()) {
             envelope = property.getInitializer();
@@ -78,10 +94,14 @@ public final class SourceLookupShape {
                 && function.getReceiverTypeReference() == null && function.getValueParameters().isEmpty()
                 && function.getTypeParameters().isEmpty() && function.getContextParameters().isEmpty()) {
             envelope = function.getBodyExpression();
+        } else if (insideTemplate) {
+            lexical = FunctionScope.forUse(file, reference);
+            if (lexical == null) return "";
+            envelope = lexical.envelope;
         } else {
             return "";
         }
-        if (envelope == null || envelope.getTextLength() > MAX_ENVELOPE
+        if ((!isCall && isSelector && lexical == null) || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
                 || !PsiTreeUtil.isAncestor(envelope, reference, false)
                 || PsiTreeUtil.getParentOfType(reference, KtLambdaExpression.class, true, KtFile.class) != null) return "";
 
@@ -113,12 +133,175 @@ public final class SourceLookupShape {
             if (alias.equals(visibleName)) target = path.asString();
         }
         if (!insideTemplate && target.isEmpty()) return "";
+        var binding = lexical == null || isSelector || isCall ? null : lexical.bindings.get(visibleName);
+        if (binding != null) target = "";
         var range = envelope.getTextRange();
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
                 .append(isCall ? "call" : "read").append('\t').append(visibleName).append('\t')
                 .append(insideTemplate ? "template" : "alias").append('\t').append(target).append('\n');
         for (String alias : aliases) out.append("ALIAS\t").append(alias).append('\n');
+        if (lexical != null) {
+            out.append("LEXICAL\t").append(binding == null ? 0 : binding.line()).append('\t');
+            if (lexical.owner != null) out.append(file.getPackageFqName().asString()).append('\t').append(lexical.owner.getName());
+            else out.append('\t');
+            out.append('\n');
+            for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
+            for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
+        }
         return out.toString();
+    }
+
+    private record Binding(int line) {}
+
+    /** PSI nodes supply the lexical environment; this witness never resolves a symbol. */
+    private static final class FunctionScope {
+        private final KtClass owner;
+        private final KtFile file;
+        private final TreeMap<String, Binding> bindings = new TreeMap<>();
+        private final TreeSet<String> names = new TreeSet<>();
+        private final TreeSet<String> qualifiers = new TreeSet<>();
+        private int visited;
+        private KtExpression envelope;
+
+        private FunctionScope(KtClass owner, KtFile file) {
+            this.owner = owner;
+            this.file = file;
+        }
+
+        static FunctionScope forUse(KtFile file, KtNameReferenceExpression use) {
+            var function = PsiTreeUtil.getParentOfType(use, KtNamedFunction.class, true, KtFile.class);
+            if (function == null || function.getReceiverTypeReference() != null
+                    || !function.getContextParameters().isEmpty() || !function.getTypeParameters().isEmpty()
+                    || function.hasModifier(KtTokens.SUSPEND_KEYWORD) || function.getValueParameters().size() > 16) return null;
+
+            KtClass owner = null;
+            if (function.getParent() != file) {
+                if (!(function.getParent() instanceof KtClassBody body) || !(body.getParent() instanceof KtClass type)
+                        || type.getParent() != file || type.isInterface() || type.getName() == null
+                        || !SIMPLE_NAME.matcher(type.getName()).matches() || type.hasModifier(KtTokens.INNER_KEYWORD)
+                        || type.hasModifier(KtTokens.DATA_KEYWORD) || !type.getTypeParameters().isEmpty()
+                        || !type.getSuperTypeListEntries().isEmpty() || !type.getContextReceivers().isEmpty()) return null;
+                owner = type;
+            }
+            var body = function.getBodyExpression();
+            if (body == null || function.getTextLength() > MAX_ENVELOPE) return null;
+            var scope = new FunctionScope(owner, file);
+            if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
+            if (owner != null && !scope.ownerMembers()) return null;
+            for (var parameter : function.getValueParameters()) {
+                if (parameter.isVarArg() || parameter.hasDefaultValue()
+                        || !scope.bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return null;
+            }
+            scope.envelope = body;
+            if (body instanceof KtBlockExpression block) {
+                var statements = block.getStatements();
+                if (statements.isEmpty() || statements.size() > 16
+                        || !(statements.get(statements.size() - 1) instanceof KtReturnExpression returned)
+                        || returned.getTargetLabel() != null) return null;
+                scope.envelope = returned.getReturnedExpression();
+                if (scope.envelope == null || !PsiTreeUtil.isAncestor(scope.envelope, use, false)) return null;
+                for (var statement : statements.subList(0, statements.size() - 1)) {
+                    if (!(statement instanceof KtProperty property) || property.isVar()
+                            || property.getDelegateExpression() != null || property.getInitializer() == null
+                            || !scope.expression(property.getInitializer(), false, 0)
+                            || !scope.bind(property.getNameIdentifier(), property.getTypeReference())) return null;
+                }
+            }
+            if (!PsiTreeUtil.isAncestor(scope.envelope, use, false)
+                    || !scope.expression(scope.envelope, false, 0)) return null;
+            return scope;
+        }
+
+        private boolean ownerMembers() {
+            if (owner.getDeclarations().size() > 32) return false;
+            for (var declaration : owner.getDeclarations()) {
+                if (declaration instanceof KtNamedFunction member) {
+                    if (member.getReceiverTypeReference() != null || !member.getTypeParameters().isEmpty()
+                            || !member.getContextParameters().isEmpty() || member.hasModifier(KtTokens.SUSPEND_KEYWORD)
+                            || !type(member.getTypeReference()) || member.getValueParameters().size() > 16) return false;
+                    for (var param : member.getValueParameters()) {
+                        if (param.isVarArg() || param.hasDefaultValue() || !type(param.getTypeReference())) return false;
+                    }
+                } else if (declaration instanceof KtProperty property) {
+                    if (property.getReceiverTypeReference() != null || property.getDelegateExpression() != null
+                            || !property.getContextParameters().isEmpty() || !type(property.getTypeReference())) return false;
+                } else {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private boolean bind(PsiElement name, KtTypeReference type) {
+            if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches() || !type(type)) return false;
+            int line = 1 + (int) file.getText().substring(0, name.getTextOffset()).chars().filter(ch -> ch == '\n').count();
+            return bindings.putIfAbsent(name.getText(), new Binding(line)) == null;
+        }
+
+        private boolean type(KtTypeReference reference) {
+            if (reference == null) return false;
+            var type = reference.getTypeElement();
+            if (type instanceof KtNullableType nullable) type = nullable.getInnerType();
+            if (!(type instanceof KtUserType user)) return false;
+            var segments = new ArrayList<String>();
+            for (var part = user; part != null; part = part.getQualifier()) {
+                String name = part.getReferencedName();
+                if (name == null || !SIMPLE_NAME.matcher(name).matches() || !part.getTypeArguments().isEmpty()
+                        || segments.size() >= 17) return false;
+                segments.add(0, name);
+            }
+            names.addAll(segments);
+            if (segments.size() > 1) qualifiers.add(String.join(".", segments));
+            return true;
+        }
+
+        private boolean name(KtNameReferenceExpression reference, boolean selector) {
+            String value = reference.getReferencedName();
+            if (!SIMPLE_NAME.matcher(value).matches()) return false;
+            if (!selector && bindings.containsKey(value)) return true;
+            if (!selector && owner != null) return false; // Unwritten member receiver is outside this proof.
+            names.add(value);
+            return true;
+        }
+
+        private boolean expression(KtExpression value, boolean selector, int depth) {
+            if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
+            int nested = depth + 1;
+            if (value instanceof KtNameReferenceExpression reference) return name(reference, selector);
+            if (value instanceof KtConstantExpression) return true;
+            if (value instanceof KtParenthesizedExpression group) return expression(group.getExpression(), false, nested);
+            if (value instanceof KtStringTemplateExpression template) {
+                for (var entry : template.getEntries()) {
+                    var embedded = entry.getExpression();
+                    if (embedded != null && !expression(embedded, false, nested)) return false;
+                }
+                return true;
+            }
+            if (value instanceof KtQualifiedExpression qualified) {
+                var receiver = qualified.getReceiverExpression();
+                boolean provenReceiver = receiver instanceof KtThisExpression explicitThis
+                        ? owner != null && explicitThis.getTargetLabel() == null
+                        : receiver instanceof KtNameReferenceExpression reference
+                                && bindings.containsKey(reference.getReferencedName());
+                return provenReceiver && expression(qualified.getSelectorExpression(), true, nested);
+            }
+            if (value instanceof KtCallExpression call) {
+                names.add("invoke");
+                if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)
+                        || !name(callee, selector) || (!selector && bindings.containsKey(callee.getReferencedName()))
+                        || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
+                        || call.getValueArguments().size() > 16) return false;
+                for (var argument : call.getValueArguments()) {
+                    if (argument.getSpreadElement() != null
+                            || !expression(argument.getArgumentExpression(), false, nested)) return false;
+                }
+                return true;
+            }
+            if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS) {
+                return expression(binary.getLeft(), false, nested) && expression(binary.getRight(), false, nested);
+            }
+            return false;
+        }
     }
 }

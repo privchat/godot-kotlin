@@ -77,7 +77,7 @@ GridMap 的 `getMeshes(owner)`、`getBakeMeshes(owner)` 与 MeshLibrary 的 `get
 
 Kotlin/Native 附件跳转校验唯一的 KLIB 与源码归档配对、内容摘要和 UTF-16 声明范围。普通别名可定位含已支持标点的反引号声明。新增验收覆盖尾部感叹号函数、词段间插入脱字符的可写扩展属性，以及含等号的类主构造器。属性读取落到声明，直接赋值和复合写回落到显式 setter。声明名称、构造器所有者及 setter 坐标均须匹配。构造器参数类型可由内建类型、限定名或唯一显式导入核对时，要求源码类型、有界的嵌套泛型参数与 FIR 一致。可核对的函数类型包括命名参数、括号分组、整体可空、扩展接收者、挂起和上下文参数。默认表达式中的显式泛型调用保留原参数划分。可以确认的同文件非泛型别名链与目标声明一起核对。同宽错名、错位 setter 和重复归档条目拒绝预览。 [验收证据](../logs/development/beta3-escaped-klib/README.md)
 
-固定的 Kotlin Compiler PSI 可从不可变缓冲区确认模板内用点、唯一显式重命名导入和真实 UTF-16 范围。PSI 只提供语法事实和现有闭包的种子。Native K2 仍解析实际符号。授权源码盘点、限定候选、镜像校验、源摘要和取消沿用同一套入口，编辑器进程的现有截止时间包含该选路。游戏和导出不会加载该工具。 [实跑](../logs/development/beta3-p0-psi-template-lookup/manifest.json)
+固定的 Kotlin Compiler PSI 可从不可变缓冲区确认模板内用点、唯一显式重命名导入和真实 UTF-16 范围。PSI 只提供语法事实和现有闭包的种子。Native K2 仍解析实际符号。授权源码盘点、限定候选、镜像校验、源摘要和取消沿用同一套入口，编辑器进程的现有截止时间包含该选路。游戏和导出不会加载该工具。 PSI 也验证有界函数体的显式类型形参、返回前按序声明的局部 val、当前命名类的显式 this 及接收者类型依赖。K2 的本地结果必须与 PSI 声明行一致。 [实跑](../logs/development/beta3-p0-psi-template-lookup/manifest.json)
 
 Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格式化。两者独立于编辑器语义协议。参考 [Kotlin Analysis API](https://analysis-api.kotlinlang.org/) 和 [现有编辑器工具](../binding/compiler-tools/editor-completion/README.md)。
 
