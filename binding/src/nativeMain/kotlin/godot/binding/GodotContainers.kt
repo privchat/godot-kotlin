@@ -3792,6 +3792,46 @@ internal fun <T> walkIndexedWith(self: GDExtensionConstVariantPtr?, read: (GDExt
 internal fun <T> readDictionaryWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): Map<String, T>? =
     readDictionaryValues(self, null, { (it as? CValue.Text)?.value }, read = read)
 
+/** The exact value records returned by AStarGrid2D.get_point_data_in_region. */
+internal fun readAStarGridPoints(
+    value: GDExtensionConstVariantPtr, region: godot.scripting.Rect2i, count: Int,
+): List<godot.scripting.AStarGridPointSnapshot>? {
+    if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_ARRAY ||
+        typedArrayElementBuiltin(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()
+    ) return null
+
+    var index = 0
+    val points = walkIndexedWith(value) { row ->
+        if (index >= count || !boundedRowMap(row)) return@walkIndexedWith null
+        val fields = readDictionaryValues(row, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey) { field ->
+            when (variantTypeOf(field)) {
+                GDEXTENSION_VARIANT_TYPE_VECTOR2I -> readMath(field, MathKind.VECTOR2I)?.let {
+                    CValue.Prop(Vector2iValue(Vector2i(it[0].toInt(), it[1].toInt())))
+                }
+                GDEXTENSION_VARIANT_TYPE_VECTOR2 -> readMath(field, MathKind.VECTOR2)?.let {
+                    CValue.Prop(Vector2Value(Vector2(it[0], it[1])))
+                }
+                GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(field)?.let { CValue.Flag(it) }
+                GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(field)?.let { CValue.Decimal(it) }
+                else -> null
+            }
+        } ?: return@walkIndexedWith null
+        if (fields.size != 4) return@walkIndexedWith null
+        val id = ((fields["id"] as? CValue.Prop)?.value as? Vector2iValue)?.value ?: return@walkIndexedWith null
+        val position = ((fields["position"] as? CValue.Prop)?.value as? Vector2Value)?.value ?: return@walkIndexedWith null
+        val solid = (fields["solid"] as? CValue.Flag)?.value ?: return@walkIndexedWith null
+        val weight = (fields["weight_scale"] as? CValue.Decimal)?.value ?: return@walkIndexedWith null
+        val expectedX = region.position.x + index % region.size.x
+        val expectedY = region.position.y + index / region.size.x
+        if (id.x != expectedX || id.y != expectedY ||
+            !position.x.isFinite() || !position.y.isFinite() || !weight.isFinite() || weight < 0.0
+        ) return@walkIndexedWith null
+        index++
+        godot.scripting.AStarGridPointSnapshot(id, position, solid, weight)
+    } ?: return null
+    return points.takeIf { index == count }
+}
+
 private fun <K : Any, T> readDictionaryValues(
     self: GDExtensionConstVariantPtr?,
     exactKeyType: GDExtensionVariantType?,
