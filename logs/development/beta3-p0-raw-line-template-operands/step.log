@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[1869, 1863, 1870, 1871, 1873] log=/private/tmp/godot-r115-debug.RzhMCE/step-engine.log case=raw-line-template-step

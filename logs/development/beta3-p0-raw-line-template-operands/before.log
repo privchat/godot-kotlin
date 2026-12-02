@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r115-debug.RzhMCE/repo/parity/debugger_authored_conditions.py", line 6033, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r115-debug.RzhMCE/repo/parity/debugger_authored_conditions.py", line 6027, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r115-debug.RzhMCE/repo/parity/debugger_authored_conditions.py", line 6011, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 1869, 'kotlin_raw_line_template_operands'], {'continuationTrace': '', 'observed': 1}), (['res://scripts/break_store.kt', 1870, 'kotlin_raw_line_template_operands'], {'continuationTrace': 'a', 'observed': 3}), (['res://scripts/break_store.kt', 1871, 'kotlin_raw_line_template_operands'], {'continuationTrace': 'ab', 'observed': 5}), (['res://scripts/break_store.kt', 1873, 'kotlin_raw_line_template_operands'], {'continuationTrace': 'abcd', 'observed': 9})], got [(['res://scripts/break_store.kt', 1873, 'kotlin_raw_line_template_operands'], {'continuationTrace': 'abcd', 'observed': 9})], see /private/tmp/godot-r115-debug.RzhMCE/before-engine.log

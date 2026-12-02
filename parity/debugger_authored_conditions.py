@@ -941,6 +941,22 @@ def null_boolean_headers(source):
     return fixture, expected
 
 
+def raw_line_template_operands(source):
+    function = "kotlin_raw_line_template_operands"
+    body = method_lines(source, function)
+    markers = ("raw first line interpolation", "raw grouped line interpolation",
+               "raw structured line interpolation", "ordinary compact interpolation control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled", "first=alpha|second=beta|branch=chosen:same:control:11:abcde"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors, ("", "a", "ab", "abcd"), (1, 3, 5, 9), strict=True)]
+    return fixture, expected
+
+
 def structured_template_operands(source):
     function = "kotlin_structured_template_operands"
     body = method_lines(source, function)
@@ -5591,6 +5607,7 @@ CASES = {
     "null-control-operands": null_control_operands,
     "null-boolean-headers": null_boolean_headers,
     "structured-template-operands": structured_template_operands,
+    "raw-line-template-operands": raw_line_template_operands,
     "mixed-template-concat": mixed_template_concat,
     "structured-index-operands": structured_index_operands,
     "structured-index-updates": structured_index_updates,

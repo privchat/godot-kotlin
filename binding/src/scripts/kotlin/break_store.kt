@@ -1856,6 +1856,24 @@ class BreakStore : GodotScript() {
 
     fun kotlin_null_boolean_headers_trace(): String = continuationTrace
 
+    fun kotlin_raw_line_template_operands(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun text(mark: String, value: String): String {
+            continuationTrace += mark
+            observed += 2L
+            return value
+        }
+        if (!enabled) return "disabled"
+        val joined = """
+            |first=${text("a", "alpha") /* raw first line interpolation */}
+            |second=${(/* raw grouped line interpolation */ text("b", "beta"))}
+            |branch=${(/* raw structured line interpolation */ if (text("c", "yes") == "yes") text("d", "chosen") else text("n", "wrong"))}
+        """.trimMargin()
+        val compact = "same:${text("e", "control")}" // ordinary compact interpolation control
+        return "${joined.replace('\n', '|')}:$compact:$observed:$continuationTrace"
+    }
+
     fun kotlin_structured_template_operands(mode: Long): String {
         continuationTrace = ""
         var observed = 180L

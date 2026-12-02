@@ -419,8 +419,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (token == KtTokens.LONG_TEMPLATE_ENTRY_START) {
                     pendingTemplateEntry = position;
                 } else if (pendingTemplateEntry != null && token != KtTokens.LPAR) {
-                    if (line > pendingTemplateEntry.line())
-                        templateOperands.put(position, pendingTemplateEntry);
+                    // The resolved template's opening quote determines whether this is a later
+                    // line, including a raw string's complete ${...} entry on one authored line.
+                    templateOperands.put(position, pendingTemplateEntry);
                     pendingTemplateEntry = null;
                 }
                 if (pendingSplitOperator != null) {
@@ -4921,12 +4922,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var template = stringTemplateSite(expression);
             if (scope == null || template == null) return expression;
             var args = expression.getArguments();
+            var stoppedLines = new HashSet<Integer>();
             IrExpression previous = null;
             for (int index = 0; index < args.size(); index++) {
                 var arg = args.get(index);
                 var operand = splitConcatenatedTemplate(previous, arg);
                 if (operand == null) operand = bracedTemplateOperand(arg, template);
-                if (operand != null) args.set(index, instrument(arg, operand));
+                if (operand != null && stoppedLines.add(operand.line())) args.set(index, instrument(arg, operand));
                 previous = arg;
             }
             return expression;
