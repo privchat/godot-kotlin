@@ -9,10 +9,14 @@ public partial class ControlVirtuals : Control
     private string dropped = "";
     private bool acceptDrops = true;
 
+    private Vector2 _minimumSize = new(40, 30);
+
+    public void kotlin_set_minimum(double x, double y) => _minimumSize = new((float)x, (float)y);
+
     public override Vector2 _GetMinimumSize()
     {
         sizeAsks++;
-        return new Vector2(40, 30);
+        return _minimumSize;
     }
 
     public override string _GetTooltip(Vector2 atPosition)

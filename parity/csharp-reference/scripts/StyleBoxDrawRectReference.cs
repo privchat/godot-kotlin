@@ -12,7 +12,11 @@ public partial class StyleBoxDrawRectReference : StyleBox
         return new Rect2(rect.Position, new Vector2(rect.Size.X, rect.Size.Y + 7));
     }
 
-    public override Vector2 _GetMinimumSize() => new(30, 20);
+    private Vector2 _minimumSize = new(30, 20);
+
+    public void kotlin_set_minimum(double x, double y) => _minimumSize = new((float)x, (float)y);
+
+    public override Vector2 _GetMinimumSize() => _minimumSize;
 
     public override void _Draw(Rid toCanvasItem, Rect2 rect) { }
 

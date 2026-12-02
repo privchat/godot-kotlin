@@ -1,6 +1,8 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
 
+`Control` 与 `StyleBox` 的 `_get_minimum_size` 通过真实布局读取。Kotlin 回调在 Float32 边界拒绝两轴的无穷、NaN 和溢出，改用原生零向量，保留 StyleBox 外边距和有效尺寸计算。两版官方 beta3 的 Control、StyleBox、PanelContainer 及再次设置有效尺寸四项输出一致，Kotlin 的两个脚本均释放。 [无头对照](../logs/development/beta3-p0-layout-minimum-size-domain/result.json)
+
 已验证结构目录仅缺跟踪叶子时，关联工作树可先补结构叶，再补同一有见证的普通目录，合计不超过 64 个。官方 beta3 Tools 两方向各恢复 34 个文件，缺见证、已编辑结构及确认后出现占用时保全工作树和索引。 [记录](../logs/development/beta3-p0-submodule-single-parent-partial-structure/manifest.json)
 三个 AudioFrame 指针虚方法在官方 .NET Debug 和 Release 程序集中均未导出，已按 C# 公开工作流范围核对。[官方程序集记录](../logs/development/beta3-csharp-audio-pointer-surface.json)
 

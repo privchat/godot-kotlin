@@ -15,9 +15,15 @@ class ControlVirtuals : Control() {
     var clicks = 0L
     var lastPoint = ""
 
+    private var minimumSize = Vector2(40.0, 30.0)
+
+    fun kotlin_set_minimum(x: Double, y: Double) {
+        minimumSize = Vector2(x, y)
+    }
+
     fun _get_minimum_size(): Vector2 {
         sizeAsks++
-        return Vector2(40.0, 30.0)
+        return minimumSize
     }
 
     fun _get_tooltip(atPosition: Vector2): String {

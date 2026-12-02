@@ -1,0 +1,162 @@
+{
+  "headless": true,
+  "base_commit": "6ab996a4af23dcb161a93ea699706e7f2e722994",
+  "scope": [
+    "Control.get_minimum_size",
+    "StyleBox.get_minimum_size",
+    "PanelContainer.get_combined_minimum_size"
+  ],
+  "domain_cases_each_axis": [
+    "positive infinity",
+    "negative infinity",
+    "NaN",
+    "finite beyond float32"
+  ],
+  "cleanup": {
+    "instance_create": "2",
+    "instance_free": "2",
+    "instances_alive": "0",
+    "script_refs_held": "0",
+    "pending_release": "0",
+    "owned_live": "0"
+  },
+  "before": {
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 1.1
+    },
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "cases": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "LAYOUT_MINIMUM_SIZE_SHARED control=true style=true panel=true recovery=true"
+        ],
+        "refusals": [
+          "LAYOUT_MINIMUM_SIZE_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-layout-minimum-size-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 1,
+        "seconds": 0.3,
+        "workflow": [
+          "LAYOUT_MINIMUM_SIZE_SHARED control=true style=true panel=true recovery=true"
+        ],
+        "refusals": [
+          "LAYOUT_MINIMUM_SIZE_REFUSALS [false, false, false, false, false, false, false, false]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-layout-minimum-size-widths-kotlin.log",
+        "passed": false
+      },
+      "passed": false
+    },
+    "passed": false
+  },
+  "after": {
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 1.0
+    },
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "cases": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "LAYOUT_MINIMUM_SIZE_SHARED control=true style=true panel=true recovery=true"
+        ],
+        "refusals": [
+          "LAYOUT_MINIMUM_SIZE_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-layout-minimum-size-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.8,
+        "workflow": [
+          "LAYOUT_MINIMUM_SIZE_SHARED control=true style=true panel=true recovery=true"
+        ],
+        "refusals": [
+          "LAYOUT_MINIMUM_SIZE_REFUSALS [true, true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-layout-minimum-size-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    },
+    "passed": true
+  },
+  "archived_log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "baseline-build.log": "d47f0190e04c8d78f7bf64de70b4cecc21677986a42fe04418c93d50e65b54c7",
+    "rebuild.log": "65415df2b4738a2bd2ec87652daa212f22b135ccdb5e77dfa2d15215afbb69ca",
+    "before/dotnet-build.log": "2b8eab4ccf06acda35c090da018019517156a57a61768a79e913ff81e4203c6a",
+    "before/logs/csharp-reference-codesign.log": "28b3aad0a8b04a20d162dc3ba28842328ebb14781e847128c82f8d935975a110",
+    "before/logs/csharp-reference-layout-minimum-size-widths-csharp.log": "8aaa329d0ebd5fd320b7b3554b9842167d6486c2382cfb8c942b45d2ec658127",
+    "before/logs/csharp-reference-layout-minimum-size-widths-kotlin.log": "56283a411a3630e78347917bdd3b4397fd3509aa767267ebffefc52382d25383",
+    "after/dotnet-build.log": "783b930186787d9333b75d8e614949b843038c63355fdee224431c765e1b8c97",
+    "after/logs/csharp-reference-codesign.log": "0a643b65450b02f16c7bebc3c720f0bf5caf2241757d12fe256888480ddca970",
+    "after/logs/csharp-reference-layout-minimum-size-widths-csharp.log": "f691d010d4ae9d69de4d2c44d35226bd4592f7aa0f5afb4ded80972195173592",
+    "after/logs/csharp-reference-layout-minimum-size-widths-kotlin.log": "e422e285048eccc1e69a1d408ad241db5ec2848e89e5cbfa909ebedfbf1f6c15"
+  }
+}

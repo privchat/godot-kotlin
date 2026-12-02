@@ -9414,6 +9414,14 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
+        } else if (method.name == "_get_minimum_size" && method.arguments.isEmpty() &&
+            method.returnType == "Vector2" &&
+            (engineDerives(script.baseType, "Control") || engineDerives(script.baseType, "StyleBox"))
+        ) {
+            // The supported engine ABI narrows Vector2 components to float before layout consumes them.
+            line("    val minimumSize = $call")
+            line("    frame.returnVector2(minimumSize.takeIf { it.x.toFloat().isFinite() && it.y.toFloat().isFinite() }")
+            line("        ?: godot.scripting.Vector2(0.0, 0.0))")
         } else if (usesPackedVirtualStringResult(script.baseType, method)) {
             val names = if (method.returnType == "List<StringName>") "$call.map { it.text }" else call
             line("    frame.returnPackedStringArray(godot.scripting.PackedStringArray($names))")
