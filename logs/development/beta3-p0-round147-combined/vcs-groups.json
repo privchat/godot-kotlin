@@ -1,0 +1,50 @@
+{
+  "original": {
+    "shard": "sharedindex.9d7ebabcf036feec962599d803ffcb63f892973b",
+    "sha256": "30f661a04ec01502ad105d8c6c90c941ede2a25b0a404810eaa8e406a6f9633a",
+    "entries": 2,
+    "preserved": true,
+    "editor_exits": [
+      0,
+      0
+    ],
+    "menu_cancel_preserved": true,
+    "base_tree": "original",
+    "old_repair_exit": 1,
+    "interruption_exit": -9
+  },
+  "target": {
+    "shard": "sharedindex.42857f8a2a2ed013593146f238296262f8481649",
+    "sha256": "e44ad5aad3fb471fcac9e9d6944a8042ff785e287e6fa490929e1683bcf2f524",
+    "entries": 2,
+    "preserved": true,
+    "editor_exits": [
+      0,
+      0
+    ],
+    "menu_cancel_preserved": true,
+    "base_tree": "target",
+    "old_repair_exit": 1,
+    "interruption_exit": -9
+  },
+  "menu-primary": {
+    "late_menu_primary_refused": true,
+    "late_menu_occupant_refused": false,
+    "preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "old_repair_exit": 1,
+    "interruption_exit": -9
+  },
+  "menu-occupied": {
+    "late_menu_primary_refused": false,
+    "late_menu_occupant_refused": true,
+    "preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "old_repair_exit": 1,
+    "interruption_exit": -9
+  }
+}
