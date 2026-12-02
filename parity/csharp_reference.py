@@ -4905,7 +4905,8 @@ def verify_csharp_source_refresh(binary, extension, env):
              "tab-cs-local-mixed-unsaved-active-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit",
              "tab-cs-local-native-csharp-active-reader", "tab-cs-local-native-csharp-active-reader-late-setting",
              "tab-cs-local-native-csharp-active-reader-late-disk", "tab-cs-local-mixed-native-kotlin-active-reader",
-             "tab-cs-local-mixed-native-kotlin-active-reader-late-setting")
+             "tab-cs-local-mixed-native-kotlin-active-reader-late-setting", "tab-cs-local-native-csharp-unsaved-active-reader",
+             "tab-cs-local-native-csharp-unsaved-active-reader-late")
     log = LOGS / "csharp-reference-git-source-refresh.log"
     command = [sys.executable, "-B", "parity/editor_vcs_linked_file.py", "--engine", str(binary),
                "--extension-dir", str(extension)]

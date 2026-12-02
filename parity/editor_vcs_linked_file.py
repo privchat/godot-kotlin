@@ -115,10 +115,13 @@ func _run() -> void:
 	var reader_caret := Vector2i.ZERO
 	var native_kotlin_reader := mode.contains("-native-kotlin-")
 	var native_csharp_reader := mode.contains("-native-csharp-")
-	var native_reader := native_kotlin_reader or native_csharp_reader
-	var native_late_disk := native_reader and mode.ends_with("-late-disk")
+	var native_gdscript_reader := mode.contains("-native-gdscript-")
+	var native_reader := native_kotlin_reader or native_csharp_reader or native_gdscript_reader
+	var native_late_disk := native_reader and (mode.ends_with("-late-disk") or unsaved_late_disk)
 	const late_native_edit := "// late disk edit\n"
 	var script_reader := native_reader or ((mixed_local or targeted_csharp) and not unsaved_reader)
+	var native_reader_script: Script
+	var native_cached_source := ""
 	var reader_path := String(facts.native_reader) if native_reader else ("unrelated.gd" if script_reader else "unrelated.txt")
 	var prior_reader_text := "extends Node\n# older saved text\n" if script_reader else "older saved text\n"
 	var extra_tabs: Dictionary = {}
@@ -252,7 +255,11 @@ func _run() -> void:
 				return
 			reader_original = reader.text
 			if native_reader:
-				prior_reader_text = "// older saved text\n" + reader_original
+				prior_reader_text = ("# " if native_gdscript_reader else "// ") + "older saved text\n" + reader_original
+				native_reader_script = ResourceLoader.get_cached_ref("res://" + reader_path) as Script
+				if native_reader_script == null:
+					get_tree().quit(44)
+					return
 			reader.text = prior_reader_text
 			reader.text = reader_original
 			reader.tag_saved_version()
@@ -263,12 +270,15 @@ func _run() -> void:
 				get_tree().quit(26)
 				return
 			if unsaved_reader:
+				if native_reader:
+					reader.set_caret_line(0)
+					reader.set_caret_column(0)
 				reader.begin_complex_operation()
-				reader.insert_text_at_caret("unrelated draft A ")
+				reader.insert_text_at_caret(("# " if native_gdscript_reader else "// ") + "unrelated draft A \n" if native_reader else "unrelated draft A ")
 				reader.end_complex_operation()
 				reader_unsaved = reader.text
 				reader.begin_complex_operation()
-				reader.insert_text_at_caret("unrelated redo B ")
+				reader.insert_text_at_caret(("# " if native_gdscript_reader else "// ") + "unrelated redo B \n" if native_reader else "unrelated redo B ")
 				reader.end_complex_operation()
 				reader_redo = reader.text
 				reader.undo()
@@ -277,6 +287,10 @@ func _run() -> void:
 					get_tree().quit(43)
 					return
 			reader_version = reader.get_version()
+			if native_reader and unsaved_reader:
+				if mode.ends_with("-cache-draft"):
+					native_reader_script.source_code = reader_unsaved
+				native_cached_source = native_reader_script.source_code
 			reader_caret = Vector2i(reader.get_caret_column(), reader.get_caret_line())
 			# A global scan of this same-byte retime loses the unrelated redo branch.
 			var same_text := FileAccess.open("res://" + reader_path, FileAccess.READ_WRITE if native_reader else FileAccess.WRITE)
@@ -481,6 +495,9 @@ func _run() -> void:
 					ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", false)
 				else:
 					EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 1)
+			if mode.ends_with("-cache-race"):
+				native_reader_script.source_code = reader_original + "// concurrent cached source\n"
+				native_cached_source = native_reader_script.source_code
 			if native_late_disk:
 				var external_draft := FileAccess.open("res://" + reader_path, FileAccess.READ_WRITE)
 				external_draft.seek_end()
@@ -492,7 +509,7 @@ func _run() -> void:
 				EditorInterface.edit_resource(second_json)
 			if active_reader_switch:
 				EditorInterface.edit_resource(json_asset)
-			if unsaved_late_disk:
+			if unsaved_late_disk and not native_reader:
 				var disk := FileAccess.open("res://" + reader_path, FileAccess.WRITE)
 				disk.store_string(late_reader_disk)
 				disk.close()
@@ -558,7 +575,7 @@ func _run() -> void:
 				and shown.get_version() != shown.get_saved_version() and shown.has_undo())
 		var refreshed: bool = (correct_text and json_asset == ResourceLoader.get_cached_ref("res://" + leaf)
 			and json_asset.get_parsed_text() == source and json_asset.data["version"] == (2 if incoming else 1)
-			and not "Verify the open text tab" in panel.text)
+			and not "Verify the open text tab" in panel.text and not "Verify the unrelated text tabs" in panel.text)
 		if incoming:
 			refreshed = (refreshed and shown.get_instance_id() != original_target_id and shown.get_caret_column() == 3
 				and not shown.has_undo() and not shown.has_redo() and source.sha256_text() == facts.incoming_sha)
@@ -628,15 +645,17 @@ func _run() -> void:
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
 		var resource_path := "res://" + leaf
 		var source := FileAccess.get_file_as_string(resource_path)
-		var applied := mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"] or mode.ends_with("-active-reader")
+		var applied := mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"] or mode.ends_with("-active-reader") or mode.ends_with("-cache-draft")
 		if native_reader and mode.ends_with("-late-setting"):
 			if native_kotlin_reader:
 				ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 			else:
 				EditorInterface.get_editor_settings().set_setting("dotnet/editor/external_editor", 0)
+		var retained_cached_source := native_reader_script.source_code if native_reader and unsaved_reader else ""
 		var kept_active := true
 		if active_reader:
-			kept_active = shown == reader and reader.get_caret_column() == reader_caret.x and reader.get_caret_line() == reader_caret.y
+			kept_active = shown == reader and (unsaved_late or
+				(reader.get_caret_column() == reader_caret.x and reader.get_caret_line() == reader_caret.y))
 			print("VCS_LINKED_ACTIVE_READER case=", mode, " retained=", kept_active)
 			EditorInterface.edit_script(script, -1, 0, false)
 			shown = editor.get_current_editor().get_base_editor() as CodeEdit
@@ -653,7 +672,7 @@ func _run() -> void:
 				and shown.get_caret_column() == 3 and not shown.has_undo() and not shown.has_redo()
 				and shown.get_version() == shown.get_saved_version() and source.sha256_text() == facts.incoming_sha
 				and (targeted_csharp or script.call("kotlin_compiled_source_digest", resource_path) == facts.incoming_sha)
-				and not "Verify the open text tab" in panel.text)
+				and not "Verify the open text tab" in panel.text and not "Verify the unrelated text tabs" in panel.text)
 		else:
 			refreshed = refreshed and shown.get_instance_id() == original_target_id
 			if mode == "tab-kt-local-late-edit":
@@ -706,9 +725,16 @@ func _run() -> void:
 		refreshed = refreshed and editor.get_current_editor().get_base_editor() == shown
 		var preserved := false
 		if unsaved_reader:
-			var disk_preserved := FileAccess.get_file_as_string("res://" + reader_path) == reader_original
-			preserved = _verify_unsaved_history(reader, reader_original, reader_unsaved, reader_redo, reader_version, false)
-			preserved = preserved and disk_preserved
+			var disk_preserved := FileAccess.get_file_as_string("res://" + reader_path) == (reader_original + late_native_edit if native_late_disk else reader_original)
+			var cache_validated := native_cached_source == reader_original and retained_cached_source == reader.text
+			var cached_preserved := not native_reader or (ResourceLoader.get_cached_ref("res://" + reader_path) == native_reader_script
+				and (retained_cached_source == native_cached_source or cache_validated))
+			preserved = _verify_unsaved_history(reader, reader_original, reader_unsaved, reader_redo, reader_version, unsaved_late)
+			preserved = preserved and disk_preserved and cached_preserved
+			if native_reader:
+				print("VCS_LINKED_NATIVE_DRAFT case=", mode, " cached_source_retained=", cached_preserved,
+					" cached_was_draft=", native_cached_source == reader_unsaved,
+					" cache_completed_with_draft=", retained_cached_source == reader_unsaved)
 			print("VCS_LINKED_UNSAVED_READER case=", mode, " preserved=", preserved, " disk=", disk_preserved)
 		else:
 			preserved = reader.text == reader_original and reader.has_undo() and reader.has_redo()
@@ -799,7 +825,7 @@ func _run() -> void:
 			outcome = outcome and reader.text.contains("late draft") and reader.has_undo()
 			reader.undo()
 			outcome = outcome and reader.text == reader_original and reader.has_redo()
-		var expected_disk := late_reader_disk if unsaved_late_disk else reader_original
+		var expected_disk := late_reader_disk if unsaved_late_disk and not native_reader else reader_original
 		if native_late_disk:
 			expected_disk += late_native_edit
 		outcome = outcome and FileAccess.get_file_as_string("res://" + reader_path) == expected_disk
@@ -887,17 +913,26 @@ NATIVE_CSHARP_READERS = ("tab-cs-local-native-csharp-active-reader", "tab-cs-loc
                          "tab-cs-local-native-csharp-active-reader-late-disk")
 CROSS_NATIVE_READERS = ("tab-cs-local-mixed-native-kotlin-active-reader",
                         "tab-cs-local-mixed-native-kotlin-active-reader-late-setting")
-NATIVE_READERS = (*NATIVE_KOTLIN_READERS, *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS)
+DRAFT_KOTLIN_READERS = ("tab-kt-local-native-kotlin-unsaved-active-reader",
+                         "tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft",
+                         "tab-kt-local-native-kotlin-unsaved-active-reader-late",
+                         "tab-kt-local-native-kotlin-unsaved-active-reader-disk",
+                         "tab-kt-local-native-gdscript-unsaved-active-reader",
+                         "tab-kt-local-native-kotlin-unsaved-active-reader-cache-race")
+DRAFT_CSHARP_READERS = ("tab-cs-local-native-csharp-unsaved-active-reader",
+                         "tab-cs-local-native-csharp-unsaved-active-reader-late")
+NATIVE_READERS = (*NATIVE_KOTLIN_READERS, *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS,
+                  *DRAFT_KOTLIN_READERS, *DRAFT_CSHARP_READERS)
 
 
 CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
                     "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
-                    "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS)
+                    "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS, *DRAFT_CSHARP_READERS)
 FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
                           "larger-dir-rename-unicode": ("Café", "Cafe\u0301")}
 
 CASES = ("tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
-         "tab-json-local-batch-unsaved-active-reader-disk", *NATIVE_KOTLIN_READERS, "tab-kt-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+         "tab-json-local-batch-unsaved-active-reader-disk", *NATIVE_KOTLIN_READERS, *DRAFT_KOTLIN_READERS, "tab-kt-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -908,7 +943,8 @@ CASES = ("tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-uns
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
+APPLIED = {DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+           NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
@@ -919,7 +955,7 @@ OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
-    **{case: "after verification" for case in NATIVE_READERS if case.endswith(("-late-setting", "-late-disk"))},
+    **{case: "after verification" for case in NATIVE_READERS if case.endswith(("-late-setting", "-late-disk", "-unsaved-active-reader-late", "-unsaved-active-reader-disk", "-cache-race"))},
     **{case: "aliased target path" for case in FOLDED_DIRECTORY_NAMES},
     "tab-json-local-batch-unsaved-active-reader-disk": "after verification",
     "tab-json-local-batch-unsaved-active-reader-late": "after verification",
@@ -1205,11 +1241,13 @@ def check(case, engine, extension_dir):
             (primary / "unrelated.txt").write_text("unrelated text\n")
         (primary / "unrelated.gd").write_text("extends Node\n# original unrelated\n")
         native_reader = None
-        if case in (*NATIVE_KOTLIN_READERS, *CROSS_NATIVE_READERS):
+        if "-native-gdscript-" in case:
+            native_reader = "unrelated.gd"
+        elif case in (*NATIVE_KOTLIN_READERS, *CROSS_NATIVE_READERS, *DRAFT_KOTLIN_READERS):
             filename = "tool_store.kt" if case in CROSS_NATIVE_READERS else "button_virtuals.kt"
             native_reader = "scripts/" + filename
             (primary / native_reader).write_bytes((ROOT / "binding/src/scripts/kotlin" / filename).read_bytes())
-        elif case in NATIVE_CSHARP_READERS:
+        elif case in (*NATIVE_CSHARP_READERS, *DRAFT_CSHARP_READERS):
             native_reader = "Reader.cs"
             (primary / native_reader).write_text("using Godot;\npublic partial class Reader : Node {}\n")
         git(primary, "add", "-A")
@@ -1327,12 +1365,12 @@ def check(case, engine, extension_dir):
         assert (linked / "unrelated.gd").read_bytes() == unrelated
         if reader_file:
             before_bytes, reader_inode, reader_mtime = reader_before
-            expected_bytes = before_bytes + b"// late disk edit\n" if case.endswith("-late-disk") else before_bytes
+            expected_bytes = before_bytes + b"// late disk edit\n" if case.endswith(("-late-disk", "-unsaved-active-reader-disk")) else before_bytes
             attributes = reader_file.lstat()
             assert (reader_file.read_bytes(), attributes.st_ino) == (expected_bytes, reader_inode)
             assert attributes.st_mtime_ns > reader_mtime
             print(f"VCS_LINKED_NATIVE_READER_DISK case={case} same_inode=true retimed=true "
-                  f"late_edit_retained={str(case.endswith('-late-disk')).lower()}", flush=True)
+                  f"late_edit_retained={str(expected_bytes != before_bytes).lower()}", flush=True)
         if case in APPLIED:
             assert read_paths(linked, changes) == after
             assert git(linked, "diff", "--name-only") == "" and git(linked, "diff", "--cached", "--name-only") == ""

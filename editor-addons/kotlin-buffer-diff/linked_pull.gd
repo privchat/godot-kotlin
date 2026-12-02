@@ -182,7 +182,7 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 					current.active_local, confirmation.history_readers)
 				if not failed.is_empty():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + failed}
-				if not _history_readers_match(confirmation.history_readers) or not _readers_match(current.readers):
+				if not _history_readers_match(confirmation.history_readers, true) or not _readers_match(current.readers):
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the unrelated text tabs after refresh."}
 				return {"applied": true}
 			EditorInterface.get_script_editor().reload_open_files()
@@ -559,16 +559,16 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	var extension := path.get_extension().to_lower()
 	var plain_text := document.get_class() == "TextFile" and extension in ["txt", "md"]
 	var script_reader := false
-	if allow_history and document is Script and document.source_code == code.text:
+	if allow_history and document is Script:
 		match extension:
 			"gd":
 				script_reader = document is GDScript
 			"kt":
-				script_reader = _kotlin_uses_builtin_editor() and _kotlin_compiled_matches(document, path, code.text.sha256_text())
+				script_reader = document.get_class() == "KotlinScript" and _kotlin_uses_builtin_editor()
 			"cs":
 				script_reader = document.get_class() == "CSharpScript" and _csharp_uses_builtin_editor()
 	var dirty := code.get_version() != code.get_saved_version()
-	if not (plain_text or script_reader) or (dirty and (not allow_history or not plain_text or not code.has_undo())):
+	if not (plain_text or script_reader) or (dirty and (not allow_history or not code.has_undo())):
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
@@ -581,12 +581,20 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	if source.size() != length or buffer.size() > MAX_EDITOR_TEXT_BYTES or (not dirty and source != buffer):
 		return {}
 	var witness := {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "sha256": code.text.sha256_text()}
-	if dirty:
-		# The scoped path never writes or reopens this reader. Bind both
-		# documents independently so either a late disk change or edit rejects.
-		var disk := source.get_string_from_utf8()
-		if disk.to_utf8_buffer() != source or source == buffer:
+	var disk := source.get_string_from_utf8()
+	if disk.to_utf8_buffer() != source or (dirty and source == buffer):
+		return {}
+	if script_reader:
+		var script := document as Script
+		var cached := script.source_code
+		# The editor can validate an unsaved draft and retain it on the Script.
+		if cached != disk and cached != code.text:
 			return {}
+		if extension == "kt" and not _kotlin_compiled_matches(script, path, disk.sha256_text()):
+			return {}
+		if dirty:
+			witness["cached_source_sha256"] = cached.sha256_text()
+	if dirty:
 		witness["disk_sha256"] = disk.sha256_text()
 	return witness
 
@@ -598,10 +606,17 @@ static func _history_reader(path: String, code: CodeEdit, document: Resource) ->
 	return reader
 
 
-static func _history_readers_match(readers: Dictionary) -> bool:
+static func _history_readers_match(readers: Dictionary, after_refresh: bool = false) -> bool:
 	for path: String in readers:
-		var code := instance_from_id(readers[path].editor) as CodeEdit
-		if _history_reader(path, code, ResourceLoader.get_cached_ref(path)) != readers[path]:
+		var expected: Dictionary = readers[path]
+		var code := instance_from_id(expected.editor) as CodeEdit
+		var current := _history_reader(path, code, ResourceLoader.get_cached_ref(path))
+		# Switching tabs can validate the unchanged draft in the native resource.
+		if after_refresh and expected.has("cached_source_sha256") \
+				and expected.cached_source_sha256 == expected.disk_sha256 \
+				and current.get("cached_source_sha256") == expected.sha256:
+			current["cached_source_sha256"] = expected.cached_source_sha256
+		if current != expected:
 			return false
 	return true
 

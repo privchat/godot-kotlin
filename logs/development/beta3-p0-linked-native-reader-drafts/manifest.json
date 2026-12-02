@@ -1,0 +1,193 @@
+{
+  "base": "352c844439de2d92b767644070e3d70b1e6ef825",
+  "candidate_patch_sha256": "1e97e233082dc4175d7a1f088ab42a4d7962beb081d03b07d8ad0f8ab3e48cda",
+  "platform": "Darwin arm64",
+  "engines": {
+    "4.8.beta3.official.c51ff06e8": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "4.8.beta3.mono.official.c51ff06e8": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "results": {
+    "candidate-standard": {
+      "command": "python3 -B parity/editor_vcs_linked_file.py --case tab-kt-local-native-kotlin-unsaved-active-reader --case tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft --case tab-kt-local-native-kotlin-unsaved-active-reader-late --case tab-kt-local-native-kotlin-unsaved-active-reader-disk --case tab-kt-local-native-gdscript-unsaved-active-reader --case tab-kt-local-native-kotlin-unsaved-active-reader-cache-race",
+      "exit": 0,
+      "cases": [
+        "tab-kt-local-native-kotlin-unsaved-active-reader",
+        "tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft",
+        "tab-kt-local-native-kotlin-unsaved-active-reader-late",
+        "tab-kt-local-native-kotlin-unsaved-active-reader-disk",
+        "tab-kt-local-native-gdscript-unsaved-active-reader",
+        "tab-kt-local-native-kotlin-unsaved-active-reader-cache-race"
+      ],
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-unsaved-active-reader retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-kotlin-unsaved-active-reader cached_source_retained=true cached_was_draft=false cache_completed_with_draft=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-kotlin-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-unsaved-active-reader refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-kotlin-unsaved-active-reader same_inode=true retimed=true late_edit_retained=false",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft cached_source_retained=true cached_was_draft=true cache_completed_with_draft=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-draft same_inode=true retimed=true late_edit_retained=false",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-late retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-kotlin-unsaved-active-reader-late cached_source_retained=true cached_was_draft=false cache_completed_with_draft=false",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-late preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-unsaved-active-reader-late refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-kotlin-unsaved-active-reader-late same_inode=true retimed=true late_edit_retained=false",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-disk retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-kotlin-unsaved-active-reader-disk cached_source_retained=true cached_was_draft=false cache_completed_with_draft=false",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-disk preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-unsaved-active-reader-disk refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-kotlin-unsaved-active-reader-disk same_inode=true retimed=true late_edit_retained=true",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-gdscript-unsaved-active-reader retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-gdscript-unsaved-active-reader cached_source_retained=true cached_was_draft=false cache_completed_with_draft=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-gdscript-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-gdscript-unsaved-active-reader refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-gdscript-unsaved-active-reader same_inode=true retimed=true late_edit_retained=false",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-race retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-race cached_source_retained=true cached_was_draft=false cache_completed_with_draft=false",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-race preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-race refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-kotlin-unsaved-active-reader-cache-race same_inode=true retimed=true late_edit_retained=false"
+      ]
+    },
+    "candidate-managed": {
+      "command": "python3 -B parity/editor_vcs_linked_file.py --engine SIGNED_MONO_APP/Contents/MacOS/Godot --case tab-cs-local-native-csharp-unsaved-active-reader --case tab-cs-local-native-csharp-unsaved-active-reader-late",
+      "exit": 0,
+      "cases": [
+        "tab-cs-local-native-csharp-unsaved-active-reader",
+        "tab-cs-local-native-csharp-unsaved-active-reader-late"
+      ],
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-cs-local-native-csharp-unsaved-active-reader retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-cs-local-native-csharp-unsaved-active-reader cached_source_retained=true cached_was_draft=false cache_completed_with_draft=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-cs-local-native-csharp-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-cs-local-native-csharp-unsaved-active-reader refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-unsaved-active-reader unchanged=true sha256=65499667cc97878312f9733c5e20b7c228d5f7d6344f33a63ab223459cf15ada",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-cs-local-native-csharp-unsaved-active-reader same_inode=true retimed=true late_edit_retained=false",
+        "VCS_LINKED_ACTIVE_READER case=tab-cs-local-native-csharp-unsaved-active-reader-late retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-cs-local-native-csharp-unsaved-active-reader-late cached_source_retained=true cached_was_draft=false cache_completed_with_draft=false",
+        "VCS_LINKED_UNSAVED_READER case=tab-cs-local-native-csharp-unsaved-active-reader-late preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-cs-local-native-csharp-unsaved-active-reader-late refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-unsaved-active-reader-late unchanged=true sha256=e7acb3a2c211e6de6cffce03422a3fd0bdbbe8fc3280725b21ca5649ff9da3c8",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-cs-local-native-csharp-unsaved-active-reader-late same_inode=true retimed=true late_edit_retained=false"
+      ]
+    },
+    "prior-ordinary-controls": {
+      "command": "python3 -B parity/editor_vcs_linked_file.py --case tab-kt-local-native-kotlin-active-reader --case tab-json-local-batch-unsaved-active-reader --case tab-kt-redo --case tab-global-redo-boundary --case tab-gd-scene-kotlin-external",
+      "exit": 0,
+      "cases": [
+        "tab-kt-local-native-kotlin-active-reader",
+        "tab-json-local-batch-unsaved-active-reader",
+        "tab-kt-redo",
+        "tab-global-redo-boundary",
+        "tab-gd-scene-kotlin-external"
+      ],
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-active-reader retained=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-active-reader refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_NATIVE_READER_DISK case=tab-kt-local-native-kotlin-active-reader same_inode=true retimed=true late_edit_retained=false",
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-unsaved-active-reader retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader preserved=true disk=true",
+        "VCS_GLOBAL_RELOAD_SAME_BYTES unrelated_redo_before=true unrelated_redo_after=false"
+      ]
+    },
+    "old-standard": {
+      "command": "python3 -B parity/editor_vcs_linked_file.py --case tab-kt-local-native-kotlin-unsaved-active-reader",
+      "exit": 1,
+      "cases": [
+        "tab-kt-local-native-kotlin-unsaved-active-reader"
+      ],
+      "markers": [
+        "VCS_LINKED_FILE_OUTPUT Close the affected file and resolve any open text tabs before applying the update.",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-native-kotlin-unsaved-active-reader retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-kt-local-native-kotlin-unsaved-active-reader cached_source_retained=true cached_was_draft=false cache_completed_with_draft=false",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-native-kotlin-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-native-kotlin-unsaved-active-reader refreshed=false runtime=true preserved_reader_history=true"
+      ]
+    },
+    "old-managed": {
+      "command": "python3 -B parity/editor_vcs_linked_file.py --engine SIGNED_MONO_APP/Contents/MacOS/Godot --case tab-cs-local-native-csharp-unsaved-active-reader",
+      "exit": 1,
+      "cases": [
+        "tab-cs-local-native-csharp-unsaved-active-reader"
+      ],
+      "markers": [
+        "VCS_LINKED_FILE_OUTPUT Close the affected file and resolve any open text tabs before applying the update.",
+        "VCS_LINKED_ACTIVE_READER case=tab-cs-local-native-csharp-unsaved-active-reader retained=true",
+        "VCS_LINKED_NATIVE_DRAFT case=tab-cs-local-native-csharp-unsaved-active-reader cached_source_retained=true cached_was_draft=false cache_completed_with_draft=false",
+        "VCS_LINKED_UNSAVED_READER case=tab-cs-local-native-csharp-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-cs-local-native-csharp-unsaved-active-reader refreshed=false runtime=true preserved_reader_history=true"
+      ]
+    },
+    "standard-signature": {
+      "command": "codesign --verify --deep --strict --verbose=2 OFFICIAL_APP",
+      "exit": 0,
+      "cases": [],
+      "markers": []
+    },
+    "managed-signature": {
+      "command": "codesign --verify --deep --strict --verbose=2 OFFICIAL_APP",
+      "exit": 0,
+      "cases": [],
+      "markers": []
+    },
+    "normal-managed-source-gate": {
+      "command": "parity/csharp_reference.py:verify_csharp_source_refresh",
+      "exit": 0,
+      "seconds": 88.4,
+      "cases": [
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-redo-reader passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-mixed passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-mixed-active-reader passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-mixed-unsaved-active-reader passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-target-history passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-late-edit passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-native-csharp-active-reader passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-native-csharp-active-reader-late-setting passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-native-csharp-active-reader-late-disk passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-mixed-native-kotlin-active-reader passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-mixed-native-kotlin-active-reader-late-setting passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-native-csharp-unsaved-active-reader passed",
+        "VCS_LINKED_FILE_CASE case=tab-cs-local-native-csharp-unsaved-active-reader-late passed"
+      ],
+      "assemblies": [
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-redo-reader unchanged=true sha256=f3f186423c1d5100025678b3e573b346faf8d02003e980a8862bfc2c781039a7",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed unchanged=true sha256=5513a6bdcdcd0b60406deb899f1b654707fb535dc78f5004a24898b958642acf",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed-active-reader unchanged=true sha256=bb636dd2e0c7bc43d63ee4cda1b1ffcc1b1ac65b2d188e52ece7b21d1bb8831d",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed-unsaved-active-reader unchanged=true sha256=e63f51625fd4cb266716d2ec8029aae21e637b2d0f274b94dad81ea1366646f5",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-target-history unchanged=true sha256=6b7ac6697e9cb98ae8b4b6a718517c1984863761c193f467184976bf4e971031",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-late-edit unchanged=true sha256=0ec0f2b64b0eb7aa1eb9da247ed9ff32056a023681ade79237d49891a8eda469",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-active-reader unchanged=true sha256=c6f9208a207d079b216c244a2dcf5475e94f5c3a479b13225d5d27b26c759b2a",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-active-reader-late-setting unchanged=true sha256=ad86ef3e8d27af6c9719da68c922ced550f05c1560b0fa53424accb12deacb01",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-active-reader-late-disk unchanged=true sha256=beeecd1abd34aa14522d621a71fac95f3d72d9656e4ebf9502eb602ed9fa4df2",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed-native-kotlin-active-reader unchanged=true sha256=59d3532c905d41ab030116a2326fa7a444496cbddf931d4fafb90f96800e0c65",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed-native-kotlin-active-reader-late-setting unchanged=true sha256=9913b58f44af6d762913e743c289c3536cc2a3c1ea1602194c6957d44ee77479",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-unsaved-active-reader unchanged=true sha256=be150adb9e007a57ec043e7104cc1ea6205aec657b72b6c396c3a8d8c89c39b6",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-native-csharp-unsaved-active-reader-late unchanged=true sha256=bdc84980a23281c49dda42588b0a99ae8017eeed1c6cf23b422918f8c91feae4"
+      ],
+      "log": "csharp-reference-git-source-refresh.log",
+      "passed": true
+    }
+  },
+  "raw_sha256": "45cecc6351a8b20afea91c06e3b99ee20f4cbe77179cefa9cca8e09b3af1f8bd",
+  "raw_members_sha256": {
+    "candidate-managed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-managed.log": "b3b7a932fc1bfc5523d8e7940c98e5d532b1ed3b976f5b5936cfc844fb7a5d56",
+    "candidate-standard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-standard.log": "6022be453a080e5afcd80a6de331e72e22e13763426633a5b2cf71100fc08cf8",
+    "csharp-gate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "csharp-gate.json": "060b395d0e46ee5aaa7d7254ca860f0ce7a20353f6f0883c2828325ad43052ba",
+    "csharp-gate.log": "c979d3e743dac2bddbafe0e20b662d97f1d22820d570941094621968d2243cfc",
+    "managed-signature.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "managed-signature.log": "58cf88a700d7a0d26e529e668c75acaa2d3473b73ec35b1088823844e106cf67",
+    "old-managed.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "old-managed.log": "63c80d5a9349b7bc0869063dceff94809b3d9a4bbb947cf40f589838dc58233f",
+    "old-standard.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "old-standard.log": "6f12e4cc1bf8a67fc9596acdff867d5bdb8dbfb1a3d6a80417a28885b9caf868",
+    "prior-ordinary-controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prior-ordinary-controls.log": "72bd17c54121a9830cd4b4517d5ea4ff1d36a6748eb6754922a7b73e80b07117",
+    "standard-signature.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "standard-signature.log": "6d9e310ca3d3f7fc1ddc348aee0ee9b8e1c53eb4ff9337bb60c71c81a93ec4b6"
+  }
+}

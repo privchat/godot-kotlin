@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+定向 Git 更新保留未受影响 Kotlin、C# 或 GDScript 标签中的未保存草稿和编辑历史，并复验磁盘、缓存及草稿。 [专项证据](../logs/development/beta3-p0-linked-native-reader-drafts/manifest.json)
+
 CodeEdit 支持推断形参、命名实参和隐式 it 的回调正文导航，仍按完整候选及精确 FIR 核对。 [专项证据](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
 
 内联成员扩展访问器可在真实远程断点上显示 NodePath、StringName 及借用 RID，并核对释放和无效状态。 [专项证据](../logs/development/beta3-p0-native-value-accessor-frames/result.json)
