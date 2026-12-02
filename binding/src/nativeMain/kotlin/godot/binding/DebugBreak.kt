@@ -315,19 +315,27 @@ internal fun saveStoredDebugContinuationScope(owner: DebugContinuationFrameIdent
     return DebugContinuationScope(frame, blockForeignLines = owner == null || owner !== frame.continuationIdentity)
 }
 
-private fun snapshotStoredScalarTuple(value: Any?): Any? {
-    // Kotlin's final tuple classes only expose immutable component slots.
+private fun snapshotStoredValueTuple(value: Any?): Any? {
+    if (value !is Pair<*, *> && value !is Triple<*, *, *>) return null
+    val budget = AccessorCollectionBudget()
+    return captureStoredValueTuple(value, 0, budget) ?: if (budget.exceeded)
+        "<tuple exceeds debug limit>"
+    else "<tuple unavailable>"
+}
+
+private fun captureStoredValueTuple(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
+    // Admit only final tuples and value types. Never call author accessors or format unknown values.
     val items = when (value) {
         is Pair<*, *> -> listOf(value.first, value.second)
         is Triple<*, *, *> -> listOf(value.first, value.second, value.third)
-        else -> return null
+        else -> {
+            val scalar = scalarAccessorItem(value)
+            if (scalar != null) return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
+            return mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
+        }
     }
-    val budget = AccessorCollectionBudget()
-    return CValue.Items(items.map {
-        val scalar = scalarAccessorItem(it) ?: return "<tuple unavailable>"
-        if (scalar is CValue.Text && !budget.text(scalar.value.length)) return "<tuple exceeds debug limit>"
-        scalar
-    })
+    if (!budget.enter(depth, items.size)) return null
+    return CValue.Items(items.map { captureStoredValueTuple(it, depth + 1, budget) ?: return null })
 }
 
 internal fun beginStoredDebugCallback(
@@ -356,7 +364,7 @@ internal fun beginStoredDebugCallback(
         snapshotObjectLocals = hasObjectArguments,
         authoredArguments = (formals.indices step 2).map { index ->
             val value = formals[index + 1]
-            val snapshot = snapshotStoredScalarTuple(value) ?: snapshotAuthoredContainer(value)
+            val snapshot = snapshotStoredValueTuple(value) ?: snapshotAuthoredContainer(value)
                 ?: if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
             (formals[index] as String) to snapshot
         },

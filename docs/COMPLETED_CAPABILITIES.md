@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 存储回调中的有界嵌套 Pair／Triple 可在远程断点显示标量和不可变数学值。空值、超限说明与异常返回均按同一组作者断点核验。 [专项证据](../logs/development/beta3-p0-stored-nested-math-tuples/result.json)
+
 - EditorExportPlatform 可接收类型化项目文件收集回调并返回 Godot Error。验收覆盖实际收集产物、共享库元数据以及失败和生命周期。 [专项证据](../logs/development/beta3-p0-editor-export-files/result.json)
 
 - 官方 CodeEdit 已核验显式类型属性委托的 provideDelegate、getValue、setValue 及委托初始化器导航。同名候选不足时继续拒绝跳转。 [专项证据](../logs/development/beta3-p0-psi-delegates/result.json)

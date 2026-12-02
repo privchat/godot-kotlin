@@ -11586,6 +11586,43 @@ class BreakStore : GodotScript() {
         return "cleared"
     }
 
+    private var storedMathTuple:
+        ((Triple<godot.scripting.Vector2i?, Pair<godot.scripting.Vector2i, String>, Pair<Long, godot.scripting.Color?>>?, String) -> String)? = null
+
+    fun kotlin_debug_store_math_tuple_callback(): String {
+        storedMathTuple = {
+            sample: Triple<godot.scripting.Vector2i?, Pair<godot.scripting.Vector2i, String>, Pair<Long, godot.scripting.Color?>>?,
+            mode: String ->
+            val total = (sample?.first?.x ?: 0) + (sample?.second?.first?.y ?: 0) +
+                ((sample?.third?.second?.a ?: 0.0) * 10.0).toLong()
+            check(total >= 0L) // math tuple callback stop
+            if (mode == "throw") error("math tuple fixture")
+            "$mode:$total"
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_math_tuple_callback(mode: String): String {
+        val active = checkNotNull(storedMathTuple)
+        val sample = if (mode == "nil") null else Triple(
+            godot.scripting.Vector2i(3, 5),
+            godot.scripting.Vector2i(7, 11) to if (mode == "budget") "x".repeat(4100) else "caption",
+            4L to godot.scripting.Color(0.25, 0.5, 0.75, 0.5),
+        )
+        val reply = try {
+            active(sample, mode) // math tuple callback call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "math tuple fixture")
+            "recovered"
+        }
+        return reply // math tuple callback caller
+    }
+
+    fun kotlin_debug_clear_math_tuple_callback(): String {
+        storedMathTuple = null
+        return "cleared"
+    }
+
     private var storedAnyObject: ((godot.scripting.GodotObject?, Boolean) -> Int)? = null
 
     fun kotlin_debug_store_general_object_callback(): String {

@@ -15315,6 +15315,10 @@ def main():
                        "--log", str(LOGS / "debugger-detached-tuple-callback-frames-engine.log")],
                       "debugger-detached-tuple-callback-frames", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "detached-math-tuple-callback-frames",
+                       "--log", str(LOGS / "debugger-detached-math-tuple-callback-frames-engine.log")],
+                      "debugger-detached-math-tuple-callback-frames", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "detached-general-object-callback-frames",
                        "--log", str(LOGS / "debugger-detached-general-object-callback-frames-engine.log")],
                       "debugger-detached-general-object-callback-frames", timeout=150).strip())

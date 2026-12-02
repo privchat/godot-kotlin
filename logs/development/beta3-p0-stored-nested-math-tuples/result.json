@@ -1,0 +1,170 @@
+{
+  "headless": true,
+  "baseline_commit": "d60daf4388b5664ecb56c6643f725637656473f6",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "39beb81e6c9576cbf76e7e4f74f4db89649d09b52d0b5043a9cb4f7bed281cba",
+  "production_patch_sha256": "d327b2ddde0765f820d453f3cc843bb6fcb1e7cd8a4806d08be6976551ef442e",
+  "exits": {
+    "before-setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "detached-math-tuple-callback-frames": 0,
+    "detached-tuple-callback-frames": 0,
+    "detached-general-object-callback-frames": 0,
+    "detached-typed-math-callback-frame": 0,
+    "detached-container-callback-frame": 0
+  },
+  "before_stacks": [
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ]
+  ],
+  "after_stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11598,
+      "lambda in kotlin_debug_store_math_tuple_callback",
+      "res://scripts/break_store.kt",
+      11613,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11598,
+      "lambda in kotlin_debug_store_math_tuple_callback",
+      "res://scripts/break_store.kt",
+      11613,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11598,
+      "lambda in kotlin_debug_store_math_tuple_callback",
+      "res://scripts/break_store.kt",
+      11613,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11598,
+      "lambda in kotlin_debug_store_math_tuple_callback",
+      "res://scripts/break_store.kt",
+      11613,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11618,
+      "kotlin_debug_invoke_math_tuple_callback"
+    ]
+  ],
+  "variants": [
+    [
+      11598,
+      "sample",
+      "Array",
+      "[Vector2i(3, 5), [Vector2i(7, 11), \"caption\"], [4, Color(0.25, 0.5, 0.75, 0.5)]]",
+      true
+    ],
+    [
+      11598,
+      "sample",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11598,
+      "sample",
+      "String",
+      "\"<tuple exceeds debug limit>\"",
+      true
+    ],
+    [
+      11598,
+      "sample",
+      "Array",
+      "[Vector2i(3, 5), [Vector2i(7, 11), \"caption\"], [4, Color(0.25, 0.5, 0.75, 0.5)]]",
+      true
+    ]
+  ],
+  "archived_log_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "4f3ab52d1f2309b5c09c9995e582fa3d45bedbe95d30ea6384c029a8fd68f6bb",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "15541b2837f56bd7797f9409e806ecee9a605249b37588b70d2d774d2ce77920",
+    "before-engine.log": "d46809cabc153ae98512e3a9ba8c78f0bc3652290db26375ab3a819aa10f40af",
+    "before-runner.log": "38ede0fcd1bd362c567a03390d272eaa73d472e2cdc4946c7af51fff36dce20e",
+    "before-setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "detached-container-callback-frame-engine.log": "7b689b6c3d797aaccbd8dc6699471cb457895a4df595204327def38de3bc246a",
+    "detached-container-callback-frame-runner.log": "782656382be5bda8a71d838daf503fa851aab1e5a05c4d8963ac30e7a847474f",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-general-object-callback-frames-engine.log": "add589c32a69bd2307596c4942887c44a64a7a762db175481ebe8ee97ee31494",
+    "detached-general-object-callback-frames-runner.log": "532f6ac51d1ba196938aa0de55797de4843264d73d76c2d005c86eb42ca143c9",
+    "detached-general-object-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-math-tuple-callback-frames-engine.log": "9b5cb372e54edf2cfa9a73a72e1ace349025dcb28c9946a290e4e0aebd5cd6d5",
+    "detached-math-tuple-callback-frames-runner.log": "6e28e525859fe3c2cffee3eb5bcb7bc13083567530ea8a3d06dcb90b0f6d9b56",
+    "detached-math-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-tuple-callback-frames-engine.log": "6e46773ed7a283307042818ae9169cc8a572d27005701bbecacb3db95a8c2c38",
+    "detached-tuple-callback-frames-runner.log": "d9391a1de721af71ffce1621d873854840248e29c77b1ebbd8e52fe833de6096",
+    "detached-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-typed-math-callback-frame-engine.log": "7aa70f6dd7f2e048cb057110b6eb739fb123ab72196ccf171a9d88ab4161e81d",
+    "detached-typed-math-callback-frame-runner.log": "14dc5df25031c584e83101ffcd967c8a570dbef3840b016f67907f6c9eca24ca",
+    "detached-typed-math-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "first-candidate-engine.log": "820b3bf24bee8f65ec544cde28e4e3b4eb6faf531f3c9a3b1003aea76a2044a4",
+    "first-candidate-runner.log": "b09d14faf63a13bfa4c3b5627665ab6ece27c207817aa7849512828a34ef50bc",
+    "first-candidate.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-fixture-build.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-fixture-build.log": "e3b2f2cf1d41e3869140f4f211abb53cad9a22e5dd3dcac71e316412517a5b03"
+  }
+}

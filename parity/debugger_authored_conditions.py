@@ -2779,6 +2779,40 @@ def detached_tuple_callback_frames(source):
     }, expected
 
 
+def detached_math_tuple_callback_frames(source):
+    store = "kotlin_debug_store_math_tuple_callback"
+    invoke = "kotlin_debug_invoke_math_tuple_callback"
+    clear = "kotlin_debug_clear_math_tuple_callback"
+
+    def marked(label):
+        return next(line for line, value in enumerate(source, 1)
+                    if value.rstrip().endswith("// math tuple callback " + label))
+
+    stop, call, caller = map(marked, ("stop", "call", "caller"))
+    label = "lambda in " + store
+    sample = '[Vector2i(3, 5), [Vector2i(7, 11), "caption"], [4, Color(0.25, 0.5, 0.75, 0.5)]]'
+    snapshots = (("live", 19, "Array", sample, "live:19"),
+                 ("nil", 0, "Nil", "null", "nil:0"),
+                 ("budget", 19, "String", '"<tuple exceeds debug limit>"', "budget:19"),
+                 ("throw", 19, "Array", sample, "recovered"))
+    frames, expected, variants = [], [], []
+    for _, total, kind, _, reply in snapshots:
+        frames.extend(([6, STORE, stop, label, STORE, call, invoke], [3, STORE, caller, invoke]))
+        expected.extend((([STORE, stop, label], {"total": total, "reply": None}),
+                         ([STORE, caller, invoke], {"total": None, "reply": reply})))
+        variants.append([stop, "sample", kind])
+    return {
+        "anchors": [stop, caller], "calls": [[store], *[[invoke, mode] for mode, *_ in snapshots], [clear]],
+        "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["sample", "total", "mode", "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": {"sample": [v[3] for v in snapshots]},
+        "expected_variants": variants,
+        "present_locals": {stop: ["sample", "total", "mode"], caller: ["sample", "reply"]},
+        "absent_locals": {caller: ["total"], stop: ["reply"]},
+        "results": ["stored", *(reply for *_, reply in snapshots), "cleared"],
+    }, expected
+
+
 def detached_general_object_callback_frames(source):
     store = "kotlin_debug_store_general_object_callback"
     invoke = "kotlin_debug_invoke_general_object_callback"
@@ -6483,6 +6517,7 @@ CASES = {
     "property-container-accessor-receivers": property_container_accessor_receivers,
     "complex-lambda-headers": complex_lambda_headers,
     "detached-tuple-callback-frames": detached_tuple_callback_frames,
+    "detached-math-tuple-callback-frames": detached_math_tuple_callback_frames,
     "detached-general-object-callback-frames": detached_general_object_callback_frames,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
