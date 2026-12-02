@@ -238,6 +238,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_arithmetic_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsielvisexit":
 		call_deferred("_kotlin_budget_psi_elvis_exit")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetoverlayisolation":
+		call_deferred("_kotlin_budget_overlay_isolation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
 		call_deferred("_kotlin_budget_psi_callback_result")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
@@ -22722,6 +22724,90 @@ func _kotlin_budget_psi_elvis_exit() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close Elvis exit probe")
 	print("KOTLIN_BUDGET_PSI_ELVIS_EXIT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_overlay_isolation() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var draft_path := "res://scripts/chain_middle.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var draft_disk := FileAccess.get_file_as_string(draft_path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "overlay isolation requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var source := """package test.project
+import proof.overlayisolation.*
+fun inspect(seed: OverlayIsolationSeed): Int {
+    val selected = pickIsolation(seed)
+    return selected.overlayRank(3)
+}
+"""
+	var row := 4
+	var control := await _budget_lambda_target(editor, base, source, "OverlayIsolationExact.kt",
+		"fun overlayRank(value: Int)", row, "overlayRank")
+	EditorInterface.edit_script(load(draft_path), 1, 0, false)
+	await _frames(6)
+	var draft_tab := scripts.get_current_editor()
+	var draft := draft_tab.get_base_editor() as CodeEdit if draft_tab != null else null
+	var opened := scripts.get_current_script()
+	var paired := draft != null and opened != null and opened.resource_path == draft_path
+	_check(paired, "second Kotlin tab unavailable")
+	if not paired:
+		get_tree().quit(failures)
+		return
+	var draft_original := draft.text
+	var disjoint := "package isolateddraft.author\nfun pendingDraft(): Int = unresolvedDraftExpr()\n"
+	var participating := "package proof.overlayisolation\n"
+	participating += "fun pickIsolation(seed: OverlayIsolationSeed): OverlayIsolationNew = OverlayIsolationNew()\n"
+	draft.text = disjoint
+	var dirty := await _until_ms(func(): return scripts.get_unsaved_files().has(draft_path), 2500)
+	_check(dirty, "second Kotlin tab never became dirty")
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(6)
+	var active := scripts.get_current_script().resource_path == path and scripts.get_current_editor().get_base_editor() == editor
+	_check(active, "active Kotlin tab not restored")
+	var isolated := await _budget_lambda_target(editor, base, source, "OverlayIsolationExact.kt",
+		"fun overlayRank(value: Int)", row, "overlayRank")
+	var preserved_disjoint := draft.text == disjoint
+	draft.text = participating
+	await _frames(6)
+	var reached := await _budget_lambda_target(editor, base, source, "OverlayIsolationNew.kt",
+		"fun overlayRank(value: Int)", row, "overlayRank")
+	var preserved_participating := draft.text == participating
+	var invalid_text := participating.replace("= OverlayIsolationNew()", "= unresolvedDependentDraft()")
+	draft.text = invalid_text
+	await _frames(6)
+	editor.text = source
+	var dependent := await _p5295_lookup_refused(editor, base, "overlayRank", row,
+		editor.get_line(row).find("overlayRank") + 1)
+	var preserved_invalid := draft.text == invalid_text
+	draft.text = disjoint
+	await _frames(6)
+	var restored := await _budget_lambda_target(editor, base, source, "OverlayIsolationExact.kt",
+		"fun overlayRank(value: Int)", row, "overlayRank")
+	var unchanged := preserved_disjoint and preserved_participating and preserved_invalid and draft.text == disjoint
+	unchanged = unchanged and FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(draft_path) == draft_disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_OVERLAY_ISOLATION control=", control, " disjoint_error_isolated=", isolated,
+		" participating_draft=", reached, " dependent_error_refused=", dependent, " restored=", restored,
+		" buffers_and_disk=", unchanged, " dirty=", dirty, " active=", active, " over_budget=", indexed)
+	_check(control and isolated and reached and dependent and restored and unchanged and dirty and active and indexed,
+		"second-tab diagnostics or stale overloads affected the wrong source closure")
+	draft.text = draft_original
+	draft.tag_saved_version()
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(draft_path) == OK and scripts.close_file(path) == OK, "failed to close overlay isolation tabs")
+	print("KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_callback_result() -> void:

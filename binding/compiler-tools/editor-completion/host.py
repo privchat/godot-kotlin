@@ -4971,8 +4971,22 @@ def source_dependency_names(view):
     return view.references | DELEGATE_OPERATOR_NAMES if "by" in view.references else view.references
 
 
+def scoped_overlay_indices(entries, required, first_overlay):
+    overlays = set(range(first_overlay, len(entries)))
+    # Keep unnamed and Kotlin/Native library namespaces as well as explicit references.
+    roots = {"", "kotlin", "kotlinx", "platform", "cnames", "objcnames", "godot"}
+    for index in required | overlays:
+        view = entries[index][0]
+        if index in required or index == first_overlay:
+            roots.add(view.package.partition(".")[0])
+        # An otherwise independent draft may still require a neighboring draft.
+        roots.update(path.partition(".")[0] for path in view.imports)
+        roots.update(reference[0] for reference in view.qualified)
+    return {index for index in overlays if index in required or entries[index][0].package.partition(".")[0] in roots}
+
+
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, required=None, missing_packages=None,
-                          receiver_menu_prefix=None):
+                          receiver_menu_prefix=None, compiler_overlays=None):
     overlay_bytes = [path.read_bytes() for path in overlays]
     inventory = jump_scope_inventory(indexed, overlays, overlay_bytes, chosen)
     if inventory is None:
@@ -5073,7 +5087,10 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
             queue, entries, declarations, depth_limit, expand, required=required):
         return False
     if missing_packages is not None:
-        views = [entries[index][0] for index in required | set(range(len(indexed), len(entries)))]
+        first_overlay = len(indexed)
+        retained = (scoped_overlay_indices(entries, required, first_overlay) if compiler_overlays is not None
+                    else set(range(first_overlay, len(entries))))
+        views = [entries[index][0] for index in required | retained]
         present = {view.package for view in views}
         inventoried = {view.package for view, _, _ in entries}
         imports = {item[:-2] for view in views for item in view.imports if item.endswith(".*")}
@@ -5082,6 +5099,8 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
                                     for package in missing):
             return False
         missing_packages.update(missing)
+        if compiler_overlays is not None:
+            compiler_overlays.extend(path for index, path in enumerate(overlays, first_overlay) if index in retained)
     return True
 
 
@@ -5319,7 +5338,8 @@ def verified_source_census(project, roots, model, source):
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
                     project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None,
-                    lookup_shape=None, ordinary_lookup_shape=None, receiver_chain_stubs=None, receiver_menu=False):
+                    lookup_shape=None, ordinary_lookup_shape=None, receiver_chain_stubs=None, receiver_menu=False,
+                    compiler_overlays=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -5500,7 +5520,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         missing_packages = set() if chain_closure is not None else None
         jump_scope = not scan_dropped and psi_jump_scope_proven(
             indexed, overlays, chosen, lookup_shape, depth_limit, required=chain_closure,
-            missing_packages=missing_packages, receiver_menu_prefix=prefix if receiver_menu else None)
+            missing_packages=missing_packages, receiver_menu_prefix=prefix if receiver_menu else None,
+            compiler_overlays=(compiler_overlays if lookup and lookup_shape.inferred_local_scope
+                               and lookup_shape.kind in ("call", "read") else None))
         if jump_scope and chain_closure is not None:
             # The full census still guards omitted declarations. Compile only the proved source closure.
             selected = {path: selected[path] for index, path in chosen.items() if index in chain_closure}
@@ -5797,6 +5819,7 @@ def main():
                 root_model_complete = project is None or gradle_root_model_complete(project, env, roots)
                 coverage = []
                 receiver_chain_stubs = []
+                compiler_overlays = []
                 exact_completion = False
                 receiver_menu_span = None
                 scoped_receiver_menu = None
@@ -5869,7 +5892,7 @@ def main():
                             complete_inventory=exact_completion, budget_proof=budget_proof, lookup_shape=lookup_shape,
                             ordinary_lookup_shape=load_ordinary_lookup_shape if lookup or receiver_menu_span else None,
                             receiver_menu=receiver_menu_span is not None,
-                            receiver_chain_stubs=receiver_chain_stubs,
+                            receiver_chain_stubs=receiver_chain_stubs, compiler_overlays=compiler_overlays,
                             default_collection_scope=(prove_default_collection_scope if lookup and standalone_scope
                                                       and root_model_complete and not configured_attachments else None))
                 except OSError:
@@ -5909,8 +5932,10 @@ def main():
                                 or lookup_shape.catch_scope or lookup_shape.kind in ("type", "invoke", "write")):
                             if lookup:
                                 verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
-                    result = infer([*sources, *indexed, *receiver_chain_stubs], scratch / "probe", env, len(sources),
-                                   complete and root_model_complete, attachment_drops, attachments, prefix,
+                    # Restrict compiler inputs only after proof. Keep the original editor snapshots for guards.
+                    compiler_inputs = compiler_overlays or sources
+                    result = infer([*compiler_inputs, *indexed, *receiver_chain_stubs], scratch / "probe",
+                                   env, len(compiler_inputs), complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
                                    request_deadline=lookup_deadline if psi_attempted else None,
                                    verified_lookup=verified_lookup, scoped_effect_lookup=scoped_effect_lookup,

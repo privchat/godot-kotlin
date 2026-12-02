@@ -8260,12 +8260,29 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     return null
                 }
                 if (method.arguments.any { it.type.removeSuffix("?") == "EditorIconResult" } ||
-                    (method.returnType?.removeSuffix("?") == "EditorIconResult" &&
-                        (!engineDerives(chain.baseType, "EditorPlugin") || !shape.tool ||
-                            method.name != "_get_plugin_icon" || method.arguments.isNotEmpty() || signaled || rpcAnnotation != null))
+                    method.returnType?.removeSuffix("?") == "EditorIconResult"
                 ) {
-                    body.failAt(parsed.nameToken, "EditorIconResult is the return of @Tool EditorPlugin._get_plugin_icon")
-                    return null
+                    val iconCallback = when {
+                        engineDerives(chain.baseType, "EditorPlugin") ->
+                            method.name == "_get_plugin_icon" && method.arguments.isEmpty()
+                        engineDerives(chain.baseType, "EditorExportPlatformExtension") ->
+                            when (method.name) {
+                                "_get_run_icon" -> method.arguments.isEmpty()
+                                "_get_option_icon" -> method.arguments.singleOrNull()?.let {
+                                    it.type in setOf("Int", "Long") && it.default == null && !it.vararg
+                                } == true
+                                else -> false
+                            }
+                        else -> false
+                    }
+                    if (method.arguments.any { it.type.removeSuffix("?") == "EditorIconResult" } ||
+                        !iconCallback || !shape.tool || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken,
+                            "EditorIconResult is the return of @Tool EditorPlugin._get_plugin_icon or " +
+                                "@Tool EditorExportPlatformExtension._get_run_icon / _get_option_icon")
+                        return null
+                    }
                 }
                 if (method.arguments.any { it.type.removeSuffix("?") == "EditorResourceConversionResult" } ||
                     (method.returnType?.removeSuffix("?") == "EditorResourceConversionResult" &&

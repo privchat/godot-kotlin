@@ -664,11 +664,40 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	return witness
 
 
+static func _embedded_saved_source(scene: String, id: String, cached: String) -> bool:
+	if not scene.begins_with("[gd_scene ") or not id.is_valid_identifier():
+		return false
+	# Accept the pinned scene saver's canonical GDScript subresource record.
+	# Look for every header prefix so alternate spellings or duplicates cannot
+	# supply a second value for the same ID.
+	var headers := RegEx.create_from_string("\\[\\s*sub_resource\\b")
+	var canonical := RegEx.create_from_string("\\G\\[sub_resource type=\"([A-Za-z_][A-Za-z_0-9]{0,127})\" id=\"([A-Za-z_0-9]{1,128})\"\\]")
+	var saved := "\nscript/source = " + var_to_str(cached) + "\n"
+	var matched := false
+	for header in headers.search_all(scene):
+		var start := header.get_start()
+		var fields := canonical.search(scene, start)
+		if fields == null or start == 0 or scene[start - 1] != "\n":
+			return false
+		if fields.get_string(2) != id:
+			continue
+		if matched or fields.get_string(1) != "GDScript":
+			return false
+		var content := scene.substr(fields.get_end())
+		if not content.begins_with(saved):
+			return false
+		var remainder := content.substr(saved.length()).strip_edges()
+		if not remainder.is_empty() and not remainder.begins_with("["):
+			return false
+		matched = true
+	return matched
+
+
 static func _embedded_reader(path: String, code: CodeEdit, document: Resource) -> Dictionary:
 	if code == null or not document is GDScript or not document.is_built_in() \
 			or not path.begins_with("res://") or path.count("::") != 1 \
 			or document.resource_path != path or ResourceLoader.get_cached_ref(path) != document \
-			or code.text.length() > MAX_EDITOR_TEXT_BYTES or document.source_code != code.text:
+			or document.get_script() != null or code.text.length() > MAX_EDITOR_TEXT_BYTES:
 		return {}
 	var scene_path := path.get_slice("::", 0)
 	if scene_path.get_extension() != "tscn" or code.text.to_utf8_buffer().size() > MAX_EDITOR_TEXT_BYTES:
@@ -687,8 +716,22 @@ static func _embedded_reader(path: String, code: CodeEdit, document: Resource) -
 	var hash := HashingContext.new()
 	if hash.start(HashingContext.HASH_SHA256) != OK or hash.update(bytes) != OK:
 		return {}
-	return {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
+	var witness := {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
 		"sha256": code.text.sha256_text(), "scene_sha256": hash.finish().hex_encode()}
+	var cached: String = document.source_code
+	if cached == code.text:
+		return witness
+	if not code.has_undo() or code.get_version() == code.get_saved_version() \
+			or cached.is_empty() or cached.length() > MAX_EDITOR_TEXT_BYTES \
+			or cached.to_utf8_buffer().size() > MAX_EDITOR_TEXT_BYTES:
+		return {}
+	var saved_scene := bytes.get_string_from_utf8()
+	var id := path.get_slice("::", 1)
+	if saved_scene.to_utf8_buffer() != bytes or document.get_scene_unique_id() != id \
+			or not _embedded_saved_source(saved_scene, id, cached):
+		return {}
+	witness["embedded_saved_sha256"] = cached.sha256_text()
+	return witness
 
 
 static func _history_reader(path: String, code: CodeEdit, document: Resource) -> Dictionary:
@@ -708,6 +751,11 @@ static func _history_readers_match(readers: Dictionary, after_refresh: bool = fa
 				and expected.cached_source_sha256 == expected.disk_sha256 \
 				and current.get("cached_source_sha256") == expected.sha256:
 			current["cached_source_sha256"] = expected.cached_source_sha256
+		# A native tab switch may apply the unchanged embedded draft to the
+		# existing resource. Its saved cache was proved against the scene.
+		if after_refresh and expected.has("embedded_saved_sha256") and not current.has("embedded_saved_sha256") \
+				and current.get("sha256") == expected.sha256:
+			current["embedded_saved_sha256"] = expected.embedded_saved_sha256
 		if current != expected:
 			return false
 	return true
