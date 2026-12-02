@@ -11918,6 +11918,59 @@ class BreakStore : GodotScript() {
         return "cleared-containers"
     }
 
+    private var storedMixedSnapshots:
+        ((Pair<MutableList<godot.scripting.Vector2i>, Map<String, godot.scripting.Color?>>?,
+        List<Pair<Long, godot.scripting.Vector2i?>>, Boolean) -> Int)? = null
+
+    fun kotlin_debug_store_mixed_snapshots(): String {
+        storedMixedSnapshots = {
+            pack: Pair<MutableList<godot.scripting.Vector2i>, Map<String, godot.scripting.Color?>>?,
+            tags: List<Pair<Long, godot.scripting.Vector2i?>>,
+            fail: Boolean ->
+            val count = pack?.first?.size ?: 0
+            check(count >= 0) // mixed snapshot callback before
+            pack?.first?.clear()
+            check(pack?.first?.isEmpty() != false) // mixed snapshot callback after
+            if (fail) error("mixed snapshot fixture")
+            count + tags.size
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_mixed_snapshots(mode: String): String {
+        var customReads = 0
+        val custom = object : AbstractMap<String, godot.scripting.Color?>() {
+            override val entries: Set<Map.Entry<String, godot.scripting.Color?>>
+                get() {
+                    customReads++
+                    error("author map must not be read")
+                }
+        }
+        val tint = godot.scripting.Color(0.25, 0.5, 0.75, 0.5)
+        val rows = if (mode == "budget") ArrayList(List(40) { godot.scripting.Vector2i(3, 5) })
+            else arrayListOf(godot.scripting.Vector2i(3, 5), godot.scripting.Vector2i(7, 9))
+        val palette = when (mode) {
+            "custom" -> custom
+            "budget" -> (0 until 30).associate { "entry$it" to tint }
+            else -> linkedMapOf("tint" to tint, "optional" to null)
+        }
+        val pack = if (mode == "nil") null else rows to palette
+        val tags = arrayListOf(7L to godot.scripting.Vector2i(1, 2), 9L to null)
+        val active = checkNotNull(storedMixedSnapshots)
+        val reply = try {
+            active(pack, tags, mode == "throw") // mixed snapshot callback call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "mixed snapshot fixture")
+            -1
+        }
+        return "$reply:${pack?.first?.size ?: -1}:$customReads" // mixed snapshot callback caller
+    }
+
+    fun kotlin_debug_clear_mixed_snapshots(): String {
+        storedMixedSnapshots = null
+        return "cleared"
+    }
+
     private var storedPsiCallback: ((Long) -> Long)? = null
 
     fun kotlin_debug_store_psi_callback(mode: String): String {

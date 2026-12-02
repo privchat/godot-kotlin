@@ -924,22 +924,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return switch (name) {
                 case "kotlin.collections.List", "kotlin.collections.MutableList" ->
                     arguments.size() == 1 && arguments.get(0) instanceof IrTypeProjection element &&
-                    isAccessorCollectionItem(element.getType(), depth + 1);
+                    isAccessorCollectionItem(element.getType(), depth + 1, true);
                 case "kotlin.collections.Map", "kotlin.collections.MutableMap" ->
                     arguments.size() == 2 && arguments.get(0) instanceof IrTypeProjection key &&
                     key.getType().equals(context.getIrBuiltIns().getStringType()) &&
                     arguments.get(1) instanceof IrTypeProjection value &&
-                    isAccessorCollectionItem(value.getType(), depth + 1);
+                    isAccessorCollectionItem(value.getType(), depth + 1, true);
                 default -> false;
             };
         }
 
-        private boolean isAccessorCollectionItem(IrType type, int depth) {
+        private boolean isAccessorCollectionItem(IrType type, int depth, boolean allowDynamicLeaf) {
             if (isDebuggerScalar(type) || isAccessorMathType(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
-            // Dynamically typed leaves are inspected only through the runtime's detached value allowlist.
-            return name.asString().equals("kotlin.Any") || isAccessorCollectionType(type, name.asString(), depth);
+            // List and Map keep their dynamic leaf allowance. A tuple only admits
+            // captured types proved here, with all nested containers sharing the depth bound.
+            return allowDynamicLeaf && name.asString().equals("kotlin.Any") ||
+                isAccessorCollectionType(type, name.asString(), depth) || isDetachedValueTuple(type, depth);
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {
@@ -1135,8 +1137,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             return size != 0 && tuple.getArguments().size() == size && tuple.getArguments().stream()
                 .allMatch(item -> item instanceof IrTypeProjection projection &&
-                    (isDebuggerScalar(projection.getType()) || isAccessorMathType(projection.getType()) ||
-                        isDetachedValueTuple(projection.getType(), depth + 1)));
+                    isAccessorCollectionItem(projection.getType(), depth + 1, false));
         }
 
         private DetachedCallback detachedCallback(IrSimpleFunction function, int firstHook) {

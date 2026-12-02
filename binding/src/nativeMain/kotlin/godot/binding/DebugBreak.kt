@@ -120,13 +120,7 @@ private fun snapshotAuthoredContainer(value: Any?): Any? {
     }?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
         if (!godot.api.Thread.isMainThread()) return ACCESSOR_COLLECTION_UNAVAILABLE
-        return try {
-            snapshotAccessorCollection(value)
-        } catch (_: ConcurrentModificationException) {
-            ACCESSOR_COLLECTION_UNAVAILABLE
-        } catch (_: IndexOutOfBoundsException) {
-            ACCESSOR_COLLECTION_UNAVAILABLE
-        }
+        return snapshotStructuredValue(value, ACCESSOR_COLLECTION_UNAVAILABLE, ACCESSOR_COLLECTION_TOO_LARGE)
     }
     return null
 }
@@ -167,14 +161,29 @@ private class AccessorCollectionBudget {
     }
 }
 
-private fun snapshotAccessorCollection(value: Any): Any {
+private fun snapshotStructuredValue(value: Any, unavailable: String, tooLarge: String): CValue {
     val budget = AccessorCollectionBudget()
-    return accessorCollection(value, 0, budget)
-        ?: if (budget.exceeded) ACCESSOR_COLLECTION_TOO_LARGE else ACCESSOR_COLLECTION_UNAVAILABLE
+    return try {
+        captureAccessorItem(value, 0, budget) ?: CValue.Text(if (budget.exceeded) tooLarge else unavailable)
+    } catch (_: ConcurrentModificationException) {
+        CValue.Text(unavailable)
+    } catch (_: IndexOutOfBoundsException) {
+        CValue.Text(unavailable)
+    }
 }
 
 private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
     if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
+    // Pair and Triple have final fields. Their children share the same bound as list and map children.
+    val tuple = when (value) {
+        is Pair<*, *> -> listOf(value.first, value.second)
+        is Triple<*, *, *> -> listOf(value.first, value.second, value.third)
+        else -> null
+    }
+    if (tuple != null) {
+        if (!budget.enter(depth, tuple.size)) return null
+        return CValue.Items(tuple.map { captureAccessorItem(it, depth + 1, budget) ?: return null })
+    }
     val scalar = scalarAccessorItem(value)
     if (scalar != null) return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
     return mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
@@ -316,27 +325,9 @@ internal fun saveStoredDebugContinuationScope(owner: DebugContinuationFrameIdent
     return DebugContinuationScope(frame, blockForeignLines = owner == null || owner !== frame.continuationIdentity)
 }
 
-private fun snapshotStoredValueTuple(value: Any?): Any? {
+internal fun snapshotDebugTuple(value: Any?): CValue? {
     if (value !is Pair<*, *> && value !is Triple<*, *, *>) return null
-    val budget = AccessorCollectionBudget()
-    return captureStoredValueTuple(value, 0, budget) ?: if (budget.exceeded)
-        "<tuple exceeds debug limit>"
-    else "<tuple unavailable>"
-}
-
-private fun captureStoredValueTuple(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
-    // Admit only final tuples and value types. Never call author accessors or format unknown values.
-    val items = when (value) {
-        is Pair<*, *> -> listOf(value.first, value.second)
-        is Triple<*, *, *> -> listOf(value.first, value.second, value.third)
-        else -> {
-            val scalar = scalarAccessorItem(value)
-            if (scalar != null) return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
-            return mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
-        }
-    }
-    if (!budget.enter(depth, items.size)) return null
-    return CValue.Items(items.map { captureStoredValueTuple(it, depth + 1, budget) ?: return null })
+    return snapshotStructuredValue(value, "<tuple unavailable>", "<tuple exceeds debug limit>")
 }
 
 internal fun beginStoredDebugCallback(
@@ -367,7 +358,7 @@ internal fun beginStoredDebugCallback(
             for (index in formals.indices step 2) {
                 val argumentName = formals[index] as String
                 val value = formals[index + 1]
-                val tuple = snapshotStoredValueTuple(value)
+                val tuple = snapshotDebugTuple(value)
                 if (argumentName.startsWith('\u0000')) {
                     val components = (tuple as? CValue.Items)?.items
                     for ((slot, localName) in argumentName.drop(1).split('\u0000').withIndex()) {

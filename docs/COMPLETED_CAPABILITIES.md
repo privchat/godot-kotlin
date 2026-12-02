@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 远程调试能按界限捕获嵌套的 Pair／Triple 与标准 List／Map。拒绝自定义容器且不会调用格式化，超限显示明确提示。 [专项证据](../logs/development/beta3-p0-detached-mixed-debug-snapshots/result.json)
+
 - 原生场景编辑器可派发 Kotlin Gizmo 工厂。已覆盖接收、拒绝、重绘、场景关闭重开及显式注销，与官方 C# 回调对照。 [专项证据](../logs/development/beta3-p0-editor-gizmo-factory/result.json)
 
 - Kotlin 泛型上下文实参跳转和带尾随 lambda 的重载补全可在核对源码依赖闭包后通过真实 CodeEdit。保留不可用签名、不可见声明、缺失候选及无法证明闭包时的拒绝。 [专项证据](../logs/development/beta3-p0-compiler-context-closure/result.json)

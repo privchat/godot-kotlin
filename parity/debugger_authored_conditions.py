@@ -2849,6 +2849,50 @@ def detached_general_object_callback_frames(source):
     }, expected
 
 
+def detached_mixed_snapshot_callbacks(source):
+    store = "kotlin_debug_store_mixed_snapshots"
+    invoke = "kotlin_debug_invoke_mixed_snapshots"
+    clear = "kotlin_debug_clear_mixed_snapshots"
+
+    def marked(label):
+        return next(i for i, value in enumerate(source, 1)
+                    if value.rstrip().endswith("// mixed snapshot callback " + label))
+
+    before, after, call, caller = map(marked, ("before", "after", "call", "caller"))
+    display = "lambda in " + store
+    live = '[[Vector2i(3, 5), Vector2i(7, 9)], {"tint": Color(0.25, 0.5, 0.75, 0.5), "optional": null}]'
+    tags = '[[7, Vector2i(1, 2)], [9, null]]'
+    cases = (
+        ("live", 2, 4, "Array", live),
+        ("nil", 0, 2, "Nil", "null"),
+        ("custom", 2, 4, "String", '"<tuple unavailable>"'),
+        ("budget", 40, 42, "String", '"<tuple exceeds debug limit>"'),
+        ("throw", 2, -1, "Array", live),
+    )
+    stacks, expected, variants = [], [], []
+    values = {"pack": [], "tags": []}
+    for mode, count, reply, kind, literal in cases:
+        for stop in (before, after):
+            stacks.append([6, STORE, stop, display, STORE, call, invoke])
+            expected.append(([STORE, stop, display], {"count": count, "reply": None}))
+            values["pack"].append(literal)
+            values["tags"].append(tags)
+            variants.extend(([stop, "pack", kind], [stop, "tags", "Array"]))
+        stacks.append([3, STORE, caller, invoke])
+        expected.append(([STORE, caller, invoke], {"count": None, "reply": reply}))
+    locals = ["pack", "tags", "count"]
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store], *[[invoke, case[0]] for case in cases], [clear]],
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": [*locals, "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": values, "expected_variants": variants,
+        "present_locals": {before: locals, after: locals, caller: ["reply"]},
+        "absent_locals": {before: ["reply"], after: ["reply"], caller: ["count"]},
+        "results": ["stored", "4:0:0", "2:-1:0", "4:0:0", "42:0:0", "-1:0:0", "cleared"],
+    }, expected
+
+
 def detached_psi_signature_callbacks(source):
     store = "kotlin_debug_store_psi_callback"
     invoke = "kotlin_debug_invoke_psi_callback"
@@ -6741,6 +6785,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-object-receiver-callbacks": detached_object_receiver_callbacks,
     "detached-psi-signature-callbacks": detached_psi_signature_callbacks,
+    "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
@@ -6937,7 +6982,12 @@ def verify(root, engine, log, case):
             result = subprocess.run([str(engine), "--headless", "--disable-crash-handler", "--path", str(game),
                                      "--remote-debug", f"tcp://127.0.0.1:{address}", "--script", "res://game.gd"],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=25)
-            host.wait(timeout=8)
+            try:
+                host.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                log.write_text(f"game_exit={result.returncode}\n{result.stdout}\n"
+                               f"receiver_exit=timeout\n{receiver_output.read_text()}")
+                raise
             output = receiver_output.read_text()
             log.write_text(f"game_exit={result.returncode}\n{result.stdout}\n"
                            f"receiver_exit={host.returncode}\n{output}")

@@ -260,6 +260,7 @@ private val inspectableMapClasses = setOf(
 private fun debugCollectionItem(value: Any?, nesting: Int): CValue? = when (value) {
     is godot.scripting.PackedArray -> containerValue(value)
     is List<*>, is Map<*, *> -> debugCollection(value, nesting)
+    is Pair<*, *>, is Triple<*, *, *> -> snapshotDebugTuple(value)
     else -> containerValue(value)
 }
 
@@ -283,6 +284,7 @@ private fun debugCollection(value: Any, nesting: Int): CValue? {
 
 private fun debugValueFallback(value: Any?): String? = when (value) {
     is List<*>, is Map<*, *> -> DEBUG_COLLECTION_UNAVAILABLE
+    is Pair<*, *>, is Triple<*, *, *> -> "<tuple unavailable>"
     else -> value?.toString()
 }
 
@@ -298,6 +300,7 @@ internal fun debugValue(value: Any?): CValue {
         val id = value.instanceId
         return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil
     }
+    snapshotDebugTuple(value)?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
