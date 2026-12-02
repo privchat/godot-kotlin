@@ -1,0 +1,50 @@
+{
+  "headless": true,
+  "clean_checkout": "f23c2e21e4af570f25856c1fb8235ae0bfa5aebd",
+  "exits": {
+    "named_local_navigation": 0,
+    "git_native_history": 0,
+    "script_code_menu": 0,
+    "stored_callback_regression": 0
+  },
+  "git_cases": {
+    "kotlin": 3,
+    "dotnet": 5
+  },
+  "debug_library_sha256": "8d543332533f80195b5539234424927db7b5de67eccb750e2a1522c80bccb422",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "code-menu.json": "a36d7bd6e6c859eb4c5e6f74734302019da9c03040658fd98598cd49486170fa",
+    "debugger-result.json": "0069f2fa96246d94caca10e3e59e2651c9d990e15b6b27bc14760cf9cc7f2e73",
+    "raw-logs.zip": "c2bf8a991c6180861400eefa6856ab696123376b582086f65f4f0d340aeb77d7"
+  },
+  "archived_log_sha256": {
+    "api.log": "a263961222c6f5e24da6ff60dcf34f4db40ec3c0f871ef752f5b810d393e11a6",
+    "api/logs/csharp-reference-codesign.log": "5d7354790ead5278fd058701a361d99bac74f9f3d261de2527a71d3acc10023a",
+    "api/logs/csharp-reference-editor-code-menu-csharp-warmup.log": "350fe9d8ff46885819958cd373e961b81a97e7d113607cf1873ae658da454478",
+    "api/logs/csharp-reference-editor-code-menu-csharp.log": "fe1d61fb3ce79cf92bd1b883cd21d386c134ddcdbfe2f117b0a52c588f88ecbe",
+    "api/logs/csharp-reference-editor-code-menu-kotlin-warmup.log": "c756c78ad6458df7f7e5cceda233884052462f49bede185276afdae128bf6f19",
+    "api/logs/csharp-reference-editor-code-menu-kotlin.log": "f594b470d21bcb6f2474b6205383208a263b5ef613047c574a8acd7b1960b523",
+    "api/logs/dotnet-build.log": "2a7edd6b28fe262f60990961a6304bbf4e1f0ffd3792d2f1a4d58c3d942224c4",
+    "api/logs/official-engine-codesign.log": "4d2e96d0b2d825a5886bd0b9913fbe040e9c1a6570fd940922718dd1a9c93efd",
+    "build.log": "3a6801c711d78079128a21010f778395f1af4ad111abb800996b4997f7da4800",
+    "codeedit.log": "4dadd88f146b394d03fb38e76087b8efcc276f4036c09f73cdb8b1206e213796",
+    "debugger-detached-fixed-array-callbacks-engine.log": "080624ef3b7f19330ac72c077ac5f13eb0737c1e9a8abfbaa68508a7ba969c4e",
+    "debugger-detached-fixed-array-callbacks-runner.log": "0bbb73a40835fb08e12f731f04532b72fd2fd220832b01fe1b99f44c0b224f23",
+    "debugger-detached-mixed-snapshot-callbacks-engine.log": "99076d713227367ee3eb613d646271da11df9173d4477b86d830cfd2db3deb5a",
+    "debugger-detached-mixed-snapshot-callbacks-runner.log": "585219f56d575ec8034f2491667cc3489ac24f8e19e1c4efb3e1faf6f7986873",
+    "debugger-detached-native-value-callbacks-engine.log": "d79e18c64bb5a70a85c71c2e577d7d5e8fb41b503fd3b0024cb54f85fb5d8609",
+    "debugger-detached-native-value-callbacks-runner.log": "0a526dca3bf0b6c3e559e9670ef702be5f94709d69a65c440532a1a1d0b569ea",
+    "debugger.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-composition.log": "9717d96a489206dc947c4d23cbaf8cca9cff58bafdf62dabc9f242e1dc7ee9c1",
+    "kbudgetnamedlocalscope.log": "b1698d9bd62db39b250912f3a306c242ecc69c79b024a3b64839fcc3460b8c62",
+    "land.log": "62862c6589c178bf9b626b9744c6bd5e32f04c863482d44b2e2a836fee3412ea",
+    "publication.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "vcs.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vcs/dotnet.log": "d628e20874aa4f517b3fe6efd6b16a7d9a8542fab1d36f6989397ca50192dbfe",
+    "vcs/kotlin.log": "b5e43061b05f3acb932ed5a3cae70a60597ced85cdcd514c8513382852d7a2cc",
+    "vcs/mono-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
