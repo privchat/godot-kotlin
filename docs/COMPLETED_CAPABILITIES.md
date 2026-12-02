@@ -43,6 +43,8 @@
 
 - 实际 `AudioStreamPlaylist.get_length` 会安全处理非有限的 Kotlin BPM 和流时长。合法长度、拍数、挂载及释放与官方 C# 对照一致。 [实跑](../logs/development/beta3-p0-audio-playlist-finite-metadata/manifest.json)
 
+- 音频播放实例和已挂载的 VideoStreamPlayer 的公开位置查询拒绝正负无穷和 NaN。六组拒绝、合法恢复、卸载及释放通过，官方 C# 合法行为一致。 [实跑](../logs/development/beta3-p0-media-playback-finite-position/manifest.json)
+
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名导入、参数化引用远程断点、Git 混合结构恢复以及官方 C# 资源依赖重命名对照。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算函数类型别名、跨行引用远程断点、Git 混合恢复总数及官方 C# UID 对照。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)

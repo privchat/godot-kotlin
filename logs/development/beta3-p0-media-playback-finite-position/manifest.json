@@ -1,0 +1,104 @@
+{
+  "base": "37e8d8457401d2a1c9c6878b2d82b2d98c96eed8",
+  "headless": true,
+  "cases": {
+    "before": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "case": {
+        "exit": 1,
+        "seconds": 0.3,
+        "markers": [
+          "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true detached=true released=true",
+          "MEDIA_POSITION_KOTLIN audio=[false, false, false] video=[false, false, false]"
+        ],
+        "diagnostics": []
+      },
+      "passed": false
+    },
+    "after": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "mono_archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "mono_engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet": {
+        "build_exit": 0,
+        "seconds": 2.0,
+        "version": "10.0.403"
+      },
+      "import": {
+        "exit": 0,
+        "seconds": 3.0
+      },
+      "cases": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 0.4,
+          "trace": [
+            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true detached=true released=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-media-playback-position-csharp.log",
+          "passed": true
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.3,
+          "trace": [
+            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true detached=true released=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-media-playback-position-kotlin.log",
+          "passed": true
+        },
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "baseline_artifacts_source": "9472cfe52afa95d53b34f6e07b55120e95265a8f",
+  "candidate_build_exit": 0,
+  "native_library_sha256": {
+    "before": "fb53c5efdb1afd9612aa594e2df0cabfb0c09167d165ae82193964c7df25f86b",
+    "after": "250fe2cd69caf7d5b8033ec355e8796556f8e326aaecdf42413606cc93c098f6"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "8dbfcc650f51d786fb308bbb82ad77cce79f3f4126f09b7df35245cc48b13582",
+    "parity/csharp_reference.py": "30e4aa85fef27eea7a0b16c1e8ccc2eb24746310672d27f0ce960ae3b8971348",
+    "parity/media-playback-position/probe.gd": "23b248cc978ffd02723620e37aa97b37b2ced1b9fbc40cd6b7d1b0cb9b1168f6"
+  },
+  "files_sha256": {
+    "after-csharp-reference-codesign.log": "8f12970784842cab0ca954829b28fdd3a26963a2bc6a5a19fc9a3d2a56359ce3",
+    "after-csharp-reference-media-playback-position-csharp.log": "109c5b83361b32b07d35b498598aef1afecfeed17afcc9cdee67b688c07ccb37",
+    "after-csharp-reference-media-playback-position-kotlin.log": "f8cf1d3daf8c4880ac8fdcb85e11560d50f9b47e4e32c246b74313cdbce9639e",
+    "after-dotnet.log": "ac683c525c6c9aaf5403d49df47261981ba3f6bbd9baddff7fb65a2993047da2",
+    "after-import.log": "9f500657f6f51dd34a0b809b1a2d7d96190aae5ed7a18d35a5f673c257dae028",
+    "before-probe.log": "0ce3a52680387fc89dc96d22fa68ea855ced80b4b1e13b7cf41feb1bede4067c",
+    "build.log": "7908de93fc83d634ba95daf437dc5fb2148c015eecc68faaa3aa5ec696d50bb4",
+    "run.py": "6ea929b18d550c16a9c0226cda057e465a8397ebba2fcfbaa094470cb3c5ea68",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

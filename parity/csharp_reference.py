@@ -1635,8 +1635,13 @@ def compare_video_playback_audio(binary, project, env, dev):
             "MEDIA_CALLBACK_WIDTH_VIDEO [false, true, true, true, true, true, false, false]",
             "MEDIA_CALLBACK_WIDTH_RESULT loops=true video=true",
         ], binary, project, env, dev)
+    positions = compare_reference_script(
+        "media-playback-position", "MEDIA_POSITION_SHARED ", [
+            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true detached=true released=true",
+        ], binary, project, env, dev)
     audio["media_callback_integer_widths"] = widths
-    audio["passed"] = audio["passed"] and widths["passed"]
+    audio["media_playback_position"] = positions
+    audio["passed"] = audio["passed"] and widths["passed"] and positions["passed"]
     return audio
 
 
