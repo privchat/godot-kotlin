@@ -1,0 +1,5 @@
+$ codesign --verify --deep --strict --verbose=2 /private/tmp/godot-r157-export-copy-handoff.aejMJb/final/work/editor/Godot_mono.app
+/private/tmp/godot-r157-export-copy-handoff.aejMJb/final/work/editor/Godot_mono.app: valid on disk
+/private/tmp/godot-r157-export-copy-handoff.aejMJb/final/work/editor/Godot_mono.app: satisfies its Designated Requirement
+
+[exit 0]

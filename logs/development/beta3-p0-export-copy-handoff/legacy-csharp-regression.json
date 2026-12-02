@@ -1,0 +1,142 @@
+{
+  "engine": "4.8.beta3.mono.official.c51ff06e8",
+  "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "language": "csharp",
+  "runtime_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "authored": {
+    "payload.tres": "88a4ab79d1fbd14f5c832d91b24b2d767e5abf4268acbd52f261e1f828548c31",
+    "payload.tscn": "eb43b47d8e4d9072a42a62878637943bdecb39676bd89cb46bbb5c466b45d9b4"
+  },
+  "exports": {
+    "first": {
+      "mode": "one",
+      "pack_sha256": "99612285366f1f65303c148414a0b2be364687455848f7265b6de82d31119acf",
+      "callbacks": [
+        "customize:factory:constructed:v1",
+        "customize:factory:sentinel:ExportCustomizationFactory:v1",
+        "customize:name",
+        "customize:factory:exporter:KotlinExportCustomization",
+        "customize:name",
+        "customize:name",
+        "customize:name",
+        "customize:name",
+        "customize:resources:begin:one",
+        "customize:name",
+        "customize:scenes:begin:one",
+        "customize:name",
+        "customize:scene:one:res://customization/payload.tscn",
+        "customize:resource:one:",
+        "customize:resource:one:res://customization/payload.tres",
+        "customize:resources:end:one:made=2",
+        "customize:scenes:end:one",
+        "customize:source_cache:original=true"
+      ],
+      "cache_directories": [
+        "1549942397"
+      ],
+      "shutdown": {},
+      "source_unchanged": true
+    },
+    "cached": {
+      "mode": "one",
+      "pack_sha256": "99612285366f1f65303c148414a0b2be364687455848f7265b6de82d31119acf",
+      "callbacks": [
+        "customize:factory:constructed:v1",
+        "customize:factory:sentinel:ExportCustomizationFactory:v1",
+        "customize:name",
+        "customize:factory:exporter:KotlinExportCustomization",
+        "customize:name",
+        "customize:name",
+        "customize:name",
+        "customize:name",
+        "customize:resources:begin:one",
+        "customize:name",
+        "customize:scenes:begin:one",
+        "customize:name",
+        "customize:resources:end:one:made=0",
+        "customize:scenes:end:one",
+        "customize:source_cache:original=true"
+      ],
+      "cache_directories": [
+        "1549942397"
+      ],
+      "shutdown": {},
+      "source_unchanged": true
+    },
+    "changed": {
+      "mode": "two",
+      "pack_sha256": "7e4f433bdb0104c1225d67d6868b79ed0fcfef0e497b5b0c48d01de838e91def",
+      "callbacks": [
+        "customize:factory:constructed:v1",
+        "customize:factory:sentinel:ExportCustomizationFactory:v1",
+        "customize:name",
+        "customize:factory:exporter:KotlinExportCustomization",
+        "customize:name",
+        "customize:name",
+        "customize:name",
+        "customize:name",
+        "customize:resources:begin:two",
+        "customize:name",
+        "customize:scenes:begin:two",
+        "customize:name",
+        "customize:scene:two:res://customization/payload.tscn",
+        "customize:resource:two:",
+        "customize:resource:two:res://customization/payload.tres",
+        "customize:resources:end:two:made=2",
+        "customize:scenes:end:two",
+        "customize:source_cache:original=true"
+      ],
+      "cache_directories": [
+        "1549942397",
+        "970692382"
+      ],
+      "shutdown": {},
+      "source_unchanged": true
+    },
+    "disabled": {
+      "mode": "off",
+      "pack_sha256": "3583d56a2d17b8ab989b6fd6a37a06deedbb51a23abe0e26b73e01dc98d1ec5b",
+      "callbacks": [],
+      "cache_directories": [
+        "133200997",
+        "1549942397",
+        "970692382"
+      ],
+      "shutdown": {},
+      "source_unchanged": true
+    }
+  },
+  "lifecycle_rounds": 2,
+  "headless": true,
+  "assembly_sha256": "122366390a99f6028c2cceeee17d8749d8376ad90c568607fc11064cb346621e",
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "build": {
+    "exit": 0,
+    "seconds": 1.2,
+    "assembly_sha256": "122366390a99f6028c2cceeee17d8749d8376ad90c568607fc11064cb346621e"
+  },
+  "dotnet_sdk": "10.0.403",
+  "scope": "C# editor-only customization of a data-only PCK; no managed runtime publishing."
+}

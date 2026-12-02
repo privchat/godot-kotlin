@@ -1,0 +1,100 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "language": "kotlin",
+  "runtime_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "authored": {
+    "payload.tres": "88a4ab79d1fbd14f5c832d91b24b2d767e5abf4268acbd52f261e1f828548c31",
+    "payload.tscn": "eb43b47d8e4d9072a42a62878637943bdecb39676bd89cb46bbb5c466b45d9b4"
+  },
+  "exports": {
+    "first": {
+      "mode": "one",
+      "pack_sha256": "93584c1b5ce58631e10995d928c49fbbd58e77628094fd9ca2176a22983a75fe",
+      "callbacks": [
+        "customize:resources:begin:one",
+        "customize:scenes:begin:one",
+        "customize:scene:one:res://customization/payload.tscn",
+        "customize:resource:one:",
+        "customize:resource:one:res://customization/payload.tres",
+        "customize:resources:end:one:made=2",
+        "customize:scenes:end:one",
+        "customize:source_cache:original=true"
+      ],
+      "cache_directories": [
+        "1549942397"
+      ],
+      "shutdown": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "owned_open": 2,
+        "owned_released": 2,
+        "owned_live": 0
+      },
+      "source_unchanged": true
+    },
+    "cached": {
+      "mode": "one",
+      "pack_sha256": "93584c1b5ce58631e10995d928c49fbbd58e77628094fd9ca2176a22983a75fe",
+      "callbacks": [
+        "customize:resources:begin:one",
+        "customize:scenes:begin:one",
+        "customize:resources:end:one:made=0",
+        "customize:scenes:end:one",
+        "customize:source_cache:original=true"
+      ],
+      "cache_directories": [
+        "1549942397"
+      ],
+      "shutdown": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "owned_open": 0,
+        "owned_released": 0,
+        "owned_live": 0
+      },
+      "source_unchanged": true
+    },
+    "changed": {
+      "mode": "two",
+      "pack_sha256": "ae13b89c8f789231413cff9af76aea57883ba9eaff13878f23e513b480fab696",
+      "callbacks": [
+        "customize:resources:begin:two",
+        "customize:scenes:begin:two",
+        "customize:scene:two:res://customization/payload.tscn",
+        "customize:resource:two:",
+        "customize:resource:two:res://customization/payload.tres",
+        "customize:resources:end:two:made=2",
+        "customize:scenes:end:two",
+        "customize:source_cache:original=true"
+      ],
+      "cache_directories": [
+        "1549942397",
+        "970692382"
+      ],
+      "shutdown": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "owned_open": 2,
+        "owned_released": 2,
+        "owned_live": 0
+      },
+      "source_unchanged": true
+    },
+    "disabled": {
+      "mode": "off",
+      "pack_sha256": "5475836ef6d9bf637406f3485b9086496a4b579929e2ae30fd95eb43b5048616",
+      "callbacks": [],
+      "cache_directories": [
+        "133200997",
+        "1549942397",
+        "970692382"
+      ],
+      "shutdown": {},
+      "source_unchanged": true
+    }
+  },
+  "lifecycle_rounds": 2,
+  "headless": true,
+  "binding_sha256": "94690217cf2c5bb9d3179145417e721d8a1deeac9ebd10fbca98c656dbbed542"
+}

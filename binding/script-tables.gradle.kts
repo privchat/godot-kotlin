@@ -599,6 +599,8 @@ val engineTypes = mapOf(
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "EditorHighlighterFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorHighlighterFactoryResult", false),
     "EditorGizmoFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorGizmoFactoryResult", false),
+    "ExportResourceCopy" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnExportResourceCopy", false),
+    "ExportSceneCopy" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnExportSceneCopy", false),
     "EditorDockLayoutDraft" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "editorDockLayoutDraftArg", "", false),
     "EditorDockLayoutSnapshot" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "editorDockLayoutSnapshotArg", "", false),
     "EditorWorkspaceState" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "editorWorkspaceStateArg", "returnEditorWorkspaceState", false),
@@ -6870,7 +6872,7 @@ fun parseFunction(c: Cursor): MethodShape? {
     var rejected = false
     val returnType = when {
         declaredReturn == null || declaredReturn.isEmpty() || declaredReturn == "Unit" -> null
-        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?") -> declaredReturn
+        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?", "ExportResourceCopy?", "ExportSceneCopy?") -> declaredReturn
         declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) -> {
             c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
                 "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
@@ -8218,6 +8220,20 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken,
                         "EditorGizmoFactoryResult is the return of @Tool EditorNode3DGizmoPlugin._create_gizmo(node: Node3D)")
                     return null
+                }
+                val exportCopy = method.returnType?.removeSuffix("?")
+                val copyTypes = setOf("ExportResourceCopy", "ExportSceneCopy")
+                if (exportCopy in copyTypes || method.arguments.any { it.type.removeSuffix("?") in copyTypes }) {
+                    val resource = exportCopy == "ExportResourceCopy" && method.name == "_customize_resource" &&
+                        method.arguments.map { it.type } == listOf("Resource", "String")
+                    val scene = exportCopy == "ExportSceneCopy" && method.name == "_customize_scene" &&
+                        method.arguments.map { it.type } == listOf("Node", "String")
+                    if ((!resource && !scene) || !shape.tool || !engineDerives(chain.baseType, "EditorExportPlugin") ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken, "Export copy results require the @Tool EditorExportPlugin customization callbacks")
+                        return null
+                    }
                 }
                 if (method.arguments.any { it.type.removeSuffix("?") in setOf("EditorDockLayoutDraft", "EditorDockLayoutSnapshot") }) {
                     val expected = when (method.name) {
@@ -9977,6 +9993,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val fallback = if (method.name == "_get_unique_id" &&
                 engineDerives(script.baseType, "MultiplayerAPIExtension")) "1L" else "0L"
             line("    frame.returnLong($result ?: $fallback)")
+        } else if (method.returnType?.removeSuffix("?") in setOf("ExportResourceCopy", "ExportSceneCopy")) {
+            val owner = if (method.returnType?.removeSuffix("?") == "ExportResourceCopy") "state.user, " else ""
+            line("    frame.$writer(${owner}kotlinArg_${method.arguments.first().name},")
+            line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
+            line("    ) { $call }")
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {

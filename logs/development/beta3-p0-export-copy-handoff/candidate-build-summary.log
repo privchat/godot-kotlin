@@ -1,0 +1,16 @@
+> Task :verifyEngineApi
+verifyEngineApi: 73 hand-written method hashes match the pinned 4.8-beta3 dump
+> Task :verifyNativeOnly
+verifyNativeOnly: 2779 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+> Task :compileKotlinMacosArm64
+> Task :linkDebugSharedMacosArm64
+> Task :deployDebugMacos
+BUILD SUCCESSFUL in 2m 57s
+> Task :verifyEngineApi
+verifyEngineApi: 73 hand-written method hashes match the pinned 4.8-beta3 dump
+> Task :verifyNativeOnly
+verifyNativeOnly: 2862 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+> Task :compileKotlinMacosArm64 UP-TO-DATE
+> Task :linkDebugSharedMacosArm64 UP-TO-DATE
+> Task :deployDebugMacos UP-TO-DATE
+BUILD SUCCESSFUL in 18s

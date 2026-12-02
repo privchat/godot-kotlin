@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 原生导出可让 Kotlin 修改资源或场景复制品。接受时移交所有权，拒绝时清理复制品。与官方 C# 对比实际 PCK 和缓存、禁用、卸载结果。 [专项证据](../logs/development/beta3-p0-export-copy-handoff/result.json)
+
 - 原生场景导入器可一次登记经验证的 Kotlin 导入选项，并以实际 Import dock、持久化资源和场景输出核对 C# 行为。 [专项证据](../logs/development/beta3-p0-scene-format-import-options/result.json)
 
 - Git 编辑器可一次审阅并推进已核对的多个子模块更新。每项保存回执，中断后复验原生 reflog 和相同索引再继续。 [专项证据](../logs/development/beta3-p0-submodule-batch-forward/manifest.json)

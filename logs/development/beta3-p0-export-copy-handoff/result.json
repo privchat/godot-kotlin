@@ -1,0 +1,126 @@
+{
+  "passed": true,
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "cases": {
+    "csharp": {
+      "passed": true,
+      "authored": {
+        "accepted.tscn": "aa900ab91b9a47e86fc740ef888221c840a2b98aa5d7b0b7c5149fe7e1da96bf",
+        "declined.tres": "5e47e76acfe2ddb16352ae2402a811bca521a37e36e270cf8b81715d136764d3",
+        "declined.tscn": "b9e3f77cd42f5c45c2496bd0a518f03dcea23e44e6847f394905de3db99ae734",
+        "direct.tres": "ddd52df5183d6d77fc177dac42b9eec4a4bbc9c5542bddf9a84a76de41561ab8"
+      },
+      "exports": {
+        "first": {
+          "pack_sha256": "79a1388da3848b2166a5ccbc540b90e70e62af619f48ed45a0a63a3e9e68f1ab",
+          "callbacks": [
+            "handoff:resources=3 declined=true immediate=managed",
+            "handoff:scenes=2 retired=true"
+          ],
+          "shutdown": {},
+          "passed": true
+        },
+        "cached": {
+          "pack_sha256": "79a1388da3848b2166a5ccbc540b90e70e62af619f48ed45a0a63a3e9e68f1ab",
+          "callbacks": [
+            "handoff:resources=0 declined=true immediate=managed",
+            "handoff:scenes=0 retired=true"
+          ],
+          "shutdown": {},
+          "passed": true
+        },
+        "disabled": {
+          "pack_sha256": "e39fd6678e328f12026a287cd02c9a424bf320c1b987024d644ef780944a5dd1",
+          "callbacks": [],
+          "shutdown": {},
+          "passed": true
+        }
+      },
+      "lifecycle_rounds": 2,
+      "dotnet_build": {
+        "exit": 0,
+        "seconds": 1.3,
+        "sha256": "86d9fce64fe83c215bce236f8b971597c4664424713e30ea8f9eb1242a735ea8"
+      }
+    },
+    "kotlin": {
+      "passed": true,
+      "authored": {
+        "accepted.tscn": "aa900ab91b9a47e86fc740ef888221c840a2b98aa5d7b0b7c5149fe7e1da96bf",
+        "declined.tres": "5e47e76acfe2ddb16352ae2402a811bca521a37e36e270cf8b81715d136764d3",
+        "declined.tscn": "b9e3f77cd42f5c45c2496bd0a518f03dcea23e44e6847f394905de3db99ae734",
+        "direct.tres": "ddd52df5183d6d77fc177dac42b9eec4a4bbc9c5542bddf9a84a76de41561ab8"
+      },
+      "exports": {
+        "first": {
+          "pack_sha256": "6611fa67154b382cde0e713d3562948f2934850c009294f96f6871b8c807ba77",
+          "callbacks": [
+            "handoff:resources=3 declined=true immediate=true",
+            "handoff:scenes=2 retired=true"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 3,
+            "owned_released": 3,
+            "owned_live": 0
+          },
+          "passed": true
+        },
+        "cached": {
+          "pack_sha256": "6611fa67154b382cde0e713d3562948f2934850c009294f96f6871b8c807ba77",
+          "callbacks": [
+            "handoff:resources=0 declined=true immediate=true",
+            "handoff:scenes=0 retired=true"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 0,
+            "owned_released": 0,
+            "owned_live": 0
+          },
+          "passed": true
+        },
+        "disabled": {
+          "pack_sha256": "01cccb712b6b5c7b2d9dafcfdf4b8b0e0c51ff1365b4797408c52d5425f5df23",
+          "callbacks": [],
+          "shutdown": {},
+          "passed": true
+        }
+      },
+      "lifecycle_rounds": 2,
+      "dotnet_build": null
+    },
+    "passed": true
+  },
+  "standard": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "codesign_exit": 0,
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+  },
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "dotnet_engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "kotlin_binding_sha256": "94690217cf2c5bb9d3179145417e721d8a1deeac9ebd10fbca98c656dbbed542"
+}

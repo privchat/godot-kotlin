@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.api.duplicate
 import godot.api.AnimationLibrary
 import godot.api.Material
 import godot.api.Texture2D
@@ -2157,24 +2158,70 @@ internal class ScriptCallFrame(
      * A freed or null wrapper answers NIL, matching GDScript's `null`, rather than an OBJECT Variant whose
      * id points at nothing.
      */
-    private fun returnObjectId(value: Long?, missingError: Long? = null) {
-        val pointer = value?.let { NodeAccess.pointerOrNull(it) }
-        val toVariant = if (pointer == null) null else Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT)
-        if (pointer == null || toVariant == null) {
-            if (missingError != null) {
-                returnLong(missingError)
-                return
-            }
-            variantWriteNil(rReturn)
-            ok(rError)
-            return
-        }
+    private fun writeObjectId(value: Long): Boolean {
+        val target = rReturn ?: return false
+        val pointer = NodeAccess.pointerOrNull(value) ?: return false
+        val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return false
         memScoped {
             val holder = alloc<COpaquePointerVar>()
             holder.value = pointer
-            toVariant.invoke(rReturn, holder.ptr)
+            toVariant.invoke(target, holder.ptr)
         }
         ok(rError)
+        return true
+    }
+
+    private fun returnObjectId(value: Long?, missingError: Long? = null) {
+        if (value != null && writeObjectId(value)) return
+        if (missingError != null) returnLong(missingError) else returnVoid()
+    }
+
+    fun returnExportResourceCopy(
+        owner: godot.scripting.GodotScript,
+        source: godot.api.Resource,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        choose: () -> godot.scripting.ExportResourceCopy?,
+    ) {
+        val published = userBoundary(site, false, sourcePath, line) {
+            val plan = choose() ?: return@userBoundary false
+            val copy = source.duplicate(owner, deep = true) ?: return@userBoundary false
+            try {
+                copy.instanceId != source.instanceId && plan.edit(copy) && copy.ownsReference &&
+                    writeObjectId(copy.instanceId)
+            } finally {
+                copy.release()
+            }
+        }
+        if (!published) returnVoid()
+    }
+
+    fun returnExportSceneCopy(
+        source: Node,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        choose: () -> godot.scripting.ExportSceneCopy?,
+    ) {
+        val published = userBoundary(site, false, sourcePath, line) {
+            if (!source.isAlive || source.isInsideTree || source.parent != null) return@userBoundary false
+            val plan = choose() ?: return@userBoundary false
+            val copy = source.duplicate() ?: return@userBoundary false
+            if (copy.instanceId == source.instanceId) return@userBoundary false
+            var handedOff = false
+            try {
+                if (plan.edit(copy) && copy.isAlive && !copy.isInsideTree && copy.parent == null && source.isAlive) {
+                    handedOff = writeObjectId(copy.instanceId)
+                    // Godot queues the returned root for disposal. Discard the previous transient root here.
+                    if (handedOff) source.free()
+                }
+                handedOff
+            } finally {
+                if (!handedOff && copy.isAlive) copy.free()
+            }
+        }
+        if (!published) returnVoid()
     }
 
     /** A loader result is a live Resource or a non-OK Godot error before native narrowing. */
