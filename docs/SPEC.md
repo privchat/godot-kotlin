@@ -26,6 +26,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 超索引预算的 CodeEdit 导航可核对最多两层显式签名的具名局部函数。表达式体和块体中的类型化参数、外层捕获及名称遮蔽沿用 PSI 作用域，K2 核对跨文件重载和已声明同层函数的目标。私有声明、越界参数及遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-named-local-helper-scope/result.json)
 
+超预算 CodeEdit 对显式 as／as? 接收者收集原值和目标类型，并用干净 FIR 核对准确成员。覆盖限定属性的局部推断和成组安全转换的 Elvis 回退。目标类型实参数量无效或遗漏更窄扩展时拒绝。 [专项验收](../logs/development/beta3-p0-psi-cast-receivers/result.json)
+
 超预算 CodeEdit 对直接和限定链中的方括号读取收集隐式 get 与每个索引的依赖，覆盖不可变局部变量的多索引推断。成员导航仍要求完整闭包和干净 FIR。错型索引或遗漏更具体 get 时拒绝。 [专项验收](../logs/development/beta3-p0-psi-indexed-reads/result.json)
 
 超预算 CodeEdit 在 try／catch／finally 中核对分支源码、异常参数作用域与成员重载。catch 的参数只在对应正文可见，清理块与后续语句恢复外层绑定。无效异常类型或遗漏更具体重载时拒绝。 [专项验收](../logs/development/beta3-p0-psi-catch-scope/result.json)
