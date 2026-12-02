@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r128-nav.h1pvNI/stock/parity/editor_tooling.py", line 2486, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r128-nav.h1pvNI/stock/parity/editor_tooling.py", line 2355, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetdestructuredlambdas (KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT) exit 1; see /private/tmp/godot-r128-nav.h1pvNI/stock/logs/development/kbudgetdestructuredlambdas.log
