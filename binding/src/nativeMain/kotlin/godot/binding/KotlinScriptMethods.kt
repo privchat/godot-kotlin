@@ -2227,24 +2227,43 @@ internal class ScriptCallFrame(
         line: Int,
         choose: () -> godot.scripting.ExportSceneCopy?,
     ) {
-        val published = userBoundary(site, false, sourcePath, line) {
-            if (!source.isAlive || source.isInsideTree || source.parent != null) return@userBoundary false
-            val plan = choose() ?: return@userBoundary false
-            val copy = source.duplicate() ?: return@userBoundary false
-            if (copy.instanceId == source.instanceId) return@userBoundary false
-            var handedOff = false
-            try {
-                if (plan.edit(copy) && copy.isAlive && !copy.isInsideTree && copy.parent == null && source.isAlive) {
-                    handedOff = writeObjectId(copy.instanceId)
-                    // Godot queues the returned root for disposal. Discard the previous transient root here.
-                    if (handedOff) source.free()
-                }
-                handedOff
-            } finally {
-                if (!handedOff && copy.isAlive) copy.free()
-            }
+        if (!publishDetachedSceneCopy(source, site, sourcePath, line) { choose()?.edit }) returnVoid()
+    }
+
+    fun returnPostImportSceneCopy(
+        source: Node,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        choose: () -> godot.scripting.PostImportSceneCopy?,
+    ) {
+        if (!publishDetachedSceneCopy(source, site, sourcePath, line) { choose()?.edit }) {
+            returnObjectId(source.instanceId.takeIf { source.isAlive })
         }
-        if (!published) returnVoid()
+    }
+
+    private fun publishDetachedSceneCopy(
+        source: Node,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        chooseEdit: () -> ((Node) -> Boolean)?,
+    ): Boolean = userBoundary(site, false, sourcePath, line) {
+        if (!source.isAlive || source.isInsideTree || source.parent != null) return@userBoundary false
+        val edit = chooseEdit() ?: return@userBoundary false
+        val copy = source.duplicate() ?: return@userBoundary false
+        if (copy.instanceId == source.instanceId) return@userBoundary false
+        var handedOff = false
+        try {
+            if (edit(copy) && copy.isAlive && !copy.isInsideTree && copy.parent == null && source.isAlive) {
+                handedOff = writeObjectId(copy.instanceId)
+                // The pipeline owns the published root. Release its displaced temporary source.
+                if (handedOff) source.free()
+            }
+            handedOff
+        } finally {
+            if (!handedOff && copy.isAlive) copy.free()
+        }
     }
 
     /** A loader result is a live Resource or a non-OK Godot error before native narrowing. */
