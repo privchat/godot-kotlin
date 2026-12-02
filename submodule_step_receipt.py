@@ -1486,7 +1486,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 if grouped_anchors:
                     structural_directories = [path for path in structural_directories if path in grouped_anchors]
                     need(structural_directories, "use the file recovery action for a missing structural file")
-                recovered_path = min(structural_directories or roots)
+                absent_anchors = structural_anchors(absent_structural_roots())
+                whole_directories = [path for path in structural_directories if path in absent_anchors]
+                recovered_path = min(whole_directories or structural_directories or roots)
                 candidates = roots[recovered_path]
             else:
                 limit = MAX_GROUPED_MISSING_FILES if grouped_recovery else MAX_MISSING_FILES
@@ -1596,6 +1598,26 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         (candidates <= structural_paths or bool(grouped_absent)))
                     if opposite_roots and not (grouped_absent or grouped_partial):
                         uncovered = missing - set(absent_roots) - absent_children
+                        if uncovered:
+                            # Each ordinary missing leaf needs a surviving tracked file
+                            # from the same existing parent in the verified capture.
+                            witnessed_parents = {path.rpartition("/")[0] for path, (_, data, _) in captured.items()
+                                                 if data is not None and path.encode() in files and
+                                                 path.encode() in other_tree and path.encode() not in structural_paths}
+                            witnessed_parents.intersection_update(layout_parents)
+                            witnessed_parents.discard("")
+                            # A selected absent ancestor can also restore ordinary descendants
+                            # in the same exclusive directory publication. Require its existing
+                            # parent's witness and the same complete ordinary path set in both trees.
+                            parent = recovered_path.rpartition("/")[0]
+                            if recover_directory and recovered_path in absent_anchors and parent in witnessed_parents:
+                                prefix = recovered_raw + b"/"
+                                after_ordinary = candidates - structural_paths
+                                before_ordinary = {path for path in other_tree if path.startswith(prefix) and
+                                                   path not in structural_paths}
+                                if after_ordinary and after_ordinary <= uncovered and after_ordinary == before_ordinary:
+                                    uncovered -= after_ordinary
+                                    whole_slot = True
                         partial_candidates = uncovered & structural_paths
                         # Verify structural prerequisites separately from the remaining ordinary paths.
                         if (not absent_roots or whole_slot) and partial_candidates:
@@ -1616,25 +1638,6 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                 partial_missing = partial_candidates
                                 uncovered -= partial_missing
                         if uncovered and structural_paths.isdisjoint(uncovered):
-                            # Each ordinary missing leaf needs a surviving tracked file
-                            # from the same existing parent in the verified capture.
-                            witnessed_parents = {path.rpartition("/")[0] for path, (_, data, _) in captured.items()
-                                                 if data is not None and path.encode() in files and
-                                                 path.encode() in other_tree and path.encode() not in structural_paths}
-                            witnessed_parents.intersection_update(layout_parents)
-                            witnessed_parents.discard("")
-                            # A selected absent ancestor can also restore ordinary descendants
-                            # in the same exclusive directory publication. Require its existing
-                            # parent's witness and the same complete ordinary path set in both trees.
-                            parent = recovered_path.rpartition("/")[0]
-                            if recover_directory and recovered_path in absent_anchors and parent in witnessed_parents:
-                                prefix = recovered_raw + b"/"
-                                after_ordinary = candidates - structural_paths
-                                before_ordinary = {path for path in other_tree if path.startswith(prefix) and
-                                                   path not in structural_paths}
-                                if after_ordinary and before_ordinary == after_ordinary:
-                                    uncovered -= after_ordinary
-                                    whole_slot = True
                             # The file action can publish a structural prerequisite
                             # while witnessed ordinary subtrees stay wholly absent.
                             directory_candidates = roots if recover_directory else missing_directory_plan(
