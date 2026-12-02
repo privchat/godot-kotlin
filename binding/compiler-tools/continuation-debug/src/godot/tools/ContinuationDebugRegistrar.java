@@ -846,7 +846,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (extension != null && !isDebuggerScalar(extension.getType())) {
                     if (accessor.isSuspend() ||
                         !(isAccessorMathType(extension.getType()) || isDetachedObjectArgument(extension.getType()) ||
-                            isDetachedContainerArgument(extension.getType()))) return null;
+                            isDetachedContainerArgument(extension.getType()) ||
+                            isDetachedGodotValueType(extension.getType()))) return null;
                     // The extension is a debugger local. The dispatch receiver still owns the frame.
                     valueReceiver = extension;
                 }
@@ -870,7 +871,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (inlineAccessor) {
                 var authoredType = getter ? accessor.getReturnType() : argument == null ? null : argument.getType();
                 inlineMainThreadOnly = authoredType != null && (isAccessorMathType(authoredType) ||
-                    isDetachedObjectArgument(authoredType) || isDetachedContainerArgument(authoredType));
+                    isDetachedObjectArgument(authoredType) || isDetachedContainerArgument(authoredType) ||
+                    isDetachedGodotValueType(authoredType));
                 var visibility = accessor.getVisibility();
                 boolean authoredVisibility = visibility == DescriptorVisibilities.PRIVATE ||
                     accessor.getModality() == Modality.FINAL &&

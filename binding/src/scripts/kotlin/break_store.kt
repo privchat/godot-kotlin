@@ -11966,6 +11966,48 @@ class BreakStore : GodotScript() {
         return "$reply:${pack?.first?.size ?: -1}:$customReads" // mixed snapshot callback caller
     }
 
+    private var valueReceiverTrace = ""
+
+    private inline val godot.scripting.NodePath.nativeDebugSocket: godot.scripting.StringName
+        get() {
+            val pathLength = path.length
+            check(pathLength > 0) // native value accessor path
+            return godot.scripting.StringName("socket:$path")
+        }
+
+    private inline val godot.scripting.StringName.nativeDebugPath: godot.scripting.NodePath
+        get() {
+            val nameLength = text.length
+            check(nameLength > 0) // native value accessor label
+            return godot.scripting.NodePath("route/$text")
+        }
+
+    private inline var godot.scripting.RID.nativeDebugOwner: godot.scripting.NodePath
+        get() = godot.scripting.NodePath(valueReceiverTrace)
+        set(value) {
+            val description = if (isValid) "live" else "invalid"
+            check(value.path.isNotEmpty()) // native value accessor shape
+            valueReceiverTrace += "$description:${value.path};"
+        }
+
+    fun kotlin_debug_native_value_accessors(): String {
+        valueReceiverTrace = ""
+        val base = godot.scripting.NodePath("root/socket")
+        val name = base.nativeDebugSocket // native value accessor read path
+        val route = name.nativeDebugPath // native value accessor read name
+        val shape = godot.api.PhysicsServer2D.circleShapeCreate()
+        try {
+            check(shape.isValid)
+            println("AUTHORED_CONDITIONS_RID_ALLOCATED ${shape.id}")
+            shape.nativeDebugOwner = route // native value accessor set live
+        } finally {
+            godot.api.PhysicsServer2D.freeRid(shape)
+            println("AUTHORED_CONDITIONS_RID_RELEASED ${shape.id}")
+        }
+        godot.scripting.RID(0L).nativeDebugOwner = godot.scripting.NodePath("fallback") // native value accessor set invalid
+        return valueReceiverTrace // native value accessor caller
+    }
+
     private var nativeValueCallback: (godot.scripting.NodePath.(
         godot.scripting.StringName?, godot.scripting.RID,
         Pair<godot.scripting.StringName, godot.scripting.NodePath?>,

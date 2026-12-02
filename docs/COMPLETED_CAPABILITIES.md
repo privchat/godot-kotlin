@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 内联成员扩展访问器可在真实远程断点上显示 NodePath、StringName 及借用 RID，并核对释放和无效状态。 [专项证据](../logs/development/beta3-p0-native-value-accessor-frames/result.json)
+
 - 脚本编辑器原生代码菜单可对选区执行 Kotlin 动作。保留原生撤销和重做，拒绝过期、只读、多光标或失活选区。 [专项证据](../logs/development/beta3-p0-editor-code-menu/result.json)
 
 - 定向 Git 更新保留未受影响 Kotlin 或 C# 标签的撤销和重做历史，并复验缓冲区、磁盘和编辑器设置。 [专项证据](../logs/development/beta3-p0-linked-native-reader-history/manifest.json)

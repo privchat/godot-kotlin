@@ -2893,6 +2893,51 @@ def detached_mixed_snapshot_callbacks(source):
     }, expected
 
 
+def property_native_value_receivers(source):
+    invoke = "kotlin_debug_native_value_accessors"
+
+    def loc(name):
+        return next(i for i, line in enumerate(source, 1)
+                    if line.endswith("// native value accessor " + name))
+
+    path, label, shape, read_path, read_name, live, invalid, caller = map(
+        loc, ("path", "label", "shape", "read path", "read name", "set live", "set invalid", "caller"))
+    label_for = {path: "get nativeDebugSocket", label: "get nativeDebugPath", shape: "set nativeDebugOwner"}
+    cases = (
+        (path, read_path, "NodePath", {"pathLength": 11}),
+        (label, read_name, "StringName", {"nameLength": 18}),
+        (shape, live, "RID", {"description": "live"}),
+        (shape, invalid, "RID", {"description": "invalid"}),
+    )
+    stack = [[6, STORE, stop, label_for[stop], STORE, called, invoke] for stop, called, *_ in cases]
+    variants = []
+    for stop, _, kind, _ in cases:
+        variants.append([stop, "this", kind])
+        if stop == shape:
+            variants.append([stop, "value", "NodePath"])
+    return {
+        "anchors": [path, label, shape, caller],
+        "calls": [[invoke]],
+        "record_full_stack": True,
+        "expected_full_stacks": [*stack, [3, STORE, caller, invoke]],
+        "unique_locals": ["this", "value", "pathLength", "nameLength", "description"],
+        "variant_frame_prefix": "",
+        "variant_values": {
+            "this": ['NodePath("root/socket")', '&"socket:root/socket"', "<allocated-rid>", "RID()"],
+            "value": ['NodePath("route/socket:root/socket")', 'NodePath("fallback")'],
+        },
+        "expected_variants": variants,
+        "present_locals": {path: ["this", "pathLength"], label: ["this", "nameLength"],
+                           shape: ["this", "value", "description"]},
+        "absent_locals": {caller: ["this", "value", "description"]},
+        "verify_rid_lifetime": True,
+        "results": ["live:route/socket:root/socket;invalid:fallback;"],
+    }, [([STORE, stop, label_for[stop]], dict.fromkeys(("pathLength", "nameLength", "description")) | values)
+        for stop, _, _, values in cases] + [
+        ([STORE, caller, invoke], dict.fromkeys(("pathLength", "nameLength", "description")))
+    ]
+
+
 def detached_native_value_callbacks(source):
     store = "kotlin_debug_store_native_values"
     invoke = "kotlin_debug_invoke_native_values"
@@ -6864,6 +6909,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-object-receiver-callbacks": detached_object_receiver_callbacks,
     "detached-psi-signature-callbacks": detached_psi_signature_callbacks,
+    "property-native-value-receivers": property_native_value_receivers,
     "detached-native-value-callbacks": detached_native_value_callbacks,
     "detached-fixed-array-callbacks": detached_fixed_array_callbacks,
     "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
