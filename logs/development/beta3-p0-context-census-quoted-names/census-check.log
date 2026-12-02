@@ -1,0 +1,6 @@
+authored parameter ['use'] opaque= False
+quoted callable ['`shift-member`', 'shift'] opaque= False
+quoted classifier ['Node', '`Node-Name`'] opaque= False
+quoted package ['Node'] opaque= True
+quoted import ['use'] opaque= True
+unknown punctuation ['use'] opaque= True

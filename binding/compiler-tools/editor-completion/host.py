@@ -82,7 +82,7 @@ LOOKUP_EXPLICIT_TYPES = re.compile(
 )
 # These escaped names cannot denote an identifier written without backticks.
 # Keep the whole token, including backticks, distinct from bare declarations.
-INDEX_QUOTED_NAME = r"`[^\W\d]\w*(?: [^\W\d]\w*)+`"
+INDEX_QUOTED_NAME = r"`[^\W\d]\w*(?:[ -][^\W\d]\w*)+`"
 INDEX_IDENTIFIER = re.compile(r"(?:" + INDEX_QUOTED_NAME + "|" + IDENTIFIER.pattern + ")")
 INDEX_QUALIFIED_REFERENCE = re.compile(
     r"(?<![\w.`])" + INDEX_IDENTIFIER.pattern + r"(?:\s*\.\s*" + INDEX_IDENTIFIER.pattern + r")+"

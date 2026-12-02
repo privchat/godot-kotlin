@@ -1,0 +1,8 @@
+"$host" "$r/$profile/buffer.kt" "$r/$profile/answer"  --prefix=p5259   50.28s user 11.42s system 318% cpu 19.387 total
+correct
+1 p5259Ordinary buffer.kt 5
+1 p5259Receiver buffer.kt 10
+1 p5259Vararg buffer.kt 8
+"$host" "$r/$profile/buffer.kt" "$r/$profile/answer"  --prefix=p5259   26.51s user 5.49s system 264% cpu 12.089 total
+wrong
+1 p5259Ordinary buffer.kt 5

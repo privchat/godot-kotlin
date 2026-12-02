@@ -1,0 +1,79 @@
+{
+  "baseline": "499b72ebfb94a48cc83914bc343392aefe34ff59",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_sha256": "baf9e487e1118ce78b647acfef6e30385f59df9e0dd0ad9d6c144be7483d1bc1",
+  "kotlin_native": "2.4.21",
+  "production_fixture_sha256": "7068f3048aff370e526743546315b406b53d92f5f2976e5d643e2d5a584335b4",
+  "source_patch_sha256": "d47034d04fb95d75e018b8e33b73c9a749c2bc45637697a8724ca74153544848",
+  "sessions": [
+    {
+      "case": "full-scope",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/scope_profile.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--compiler-context"
+      ],
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 367.3,
+      "markers": [
+        "KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=true inherited=true wrong=true missing=true ambiguous=true nested=true covariant_boundary=true mixed_variance=true overload=true",
+        "KOTLIN_COMPILER_CONTEXT_SCOPE_RESULT failures=0"
+      ],
+      "log": "full-scope-engine.log"
+    },
+    {
+      "case": "full-arguments",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/arguments_profile.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--compiler-context"
+      ],
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 228.3,
+      "markers": [
+        "KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=true wrong_type_refusal=true exact_lookup=true receiver_fixed_candidate=true",
+        "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT failures=0"
+      ],
+      "log": "full-arguments-engine.log"
+    },
+    {
+      "case": "quoted-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--compiler",
+        "--only",
+        "kquotedlabelglyphs"
+      ],
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 36.8,
+      "markers": [
+        "KOTLIN_QUOTED_LABEL_MIDDLE case=currency_before_caret preserved=true",
+        "KOTLIN_QUOTED_LABEL_MIDDLE case=symbol_in_prefix preserved=true",
+        "KOTLIN_QUOTED_LABEL_MIDDLE case=edge_separators preserved=true",
+        "KOTLIN_QUOTED_LABEL_MIDDLE case=trailing_separator preserved=true",
+        "KOTLIN_QUOTED_LABEL_MIDDLE case=leading_emoji_alias preserved=true",
+        "KOTLIN_QUOTED_LABEL_MIDDLE refused=true",
+        "KOTLIN_QUOTED_LABEL_MIDDLE_RESULT failures=0"
+      ],
+      "log": "quoted-control-engine.log"
+    }
+  ]
+}
