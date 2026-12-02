@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+官方 beta3 CodeEdit 已核对显式上界和 where 上界、当前类类型参数、泛型构造及初始化作用域、继承重载替换。索引超限时保留遮蔽、缺候选和非泛型回归的证据。 [专项证据](../logs/development/beta3-p0-psi-generic-owners/result.json)
+
 真实 Tools 菜单可从确认过的 Git 中断收据重建与记录哈希完全一致的缺失共享索引。原树和目标树均保留主索引、暂存内容及工作树。取消、迟到换 inode、路径占位等均保全。 [专项证据](../logs/development/beta3-p0-submodule-reconstruct-shared-index/manifest.json)
 
 存储 Kotlin 回调的显式标量 Pair／Triple 形参可在独立远程栈检查。进入时复制标准元组组件，支持可空元组和空组件，异常仍恢复调用者。 [6 个停点及 6 个 Variant](../logs/development/beta3-p0-stored-scalar-tuple-callbacks/result.json)

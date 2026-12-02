@@ -175,6 +175,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final boolean SCOPED_EFFECT_LOOKUP = QUALIFIED_NAVIGATION
             && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"));
 
+    private static final boolean SCOPED_OWNER_TYPE_LOOKUP = QUALIFIED_NAVIGATION
+            && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_OWNER_TYPE_LOOKUP"));
+
     private static final boolean ARGUMENT_LABEL_PROOF =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
     private static final boolean CONSTRUCTOR_ALIAS_COMPLETION =
@@ -839,7 +842,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportSourceTypeParameter(CheckerContext context, FirTypeParameterSymbol parameter,
                                                    Name visibleName) {
         var source = parameter.getSource();
-        if (!COMPLETE_SOURCE_SCOPE || !parameter.getName().equals(visibleName) || !parameter.getOrigin().getFromSource()
+        if ((!COMPLETE_SOURCE_SCOPE && !SCOPED_OWNER_TYPE_LOOKUP) || !parameter.getName().equals(visibleName) || !parameter.getOrigin().getFromSource()
                 || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
                 || source.getElementType() != KtNodeTypes.TYPE_PARAMETER) return;
         var owner = parameter.getContainingDeclarationSymbol();
@@ -853,6 +856,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         } else {
             return;
         }
+        // A bounded PSI owner proof may publish only the active class's actual type parameter.
+        if (!COMPLETE_SOURCE_SCOPE && (!(owner instanceof FirClassLikeSymbol<?>)
+                || file != context.getContainingFileSymbol().getFir())) return;
         // Some invalid type applications retain the original parameter symbol during recovery.
         System.out.println("GODOT_K2_TYPE_PARAMETER_CANDIDATE");
         reportSourceLocation(file, source, visibleName, 0);

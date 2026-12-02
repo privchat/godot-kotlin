@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r147-nav.TPt56B/stock/parity/editor_tooling.py", line 2767, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r147-nav.TPt56B/stock/parity/editor_tooling.py", line 2636, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsigenericowners (KOTLIN_BUDGET_PSI_GENERIC_OWNERS_RESULT) exit 1; see /private/tmp/godot-r147-nav.TPt56B/stock/logs/development/kbudgetpsigenericowners.log

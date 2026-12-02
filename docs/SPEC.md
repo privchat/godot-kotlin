@@ -18,6 +18,8 @@
 
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
+官方 beta3 CodeEdit 已核对显式上界和 where 上界、当前类类型参数、泛型构造及初始化作用域、继承重载替换。索引超限时保留遮蔽、缺候选和非泛型回归的证据。 [专项证据](../logs/development/beta3-p0-psi-generic-owners/result.json)
+
 ## 集成架构与契约
 
 | 层 | 设计与可观察行为 |

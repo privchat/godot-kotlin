@@ -1,0 +1,79 @@
+{
+  "baseline": "c43de22cc2d238a412db1f6448c059d96dca289a",
+  "baseline_r146_source_patch_sha256": "46994db066060b9a35bba95cc821b810b1eaaf71fe87aa5358ca0ff8282cec6f",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "e6ba7f4976643df1c3c172663e89d5ae2db1f5e6acdb349e38fc6afe1357dc5a",
+  "binding_sha256": "53b94fdfb174230039c5c7f563bea65684912e15a9fc512771648901a85599ac",
+  "compiler_plugin_sha256": [
+    "c75745afc83b1b4ced840bae0f7ca2a4ef4c9132413bf271f37eb20cd3fa7cb4",
+    "80349008f44709120a0e00bcf49b3a2318839d7669588f57fbcbbcded951d9e4"
+  ],
+  "copy_exit": 0,
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsigenericowners"
+      ],
+      "environment_override": {},
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 313.2,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_GENERIC_OWNERS default_call=true parent_arg=true constructor_type=false property_type=false member_type=false where_bound=false property_this=false init_bound=false init_marker=false method_this=false method_bound=false method_super=false colon_bound=false invisible_refused=true incompatible_refused=true partial_refused=true omitted_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_GENERIC_OWNERS_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsigenericowners"
+      ],
+      "environment_override": {},
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 131.7,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_GENERIC_OWNERS default_call=true parent_arg=true constructor_type=true property_type=true member_type=true where_bound=true property_this=true init_bound=true init_marker=true method_this=true method_bound=true method_super=true colon_bound=true invisible_refused=true incompatible_refused=true partial_refused=true omitted_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_GENERIC_OWNERS_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "non-generic-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinitialization"
+      ],
+      "environment_override": {
+        "GODOT_KOTLIN_EDITOR_PROBE_FOCUS": "initializer_shadow"
+      },
+      "log": "non-generic-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 13.2,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_SHADOW local=true restored=true disk=true",
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=0"
+      ]
+    }
+  ]
+}

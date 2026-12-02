@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsigenericowners":
+		call_deferred("_kotlin_budget_psi_generic_owners")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinitialization":
 		call_deferred("_kotlin_budget_psi_initialization")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinheritance":
@@ -20059,6 +20061,109 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_generic_owners() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "generic author lookup requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.owner.*\n"
+	var row := prefix.count("\n")
+	var derived := """class ActiveFlow<Choice>(
+    item: Choice,
+    start: Int = evaluate(item),
+) : Bridge<Choice>(evaluate(item)) where Choice : Limit, Choice : Marker {
+    private val chosen: Choice = item
+    private val cached: Int = this.select(item)
+    init {
+        item.fromBound(3)
+        item.fromMarker(3)
+    }
+    fun inspect(other: Choice): Int = this.select(other)
+    fun inspectBound(other: Choice): Int = other.fromBound(3)
+    fun inspectSuper(other: Choice): Int = super.select(other)
+}
+"""
+	var exact_file := "ZGenericExact.kt"
+	var exact_signature := "fun evaluate(value: Limit)"
+	var default_call := await _budget_lambda_target(editor, base, prefix + derived, exact_file, exact_signature, row + 2, "evaluate")
+	var parent_arg := await _budget_lambda_target(editor, base, prefix + derived, exact_file, exact_signature, row + 3, "evaluate")
+	var constructor_type := await _analysis_probe_lookup(editor, prefix + derived, "Choice", row + 1, row)
+	constructor_type = constructor_type and editor.text == prefix + derived
+	var property_type := await _analysis_probe_lookup(editor, prefix + derived, "Choice", row + 4, row)
+	property_type = property_type and editor.text == prefix + derived
+	var member_type := await _analysis_probe_lookup(editor, prefix + derived, "Choice", row + 10, row)
+	member_type = member_type and editor.text == prefix + derived
+	var bound := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericLimits.kt", "open class Limit", row + 3, "Limit")
+	var property_this := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericParent.kt", "fun select(value: T)", row + 5, "select")
+	var init_bound := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericLimits.kt", "fun fromBound(value: Int)", row + 7, "fromBound")
+	var init_marker := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericLimits.kt", "fun fromMarker(value: Int)", row + 8, "fromMarker")
+	var method_this := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericParent.kt", "fun select(value: T)", row + 10, "select")
+	var method_bound := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericLimits.kt", "fun fromBound(value: Int)", row + 11, "fromBound")
+	var method_super := await _budget_lambda_target(editor, base, prefix + derived,
+		"GenericParent.kt", "fun select(value: T)", row + 12, "select")
+	var colon := "class DirectBound<Choice : Limit>(item: Choice) {\n    private val chosen: Int = item.fromBound(3)\n}\n"
+	var colon_bound := await _budget_lambda_target(editor, base, prefix + colon,
+		"GenericLimits.kt", "open class Limit", row, "Limit")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[derived.replace("item.fromBound(3)", "item.unavailable(3)"), "unavailable", row + 7],
+		[derived.replace("item.fromBound(3)", "item.fromBound(null)"), "fromBound", row + 7],
+		[derived.replace("Choice : Limit", "Choice :"), "select", row + 10],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var target_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], target_row,
+			editor.get_line(target_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/" + exact_file
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null and not exact.is_empty(), "could not move the most-specific generic initializer overload")
+	if late != null:
+		late.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		late.close()
+	editor.text = prefix + derived
+	var omitted := await _p5295_lookup_refused(editor, base, "evaluate", row + 2, editor.get_line(row + 2).find("evaluate") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the exact generic initializer overload")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_GENERIC_OWNERS default_call=", default_call, " parent_arg=", parent_arg,
+		" constructor_type=", constructor_type, " property_type=", property_type, " member_type=", member_type,
+		" where_bound=", bound, " property_this=", property_this, " init_bound=", init_bound, " init_marker=", init_marker,
+		" method_this=", method_this, " method_bound=", method_bound, " method_super=", method_super, " colon_bound=", colon_bound,
+		" invisible_refused=", refusals[0], " incompatible_refused=", refusals[1], " partial_refused=", refusals[2],
+		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(default_call and parent_arg and constructor_type and property_type and member_type and bound and property_this
+		and init_bound and init_marker and method_this and method_bound and method_super and colon_bound
+		and not refusals.has(false) and omitted and unchanged and indexed, "generic owner lookup lost a type binding or exact overload")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close generic author lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_GENERIC_OWNERS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

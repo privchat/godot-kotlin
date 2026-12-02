@@ -164,7 +164,8 @@ public final class SourceLookupShape {
             if (!isType && alias.equals(visibleName)) target = path.asString();
         }
         if (!insideTemplate && lexical == null && target.isEmpty()) return "";
-        var binding = lexical == null || isSelector || isType ? null : lexical.selectedBinding;
+        var binding = lexical == null || isSelector ? null
+                : isType ? lexical.selectedTypeBinding : lexical.selectedBinding;
         if (binding != null) target = "";
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
@@ -182,6 +183,7 @@ public final class SourceLookupShape {
             if (lexical.effects) out.append("EFFECTS\n");
             if (lexical.inheritance) out.append("INHERITANCE\n");
             if (lexical.initialization) out.append("INITIALIZATION\n");
+            if (lexical.genericOwner()) out.append("GENERIC_OWNER\n");
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -202,6 +204,7 @@ public final class SourceLookupShape {
         private final ArrayDeque<TreeMap<String, Binding>> frames = new ArrayDeque<>();
         private final TreeSet<String> names = new TreeSet<>();
         private final TreeSet<String> qualifiers = new TreeSet<>();
+        private final TreeMap<String, Binding> ownerTypes = new TreeMap<>();
         private int visited;
         private int typesVisited;
         private boolean visitedUse;
@@ -210,6 +213,7 @@ public final class SourceLookupShape {
         private boolean initialization;
         private boolean instanceReceiver;
         private Binding selectedBinding;
+        private Binding selectedTypeBinding;
         private PsiElement envelope;
 
         private FunctionScope(KtClass owner, KtFile file, KtNameReferenceExpression use) {
@@ -239,8 +243,8 @@ public final class SourceLookupShape {
                     || !PsiTreeUtil.isAncestor(envelope, use, false)) return null;
             var scope = new FunctionScope(owner, file, use);
             scope.effects = function.hasModifier(KtTokens.SUSPEND_KEYWORD) || !function.getContextParameters().isEmpty();
+            if (owner != null && !scope.ownerSignature()) return null;
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
-            if (owner != null && (!scope.ownerParents() || !scope.ownerMembers())) return null;
             for (var parameter : function.getContextParameters()) {
                 if (!authoredContext(parameter)) return null;
                 var name = parameter.getNameIdentifier();
@@ -261,8 +265,7 @@ public final class SourceLookupShape {
         private static boolean authoredOwner(KtFile file, KtClass type) {
             return type.getParent() == file && !type.isInterface() && type.getName() != null
                     && SIMPLE_NAME.matcher(type.getName()).matches() && !type.hasModifier(KtTokens.INNER_KEYWORD)
-                    && !type.hasModifier(KtTokens.DATA_KEYWORD) && type.getTypeParameters().isEmpty()
-                    && type.getContextReceivers().isEmpty();
+                    && !type.hasModifier(KtTokens.DATA_KEYWORD) && type.getContextReceivers().isEmpty();
         }
 
         private static FunctionScope forInitialization(KtFile file, KtNameReferenceExpression use) {
@@ -270,13 +273,14 @@ public final class SourceLookupShape {
                     || node instanceof KtSuperTypeCallEntry || node instanceof KtClassInitializer
                     || node instanceof KtProperty property
                         && (property.getParent() == file || property.getParent() instanceof KtClassBody));
-            if (container == null || container.getTextLength() > MAX_ENVELOPE) return null;
+            if (container == null) return forOwnerBound(file, use);
+            if (container.getTextLength() > MAX_ENVELOPE) return null;
             var owner = PsiTreeUtil.getParentOfType(container, KtClass.class, true, KtFile.class);
             boolean authored = owner == null ? container.getParent() == file : authoredOwner(file, owner);
             if (!authored) return null;
             var scope = new FunctionScope(owner, file, use);
             scope.initialization = true;
-            if (owner != null && (!scope.ownerParents() || !scope.ownerMembers())) return null;
+            if (owner != null && !scope.ownerSignature()) return null;
 
             if (container instanceof KtConstructor<?> constructor) {
                 if (constructor.getContainingClassOrObject() != owner) return null;
@@ -287,6 +291,10 @@ public final class SourceLookupShape {
             if (container instanceof KtSuperTypeCallEntry parent) {
                 if (owner == null || !owner.getSuperTypeListEntries().contains(parent)) return null;
                 scope.instanceReceiver = false;
+                var annotation = parent.getTypeReference();
+                if (scope.genericOwner() && containsUse(annotation, use)) {
+                    return scope.typeUse(annotation) ? scope : null;
+                }
                 return scope.delegationUse(parent, parent.getValueArguments()) ? scope : null;
             }
             if (container instanceof KtClassInitializer initializer) {
@@ -296,8 +304,40 @@ public final class SourceLookupShape {
             if (!(container instanceof KtProperty property) || property.getDelegateExpression() != null
                     || property.getReceiverTypeReference() != null
                     || !property.getContextParameters().isEmpty()) return null;
-            if (property.getTypeReference() != null && !scope.type(property.getTypeReference())) return null;
+            var declared = property.getTypeReference();
+            if (scope.genericOwner() && containsUse(declared, use)) return scope.typeUse(declared) ? scope : null;
+            if (declared != null && !scope.type(declared)) return null;
             return scope.initializerUse(property.getInitializer()) ? scope : null;
+        }
+
+        private static boolean containsUse(PsiElement scope, KtNameReferenceExpression use) {
+            return scope != null && PsiTreeUtil.isAncestor(scope, use, false);
+        }
+
+        private static FunctionScope forOwnerBound(KtFile file, KtNameReferenceExpression use) {
+            if (!isTypeSegment(use)) return null;
+            var owner = PsiTreeUtil.getParentOfType(use, KtClass.class, true, KtFile.class);
+            if (owner == null || !authoredOwner(file, owner)) return null;
+            for (var parameter : owner.getTypeParameters()) {
+                var bound = parameter.getExtendsBound();
+                if (containsUse(bound, use)) return forOwnerBound(file, owner, use, bound);
+            }
+            for (var constraint : owner.getTypeConstraints()) {
+                var bound = constraint.getBoundTypeReference();
+                if (containsUse(bound, use)) return forOwnerBound(file, owner, use, bound);
+            }
+            return null;
+        }
+
+        private static FunctionScope forOwnerBound(KtFile file, KtClass owner, KtNameReferenceExpression use,
+                KtTypeReference bound) {
+            var scope = new FunctionScope(owner, file, use);
+            return scope.ownerSignature() && scope.genericOwner() && scope.typeUse(bound) ? scope : null;
+        }
+
+        private boolean typeUse(KtTypeReference reference) {
+            envelope = reference;
+            return type(reference) && visitedUse;
         }
 
         private boolean constructorUse(KtConstructor<?> constructor) {
@@ -305,8 +345,10 @@ public final class SourceLookupShape {
             if (parameters.size() > 16) return false;
             // Kotlin exposes only earlier parameters inside a default.
             for (var parameter : parameters) {
+                var declared = parameter.getTypeReference();
+                if (genericOwner() && containsUse(declared, use)) return typeUse(declared);
                 var value = parameter.getDefaultValue();
-                if (value != null && PsiTreeUtil.isAncestor(value, use, false)) {
+                if (containsUse(value, use)) {
                     return !parameter.isVarArg() && type(parameter.getTypeReference()) && initializerUse(value);
                 }
                 if (!bindParameter(parameter)) return false;
@@ -353,12 +395,38 @@ public final class SourceLookupShape {
                     && !parameter.hasDefaultValue() && !parameter.isVarArg();
         }
 
+        private boolean genericOwner() {
+            return !ownerTypes.isEmpty();
+        }
+
+        private boolean ownerSignature() {
+            var parameters = owner.getTypeParameters();
+            var constraints = owner.getTypeConstraints();
+            if (parameters.size() > 8 || constraints.size() > 16) return false;
+            for (var parameter : parameters) {
+                var name = parameter.getNameIdentifier();
+                if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()
+                        || !parameter.getAnnotationEntries().isEmpty() || parameter.hasModifier(KtTokens.REIFIED_KEYWORD)
+                        || ownerTypes.putIfAbsent(name.getText(), new Binding(lineOf(name), false)) != null) return false;
+            }
+            for (var parameter : parameters) {
+                var bound = parameter.getExtendsBound();
+                if (bound != null && !type(bound)) return false;
+            }
+            for (var constraint : constraints) {
+                var subject = constraint.getSubjectTypeParameterName();
+                if (subject == null || !ownerTypes.containsKey(subject.getReferencedName())
+                        || !constraint.getAnnotationEntries().isEmpty() || !type(constraint.getBoundTypeReference())) return false;
+            }
+            return ownerParents() && ownerMembers();
+        }
+
         private boolean ownerParents() {
             var parents = owner.getSuperTypeListEntries();
             if (parents.size() > 8) return false;
             for (var parent : parents) {
                 if (parent instanceof KtSuperTypeCallEntry call) {
-                    if ((!initialization && !call.getValueArguments().isEmpty())
+                    if ((!initialization && !genericOwner() && !call.getValueArguments().isEmpty())
                             || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
                 } else if (!(parent instanceof KtSuperTypeEntry)) {
                     return false;
@@ -385,13 +453,13 @@ public final class SourceLookupShape {
                 } else if (declaration instanceof KtProperty property) {
                     if (property.getReceiverTypeReference() != null || property.getDelegateExpression() != null
                             || !property.getContextParameters().isEmpty() || !type(property.getTypeReference())) return false;
-                } else if (initialization && declaration instanceof KtSecondaryConstructor secondary) {
+                } else if ((initialization || genericOwner()) && declaration instanceof KtSecondaryConstructor secondary) {
                     var parameters = secondary.getValueParameters();
                     if (parameters.size() > 16) return false;
                     for (var parameter : parameters) {
                         if (parameter.isVarArg() || !type(parameter.getTypeReference())) return false;
                     }
-                } else if (!(initialization && declaration instanceof KtClassInitializer)) {
+                } else if (!((initialization || genericOwner()) && declaration instanceof KtClassInitializer)) {
                     return false;
                 }
             }
@@ -411,8 +479,11 @@ public final class SourceLookupShape {
 
         private boolean bindName(PsiElement name, boolean receiverFunction) {
             if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
-            int line = 1 + (int) file.getText().substring(0, name.getTextOffset()).chars().filter(ch -> ch == '\n').count();
-            return frames.peek().putIfAbsent(name.getText(), new Binding(line, receiverFunction)) == null;
+            return frames.peek().putIfAbsent(name.getText(), new Binding(lineOf(name), receiverFunction)) == null;
+        }
+
+        private int lineOf(PsiElement declaration) {
+            return 1 + (int) file.getText().substring(0, declaration.getTextOffset()).chars().filter(ch -> ch == '\n').count();
         }
 
         private Binding binding(String name) {
@@ -572,7 +643,10 @@ public final class SourceLookupShape {
                 var arguments = part.getTypeArguments();
                 if (++typesVisited > MAX_REFERENCES || name == null || !SIMPLE_NAME.matcher(name).matches()
                         || segments.size() >= 17 || arguments.size() > 8) return false;
-                if (part.getReferenceExpression() == use) visitedUse = true;
+                if (part.getReferenceExpression() == use) {
+                    visitedUse = true;
+                    if (part == user && part.getQualifier() == null) selectedTypeBinding = ownerTypes.get(name);
+                }
                 // This is a dependency witness. FIR decides arity, variance, substitution and ambiguity.
                 for (var projection : arguments) {
                     if (!projection.getAnnotationEntries().isEmpty()) return false;
@@ -599,8 +673,8 @@ public final class SourceLookupShape {
                 selectedBinding = bound;
             }
             if (bound != null) return true;
-            // Derived and initialization scopes require a clean compiler result with the complete owner closure.
-            if (!selector && owner != null && !inheritance && !initialization) return false;
+            // These owner scopes require a clean compiler result with the complete owner closure.
+            if (!selector && owner != null && !inheritance && !initialization && !genericOwner()) return false;
             names.add(value);
             return true;
         }
