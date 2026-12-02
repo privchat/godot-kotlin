@@ -1,0 +1,10 @@
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3
+KOTLIN_GRADLE_COMPILATION main=true test=true associated_main=true
+KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true
+Traceback (most recent call last):
+  File "/private/tmp/godot-r154-nav.DbHuIn/repo/parity/editor_tooling.py", line 2981, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r154-nav.DbHuIn/repo/parity/editor_tooling.py", line 2850, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kcompilercompletion (KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT) exit 1; see /private/tmp/godot-r154-nav.DbHuIn/repo/logs/development/kcompilercompletion-context.log

@@ -18956,19 +18956,20 @@ func _p5259_trailing_lambda_context_extensions(editor: CodeEdit) -> bool:
 class P5259Ticket<T>(val value: T)
 class P5259Box<T>(val value: T)
 class P5259Subject<T>
-fun P5259Subject<String>.p5259Ordinary() = 1
+fun <T> P5259Subject<String>.p5259Ordinary(payload: P5259Box<*>, finish: (T) -> String) = 1
+fun P5259Subject<String>.p5259TooShort() = 1
 context(ticket: P5259Ticket<T>)
 fun <T> P5259Subject<*>.p5259Vararg(vararg payload: P5259Box<T>, finish: (T) -> String): String = finish(ticket.value)
 context(ticket: P5259Ticket<T>)
 fun <T> P5259Subject<T>.p5259Receiver(vararg payload: P5259Box<out T>, label: String = "default", finish: (T) -> String): String =
     label + finish(ticket.value)
 context(ctxText: P5259Ticket<String>, ctxNumber: P5259Ticket<Int>)
-fun use(subject: P5259Subject<String>, box: P5259Box<String>) = subject.p5259Ordinary()
+fun use(subject: P5259Subject<String>, box: P5259Box<String>) = subject.p5259TooShort()
 """
 	var row := source.left(source.find("fun use(")).count("\n")
 	var usage := source.split("\n")[row]
-	var correct := usage.replace(".p5259Ordinary()", ".p5259(box) { value: String -> value }")
-	var wrong := usage.replace(".p5259Ordinary()", ".p5259(box) { value: Int -> value.toString() }")
+	var correct := usage.replace(".p5259TooShort()", ".p5259(box) { value: String -> value }")
+	var wrong := usage.replace(".p5259TooShort()", ".p5259(box) { value: Int -> value.toString() }")
 	var inferred := await _await_compiler_options(editor, source.replace(usage, correct), row,
 		"p5259", ["p5259Ordinary", "p5259Receiver", "p5259Vararg"])
 	var refused := await _await_compiler_options(editor, source.replace(usage, wrong), row,

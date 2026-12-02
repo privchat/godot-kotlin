@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+Kotlin 泛型上下文实参跳转和带尾随 lambda 的重载补全可在核对源码依赖闭包后通过真实 CodeEdit。保留不可用签名、不可见声明、缺失候选及无法证明闭包时的拒绝。 [专项证据](../logs/development/beta3-p0-compiler-context-closure/result.json)
+
 目标工作树文件可完整核验时，一次确认可完成子模块目标索引和 detached HEAD。索引发布中断后复验归档与完整目标，再只推进 HEAD。 [专项证据](../logs/development/beta3-p0-submodule-finish-whole/manifest.json)
 
 生成源码的断点签名绑定到 Kotlin PSI 的真实形参及经过校验的位置。转义形参可编译并显示原名，同一行开始的隐式 it 回调可独立停住。 [专项证据](../logs/development/beta3-p0-stored-authored-lambda-signatures/result.json)

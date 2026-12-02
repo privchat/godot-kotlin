@@ -879,6 +879,40 @@ public final class SourceLookupShape {
             return null;
         }
 
+        private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
+            // A lambda can provide an implicit receiver. This proof only models an
+            // explicitly typed parameter or a single qualified use of that parameter.
+            var list = call.getValueArgumentList();
+            var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
+            if (callee != use || call.getLambdaArguments().size() != 1 || !call.getTypeArguments().isEmpty()
+                    || arguments.size() > 16 || !name(callee, true)) return false;
+            var lambda = call.getLambdaArguments().get(0).getLambdaExpression();
+            if (lambda == null || lambda.getValueParameters().size() != 1 || lambda.getBodyExpression() == null) return false;
+            for (var argument : arguments) {
+                if (argument.getSpreadElement() != null
+                        || !expression(argument.getArgumentExpression(), false, depth)) return false;
+            }
+            var statements = lambda.getBodyExpression().getStatements();
+            if (statements.size() != 1) return false;
+            var value = statements.get(0);
+            var base = value instanceof KtQualifiedExpression qualified ? qualified.getReceiverExpression() : value;
+            var parameter = lambda.getValueParameters().get(0);
+            var id = parameter.getNameIdentifier();
+            if (id == null || parameter.getTypeReference() == null || !parameter.getAnnotationEntries().isEmpty()
+                    || !(base instanceof KtNameReferenceExpression reference)
+                    || !id.getText().equals(reference.getReferencedName())) return false;
+            if (value instanceof KtQualifiedExpression qualified
+                    && !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression)
+                    && !(qualified.getSelectorExpression() instanceof KtCallExpression member
+                         && member.getValueArguments().isEmpty() && member.getLambdaArguments().isEmpty())) return false;
+            frames.push(new TreeMap<>());
+            try {
+                return bind(id, parameter.getTypeReference()) && expression(value, false, depth);
+            } finally {
+                frames.pop();
+            }
+        }
+
         private boolean writeTarget(KtExpression value, int depth) {
             var leaf = value instanceof KtQualifiedExpression qualified ? qualified.getSelectorExpression() : value;
             if (!(leaf instanceof KtNameReferenceExpression reference)) return false;
@@ -930,7 +964,7 @@ public final class SourceLookupShape {
                 if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)) return false;
                 if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) {
-                    return !selector && lazyValue(call, callee, nested);
+                    return selector ? authoredLambdaCall(call, callee, nested) : lazyValue(call, callee, nested);
                 }
                 if (!call.getTypeArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
                 var bound = binding(callee.getReferencedName());

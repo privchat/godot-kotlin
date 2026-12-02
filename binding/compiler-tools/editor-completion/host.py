@@ -1938,7 +1938,7 @@ def exact_receiver_menu_diagnostic(source, span, diagnostics):
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
           standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None, scoped_effect_lookup=False,
           scoped_owner_type_lookup=False, scoped_interface_delegate_lookup=False, expected_lazy_calls=(),
-          source_write_binding=None, scoped_receiver_menu=None):
+          source_write_binding=None, scoped_receiver_menu=None, authored_receiver_menu=False):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1977,7 +1977,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         env["GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP"] = "1"
     if scoped_effect_lookup:
         env["GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"] = "1"
-    if complete_scope and not coverage:
+    checked_menu_scope = complete_scope or authored_receiver_menu
+    if checked_menu_scope and not coverage:
         env["GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"] = "1"
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
     env.pop("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS", None)
@@ -2025,7 +2026,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             return annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage,
                                           compile_sources)
 
-        if (complete_scope and not coverage and IDENTIFIER.fullmatch(prefix)
+        if (checked_menu_scope and not coverage and IDENTIFIER.fullmatch(prefix)
                 and len(sources) <= 64 and source_text.count(RECEIVER_MARKER) == 1
                 and sum(path.stat().st_size for path in sources) <= 384 * 1024):
             env["GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX"] = prefix
@@ -2120,7 +2121,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if trailing_lambda:
         # Scope discovery can report overloads whose receiver fits but whose authored
         # arguments do not. Only FIR's selected call may produce the final row.
-        if not complete_scope or coverage or not IDENTIFIER.fullmatch(prefix):
+        if not checked_menu_scope or coverage or not IDENTIFIER.fullmatch(prefix):
             return ""
         names = {name for kind, name, _, _ in members if kind == "1"}
         names.update(CONTEXT_DEFERRED.findall(stdout))
@@ -2690,15 +2691,8 @@ def kotlin_template(text, start, depth=0):
 def kotlin_source_mask(text, *, keep_offsets=False):
     """Mask complete Kotlin literals and comments; report a boundary that cannot be proven."""
     nested_comment = False
-    if "$" not in text:
-        def mask(match):
-            nonlocal nested_comment
-            token = match[0]
-            if token.startswith("/*") and "/*" in token[2:]:
-                nested_comment = True
-            return " " * (len(token) if keep_offsets else 1)
-
-        return HIDDEN_TEXT.sub(mask, text), nested_comment, True
+    if "$" not in text and "/*" not in text:
+        return HIDDEN_TEXT.sub(lambda match: " " * (len(match[0]) if keep_offsets else 1), text), False, True
 
     chunks = []
     copied = 0
@@ -4947,11 +4941,13 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     if inventory is None:
         return False
     entries, declarations = inventory
-    if any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
+    # The declaration census now consumes balanced nested comments. Older textual
+    # scope readers still refuse them because they use independent masking rules.
+    if any(view.unparsed_package for view, _, _ in entries):
         return False
     active = entries[len(indexed)][0]
     call_scope = visible_packages(active)
-    implicit = receiver_chain_operators(declarations) if shape.receiver_chain else frozenset()
+    implicit = receiver_chain_operators(declarations) if shape.receiver_chain or receiver_menu_prefix else frozenset()
     if any(key not in declarations for key in shape.chain_imports):
         return False
     for visible, key in shape.aliases:
@@ -5011,8 +5007,8 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
         add(name, package, 0)
     for package, name in shape.chain_imports:
         add(name, package, 0)
-    if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write" or shape.receiver_chain
-            or "by" in active.references):
+    if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write"
+            or shape.receiver_chain or shape.effects or receiver_menu_prefix or "by" in active.references):
         if not expand(active, 0):
             return False
     if shape.owner is not None:
@@ -5372,10 +5368,11 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A lexically relevant subset is useful for ordinary completion and navigation, but
     # exact menus will not use it. Offer these requests the full inventory when it fits
     # the existing caps; partial inventories retain the existing refusal behavior.
-    prioritized = (indexed if complete_inventory else
+    prioritized = (indexed if complete_inventory and not (receiver_menu and lookup_shape is not None) else
                    prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret,
                                       lookup_dependencies=lookup_dependencies, lookup_qualified=lookup_qualified,
-                                      receiver_chain=bool(lookup_shape and lookup_shape.receiver_chain), drops=drops))
+                                      receiver_chain=bool(lookup_shape and (lookup_shape.receiver_chain or receiver_menu)),
+                                      drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
     if drops:
@@ -5423,10 +5420,11 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A jump may only trust a unique answer when nothing that decides the call was left out. Completion
     # can use the truncated corpus because it lists candidates instead of naming one coordinate.
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
-    if lookup_shape is not None and not complete:
+    if lookup_shape is not None and (not complete or receiver_menu):
         # A recognized PSI scope that could not close its candidates must stay
         # unresolved. The independent legacy proof applies to unrecognized syntax.
-        chain_closure = set() if lookup_shape.receiver_chain and receiver_chain_stubs is not None else None
+        prune_scope = lookup_shape.receiver_chain or lookup_shape.effects or receiver_menu
+        chain_closure = set() if prune_scope and receiver_chain_stubs is not None else None
         missing_packages = set() if chain_closure is not None else None
         jump_scope = not scan_dropped and psi_jump_scope_proven(
             indexed, overlays, chosen, lookup_shape, depth_limit, required=chain_closure,
@@ -5728,6 +5726,7 @@ def main():
                 exact_completion = False
                 receiver_menu_span = None
                 scoped_receiver_menu = None
+                authored_receiver_menu = False
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
@@ -5735,12 +5734,13 @@ def main():
                     if not exact_completion and RECEIVER_MARKER.encode("ascii") in request_source:
                         menu_text = request_source.decode("utf-8")
                         before, marker, suffix = menu_text.partition(RECEIVER_MARKER)
-                        if (prefix and menu_text.count(marker) == 1
-                                and suffix.startswith(f"({RECEIVER_ARGUMENT_MARKER})")):
+                        if suffix.startswith(RECEIVER_ARGUMENT_MARKER):
+                            _, authored_receiver_menu = authored_call_arguments(suffix.removeprefix(RECEIVER_ARGUMENT_MARKER))
+                            exact_completion = authored_receiver_menu
+                        if (prefix and menu_text.count(marker) == 1 and (authored_receiver_menu
+                                or suffix.startswith(f"({RECEIVER_ARGUMENT_MARKER})"))):
                             offset = len(before.encode("utf-16-le")) // 2
                             receiver_menu_span = f"{offset}:{offset + len(marker)}"
-                        if suffix.startswith(RECEIVER_ARGUMENT_MARKER):
-                            _, exact_completion = authored_call_arguments(suffix.removeprefix(RECEIVER_ARGUMENT_MARKER))
                 scope_proof = [] if project is not None else None
                 budget_proof = [] if lookup else None
                 standalone_scope = False
@@ -5755,7 +5755,8 @@ def main():
                     if candidate is not None and candidate.lexical:
                         if lookup:
                             lookup_shape = candidate
-                        elif candidate.kind == "call" and candidate.receiver_chain and candidate.name == RECEIVER_MARKER:
+                        elif (candidate.kind == "call" and candidate.name == RECEIVER_MARKER
+                              and (candidate.receiver_chain or authored_receiver_menu)):
                             lookup_shape = candidate
                             scoped_receiver_menu = receiver_menu_span
                     return lookup_shape
@@ -5809,7 +5810,7 @@ def main():
                     scoped_interface_delegate_lookup = False
                     expected_lazy_calls = ()
                     source_write_binding = None
-                    if lookup_shape is not None and not complete:
+                    if lookup_shape is not None and (not complete or scoped_receiver_menu):
                         scoped_effect_lookup = lookup_shape.effects
                         scoped_interface_delegate_lookup = lookup_shape.delegated_owner
                         expected_lazy_calls = lookup_shape.lazy_calls
@@ -5831,7 +5832,8 @@ def main():
                                    scoped_owner_type_lookup=scoped_owner_type_lookup,
                                    scoped_interface_delegate_lookup=scoped_interface_delegate_lookup,
                                    expected_lazy_calls=expected_lazy_calls, source_write_binding=source_write_binding,
-                                   scoped_receiver_menu=scoped_receiver_menu)
+                                   scoped_receiver_menu=scoped_receiver_menu,
+                                   authored_receiver_menu=bool(authored_receiver_menu and scoped_receiver_menu))
                     if lookup and result and lookup_shape is not None and lookup_shape.local_line and source_write_binding is None:
                         location = re.compile(
                             rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")

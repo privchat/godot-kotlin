@@ -1,0 +1,165 @@
+{
+  "baseline": "c97e3c851f4b0ed11486afef2ca07c969b3a6076",
+  "source_patch_prerequisite": "c02b3a847",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_native": "2.4.21",
+  "native_sha256": "6bb56fed266538352c6c36da9eb1c8d717b712c43d2ab9c47f5356890d7958f6",
+  "compiler_sidecars": {
+    "baseline": "3240c3fb93b164d12f0b22f8b567499981a5f867cd5778f6df1d474a84dfd81b",
+    "candidate": "9bef32a728711c0bee52f281d21905329e66547dfb7ed74c26ba1993964d2d5b"
+  },
+  "sidecar_build_exit": 0,
+  "production_probe_sha256": "7068f3048aff370e526743546315b406b53d92f5f2976e5d643e2d5a584335b4",
+  "instrumented_focus_provenance": {
+    "probe_restriction": "The private runner executes only _p5240_generic_context_extensions and _p5259_trailing_lambda_context_extensions from the full probe.",
+    "timing_observation": "An external wrapper reports compiler invocations and preserves the original request deadline."
+  },
+  "source_patch_sha256": "ac0272d25f8ff27f047e6fc4154c782126b3e0d511190b1add76ff73841feef2",
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--compiler-context"
+      ],
+      "groups": [
+        "scope",
+        "arguments"
+      ],
+      "engine_exits": [
+        1,
+        1
+      ],
+      "runner_exit": 1,
+      "engine_seconds": 209.8,
+      "markers": [
+        "KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=true inherited=true wrong=true missing=true ambiguous=true nested=true covariant_boundary=true mixed_variance=true overload=false",
+        "KOTLIN_COMPILER_CONTEXT_SCOPE_RESULT failures=1",
+        "KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=false wrong_type_refusal=false exact_lookup=true receiver_fixed_candidate=false",
+        "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT failures=1"
+      ],
+      "log": "before-engine.log"
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--compiler-context"
+      ],
+      "groups": [
+        "scope",
+        "arguments"
+      ],
+      "engine_exits": [
+        0,
+        0
+      ],
+      "runner_exit": 0,
+      "engine_seconds": 155.6,
+      "markers": [
+        "KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=true inherited=true wrong=true missing=true ambiguous=true nested=true covariant_boundary=true mixed_variance=true overload=true",
+        "KOTLIN_COMPILER_CONTEXT_SCOPE_RESULT failures=0",
+        "KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=true wrong_type_refusal=true exact_lookup=true receiver_fixed_candidate=true",
+        "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT failures=0"
+      ],
+      "log": "after-engine.log"
+    },
+    {
+      "case": "paired-before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcompilercompletion",
+        "--compiler",
+        "--compiler-context"
+      ],
+      "groups": [
+        "arguments"
+      ],
+      "engine_exits": [
+        1
+      ],
+      "runner_exit": 1,
+      "engine_seconds": 88.5,
+      "markers": [
+        "KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=false wrong_type_refusal=false exact_lookup=true receiver_fixed_candidate=false",
+        "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT failures=1"
+      ],
+      "log": "paired-before-engine.log"
+    },
+    {
+      "case": "authored-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcalllambdacompletion"
+      ],
+      "groups": [
+        "authored-lambda"
+      ],
+      "engine_exits": [
+        0
+      ],
+      "runner_exit": 0,
+      "engine_seconds": 65.9,
+      "markers": [
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=bare candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=alias candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=package candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=extension candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ordinary candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=candidate_limit refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=hidden refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ambiguous refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=incompatible refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=unclosed refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION_RESULT failures=0"
+      ],
+      "log": "authored-control-engine.log"
+    },
+    {
+      "case": "receiver-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsireceivercompletion"
+      ],
+      "groups": [
+        "receiver-completion"
+      ],
+      "engine_exits": [
+        0
+      ],
+      "runner_exit": 0,
+      "engine_seconds": 120.6,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION menus=[true, true, true, true] confirm=true invisible=true omitted=[true, true] disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION_RESULT failures=0"
+      ],
+      "log": "receiver-control-engine.log"
+    }
+  ]
+}

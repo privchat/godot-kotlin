@@ -1,0 +1,2 @@
+before [{'names': ['forged', 'visible'], 'nested': True, 'incomplete': False}, {'names': ['visible'], 'nested': True, 'incomplete': False}, {'names': ['forged'], 'nested': True, 'incomplete': False}]
+after [{'names': ['visible'], 'nested': True, 'incomplete': False}, {'names': ['visible'], 'nested': True, 'incomplete': False}, {'names': [], 'nested': True, 'incomplete': True}]
