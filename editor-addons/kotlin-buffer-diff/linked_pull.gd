@@ -558,6 +558,7 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 		return {}
 	var extension := path.get_extension().to_lower()
 	var plain_text := document.get_class() == "TextFile" and extension in ["txt", "md"]
+	var json_reader := allow_history and document is JSON and extension == "json"
 	var script_reader := false
 	if allow_history and document is Script:
 		match extension:
@@ -568,21 +569,25 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 			"cs":
 				script_reader = document.get_class() == "CSharpScript" and _csharp_uses_builtin_editor()
 	var dirty := code.get_version() != code.get_saved_version()
-	if not (plain_text or script_reader) or (dirty and (not allow_history or not code.has_undo())):
+	if not (plain_text or script_reader or json_reader) \
+			or (dirty and (json_reader or not allow_history or not code.has_undo())):
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {}
+	var limit := MAX_JSON_PREVIEW_BYTES if json_reader else MAX_EDITOR_TEXT_BYTES
 	var length := file.get_length()
-	if length > MAX_EDITOR_TEXT_BYTES:
+	if length > limit:
 		return {}
 	var source := file.get_buffer(length)
 	var buffer := code.text.to_utf8_buffer()
-	if source.size() != length or buffer.size() > MAX_EDITOR_TEXT_BYTES or (not dirty and source != buffer):
+	if source.size() != length or buffer.size() > limit or (not dirty and source != buffer):
 		return {}
 	var witness := {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "sha256": code.text.sha256_text()}
 	var disk := source.get_string_from_utf8()
 	if disk.to_utf8_buffer() != source or (dirty and source == buffer):
+		return {}
+	if json_reader and not _json_matches_text(document, disk):
 		return {}
 	if script_reader:
 		var script := document as Script

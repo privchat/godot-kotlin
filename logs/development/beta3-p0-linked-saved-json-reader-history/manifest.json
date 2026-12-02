@@ -1,0 +1,71 @@
+{
+  "source_base": "d436f837953f485d025a29b34ffaabbe8f923dc5",
+  "source_patch_sha256": "32b12c1ce1516d13202efb98b300ce880368ba1636bdeec5f4bbe0e918c69412",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "codesign_exit": 0,
+  "headless": true,
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <pinned Godot> --extension-dir <editor extension fixture> --case <mode>",
+  "case_exits": {
+    "apply": 0,
+    "late_cache_refusal": 0,
+    "existing_plain_reader": 0,
+    "existing_unsaved_plain_reader": 0,
+    "existing_kotlin_reader": 0,
+    "affected_json_history_refusal": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "apply": "tab-json-local-batch-json-active-reader",
+    "late_cache_refusal": "tab-json-local-batch-json-active-reader-late-cache",
+    "existing_plain_reader": "tab-json-local-batch-active-reader",
+    "existing_unsaved_plain_reader": "tab-json-local-batch-unsaved-active-reader",
+    "existing_kotlin_reader": "tab-kt-local-native-kotlin-active-reader",
+    "affected_json_history_refusal": "tab-json-local-target-history"
+  },
+  "assertions": {
+    "apply": [
+      "two affected pristine JSON native tabs reopened",
+      "existing active reader restored",
+      "reader resource and parsed JSON retained",
+      "real undo and redo verified",
+      "reader disk bytes and inode retained after deliberate retime",
+      "expected commit and retained original files verified"
+    ],
+    "late_cache_refusal": [
+      "cache mutation after confirmation opens retained",
+      "both targets unchanged",
+      "no new Git journal",
+      "index and refs unchanged",
+      "reader native tab and undo and redo retained"
+    ],
+    "affected_json_history_refusal": [
+      "existing affected history refusal preserved"
+    ]
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "2a65dc1e190ac687cfe6c6b93b100585c9c15d421968cc2425c8f5ece3ae714f",
+    "members": {
+      "stock.log": "ff22a01099f279aea6fd13d26da4bd47057230f644c12b345cf787ebb26ef5f2",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "tab-json-local-batch-json-active-reader.log": "3fcfea91ae1c02311034c95cf3327b0d82eb247c88e05f0cacdf51af3b90cc2a",
+      "tab-json-local-batch-json-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-active-reader-late-cache.log": "54c7d837db0791c71a79efd30754a8535c16ec57dc7e02a02b1e11c4595baee4",
+      "tab-json-local-batch-json-active-reader-late-cache.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-active-reader.log": "c58c6fccd86ee9000671839ebbc2fa8ecd3d75149c7cbb88030135359f0a63b9",
+      "tab-json-local-batch-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-unsaved-active-reader.log": "d197ea217fd16946b4ba2fb9b044a9c4211c7b8860ff9a9ac2602b28f26c5dd9",
+      "tab-json-local-batch-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-kt-local-native-kotlin-active-reader.log": "3fb26e3098b243f165aa7662de21c310968b2451b002408bf64c5d6ed5c5c662",
+      "tab-kt-local-native-kotlin-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-target-history.log": "4b27ffd64e685b763b53b6ff32149b2ba5cca718e3e3da4884c938f319eece8a",
+      "tab-json-local-target-history.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}
