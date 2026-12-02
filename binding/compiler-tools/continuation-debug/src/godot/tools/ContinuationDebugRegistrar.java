@@ -803,16 +803,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isAccessorArgumentType(it.getType()))
                 .findFirst().orElse(null);
             boolean inlineAccessor = accessor.isInline();
-            boolean inlineMath = false;
+            boolean inlineMainThreadOnly = false;
             if (inlineAccessor) {
                 var authoredType = getter ? accessor.getReturnType() : argument == null ? null : argument.getType();
-                inlineMath = authoredType != null && isAccessorMathType(authoredType);
+                inlineMainThreadOnly = authoredType != null && (isAccessorMathType(authoredType) ||
+                    isDetachedObjectArgument(authoredType) || isDetachedContainerArgument(authoredType));
                 var visibility = accessor.getVisibility();
                 boolean authoredVisibility = visibility == DescriptorVisibilities.PRIVATE ||
                     accessor.getModality() == Modality.FINAL &&
-                    (visibility == DescriptorVisibilities.PUBLIC || visibility == DescriptorVisibilities.INTERNAL);
+                    (visibility == DescriptorVisibilities.PUBLIC || visibility == DescriptorVisibilities.INTERNAL ||
+                        visibility == DescriptorVisibilities.PROTECTED);
                 if (accessor.isSuspend() || !authoredVisibility ||
-                    authoredType == null || (!inlineMath && !isDebuggerScalar(authoredType)) ||
+                    authoredType == null || (!inlineMainThreadOnly && !isDebuggerScalar(authoredType)) ||
                     (!getter && !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))) return null;
             }
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
@@ -823,7 +825,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             String prefix = getter ? "get " : "set ";
             return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument,
-                valueReceiver, valueReceiver != null || inlineMath);
+                valueReceiver, valueReceiver != null || inlineMainThreadOnly);
         }
 
         private static boolean isAccessorMathType(IrType type) {

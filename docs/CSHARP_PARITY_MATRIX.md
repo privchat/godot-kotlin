@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+有源码位置的 final protected 和 public 内联属性可在同一脚本实例的主线程栈内停下。实测保护范围内的 Node 参数在销毁后显示 Nil，嵌套集合在源程序清空后仍保留进入时的快照。覆盖空值、独立接收者的抑制、调用者继续和独立 Native 客户端链接。 [14 个实际停点](../logs/development/beta3-p0-inline-structured-accessors/result.json)
+
 ShapeCast2D 与 ShapeCast3D 可读取类型化接触快照，并受检刷新。双引擎用真实物理世界核对点、法线、速度、RID、对象 ID 及安全分数。缺形状、离树、超限和线程不符时保留旧缓存。碰撞体释放后按 ID 判断存活。 [官方标准版及 .NET 对照](../logs/development/beta3-p0-shape-cast-snapshots/result.json)
 
 官方 beta3 CodeEdit 已验收普通函数和成员函数中的命名上下文参数及有界挂起签名。超出索引预算时要求候选闭包、缓冲区与源码快照完整，FIR 无错误解析才返回精确坐标。实测拒绝缺少或歧义的上下文、无效调用和遗漏的更具体候选。 [专项验收](../logs/development/beta3-p0-psi-context-suspend/result.json)

@@ -2617,6 +2617,60 @@ def property_visible_inline_accessors(source):
     ]
 
 
+def inline_structured_accessors(source):
+    function = "kotlin_debug_inline_structured_accessors"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// inline structured " + label))
+
+    node_before, node_after, node_get, before, after, getter, caller = [
+        marked(label) for label in ("node before", "node after", "node get", "collection before",
+                                    "collection after", "collection get", "caller")
+    ]
+    node_call, node_read, call, read = [marked(label) for label in (
+        "call node", "read node", "call collection", "read collection"
+    )]
+    variants = []
+    frames = []
+    expected = []
+    values = {"nodeInput": [], "values": []}
+    for concrete, live in ((True, "EncodedObjectAsID"), (False, "Nil")):
+        for stop in (node_before, node_after):
+            accessor = "set protectedInlineNode"
+            frames.append([6, STORE, stop, accessor, STORE, node_call, function])
+            kind = live if stop == node_before else "Nil"
+            values["nodeInput"].append("<borrowed-object>" if kind != "Nil" else "null")
+            variants.append([stop, "nodeInput", kind])
+            expected.append(([STORE, stop, accessor], {"wasAlive": concrete, "count": None}))
+        frames.append([6, STORE, node_get, "get protectedInlineNode", STORE, node_read, function])
+        expected.append(([STORE, node_get, "get protectedInlineNode"], {"wasAlive": None, "count": None}))
+        for stop in (before, after):
+            accessor = "set publicInlineValues"
+            frames.append([6, STORE, stop, accessor, STORE, call, function])
+            values["values"].append('[{"count": 7, "flags": [true, null]}]' if concrete else "null")
+            variants.append([stop, "values", "Array" if concrete else "Nil"])
+            expected.append(([STORE, stop, accessor], {"wasAlive": None, "count": int(concrete)}))
+        frames.append([6, STORE, getter, "get publicInlineValues", STORE, read, function])
+        expected.append(([STORE, getter, "get publicInlineValues"], {"wasAlive": None, "count": None}))
+        frames.append([3, STORE, caller, function])
+        expected.append(([STORE, caller, function], {"wasAlive": None, "count": None}))
+    return {
+        "anchors": [node_before, node_after, node_get, before, after, getter, caller],
+        "calls": [[function, True], [function, False]],
+        "record_full_stack": True,
+        "unique_locals": ["nodeInput", "values", "wasAlive", "count"],
+        "expected_full_stacks": frames,
+        "variant_frame_prefix": "set ",
+        "variant_values": values,
+        "expected_variants": variants,
+        "present_locals": {node_before: ["nodeInput"], node_after: ["nodeInput"],
+                           before: ["values"], after: ["values"]},
+        "absent_locals": {caller: ["nodeInput", "values", "wasAlive", "count"]},
+        "results": ["true:true:0:5", "true:true:-1:4"],
+    }, expected
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6281,6 +6335,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
+    "inline-structured-accessors": inline_structured_accessors,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),

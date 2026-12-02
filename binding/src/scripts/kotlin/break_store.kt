@@ -11451,6 +11451,47 @@ class BreakStore : GodotScript() {
         return "$observed:$foreignValue:${vector.x}:${vector.y}:$caught:$visibleInlineState" // visible inline caller
     }
 
+    protected var protectedInlineNode: godot.scripting.Node?
+        inline get() {
+            val observed = visibleInlineState
+            check(observed >= 0L) // inline structured node get
+            return null
+        }
+        inline set(nodeInput) {
+            val wasAlive = nodeInput?.isAlive == true
+            check(wasAlive || nodeInput == null) // inline structured node before
+            nodeInput?.free()
+            check(nodeInput?.isAlive != true) // inline structured node after
+        }
+
+    var publicInlineValues: MutableList<Map<String, Any?>>?
+        inline get() {
+            val observed = visibleInlineState
+            check(observed in 0L..9L) // inline structured collection get
+            return arrayListOf(mapOf("count" to observed))
+        }
+        inline set(values) {
+            val count = values?.size ?: 0
+            check(count in 0..1) // inline structured collection before
+            values?.clear()
+            visibleInlineState += count.toLong() // inline structured collection after
+        }
+
+    fun kotlin_debug_inline_structured_accessors(concrete: Boolean): String {
+        visibleInlineState = 4L
+        val foreign = BreakStore()
+        foreign.protectedInlineNode = null
+        foreign.publicInlineValues = null
+        val node = if (concrete) godot.scripting.Godot.instantiate("Node") else null
+        val records: MutableList<Map<String, Any?>>? =
+            if (concrete) arrayListOf(mapOf("count" to 7, "flags" to listOf(true, null))) else null
+        protectedInlineNode = node // inline structured call node
+        val absent = protectedInlineNode // inline structured read node
+        publicInlineValues = records // inline structured call collection
+        val group = publicInlineValues // inline structured read collection
+        return "${node?.isAlive != true}:${absent == null}:${records?.size ?: -1}:${group?.first()?.get("count")}" // inline structured caller
+    }
+
     private var detachedMathNodeCallback:
         ((godot.scripting.Vector2i, godot.scripting.Color?, godot.scripting.Node?) -> Long)? = null
 
