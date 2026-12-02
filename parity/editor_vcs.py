@@ -5019,6 +5019,14 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     case = payload["case"]
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
+    retired_ordinary = None
+    if "-mixed-small-partial-ordinary-retired-" in case:
+        if original:
+            first, second = second, first
+        retired_ordinary = first + "/retired.bin"
+        source = payload["target"] if original else payload["current"]
+        assert git(child, "cat-file", "blob", f"{source}:{retired_ordinary}") == "recorded retired leaf"
+        assert not (child / retired_ordinary).exists(), case
     small_ancestor_mix = "-mixed-small-ancestor-partial-" in case
     small_partial_mix = small_ancestor_mix or "-mixed-small-partial-ordinary-" in case
     partial_only = "-mixed-partial-structures-" in case
@@ -5236,7 +5244,10 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         previous_archives = archives
         before = after
     assert not list(admin.glob("kotlin-submodule-tree-*")), case
+    if retired_ordinary is not None:
+        assert not (child / retired_ordinary).exists(), case
     return {"interrupted_exit": -9, "editor_exits": exits, "restored_roots": list(directories) if restored else [],
+            **({"recorded_retirement_preserved": retired_ordinary} if retired_ordinary else {}),
             "requested_files": len(missing), "restored_files": len(restored),
             "loose_file": loose_files[0] if len(loose_files) == 1 else None,
             "restored_loose_files": [path for path in loose_files if path in restored],
@@ -6635,11 +6646,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if missing_mixed_fixture:
         (leaf / "third.txt").write_bytes(b"original third file\x00")
     grouped_paths = []
+    grouped_retirement = any("-mixed-small-partial-ordinary-retired-" in case for case in cases or ())
+    retired_original, retired_target = (path + "/retired.bin" for path in GROUPED_DIRECTORY_ROOTS)
     if grouped_directory_fixture and not grouped_structural_only:
         for directory in GROUPED_DIRECTORY_ROOTS:
             subtree = leaf / directory
             subtree.mkdir(parents=True)
-            keeps_loose_parent = grouped_file_fixture or (grouped_mixed_fixture and directory == GROUPED_DIRECTORY_ROOTS[1])
+            keeps_loose_parent = grouped_file_fixture or (
+                grouped_mixed_fixture and directory == GROUPED_DIRECTORY_ROOTS[1] and not grouped_retirement)
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             witness.write_bytes(b"unchanged ordinary parent witness")
             grouped_paths.append(witness.relative_to(leaf).as_posix())
@@ -6649,6 +6663,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 leaf_path = subtree / f"asset-{index:02}.bin"
                 leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
                 grouped_paths.append(leaf_path.relative_to(leaf).as_posix())
+    if grouped_retirement:
+        (leaf / retired_original).write_text("recorded retired leaf")
     if structural_fixture:
         initial_structure = STRUCTURAL_ORIGINAL | structural_interior_files("flatten", interior_size)
         if parent_chain_fixture:
@@ -6698,6 +6714,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     seed = scratch / "nested-leaf-seed.git"
     git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
+    if grouped_retirement:
+        (leaf / retired_original).unlink()
+        (leaf / retired_target).write_text("recorded retired leaf")
     for path in grouped_paths:
         if path.endswith("/witness.bin"):
             continue
@@ -7142,6 +7161,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             leaf_paths += [child / "retired/deep/child.bin", child / "retired/deep/lower/more.bin", child / "previous/another.txt"]
         leaf_paths += [child / part / name for part in ("branch", "previous") for name in wide_directory_names]
         leaf_paths.extend(child / path for path in grouped_paths)
+        if grouped_retirement:
+            leaf_paths.extend((child / retired_original, child / retired_target))
         if grouped_structural_fixture:
             leaf_paths.extend(child / path for path in initial_structure.keys() | target_structure.keys())
         if recovery_file_fixture or bounded_exchange_fixture or two_file_fixture:
@@ -8551,7 +8572,8 @@ def main() -> int:
                         choices=("complete", "late", "path-set", "completed-structure", "pending-structure",
                                  "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
                                  "absent-and-partial-structure", "combined-cap-structure", "only-structure",
-                                 "partial-structures", "small-partial-ordinary", "small-ancestor-partial",
+                                 "partial-structures", "small-partial-ordinary", "small-partial-ordinary-retired",
+                                 "small-ancestor-partial",
                                  "small-ancestor-partial-finished"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
@@ -8788,6 +8810,8 @@ def main() -> int:
                                                    "partial-structures-original-direction"),
                             "small-partial-ordinary": ("small-partial-ordinary-target-direction",
                                                        "small-partial-ordinary-original-direction"),
+                            "small-partial-ordinary-retired": ("small-partial-ordinary-retired-target-direction",
+                                                               "small-partial-ordinary-retired-original-direction"),
                             "small-ancestor-partial": ("small-ancestor-partial-target-direction",
                                                         "small-ancestor-partial-original-direction"),
                             "small-ancestor-partial-finished": ("small-ancestor-partial-finished-target-direction",

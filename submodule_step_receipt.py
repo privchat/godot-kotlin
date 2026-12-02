@@ -1650,7 +1650,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                     continue
                                 raw = directory_name.encode()
                                 before = {path for path in other_tree if path == raw or path.startswith(raw + b"/")}
-                                if before == group:
+                                # Capture has proved recorded retirements absent.
+                                # Restore shared leaves without creating additions.
+                                if group <= before:
                                     ordinary_directories[directory_name] = group
                                     uncovered -= group
                             ordinary_missing = {leaf for leaf in uncovered if leaf in files and leaf in other_tree and
