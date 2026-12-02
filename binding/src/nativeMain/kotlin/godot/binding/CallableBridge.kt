@@ -8,8 +8,11 @@ import godot.gdext.*
 import godot.scripting.FileSystemMenuContext
 import godot.scripting.GodotScript
 import godot.scripting.SceneTreeMenuContext
+import godot.scripting.ScriptCodeMenuContext
 import godot.scripting.SignalArgs
 import kotlinx.cinterop.*
+
+internal enum class EditorMenuType { FILE_SYSTEM, SCENE_TREE, SCRIPT_CODE }
 
 internal typealias ExportResultCallback =
     (CPointer<GDExtensionConstVariantPtrVar>?, Long) -> GodotError
@@ -119,6 +122,7 @@ internal object CallableBridge {
         val legacy: Boolean,
         val fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
         val sceneTreeMenuHandler: ((SceneTreeMenuContext) -> Unit)? = null,
+        val scriptCodeMenuHandler: ((ScriptCodeMenuContext) -> Unit)? = null,
         val editorOwned: Boolean = false,
         val exportResultHandler: ExportResultCallback? = null,
     ) {
@@ -277,9 +281,15 @@ internal object CallableBridge {
     /** Whether [id] is a legacy one-`Long` connection, which is the only shape [callableCall] gates on arity. */
     fun isLegacy(id: Long): Boolean = withBindingLock { byId[id]?.legacy == true }
 
-    fun isFileSystemMenu(id: Long): Boolean = withBindingLock { byId[id]?.fileSystemMenuHandler != null }
-
-    fun isSceneTreeMenu(id: Long): Boolean = withBindingLock { byId[id]?.sceneTreeMenuHandler != null }
+    fun editorMenuType(id: Long): EditorMenuType? = withBindingLock {
+        val connection = byId[id] ?: return@withBindingLock null
+        when {
+            connection.fileSystemMenuHandler != null -> EditorMenuType.FILE_SYSTEM
+            connection.sceneTreeMenuHandler != null -> EditorMenuType.SCENE_TREE
+            connection.scriptCodeMenuHandler != null -> EditorMenuType.SCRIPT_CODE
+            else -> null
+        }
+    }
 
     /** Whether the engine still lists this connection — its answer, not our registry's. */
     fun isConnected(id: Long): Boolean {
@@ -316,6 +326,9 @@ internal object CallableBridge {
     fun makeSceneTreeMenuHandout(ownerId: Long, label: String, handler: (SceneTreeMenuContext) -> Unit): Long =
         handoutAt(ownerId, label, handler = null, legacy = false, sceneTreeMenuHandler = handler)
 
+    fun makeScriptCodeMenuHandout(ownerId: Long, label: String, handler: (ScriptCodeMenuContext) -> Unit): Long =
+        handoutAt(ownerId, label, handler = null, legacy = false, scriptCodeMenuHandler = handler)
+
     fun makeExportResultHandout(ownerId: Long, label: String, handler: ExportResultCallback): Long =
         handoutAt(ownerId, label, handler = null, legacy = false, exportResultHandler = handler)
 
@@ -326,6 +339,7 @@ internal object CallableBridge {
         legacy: Boolean,
         fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
         sceneTreeMenuHandler: ((SceneTreeMenuContext) -> Unit)? = null,
+        scriptCodeMenuHandler: ((ScriptCodeMenuContext) -> Unit)? = null,
         exportResultHandler: ExportResultCallback? = null,
     ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
@@ -334,7 +348,7 @@ internal object CallableBridge {
         }
         val id = withBindingLock { nextId++ }
         val connection = Connection(id, 0L, label, ownerId, handler, legacy, fileSystemMenuHandler, sceneTreeMenuHandler,
-            exportResultHandler = exportResultHandler)
+            scriptCodeMenuHandler, exportResultHandler = exportResultHandler)
         val slot = createCallable(id, ownerId, exportResultHandler != null)
             ?: return fail(-1, "could not build a Callable for $label")
         connection.callable = slot
@@ -963,6 +977,13 @@ internal object CallableBridge {
         return invokeHandler(connection) { handler(context) }
     }
 
+    fun dispatchScriptCodeMenu(id: Long, context: ScriptCodeMenuContext): Boolean {
+        val connection = find(id) ?: return false
+        val handler = connection.scriptCodeMenuHandler ?: return false
+        if (!ownerAlive(connection)) return false
+        return invokeHandler(connection) { handler(context) }
+    }
+
     fun dispatchExportResult(id: Long, args: CPointer<GDExtensionConstVariantPtrVar>?, count: Long): Long {
         val connection = withBindingLock {
             byId[id]?.takeIf { it.exportResultHandler != null }?.also { calls++ }
@@ -1050,8 +1071,8 @@ private fun callableCall(
         }
         return
     }
-    val sceneTreeMenu = CallableBridge.isSceneTreeMenu(id)
-    if (sceneTreeMenu || CallableBridge.isFileSystemMenu(id)) {
+    val menuType = CallableBridge.editorMenuType(id)
+    if (menuType != null) {
         if (argumentCount != 1L) {
             CallableBridge.noteRefusedArgument()
             error?.pointed?.apply {
@@ -1061,13 +1082,15 @@ private fun callableCall(
             }
             return
         }
-        val dispatched = if (sceneTreeMenu) {
-            readSceneTreeMenuContext(args?.get(0))?.let { context ->
+        val dispatched = when (menuType) {
+            EditorMenuType.FILE_SYSTEM -> readFileSystemMenuContext(args?.get(0))?.let { CallableBridge.dispatchFileSystemMenu(id, it) }
+            EditorMenuType.SCENE_TREE -> readSceneTreeMenuContext(args?.get(0))?.let { context ->
                 // A well-formed context containing a stale selection is a normal editor cancellation.
                 context.selectedNodes == null || CallableBridge.dispatchSceneTreeMenu(id, context)
             }
-        } else {
-            readFileSystemMenuContext(args?.get(0))?.let { CallableBridge.dispatchFileSystemMenu(id, it) }
+            EditorMenuType.SCRIPT_CODE -> readScriptCodeMenuContext(args?.get(0))?.let { context ->
+                context.editor == null || CallableBridge.dispatchScriptCodeMenu(id, context)
+            }
         }
         if (dispatched == null) {
             CallableBridge.noteRefusedArgument()

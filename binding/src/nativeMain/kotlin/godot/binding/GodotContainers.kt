@@ -3782,15 +3782,15 @@ internal fun audioStreamParameterItems(value: AudioStreamParameters): List<CValu
     }
 }
 
-/** Read one field from the editor's native OptionsData dictionary. */
+private fun isTypedEditorMenu(value: GDExtensionConstVariantPtr, size: Long): Boolean =
+    variantTypeOf(value) == GDEXTENSION_VARIANT_TYPE_DICTIONARY && dictionaryBuiltin(value, "size") == size &&
+        dictionaryBuiltin(value, "get_typed_key_builtin") == GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong() &&
+        dictionaryBuiltin(value, "get_typed_value_builtin") == GDEXTENSION_VARIANT_TYPE_NIL.toLong()
+
+/** Read one field after checking the editor's native OptionsData dictionary. */
 private fun <T> readEditorMenuField(
-    value: GDExtensionConstVariantPtr?, field: String, decode: (GDExtensionConstVariantPtr) -> T?,
+    value: GDExtensionConstVariantPtr, field: String, decode: (GDExtensionConstVariantPtr) -> T?,
 ): T? {
-    if (value == null || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY ||
-        dictionaryBuiltin(value, "size") != 1L ||
-        dictionaryBuiltin(value, "get_typed_key_builtin") != GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong() ||
-        dictionaryBuiltin(value, "get_typed_value_builtin") != GDEXTENSION_VARIANT_TYPE_NIL.toLong()
-    ) return null
     return memScoped {
         val getKeyed = Gd.variantGetKeyed ?: return null
         val key = CValue.Name(field).build(this) ?: return null
@@ -3806,11 +3806,15 @@ private fun <T> readEditorMenuField(
     }
 }
 
-internal fun readFileSystemMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.FileSystemMenuContext? =
-    readEditorMenuField(value, "selected_files") { packedStringRow(it)?.let { paths -> godot.scripting.FileSystemMenuContext(paths) } }
+internal fun readFileSystemMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.FileSystemMenuContext? {
+    if (value == null || !isTypedEditorMenu(value, 1L)) return null
+    return readEditorMenuField(value, "selected_files") { packedStringRow(it)?.let { paths -> godot.scripting.FileSystemMenuContext(paths) } }
+}
 
 internal fun readSceneTreeMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.SceneTreeMenuContext? {
-    if (!godot.api.Thread.isMainThread() || !godot.api.Engine.isEditorHint()) return null
+    if (value == null || !godot.api.Thread.isMainThread() || !godot.api.Engine.isEditorHint() ||
+        !isTypedEditorMenu(value, 1L)
+    ) return null
     val rootId = godot.api.EditorInterface.getEditedSceneRoot()?.instanceId ?: 0L
     val ids = readEditorMenuField(value, "selected_nodes") { array ->
         val objectType = GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()
@@ -3826,6 +3830,20 @@ internal fun readSceneTreeMenuContext(value: GDExtensionConstVariantPtr?): godot
         }
     } ?: return null
     return godot.scripting.SceneTreeMenuContext(rootId, ids)
+}
+
+internal fun readScriptCodeMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.ScriptCodeMenuContext? {
+    if (value == null || !isTypedEditorMenu(value, 2L)) return null
+    val path = readEditorMenuField(value, "file_path") {
+        variantText(it)?.takeIf { text -> variantTypeOf(it) == GDEXTENSION_VARIANT_TYPE_STRING && text.isNotEmpty() }
+    } ?: return null
+    val codeId = readEditorMenuField(value, "code_edit") {
+        if (variantTypeOf(it) != GDEXTENSION_VARIANT_TYPE_OBJECT) return@readEditorMenuField null
+        Gd.variantGetObjectInstanceId?.invoke(it)?.toLong()?.takeIf { id ->
+            !NodeAccess.isAlive(id) || NodeAccess.isClassOf(id, "CodeEdit")
+        }
+    } ?: return null
+    return godot.scripting.ScriptCodeMenuContext(path, codeId)
 }
 
 internal fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {

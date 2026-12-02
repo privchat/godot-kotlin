@@ -1,0 +1,29 @@
+$ /private/tmp/godot-r158-editor-code-menu.8A9cXm/scene-tree-regression/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --editor --path /private/tmp/godot-r158-editor-code-menu.8A9cXm/scene-tree-regression/work/editor-scene-tree-menu-csharp --max-fps 60 --quit-after 2100 --disable-crash-handler
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reopening scenes...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Loading central editor layout...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Loading plugin window layout...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Editor layout ready.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+SCENE_MENU_ORIGINAL id=2000 calls=1 list=Alpha,Zulu action=Alpha,Zulu names=[&"Alpha_Marked", &"Child", &"Zulu_Marked", &"Spare"]
+SCENE_MENU_STALE id=2000 calls=1 saved=true action=Alpha,Zulu name=Alpha_Marked
+SCENE_MENU_RECOVERED id=2000 calls=2 list=Alpha_Marked action=Alpha_Marked selection=[&"Alpha_Marked_Marked"] name=Alpha_Marked_Marked
+SCENE_MENU_REMOVED item=true freed=true
+CSHARP_EDITOR_SCENE_TREE_MENU_SHARED empty=true listed=true canceled=true original=true stale=true recovered=true cleanup=true
+CSHARP_EDITOR_SCENE_TREE_MENU_RESULT failures=0
+
+[exit 0]

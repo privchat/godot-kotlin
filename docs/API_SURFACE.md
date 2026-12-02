@@ -428,6 +428,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `EditorContextMenuPlugin._get_menu_options` 可在场景树槽接收 `SceneTreeMenuContext`。它按 Godot 的顶层选择创建借用快照，选中父节点时不会同时返回其已选后代。用 `Godot.makeSceneTreeMenuCallable` 创建插件持有的动作，激活时核对菜单原来的整份选择。场景关闭或某个节点被移除、释放或排队删除时，整次动作静默取消。重新打开菜单按当时的选择生成动作，注销插件则释放动作和快照。[官方无头对照](../logs/development/beta3-p0-editor-scene-tree-menu/result.json)
 
+脚本编辑器代码菜单可用 `ScriptCodeMenuContext` 读取文件路径及仍处于活动标签的 `CodeEdit`。用 `Godot.makeScriptCodeMenuCallable` 创建随插件释放的动作。`selection()` 捕获单光标选区，`replaceSelection` 在确认标签、上下文、版本、端点和选中文本仍匹配后执行一次原生文本编辑，可一键撤销和重做。只读及多光标状态、切换标签和过期选择均保留缓冲区文本。磁盘内容随正常保存流程更新。[官方无头对照](../logs/development/beta3-p0-editor-code-menu/result.json)
+
 在 `@Tool EditorImportPlugin._get_import_options` 中使用 `EditorImportSchema` 可声明布尔、整数、有限小数、文本及 StringName 默认值，并保留提示和用法字段。重复项和无效描述会拒绝整份声明。`EditorImportValues` 为可见性回调和结合 `EditorImportOutput` 的导入回调提供分离的 StringName 键值。坏类型在进入回调前拒绝，导入返回 ERR_INVALID_DATA。[官方无头编辑器对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)

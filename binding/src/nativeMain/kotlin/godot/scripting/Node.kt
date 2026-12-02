@@ -410,6 +410,18 @@ object Godot {
         return Callable.ofHandout(id)
     }
 
+    /** An owner-scoped Script Editor code menu action. Activation for a different or closed tab is ignored. */
+    fun makeScriptCodeMenuCallable(
+        owner: GodotScript,
+        label: String = "script-code-menu",
+        handler: (ScriptCodeMenuContext) -> Unit,
+    ): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val id = godot.binding.CallableBridge.makeScriptCodeMenuHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build a Script Editor code menu Callable for $label")
+        return Callable.ofHandout(id)
+    }
+
     /**
      * [makeCallable] for a closure that reads the arguments GDScript gives it.
      *

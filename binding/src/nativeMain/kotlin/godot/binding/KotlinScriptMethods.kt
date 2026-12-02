@@ -1372,6 +1372,11 @@ internal class ScriptCallFrame(
         return context
     }
 
+    fun scriptCodeMenuContextArg(index: Int): godot.scripting.ScriptCodeMenuContext? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        return readScriptCodeMenuContext(value)
+    }
+
     fun packedStringArrayArg(index: Int): godot.scripting.PackedStringArray? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null

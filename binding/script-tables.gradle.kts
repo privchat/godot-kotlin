@@ -612,6 +612,7 @@ val engineTypes = mapOf(
     "GltfTextureExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfTextureExportArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "SceneTreeMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "sceneTreeMenuContextArg", "", false),
+    "ScriptCodeMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "scriptCodeMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableLongMapArg", "returnNullableLongMap", true),
     "Map<Long, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyLongMapArg", "returnIntKeyLongMap", true),
@@ -956,7 +957,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "SceneTreeMenuContext" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" && type != "GltfExportProperties" &&
+        (!type.endsWith("?") && type != "Any" && type != "SceneTreeMenuContext" && type != "ScriptCodeMenuContext" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" && type != "GltfExportProperties" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
@@ -6908,7 +6909,7 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
-        declaredReturn.removeSuffix("?") in setOf("FileSystemMenuContext", "SceneTreeMenuContext") -> {
+        declaredReturn.removeSuffix("?") in setOf("FileSystemMenuContext", "SceneTreeMenuContext", "ScriptCodeMenuContext") -> {
             c.fail("`$name` returns `$declaredReturn` — this menu context is an editor callback argument only")
             rejected = true
             null
@@ -8359,7 +8360,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         return null
                     }
                 }
-                val editorMenu = method.arguments.firstOrNull { it.type in setOf("FileSystemMenuContext", "SceneTreeMenuContext") }
+                val editorMenu = method.arguments.firstOrNull { it.type in setOf("FileSystemMenuContext", "SceneTreeMenuContext", "ScriptCodeMenuContext") }
                 if (editorMenu != null &&
                     (chain.baseType != "EditorContextMenuPlugin" || method.name != "_get_menu_options" ||
                         method.arguments.size != 1 || method.returnType != null)
