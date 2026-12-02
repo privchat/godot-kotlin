@@ -20,6 +20,8 @@
 
 CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性和上下文扩展。超预算编译同步核对外层调用、局部变量类型、捕获和遮蔽。不可见声明或缺少更具体候选时拒绝跳转。 [专项验收](../logs/development/beta3-p0-authored-callback-navigation/result.json)
 
+超索引预算的 CodeEdit 导航可核对最多两层显式签名的具名局部函数。表达式体和块体中的类型化参数、外层捕获及名称遮蔽沿用 PSI 作用域，K2 核对跨文件重载和已声明同层函数的目标。私有声明、越界参数及遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-named-local-helper-scope/result.json)
+
 CodeEdit 可在超预算源码中按已写命名实参和多形参显式类型 lambda 的实际类型筛选候选。覆盖只读局部绑定、捕获遮蔽、可空安全调用及缺少上下文。真实确认保留实参和回调正文。类型不合或缺失候选闭包时拒绝。 [专项验收](../logs/development/beta3-p0-authored-callback-completion/result.json)
 
 官方 beta3 CodeEdit 在接收者的普通点和安全调用点后立即请求空前缀补全。已验收默认预算及超预算的跨文件推断委托链、可见扩展、隐私拒绝、输入前缀后重新收窄和确认时保留右侧注释。模型缺失可见候选时拒绝给出不完整菜单。 [专项验收](../logs/development/beta3-p0-empty-dot-codeedit/result.json)

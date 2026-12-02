@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+CodeEdit 可导航最多两层具名局部函数正文。显式签名、捕获、遮蔽及重载由 PSI 和 FIR 共同核对。 [专项证据](../logs/development/beta3-p0-named-local-helper-scope/result.json)
+
 原生导出可让 Kotlin 修改资源或场景复制品。接受时移交所有权，拒绝时清理复制品。与官方 C# 对比实际 PCK 和缓存、禁用、卸载结果。 [专项证据](../logs/development/beta3-p0-export-copy-handoff/result.json)
 
 原生场景导入器可一次登记经验证的 Kotlin 导入选项，并以实际 Import dock、持久化资源和场景输出核对 C# 行为。 [专项证据](../logs/development/beta3-p0-scene-format-import-options/result.json)

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r158-named.HJjyEJ/stock/parity/editor_tooling.py", line 3149, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r158-named.HJjyEJ/stock/parity/editor_tooling.py", line 3018, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetnamedlocalscope (KOTLIN_BUDGET_NAMED_LOCAL_SCOPE_RESULT) exit 1; see /private/tmp/godot-r158-named.HJjyEJ/stock/logs/development/kbudgetnamedlocalscope.log

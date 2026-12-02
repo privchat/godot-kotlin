@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnamedlocalscope":
+		call_deferred("_kotlin_budget_named_local_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetauthoredcallbacknavigation":
 		call_deferred("_kotlin_budget_authored_callback_navigation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetauthoredcallbackcompletion":
@@ -20158,6 +20160,114 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	_check(scripts.close_file(path) == OK, "failed to close authored callback navigation probe")
 	await _frames(4)
 	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_named_local_scope() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "named local helper navigation requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var root := EditorInterface.get_base_control()
+	var original := editor.text
+	var source := """package proof.cbnav.user
+import proof.cbnav.model.*
+import proof.cbnav.dispatch.*
+
+context(ticket: CallbackTicket)
+fun inspect(input: CallbackTopic, policy: CallbackPolicy): String {
+    val captured: CallbackLabel = input.label
+    fun local(flags: CallbackPolicy, value: CallbackLabel): String {
+        val selected: CallbackLabel = value
+        fun sibling(item: CallbackLabel): String = item.render(7)
+        fun format(candidate: CallbackLabel): String {
+            return if (flags.enabled) candidate.choose(7) else captured.render("word")
+        }
+        return format(selected)
+    }
+    return local(policy, captured)
+}
+"""
+	var one := """package proof.cbnav.user
+import proof.cbnav.model.*
+
+fun inspect(input: CallbackTopic): String {
+    val captured: CallbackLabel = input.label
+    fun format(value: CallbackLabel): String = value.render(7)
+    return format(captured)
+}
+"""
+	var control := """package proof.cbnav.user
+import proof.cbnav.model.*
+
+fun inspect(input: CallbackTopic): String {
+    val captured: CallbackLabel = input.label
+    return captured.render(7)
+}
+"""
+	var outcomes: Array[bool] = []
+	for row in [
+		[control, "CallbackLabel.kt", "fun render(value: Int)", "captured.render(7)", "render"],
+		[one, "CallbackLabel.kt", "fun render(value: Int)", "value.render(7)", "render"],
+		[source, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "candidate.choose(7)", "choose"],
+		[source, "CallbackLabel.kt", "fun render(value: String)", "captured.render", "render"],
+	]:
+		var body := str(row[0])
+		var line := body.left(body.find(str(row[3]))).count("\n")
+		outcomes.append(await _budget_lambda_target(editor, root, body, row[1], row[2], line, row[4]))
+	var sibling_source := source.replace("candidate.choose(7)", "sibling(candidate)")
+	var sibling_use := sibling_source.left(sibling_source.find("sibling(candidate)")).count("\n")
+	var sibling_declaration := sibling_source.left(sibling_source.find("fun sibling")).count("\n")
+	editor.text = sibling_source
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("sibling", sibling_use, editor.get_line(sibling_use).find("sibling") + 1)
+	var sibling := await _until_ms(func(): return editor.get_caret_line() == sibling_declaration, 20000)
+	sibling = sibling and editor.text == sibling_source and scripts.get_current_script().resource_path == path
+	var shadow_source := source.replace("fun format(candidate:", "fun format(captured:").replace(
+		"return if (flags.enabled) candidate.choose(7) else captured.render(\"word\")", "return captured.caption").replace(
+		"fun format(captured: CallbackLabel)", "fun format(captured: OtherCallbackLabel)").replace(
+		"return format(selected)", "return format(flags.other)")
+	var shadow_line := shadow_source.left(shadow_source.find("captured.caption")).count("\n")
+	var shadow := await _budget_lambda_target(editor, root, shadow_source, "OtherCallbackLabel.kt", "val caption:", shadow_line, "caption")
+	var invisible := await _authored_callback_nav_refused(editor, root,
+		source.replace("candidate.choose(7)", "candidate.secret"), "candidate.secret", "secret")
+	var out_of_scope := await _authored_callback_nav_refused(editor, root,
+		source.replace("return format(selected)", "return candidate.render(7)"), "candidate.render(7)", "render")
+	var hidden_path := "res://scripts/ZCallbackNarrow.kt"
+	var content := FileAccess.get_file_as_string(hidden_path)
+	var file := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(file != null and not content.is_empty(), "failed to hide the more specific local helper extension")
+	if file != null:
+		file.store_string("// " + "x".repeat(16384) + "\n" + content)
+		file.close()
+	var omitted := await _authored_callback_nav_refused(editor, root, source, "candidate.choose(7)", "choose")
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "failed to restore the more specific extension")
+	if restore != null:
+		restore.store_string(content)
+		restore.close()
+	var budget := DirAccess.get_files_at("res://scripts").size() > 256
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == content
+	print("KOTLIN_BUDGET_NAMED_LOCAL_SCOPE straight_line=", outcomes[0], " expression_body=", outcomes[1],
+		" contextual_extension=", outcomes[2], " nested_capture=", outcomes[3], " sibling=", sibling,
+		" shadow=", shadow, " private_refused=", invisible, " escaped_parameter_refused=", out_of_scope,
+		" omitted_narrow_refused=", omitted, " disk=", unchanged, " over_budget=", budget)
+	_check(not outcomes.has(false) and sibling and shadow and invisible and out_of_scope and omitted and unchanged and budget,
+		"named local helper navigation used an unproved source declaration")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close named local helper navigation")
+	await _frames(4)
+	print("KOTLIN_BUDGET_NAMED_LOCAL_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

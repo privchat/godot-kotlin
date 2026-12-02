@@ -4752,6 +4752,7 @@ class LookupShape(NamedTuple):
     receiver_chain: bool = False
     chain_imports: tuple[tuple[str, str], ...] = ()
     authored_callback: bool = False
+    named_local_scope: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4822,6 +4823,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     lazy_calls = set()
     receiver_chain = False
     authored_callback = False
+    named_local_scope = False
     chain_imports = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
@@ -4859,6 +4861,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and row == "AUTHORED_CALLBACK" and not authored_callback:
             authored_callback = True
+            continue
+        if lexical is not None and row == "NAMED_LOCAL_SCOPE" and not named_local_scope:
+            named_local_scope = True
             continue
         if lexical is not None and receiver_chain and row.startswith("CHAIN_IMPORT\t"):
             package, _, name = row[13:].rpartition(".")
@@ -4902,6 +4907,8 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     else:
         local_line = int(lexical[1])
         allowed_local = ("read", "invoke", "write", "type") if generic_owner else ("read", "invoke", "write")
+        if named_local_scope:
+            allowed_local += ("call",)
         if local_line and (shape[5] not in allowed_local or local_line > original.count("\n") + 1):
             return None
         owner = (lexical[2], lexical[3]) if lexical[3] else None
@@ -4917,7 +4924,8 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         return None
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
-                       tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback)
+                       tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback,
+                       named_local_scope)
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -4954,6 +4962,7 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     call_scope = visible_packages(active)
     receiver_menu = receiver_menu_prefix is not None
     implicit = receiver_chain_operators(declarations) if (shape.receiver_chain or shape.authored_callback
+                                                         or shape.named_local_scope
                                                          or receiver_menu) else frozenset()
     if any(key not in declarations for key in shape.chain_imports):
         return False
@@ -5016,7 +5025,8 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     for package, name in shape.chain_imports:
         add(name, package, 0)
     if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write"
-            or shape.receiver_chain or shape.effects or shape.authored_callback or receiver_menu
+            or shape.receiver_chain or shape.effects or shape.authored_callback or shape.named_local_scope
+            or receiver_menu
             or "by" in active.references):
         if not expand(active, 0):
             return False
@@ -5382,6 +5392,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                                       lookup_dependencies=lookup_dependencies, lookup_qualified=lookup_qualified,
                                       receiver_chain=bool(lookup_shape and (lookup_shape.receiver_chain
                                                                            or lookup_shape.authored_callback
+                                                                           or lookup_shape.named_local_scope
                                                                            or receiver_menu)), drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
@@ -5434,7 +5445,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         # A recognized PSI scope that could not close its candidates must stay
         # unresolved. The independent legacy proof applies to unrecognized syntax.
         prune_scope = (lookup_shape.receiver_chain or lookup_shape.effects
-                       or lookup_shape.authored_callback or receiver_menu)
+                       or lookup_shape.authored_callback or lookup_shape.named_local_scope or receiver_menu)
         chain_closure = set() if prune_scope and receiver_chain_stubs is not None else None
         missing_packages = set() if chain_closure is not None else None
         jump_scope = not scan_dropped and psi_jump_scope_proven(
@@ -5839,7 +5850,8 @@ def main():
                         kinds = {"type": "0", "invoke": "4", "call": "1", "write": "4"}
                         if (scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.initialization
                                 or lookup_shape.generic_owner or lookup_shape.delegated or lookup_shape.receiver_chain
-                                or lookup_shape.authored_callback or lookup_shape.kind in ("type", "invoke", "write")):
+                                or lookup_shape.authored_callback or lookup_shape.named_local_scope
+                                or lookup_shape.kind in ("type", "invoke", "write")):
                             if lookup:
                                 verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     result = infer([*sources, *indexed, *receiver_chain_stubs], scratch / "probe", env, len(sources),
@@ -5853,8 +5865,9 @@ def main():
                                    scoped_receiver_menu=scoped_receiver_menu,
                                    authored_receiver_menu=bool(authored_receiver_menu and scoped_receiver_menu))
                     if lookup and result and lookup_shape is not None and lookup_shape.local_line and source_write_binding is None:
+                        local_kind = "1" if lookup_shape.kind == "call" else "[04]"
                         location = re.compile(
-                            rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")
+                            rf"{local_kind} {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")
                         if sum(bool(location.fullmatch(row)) for row in result.splitlines()) != 1:
                             result = ""
                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):

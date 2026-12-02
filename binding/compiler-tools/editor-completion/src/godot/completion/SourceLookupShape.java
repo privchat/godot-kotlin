@@ -173,11 +173,18 @@ public final class SourceLookupShape {
         if (!insideTemplate && lexical == null && target.isEmpty()) return "";
         var binding = lexical == null || isSelector ? null
                 : isType ? lexical.selectedTypeBinding : lexical.selectedBinding;
+        if (binding != null && binding.namedFunction()) {
+            var localScope = lexical;
+            long declarations = PsiTreeUtil.findChildrenOfType(envelope, KtNamedFunction.class).stream()
+                    .filter(function -> visibleName.equals(function.getName()) && function.getNameIdentifier() != null
+                            && localScope.lineOf(function.getNameIdentifier()) == binding.line()).count();
+            if (declarations != 1) return "";
+        }
         if (binding != null) target = "";
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
         String useKind = isType ? "type" : lexical != null && lexical.write ? "write"
-                : !isCall ? "read" : binding == null ? "call" : "invoke";
+                : !isCall ? "read" : binding == null || binding.namedFunction() ? "call" : "invoke";
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
                 .append(useKind).append('\t').append(visibleName).append('\t')
@@ -196,6 +203,7 @@ public final class SourceLookupShape {
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
             if (lexical.receiverChain) out.append("RECEIVER_CHAIN\n");
             if (authoredCallback) out.append("AUTHORED_CALLBACK\n");
+            if (lexical.namedLocalScope) out.append("NAMED_LOCAL_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
@@ -208,7 +216,7 @@ public final class SourceLookupShape {
         return reference.getParent() instanceof KtUserType type && type.getReferenceExpression() == reference;
     }
 
-    private record Binding(int line, boolean receiverFunction) {}
+    private record Binding(int line, boolean receiverFunction, boolean namedFunction) {}
 
     /** PSI nodes supply the lexical environment; this witness never resolves a symbol. */
     private static final class FunctionScope {
@@ -234,6 +242,8 @@ public final class SourceLookupShape {
         private boolean delegateValue;
         private boolean receiverChain;
         private boolean authoredLambdaBody;
+        private boolean namedLocalScope;
+        private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
         private Binding selectedBinding;
@@ -251,6 +261,15 @@ public final class SourceLookupShape {
         static FunctionScope forUse(KtFile file, KtNameReferenceExpression use) {
             var function = PsiTreeUtil.getParentOfType(use, KtNamedFunction.class, true, KtFile.class);
             if (function == null) return forInitialization(file, use);
+            var selectedFunction = function;
+            int localDepth = 0;
+            while (function.getParent() instanceof KtBlockExpression block) {
+                if (++localDepth > 2) return null;
+                function = PsiTreeUtil.getParentOfType(block, KtNamedFunction.class, true, KtFile.class);
+                if (function == null) return null;
+            }
+            if (localDepth > 0 && (isTypeSegment(use) || selectedFunction.getBodyExpression() == null
+                    || !PsiTreeUtil.isAncestor(selectedFunction.getBodyExpression(), use, false))) return null;
             if (function.getReceiverTypeReference() != null
                     || !function.getContextReceivers().isEmpty() || !function.getTypeParameters().isEmpty()
                     || function.getValueParameters().size() > 16 || function.getContextParameters().size() > 8) return null;
@@ -266,6 +285,7 @@ public final class SourceLookupShape {
             if (body == null || function.getTextLength() > MAX_ENVELOPE
                     || !PsiTreeUtil.isAncestor(envelope, use, false)) return null;
             var scope = new FunctionScope(owner, file, use);
+            scope.namedLocalScope = localDepth > 0;
             scope.effects = function.hasModifier(KtTokens.SUSPEND_KEYWORD) || !function.getContextParameters().isEmpty();
             if (owner != null && !scope.ownerSignature()) return null;
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
@@ -447,7 +467,7 @@ public final class SourceLookupShape {
                 var name = parameter.getNameIdentifier();
                 if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()
                         || !parameter.getAnnotationEntries().isEmpty() || parameter.hasModifier(KtTokens.REIFIED_KEYWORD)
-                        || ownerTypes.putIfAbsent(name.getText(), new Binding(lineOf(name), false)) != null) return false;
+                        || ownerTypes.putIfAbsent(name.getText(), new Binding(lineOf(name), false, false)) != null) return false;
             }
             for (var parameter : parameters) {
                 var bound = parameter.getExtendsBound();
@@ -542,8 +562,12 @@ public final class SourceLookupShape {
         }
 
         private boolean bindName(PsiElement name, boolean receiverFunction) {
+            return bindName(name, receiverFunction, false);
+        }
+
+        private boolean bindName(PsiElement name, boolean receiverFunction, boolean namedFunction) {
             if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
-            return frames.peek().putIfAbsent(name.getText(), new Binding(lineOf(name), receiverFunction)) == null;
+            return frames.peek().putIfAbsent(name.getText(), new Binding(lineOf(name), receiverFunction, namedFunction)) == null;
         }
 
         private int lineOf(PsiElement declaration) {
@@ -573,11 +597,40 @@ public final class SourceLookupShape {
             for (var statement : statements) {
                 if (statement instanceof KtProperty property) {
                     if (!local(property, depth, false)) return false;
+                } else if (statement instanceof KtNamedFunction function) {
+                    if (!namedLocalScope || !localFunction(function, depth)) return false;
                 } else if (!expression(statement, false, depth)) {
                     return false;
                 }
             }
             return true;
+        }
+
+        private boolean localFunction(KtNamedFunction function, int depth) {
+            var body = function.getBodyExpression();
+            var result = function.getTypeReference();
+            var name = function.getNameIdentifier();
+            var parameters = function.getValueParameters();
+            if (authoredLambdaBody || localFunctionDepth >= 2 || body == null || result == null || name == null
+                    || !SIMPLE_NAME.matcher(name.getText()).matches() || function.getModifierList() != null
+                    || function.getReceiverTypeReference() != null || !function.getTypeParameters().isEmpty()
+                    || !function.getContextReceivers().isEmpty() || !function.getContextParameters().isEmpty()
+                    || parameters.size() > 16 || !type(result)) return false;
+
+            frames.push(new TreeMap<>());
+            ++localFunctionDepth;
+            try {
+                for (var parameter : parameters) {
+                    if (parameter.isVarArg() || parameter.hasDefaultValue() || !parameter.getAnnotationEntries().isEmpty()
+                            || !bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return false;
+                }
+                if (!expression(body, false, depth + 1)) return false;
+            } finally {
+                --localFunctionDepth;
+                frames.pop();
+            }
+            // A later sibling can capture this declaration. Its parameters and locals never escape.
+            return bindName(name, false, true);
         }
 
         private boolean forLoop(KtForExpression loop, int depth) {

@@ -1,0 +1,76 @@
+{
+  "baseline": "c47a696ba9fa73dfc7789b2edd461580d63d30cb",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_debug_sha256": "11e79fd5c7958711803324842fe8ff67975881e69faff576c14ebb123e3be60b",
+  "sidecar_setup_exit": 0,
+  "sidecar_sha256": {
+    "before": "88f34dcf8ff4b4eab95780863125a3411170e1c45639d3f3011dcbc447b3d45f",
+    "after": "61cae1af1359d9e04af0b7f13f9eb582528686edb501f134933c35974d9c701f"
+  },
+  "changed_sidecar_classes": [
+    "godot/completion/SourceLookupShape$Binding.class",
+    "godot/completion/SourceLookupShape$FunctionScope.class",
+    "godot/completion/SourceLookupShape.class"
+  ],
+  "source_patch_sha256": "dff88235977c8dc56d8cc5989d1d7ecf31c444f0c05941f4ba0e09527149dcda",
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "0db668fe3591881c8a1ce95037f0eda28f611fd028db0b33b7bd27591021828a",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "8d574fa1d349500f1d5aaa8da18298bf5b72fa736e8886b004fa4e3b758947cf"
+  },
+  "gds_check_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "sessions": [
+    {
+      "case": "before",
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetnamedlocalscope"
+      ],
+      "engine_seconds": 155.9,
+      "marker": "KOTLIN_BUDGET_NAMED_LOCAL_SCOPE straight_line=true expression_body=false contextual_extension=false nested_capture=false sibling=true shadow=false private_refused=true escaped_parameter_refused=true omitted_narrow_refused=true disk=true over_budget=true",
+      "log": "before-engine.log"
+    },
+    {
+      "case": "after",
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetnamedlocalscope"
+      ],
+      "engine_seconds": 86.9,
+      "marker": "KOTLIN_BUDGET_NAMED_LOCAL_SCOPE straight_line=true expression_body=true contextual_extension=true nested_capture=true sibling=true shadow=true private_refused=true escaped_parameter_refused=true omitted_narrow_refused=true disk=true over_budget=true",
+      "log": "after-engine.log"
+    },
+    {
+      "case": "callback-control",
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetauthoredcallbacknavigation"
+      ],
+      "engine_seconds": 60.6,
+      "marker": "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true] invisible=true omitted=true disk=true over_budget=true",
+      "log": "callback-control-engine.log"
+    }
+  ]
+}
