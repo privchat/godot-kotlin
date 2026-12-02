@@ -2,6 +2,7 @@
 """Exercise the native Kotlin Git status adapter through Godot's headless editor startup."""
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -2250,6 +2251,8 @@ const RETRY := "Retry Recorded Local Submodule Step"
 const GROUP_CONTINUE := "Continue Recorded Local Submodule Group"
 const GROUP_UNDO := "Restore Previous Recorded Submodule in Group"
 const GROUP_UNDO_ALL := "Restore All Verified Recorded Submodules"
+const GROUP_APPLY_ALL := "Apply Verified Local Submodule Group"
+const GROUP_CONTINUE_ALL := "Continue Verified Local Submodule Group"
 const ROLLBACK := "Restore Original Recorded Submodule Checkout"
 const FINISH_PARTIAL := "Finish Interrupted Detached Submodule Checkout"
 const FINISH_WHOLE := "Finish Complete Interrupted Submodule Step"
@@ -3142,6 +3145,49 @@ func _recover_missing_shared_index(plan: Dictionary, paths: PackedStringArray) -
         and String(plan.record_name) in _panel() and FileAccess.file_exists(plan.shard_path)
 
 
+func _apply_reviewed_group(plan: Dictionary, paths: PackedStringArray) -> bool:
+    var resumed: bool = plan.get("forward_resume", false)
+    if not resumed and not _inspect(paths):
+        return false
+    if not _menu(GROUP_CONTINUE_ALL if resumed else GROUP_APPLY_ALL, true):
+        print("VCS_GROUP_FORWARD_MENU missing verified group action")
+        return false
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
+    if plan.get("forward_done", false):
+        return dialog == null and "Every recorded submodule already matches its target" in _panel()
+    if plan.has("forward_preview_refusal"):
+        return dialog == null and String(plan.forward_preview_refusal) in _panel()
+    var sequence := dialog.find_child("KotlinGitSubmoduleStepPaths", true, false) as TextEdit if dialog != null else null
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Apply Verified Group" \
+            or sequence == null or not sequence.visible or sequence.editable \
+            or ("%s → %s" % [plan.current, plan.target]) not in sequence.text:
+        print("VCS_GROUP_FORWARD_PREVIEW panel=", _panel())
+        return false
+    var previous := -1
+    for index in plan.forward_steps:
+        var position := sequence.text.find(paths[int(index)] + "\n")
+        if position <= previous:
+            return false
+        previous = position
+    if plan.has("forward_record") and String(plan.forward_record) not in dialog.dialog_text:
+        return false
+    if plan.get("forward_cancel", false):
+        dialog.get_cancel_button().pressed.emit()
+        await get_tree().process_frame
+        return not dialog.visible
+    if plan.has("forward_late_edit") and not _replace("res://" + paths[1] + "/asset.txt", String(plan.forward_late_edit).to_utf8_buffer()):
+        return false
+    if plan.get("forward_late_tip", false):
+        var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
+        var observed := adapter.inspect_local_submodule_update_plan(paths)
+        adapter.free()
+        var raced := RECEIPT_TOOL.submodule_step_receipt(observed)
+        if String(raced.get("record", "")).length() != 64:
+            return false
+    dialog.get_ok_button().pressed.emit()
+    return String(plan.forward_expected_message) in _panel()
+
+
 func _restore_reviewed_group(plan: Dictionary, paths: PackedStringArray) -> bool:
     if not _menu(GROUP_UNDO_ALL, true):
         print("VCS_GROUP_BATCH_MENU missing verified group action")
@@ -3248,6 +3294,9 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     elif plan.receipt_phase == "export-mixed":
         ok = await _export_mixed_files(plan, paths)
         displayed = _panel()
+    elif plan.receipt_phase == "group-batch-forward":
+        ok = await _apply_reviewed_group(plan, paths)
+        displayed = _panel()
     elif plan.receipt_phase == "group-batch-reverse":
         ok = await _restore_reviewed_group(plan, paths)
         displayed = _panel()
@@ -3308,6 +3357,7 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
         and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleRetainedReceipt", true, false) == null \
         and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleFileExport", true, false) == null \
         and EditorInterface.get_base_control().find_child("KotlinGitSubmoduleRetainedExchange", true, false) == null
+    cleanup = cleanup and not _menu(GROUP_APPLY_ALL) and not _menu(GROUP_CONTINUE_ALL)
     print("VCS_SUBMODULE_RECEIPT case=", plan.case, " phase=", plan.receipt_phase, " cleanup=", cleanup, " ok=", ok)
     get_tree().quit(int(not cleanup or not ok))
 
@@ -3701,6 +3751,150 @@ def verify_reversed_group(engine, root, payload, child, sibling, admins, git_sna
     protected_after(before, None if wrong_log else 0)
     return {"reversed": [1] if wrong_log else [1, 0], "first_undo_exit": killed.returncode,
             "final_exit": result["exit"], "preserved": True, "unexpected_reflog_refused": wrong_log}
+
+
+def verify_batch_group_forward(engine, root, payload, child, sibling, admins, git_snapshot, options, env):
+    case = payload["case"].removeprefix("receipt-after-group-apply-batch-")
+    input_file = root / "submodule-checkout.json"
+    directory = admins[0] / "kotlin-submodule-step-receipts"
+    original, target = payload["current"], payload["target"]
+    before = git_snapshot()
+    runs = []
+
+    def configure(steps, expected, **flags):
+        input_file.write_text(json.dumps({**payload, "receipt_phase": "group-batch-forward", "expected_receipt": "",
+                                          "forward_steps": steps, "forward_expected_message": expected, **flags}))
+
+    def menu(steps, expected, **flags):
+        configure(steps, expected, **flags)
+        result = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert "phase=group-batch-forward cleanup=true ok=true" in result["output"] and "ERROR:" not in result["output"], case
+        runs.append(result["exit"])
+
+    def custody(completed=(), late=None):
+        now = git_snapshot()
+        assert now[1:] == before[1:] and set(now[0]) == set(before[0]), case
+        changed = {late} if late is not None else set()
+        for index, checkout in enumerate((child, sibling)):
+            committed = index in completed
+            assert git(checkout, "rev-parse", "HEAD").strip() == (target if committed else original), case
+            if committed:
+                admin = admins[index + 2]
+                changed.update((checkout / "asset.txt", admin / "HEAD", admin / "logs/HEAD", admin / "index"))
+                assert (admin / "HEAD").read_text() == target + "\n" and (checkout / "asset.txt").read_bytes() == b"after\x00", case
+        assert {path for path, data in before[0].items() if now[0][path] != data} <= changed, case
+
+    def record_chain(size):
+        if not directory.exists():
+            assert size == 0, case
+            return []
+        records = sorted(directory.iterdir(), key=lambda record: record.stat().st_mtime_ns)
+        assert len(records) == size, case
+        for index, path in enumerate(records):
+            content = path.read_bytes()
+            assert hashlib.sha256(content).hexdigest() == path.name, case
+            receipt = json.loads(content)
+            assert receipt.get("previous") == (records[index - 1].name if index else None), case
+            assert [row["checked_out"] for row in receipt["plan"]["entries"]] == [index == 1, False], case
+            assert [row["target"] for row in receipt["plan"]["entries"]] == [target, target], case
+        return records
+
+    if case == "capacity":
+        directory.mkdir(mode=0o700)
+        for number in range(63):
+            (directory / f".pending-fixture-{number}").write_bytes(str(number).encode())
+        occupants = {path: (path.lstat().st_ino, path.read_bytes()) for path in directory.iterdir()}
+        menu([], "", forward_preview_refusal="cannot hold every reviewed checkpoint")
+        assert {path: (path.lstat().st_ino, path.read_bytes()) for path in directory.iterdir()} == occupants
+        custody()
+        return {"applied": [], "preserved": True, "capacity_refused_before_review": True,
+                "preserved_occupants": len(occupants), "editor_exits": runs}
+
+    if case in ("cancel", "late", "late-tip"):
+        if case == "cancel":
+            menu([0, 1], "", forward_cancel=True)
+            custody()
+            record_chain(0)
+        elif case == "late":
+            late = "a user's edit after group review"
+            menu([0, 1], "Updated 0 of 2 reviewed", forward_late_edit=late)
+            asset = sibling / "asset.txt"
+            assert asset.read_text() == late, case
+            custody(late=asset)
+            record_chain(0)
+        else:
+            menu([0, 1], "latest recovery record changed", forward_late_tip=True)
+            custody()
+            first, = record_chain(1)
+            witness = first.lstat().st_ino, first.read_bytes()
+            tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
+            encoded = base64.b64encode(witness[1]).decode()
+            stale = subprocess.run([sys.executable, "-B", str(tool), str(root), "--stage", encoded, "--expect-tip="],
+                                   env=env, capture_output=True, text=True, timeout=20)
+            reason = json.loads(stale.stdout).get("reason", "")
+            print("VCS_GROUP_EXPECTED_TIP", stale.returncode, reason)
+            assert stale.returncode == 1 and "latest submodule receipt changed" in reason and (first.lstat().st_ino, first.read_bytes()) == witness
+        return {"applied": [], "refusal_or_cancel": case, "tip_compare_and_swap_refused": case == "late-tip",
+                "editor_exits": runs, "preserved": True}
+
+    interrupted = case in ("interrupted", "pending", "foreign-log")
+    old_receipts = {}
+    if interrupted or case == "mid":
+        addon = root / "addons/kotlin-buffer-diff/plugin.gd"
+        source = addon.read_text()
+        marker = "\t\tadvanced += 1\n" if case != "pending" else '\t\tvar adapter := _git_adapter(&"apply_planned_local_submodule_step")\n'
+        assert source.count(marker) == 1, case
+        if interrupted:
+            hook = "\t\tOS.kill(OS.get_process_id())\n"
+            replacement = marker + hook if case != "pending" else "\t\tif advanced == 1:\n\t\t\tOS.kill(OS.get_process_id())\n" + marker
+            addon.write_text(source.replace(marker, replacement))
+            configure([0, 1], "unreachable after SIGKILL")
+            killed = subprocess.run([str(engine), "--headless", "--path", str(root), "--editor"], cwd=root,
+                                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90)
+            print(killed.stdout, end="")
+            assert killed.returncode == -signal.SIGKILL and EXPECTED_VERSION in killed.stdout and "ERROR:" not in killed.stdout, case
+            custody((0,))
+        else:
+            asset = sibling / "asset.txt"
+            original_bytes = asset.read_bytes()
+            hook = ('\t\tif advanced == 1:\n'
+                    '\t\t\tvar outside_edit := FileAccess.open("res://" + paths[1] + "/asset.txt", FileAccess.WRITE)\n'
+                    '\t\t\toutside_edit.store_string("user edit between reviewed updates")\n'
+                    '\t\t\toutside_edit.close()\n')
+            addon.write_text(source.replace(marker, marker + hook))
+            menu([0, 1], "Updated 1 of 2 reviewed")
+            assert asset.read_bytes() == b"user edit between reviewed updates", case
+            custody((0,), late=asset)
+            asset.write_bytes(original_bytes)
+        addon.write_text(source)
+        checkpoint = record_chain(2 if case == "pending" else 1)
+        old_receipts = {path: (path.lstat().st_ino, path.read_bytes()) for path in checkpoint}
+        if case == "foreign-log":
+            reflog = admins[2] / "logs/HEAD"
+            previous_log = reflog.read_bytes()
+            lines = previous_log.splitlines(keepends=True)
+            assert b"checkout: moving from " in lines[-1]
+            lines[-1] = lines[-1].replace(b"checkout: moving from ", b"unrelated reflog action ")
+            reflog.write_bytes(b"".join(lines))
+            foreign_state = git_snapshot()
+            menu([], "", forward_resume=True, forward_preview_refusal="lacks its verified native checkout transition")
+            assert git_snapshot() == foreign_state and {
+                path: (path.lstat().st_ino, path.read_bytes()) for path in record_chain(1)
+            } == old_receipts, case
+            reflog.write_bytes(previous_log)
+        menu([1], "Updated 1 of 1 reviewed", forward_resume=True, forward_record=checkpoint[-1].name)
+    else:
+        menu([0, 1], "Updated 2 of 2 reviewed")
+    custody((0, 1))
+    records = record_chain(2)
+    assert {path: (path.lstat().st_ino, path.read_bytes()) for path in old_receipts} == old_receipts, case
+    final_receipts = {path: (path.lstat().st_ino, path.read_bytes()) for path in records}
+    menu([], "", forward_resume=True, forward_done=True)
+    assert {path: (path.lstat().st_ino, path.read_bytes()) for path in records} == final_receipts, case
+    return {"applied": [0, 1], "preserved": True, "receipts": [path.name for path in records],
+            "interrupted_exit": -signal.SIGKILL if interrupted else None, "mid_edit_preserved": case == "mid",
+            "reused_pending_checkpoint": case == "pending", "foreign_reflog_refused": case == "foreign-log",
+            "editor_exits": runs}
 
 
 def verify_recorded_group_continuation(engine, root, payload, child, sibling, admins, git_snapshot, options, env, saved):
@@ -7400,6 +7594,8 @@ MacFiles.rename = _rename_after_comparison
     env = {name: value for name, value in os.environ.items() if not name.startswith("GODOT_KOTLIN_VCS_")}
     env.update(HOME=str(root.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8",
                GODOT_KOTLIN_VCS_WRITABLE_ROOT=str(root), **options)
+    if case.startswith("receipt-after-group-apply-batch-"):
+        return verify_batch_group_forward(engine, root, payload, child, sibling, admins, git_snapshot, options, env)
     killed = subprocess.run([str(engine), "--headless", "--path", str(root), "--editor"], cwd=root,
                             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90)
     print(killed.stdout, end="")
@@ -10302,6 +10498,7 @@ def main() -> int:
     parser.add_argument("--submodule-group-receipt-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-only", action="store_true")
     parser.add_argument("--submodule-group-rollback-batch", choices=("complete", "cancel", "late", "mid", "interrupted", "foreign-log"))
+    parser.add_argument("--submodule-group-apply-batch", choices=("complete", "cancel", "late", "late-tip", "mid", "interrupted", "pending", "capacity", "foreign-log"))
     args = parser.parse_args()
     if args.aggregate_group and any(value for name, value in vars(args).items()
                                     if name not in ("aggregate_group", "godot_app", "extension_dir", "evidence")):
@@ -10367,7 +10564,8 @@ def main() -> int:
                 args.submodule_structural_retained_export_only or
                 args.submodule_staged_files_export_only or args.grouped_missing_directory_case or args.grouped_missing_file_case or
                 args.grouped_missing_mixed_case or
-                args.submodule_group_receipt_only or args.submodule_group_rollback_only or args.submodule_group_rollback_batch):
+                args.submodule_group_receipt_only or args.submodule_group_apply_batch or
+                args.submodule_group_rollback_only or args.submodule_group_rollback_batch):
             partial_cases = ("forward-leaf", "reverse-leaf", "forward-leaf-late", "forward-leaf-parent-replaced",
                              "forward-leaf-edited", "forward-leaf-missing-parent")
             interior_cases = ("forward-interior", "reverse-interior", "forward-interior-late", "forward-interior-edited")
@@ -10523,6 +10721,8 @@ def main() -> int:
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.submodule_structural_custody:
                 cases = ("receipt-before-structural-completion-custody-" + args.submodule_structural_custody,)
+            if args.submodule_group_apply_batch:
+                cases = ("receipt-after-group-apply-batch-" + args.submodule_group_apply_batch,)
             if args.submodule_group_rollback_batch:
                 cases = ("receipt-after-group-undo-batch-" + args.submodule_group_rollback_batch,)
             if args.submodule_step_recover_shared_index:
@@ -10590,7 +10790,7 @@ def main() -> int:
                                                                    "restore-before-rewind" if args.submodule_step_restore_index_before_rewind_only else
                                                                    "restore-paths" if args.submodule_step_restore_index_paths_only else
                                                                    "finish" if args.submodule_step_finish_index_only else args.submodule_step_restore_index_only),
-                                                     step_group=args.submodule_group_receipt_only,
+                                                     step_group=args.submodule_group_receipt_only or bool(args.submodule_group_apply_batch),
                                                      step_group_rollback=args.submodule_group_rollback_only or bool(args.submodule_group_rollback_batch))
             if args.evidence:
                 args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")

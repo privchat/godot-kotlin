@@ -145,6 +145,12 @@ Start with **Apply Next Submodule Step with Recovery Record** after inspecting a
 
 **Inspect Latest Submodule Step Recovery Record** shows the verified checkpoint history. If the editor exits after saving the next checkpoint but before updating its checkout, use **Retry Recorded Local Submodule Step** for that pending leaf. A changed checkout, changed confirmation plan or broken receipt history refuses the operation. Each step requires its own confirmation. Checkpoints cover up to 16 ordered steps, with no cross-repository atomicity. [Beta3 group continuation evidence](../logs/development/beta3-p0-submodule-group-receipts/result.json)
 
+### Apply a verified local submodule group in one confirmation
+
+Inspect the local Git plan for at least two selected submodules, then choose **Project > Tools > Apply Verified Local Submodule Group**. Confirm the ordered paths and commit pairs. The editor checks that the receipt store can hold all reviewed checkpoints, saves each checkpoint before its checkout, rechecks the full Git plan after every step, and stops on the first unexpected file, checkout, parent repository, or receipt change. The completion dialog reports how many checkouts updated.
+
+After an interruption, choose **Continue Verified Local Submodule Group** and review only the remaining checkouts. Completed steps must still have the verified native checkout transition in their Git reflog. If the editor stopped after saving a checkpoint and before running Git, the editor can reuse that exact checkpoint. Canceling leaves the checkouts and recovery records in place. The operation applies each Git checkout separately. Cross-repository atomicity remains open. [Beta3 group update evidence](../logs/development/beta3-p0-submodule-batch-forward/manifest.json)
+
 ### Restore completed group steps in reverse recorded order
 
 Choose **Project > Tools > Restore Previous Recorded Submodule in Group** to restore the most recently completed checkout in a verified group. Confirm the exact checkout and reverse commit pair. The tool skips a later checkpoint whose Git update never started and verifies any later checkout already at its original state. If Git refreshed an index during the restore, the original HEAD and an exact matching reversal in the reflog are required before the tool allows an earlier step. It rechecks the whole observed group at confirmation and invokes the same guarded checkout restoration used for one record.

@@ -1,0 +1,318 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "workspace_platform": "Darwin arm64",
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "authoritative_base": "499b72ebfb94a48cc83914bc343392aefe34ff59",
+  "private_base_with_prerequisites": "729ae1c0824fb388063a2bb67294300aa383fda4",
+  "candidate_patch_sha256": "5b81f1aaa1ad09daa060d8e12157bd8abec9805e0ad82a58b8ae46a7180f122b",
+  "source_application": "R155 whole restore, followed by batch rollback, Kotlin rebuilt-source diagnostic, and batch forward applied cleanly in an independent clone",
+  "results": {
+    "complete": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch complete --evidence complete.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-complete": {
+            "applied": [
+              0,
+              1
+            ],
+            "preserved": true,
+            "receipts": [
+              "00dd0a1feddeefa171a7b2a155cc373074aef1e829ec155af2ad9741ad1776ac",
+              "c77f9ecd17c6a3278490793c84d9e92e95969e77725f8010bde32b22904944e8"
+            ],
+            "interrupted_exit": null,
+            "mid_edit_preserved": false,
+            "reused_pending_checkpoint": false,
+            "foreign_reflog_refused": false,
+            "editor_exits": [
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "cancel": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch cancel --evidence cancel.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-cancel": {
+            "applied": [],
+            "refusal_or_cancel": "cancel",
+            "tip_compare_and_swap_refused": false,
+            "editor_exits": [
+              0
+            ],
+            "preserved": true
+          }
+        }
+      }
+    },
+    "late": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch late --evidence late.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-late": {
+            "applied": [],
+            "refusal_or_cancel": "late",
+            "tip_compare_and_swap_refused": false,
+            "editor_exits": [
+              0
+            ],
+            "preserved": true
+          }
+        }
+      }
+    },
+    "late-tip": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch late-tip --evidence late-tip.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-late-tip": {
+            "applied": [],
+            "refusal_or_cancel": "late-tip",
+            "tip_compare_and_swap_refused": true,
+            "editor_exits": [
+              0
+            ],
+            "preserved": true
+          }
+        }
+      }
+    },
+    "mid": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch mid --evidence mid.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-mid": {
+            "applied": [
+              0,
+              1
+            ],
+            "preserved": true,
+            "receipts": [
+              "5b544943c6f57d139e6628daa42894031e7f602841d6dde379e2821f8069eaa1",
+              "50946278a0cb2114df7b05463c133e85c5763163d4b89dc03b718a983f77fadf"
+            ],
+            "interrupted_exit": null,
+            "mid_edit_preserved": true,
+            "reused_pending_checkpoint": false,
+            "foreign_reflog_refused": false,
+            "editor_exits": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "interrupted": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch interrupted --evidence interrupted.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-interrupted": {
+            "applied": [
+              0,
+              1
+            ],
+            "preserved": true,
+            "receipts": [
+              "ed5ec37a02168b20bb3c5eb91e3612040284e641eea08dfb083181406e0cbc7a",
+              "bcd42221f0137eec62e8b7da216360ae828f904c3a611a0857812bd8afb23c3d"
+            ],
+            "interrupted_exit": -9,
+            "mid_edit_preserved": false,
+            "reused_pending_checkpoint": false,
+            "foreign_reflog_refused": false,
+            "editor_exits": [
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "pending": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch pending --evidence pending.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-pending": {
+            "applied": [
+              0,
+              1
+            ],
+            "preserved": true,
+            "receipts": [
+              "a1e8b3f80a1720da937538b21d79482f80a5d34a5371a2cb3b821ba80cc3c0e0",
+              "7db3a8ce28263b83425d8499dc40bae586013c754ee8c702b199e27c9c721eff"
+            ],
+            "interrupted_exit": -9,
+            "mid_edit_preserved": false,
+            "reused_pending_checkpoint": true,
+            "foreign_reflog_refused": false,
+            "editor_exits": [
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "capacity": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch capacity --evidence capacity.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-capacity": {
+            "applied": [],
+            "preserved": true,
+            "capacity_refused_before_review": true,
+            "preserved_occupants": 63,
+            "editor_exits": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "foreign-log": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-apply-batch foreign-log --evidence foreign-log.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-apply-batch-foreign-log": {
+            "applied": [
+              0,
+              1
+            ],
+            "preserved": true,
+            "receipts": [
+              "07c72a6092c7bbfdb07baee4f8f31933936729c7b099dd323d7743f644c9085b",
+              "9d1ba85aa1c798f848429ee0bfd6ac145f9c9bbf7aa184330e1bc785d4bc7921"
+            ],
+            "interrupted_exit": -9,
+            "mid_edit_preserved": false,
+            "reused_pending_checkpoint": false,
+            "foreign_reflog_refused": true,
+            "editor_exits": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "legacy": {
+      "command": "python3 -B parity/editor_vcs.py --submodule-group-receipt-only --evidence legacy.json",
+      "exit": 0,
+      "observed": {
+        "group_preflight": {
+          "receipt-after-group-complete": {
+            "first_exit": -9,
+            "continuation_exit": -9,
+            "reopened_exit": 0,
+            "records": [
+              "0b464b0fbf5d4629346db4df194fd9a14e166e8094d5225001893f3b921f204a",
+              "69d7048648de5b8b7fe8d267ba0580ae899e7edc5706bcdf95abdb240eb345e1"
+            ],
+            "resumed_pending_checkpoint": false,
+            "tampered_ancestor_refused": false,
+            "preserved": true
+          },
+          "receipt-after-group-retry": {
+            "first_exit": -9,
+            "continuation_exit": -9,
+            "reopened_exit": 0,
+            "records": [
+              "346e5befd1e006372d3bdc64cd6b213e21678ea4cb7dfd51b33aeaae7a3d2422",
+              "7e51d6089d0b25104ae6096ace1aa45a8dd9ee3612f5ec33ccacd4096d5bce0e"
+            ],
+            "resumed_pending_checkpoint": true,
+            "tampered_ancestor_refused": false,
+            "preserved": true
+          },
+          "receipt-after-group-dirty": {
+            "first_exit": -9,
+            "confirm_exit": 0,
+            "new_record": false,
+            "preserved": true
+          },
+          "receipt-after-group-late": {
+            "first_exit": -9,
+            "confirm_exit": 0,
+            "new_record": false,
+            "preserved": true
+          },
+          "receipt-after-group-ancestor": {
+            "first_exit": -9,
+            "continuation_exit": -9,
+            "reopened_exit": 0,
+            "records": [
+              "f95b0c2d21e06f0c4b6394e56926e4ad80afac173f121394b5bbcf3b05be9e10",
+              "d19b71dae3ac934a2103e738a182bbc7197c399cb2243253e9fe4989dc211f41"
+            ],
+            "resumed_pending_checkpoint": false,
+            "tampered_ancestor_refused": true,
+            "preserved": true
+          }
+        }
+      }
+    },
+    "baseline": {
+      "command": "python3 -B parity/editor_vcs.py --godot-app CANDIDATE/tools/Godot.app --extension-dir CANDIDATE/test-project/addons/godot-kotlin --submodule-group-apply-batch complete",
+      "exit": 1
+    },
+    "engine-signature": {
+      "command": "codesign --verify --deep --strict --verbose=2 tools/Godot.app",
+      "exit": 0
+    }
+  },
+  "raw_sha256": "80049f307f6c4f177fa00b7d940dcb01b17e88ad7591f1adbc48d9d39b476d14",
+  "raw_members_sha256": {
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "808104a12a574f946f7e3ef69398152c10e3834ee063bc963662d05acc9284e5",
+    "cancel.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "cancel.json": "da72f7e6eb494261348adbcb26f05a256cc89b9ef2567d09c54ceb39405a28ea",
+    "cancel.log": "ca827df258f20eaa4943a0c971d8cf292e4026cd8b8e37fadf977182c72867c6",
+    "capacity.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "capacity.json": "0893437e29427393e96367a1f2004c41188c78cdfe3a7e4a0fb3478eb33cacba",
+    "capacity.log": "047bac769ae234978a994f26f122d101cdb77dae698ae503aa6cc8ba628e9cf9",
+    "complete.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "complete.json": "142ecf2fdaf70b419d95c286dae6282c25149522c32f2efa7cc8779a45092c03",
+    "complete.log": "16c010144a2042405769001cbfd9197ba0439c3abdf994963a366b12c2cb850d",
+    "engine-signature.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "engine-signature.log": "39a70c426eb20dede3bc48ba8f2e86da986ea099b4b21b3563d7402549006067",
+    "foreign-log.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "foreign-log.json": "9c4cdc02c8deda985a1c6e3c779be6f6d00309038f52a9a3bf7aabcba32d44aa",
+    "foreign-log.log": "8fc8734cc8398cb140ff5d9587e114241abac8b0b2ce8433d17a43ace14f4b19",
+    "interrupted.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "interrupted.json": "2674ee58c53f90194c54e39240fb35d427a610cf449f2d5793014416b93419c2",
+    "interrupted.log": "c122f4f2a3b6635fda0f3e7ec2129e2ea334f41073144a2c26edb58d8fceb244",
+    "late-tip.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "late-tip.json": "d5c9c708e26e389a6c9155edb283c750adf933f595225fd9ab608460a996f60e",
+    "late-tip.log": "f3f486450ee8ac534ffbeadc86150424bde8cdec765f0c39539d8ee179f94074",
+    "late.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "late.json": "24c5657ff32a37ede4b6adf59b9ae4571bd9b1dfde4f1a877fcb04d27017739c",
+    "late.log": "7fb08513cced5d6965bdebbf1aafc8b001b7184d8d3e7185b680719a41237cb9",
+    "legacy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "legacy.json": "30c6ff74634ace605d9ccf1a914de360feab4350f879690dafb8b6946b3d4c36",
+    "legacy.log": "d0f179f74ae09277d3011a31c07b97cbded61a9c3791588e4b6e3f13c4ad59b8",
+    "mid.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "mid.json": "4ff506bc74a27a851a3ebbdd346402b9632594f99587073e3b94adf93929eacb",
+    "mid.log": "f69b98d98460f7fb04342b960aeda1af3ae9a6ab60da0895147c057661b3cdab",
+    "pending.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "pending.json": "0844e7cd26f8a23cc1a1319b8490f137bce0e6f0571c74665575a3799c6302a2",
+    "pending.log": "598e5d48eb39cffedd5ca44c94ae7f9ef258c8bd1775ec42db395572d092a2d7"
+  }
+}

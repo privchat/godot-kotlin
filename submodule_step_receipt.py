@@ -171,13 +171,18 @@ def read_chain(directory, name, root):
     return records
 
 
-def publish(root, data):
+def publish(root, data, *, expected_tip=None):
     candidate = decode(data, root)
     name = hashlib.sha256(data).hexdigest()
     with ExitStack() as stack:
         admin, directory = receipt_directory(stack, root, publish=True)
         fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
         count, existing = records(directory)
+        if expected_tip is not None:
+            current_tip = max(existing)[1] if existing else ""
+            need(current_tip == expected_tip, "the latest submodule receipt changed after confirmation opened")
+            if current_tip and not candidate.get("previous"):
+                read_chain(directory, current_tip, root)
         if any(prior == name for _, prior in existing):
             read_chain(directory, name, root)
             MacFiles.sync(directory)
@@ -203,6 +208,42 @@ def publish(root, data):
         MacFiles.sync(admin)
         verify_directory_binding(root, admin, directory)
         return {"record": name}
+
+
+def group_tip(root, observed=None):
+    with ExitStack() as stack:
+        try:
+            admin, directory = receipt_directory(stack, root)
+        except FileNotFoundError:
+            # The helper verifies root Git administration before opening the
+            # optional receipt directory. A preview must never create it.
+            need(not os.path.lexists(root / ".git" / RECEIPTS), "the recovery receipt directory changed")
+            need(observed is None, "no published submodule receipt exists")
+            return {"tip": "", "available": MAX_ENTRIES, "chain_available": MAX_CHAIN_STEPS, "chain_limit": MAX_CHAIN_STEPS}
+        fcntl.flock(directory, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        count, names = records(directory)
+        tip = max(names)[1] if names else ""
+        chain = read_chain(directory, tip, root) if tip else []
+        if observed is not None:
+            need(chain, "no published submodule receipt exists")
+            latest_plan = chain[0][1]["plan"]
+            actual = observed["entries"]
+            latest_index = pending_index(latest_plan["entries"])
+            need(latest_index is not None and len(latest_plan["entries"]) == len(actual) and
+                 observed == with_steps(latest_plan, {latest_index: actual[latest_index]}),
+                 "the current group changed outside its recorded step")
+            for position, (_, receipt) in enumerate(chain):
+                rows = receipt["plan"]["entries"]
+                index = pending_index(rows)
+                need(index is not None and len(rows) == len(actual), "the group checkout paths changed")
+                before, after = rows[index], actual[index]
+                if position == 0 and before == after:
+                    continue
+                need(matches_completed_step(before, after), "the current group no longer proves its recorded progress")
+                verify_completed_group_step(stack, root, before, after)
+        verify_directory_binding(root, admin, directory)
+        return {"tip": tip, "available": MAX_ENTRIES - count,
+                "chain_available": MAX_CHAIN_STEPS - len(chain), "chain_limit": MAX_CHAIN_STEPS}
 
 
 def latest(root):
@@ -2525,6 +2566,8 @@ def main():
     options = parser.add_mutually_exclusive_group(required=True)
     options.add_argument("--stage")
     options.add_argument("--latest", action="store_true")
+    options.add_argument("--group-tip", action="store_true")
+    options.add_argument("--observe-group")
     options.add_argument("--inspect-partial")
     options.add_argument("--finish-partial", nargs=2)
     options.add_argument("--inspect-rewind")
@@ -2563,9 +2606,12 @@ def main():
     options.add_argument("--inspect-group-rollback")
     options.add_argument("--inspect-all-group-rollback")
     parser.add_argument("--shared-index-backup", type=Path)
+    parser.add_argument("--expect-tip")
     args = parser.parse_args()
     if args.shared_index_backup is not None and not (args.inspect_missing_shared_index or args.recover_shared_index):
         parser.error("--shared-index-backup requires a shared index recovery action")
+    if args.expect_tip is not None and (not args.stage or (args.expect_tip and not DIGEST.fullmatch(args.expect_tip))):
+        parser.error("--expect-tip requires staging and an exact receipt ID or an empty value")
     try:
         if args.inspect_partial:
             result = recover_partial(args.project, args.inspect_partial, operation="finish")
@@ -2648,9 +2694,15 @@ def main():
             result = group_rollback(args.project, observed, all_steps=args.inspect_all_group_rollback is not None)
         elif args.latest:
             result = latest(args.project)
+        elif args.observe_group:
+            need(len(args.observe_group) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule plan exceeds the size limit")
+            observed = decode(base64.b64decode(args.observe_group, validate=True), args.project)["plan"]
+            result = group_tip(args.project, observed)
+        elif args.group_tip:
+            result = group_tip(args.project)
         else:
             need(len(args.stage) <= ((MAX_RECEIPT + 2) // 3) * 4, "submodule receipt exceeds the size limit")
-            result = publish(args.project, base64.b64decode(args.stage, validate=True))
+            result = publish(args.project, base64.b64decode(args.stage, validate=True), expected_tip=args.expect_tip)
         print(json.dumps(result))
         return 0
     except (Refused, OSError, ValueError, binascii.Error, RecursionError, KeyError, TypeError, subprocess.TimeoutExpired) as error:

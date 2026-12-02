@@ -23,6 +23,8 @@ const SUBMODULE_RETRY_MENU_LABEL := "Retry Recorded Local Submodule Step"
 const SUBMODULE_CONTINUE_MENU_LABEL := "Continue Recorded Local Submodule Group"
 const SUBMODULE_GROUP_ROLLBACK_MENU_LABEL := "Restore Previous Recorded Submodule in Group"
 const SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL := "Restore All Verified Recorded Submodules"
+const SUBMODULE_GROUP_APPLY_MENU_LABEL := "Apply Verified Local Submodule Group"
+const SUBMODULE_GROUP_CONTINUE_ALL_MENU_LABEL := "Continue Verified Local Submodule Group"
 const SUBMODULE_ROLLBACK_MENU_LABEL := "Restore Original Recorded Submodule Checkout"
 const SUBMODULE_FINISH_MENU_LABEL := "Finish Interrupted Detached Submodule Checkout"
 const SUBMODULE_REWIND_MENU_LABEL := "Restore Detached Submodule HEAD for Original Files"
@@ -203,6 +205,8 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL, _confirm_recorded_submodule_continuation)
 	add_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL, _confirm_recorded_group_rollback)
 	add_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL, _confirm_all_recorded_group_rollback)
+	add_tool_menu_item(SUBMODULE_GROUP_APPLY_MENU_LABEL, _confirm_all_submodule_updates)
+	add_tool_menu_item(SUBMODULE_GROUP_CONTINUE_ALL_MENU_LABEL, _confirm_all_submodule_updates.bind(true))
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
 	add_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-whole"))
@@ -250,6 +254,8 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_CONTINUE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_ALL_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_GROUP_APPLY_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_GROUP_CONTINUE_ALL_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL)
@@ -952,6 +958,9 @@ func _apply_submodule_step() -> void:
 	if step.has("all_group_steps"):
 		_apply_all_recorded_group_rollback(step)
 		return
+	if step.has("group_updates"):
+		_apply_reviewed_submodule_updates(step)
+		return
 	var receipt: String = step.get("recovery", "")
 	var paths: PackedStringArray = step["paths"]
 	var reverse: bool = step.get("reverse", false)
@@ -1155,6 +1164,122 @@ func _confirm_recorded_submodule_step() -> void:
 	_submodule_step = {"plan": current, "paths": receipt["paths"], "entry": receipt["entry"], "recovery": receipt["record"]}
 	_open_submodule_step_dialog(SUBMODULE_RETRY_MENU_LABEL,
 		"Retry the recorded submodule update.\nRecovery record: " + str(receipt["record"]))
+
+
+func _confirm_all_submodule_updates(resuming: bool = false) -> void:
+	_submodule_step.clear()
+	var paths := _submodule_plan_paths
+	var baseline := _submodule_plan
+	var previous := ""
+	if resuming:
+		var saved := _verified_submodule_step_receipt()
+		if saved.has("reason"):
+			_show_result(saved["reason"])
+			return
+		paths = saved["paths"]
+		baseline = saved["plan"]
+		previous = saved["record"]
+	elif not _submodule_plan_inspected:
+		_show_result("Inspect the local Git submodule update plan in this editor session first.")
+		return
+	if paths.size() < 2:
+		_show_result("Select at least two submodules for a verified group.")
+		return
+	var current := _read_submodule_plan(paths)
+	var progress := SubmodulePlan.compare(baseline, current)
+	var advanced := int(progress.get("advanced", -1))
+	if progress["status"] != "ordered" or (advanced > 1 if resuming else current != baseline):
+		_show_result("The submodule state differs from the verified group. Inspect it again.")
+		return
+	var tip := LinkedPull.submodule_group_tip(current if resuming else {})
+	if not tip.get("tip") is String or (resuming and tip["tip"] != previous):
+		_show_result("Git could not verify the current recovery record. " + str(tip.get("reason", "")))
+		return
+	var entries: Array[Dictionary] = []
+	var descriptions := PackedStringArray()
+	for entry: Dictionary in current["entries"]:
+		if not entry["checked_out"]:
+			entries.append(entry)
+			descriptions.append("%s\n%s → %s" % [entry["path"], entry["current"], entry["target"]])
+	if entries.is_empty():
+		_show_result("Every recorded submodule already matches its target.")
+		return
+	var reuse_checkpoint := resuming and advanced == 0
+	if not LinkedPull.submodule_group_receipt_fits(current):
+		_show_result("The submodule plan exceeds the 32 KiB chained recovery record limit.")
+		return
+	if not _group_receipts_fit(tip, entries.size() - int(reuse_checkpoint), resuming):
+		_show_result("The recovery record store cannot hold every reviewed checkpoint.")
+		return
+	_submodule_step = {"paths": paths.duplicate(), "plan": current, "entry": entries[0], "group_updates": entries,
+		"group_tip": tip["tip"], "previous": previous, "reuse_checkpoint": reuse_checkpoint, "resuming": resuming}
+	var instructions := "Apply these local Git updates in the reviewed order. Each checkout has a recovery checkpoint. After interruption, reopen Continue Verified Local Submodule Group."
+	if resuming:
+		instructions += "\nRecovery record: " + previous
+	_open_submodule_step_dialog(SUBMODULE_GROUP_CONTINUE_ALL_MENU_LABEL if resuming else SUBMODULE_GROUP_APPLY_MENU_LABEL,
+		instructions, false, "\n\n".join(descriptions))
+	_submodule_step_dialog.ok_button_text = "Apply Verified Group"
+
+
+func _group_receipts_fit(tip: Dictionary, checkpoints: int, resuming: bool) -> bool:
+	var chain_capacity := "chain_available" if resuming else "chain_limit"
+	return int(tip.get("available", -1)) >= checkpoints and int(tip.get(chain_capacity, -1)) >= checkpoints
+
+
+func _apply_reviewed_submodule_updates(step: Dictionary) -> void:
+	var paths: PackedStringArray = step["paths"]
+	var current: Dictionary = step["plan"]
+	var updates: Array = step["group_updates"]
+	var previous: String = step["previous"]
+	var expected_tip: String = step["group_tip"]
+	var reuse_checkpoint: bool = step["reuse_checkpoint"]
+	var advanced := 0
+	var refusal := ""
+	if not step["resuming"] and (not _submodule_plan_inspected or paths != _submodule_plan_paths or current != _submodule_plan):
+		refusal = "The inspected plan changed after confirmation opened."
+	for entry: Dictionary in updates:
+		if not refusal.is_empty():
+			break
+		var continuing: bool = step["resuming"] or advanced > 0
+		var tip := LinkedPull.submodule_group_tip(current if continuing else {})
+		if _read_submodule_plan(paths) != current or tip.get("tip") != expected_tip:
+			refusal = "The submodule group or latest recovery record changed after confirmation opened."
+			break
+		if not _group_receipts_fit(tip, updates.size() - advanced - int(reuse_checkpoint), continuing):
+			refusal = "The recovery record store cannot hold every remaining checkpoint."
+			break
+		if not reuse_checkpoint:
+			var staged := LinkedPull.submodule_step_receipt(current, previous, expected_tip)
+			previous = staged.get("record", "")
+			if previous.length() != 64 or not previous.is_valid_hex_number(false):
+				refusal = "Git could not save the recovery checkpoint. " + str(staged.get("reason", ""))
+				break
+			expected_tip = previous
+		reuse_checkpoint = false
+		var checkpoint := _verified_submodule_step_receipt()
+		if checkpoint.get("record") != previous or checkpoint.get("plan") != current or checkpoint.get("entry") != entry \
+				or _read_submodule_plan(paths) != current:
+			refusal = "The submodule group changed after its checkpoint was saved."
+			break
+		var adapter := _git_adapter(&"apply_planned_local_submodule_step")
+		if adapter == null:
+			refusal = "Kotlin Git planned submodule updates are unavailable in this editor."
+			break
+		var applied: bool = adapter.call(&"apply_planned_local_submodule_step", _recorded_submodule_witness(entry, current))
+		adapter.free()
+		if not applied:
+			refusal = "Git refused the reviewed submodule update: " + entry["path"]
+			break
+		advanced += 1
+		var observed := _read_submodule_plan(paths)
+		var progress := SubmodulePlan.compare(current, observed)
+		if progress.get("status") != "ordered" or progress.get("advanced") != 1 \
+				or LinkedPull.submodule_group_tip(observed).get("tip") != expected_tip:
+			refusal = "The submodule group changed after the last checkout."
+			break
+		current = observed
+	var summary := "Updated %d of %d reviewed submodule checkouts." % [advanced, updates.size()]
+	_show_result(summary if refusal.is_empty() else summary + "\n" + refusal + "\nReview the remaining checkouts before retrying.")
 
 
 func _missing_directory_follow_up(result: Dictionary, mode: String) -> String:

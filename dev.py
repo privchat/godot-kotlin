@@ -14843,6 +14843,9 @@ def main():
         for mode in ("complete", "cancel", "late", "mid", "interrupted", "foreign-log"):
             recovery_cases.append(("editor-vcs-submodule-group-rollback-batch-" + mode, 180,
                                    "--submodule-group-rollback-batch", mode))
+        for mode in ("complete", "cancel", "late", "late-tip", "mid", "interrupted", "pending", "capacity", "foreign-log"):
+            recovery_cases.append(("editor-vcs-submodule-group-apply-batch-" + mode, 200,
+                                   "--submodule-group-apply-batch", mode))
         # Each recovery probe uses its own checkout and Godot home. Emit the results
         # in the same order and finish this whole group before other suites use the engine.
         def verify_recovery(case):

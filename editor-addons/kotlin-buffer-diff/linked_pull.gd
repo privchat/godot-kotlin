@@ -732,20 +732,43 @@ static func _can_change(paths: PackedStringArray) -> bool:
 	return true
 
 
-static func submodule_step_receipt(plan: Dictionary = {}, previous: String = "") -> Dictionary:
+static func _submodule_receipt_bytes(plan: Dictionary, previous: String) -> PackedByteArray:
+	var envelope := {"schema": "godot-kotlin-submodule-step-v1", "plan": plan}
+	if not previous.is_empty():
+		envelope["schema"] = "godot-kotlin-submodule-step-v2"
+		envelope["previous"] = previous
+	return JSON.stringify(envelope).to_utf8_buffer()
+
+
+static func submodule_group_receipt_fits(plan: Dictionary) -> bool:
+	return _submodule_receipt_bytes(plan, "0".repeat(64)).size() <= 32768
+
+
+static func submodule_step_receipt(plan: Dictionary = {}, previous: String = "", expected_tip: Variant = null) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
 	var query := PackedStringArray(["--latest"])
 	if not plan.is_empty():
-		var envelope := {"schema": "godot-kotlin-submodule-step-v1", "plan": plan}
-		if not previous.is_empty():
-			envelope["schema"] = "godot-kotlin-submodule-step-v2"
-			envelope["previous"] = previous
-		var bytes := JSON.stringify(envelope).to_utf8_buffer()
+		var bytes := _submodule_receipt_bytes(plan, previous)
 		if bytes.size() > 32768:
 			return {"reason": "The submodule plan exceeds the 32 KiB recovery record limit."}
 		query = PackedStringArray(["--stage", Marshalls.raw_to_base64(bytes)])
+		if expected_tip is String:
+			query.append("--expect-tip=" + expected_tip)
+	return _run_tool(tools, "submodule-receipt", query)
+
+
+static func submodule_group_tip(observed: Dictionary = {}) -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var query := PackedStringArray(["--group-tip"])
+	if not observed.is_empty():
+		var encoded := _submodule_receipt_bytes(observed, "")
+		if encoded.size() > 32768:
+			return {"reason": "The submodule plan exceeds the 32 KiB recovery record limit."}
+		query = PackedStringArray(["--observe-group", Marshalls.raw_to_base64(encoded)])
 	return _run_tool(tools, "submodule-receipt", query)
 
 
