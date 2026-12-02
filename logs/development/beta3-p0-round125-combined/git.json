@@ -1,0 +1,148 @@
+{
+  "ready": {
+    "exit": 0,
+    "ready": true,
+    "upload_pack_calls": [
+      2,
+      2
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "463d71f6c01bf04ac236f3e82db08348ca535a78",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "a65f714c90797bf98740cfe78761c7ec6351bb16",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "mixed-loopback": {
+    "exit": 0,
+    "ready": true,
+    "upload_pack_calls": [
+      2,
+      2
+    ],
+    "endpoint_profiles": [
+      "loopback-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "7b9b518cff04e29aa6957c630c0ac7bf13257ab1",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "299f6ead1ca709067eb9980f386197d1d6d86dc9",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "missing-endpoint": {
+    "exit": 0,
+    "ready": false,
+    "upload_pack_calls": [
+      0,
+      0
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "duplicate-endpoint": {
+    "exit": 0,
+    "ready": false,
+    "upload_pack_calls": [
+      0,
+      0
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "legacy-conflict": {
+    "exit": 0,
+    "ready": false,
+    "upload_pack_calls": [
+      0,
+      0
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "changed-url": {
+    "exit": 0,
+    "ready": false,
+    "upload_pack_calls": [
+      2,
+      0
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "noncanonical-address": {
+    "exit": 0,
+    "ready": false,
+    "upload_pack_calls": [
+      0,
+      0
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "wrong-advertised-pin": {
+    "exit": 0,
+    "ready": false,
+    "upload_pack_calls": [
+      2,
+      1
+    ],
+    "endpoint_profiles": [
+      "private-ipv4",
+      "private-ipv4"
+    ],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  }
+}

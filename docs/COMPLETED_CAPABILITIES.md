@@ -75,6 +75,12 @@
 
 - 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+- 官方 beta3 同一干净提交通过尾随 lambda 导航、私有 IPv4 Git 组预检、TextServer 布局及 StringName 几何容器的无头联合验收。 [证据](../logs/development/beta3-p0-round125-combined/manifest.json)
+
+- StringName 键可存储四类 packed 向量与颜色字典，支持方法快照、Curve3D 和 Gradient 应用，以及文本和二进制资源重载。官方 C# 与 Kotlin 的原生 Inspector 编辑、撤销／重做和释放一致。 [对照](../logs/development/beta3-p0-round125-combined/container-result.json)
+
+- 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
+
 - 私有 IPv4 Git daemon 可按独立授权 URL、分支及对象 ID 预检，支持与回环混用。在同一 Mac 的真实 Tools 工作流核对成功、拒绝、Git 状态及对象库。 [验收](../logs/development/beta3-p0-submodule-private-git-daemons/manifest.json)
 
 - Kotlin 和官方 C# 通过公开 TextServer API 验证布局方向、方向推断、横竖排及选区方向。Kotlin 在窄化前拒绝非法结果，回调的 RID 隔离和释放通过。 [对照](../logs/development/beta3-p0-text-layout-enums/csharp-reference.json)

@@ -1,0 +1,46 @@
+{
+  "headless": true,
+  "clean_checkout": "89de5fd1a6058af25b3bd59f2bdf3c905f7093ed",
+  "exits": {
+    "private_ipv4_git_group": 0,
+    "trailing_lambda_codeedit": 0,
+    "text_layout_font": 0,
+    "named_packed_math": 0
+  },
+  "debug_build_exit": 0,
+  "native_library_sha256": "f2ea1c935c47f98476d0b0dcbc4f2a18b6aa00e3858eb5a9e093b673a96b8e20",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "container-result.json": "06b4e52f217fa3198ba9cfb10d7318486091068ea12e05b03e33382c4576f1b5",
+    "git.json": "f61ce091dd2d042bb1f99696ad5567535aca1a26933f90a17278ec54c4bde18d",
+    "raw-logs.zip": "ef8a3acde2a145473bf4990b1a755fc099b921dd84ff175f5a9e805dd164396f",
+    "text-layout-result.json": "343340260cacbc4a3774ff50830f5b235ef6113801ebb2803e12f8e3b72fd0da",
+    "container-baseline.zip": "5bf6e860c29f61391f9fe69b5f1dbf8c5809337b28b6fdc8caa860ade258ea1c"
+  },
+  "archived_log_sha256": {
+    "build.log": "dd14586a4ab930b3013f7c72e52e6b4358e29516dfc43dc6f5fcddd3a2e4524a",
+    "codeedit.log": "a8b757bea3e3eac6d8a58e7ef21619431df356d969035f551e0133f24689ff11",
+    "container.log": "4f0596fa1400bc0d67cbcedb4ee80b97d6d4f63375951254ac0e47af37cf9457",
+    "container/logs/csharp-reference-codesign.log": "c8c3ee1c3bbb705e4bb5719446230fee6a19bbaa2479dc6ae26b9419540b114f",
+    "container/logs/csharp-reference-named-flat-packed-math-csharp.log": "9dc0fad6806cf36ffddd5703cd3505bf84fc6f78eb4d91e21af897e356ae79b5",
+    "container/logs/csharp-reference-named-flat-packed-math-inspector-csharp-warmup.log": "51cd3469b3c0cd81e0278b259896226c09ac8c13683a3448194239c7f2f82cd0",
+    "container/logs/csharp-reference-named-flat-packed-math-inspector-csharp.log": "aac5659c8943c0a701f1f9e957980d87cad1e7e72f855138632ff90b039bebd7",
+    "container/logs/csharp-reference-named-flat-packed-math-inspector-kotlin-warmup.log": "5dfd6c6b7352372577c13ed9bbcf349fa56d15ab0e5782e772e10568414f23b9",
+    "container/logs/csharp-reference-named-flat-packed-math-inspector-kotlin.log": "029a9df71873acc599d03c657591c5031a9926e62ac4cb66adb757efff517095",
+    "container/logs/csharp-reference-named-flat-packed-math-kotlin-runtime-warmup.log": "f4061b6adedcf88aab50baf2196e923087925e8259094ce86d9b5a7628255a67",
+    "container/logs/csharp-reference-named-flat-packed-math-kotlin.log": "ead7986477863456382d4cf21b1e0fd60b7a64c101b269d4cb1972912bcebd5c",
+    "git.log": "5f9bcb14fbdf760a3169e45fc9b478f8f06348dc2dd9bd604808e42ec8d0b4d9",
+    "kbudgetlambdaexpression.log": "60f46a5217376f4a732df830bc762367891f23be7945970eb22f787175372a00",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "text-layout.log": "8d36ba6033b763036a836441f6723864fc6519df9150d8bb4f8f61fbae97e514",
+    "text-layout/logs/csharp-reference-codesign.log": "7b1cd072308ee81db7e342af7ef4aaeae5e07eef4ede5c41bb4e7be412866685",
+    "text-layout/logs/csharp-reference-font-rasterization-policy-csharp.log": "baf5d4fabfbbbf48ed26290a89e9d503f19f4a84387c2ebad24887c30263c475",
+    "text-layout/logs/csharp-reference-font-rasterization-policy-kotlin.log": "baa5c21bc4cf3a744a8496d25739d0f67472e23417cbb6fb16514dbfac9d55cb",
+    "text-layout/logs/csharp-reference-text-layout-policy-csharp.log": "ee741c33eb7d2ac43e2766375a27214480995a312b6bd3c754383f738b7db90d",
+    "text-layout/logs/csharp-reference-text-layout-policy-kotlin.log": "039edd0c22624e0cf4fdcbe9880bd804e60869c7055d8c768e1c19aa77928d28"
+  },
+  "private_fixture_address_redacted": true,
+  "container_stock_generator_exit": 1,
+  "container_stock_baseline": "27c1f8c8d9bb38503584ab270b99d72d0834501c"
+}

@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -9359,6 +9360,63 @@ def verify_editor_translation():
           "_customize_strings edits them through the typed Array[PackedStringArray] (empty in, empty out, four bad inputs refused)")
 
 
+def verify_linked_pull_recovery_workflows():
+    cases = (
+        ("linked-pull-recovery", 180, "linked_pull_recovery.py"),
+        ("linked-pull-sealed", 180, "linked_pull_sealed.py"),
+        ("linked-pull-pending-preimages", 180, "linked_pull_pending_preimages.py"),
+        ("linked-pull-journal-proof", 180, "linked_pull_journal_proof.py"),
+        ("linked-pull-tree-spelling", 180, "linked_pull_tree_spelling.py"),
+        ("linked-pull-extended", 450, "linked_pull_extended.py"),
+        ("linked-pull-large", 300, "linked_pull_large.py"),
+        ("linked-pull-deep", 450, "linked_pull_large.py", "--deep"),
+        ("linked-pull-deep-changes", 180, "linked_pull_deep_changes.py"),
+        ("linked-pull-expanded", 650, "linked_pull_large.py", "--expanded"),
+        ("linked-pull-larger", 650, "linked_pull_large.py", "--larger"),
+        ("linked-pull-parent-absence", 180, "linked_pull_parent_absence.py"),
+        ("linked-pull-folded-rename", 180, "linked_pull_folded_rename.py"),
+        ("linked-pull-created-directory", 180, "linked_pull_created_directory.py"),
+        ("linked-pull-expanded-mixed", 240, "linked_pull_deep_changes.py", "--expanded"),
+        ("linked-pull-expanded-payloads", 240, "linked_pull_deep_changes.py", "--expanded-payload"),
+        ("linked-pull-expanded-deep", 240, "linked_pull_deep_changes.py", "--expanded-deep"),
+        ("linked-pull-modes", 180, "linked_pull_modes.py"),
+        ("linked-pull-unicode", 180, "linked_pull_unicode.py"),
+        ("linked-pull-literal-names", 180, "linked_pull_literal_names.py"),
+        ("linked-pull-nested", 180, "linked_pull_nested.py"),
+        ("linked-pull-deletions", 180, "linked_pull_deletions.py"),
+        ("linked-pull-additions", 180, "linked_pull_additions.py"),
+        ("linked-pull-rollback", 180, "linked_pull_rollback.py"),
+        ("linked-pull-retire", 180, "linked_pull_retire.py"),
+        ("linked-pull-finalize", 180, "linked_pull_finalize.py"),
+        ("linked-pull-advanced-tracker", 180, "linked_pull_advanced_tracker.py"),
+        ("linked-pull-settled-lock", 180, "linked_pull_settled_lock.py"),
+        ("linked-pull-publication", 180, "linked_pull_publication.py"),
+        ("linked-pull-preview", 180, "linked_pull_preview.py"),
+        ("linked-pull-confirmed-preview", 180, "linked_pull_confirmed_preview.py"),
+        ("linked-pull-multi", 240, "linked_pull_multi.py"),
+        ("linked-pull-wide", 180, "linked_pull_wide.py"),
+        ("linked-pull-resume", 240, "linked_pull_resume.py"),
+        ("linked-pull-preparation", 180, "linked_pull_preparation.py"),
+        ("linked-pull-history-gc", 180, "linked_pull_history_gc.py"),
+        ("linked-pull-bundle", 180, "linked_pull_bundle.py"),
+        ("linked-pull-history-list", 180, "linked_pull_history_list.py"),
+    )
+
+    def run(case):
+        name, timeout, script, *arguments = case
+        output = execute([sys.executable, f"parity/{script}", *arguments], name, timeout=timeout)
+        return output.rstrip().splitlines()[-1]
+
+    # The large fixtures create and commit thousands of files under a short per-Git-command deadline.
+    # Run them without competing repository writes. Every other fixture has independent state.
+    exclusive = {"linked_pull_large.py", "linked_pull_extended.py", "linked_pull_deep_changes.py"}
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        for needs_exclusive_run, group in groupby(cases, key=lambda case: case[2] in exclusive):
+            summaries = map(run, group) if needs_exclusive_run else workers.map(run, group)
+            for summary in summaries:
+                print(summary, flush=True)
+
+
 def verify_caret_budget_navigation():
     cases = (
         ("editor-budget-callable-reference", "kbudgetcallablereference"),
@@ -14533,117 +14591,7 @@ def main():
                                    str(LOGS / "editor-index-selection.json")], "editor-index-selection", timeout=120)
         print(index_selection.rstrip().splitlines()[-1])
         if sys.platform == "darwin":
-            recovery = execute([sys.executable, "parity/linked_pull_recovery.py"],
-                               "linked-pull-recovery", timeout=180)
-            print(recovery.rstrip().splitlines()[-1])
-            sealed = execute([sys.executable, "parity/linked_pull_sealed.py"],
-                             "linked-pull-sealed", timeout=180)
-            print(sealed.rstrip().splitlines()[-1])
-            preimages = execute([sys.executable, "parity/linked_pull_pending_preimages.py"],
-                                "linked-pull-pending-preimages", timeout=180)
-            print(preimages.rstrip().splitlines()[-1])
-            journal_proof = execute([sys.executable, "parity/linked_pull_journal_proof.py"],
-                                    "linked-pull-journal-proof", timeout=180)
-            print(journal_proof.rstrip().splitlines()[-1])
-            tree_spelling = execute([sys.executable, "parity/linked_pull_tree_spelling.py"],
-                                    "linked-pull-tree-spelling", timeout=180)
-            print(tree_spelling.rstrip().splitlines()[-1])
-            extended = execute([sys.executable, "parity/linked_pull_extended.py"],
-                               "linked-pull-extended", timeout=450)
-            print(extended.rstrip().splitlines()[-1])
-            large_pull = execute([sys.executable, "parity/linked_pull_large.py"],
-                                 "linked-pull-large", timeout=300)
-            print(large_pull.rstrip().splitlines()[-1])
-            deep_pull = execute([sys.executable, "parity/linked_pull_large.py", "--deep"],
-                                "linked-pull-deep", timeout=450)
-            print(deep_pull.rstrip().splitlines()[-1])
-            deep_changes = execute([sys.executable, "parity/linked_pull_deep_changes.py"],
-                                   "linked-pull-deep-changes", timeout=180)
-            print(deep_changes.rstrip().splitlines()[-1])
-            expanded_pull = execute([sys.executable, "parity/linked_pull_large.py", "--expanded"],
-                                    "linked-pull-expanded", timeout=650)
-            print(expanded_pull.rstrip().splitlines()[-1])
-            larger_pull = execute([sys.executable, "parity/linked_pull_large.py", "--larger"],
-                                  "linked-pull-larger", timeout=650)
-            print(larger_pull.rstrip().splitlines()[-1])
-            parent_absence = execute([sys.executable, "parity/linked_pull_parent_absence.py"],
-                                     "linked-pull-parent-absence", timeout=180)
-            print(parent_absence.rstrip().splitlines()[-1])
-            folded_rename = execute([sys.executable, "parity/linked_pull_folded_rename.py"],
-                                    "linked-pull-folded-rename", timeout=180)
-            print(folded_rename.rstrip().splitlines()[-1])
-            created_dir = execute([sys.executable, "parity/linked_pull_created_directory.py"],
-                                  "linked-pull-created-directory", timeout=180)
-            print(created_dir.rstrip().splitlines()[-1])
-            expanded_mixed = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded"],
-                                     "linked-pull-expanded-mixed", timeout=240)
-            print(expanded_mixed.rstrip().splitlines()[-1])
-            expanded_payloads = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded-payload"],
-                                        "linked-pull-expanded-payloads", timeout=240)
-            print(expanded_payloads.rstrip().splitlines()[-1])
-            expanded_depth = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded-deep"],
-                                     "linked-pull-expanded-deep", timeout=240)
-            print(expanded_depth.rstrip().splitlines()[-1])
-            mode_changes = execute([sys.executable, "parity/linked_pull_modes.py"],
-                                   "linked-pull-modes", timeout=180)
-            print(mode_changes.rstrip().splitlines()[-1])
-            unicode_names = execute([sys.executable, "parity/linked_pull_unicode.py"],
-                                    "linked-pull-unicode", timeout=180)
-            print(unicode_names.rstrip().splitlines()[-1])
-            literal_names = execute([sys.executable, "parity/linked_pull_literal_names.py"],
-                                     "linked-pull-literal-names", timeout=180)
-            print(literal_names.rstrip().splitlines()[-1])
-            nested_paths = execute([sys.executable, "parity/linked_pull_nested.py"],
-                                   "linked-pull-nested", timeout=180)
-            print(nested_paths.rstrip().splitlines()[-1])
-            deletions = execute([sys.executable, "parity/linked_pull_deletions.py"],
-                                "linked-pull-deletions", timeout=180)
-            print(deletions.rstrip().splitlines()[-1])
-            additions = execute([sys.executable, "parity/linked_pull_additions.py"],
-                                "linked-pull-additions", timeout=180)
-            print(additions.rstrip().splitlines()[-1])
-            rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
-                               "linked-pull-rollback", timeout=180)
-            print(rollback.rstrip().splitlines()[-1])
-            retirement = execute([sys.executable, "parity/linked_pull_retire.py"],
-                                 "linked-pull-retire", timeout=180)
-            print(retirement.rstrip().splitlines()[-1])
-            finalization = execute([sys.executable, "parity/linked_pull_finalize.py"],
-                                   "linked-pull-finalize", timeout=180)
-            print(finalization.rstrip().splitlines()[-1])
-            advanced_tracker = execute([sys.executable, "parity/linked_pull_advanced_tracker.py"],
-                                       "linked-pull-advanced-tracker", timeout=180)
-            print(advanced_tracker.rstrip().splitlines()[-1])
-            settled_lock = execute([sys.executable, "parity/linked_pull_settled_lock.py"],
-                                   "linked-pull-settled-lock", timeout=180)
-            print(settled_lock.rstrip().splitlines()[-1])
-            publication = execute([sys.executable, "parity/linked_pull_publication.py"],
-                                  "linked-pull-publication", timeout=180)
-            print(publication.rstrip().splitlines()[-1])
-            pull_preview = execute([sys.executable, "parity/linked_pull_preview.py"],
-                                   "linked-pull-preview", timeout=180)
-            print(pull_preview.rstrip().splitlines()[-1])
-            confirmed_preview = execute([sys.executable, "parity/linked_pull_confirmed_preview.py"],
-                                        "linked-pull-confirmed-preview", timeout=180)
-            print(confirmed_preview.rstrip().splitlines()[-1])
-            multi_pull = execute([sys.executable, "parity/linked_pull_multi.py"], "linked-pull-multi", timeout=240)
-            print(multi_pull.rstrip().splitlines()[-1])
-            wide_pull = execute([sys.executable, "parity/linked_pull_wide.py"], "linked-pull-wide", timeout=180)
-            print(wide_pull.rstrip().splitlines()[-1])
-            resume = execute([sys.executable, "parity/linked_pull_resume.py"], "linked-pull-resume", timeout=240)
-            print(resume.rstrip().splitlines()[-1])
-            preparation = execute([sys.executable, "parity/linked_pull_preparation.py"],
-                                  "linked-pull-preparation", timeout=180)
-            print(preparation.rstrip().splitlines()[-1])
-            history_gc = execute([sys.executable, "parity/linked_pull_history_gc.py"],
-                                 "linked-pull-history-gc", timeout=180)
-            print(history_gc.rstrip().splitlines()[-1])
-            bundle = execute([sys.executable, "parity/linked_pull_bundle.py"],
-                             "linked-pull-bundle", timeout=180)
-            print(bundle.rstrip().splitlines()[-1])
-            history_list = execute([sys.executable, "parity/linked_pull_history_list.py"],
-                                   "linked-pull-history-list", timeout=180)
-            print(history_list.rstrip().splitlines()[-1])
+            verify_linked_pull_recovery_workflows()
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):
