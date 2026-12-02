@@ -2947,6 +2947,28 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
+    fun returnGltfExportProperties(value: godot.scripting.GltfExportProperties) {
+        val names = HashSet<String>()
+        val items = value.properties.map { property ->
+            if (property.name.isEmpty() || property.name.contains(Char.MIN_VALUE) || !names.add(property.name) ||
+                property.type !in 0L..GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY.toLong() ||
+                property.hint !in 0L..Int.MAX_VALUE.toLong() || property.usage !in 0L..UInt.MAX_VALUE.toLong()
+            ) {
+                rejectExportOptionsReturn()
+                return
+            }
+            CValue.Entries(listOf(
+                "name" to CValue.Text(property.name),
+                "type" to CValue.Number(property.type),
+                "class_name" to CValue.Text(property.className),
+                "hint" to CValue.Number(property.hint),
+                "hint_string" to CValue.Text(property.hintString),
+                "usage" to CValue.Number(property.usage),
+            ))
+        }
+        returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
+
     fun returnExportPresetOptions(value: godot.scripting.ExportPresetOptions) = returnExportOptions(value, forPlugin = false)
 
     fun returnExportPluginOptions(value: godot.scripting.ExportPresetOptions) = returnExportOptions(value, forPlugin = true)

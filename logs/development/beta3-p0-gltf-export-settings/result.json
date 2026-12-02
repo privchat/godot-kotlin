@@ -1,0 +1,102 @@
+{
+  "baseline": "e5d7db570f91b61958b1a182c2288608c9b0da1a",
+  "headless": true,
+  "stage_exits": {
+    "before-build": 1,
+    "after-build": 0,
+    "csharp": 0,
+    "after": 0
+  },
+  "patch_sha256": "515c7304fe13abd32ec785bc1cb84068b41ebda4abb533e0d953567f85a53e05",
+  "kotlin_native_library_sha256": "1066db17cc723dda73fa2a1f92f905626d6de58bca772693c529f0ddb069cc38",
+  "paired": {
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 1.1
+    },
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "cases": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 2.9,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-gltf-export-settings-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_GLTF_EXPORT_SETTINGS settings=true appeared=true changed=true removed=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-gltf-export-settings-csharp.log",
+        "callbacks": ""
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.5,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-gltf-export-settings-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_GLTF_EXPORT_SETTINGS_KOTLIN typed=true refused=true recovered=true",
+          "CSHARP_GLTF_EXPORT_SETTINGS settings=true appeared=true changed=true removed=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-gltf-export-settings-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "raw_log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before-build.log": "9e12af5e3b2483210df2fe226b7287f2ca62d87b7a82598b542e59644f75265b",
+    "after-build.log": "9b3fe42923b030037b1d19a2b159a344515d2aee071b0945b0cc423d814f6dfb",
+    "csharp.log": "4a5c6f9e75a88aae0fab03ab182370786dcc6203d9321e4eae61408445cb6420",
+    "after.log": "d82d49d073878711b0e8f3e572387432f765723b961ec054600284dacca9e9df",
+    "before-rejection.log": "cf861014493430a643c3c4a66cea80447b4089bf894269ffbd6769da3ef079ed",
+    "after/dotnet-build.log": "0d8af9f17498bc7b04d4e04e69cb30908fb921f94da1fe6f1523cee0120f62b4",
+    "csharp-retained-extension.log": "78b6c815ea8fbdee1ca6b8f76913c02d6aef1b76e96b812034bf8468b412b58b",
+    "after/logs/csharp-reference-codesign.log": "b4a41ddcd25b2f761bfc800468aabb7420cbd3f2cf94ed5956726068514b0ab6",
+    "after/logs/csharp-reference-gltf-export-settings-csharp-warmup.log": "b6fbc0adaf38e73be8505fc5682e3c9dada3167696835c71bb4644f62be9ad65",
+    "after/logs/csharp-reference-gltf-export-settings-csharp.log": "03cc2041520ca6a5b3d6b9add60d61f14490fa9d60b55258f8f7e3f0693b9b94",
+    "after/logs/csharp-reference-gltf-export-settings-kotlin-warmup.log": "72e220fd14b6c333b26ac6595cc926765e06c5d98c9d3e80bf7f735bce4c3e68",
+    "after/logs/csharp-reference-gltf-export-settings-kotlin.log": "a60e84fe1f9f65db30153c9eebf61c3278176bda7ccb9663143bec5c8ce14efa"
+  },
+  "archive_sha256": "9a65583a03c40977d3fd3b214a83d07f269d54728dacbc3d8b4f0d715a71f31f"
+}

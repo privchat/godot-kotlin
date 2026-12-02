@@ -552,6 +552,7 @@ val engineTypes = mapOf(
     // above: nothing in this family hands a script an array of records — the other three parameter virtuals take a
     // `StringName` and answer a bool or a Variant — so there is no argument reader to mount, and an Inspector has
     // nothing to edit on a record whose default comes from a *different* virtual.
+    "GltfExportProperties" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnGltfExportProperties", false),
     "AnimationNodeParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAnimationNodeParameters", false),
     // P5-347b — `AnimationNode._get_child_nodes`'s child table: the pairs `AnimationNode::get_child_nodes` walks out of
     // a `Dictionary` (scene/animation/animation_tree.cpp:96-105) and the hub then recurses through, one path segment
@@ -915,7 +916,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" && type != "GltfExportProperties" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
@@ -8032,6 +8033,17 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             "method of that name or of that type has to keep that whole shape on a CodeEdit chain")
                         return null
                     }
+                }
+                if (method.arguments.any { it.type == "GltfExportProperties" }) {
+                    body.failAt(parsed.nameToken, "GltfExportProperties is a return type only")
+                    return null
+                }
+                if (method.returnType == "GltfExportProperties" &&
+                    (!engineDerives(chain.baseType, "GLTFDocumentExtension") || method.name != "_export_get_property_list" ||
+                        method.arguments.singleOrNull()?.type != "Node" || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "GltfExportProperties requires GLTFDocumentExtension._export_get_property_list(root: Node)")
+                    return null
                 }
                 // P5-347a — `AnimationNodeParameters` names the engine's
                 // `GDVIRTUAL0RC(Array, _get_parameter_list)` (scene/animation/animation_tree.h:193, bound at
