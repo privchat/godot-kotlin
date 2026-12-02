@@ -5034,6 +5034,11 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     partial_structure = absent_and_partial or small_partial_mix or "-mixed-partial-structure-" in case
     pending_structure = absent_structure or partial_structure or "-mixed-pending-structure-" in case
     structural_slot = "flatten" if original else "reshape"
+    finished_slot = None
+    if "-mixed-small-ancestor-partial-finished-" in case:
+        finished_slot = "reshape" if original else "flatten"
+        desired_structure = STRUCTURAL_ORIGINAL if original else STRUCTURAL_TARGET
+        assert (child / finished_slot).read_bytes() == desired_structure[finished_slot], case
     structural_file = ("reshape" if original else "flatten") if multiple_absent else None
     if pending_structure or "-mixed-completed-structure-" in case:
         parents += tuple(child / path for path in ("reshape", "reshape/deep", "flatten", "flatten/deep")
@@ -5238,9 +5243,10 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
             "late_other_root_refused": not restored and not mixed_grouped,
             "late_loose_file_refused": not restored and mixed_grouped,
             "exchanged": exchanged, "protected_git_state_preserved": True,
+            **({"finished_structural_roots": [finished_slot]} if finished_slot else {}),
             "retained_structural_roots": ([stem for stem in ("flatten", "reshape")
                                            if not (absent_structure or partial_structure) or stem != structural_slot]
-                                           if pending_structure else [])}
+                                           if pending_structure and not finished_slot else [])}
 
 
 def verify_retained_exchange_export(engine, root, payload, archive, git_snapshot, options, *, historical=False):
@@ -6135,7 +6141,8 @@ MacFiles.rename = _rename_after_comparison
             git(child, "update-ref", "--no-deref", "-m", "fixture published target", "HEAD", target, payload["current"])
         else:
             git(child, "read-tree", "--reset", "-u", target)
-        single_opposite = any(marker in case for marker in (
+        finished_ancestor = "-mixed-small-ancestor-partial-finished-" in case
+        single_opposite = not finished_ancestor and any(marker in case for marker in (
             "-mixed-absent-structure-", "-mixed-partial-structure-", "-mixed-absent-and-partial-structure-",
             "-mixed-combined-cap-structure-", "-mixed-only-structure-", "-mixed-partial-structures-",
             "-mixed-small-partial-ordinary-", "-mixed-small-ancestor-partial-"))
@@ -8544,7 +8551,8 @@ def main() -> int:
                         choices=("complete", "late", "path-set", "completed-structure", "pending-structure",
                                  "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
                                  "absent-and-partial-structure", "combined-cap-structure", "only-structure",
-                                 "partial-structures", "small-partial-ordinary", "small-ancestor-partial"))
+                                 "partial-structures", "small-partial-ordinary", "small-ancestor-partial",
+                                 "small-ancestor-partial-finished"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8781,7 +8789,9 @@ def main() -> int:
                             "small-partial-ordinary": ("small-partial-ordinary-target-direction",
                                                        "small-partial-ordinary-original-direction"),
                             "small-ancestor-partial": ("small-ancestor-partial-target-direction",
-                                                        "small-ancestor-partial-original-direction")}
+                                                        "small-ancestor-partial-original-direction"),
+                            "small-ancestor-partial-finished": ("small-ancestor-partial-finished-target-direction",
+                                                                 "small-ancestor-partial-finished-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:

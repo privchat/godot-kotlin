@@ -14670,7 +14670,7 @@ def main():
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",
                      "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
                      "absent-and-partial-structure", "combined-cap-structure", "only-structure", "partial-structures",
-                     "small-partial-ordinary", "small-ancestor-partial"):
+                     "small-partial-ordinary", "small-ancestor-partial", "small-ancestor-partial-finished"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-mixed-" + mode, 180,
                                "--grouped-missing-mixed-case", mode).strip())
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):

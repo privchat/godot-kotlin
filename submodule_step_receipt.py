@@ -1596,28 +1596,30 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     whole_slot = recovered_raw in absent_roots or (
                         recover_directory and recovered_path in absent_anchors and
                         (candidates <= structural_paths or bool(grouped_absent)))
-                    if opposite_roots and not (grouped_absent or grouped_partial):
-                        uncovered = missing - set(absent_roots) - absent_children
-                        if uncovered:
-                            # Each ordinary missing leaf needs a surviving tracked file
-                            # from the same existing parent in the verified capture.
-                            witnessed_parents = {path.rpartition("/")[0] for path, (_, data, _) in captured.items()
-                                                 if data is not None and path.encode() in files and
-                                                 path.encode() in other_tree and path.encode() not in structural_paths}
-                            witnessed_parents.intersection_update(layout_parents)
-                            witnessed_parents.discard("")
-                            # A selected absent ancestor can also restore ordinary descendants
-                            # in the same exclusive directory publication. Require its existing
-                            # parent's witness and the same complete ordinary path set in both trees.
-                            parent = recovered_path.rpartition("/")[0]
-                            if recover_directory and recovered_path in absent_anchors and parent in witnessed_parents:
-                                prefix = recovered_raw + b"/"
-                                after_ordinary = candidates - structural_paths
-                                before_ordinary = {path for path in other_tree if path.startswith(prefix) and
-                                                   path not in structural_paths}
-                                if after_ordinary and after_ordinary <= uncovered and after_ordinary == before_ordinary:
-                                    uncovered -= after_ordinary
-                                    whole_slot = True
+                    uncovered = missing - set(absent_roots) - absent_children
+                    retained_slot_recovery = opposite_roots and not (grouped_absent or grouped_partial)
+                    mixed_ancestor = recover_directory and not whole_slot and recovered_path in absent_anchors
+                    if uncovered and (retained_slot_recovery or mixed_ancestor):
+                        # Each ordinary missing leaf needs a surviving tracked file
+                        # from the same existing parent in the verified capture.
+                        witnessed_parents = {path.rpartition("/")[0] for path, (_, data, _) in captured.items()
+                                             if data is not None and path.encode() in files and
+                                             path.encode() in other_tree and path.encode() not in structural_paths}
+                        witnessed_parents.intersection_update(layout_parents)
+                        witnessed_parents.discard("")
+                        # A selected absent ancestor can also restore ordinary descendants
+                        # in the same exclusive directory publication. Require its existing
+                        # parent's witness and the same complete ordinary path set in both trees.
+                        parent = recovered_path.rpartition("/")[0]
+                        if recover_directory and recovered_path in absent_anchors and parent in witnessed_parents:
+                            prefix = recovered_raw + b"/"
+                            after_ordinary = candidates - structural_paths
+                            before_ordinary = {path for path in other_tree if path.startswith(prefix) and
+                                               path not in structural_paths}
+                            if after_ordinary and after_ordinary <= uncovered and after_ordinary == before_ordinary:
+                                uncovered -= after_ordinary
+                                whole_slot = True
+                    if retained_slot_recovery or (mixed_ancestor and whole_slot):
                         partial_candidates = uncovered & structural_paths
                         # Verify structural prerequisites separately from the remaining ordinary paths.
                         if (not absent_roots or whole_slot) and partial_candidates:

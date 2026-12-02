@@ -1,0 +1,584 @@
+{
+  "source_base": "a4d334763bec92b8adf4dca8a60998346c5feb1c",
+  "source_patch_sha256": "7148f9ddf20db9f15c9ad1717bc842c8682497d9662d770a6b64566d71a52ded",
+  "source_sha256": {
+    "submodule_step_receipt.py": "8c3b74f862c687738c9bc06f7c23a4b00683deeb385e33a2dfbd42c51d14a4f5",
+    "parity/editor_vcs.py": "ea416f11ec3100253d6eb5951aaa043d34046aae4c102e83034958c213d47a7d",
+    "dev.py": "ea196721516026998113ac3720254218dc842dac22bdaa92bcb238af1221b36b",
+    "docs/LINKED_PULL_RECOVERY.md": "9d5efe553cbdda66370b46717d3ba86959f1d1cd4a16db0763cdec0ba25e0612"
+  },
+  "stock_helper_sha256": "a880513ef355636a7649ffff70e9042b6eb52cf78f3ba333bc682669eb9cf925",
+  "reproduce_sha256": "fb9c64266f20442aa5fc7443243d936eb9c6505e5b954562580210521ec8cd18",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "native_build_base": "8b928cf4c16ada89bd8a732993fc9d5a45b3120e",
+    "native_debug_sha256": "25cc7565a33f81c3e2f4f72fb0bbe49f35e04048ef26dd3059540c1660696ce8"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "commands": {
+    "tools": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs.py --grouped-missing-mixed-case small-ancestor-partial-finished",
+    "direct": "python3 -B reproduce.py /path/to/submodule_step_receipt.py --side original|target"
+  },
+  "run_exits": {
+    "stock-tools-final": 1,
+    "candidate-tools-final": 0,
+    "control-small-ancestor-partial": 0,
+    "control-absent-and-partial-structure": 0,
+    "stock-target": 0,
+    "stock-original": 0,
+    "candidate-target-positive": 0,
+    "candidate-original-positive": 0,
+    "candidate-target-missing-witness": 0,
+    "candidate-target-foreign": 0,
+    "candidate-target-late": 0,
+    "candidate-target-different-path-set": 0
+  },
+  "tools_cases": {
+    "receipt-before-missing-grouped-mixed-small-ancestor-partial-finished-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "world/arena",
+        "reshape/deep",
+        "witness-a/content"
+      ],
+      "requested_files": 9,
+      "restored_files": 9,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "finished_structural_roots": [
+        "flatten"
+      ],
+      "retained_structural_roots": []
+    },
+    "receipt-before-missing-grouped-mixed-small-ancestor-partial-finished-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "world/arena",
+        "flatten/deep",
+        "witness-a/content"
+      ],
+      "requested_files": 9,
+      "restored_files": 9,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "finished_structural_roots": [
+        "reshape"
+      ],
+      "retained_structural_roots": []
+    }
+  },
+  "compatibility": {
+    "small-ancestor-partial": {
+      "receipt-before-missing-grouped-mixed-small-ancestor-partial-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "world/arena",
+          "reshape/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 9,
+        "restored_files": 9,
+        "loose_file": null,
+        "restored_loose_files": [],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten"
+        ]
+      },
+      "receipt-before-missing-grouped-mixed-small-ancestor-partial-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "world/arena",
+          "flatten/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 9,
+        "restored_files": 9,
+        "loose_file": null,
+        "restored_loose_files": [],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "reshape"
+        ]
+      }
+    },
+    "absent-and-partial-structure": {
+      "receipt-before-missing-grouped-mixed-absent-and-partial-structure-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "z-target",
+          "reshape/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 42,
+        "restored_files": 24,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten"
+        ]
+      },
+      "receipt-before-missing-grouped-mixed-absent-and-partial-structure-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "z-original",
+          "flatten/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 42,
+        "restored_files": 24,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "reshape"
+        ]
+      }
+    }
+  },
+  "native_git_transactions": {
+    "stock-target": [
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "cc74d3ad934966e548d3d3fa4cf1f5d55d3e3eb1a084d67a6f0d005086f59819"
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "complete structural replacements before restoring independent missing paths"
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "verified": true,
+        "stock": true,
+        "recovered": 0
+      }
+    ],
+    "stock-original": [
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "85b341b682f4b97d2069d60261f4ebc706bbb021feb3e17f70c0e4e10aa3c862"
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--inspect-missing-original-directory",
+        "exit": 1,
+        "result": {
+          "reason": "complete structural replacements before restoring independent missing paths"
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "verified": true,
+        "stock": true,
+        "recovered": 0
+      }
+    ],
+    "candidate-target-positive": [
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "b27af47e81130a8c0c682e25efc46d385f29be9aa4f1a5843ed308e5ddde6f6e"
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "30b654042e78b64594c3801bcdb0c039e078325afdf0ca781cff96ac786d75ab",
+          "head": "4e64f9848c1eee39d2baeda633c15e06d08f587b",
+          "file": "world/arena",
+          "files": 3,
+          "split_index_preserved": false,
+          "pending_exchange": 0,
+          "remaining_missing": 3,
+          "mixed_staging": false,
+          "remaining_directories": 1,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--recover-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "target-directory-recovered",
+          "file": "world/arena",
+          "files": 3,
+          "split_index_preserved": false,
+          "pending_exchange": 0,
+          "remaining_missing": 3,
+          "mixed_staging": false,
+          "remaining_directories": 1,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "8ca0afa5de3cadbfda5e8bb700d501c113a40b8f8570bfa4f574ed773a21d199",
+          "head": "4e64f9848c1eee39d2baeda633c15e06d08f587b",
+          "file": "stations/target-a/deep",
+          "files": 3,
+          "split_index_preserved": false,
+          "pending_exchange": 0,
+          "remaining_missing": 0,
+          "mixed_staging": false,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "action": "--recover-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "target-directory-recovered",
+          "file": "stations/target-a/deep",
+          "files": 3,
+          "split_index_preserved": false,
+          "pending_exchange": 0,
+          "remaining_missing": 0,
+          "mixed_staging": false,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "recovered": 6
+      }
+    ],
+    "candidate-original-positive": [
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "ae573558e187b8243e32c34a97734a96a6047e141b32a34ac35f3c2a80710a1a"
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--inspect-missing-original-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "730726f47e9d6beadbc883d8a144b8c9374fc4ea973676a691a8dbaecdace0a5",
+          "head": "6717cfddd1d2210b4647f0b00803a6679c466057",
+          "file": "world/arena",
+          "files": 3,
+          "split_index_preserved": true,
+          "pending_exchange": 0,
+          "remaining_missing": 3,
+          "mixed_staging": true,
+          "remaining_directories": 1,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--recover-original-directory",
+        "exit": 0,
+        "result": {
+          "state": "original-directory-recovered",
+          "file": "world/arena",
+          "files": 3,
+          "split_index_preserved": true,
+          "pending_exchange": 0,
+          "remaining_missing": 3,
+          "mixed_staging": true,
+          "remaining_directories": 1,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--inspect-missing-original-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "fa8496e1bb39d3d86b05b33df45dea171eeaaedddb5e9ff9a5d193d3b3e41030",
+          "head": "6717cfddd1d2210b4647f0b00803a6679c466057",
+          "file": "stations/original-a/deep",
+          "files": 3,
+          "split_index_preserved": true,
+          "pending_exchange": 0,
+          "remaining_missing": 0,
+          "mixed_staging": true,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "action": "--recover-original-directory",
+        "exit": 0,
+        "result": {
+          "state": "original-directory-recovered",
+          "file": "stations/original-a/deep",
+          "files": 3,
+          "split_index_preserved": true,
+          "pending_exchange": 0,
+          "remaining_missing": 0,
+          "mixed_staging": true,
+          "remaining_directories": 0,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "positive",
+        "side": "original",
+        "verified": true,
+        "stock": false,
+        "recovered": 6
+      }
+    ],
+    "missing-witness": [
+      {
+        "variant": "missing-witness",
+        "side": "target",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "ac13d3a0d3dd59ad2ee0f426b15980538ffb6a89a184466acaa600a5d8ec0c1c"
+        }
+      },
+      {
+        "variant": "missing-witness",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "complete structural replacements before restoring independent missing paths"
+        }
+      },
+      {
+        "variant": "missing-witness",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "recovered": 0
+      }
+    ],
+    "foreign": [
+      {
+        "variant": "foreign",
+        "side": "target",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "1d8518226ca26da6e7def4c3cfc72e350c1f3ffea0c6daaf62cfc7f4bfe1b7d0"
+        }
+      },
+      {
+        "variant": "foreign",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "submodule contains untracked files"
+        }
+      },
+      {
+        "variant": "foreign",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "recovered": 0
+      }
+    ],
+    "late": [
+      {
+        "variant": "late",
+        "side": "target",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "f3aeae7822ad2bba09614d21637c83d94f1c13618ba8cc61bad510f139f7febf"
+        }
+      },
+      {
+        "variant": "late",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 0,
+        "result": {
+          "state": "ready",
+          "index": "4d6b4b785de5ddc37cee9b29b7cc538c7b4ed73966138feee2c1bacc57f7e8b2",
+          "head": "0a5c5809605cae41427e5e5f431e726080ec5bba",
+          "file": "world/arena",
+          "files": 3,
+          "split_index_preserved": false,
+          "pending_exchange": 0,
+          "remaining_missing": 3,
+          "mixed_staging": false,
+          "remaining_directories": 1,
+          "remaining_loose_files": 0
+        }
+      },
+      {
+        "variant": "late",
+        "side": "target",
+        "action": "--recover-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "working path, staging or detached HEAD changed after confirmation opened"
+        }
+      },
+      {
+        "variant": "late",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "recovered": 0
+      }
+    ],
+    "different-path-set": [
+      {
+        "variant": "different-path-set",
+        "side": "target",
+        "action": "--stage",
+        "exit": 0,
+        "result": {
+          "record": "29592a3d97e67d69219db0188c85e564df977aa216c8c432f496f02cff81af14"
+        }
+      },
+      {
+        "variant": "different-path-set",
+        "side": "target",
+        "action": "--inspect-missing-target-directory",
+        "exit": 1,
+        "result": {
+          "reason": "complete structural replacements before restoring independent missing paths"
+        }
+      },
+      {
+        "variant": "different-path-set",
+        "side": "target",
+        "verified": true,
+        "stock": false,
+        "recovered": 0
+      }
+    ]
+  },
+  "logs_zip_sha256": "b5d3ba2b6702ef7ef792f50b9e7be3a67015134ed6152a5193ab21dc4704eb76",
+  "log_sha256": {
+    "candidate-original-positive.log": "f414639d638b98d5fd094aa26bcba2d161d058e78c6910b9097596de8c02190c",
+    "candidate-target-different-path-set.log": "8e412879e09b63ba4bcefd82a97a59aa6bdf8f680b97f773fe4b4046fc768860",
+    "candidate-target-foreign.log": "635b49ae2985268cadb4fb6b516e76f12f2a301aa6d41f0c1efe9fa3fa676ef9",
+    "candidate-target-late.log": "00f8b96b03a84d5a8f3297c6f811688136554aab7b4f9ac71eb4cbb7222c6d39",
+    "candidate-target-missing-witness.log": "7b3c05660bb9af8f60feacf6c9f2acef87488d51e70b6e2e060c3a641d77291c",
+    "candidate-target-positive.log": "9ee957d34abc40f10f6567ad4910d46db6cacb85eb4d7d5ff3a48d063961f403",
+    "candidate-tools-final.json": "6299712406640f5298021594ffd6417b2e1a3dc59846d43ff57d36be904e3b50",
+    "candidate-tools-final.log": "1cdd295304e527b28312c7d80565f6b07c31030de748255ba048d6b22cce9517",
+    "control-absent-and-partial-structure.json": "642b74e0224c7c2c218e6b4e22f7bd6ab0c506c8e69d1b5a599664044f5b52a1",
+    "control-absent-and-partial-structure.log": "5c01814594cfce895f274fa80c97bf37468dc289bd85d957644470b63c9ffb61",
+    "control-small-ancestor-partial.json": "034e0f2e309090d8b04c769947b5d6973dc891bf9348b89c1ea765155d69985b",
+    "control-small-ancestor-partial.log": "aff6b5ec7bf9c729c43e8de046e8b1f2780301455938f0b96c194856f1409d79",
+    "stock-original.log": "d298f5cfd36f3be3fe48ed2bf28eb0aa2ff11b76b3ba653b636ccbaeb0fc7cef",
+    "stock-target.log": "e7bfd52b75b32fa48ce292c28581c75aa530f4b4852868ce899847cc81de1d14",
+    "stock-tools-final.log": "81152fe79e9931c95d5fa21c7593a012f648ccfcb0fbf417235cdc36459cf64a"
+  }
+}
