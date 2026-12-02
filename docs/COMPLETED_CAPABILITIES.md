@@ -3,6 +3,8 @@
 
 `Control` 与 `StyleBox` 的 `_get_minimum_size` 通过真实布局读取。Kotlin 回调在 Float32 边界拒绝两轴的无穷、NaN 和溢出，改用原生零向量，保留 StyleBox 外边距和有效尺寸计算。两版官方 beta3 的 Control、StyleBox、PanelContainer 及再次设置有效尺寸四项输出一致，Kotlin 的两个脚本均释放。 [无头对照](../logs/development/beta3-p0-layout-minimum-size-domain/result.json)
 
+整文件槽、整目录槽及同一可信祖先全部缺失时，可按各自的 Tools 恢复入口处理，再补同一普通目录的跟踪文件。6 个正例完成 34 至 37 个文件恢复，缺见证、迟到占用或超限时保全 Git 状态。 [官方 beta3 证据](../logs/development/beta3-p0-submodule-single-parent-whole-structure/manifest.json)
+
 已验证结构目录仅缺跟踪叶子时，关联工作树可先补结构叶，再补同一有见证的普通目录，合计不超过 64 个。官方 beta3 Tools 两方向各恢复 34 个文件，缺见证、已编辑结构及确认后出现占用时保全工作树和索引。 [记录](../logs/development/beta3-p0-submodule-single-parent-partial-structure/manifest.json)
 验收基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（引擎提交 `c51ff06e8`）及 Kotlin/Native 2.4.21；P5-336 已在该基线下复跑整份 `check --headless`（105 条 `: passed` 与 P5-335 基线集合逐条相同、CHECK_RC=0、0 条脚本/用户错误标记）与 27 驱动 C# 对照（beta3 mono 编辑器）。此前各批能力逐行实测于 4.8-beta2（`cafc17a19`）。以下按能力组织已实测的范围，后附交付批次和原始执行记录。其他平台及窗口模式的历史记录以各自当时的环境为准。
 

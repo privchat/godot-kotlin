@@ -635,7 +635,7 @@ def outer_missing_parent(checkout, name):
 
 
 def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False, grouped=False, structural_files=(),
-                           allow_single_loose_parent=False):
+                           allow_single_loose_parent=False, structural_anchors=()):
     limit = MAX_GROUPED_MISSING_FILES if grouped else MAX_MISSING_FILES
     need(1 <= len(missing) <= limit, f"directory recovery requires between 1 and {limit} missing files")
     roots = {}
@@ -651,10 +651,11 @@ def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=Fal
     need(bool(roots) or allow_no_directories, "the missing target files have no absent directory root")
     if len(missing) > MAX_MISSING_FILES:
         loose_groups = Counter(name.rpartition("/")[0] for name in loose if name.encode() not in structural_files)
-        single_loose_parent = allow_single_loose_parent and not roots and len(loose_groups) == 1 and all(loose_groups)
-        need(single_loose_parent or (len(roots) + len(loose_groups) > 1 and
-             all(len(files) <= MAX_MISSING_FILES for files in roots.values()) and
-             all(parent and count <= MAX_MISSING_FILES for parent, count in loose_groups.items())),
+        single_loose_parent = (allow_single_loose_parent and roots.keys() <= set(structural_anchors) and
+                               len(loose_groups) == 1 and all(loose_groups))
+        need(all(len(files) <= MAX_MISSING_FILES for files in roots.values()) and
+             (single_loose_parent or (len(roots) + len(loose_groups) > 1 and
+              all(parent and count <= MAX_MISSING_FILES for parent, count in loose_groups.items()))),
              f"grouped directory recovery requires at most {MAX_MISSING_FILES} files per subtree or loose parent")
     for root, files in roots.items():
         prefix = root.encode() + b"/"
@@ -1498,8 +1499,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 candidates = set() if retiring else {recovered_path.encode()}
                 old_file = captured[recovered_path][2]
             elif recover_directory:
+                # Select only recorded structural anchors here. The full capture below
+                # must still prove the structure, all ordinary paths and their witness.
                 roots, loose = missing_directory_plan(
-                    checkout, missing, files, grouped=grouped_recovery, structural_files=structural_roots)
+                    checkout, missing, files, grouped=grouped_recovery, structural_files=structural_roots,
+                    allow_single_loose_parent=bool(grouped_anchors), structural_anchors=grouped_anchors)
                 # Independent paths can only resume after structural recovery. Do not
                 # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
                 structural_directories = [path for path in roots if any(
@@ -1585,13 +1589,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         partial_directories, partial_loose = missing_directory_plan(
                             checkout, partial_missing, files, allow_no_directories=True, grouped=True)
                     if grouped_paths and (recover_directory or grouped_absent or grouped_partial):
-                        # Keep recovering verified structural leaves first. Only an existing
-                        # witnessed ordinary parent may use the rest of the combined budget.
-                        single_loose_parent = (grouped_partial and not recover_directory and
-                                               not grouped_absent and not opposite_roots and not partial_directories)
+                        # Restore the whole slots or the verified partial leaves first.
+                        # The larger loose group still needs its own unchanged witness.
+                        whole_slots = grouped_absent and not grouped_partial
+                        partial_leaves = (grouped_partial and not grouped_absent and
+                                          not recover_directory and not partial_directories)
+                        single_loose_parent = not opposite_roots and (whole_slots or partial_leaves)
                         directories, loose_paths = missing_directory_plan(
                             checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True,
-                            grouped=True, allow_single_loose_parent=single_loose_parent)
+                            grouped=True, allow_single_loose_parent=single_loose_parent,
+                            structural_anchors=grouped_anchors if whole_slots else ())
                         prefixes = tuple(root.encode() + b"/" for root in directories)
                         need(not any(path.startswith(prefixes) for path in exclusive),
                              "a grouped missing directory contains a recorded addition or retirement")
