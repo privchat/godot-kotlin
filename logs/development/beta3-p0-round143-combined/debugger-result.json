@@ -1,0 +1,446 @@
+{
+  "detached-container-callback-frame": [
+    [
+      "res://scripts/break_store.kt",
+      11500,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11502,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11538,
+      "kotlin_debug_invoke_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11500,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11502,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11538,
+      "kotlin_debug_invoke_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11500,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11502,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11538,
+      "kotlin_debug_invoke_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11500,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11502,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11538,
+      "kotlin_debug_invoke_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11500,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11502,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11538,
+      "kotlin_debug_invoke_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11500,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11502,
+      "lambda in kotlin_debug_store_container_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11538,
+      "kotlin_debug_invoke_container_callback"
+    ]
+  ],
+  "detached-typed-math-callback-frame": [
+    [
+      "res://scripts/break_store.kt",
+      11463,
+      "lambda in kotlin_debug_store_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11465,
+      "lambda in kotlin_debug_store_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11483,
+      "kotlin_debug_invoke_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11463,
+      "lambda in kotlin_debug_store_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11465,
+      "lambda in kotlin_debug_store_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11483,
+      "kotlin_debug_invoke_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11463,
+      "lambda in kotlin_debug_store_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11465,
+      "lambda in kotlin_debug_store_typed_math_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11483,
+      "kotlin_debug_invoke_typed_math_callback"
+    ]
+  ],
+  "detached-stored-lambda-frame": [
+    [
+      "res://scripts/break_store.kt",
+      11550,
+      "lambda in kotlin_debug_store_detached_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11565,
+      "kotlin_debug_invoke_detached_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11565,
+      "kotlin_debug_invoke_detached_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11550,
+      "lambda in kotlin_debug_store_detached_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11565,
+      "kotlin_debug_invoke_detached_callback"
+    ]
+  ],
+  "detached-multi-scalar-callback-frame": [
+    [
+      "res://scripts/break_store.kt",
+      11577,
+      "lambda in kotlin_debug_store_multi_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11593,
+      "kotlin_debug_invoke_multi_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11577,
+      "lambda in kotlin_debug_store_multi_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11593,
+      "kotlin_debug_invoke_multi_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11593,
+      "kotlin_debug_invoke_multi_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11577,
+      "lambda in kotlin_debug_store_multi_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11593,
+      "kotlin_debug_invoke_multi_callback"
+    ]
+  ],
+  "detached-object-callback-frame": [
+    [
+      "res://scripts/break_store.kt",
+      11602,
+      "kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11602,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11608,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11611,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11632,
+      "kotlin_debug_invoke_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11602,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11608,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11611,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11632,
+      "kotlin_debug_invoke_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11632,
+      "kotlin_debug_invoke_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11602,
+      "kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11602,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11608,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11611,
+      "lambda in kotlin_debug_store_object_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11632,
+      "kotlin_debug_invoke_object_callback"
+    ]
+  ],
+  "detached-wrapper-callback-frame": [
+    [
+      "res://scripts/break_store.kt",
+      11645,
+      "kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11645,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11651,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11654,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11682,
+      "kotlin_debug_invoke_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11645,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11651,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11654,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11682,
+      "kotlin_debug_invoke_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11682,
+      "kotlin_debug_invoke_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11645,
+      "kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11645,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11651,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11654,
+      "lambda in kotlin_debug_store_wrapper_callback"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11682,
+      "kotlin_debug_invoke_wrapper_callback"
+    ]
+  ],
+  "property-mixed-nested-setter-arguments": [
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10624,
+      "set typedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ]
+  ]
+}
