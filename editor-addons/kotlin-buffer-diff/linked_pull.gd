@@ -553,18 +553,33 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	if code == null or document == null or document.get_script() != null or not path.begins_with("res://") \
 			or document.resource_path != path or ResourceLoader.get_cached_ref(path) != document \
 			or (not allow_history and ((not after_reload and code.has_undo()) or code.has_redo())) \
-			or code.get_version() != code.get_saved_version() \
 			or code.text.length() > MAX_EDITOR_TEXT_BYTES:
 		return {}
 	var extension := path.get_extension().to_lower()
 	var plain_text := document.get_class() == "TextFile" and extension in ["txt", "md"]
 	var script_reader: bool = allow_history and document is GDScript and extension == "gd" and document.source_code == code.text
-	if not (plain_text or script_reader):
+	var dirty := code.get_version() != code.get_saved_version()
+	if not (plain_text or script_reader) or (dirty and (not allow_history or not plain_text or not code.has_undo())):
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > MAX_EDITOR_TEXT_BYTES or file.get_buffer(file.get_length()) != code.text.to_utf8_buffer():
+	if file == null:
 		return {}
-	return {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "sha256": code.text.sha256_text()}
+	var length := file.get_length()
+	if length > MAX_EDITOR_TEXT_BYTES:
+		return {}
+	var source := file.get_buffer(length)
+	var buffer := code.text.to_utf8_buffer()
+	if source.size() != length or buffer.size() > MAX_EDITOR_TEXT_BYTES or (not dirty and source != buffer):
+		return {}
+	var witness := {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "sha256": code.text.sha256_text()}
+	if dirty:
+		# The scoped path never writes or reopens this reader. Bind both
+		# documents independently so either a late disk change or edit rejects.
+		var disk := source.get_string_from_utf8()
+		if disk.to_utf8_buffer() != source or source == buffer:
+			return {}
+		witness["disk_sha256"] = disk.sha256_text()
+	return witness
 
 
 static func _history_reader(path: String, code: CodeEdit, document: Resource) -> Dictionary:

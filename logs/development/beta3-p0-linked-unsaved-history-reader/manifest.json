@@ -1,0 +1,93 @@
+{
+  "shared_base": "eb8b8cddf0bd11bd4b88f86a5ec970077f5285ef",
+  "previous_verified_patch": "R148 d52a43609d462096256c2bfba36364d16851db8e52f6446e21785138f83066cf",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine": "4.8.beta3.mono.official.c51ff06e8",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "command": "python3 -B parity/editor_vcs_linked_file.py --case <case> [--engine <signed official .NET executable>]",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "be5ce195a4913b8f1d2a9a5ceed9a3f3627de1f0c1bfa8a62949087357c42a9b",
+    "parity/editor_vcs_linked_file.py": "699816b4db5824d24057d0ec8c0d60f6f35e8f9bb83c9b7c66a08d1522c00ba7",
+    "parity/csharp_reference.py": "be86d637a6ae2c088344814f28b48c7213e1344741e944414186655087c02743"
+  },
+  "accepted": {
+    "draft-red": {
+      "exit": 1,
+      "cases": [
+        "tab-json-local-batch-unsaved-active-reader"
+      ],
+      "log_sha256": "f99160ade167e7987c799e9bfeeaf04453016813a7dcaa209078fb56d2b7b292",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-unsaved-active-reader retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader preserved=true disk=true"
+      ]
+    },
+    "draft-exact-stock": {
+      "exit": 0,
+      "cases": [
+        "tab-json-local-batch-unsaved-active-reader",
+        "tab-json-local-batch-unsaved-active-reader-late",
+        "tab-json-local-batch-unsaved-active-reader-disk",
+        "tab-kt-local-mixed-unsaved-active-reader",
+        "tab-json-local-batch-active-reader",
+        "tab-gd-scene-kotlin-external",
+        "tab-kt-local-mismatch"
+      ],
+      "log_sha256": "f7d7a1d3a77e5a6b5475f1f5abbc0190a295c08189acff5c4b0e5881a46fce8a",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-unsaved-active-reader retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-unsaved-active-reader-late retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader-late preserved=true disk=true",
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-unsaved-active-reader-disk retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-json-local-batch-unsaved-active-reader-disk preserved=true disk=true",
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-mixed-unsaved-active-reader retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-kt-local-mixed-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-active-reader retained=true"
+      ]
+    },
+    "draft-exact-mono": {
+      "exit": 0,
+      "cases": [
+        "tab-cs-local-mixed-unsaved-active-reader",
+        "tab-cs-local-target-history"
+      ],
+      "log_sha256": "ff390ad9502c5cbbbefaa9f8a8dcabbab7f4a1ea31dfffddc76e0e1d9d7545f3",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-cs-local-mixed-unsaved-active-reader retained=true",
+        "VCS_LINKED_UNSAVED_READER case=tab-cs-local-mixed-unsaved-active-reader preserved=true disk=true",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed-unsaved-active-reader unchanged=true sha256=18e63fb0631685d609e7cf6d7c79d0228d8b218f1e5934f1b6ce6343b856399a",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-target-history unchanged=true sha256=da2ee8fc9cba5637d07f9adc13473e0d105a89138b6fad573b159f99938fd39c"
+      ]
+    }
+  },
+  "external_scene_and_textfile_limits": {
+    "scene-red-exact": {
+      "exit": 1,
+      "log_sha256": "29c13cf487ad5e2d48e0b82966799c8523b7896b479b22d688e86b2de08ace95"
+    },
+    "scene-diagnose": {
+      "exit": 1,
+      "log_sha256": "be60c725de5de43c433c10c0fa0ee504d36ee1b4c45f6bf5855a8d381211580a"
+    },
+    "scene-update-file": {
+      "exit": 1,
+      "log_sha256": "a3a13e7eb5f481eafaabee82812eaeda8cf408aa45bc9a1aaa27f48f58c7a755"
+    },
+    "scene-no-scan": {
+      "exit": 1,
+      "log_sha256": "37a089a33e3e9d10d660a01e152ee2631db05235f8a457a44ac0cab18f094a2e"
+    },
+    "textfile-surface": {
+      "exit": 0,
+      "log_sha256": "02689cced4b4279d76b1b987a6fa2bda99c7ea69bafd4852a84c4ca51003dd95"
+    },
+    "textfile-loader": {
+      "exit": 0,
+      "log_sha256": "6dfa5782811adb2aa7e0197cbfdd6bbe1404e0088e74a3a34d10b6df3c073f09"
+    }
+  },
+  "raw_sha256": "2e105442f7274abf702f2862ddb0b2f34afe1405257c6e86448698233ead17b1"
+}
