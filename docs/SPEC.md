@@ -16,6 +16,8 @@
 
 调试插桩在构建时使用锁定 Kotlin PSI 查找 lambda 参数箭头。函数类型形参与多行解构保持原源码，断点落在实际逻辑上。验收核对 CRLF、UTF-16 偏移、既有回调和 Native 门禁。 [实测记录](../logs/development/beta3-p0-psi-lambda-headers/result.json)
 
+官方 beta3 CodeEdit 已验收有参父构造声明中的继承成员导航。PSI 按主构造参数的可见顺序收集默认值、普通命名实参和工厂依赖。索引超预算时保留完整候选检查，FIR 干净编译后才定位 this、隐式接收和 super 调用。拒绝构造实参错型、私有工厂和源码盘点遗漏的更具体工厂。 [专项验收](../logs/development/beta3-p0-psi-parent-arguments/result.json)
+
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
 CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性和上下文扩展。超预算编译同步核对外层调用、局部变量类型、捕获和遮蔽。不可见声明或缺少更具体候选时拒绝跳转。 [专项验收](../logs/development/beta3-p0-authored-callback-navigation/result.json)

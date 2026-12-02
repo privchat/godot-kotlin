@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+CodeEdit 继承成员导航会核验父类构造实参及其依赖。无效实参、不可见工厂或遗漏候选时保持拒绝。 [专项验收](../logs/development/beta3-p0-psi-parent-arguments/result.json)
+
 三个完整独立的普通缺失子树可恢复最多 96 个文件。迟到占位、缺少见证或超过上限时拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-ordinary-directories/manifest.json)
 
 三个异侧槽都能完整核验时，Git 子模块可恢复缺失路径。第三槽迟到变更和超出范围的第四槽会被拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-retained-layouts/manifest.json)

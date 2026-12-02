@@ -9531,6 +9531,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-generic-owners", "kbudgetpsigenericowners"),
         ("editor-budget-psi-initialization", "kbudgetpsiinitialization"),
         ("editor-budget-psi-inheritance", "kbudgetpsiinheritance"),
+        ("editor-budget-psi-parent-arguments", "kbudgetpsiparentarguments"),
         ("editor-call-lambda-completion", "kcalllambdacompletion"),
         ("editor-budget-constructed-call-receiver", "kbudgetconstructedcallreceiver"),
         ("editor-budget-renamed-call-receiver", "kbudgetrenamedcallreceiver"),

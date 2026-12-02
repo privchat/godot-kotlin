@@ -1,0 +1,82 @@
+{
+  "tested_source_sha": "c02be5dee1b194605ba25c6af5a0bc0e868bc259",
+  "apply_check_sha": "ca74a2c245eedc2e4ed6ee6855510dd37eb0d656",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "codesign_exit": 0,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "host_sha256": "57993902980630e81ef8972cfbe8f95391d5469063455c23b90d787ca2bfa408",
+  "identical_fixture_sha256": "f7ecc839e75d4ff4f5b97a283de75b1444d964542ce6bd39c39b39a4db2f2889",
+  "baseline_sidecar_sha256": "574e2c7fc41fb6ad6b841d2620a907240f06ac2ea178df925c41bc338b11006b",
+  "candidate_sidecar_sha256": "ce746afcfd8fc64dccf77459e1cbcc78eb3c2410a2087b2f5abd507b7059c1d4",
+  "source_patch_sha256": "fe469cc88e32808996bf016eda43568831c44f3ff5ac2fab2fa0fa06aea35bb3",
+  "scope": "Non-generic author classes with a bounded parent constructor header, typed primary parameters, previously bound default dependencies, ordinary positional or named parent arguments. Clean exact FIR and complete source closure are required.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiparentarguments",
+      "runner_exit": 1,
+      "engine_seconds": 25.2,
+      "flags": {
+        "control": true,
+        "explicit": true,
+        "implicit": true,
+        "super_override": true,
+        "default_property": true,
+        "wrong_constructor_refused": false,
+        "private_factory_refused": false,
+        "omitted_header_candidate_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiparentarguments",
+      "runner_exit": 0,
+      "engine_seconds": 80.7,
+      "flags": {
+        "control": true,
+        "explicit": true,
+        "implicit": true,
+        "super_override": true,
+        "default_property": true,
+        "wrong_constructor_refused": true,
+        "private_factory_refused": true,
+        "omitted_header_candidate_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "inheritance_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinheritance",
+      "runner_exit": 0,
+      "engine_seconds": 119.3
+    }
+  },
+  "raw_sha256": "848c230320fc769b194dbadc9fb20494b6449d74bb5e083443beede50982360d",
+  "raw_members_sha256": {
+    "baseline-kbudgetpsiparentarguments.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetpsiparentarguments-engine.log": "40dfc1394aace5548f126b88f3d4e94a91645482787162b115bda08153ab1f7c",
+    "baseline-kbudgetpsiparentarguments-runner.log": "a83fb494e7ac04fa04cbeaefbe27dea547bde30bf6d2df2b36ad240e59653de5",
+    "candidate-kbudgetpsiparentarguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsiparentarguments-engine.log": "ed8766550c98268ccb4ab2fc4ffafc421f3c557239dfc7aaa90392eecbcb9c7d",
+    "candidate-kbudgetpsiparentarguments-runner.log": "fe939606b00f82413aede6945f82b5366c27bb7e133c3371f16da66cf50484fe",
+    "candidate-kbudgetpsiinheritance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsiinheritance-engine.log": "1ddee9a00e8ceb5022b09a95637d28532399cf5c4358b04edecf21dfbc322f82",
+    "candidate-kbudgetpsiinheritance-runner.log": "286ec318ebe732779e2ab3f4ca683111d4f62cde8524767cb63527c87a98d74b",
+    "baseline-parent-shape.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate-parent-shape.log": "a8cf65c561a39579e4b5a2973b1ac32cabd32ba1dfcc0b05926c8102fda12490",
+    "parent-use.kt": "d722048df45bdb35639ecdceb37903614373bc6f2a757267436b84a8c341a524",
+    "codesign.log": "7d11a2ca3563d9fcb28f676e6189484f480bc60d044f15c4a13ce9b25b01be93",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "sidecar.log": "51aa8e13b5b06e01bc049b4e1fd036338fdfe8759910f7a23041aa325cf87085",
+    "source.sha": "3d31ea68c9ff5ba83a2ee603d6f151f7020ce79e6cea9bb13c7bf8c98e3909d0",
+    "apply-check.sha": "56a7230023e64f8ddd2b7ad9399291d1c26e537619bbe9a3de81f92257d3f20b",
+    "stale-sidecar.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "stale-sidecar-engine.log": "0cad568d3d9bfd68437dc5b2fbe738e49ff6019e952def5194def923750e47d1",
+    "stale-sidecar-host.jsonl": "ea098a6dff15dd44a2e1823201712ff7be62c0cb474671d6a6ca9a6eb60a1942",
+    "candidate-sidecar.sha": "4af1b7443f1b594d62cd84fdd6ffcb33a5b1bc6fb16d7507fac7687489555283",
+    "provenance.sha": "ba6f449dbc9a6aec57a443dac898457c04409fd514a140b63631b8ea98321bc1"
+  }
+}

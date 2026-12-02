@@ -492,8 +492,9 @@ public final class SourceLookupShape {
             delegatedOwner = parents.stream().anyMatch(parent -> parent instanceof KtDelegatedSuperTypeEntry);
             for (var parent : parents) {
                 if (parent instanceof KtSuperTypeCallEntry call) {
-                    if ((!initialization && !genericOwner() && !delegatedOwner && !call.getValueArguments().isEmpty())
-                            || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
+                    if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
+                    if (!initialization && !genericOwner() && !delegatedOwner && !call.getValueArguments().isEmpty()
+                            && !parentConstructorHeader(call)) return false;
                 } else if (parent instanceof KtDelegatedSuperTypeEntry delegate) {
                     if (!delegateHeader(delegate)) return false;
                 } else if (!(parent instanceof KtSuperTypeEntry)) {
@@ -502,6 +503,31 @@ public final class SourceLookupShape {
                 if (!type(parent.getTypeReference())) return false;
             }
             return true;
+        }
+
+        private boolean parentConstructorHeader(KtSuperTypeCallEntry call) {
+            var parameters = owner.getPrimaryConstructorParameters();
+            if (parameters.size() > 16) return false;
+            // Parent arguments bind primary parameters, never the instance or its members.
+            // A default can see earlier parameters, so add a binding only after its expression.
+            frames.push(new TreeMap<>());
+            boolean hadReceiver = instanceReceiver;
+            instanceReceiver = false;
+            try {
+                for (var parameter : parameters) {
+                    var value = parameter.getDefaultValue();
+                    if (value != null && !expression(value, false, 0)) return false;
+                    if (!bindParameter(parameter)) return false;
+                }
+                for (var argument : call.getValueArguments()) {
+                    if (argument.getSpreadElement() != null
+                            || !expression(argument.getArgumentExpression(), false, 0)) return false;
+                }
+                return true;
+            } finally {
+                instanceReceiver = hadReceiver;
+                frames.pop();
+            }
         }
 
         private boolean delegateHeader(KtDelegatedSuperTypeEntry delegate) {

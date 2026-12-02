@@ -214,6 +214,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_generic_owners")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinitialization":
 		call_deferred("_kotlin_budget_psi_initialization")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiparentarguments":
+		call_deferred("_kotlin_budget_psi_parent_arguments")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinheritance":
 		call_deferred("_kotlin_budget_psi_inheritance")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicontexttypes":
@@ -21468,6 +21470,81 @@ func _kotlin_budget_psi_initialization() -> void:
 	print("KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
+
+func _kotlin_budget_psi_parent_arguments() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "parent arguments require CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.inherited.*\n"
+	var row := prefix.count("\n")
+	var no_args := "class ActiveChild : MiddleModel<Int>() {\n    fun inspect(): Int = this.select(3)\n}\n"
+	var inherited := """class ActiveChild(input: ConstructorSeed) :
+    ArgumentBridge<Int>(prepareSeed(input), count = 3) {
+    fun inspect(): Int = this.select(3)
+}
+"""
+	var default_input := inherited.replace("input: ConstructorSeed", "input: ConstructorSeed = ConstructorSeed()")
+	var overriding := """class ActiveChild(input: ConstructorSeed) :
+    ArgumentBridge<Int>(prepareSeed(input), count = 3) {
+    override fun select(value: Int): Int = value
+    fun inspect(): Int = super.select(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + no_args,
+		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
+	var explicit := await _budget_lambda_target(editor, base, prefix + inherited,
+		"RootModel.kt", "open fun select(value: T)", row + 2, "select")
+	var implicit := await _budget_lambda_target(editor, base, prefix + inherited.replace("this.select", "select"),
+		"RootModel.kt", "open fun select(value: T)", row + 2, "select")
+	var parent := await _budget_lambda_target(editor, base, prefix + overriding,
+		"RootModel.kt", "open fun select(value: T)", row + 3, "select")
+	var property := await _budget_lambda_target(editor, base, prefix + default_input.replace("this.select(3)", "this.selected"),
+		"RootModel.kt", "open val selected", row + 2, "selected")
+	var refusals: Array[bool] = []
+	for source in [
+		inherited.replace("count = 3", "count = \"invalid\""),
+		inherited.replace("prepareSeed(input)", "hiddenSeed(input)"),
+	]:
+		editor.text = prefix + source
+		refusals.append(await _p5295_lookup_refused(editor, base, "select", row + 2, editor.get_line(row + 2).find("select") + 1))
+	var omitted_path := "res://scripts/ZConstructorSeedExact.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "constructor candidate witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + inherited
+	var omitted := await _p5295_lookup_refused(editor, base, "select", row + 2, editor.get_line(row + 2).find("select") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore constructor candidate")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_PARENT_ARGUMENTS control=", control, " explicit=", explicit, " implicit=", implicit,
+		" super_override=", parent, " default_property=", property, " wrong_constructor_refused=", refusals[0],
+		" private_factory_refused=", refusals[1], " omitted_header_candidate_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and explicit and implicit and parent and property and not refusals.has(false) and omitted and unchanged and indexed,
+		"constructor dependencies did not preserve exact inherited targets or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close constructor member scope probe")
+	print("KOTLIN_BUDGET_PSI_PARENT_ARGUMENTS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_budget_psi_inheritance() -> void:
 	await _frames(15)
