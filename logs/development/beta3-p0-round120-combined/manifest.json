@@ -1,0 +1,26 @@
+{
+  "headless": true,
+  "clean_checkout": "f2fa61f5f5248f2c2c627eeee5dd643cf44aab2c",
+  "exits": {
+    "remote_debugger": 0,
+    "git_multi_https": 0,
+    "codeedit": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "0ae7a4982cb27e98da4f7e6758ad5759a2620134d1b9d7ae2c9665ebc57c21c6",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "git.json": "78c5782581f6b50932b93a973070ac7708743b8d7efd83cc6b26850e4c1fb418",
+    "raw-logs.zip": "f5be49e6ea85754b368f6f3c38ed8fabf566671bd53b0cd7b768b9ca6ecbd135"
+  },
+  "archived_log_sha256": {
+    "build.log": "48f3003f66d1cfdf2697ec845918930314d4356c2af187eca2544683dcc67800",
+    "codeedit.log": "a66d8898a1d8149c8c656dc41c41133339fad1df2ac176e8b5d361b9b4768d85",
+    "debugger-engine.log": "959dbffb4b5f705f17ab0758f800ba0317191850325d203bd7d1322ddd7263fc",
+    "debugger.log": "3b57ab12d0f099f5af2ed02d39ae9377d0e78238c1392841b812303df000216b",
+    "git.log": "e6f9b5fe0eea74e66230b8d1c607de5b3d24e7955a21e402ca653e08c44d2e49",
+    "kbudgetconstructedcallreceiver.log": "024599756bb18f1b8da105f23afb37254944ee017db09457558b3c2e7eda8afa",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "commit": "a4d334763bec92b8adf4dca8a60998346c5feb1c",
+  "mode": "headless",
+  "exit": 1,
+  "failed_job": "editor-compiler-graph",
+  "engine_session_seconds": 771.0,
+  "failure": "safe alias postfix decrement did not open the attached library setter",
+  "prefix_increment_passed": true,
+  "is_timeout": false,
+  "raw_log_sha256": {
+    "unified.log": "15e4db7dfa69bb25e21ce538c0e960f235c7bf06ce1d1e10b02c992b0ee2df21",
+    "ci-dev-check.log": "3d4cc7e5f015b1b9d8a2dcee15857d8fc812f69cb2886f03ee8388e667721453",
+    "editor-compiler-graph.log": "696feb2a4637ccdf65f7a67e7fb5affea468f21f279de7ac1007d75ab57f63e9",
+    "kcompilercompletion.log": "14946ff57e202cbe15ce056425624fb60b514dbd2aa3c0ba41cac380d6e80df2",
+    "kcompilercompletion-gradle.log": "72be49644ecef0c821bac3fd4479eee7e145a143c42aed66a484076bb4d997da"
+  },
+  "archive_sha256": "b4e317db029ca942b1d1b92503ec14bbbda4eb69c1d19e77d7a55f11d51e8a8f"
+}

@@ -1,0 +1,288 @@
+{
+  "ready": {
+    "exit": 0,
+    "ready": true,
+    "distinct_authorities": 2,
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "311db153ee962f4542b882a63d7f44b9594067f9",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "0eae25a822ed23471615656c9881c555b09cc03c",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ]
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "ungranted-url": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "duplicate-url": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "legacy-conflict": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "wrong-helper": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ]
+      ]
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "untrusted-endpoint": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      []
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "redirect": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "redirect",
+          "GET"
+        ]
+      ]
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "wrong-branch": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ]
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  }
+}

@@ -65,6 +65,14 @@
 
 - 官方 beta3 干净提交通过调用导航、实际远程单步和 Git 恢复双向联合验收。 [实跑](../logs/development/beta3-p0-round119-combined/manifest.json)
 
+- 官方 beta3 的同一干净提交通过构造接收者导航、远程内联断点和多 HTTPS 联合预检。 [验收](../logs/development/beta3-p0-round120-combined/manifest.json)
+
+- 明确授权的多个直连 HTTPS 端点可各自认证和验证固定提交。官方 beta3 的 IPv4／IPv6 对照和七项拒绝保全通过。 [实跑](../logs/development/beta3-p0-submodule-multiple-https/manifest.json)
+
+- 私有内联数学类型属性在真实调试器有独立栈帧。验证 Vector2i setter、可空 Color、续行单步、异常和异实例拒绝。 [实跑](../logs/development/beta3-p0-inline-math-accessors/result.json)
+
+- 冻结提交 11bf49588 的 Debug／Release 应用各通过 64 个无头场景，共用同一 PCK；Kotlin/Native 门禁同样通过。 [导出和门禁](../logs/development/beta3-p0-round119-exports/manifest.json)
+
 - 有可信同目录文件见证的多目录可逐个确认并恢复 33 至 64 个异侧 Git 文件。上限、外来内容、父目录竞态和索引保全均复验。 [实跑](../logs/development/beta3-p0-grouped-opposite-file-exchange/manifest.json)
 
 - 已确认的不可变数学值成员扩展显示实际类型的 this 和空接收者。真实远程单步进入未设断点的 getter，保持异实例拒绝和清理。 [实跑](../logs/development/beta3-p0-math-extension-receivers/result.json)
