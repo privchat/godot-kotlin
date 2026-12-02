@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+目标文件完全可核验时，一次确认可恢复子模块原索引及 detached HEAD。中断恢复仍保留已安装索引并仅处理 HEAD。 [专项证据](../logs/development/beta3-p0-submodule-restore-whole/manifest.json)
+
 存储回调可观察有界固定数组。IntArray 扩展接收者保留入口值，命名的布尔数组和混合数组参数显示修改后的当前值，超过预算时明确拒绝。 [专项证据](../logs/development/beta3-p0-detached-fixed-array-callbacks/result.json)
 
 远程调试能按界限捕获嵌套的 Pair／Triple 与标准 List／Map。拒绝自定义容器且不会调用格式化，超限显示明确提示。 [专项证据](../logs/development/beta3-p0-detached-mixed-debug-snapshots/result.json)

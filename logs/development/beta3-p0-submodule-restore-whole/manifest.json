@@ -1,0 +1,235 @@
+{
+  "baseline_commit": "ff84102b148b005d0488716f58a78e773d799516",
+  "baseline_exit": 1,
+  "baseline_menu": "missing registered restore complete-step menu",
+  "baseline_probe_has_updated_fixture_only": true,
+  "codesign_exit": 0,
+  "control_runner": "python3 -B parity/editor_vcs.py --submodule-step-finish-whole MODE --evidence JSON",
+  "debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "fixture": "The native adapter publishes a receipt before initial Godot SIGKILL. With a private Git index, the fixture materializes the required side without changing the live index or HEAD. Forward and reverse metadata operations select and confirm the real Tools menu.",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "raw_zip_sha256": "1729c330814709826c2b34006fdb9dae3feff7e113e033a63c975a3039603542",
+  "runner": "python3 -B parity/editor_vcs.py --submodule-step-restore-whole MODE --evidence JSON",
+  "scenarios": {
+    "finish-complete": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "17814e98bf7e3f3fbe3924400357e5663aeda1de2a9d2217eca03c76c9f1e9fd",
+        "log": "cb6ef8baf7ef37e330cd5f9cbf1c6402400b3065dff8d1104044886a12bb189d"
+      },
+      "editor_exits": [
+        0,
+        0
+      ],
+      "exit": 0,
+      "fault": null,
+      "finished": true,
+      "only_head_changed_on_resume": false,
+      "original_index_preserved": true,
+      "preserved": true,
+      "resumed": false,
+      "retained_index_sha256": "1a73b8a8c48cd0fcd0120b6d67df52b5c0df90ec4d5bf144f29cec9f762a917c"
+    },
+    "finish-foreign": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "59dceeb70d92318f95cf76c048055e27ab163e24de9e7a7c90152f919628718d",
+        "log": "5e81390de438e6f5aabefc8b902855f644649541246bc3995b623be718414ab1"
+      },
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refusal": "foreign"
+    },
+    "finish-interrupted": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "8bb2090a68122de4caa072eccb9b95afdeabc67e242b66609acfbea57f68ff0a",
+        "log": "a4a47f85b21ea5a4bfbccec19516c41d33b43b417dcbbefc896c15167546849b"
+      },
+      "editor_exits": [
+        0,
+        0
+      ],
+      "exit": 0,
+      "fault": "interrupted",
+      "finished": true,
+      "only_head_changed_on_resume": true,
+      "original_index_preserved": true,
+      "preserved": true,
+      "resumed": true,
+      "retained_index_sha256": "6cdc5650b88dc52a5bb668e9741b4976d35600c247015184624c303d43717e61"
+    },
+    "finish-late-file": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "c161ff21618acbef1b988465c7a6ed261a1ddf46c151326fd8cf790a30dc5fec",
+        "log": "9c6747426cdbe7f3973856878e41124e8523f511be4c0ccc5b58bca5addca339"
+      },
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refusal": "late-file"
+    },
+    "finish-relock": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "91da5d89061e221d4aabc21a2ab66295b236a8b2aefb839c21802f693537a212",
+        "log": "56bec2cb195a093e1a54183e38bb09230dfa68a517e2ad13962dfa1503622fd0"
+      },
+      "editor_exits": [
+        0,
+        0
+      ],
+      "exit": 0,
+      "fault": "relock",
+      "finished": true,
+      "only_head_changed_on_resume": true,
+      "original_index_preserved": true,
+      "preserved": true,
+      "resumed": true,
+      "retained_index_sha256": "f1830c35d0f54054a535fb1fc45e73af5f0bc313bd8096815dd72a7e4d9784fa"
+    },
+    "finish-tampered": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "9596fe199dc94827a8072fcfa07bc869d8619de773016d6bc547a957b15ff65c",
+        "log": "626282d95f2956e5343d3cd4aab87adfe3454db28f67d6e658bd668cbd8718e8"
+      },
+      "editor_exits": [
+        0,
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refusal": "tampered",
+      "stage_only": true
+    },
+    "restore-complete": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "7595b7ac80f49d82e7c3af259a4a8269383a5e1ce50233eb15be862c437439c6",
+        "log": "cf73efe07ce5307fd882f52ae64ad3afde00cb85abdb64599fee3f2795afc52a"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "exact_original_index_sha256": "0e8e35e8d0239ccf9d43eab6e8070e4f27d4887da414e01c28a62c54170b8dea",
+      "exit": 0,
+      "index_only": false,
+      "preserved": true,
+      "restored": true,
+      "resumed_only_head_with_same_index_inode": false
+    },
+    "restore-foreign-head": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "710f9888e911ec92b4f137b56c4e5f17f17fcf6c8385b7edae32b65956a63c99",
+        "log": "9b7b71a26d6f90569ebf37d51a5ed42eb056ded698a5f43087ebab66c8e17d21"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refused_restore": "foreign-head"
+    },
+    "restore-interrupted": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "251588736c015db40cadd78fbb25692fc194ed4fe583446b12088bf3d574d8d5",
+        "log": "e41c08fa477840a168e6f2204f559026209a5b3a7d12fb7733bc51bb4c389806"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "exact_original_index_sha256": "c6ab6b0be438f2b89b317a99964a1d451d2f984fdab310dc71143d55f010d575",
+      "exit": 0,
+      "index_only": false,
+      "preserved": true,
+      "restored": true,
+      "resumed_only_head_with_same_index_inode": true
+    },
+    "restore-late-archive": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "783abfd424d270d06cd6b86bf828f3212963d19b5c3255d1d970bb06fd68d5f7",
+        "log": "473a87a250ce0204ec230d8b265d0dedbdf28f777d3fa8b5b8f8bac3d68d5a2b"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refused_restore": "late-archive"
+    },
+    "restore-late-file": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "eb777273f3f4cf5f924bb5eb694412b00c5aca324115669e6c7d77c52ffc4568",
+        "log": "6cee5b63f897d587fba8bd38cb249de8675c5f03c6bafc98fb8f154133f611b2"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refused_restore": "late-file"
+    },
+    "restore-no-archive": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "3c565a76d7c9d5b06854a9cf032ea95be78c0d02f673322fb33df87997f992da",
+        "log": "d9dcff9f8a6e7b3d4e07dbe7cbfa45f0ba70555687ec3b0f666773050023cf85"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "exit": 0,
+      "preserved": true,
+      "refused_restore": "no-archive"
+    },
+    "restore-stage-only": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "ee77a738181e3ec4e0acf38ec2c2b682e7c346b436e3f58c8bdf0294a38481da",
+        "log": "228810b649b9fbb3e938aab8500eddb6fe7e45ef6de067ffc41881ddb324bd1d"
+      },
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "exact_original_index_sha256": "3552f3a781c5db6349b59ba96ff5b98ee83e49452ff5ec2021bbb46b5559f0a1",
+      "exit": 0,
+      "index_only": true,
+      "preserved": true,
+      "restored": true,
+      "resumed_only_head_with_same_index_inode": false
+    }
+  },
+  "source_patch_sha256": "38f2b69774f26ea18f6ae3e5ec88a91380feaa53c74755819dca892ee6300fde"
+}

@@ -714,12 +714,12 @@ def prepare_missing_file(stack, admin_fd, data):
 
 def read_finish_index_custody(stack, admin, admin_fd, archive, name, old_digest, target_digest):
     if absent(admin_fd, archive):
-        return None
+        return None, None
     directory = owned_directory(stack, admin / archive, private=True)
     need(exact_spelling(os.listdir(admin_fd), archive) and set(os.listdir(directory)) == {"record.json", "original-index"},
          "the completed-index custody directory contains unrelated files")
     raw, record_file = owned_file(directory, "record.json", limit=4096)
-    _, retained_file = owned_file(directory, "original-index", limit=16_777_216)
+    retained_bytes, retained_file = owned_file(directory, "original-index", limit=16_777_216)
     record = json.loads(raw, object_pairs_hook=unique_keys)
     need(isinstance(record, dict) and set(record) == {"schema", "receipt", "original", "target"} and
          record["schema"] == FINISH_INDEX_SCHEMA and record["receipt"] == name and
@@ -730,8 +730,8 @@ def read_finish_index_custody(stack, admin, admin_fd, archive, name, old_digest,
          all(stat.S_IMODE(item[3]) == 0o600 for item in (record_file, retained_file)) and
          os.path.samestat(os.fstat(directory), os.stat(archive, dir_fd=admin_fd, follow_symlinks=False)),
          "the completed-index custody does not match the recorded original index or target")
-    return {"original": record["original"], "directory": identity(os.fstat(directory)),
-            "record": record_file, "retained": retained_file}
+    return ({"original": record["original"], "directory": identity(os.fstat(directory)),
+             "record": record_file, "retained": retained_file}, retained_bytes)
 
 
 def save_finish_index_custody(admin, admin_fd, archive, record, original_bytes):
@@ -753,16 +753,20 @@ def save_finish_index_custody(admin, admin_fd, archive, record, original_bytes):
         MacFiles.sync(admin_fd)
 
 
-def finish_verified_checkout(stack, checkout, admin, admin_fd, name, entry, index_bytes, current, expected,
-                             verify_context, index_lock, owns_lock, transaction):
+def transition_verified_checkout(stack, checkout, admin, admin_fd, name, entry, index_bytes, current, expected,
+                                 verify_context, index_lock, owns_lock, transaction, *, restore, previous, history):
     original, target = entry["current"], entry["target"]
     before, after = (plain_tree(checkout, admin, revision) for revision in (original, target))
     verify_tree_spellings(before, after)
     need(before != after, "this checkout does not require an index transition")
     rows, split, _ = verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, index_bytes, len(original))
-    need(not split, "whole-step completion requires a regular non-split Git index")
+    need(not split, "whole-step recovery requires a regular non-split Git index")
     probe = replacement_index(stack, checkout, admin, target, after)
     target_bytes, target_file = owned_file(owned_directory(stack, probe.parent), probe.name, limit=16_777_216)
+    destination = original if restore else target
+    tree = before if restore else after
+    if restore:
+        probe = replacement_index(stack, checkout, admin, destination, tree)
     old_digest = entry["checkout"]["metadata"]["index"]
     archive = FINISH_INDEX_DIRECTORY + name
 
@@ -773,46 +777,56 @@ def finish_verified_checkout(stack, checkout, admin, admin_fd, name, entry, inde
     def worktree():
         parents = {}
         with ExitStack() as observed:
-            captured = verify_worktree(observed, checkout, admin, after, index=probe, alternate=after,
+            captured = verify_worktree(observed, checkout, admin, tree, index=probe, alternate=tree,
                                        parent_identities=parents)
         return [parents, {name: fingerprint for name, (_, _, fingerprint) in captured.items()}]
 
-    custody = read_custody()
-    staged = rows == stage_zero(after) and index_bytes == target_bytes
-    if staged:
+    custody, original_bytes = read_custody()
+    staged_target = rows == stage_zero(after) and index_bytes == target_bytes
+    staged_original = rows == stage_zero(before) and current[-1] == old_digest
+    staged = staged_original if restore else staged_target
+    head_moves = previous != destination
+    if restore:
+        need(custody is not None, "the interrupted step has no verified original index custody")
+        need(staged_target or (staged_original and index_bytes == original_bytes),
+             "the live index differs from both verified whole-step versions")
+        need(not staged or head_moves, "the original index and detached HEAD are already restored")
+    elif staged:
         need(custody is not None, "the staged target has no verified whole-step index custody")
     else:
-        need(rows == stage_zero(before) and current[-1] == old_digest and
+        need(staged_original and
              (custody is None or current == custody["original"]), "the Git index is not the recorded whole-step preimage")
+    desired_bytes = original_bytes if restore else target_bytes
     observed_worktree = worktree()
-    token = hashlib.sha256(json.dumps([name, current, target_file[-1], observed_worktree, custody], sort_keys=True).encode()).hexdigest()
-    report = {"state": "ready", "index": token, "entries": len(after), "staged": staged,
+    token_input = [name, previous, destination, current, target_file[-1], observed_worktree, custody, history]
+    token = hashlib.sha256(json.dumps(token_input, sort_keys=True).encode()).hexdigest()
+    report = {"state": "ready", "index": token, "entries": len(tree), "staged": staged, "head_moves": head_moves,
               "archive": str(admin / archive / "original-index")}
 
     def check_live(index_fingerprint, archive_snapshot):
         verify_context()
         need(owned_file(admin_fd, "index", limit=16_777_216)[1] == index_fingerprint and
-             read_custody() == archive_snapshot and worktree() == observed_worktree,
-             "the index, custody or verified target files changed after confirmation opened")
+             read_custody()[0] == archive_snapshot and worktree() == observed_worktree,
+             "the index, custody or verified working files changed after confirmation opened")
 
     check_live(current, custody)
     if expected is None:
         return report
-    need(expected == token and owns_lock(), "the index, custody or verified target files changed after confirmation opened")
+    need(expected == token and owns_lock(), "the index, custody or verified working files changed after confirmation opened")
     if not staged:
         if custody is None:
             save_finish_index_custody(admin, admin_fd, archive,
                                       {"schema": FINISH_INDEX_SCHEMA, "receipt": name,
                                        "original": current, "target": target_file[-1]}, index_bytes)
-            custody = read_custody()
+            custody, _ = read_custody()
             need(custody is not None and custody["original"] == current, "the original index custody changed")
         with os.fdopen(os.dup(index_lock), "wb") as output:
-            need(output.write(target_bytes) == len(target_bytes), "could not prepare the complete target index")
+            need(output.write(desired_bytes) == len(desired_bytes), "could not prepare the complete recorded index")
             output.flush()
             MacFiles.sync(output.fileno())
         prepared, prepared_file = owned_file(admin_fd, "index.lock", limit=16_777_216)
         check_live(current, custody)
-        need(prepared == target_bytes and owns_lock() and
+        need(prepared == desired_bytes and owns_lock() and
              owned_file(admin_fd, "index.lock", limit=16_777_216)[1] == prepared_file,
              "the prepared index lock changed before staging")
         os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)
@@ -822,14 +836,18 @@ def finish_verified_checkout(stack, checkout, admin, admin_fd, name, entry, inde
             current = prepared_file
             check_live(current, custody)
         except (OSError, Refused) as error:
-            raise Refused(f"The index has been staged. HEAD stayed at the original commit. "
+            unmoved = "target" if previous == target else "original"
+            raise Refused(f"The index has been staged. HEAD stayed at the {unmoved} commit. "
                           f"Inspect the exact recovery receipt before resuming. {error}") from error
-    need(owns_lock(), "the index lock changed before advancing detached HEAD")
-    transaction.publish()
-    need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (target + "\n").encode() and
-         owned_file(admin_fd, "index", limit=16_777_216)[1] == current and read_custody() == custody and
+    need(owns_lock(), "the index lock changed before verifying detached HEAD")
+    if head_moves:
+        transaction.publish()
+    else:
+        transaction.release()
+    need(owned_file(admin_fd, "HEAD", limit=1024)[0] == (destination + "\n").encode() and
+         owned_file(admin_fd, "index", limit=16_777_216)[1] == current and read_custody()[0] == custody and
          worktree() == observed_worktree, "verify the published detached HEAD and index before continuing")
-    return {**report, "state": "whole-checkout-finished"}
+    return {**report, "state": "whole-checkout-restored" if restore else "whole-checkout-finished"}
 
 
 def outer_missing_parent(checkout, name):
@@ -1488,7 +1506,8 @@ def complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, befo
 def recover_partial(root, name, expected=None, *, operation, output=None, shared_index_backup=None):
     rewind = operation == "rewind"
     finish_index = operation == "finish-index"
-    finish_whole = operation == "finish-whole"
+    restore_whole = operation == "restore-whole"
+    whole_transition = restore_whole or operation == "finish-whole"
     restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
     recover_shared = operation == "recover-shared-index"
@@ -1530,8 +1549,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
         relative = checkout.relative_to(parent).as_posix()
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
-        destination = original if rewind or restore_index or recover_original else target
-        if restage or restore_worktree or exporting or recover_shared:
+        destination = original if rewind or restore_index or recover_original or restore_whole else target
+        if restage or restore_worktree or exporting or recover_shared or restore_whole:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
             previous = head.rstrip(b"\n").decode()
@@ -1541,19 +1560,28 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
         previous_head = (previous + "\n").encode()
         git(checkout, admin, "merge-base", "--is-ancestor", original, target)
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
+        if restore_whole:
+            git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{target}^{{tree}}")
         if expected is not None and not exporting:
             index_lock, owns_lock = hold_index_lock(stack, admin_fd)
-            ref_action = f"verify HEAD {previous}" if restage or restore_worktree or recover_shared else f"update HEAD {destination} {previous}"
+            verify_only = restage or restore_worktree or recover_shared or (restore_whole and previous == destination)
+            ref_action = f"verify HEAD {previous}" if verify_only else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
                 f"option no-deref\n{ref_action}\n")
         else:
             index_lock = owns_lock = transaction = None
+        reflog_witness = None
         if published_head:
             logs = owned_directory(stack, admin / "logs")
-            history, _ = owned_file(logs, "HEAD", limit=1_048_576)
+            history, history_file = owned_file(logs, "HEAD", limit=1_048_576)
             prefix = f"{original} {target} ".encode()
-            need(history.endswith(b"\n") and history[:-1].rsplit(b"\n", 1)[-1].startswith(prefix),
+            last = history[:-1].rsplit(b"\n", 1)[-1]
+            need(history.endswith(b"\n") and last.startswith(prefix),
                  "last HEAD transition differs from the recorded checkout")
+            if restore_whole:
+                need(last.endswith(f"\tGodot Kotlin finish-whole recorded step {name}".encode()),
+                     "the last detached HEAD update was not the verified whole-step completion")
+                reflog_witness = history_file
         def verify_repository_metadata(record, repo, repo_admin, descriptor):
             need(os.path.samestat(os.fstat(descriptor), repo_admin.lstat()), "repository administration changed")
             for key in ("config", "HEAD", "index"):
@@ -1571,7 +1599,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
              "parent index no longer records the target Gitlink")
         index_bytes, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if finish_whole:
+        if whole_transition:
             def verify_whole_context():
                 verify_directory_binding(root, root_fd, directory)
                 _, current_names = records(directory)
@@ -1584,9 +1612,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                      owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
                      git(parent, parent_admin, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", relative) == link,
                      "the submodule checkout identity, detached HEAD or parent Gitlink changed")
+                if reflog_witness is not None:
+                    need(owned_file(logs, "HEAD", limit=1_048_576)[1] == reflog_witness,
+                         "the recorded HEAD history changed after confirmation opened")
 
-            return finish_verified_checkout(stack, checkout, admin, admin_fd, name, entry, index_bytes, fingerprint,
-                                            expected, verify_whole_context, index_lock, owns_lock, transaction)
+            return transition_verified_checkout(stack, checkout, admin, admin_fd, name, entry, index_bytes, fingerprint,
+                                                expected, verify_whole_context, index_lock, owns_lock, transaction,
+                                                restore=restore_whole, previous=previous, history=reflog_witness)
         if not (mixed_index or exporting or restore_worktree or recover_shared):
             if finish_index:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
@@ -2453,6 +2485,8 @@ def main():
     options.add_argument("--finish-index", nargs=2)
     options.add_argument("--inspect-finish-whole")
     options.add_argument("--finish-whole", nargs=2)
+    options.add_argument("--inspect-restore-whole")
+    options.add_argument("--restore-whole", nargs=2)
     options.add_argument("--inspect-missing-target-file")
     options.add_argument("--recover-target-file", nargs=2)
     options.add_argument("--inspect-missing-original-file")
@@ -2502,6 +2536,10 @@ def main():
             result = recover_partial(args.project, args.inspect_finish_whole, operation="finish-whole")
         elif args.finish_whole:
             result = recover_partial(args.project, *args.finish_whole, operation="finish-whole")
+        elif args.inspect_restore_whole:
+            result = recover_partial(args.project, args.inspect_restore_whole, operation="restore-whole")
+        elif args.restore_whole:
+            result = recover_partial(args.project, *args.restore_whole, operation="restore-whole")
         elif args.inspect_missing_target_file:
             result = recover_partial(args.project, args.inspect_missing_target_file, operation="recover-target-file")
         elif args.recover_target_file:

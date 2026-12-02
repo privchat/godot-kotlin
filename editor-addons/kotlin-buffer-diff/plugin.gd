@@ -30,6 +30,7 @@ const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for 
 const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
 const SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL := "Recover Missing Submodule Shared Index"
 const SUBMODULE_FINISH_WHOLE_MENU_LABEL := "Finish Complete Interrupted Submodule Step"
+const SUBMODULE_RESTORE_WHOLE_MENU_LABEL := "Restore Complete Interrupted Submodule Step"
 const SUBMODULE_RESTORE_SHARED_INDEX_BACKUP_LABEL := "Restore Submodule Shared Index from Backup"
 const SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Target Directory"
 const SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Original Directory"
@@ -100,6 +101,12 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 		"prompt": "Verify all target files, finish staging, then advance detached HEAD. Working files stay in place.",
 		"success": "Finished the interrupted submodule index and detached HEAD: ",
 		"refusal": "Git refused to finish the complete interrupted submodule step. ",
+	},
+	"restore-whole": {
+		"title": SUBMODULE_RESTORE_WHOLE_MENU_LABEL, "state": "whole-checkout-restored",
+		"prompt": "Verify all original files, restore the exact original index, then move detached HEAD back. Working files stay in place.",
+		"success": "Restored the interrupted submodule index and detached HEAD: ",
+		"refusal": "Git refused to restore the complete interrupted submodule step. ",
 	},
 	"recover-shared-index": {
 		"title": SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL, "state": "shared-index-recovered",
@@ -196,6 +203,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
 	add_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-whole"))
+	add_tool_menu_item(SUBMODULE_RESTORE_WHOLE_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-whole"))
 	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind("rewind"))
 	add_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-index"))
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
@@ -241,6 +249,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RESTORE_WHOLE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
@@ -954,7 +963,7 @@ func _apply_submodule_step() -> void:
 		var action: Dictionary = SUBMODULE_PARTIAL_ACTIONS[mode]
 		var result := LinkedPull.partial_submodule_step(receipt, mode, step["partial_index"], step.get("shared_index_backup", ""))
 		if result.get("state") == action["state"]:
-			if mode == "finish-whole":
+			if mode in ["finish-whole", "restore-whole"]:
 				if result.get("archive") != step["index_archive"] or int(result.get("entries", 0)) != step["index_entries"]:
 					_show_result(action["refusal"] + "The index custody differs from the confirmed record.")
 					return
@@ -1198,9 +1207,9 @@ func _confirm_partial_submodule_step(mode: String = "finish", backup: String = "
 		return
 	_submodule_step = {"plan": receipt["plan"], "paths": receipt["paths"], "entry": receipt["entry"],
 		"recovery": receipt["record"], "partial_index": index, "partial_mode": mode}
-	var reverse := mode in ["rewind", "restore-index", "recover-original-file", "recover-original-directory", "complete-original-file"]
+	var reverse := mode in ["rewind", "restore-index", "restore-whole", "recover-original-file", "recover-original-directory", "complete-original-file"]
 	var prompt: String = action["prompt"]
-	if mode == "finish-whole":
+	if mode in ["finish-whole", "restore-whole"]:
 		var archive: String = inspected.get("archive", "")
 		var entries := int(inspected.get("entries", 0))
 		if not archive.begins_with("/") or entries < 1 or entries > 128:
@@ -1209,9 +1218,14 @@ func _confirm_partial_submodule_step(mode: String = "finish", backup: String = "
 			return
 		_submodule_step["index_archive"] = archive
 		_submodule_step["index_entries"] = entries
-		if inspected.get("staged", false):
+		if mode == "restore-whole":
+			if not inspected.get("head_moves", true):
+				prompt = "Detached HEAD is at the original commit. Only the exact original index will be restored."
+			elif inspected.get("staged", false):
+				prompt = "The verified original index is already restored. Only detached HEAD will move back."
+		elif inspected.get("staged", false):
 			prompt = "The verified target index is already staged. Only detached HEAD will advance."
-		prompt += "\nVerified target entries: %d\nOriginal index copy: %s" % [entries, archive]
+		prompt += "\nVerified %s entries: %d\nOriginal index copy: %s" % ["original" if reverse else "target", entries, archive]
 	elif mode == "repair-index":
 		var head: String = inspected.get("head", "")
 		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:

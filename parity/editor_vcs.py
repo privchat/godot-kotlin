@@ -2252,6 +2252,7 @@ const GROUP_UNDO := "Restore Previous Recorded Submodule in Group"
 const ROLLBACK := "Restore Original Recorded Submodule Checkout"
 const FINISH_PARTIAL := "Finish Interrupted Detached Submodule Checkout"
 const FINISH_WHOLE := "Finish Complete Interrupted Submodule Step"
+const RESTORE_WHOLE := "Restore Complete Interrupted Submodule Step"
 const REWIND_PARTIAL := "Restore Detached Submodule HEAD for Original Files"
 const RESTORE_INDEX := "Restore Recorded Submodule Index for Original Files"
 const FINISH_INDEX := "Finish Recorded Submodule Index for Target Files"
@@ -3141,30 +3142,45 @@ func _recover_missing_shared_index(plan: Dictionary, paths: PackedStringArray) -
 
 
 func _finish_whole_checkout(plan: Dictionary, paths: PackedStringArray) -> bool:
-    if not _menu(FINISH_WHOLE, true):
-        print("VCS_FINISH_WHOLE_MENU missing registered complete-step menu")
+    var restoring: bool = plan.receipt_phase == "restore-whole-checkout"
+    if not _menu(RESTORE_WHOLE if restoring else FINISH_WHOLE, true):
+        print("VCS_WHOLE_MENU missing registered ", "restore" if restoring else "finish", " complete-step menu")
         return false
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
-    var refusal := "Git refused to finish the complete interrupted submodule step."
+    var refusal := "Git refused to %s the complete interrupted submodule step." % ("restore" if restoring else "finish")
     if plan.has("whole_preview_refusal"):
         return dialog == null and _panel().begins_with(refusal) and String(plan.whole_preview_refusal) in _panel()
     var prompt := "Only detached HEAD will advance." if plan.get("whole_staged", false) else "finish staging, then advance detached HEAD"
-    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Finish Checkout" \
+    var commit_pair := "%s → %s" % [plan.current, plan.target]
+    if restoring:
+        commit_pair = "%s → %s" % [plan.target, plan.current]
+        if plan.get("whole_index_only", false):
+            prompt = "Only the exact original index will be restored."
+        elif plan.get("whole_staged", false):
+            prompt = "Only detached HEAD will move back."
+        else:
+            prompt = "restore the exact original index, then move detached HEAD back."
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != ("Restore Original Checkout" if restoring else "Finish Checkout") \
             or plan.record_name not in dialog.dialog_text or paths[0] not in dialog.dialog_text \
-            or ("%s → %s" % [plan.current, plan.target]) not in dialog.dialog_text or prompt not in dialog.dialog_text \
+            or commit_pair not in dialog.dialog_text or prompt not in dialog.dialog_text \
             or String(plan.whole_archive) not in dialog.dialog_text:
         print("VCS_FINISH_WHOLE_PREVIEW ", _panel())
         return false
     if plan.get("whole_cancel", false):
         dialog.get_cancel_button().pressed.emit()
         await get_tree().process_frame
-        return not dialog.visible and not FileAccess.file_exists(plan.whole_archive)
+        return not dialog.visible and FileAccess.file_exists(plan.whole_archive) == restoring
     if plan.has("whole_late_edit") and not _replace("res://" + paths[0] + "/asset.txt", String(plan.whole_late_edit).to_utf8_buffer()):
         return false
+    if plan.has("whole_archive_replacement"):
+        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+        if OS.execute(python, ["-I", "-S", "-c", "import os, sys; os.replace(sys.argv[1], sys.argv[2])",
+                plan.whole_archive_replacement, plan.whole_archive]) != 0:
+            return false
     dialog.get_ok_button().pressed.emit()
     if plan.has("whole_apply_refusal"):
         return _panel().begins_with(refusal) and String(plan.whole_apply_refusal) in _panel()
-    return _panel().begins_with("Finished the interrupted submodule index and detached HEAD: " + paths[0]) \
+    return _panel().begins_with(("Restored" if restoring else "Finished") + " the interrupted submodule index and detached HEAD: " + paths[0]) \
         and String(plan.record_name) in _panel() and String(plan.whole_archive) in _panel()
 
 
@@ -3187,7 +3203,7 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     elif plan.receipt_phase == "recover-shared-index":
         ok = await _recover_missing_shared_index(plan, paths)
         displayed = _panel()
-    elif plan.receipt_phase == "finish-whole-checkout":
+    elif plan.receipt_phase in ["finish-whole-checkout", "restore-whole-checkout"]:
         ok = await _finish_whole_checkout(plan, paths)
         displayed = _panel()
     elif plan.receipt_phase in ["complete-target-file", "complete-original-file"]:
@@ -6993,6 +7009,108 @@ def verify_missing_recorded_shared_index(engine, root, payload, child, admin, gi
             "base_tree": "target" if selected == target else "original", "old_repair_exit": failed_repair[0]}
 
 
+def inject_whole_index_boundary(tool, injection):
+    source = tool.read_text()
+    marker = '        os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)\n        try:\n'
+    assert source.count(marker) == 1
+    replace, follow = marker.splitlines(keepends=True)
+    tool.write_text(source.replace(marker, replace + injection + follow))
+    return source
+
+
+def wait_for_whole_ref_release(admin):
+    deadline = time.monotonic() + 4
+    while (admin / "HEAD.lock").exists() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert not (admin / "HEAD.lock").exists() and not (admin / "index.lock").exists()
+
+
+def verify_restore_whole_checkout(root, payload, child, admin, git_snapshot, options, receipt, archive, old_index, menu, exits):
+    case = payload["case"].removeprefix("receipt-before-finish-whole-restore-")
+    original, target = payload["current"], payload["target"]
+    primary, head, reflog = (admin / name for name in ("index", "HEAD", "logs/HEAD"))
+    stage_only = case == "stage-only"
+    expected_head = original if stage_only else target
+    assert git(child, "rev-parse", "HEAD").strip() == expected_head and archive.read_bytes() == old_index, case
+    private_index = root.parent / "whole-original-index"
+    private_index.write_bytes(primary.read_bytes())
+    subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", original], check=True,
+                   env=dict(os.environ, GIT_INDEX_FILE=str(private_index)), timeout=10)
+    private_index.unlink()
+    if case == "foreign-head":
+        git(child, "update-ref", "--no-deref", "-m", "fixture unowned reverse transition", "HEAD", original, target)
+        git(child, "update-ref", "--no-deref", "-m", "fixture unowned target transition", "HEAD", target, original)
+
+    before = git_snapshot()
+    receipt_before = receipt.lstat().st_ino, receipt.read_bytes()
+    archive_before = archive.lstat().st_ino, archive.read_bytes()
+    worktree = {path: (path.lstat().st_ino, path.read_bytes()) for path in child.rglob("*") if path.is_file()}
+    restored_menu = {"receipt_phase": "restore-whole-checkout", "whole_index_only": stage_only}
+
+    def custody(allowed=(), archived=archive):
+        after = git_snapshot()
+        assert before[1:] == after[1:] and set(before[0]) == set(after[0]), case
+        assert {path for path in before[0] if before[0][path] != after[0][path]} <= set(allowed), case
+        assert (receipt.lstat().st_ino, receipt.read_bytes()) == receipt_before, case
+        assert (archived.lstat().st_ino, archived.read_bytes()) == archive_before, case
+        assert {path: (path.lstat().st_ino, path.read_bytes()) for path in child.rglob("*") if path.is_file()} == worktree, case
+
+    if case in ("no-archive", "foreign-head"):
+        if case == "no-archive":
+            parked = archive.parent.with_name("fixture-retained-original-index-directory")
+            archive.parent.rename(parked)
+            source = parked / archive.name
+            reason = "no verified original index custody"
+        else:
+            source = archive
+            reason = "was not the verified whole-step completion"
+        menu(**restored_menu, whole_preview_refusal=reason)
+        custody(archived=source)
+        return {"editor_exits": exits, "preserved": True, "refused_restore": case}
+    if case in ("late-file", "late-archive"):
+        if case == "late-archive":
+            rival = root.parent / "fixture-late-original-index"
+            rival.write_bytes(old_index)
+            rival.chmod(0o600)
+            menu(**restored_menu, whole_archive_replacement=str(rival), whole_apply_refusal="changed after confirmation opened")
+            assert archive.lstat().st_ino != archive_before[0], case
+            archive_before = archive.lstat().st_ino, old_index
+            custody()
+        else:
+            late_file = child / "asset.txt"
+            late_edit = "user edit to original working file after preview"
+            menu(**restored_menu, whole_late_edit=late_edit, whole_apply_refusal="submodule file bytes differ")
+            worktree[late_file] = late_file.lstat().st_ino, late_edit.encode()
+            custody((late_file,))
+        return {"editor_exits": exits, "preserved": True, "refused_restore": case}
+    if case == "interrupted":
+        tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
+        boundary = root.parent / "whole-original-index-published"
+        original_tool = inject_whole_index_boundary(tool, f"        Path({str(boundary)!r}).touch()\n        os.kill(os.getpid(), 9)\n")
+        menu(**restored_menu, whole_apply_refusal="tool produced no usable report")
+        tool.write_text(original_tool)
+        wait_for_whole_ref_release(admin)
+        assert boundary.exists() and primary.read_bytes() == old_index and head.read_text().strip() == target, case
+        custody((primary,))
+        before = git_snapshot()
+        preserved_inode = primary.lstat().st_ino
+        menu(**restored_menu, whole_staged=True)
+        assert primary.lstat().st_ino == preserved_inode, case
+        custody((head, reflog))
+    else:
+        menu(**restored_menu, whole_cancel=True)
+        custody()
+        menu(**restored_menu)
+        custody((primary,) if stage_only else (primary, head, reflog))
+    assert git(child, "rev-parse", "HEAD").strip() == original and primary.read_bytes() == old_index, case
+    assert git(child, "diff", "--cached", "--quiet", original) == "", case
+    menu(**restored_menu, whole_preview_refusal="already restored")
+    assert primary.read_bytes() == old_index and not (admin / "HEAD.lock").exists() and not (admin / "index.lock").exists(), case
+    return {"editor_exits": exits, "preserved": True, "restored": True, "index_only": stage_only,
+            "exact_original_index_sha256": hashlib.sha256(old_index).hexdigest(),
+            "resumed_only_head_with_same_index_inode": case == "interrupted"}
+
+
 def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, options, receipt):
     case = payload["case"].removeprefix("receipt-before-finish-whole-")
     original, target = payload["current"], payload["target"]
@@ -7013,7 +7131,8 @@ def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, opt
         (root / "submodule-checkout.json").write_text(json.dumps({**payload, "record_name": receipt.name,
             "expected_receipt": "", "receipt_phase": "finish-whole-checkout", "whole_archive": str(archive), **fields}))
         observed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
-        assert "phase=finish-whole-checkout cleanup=true ok=true" in observed["output"], case
+        phase = fields.get("receipt_phase", "finish-whole-checkout")
+        assert f"phase={phase} cleanup=true ok=true" in observed["output"], case
         assert "ERROR:" not in observed["output"], case
         exits.append(observed["exit"])
 
@@ -7042,13 +7161,10 @@ def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, opt
         assert not archive.exists() and git(child, "rev-parse", "HEAD").strip() == original, case
         return {"editor_exits": exits, "preserved": True, "refusal": case}
 
-    interrupted = case in ("interrupted", "relock", "tampered")
+    interrupted = case in ("interrupted", "relock", "tampered", "restore-stage-only")
     staged_identity = None
     if interrupted:
         tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
-        source = tool.read_text()
-        marker = '        os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)\n        try:\n'
-        assert source.count(marker) == 1, case
         witness = root.parent / "whole-after-index-publication"
         injection = f"        Path({str(witness)!r}).write_text('index was published')\n"
         if case == "relock":
@@ -7060,8 +7176,7 @@ def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, opt
         else:
             injection += "        os.kill(os.getpid(), 9)\n"
             reason = "tool produced no usable report"
-        replace, follow = marker.splitlines(keepends=True)
-        tool.write_text(source.replace(marker, replace + injection + follow))
+        source = inject_whole_index_boundary(tool, injection)
         menu(whole_apply_refusal=reason)
         tool.write_text(source)
         assert witness.read_text() == "index was published", case
@@ -7074,10 +7189,9 @@ def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, opt
             independent = admin / "index.lock"
             assert independent.read_bytes() == b"independent Git writer owns this lock", case
             independent.unlink()
-        deadline = time.monotonic() + 4
-        while (admin / "HEAD.lock").exists() and time.monotonic() < deadline:
-            time.sleep(0.02)
-        assert not (admin / "HEAD.lock").exists() and not (admin / "index.lock").exists(), case
+        wait_for_whole_ref_release(admin)
+        if case == "restore-stage-only":
+            return verify_restore_whole_checkout(root, payload, child, admin, git_snapshot, options, receipt, archive, old_index, menu, exits)
         before = git_snapshot()
         staged_identity = primary.lstat().st_ino
         if case == "tampered":
@@ -7097,6 +7211,8 @@ def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, opt
     assert archive.read_bytes() == old_index and not (admin / "index.lock").exists() and not (admin / "HEAD.lock").exists(), case
     log = admin / "logs/HEAD"
     protected(before, (admin / "HEAD", log) if interrupted else (primary, admin / "HEAD", log))
+    if case.startswith("restore-"):
+        return verify_restore_whole_checkout(root, payload, child, admin, git_snapshot, options, receipt, archive, old_index, menu, exits)
     return {"editor_exits": exits, "preserved": True, "finished": True, "original_index_preserved": True,
             "retained_index_sha256": hashlib.sha256(old_index).hexdigest(), "resumed": interrupted,
             "only_head_changed_on_resume": interrupted, "fault": case if interrupted else None}
@@ -9987,6 +10103,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-finish-index-paths-only", action="store_true")
     parser.add_argument("--submodule-step-finish-index-before-head-only", action="store_true")
     parser.add_argument("--submodule-step-finish-whole", choices=("complete", "interrupted", "relock", "tampered", "late-file", "foreign"))
+    parser.add_argument("--submodule-step-restore-whole", choices=("complete", "stage-only", "interrupted", "late-file", "late-archive", "no-archive", "foreign-head"))
     parser.add_argument("--submodule-step-restore-index-paths-only", action="store_true")
     parser.add_argument("--submodule-step-restore-index-before-rewind-only", action="store_true")
     parser.add_argument("--submodule-step-recover-missing-target-only", action="store_true")
@@ -10109,7 +10226,7 @@ def main() -> int:
                 args.submodule_step_receipt_only or args.submodule_step_retry_only or args.submodule_step_rollback_only or
                 args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or args.submodule_step_finish_index_only or
                 args.submodule_step_finish_index_paths_only or args.submodule_step_restore_index_paths_only or
-                args.submodule_step_finish_index_before_head_only or args.submodule_step_finish_whole or
+                args.submodule_step_finish_index_before_head_only or args.submodule_step_finish_whole or args.submodule_step_restore_whole or
                 args.submodule_step_restore_index_before_rewind_only or
                 args.submodule_step_recover_missing_target_only or args.submodule_step_recover_missing_nested_target_only or
                 args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_file_only or
@@ -10285,6 +10402,8 @@ def main() -> int:
                 cases = ("receipt-before-missing-shared-index-" + args.submodule_step_recover_shared_index,)
             if args.submodule_step_finish_whole:
                 cases = ("receipt-before-finish-whole-" + args.submodule_step_finish_whole,)
+            if args.submodule_step_restore_whole:
+                cases = ("receipt-before-finish-whole-restore-" + args.submodule_step_restore_whole,)
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:
@@ -10304,7 +10423,7 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=("finish-whole" if args.submodule_step_finish_whole else
+                                                     step_restage=("finish-whole" if args.submodule_step_finish_whole or args.submodule_step_restore_whole else
                                                                    "recover-shared-index" if args.submodule_step_recover_shared_index else
                                                                    "recover-missing-with-mixed-staging" if args.submodule_step_recover_missing_with_mixed_staging_only else
                                                                    "recover-bounded-missing" if args.submodule_step_recover_bounded_missing_only else

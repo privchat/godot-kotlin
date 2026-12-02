@@ -14833,6 +14833,9 @@ def main():
         for mode in ("complete", "interrupted", "relock", "tampered", "late-file", "foreign"):
             recovery_cases.append(("editor-vcs-submodule-finish-whole-" + mode, 180,
                                    "--submodule-step-finish-whole", mode))
+        for mode in ("complete", "stage-only", "interrupted", "late-file", "late-archive", "no-archive", "foreign-head"):
+            recovery_cases.append(("editor-vcs-submodule-restore-whole-" + mode, 180,
+                                   "--submodule-step-restore-whole", mode))
         # Each recovery probe uses its own checkout and Godot home. Emit the results
         # in the same order and finish this whole group before other suites use the engine.
         def verify_recovery(case):

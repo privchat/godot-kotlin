@@ -1,0 +1,5 @@
+# Restore a complete interrupted submodule step
+
+The previous editor finished the forward step but failed to locate a single reverse Tools action. The candidate restores the exact archived original index in a temporary native Git submodule with its original working tree already in place. If detached HEAD is still at the original commit, the same action leaves HEAD and its reflog unchanged. Otherwise, it verifies the exact prior completion reflog, restores the original index, and then moves HEAD back.
+
+The interruption fixture sends SIGKILL to the actual recovery helper immediately after the original index is published. Reopening the editor advances only HEAD back to the original commit, preserving the published index inode and bytes. The original index copy, working file contents and inodes, named refs, other repositories and recovery receipt are preserved. The action refuses missing custody, a same-byte archive inode replacement after preview, an unrelated HEAD update and a late working-file edit. The seven reverse modes and six forward controls all succeeded using the signed official beta3 editor. [Manifest](manifest.json) · [Raw logs and JSON](raw.zip)
