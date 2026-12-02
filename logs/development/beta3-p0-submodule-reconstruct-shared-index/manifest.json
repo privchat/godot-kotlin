@@ -1,0 +1,193 @@
+{
+  "candidate_base": "4db09edf2416cba7c3ce8b88fe55ca175d3f51e6",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "debug_dylib_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "native_build_scope": "Read-only copy of the signed R143 editor and Debug artifact. No native sources changed.",
+  "command": "python3 -B parity/editor_vcs.py --submodule-step-recover-shared-index <mode> --evidence <json>",
+  "raw_sha256": "7320229278d924a05d66286b1fee342e4786ad2f34af84c66a44f8c3aec69f08",
+  "source_sha256": {
+    "submodule_step_receipt.py": "a9c5f1fd36a828ba91ddc141674abbf2d9382d16fd0841fb6da844f864d8510b",
+    "parity/editor_vcs.py": "490b3e33f5c6efaa7f6e59133fdfcb17fab20ee8d2c49b5f9ad21802964bb33c",
+    "dev.py": "7325f7be6ab8ef6c41e43626297370dd433a271826f8ddc11edb28f57bcb86cd",
+    "editor-addons/kotlin-buffer-diff/plugin.gd": "2ebd62e39d35cf1b06e4a9dcd7c5a6a5631e17ad542749582c2c9c114b373176",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "178ce4d59b6895f638e0591f3a62f8e18818d6738e1ad2458d68ec12b9db2073"
+  },
+  "cli_cases": {
+    "original": {
+      "shard": "sharedindex.9d7ebabcf036feec962599d803ffcb63f892973b",
+      "sha256": "30f661a04ec01502ad105d8c6c90c941ede2a25b0a404810eaa8e406a6f9633a",
+      "entries": 2,
+      "preserved": true,
+      "base_tree": "original",
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "output_sha256": "5de9f470a4eba2eccd8162e21a1220211df3785f2718b25c76512578b3349446",
+      "evidence_sha256": "b5df9ad8caf26fe549f00ca3ad79ac5a755a2d264b61e3b806f0ccaf1333500c"
+    },
+    "target": {
+      "shard": "sharedindex.42857f8a2a2ed013593146f238296262f8481649",
+      "sha256": "e44ad5aad3fb471fcac9e9d6944a8042ff785e287e6fa490929e1683bcf2f524",
+      "entries": 2,
+      "preserved": true,
+      "base_tree": "target",
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "output_sha256": "ed37e06226978c6f688bc19532987063c724e596e52a3e06785b791307f8048c",
+      "evidence_sha256": "a4eb673fcf5d00ceac53c83d88b56f577feaf3c075ac3a2a8fc34a4b33d0bb06"
+    },
+    "refusals": {
+      "refused_lock": true,
+      "refused_occupied": true,
+      "refused_grant": true,
+      "refused_primary_replacement": true,
+      "preserved": true,
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "output_sha256": "bbb464955225bab32aef8ae0ef29129c2c73c107c7888931529d1b33c583cdbb",
+      "evidence_sha256": "261a44ff5381904d5ef1e1a46491a3c65fa94fbe7bd1ec3ce7a926013fd6f78f"
+    },
+    "stats": {
+      "refused_unknown_base": true,
+      "refused_foreign_stage": false,
+      "preserved": true,
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "output_sha256": "0b2ff40e2d431f7dc535c4d0fc3c1dff3108e55cdb6613fc238a1503f464dde4",
+      "evidence_sha256": "2d5f0eff0a9da6c48b03d094dce32b00f179162223801c83585fc8f5e8aa0674"
+    },
+    "foreign": {
+      "refused_unknown_base": false,
+      "refused_foreign_stage": true,
+      "preserved": true,
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "output_sha256": "a36398bb79bf4e9eee7eea61bfd865949e36dfaebf15e1342e270a703c67e631",
+      "evidence_sha256": "d4a0de5245fe279200cb620a3112f3c4fe3f18a8215bcb361bbcf3db858c737e"
+    }
+  },
+  "menu_cases": {
+    "original": {
+      "shard": "sharedindex.9d7ebabcf036feec962599d803ffcb63f892973b",
+      "sha256": "30f661a04ec01502ad105d8c6c90c941ede2a25b0a404810eaa8e406a6f9633a",
+      "entries": 2,
+      "preserved": true,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "menu_cancel_preserved": true,
+      "base_tree": "original",
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 2,
+      "output_sha256": "898b06fbf54f87626ea1db5898c2bd954108285e3dde1d44af403c6861df74a6",
+      "evidence_sha256": "c061dba5c519bfa84b04b9ed529a1b23a7397c72a324b809f418ec5c72435317"
+    },
+    "target": {
+      "shard": "sharedindex.42857f8a2a2ed013593146f238296262f8481649",
+      "sha256": "e44ad5aad3fb471fcac9e9d6944a8042ff785e287e6fa490929e1683bcf2f524",
+      "entries": 2,
+      "preserved": true,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "menu_cancel_preserved": true,
+      "base_tree": "target",
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 2,
+      "output_sha256": "401321a67cff6ee80573acc4db1359e4f490ed3a45effaeac16788cc292baa7c",
+      "evidence_sha256": "8b4af998e3f81b7f887cc6cf0ee3f4ce0c3353e69ffc2337f344b1504335fed0"
+    },
+    "refusals": {
+      "refused_lock": true,
+      "refused_occupied": true,
+      "refused_grant": true,
+      "refused_primary_replacement": true,
+      "preserved": true,
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 0,
+      "output_sha256": "48537671078bb871541fe7c48cadefff91102004ec8f8f84ca869d8288d4b03a",
+      "evidence_sha256": "261a44ff5381904d5ef1e1a46491a3c65fa94fbe7bd1ec3ce7a926013fd6f78f"
+    },
+    "stats": {
+      "refused_unknown_base": true,
+      "refused_foreign_stage": false,
+      "preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 1,
+      "output_sha256": "be0b404cf068a2ba98828d99eaa550c4b075f973ae93bd17a1ceb26dd22044ee",
+      "evidence_sha256": "ecfdc4b6686148973c0106a4e519b38290ac597a98dce04598039e020100cd1f"
+    },
+    "foreign": {
+      "refused_unknown_base": false,
+      "refused_foreign_stage": true,
+      "preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 1,
+      "output_sha256": "db9cb2df6c710f0e0c0d45ef57b1ed1a853d3cdf6d992018c87744e95a697566",
+      "evidence_sha256": "1fe3e4ae1dade5dd642e13503f9d1b7a3cd810c5a354f15d5252aa22ee863388"
+    },
+    "menu-primary": {
+      "late_menu_primary_refused": true,
+      "late_menu_occupant_refused": false,
+      "preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 1,
+      "output_sha256": "7025555b65ad8c205e5a9584c44337e920950cfe7a7f82674523bf083a77f63c",
+      "evidence_sha256": "81ee33d27f6dbd94036366d0521ea6cecb5d6f423bfe1c9dd8a186bd47adf1a4"
+    },
+    "menu-occupied": {
+      "late_menu_primary_refused": false,
+      "late_menu_occupant_refused": true,
+      "preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "old_repair_exit": 1,
+      "interruption_exit": -9,
+      "exit": 0,
+      "native_missing_index_exit": 128,
+      "menu_actions": 1,
+      "output_sha256": "b92774374d441d1bd48c9e850a39a8eb4bba0c83c32fa7dbfe045839d01ca46d",
+      "evidence_sha256": "7755fcfc6d19fcd52821285be00ea09a921f461a07f0ba60ae9f24727c7eeccf"
+    }
+  }
+}

@@ -375,6 +375,41 @@ def verify_file_recovery_index(stack, checkout, admin, admin_fd, before, after, 
     return staged, {active.name: fingerprints[active.name]}, prepared
 
 
+def find_recorded_shared_index(stack, checkout, admin_fd, before, after, primary, oid_length):
+    """Find an exact content-addressed base for the untouched split delta."""
+    algorithm = "sha1" if oid_length == 40 else "sha256"
+    width = oid_length // 2
+    for tree in (before, after):
+        probe = new_probe_index(stack).parent
+        git(checkout, None, "init", "--quiet", "--bare", "--template=", f"--object-format={algorithm}", str(probe))
+        rows = b"".join(b"100644 " + tree[path] + b"\t" + path + b"\0" for path in sorted(tree))
+        git(checkout, probe, "-c", "index.version=2", "update-index", "-z", "--index-info", input_data=rows)
+        git(checkout, probe, "-c", "splitIndex.sharedIndexExpire=never", "update-index", "--split-index")
+        shards = tuple(probe.glob("sharedindex.*"))
+        need(len(shards) == 1, "Git did not generate one deterministic shared index")
+        shard, = shards
+        name = shard.name
+        contents, _ = owned_file(owned_directory(stack, probe), name, limit=16_777_216)
+        need(contents[-width:].hex() == name.removeprefix("sharedindex.") and
+             hashlib.new(algorithm, contents[:-width]).digest() == contents[-width:],
+             "generated shared index name or checksum differs")
+        (probe / "index").write_bytes(primary)
+        try:
+            active = git(checkout, probe, "rev-parse", "--shared-index-path").strip()
+        except Refused:
+            continue
+        need(active and (checkout / os.fsdecode(active)).resolve() == shard,
+             "the primary index does not point to a deterministic recorded shared index")
+        need(absent(admin_fd, name), "the referenced shared index is already present")
+        observed = read_index_entries(checkout, probe)
+        git(checkout, probe, "-c", "core.splitIndex=false", "update-index", "--no-split-index")
+        verified = verify_mixed_index(checkout, probe, before, after, require_mixed=False)
+        need(observed == verified, "materializing the recovered split index changed its stage-zero entries")
+        verify_nonoverlapping_tree_paths(verified, {})
+        return name, contents, len(verified)
+    raise Refused("the missing shared index is not an exact deterministic base of either recorded tree")
+
+
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
                     structural_roots=None, parent_identities=None, absent_structural=(), partial_structural=False):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
@@ -1236,6 +1271,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
     finish_index = operation == "finish-index"
     restore_index = operation == "restore-index"
     mixed_index = operation == "repair-index"
+    recover_shared = operation == "recover-shared-index"
     exporting = operation == "export-mixed"
     recover_original = operation in ("recover-original-file", "recover-original-directory", "complete-original-file")
     recover_directory = operation in ("recover-target-directory", "recover-original-directory")
@@ -1275,11 +1311,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         link = b"160000 " + target.encode() + b" 0\t" + relative.encode() + b"\0"
         previous = target if published_head else original
         destination = original if rewind or restore_index or recover_original else target
-        if restage or restore_worktree or exporting:
+        if restage or restore_worktree or exporting or recover_shared:
             head = owned_file(admin_fd, "HEAD", limit=1024)[0]
             need(head in ((original + "\n").encode(), (target + "\n").encode()), "HEAD is not a recorded detached commit")
             previous = head.rstrip(b"\n").decode()
-            if mixed_index or exporting:
+            if mixed_index or exporting or recover_shared:
                 destination = previous
             published_head = previous == target
         previous_head = (previous + "\n").encode()
@@ -1287,7 +1323,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
         git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{destination}^{{tree}}")
         if expected is not None and not exporting:
             index_lock, owns_lock = hold_index_lock(stack, admin_fd)
-            ref_action = f"verify HEAD {previous}" if restage or restore_worktree else f"update HEAD {destination} {previous}"
+            ref_action = f"verify HEAD {previous}" if restage or restore_worktree or recover_shared else f"update HEAD {destination} {previous}"
             transaction = PreparedRefTransaction(stack, checkout, admin, f"Godot Kotlin {operation} recorded step {name}",
                 f"option no-deref\n{ref_action}\n")
         if published_head:
@@ -1311,11 +1347,57 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
              "parent index no longer records the target Gitlink")
         index_bytes, fingerprint = owned_file(admin_fd, "index", limit=16_777_216)
         index = fingerprint[-1]
-        if not mixed_index and not exporting and not restore_worktree:
+        if not (mixed_index or exporting or restore_worktree or recover_shared):
             if finish_index:
                 need(index == leaf["metadata"]["index"], "the original index bytes have changed")
             elif not rewind:
                 need(index != leaf["metadata"]["index"], "the shared index has not reached the target")
+        if recover_shared:
+            opened_checkout = os.fstat(owned_directory(stack, checkout))
+            need(leaf["checkout_identity"] == f"{opened_checkout.st_dev}:{opened_checkout.st_ino}",
+                 "the recorded submodule checkout moved")
+            other_commit = target if previous == original else original
+            git(checkout, admin, "rev-list", "--objects", "--quiet", "--missing=error", f"{other_commit}^{{tree}}")
+            before = plain_tree(checkout, admin, original)
+            after = plain_tree(checkout, admin, target)
+            verify_tree_spellings(before, after)
+            shard, contents, entries = find_recorded_shared_index(stack, checkout, admin_fd, before, after,
+                                                                 index_bytes, len(previous))
+            digest = hashlib.sha256(contents).hexdigest()
+            token = hashlib.sha256(json.dumps([operation, name, previous, fingerprint, shard, digest]).encode()).hexdigest()
+
+            def verify_shard_context():
+                verify_directory_binding(root, root_fd, directory)
+                _, current = records(directory)
+                need(current and max(current)[1] == name and read_chain(directory, name, root) == chain and
+                     os.path.samestat(os.fstat(admin_fd), admin.lstat()) and
+                     os.path.samestat(opened_checkout, checkout.lstat()) and
+                     owned_file(admin_fd, "index", limit=16_777_216)[1] == fingerprint and
+                     owned_file(admin_fd, "HEAD", limit=1024)[0] == previous_head and
+                     git(parent, parent_admin, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", relative) == link,
+                     "the recorded split index or recovery layout changed")
+                if published_head:
+                    need(owned_file(logs, "HEAD", limit=1_048_576)[0] == history, "HEAD history changed during inspection")
+
+            verify_shard_context()
+            result = {"shard": shard, "sha256": digest, "entries": entries}
+            if expected is None:
+                return {"state": "ready", "index": token, **result}
+            need(token == expected and owns_lock(), "the split index or lock changed after confirmation opened")
+            prepared, prepared_identity = prepare_missing_file(stack, admin_fd, contents)
+            verify_shard_context()
+            need(owns_lock() and absent(admin_fd, shard), "the shared index path is no longer absent or the lock changed")
+            MacFiles().rename(admin_fd, prepared, admin_fd, shard, RENAME_EXCL)
+            try:
+                MacFiles.sync(admin_fd)
+                verify_shard_context()
+                installed_bytes, installed = owned_file(admin_fd, shard, limit=16_777_216)
+                need(installed_bytes == contents and installed[:2] == [prepared_identity.st_dev, prepared_identity.st_ino],
+                     "published shared index changed")
+            except (OSError, Refused) as error:
+                raise Refused(f"{error}. Inspect the published content-addressed index at {admin / shard}.") from error
+            transaction.release()
+            return {"state": "shared-index-recovered", **result}
         if exporting:
             old_tree = plain_tree(checkout, admin, original)
             target_tree = plain_tree(checkout, admin, target)
@@ -2097,6 +2179,8 @@ def main():
     options.add_argument("--complete-target-file", nargs=2)
     options.add_argument("--inspect-complete-original-file")
     options.add_argument("--complete-original-file", nargs=2)
+    options.add_argument("--inspect-missing-shared-index")
+    options.add_argument("--recover-shared-index", nargs=2)
     options.add_argument("--inspect-repair-index")
     options.add_argument("--repair-index", nargs=2)
     options.add_argument("--inspect-mixed-files")
@@ -2149,6 +2233,10 @@ def main():
             result = recover_partial(args.project, args.inspect_complete_original_file, operation="complete-original-file")
         elif args.complete_original_file:
             result = recover_partial(args.project, *args.complete_original_file, operation="complete-original-file")
+        elif args.inspect_missing_shared_index:
+            result = recover_partial(args.project, args.inspect_missing_shared_index, operation="recover-shared-index")
+        elif args.recover_shared_index:
+            result = recover_partial(args.project, *args.recover_shared_index, operation="recover-shared-index")
         elif args.inspect_repair_index:
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:

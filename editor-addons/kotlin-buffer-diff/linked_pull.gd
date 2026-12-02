@@ -759,6 +759,8 @@ static func partial_submodule_step(record: String, mode: String, index: String =
 			flags = PackedStringArray(["--inspect-missing-target-file", "--recover-target-file"])
 		"repair-index":
 			flags = PackedStringArray(["--inspect-repair-index", "--repair-index"])
+		"recover-shared-index":
+			flags = PackedStringArray(["--inspect-missing-shared-index", "--recover-shared-index"])
 		_:
 			flags = PackedStringArray(["--inspect-partial", "--finish-partial"])
 	var query := PackedStringArray([flags[0], record])

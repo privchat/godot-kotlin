@@ -14801,6 +14801,9 @@ def main():
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             recovery_cases.append(("editor-vcs-submodule-" + case, 180,
                                    "--submodule-structural-neighbor-only", case))
+        for mode in ("original", "target", "refusals", "stats", "foreign", "menu-primary", "menu-occupied"):
+            recovery_cases.append(("editor-vcs-submodule-missing-shared-index-" + mode, 180,
+                                   "--submodule-step-recover-shared-index", mode))
         # Each recovery probe uses its own checkout and Godot home. Emit the results
         # in the same order and finish this whole group before other suites use the engine.
         def verify_recovery(case):

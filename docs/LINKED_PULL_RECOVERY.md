@@ -680,6 +680,14 @@ The **Export Mixed Recorded Submodule Files** action can inspect the primary and
 
 The bounded submodule file and structural actions can read a split index. The current index and its active shared shard are resolved in a private Git directory. Before applying a confirmed action, the tool verifies the live files against the reviewed identities and checksums. A damaged or replaced shard causes refusal. Confirmed file recovery preserves both index files. [Headless menu evidence](../logs/development/beta3-p0-submodule-split-index/manifest.json)
 
+### Recreate a missing deterministic shared index
+
+The receipt helper can recreate an absent `sharedindex.*` when the intact primary split index references the exact content hash of a deterministic stage-zero index from the recorded original or target tree. Git first resolves the existing primary against a privately generated candidate. The tool checks both recorded trees and verifies the resolved staged rows and flags. The command then creates just the missing shard under the ordinary index and HEAD locks. It preserves the primary index inode and bytes, worktree, references, reflogs, receipt and any other shard. Existing files at the required name stay in place.
+
+With the usual exact write and switch grants, open **Project > Tools > Recover Missing Submodule Shared Index**. Check the shard name, SHA-256, number of staged entries and recovery receipt, then confirm **Restore Shared Index**.
+
+For command-line recovery, obtain the `index` confirmation value from `python3 -B submodule_step_receipt.py PROJECT --inspect-missing-shared-index RECEIPT`, then run `python3 -B submodule_step_receipt.py PROJECT --recover-shared-index RECEIPT TOKEN`. The preview includes the exact shard name, SHA-256 and resolved stage count. Stat-bearing or otherwise unrecognized shards need their original backup. An unverified delta, an occupied shard name, a changed primary or a competing index lock prevents publication. [Git recovery proof](../logs/development/beta3-p0-submodule-reconstruct-shared-index/manifest.json)
+
 ### Repair verified mixed staging against the current shared shard
 
 The mixed-index repair menu can use Git to generate a new split delta against the existing checked shared shard. It publishes only the verified index under the normal index lock. Worktree files, the detached HEAD, and the shared shard's name, inode and bytes are preserved. Git reads can refresh the shared shard's modification time. If the result needs a new shard, or the index, shard or lock changed after review, recovery refuses. [Headless editor and lock evidence](../logs/development/beta3-p0-submodule-split-index-repair/manifest.json)
