@@ -821,7 +821,9 @@ public final class SourceLookupShape {
         }
 
         private static boolean inferredLocalInitializer(KtExpression initializer) {
-            if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression) return true;
+            if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
+                    || initializer instanceof KtWhenExpression) return true;
+            if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             return initializer instanceof KtBinaryExpression fallback
                     && fallback.getOperationToken() == KtTokens.ELVIS
                     && fallback.getLeft() instanceof KtSafeQualifiedExpression

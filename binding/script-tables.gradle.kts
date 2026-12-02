@@ -9738,6 +9738,12 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
+        } else if (method.name == "_get_priority" && method.arguments.isEmpty() &&
+            method.returnType in setOf("Double", "Float") && engineDerives(script.baseType, "EditorImportPlugin")
+        ) {
+            // The native importer compares float priorities. Use its default when the narrowed value is not finite.
+            line("    val nativePriority = $call.toFloat()")
+            line("    frame.returnDouble(if (nativePriority.isFinite()) nativePriority.toDouble() else 1.0)")
         } else if (method.name == "_forward_3d_gui_input" && method.arguments.size == 2 &&
             engineDerives(script.baseType, "EditorPlugin") &&
             method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte",

@@ -154,9 +154,15 @@ func _run() -> void:
 	var kotlin_script := mode.begins_with("tab-kt-")
 	var csharp_script := mode.begins_with("tab-cs-")
 	var scene_script := mode.begins_with("tab-gd-scene")
+	var filtered_scene := mode.begins_with("tab-cs-local-kotlin-scene-")
+	var filtered_scene_json := filtered_scene and "-json-" in mode
+	var filtered_scene_redo := filtered_scene and "-redo-" in mode
 	var attached_path: String = facts.get("attached_path", "attached.gd")
 	var marked_suffix := ("//" if attached_path.ends_with(".kt") else "#") + " unrelated in-memory witness\n"
-	if scene_script:
+	if scene_script or filtered_scene:
+		if filtered_scene:
+			EditorInterface.get_editor_settings().set_setting("text_editor/behavior/files/open_dominant_script_on_scene_change", false)
+			ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 		EditorInterface.open_scene_from_path("res://scope_scene.tscn")
 		await get_tree().process_frame
 		var scene := EditorInterface.get_edited_scene_root()
@@ -237,8 +243,11 @@ func _run() -> void:
 				target.text = "// existing target history\n" + target.text
 				target.undo()
 				target.tag_saved_version()
-			if mixed_local:
-				for path in ["res://scripts/button_virtuals.kt", second_json_path]:
+			if mixed_local or filtered_scene:
+				var extras := ["res://scripts/button_virtuals.kt", second_json_path]
+				if filtered_scene:
+					extras = [second_json_path] if filtered_scene_json else ["res://Neighbor.cs"]
+				for path in extras:
 					var resource: Resource = load(path)
 					if resource is Script:
 						EditorInterface.edit_script(resource, -1, 0, false)
@@ -251,6 +260,12 @@ func _run() -> void:
 						return
 					control.set_caret_column(4)
 					extra_tabs[path] = [resource, control.get_instance_id(), control.text]
+					if filtered_scene_redo:
+						control.insert_text_at_caret("pending C# redo")
+						control.undo()
+						if not control.has_redo():
+							get_tree().quit(53)
+							return
 			if batch_json:
 				second_json = load(second_json_path) as JSON
 				if second_json == null:
@@ -435,9 +450,9 @@ func _run() -> void:
 			if code == null:
 				get_tree().quit(9)
 				return
-	if scene_script:
+	if scene_script or filtered_scene:
 		var scene := EditorInterface.get_edited_scene_root()
-		if scene.get_script() != script:
+		if scene_script and scene.get_script() != script:
 			get_tree().quit(18)
 			return
 		# Same bytes on disk with a new modification time. The unrelated resource has
@@ -447,6 +462,8 @@ func _run() -> void:
 		disk.store_string(attached_original)
 		disk.close()
 		EditorInterface.get_editor_settings().set_setting("text_editor/external/use_external_editor", mode == "tab-gd-scene-external")
+		if filtered_scene:
+			ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", false)
 	var original := ""
 	var drafted := ""
 	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open",
@@ -713,7 +730,7 @@ func _run() -> void:
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
 		var resource_path := "res://" + leaf
 		var source := FileAccess.get_file_as_string(resource_path)
-		var applied := mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"] or mode.ends_with("-active-reader") or mode.ends_with("-cache-draft")
+		var applied := not (filtered_scene_json or filtered_scene_redo) and (mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"] or mode.ends_with("-active-reader") or mode.ends_with("-cache-draft"))
 		if native_reader and mode.ends_with("-late-setting"):
 			if native_kotlin_reader:
 				ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -808,8 +825,9 @@ func _run() -> void:
 					and extra.get_caret_column() == 4 and extra.get_version() == extra.get_saved_version() \
 					and not extra.has_undo() and not extra.has_redo() and on_disk != before
 				if doc is Script:
-					refreshed = refreshed and doc.source_code == on_disk \
-						and doc.call("kotlin_compiled_source_digest", path) == on_disk.sha256_text()
+					refreshed = refreshed and doc.source_code == on_disk
+					if path.ends_with(".kt"):
+						refreshed = refreshed and doc.call("kotlin_compiled_source_digest", path) == on_disk.sha256_text()
 				else:
 					refreshed = refreshed and doc.get_parsed_text() == on_disk and doc.data["rating"] == 9
 			else:
@@ -820,6 +838,12 @@ func _run() -> void:
 					refreshed = refreshed and extra.text == before and extra.has_redo()
 				else:
 					refreshed = refreshed and extra.text == before
+				if filtered_scene_redo:
+					refreshed = refreshed and extra.has_redo()
+					extra.redo()
+					refreshed = refreshed and extra.text.contains("pending C# redo")
+					extra.undo()
+					refreshed = refreshed and extra.text == before and extra.has_redo()
 			print("VCS_MIXED_TAB path=", path, " pass=", refreshed, " caret=", extra.get_caret_column(),
 				" changed_buffer=", extra.get_instance_id() != fact[1], " disk=", extra.text == on_disk)
 			var closed := editor.close_file(path)
@@ -848,6 +872,15 @@ func _run() -> void:
 			preserved = preserved and reader.text == prior_reader_text
 			reader.redo()
 			preserved = preserved and reader.text == reader_original and reader.get_version() == reader_version
+		if filtered_scene:
+			var root := EditorInterface.get_edited_scene_root()
+			var child := root.get_node_or_null("Independent") if root != null else null
+			var scene_retained: bool = (child != null and child.get_script() == attached_script
+				and attached_script.source_code == attached_original + marked_suffix
+				and FileAccess.get_file_as_string("res://" + attached_path) == attached_original)
+			print("VCS_LINKED_FILTERED_SCENE case=", mode, " scene_retained=", scene_retained,
+				" other_language_external=", not ProjectSettings.get_setting("godot_kotlin/editor/use_builtin_editor"))
+			preserved = preserved and scene_retained
 		ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 		print("VCS_LINKED_TARGETED_SCRIPT case=", mode, " refreshed=", refreshed, " runtime=", retained_instance,
 			" preserved_reader_history=", preserved)
@@ -1031,7 +1064,9 @@ NATIVE_READERS = (*ASSEMBLY_BUILD_CASES, *NATIVE_KOTLIN_READERS, *NATIVE_CSHARP_
                   *DRAFT_KOTLIN_READERS, *DRAFT_CSHARP_READERS)
 
 
-CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
+FILTERED_SCENE_CASES = ("tab-cs-local-kotlin-scene-active-reader", "tab-cs-local-kotlin-scene-json-active-reader",
+                        "tab-cs-local-kotlin-scene-redo-active-reader")
+CSHARP_TAB_CASES = (*FILTERED_SCENE_CASES, "tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
                     "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
                     "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS, *DRAFT_CSHARP_READERS, *ASSEMBLY_BUILD_CASES)
 FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
@@ -1056,7 +1091,7 @@ CASES = (*JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "t
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+APPLIED = {FILTERED_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
            NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
@@ -1068,6 +1103,8 @@ OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    FILTERED_SCENE_CASES[1]: "Close the affected file",
+    FILTERED_SCENE_CASES[2]: "Close the affected file",
     JSON_HISTORY_READERS[1]: "after verification",
     JSON_DRAFT_READERS[2]: "after verification",
     JSON_DRAFT_READERS[3]: "Close the affected file",
@@ -1178,6 +1215,11 @@ def changes_for(case):
         changes = {"Target.cs": (original, original.replace("=> 1;", replacement))}
         if case.startswith("tab-cs-local-mixed"):
             changes.update(targeted_refresh_companions())
+        if case == FILTERED_SCENE_CASES[1]:
+            changes["profiles/stats.json"] = ('{"rating":3}\n', '{"rating":9}\n')
+        elif case in FILTERED_SCENE_CASES:
+            neighbor = "using Godot;\npublic partial class Neighbor : Node { public int Value() => 3; }\n"
+            changes["Neighbor.cs"] = (neighbor, neighbor.replace("=> 3", "=> 9"))
         return changes
     if case.startswith("tab-gd-"):
         original = "extends Node\nfunc revision() -> int:\n\treturn 1\n"
@@ -1340,17 +1382,17 @@ def check(case, engine, extension_dir):
                 'script/source = "extends Node\n"\n[node name="Offline" type="Node"]\n'
                 'script = SubResource("GDScript_buffer")\n')
         attached_path = "attached.gd"
-        if case.startswith("tab-gd-scene"):
-            if case.startswith("tab-gd-scene-kotlin"):
+        if case.startswith("tab-gd-scene") or case in FILTERED_SCENE_CASES:
+            if case.startswith("tab-gd-scene-kotlin") or case in FILTERED_SCENE_CASES:
                 attached_path = "scripts/tool_store.kt"
-                (primary / "scripts").mkdir()
+                (primary / "scripts").mkdir(exist_ok=True)
                 source = ROOT / "binding/src/scripts/kotlin/tool_store.kt"
                 (primary / attached_path).write_bytes(source.read_bytes())
             else:
                 (primary / attached_path).write_text("extends Node\n# separate scene resource\n")
             (primary / "scope_scene.tscn").write_text(
                 '[gd_scene load_steps=3 format=3]\n'
-                '[ext_resource type="Script" path="res://target.gd" id="1"]\n'
+                f'[ext_resource type="Script" path="res://{leaf}" id="1"]\n'
                 f'[ext_resource type="Script" path="res://{attached_path}" id="2"]\n'
                 '[node name="Scope" type="Node"]\nscript = ExtResource("1")\n'
                 '[node name="Independent" type="Node" parent="."]\nscript = ExtResource("2")\n')
@@ -1463,7 +1505,7 @@ def check(case, engine, extension_dir):
             stamp = int(time.time()) + (600 if case == "tab-timestamp" else -60)
             for path in changes:
                 os.utime(linked / path, (stamp, stamp))
-            if case.startswith("tab-gd-scene"):
+            if case.startswith("tab-gd-scene") or case in FILTERED_SCENE_CASES:
                 os.utime(linked / attached_path, (stamp, stamp))
             if case == "tab-global-redo-boundary" or case.startswith(("tab-reader-", "tab-json-local-", "tab-kt-local-", "tab-cs-local-")):
                 scripted_reader = case.startswith(("tab-kt-local-mixed", "tab-cs-local-")) and "-unsaved-active-reader" not in case
