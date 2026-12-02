@@ -4,6 +4,8 @@
 // stack. Line numbers matter: the driver reads them from this file rather than hard-coding them.
 package test.project
 
+import godot.api.asControl
+import godot.api.asResource
 import godot.api.asTranslation
 import godot.scripting.Callable
 import godot.scripting.Export
@@ -13,6 +15,7 @@ private var detachedDebugCallback: ((Long) -> Long)? = null
 
 private var detachedMultiCallback: ((Long, String?, Boolean) -> Long)? = null
 private var detachedObjectCallback: ((Long, godot.scripting.Node?, godot.scripting.RefCounted?) -> Long)? = null
+private var detachedWrapperCallback: ((Long, godot.api.Control?, godot.api.Resource?) -> Long)? = null
 
 private var BreakStore.topLevelExtensionFixture: Long
     get() =
@@ -11007,6 +11010,56 @@ class BreakStore : GodotScript() {
     fun kotlin_debug_clear_object_callback(): String {
         detachedObjectCallback = null
         return "cleared-objects"
+    }
+
+    fun kotlin_debug_store_wrapper_callback(throwing: Boolean): String {
+        detachedWrapperCallback = { value, node, resource ->
+            val nodeAlias = node
+            val resourceAlias = resource
+            val unsafeAlias = listOf(node, resource)
+            val callbackLocal = value + (if (node?.isAlive == true) 2L else 0L) +
+                (if (resource?.isAlive == true) 3L else 0L)
+            check(unsafeAlias.size == 2 && (resource == null || resource.referenceCount == 1L)) // detached wrapper before
+            node?.free()
+            if (resource != null) check(resource.release())
+            check(nodeAlias?.isAlive != true && resourceAlias?.isAlive != true) // detached wrapper after
+            if (throwing) throw IllegalStateException("detached wrapper fixture")
+            callbackLocal
+        }
+        return "stored-wrappers"
+    }
+
+    fun kotlin_debug_invoke_wrapper_callback(useObjects: Boolean): String {
+        val callerLocal = 73L
+        val action = checkNotNull(detachedWrapperCallback)
+        val node = if (useObjects) godot.scripting.Godot.instantiate("Control").asControl() else null
+        val resource = if (useObjects) {
+            val original = godot.scripting.Godot.instantiateRef("Resource", this)
+            try {
+                checkNotNull(original.asResource().duplicate(this))
+            } finally {
+                original.release()
+            }
+        } else null
+        try {
+            println("AUTHORED_CONDITIONS_CALLBACK_NODE ${node?.instanceId ?: 0L}")
+            println("AUTHORED_CONDITIONS_CALLBACK_RESOURCE ${resource?.instanceId ?: 0L}")
+            val result = try {
+                action(7L, node, resource) // detached wrapper invoke
+            } catch (_: IllegalStateException) {
+                -1L
+            }
+            check(node?.isAlive != true && resource?.isAlive != true)
+            return "$result:$callerLocal" // detached wrapper resumes
+        } finally {
+            if (node?.isAlive == true) node.free()
+            resource?.release()
+        }
+    }
+
+    fun kotlin_debug_clear_wrapper_callback(): String {
+        detachedWrapperCallback = null
+        return "cleared-wrappers"
     }
 
     private var accessorFixtureRaw = 10L

@@ -2344,18 +2344,18 @@ def detached_multi_scalar_callback_frame(source):
     ]
 
 
-def detached_object_callback_frame(source):
-    store = "kotlin_debug_store_object_callback"
-    invoke = "kotlin_debug_invoke_object_callback"
-    clear = "kotlin_debug_clear_object_callback"
+def detached_object_callback_frame(source, kind="object"):
+    store = f"kotlin_debug_store_{kind}_callback"
+    invoke = f"kotlin_debug_invoke_{kind}_callback"
+    clear = f"kotlin_debug_clear_{kind}_callback"
 
     def marked(label):
         return next(line for line, text in enumerate(source, 1)
-                    if text.rstrip().endswith("// detached object " + label))
+                    if text.rstrip().endswith(f"// detached {kind} {label}"))
 
     before, after, call, resumed = [marked(label) for label in ("before", "after", "invoke", "resumes")]
     declaration = next(line for line, text in method_lines(source, store)
-                       if "detachedObjectCallback = {" in text)
+                       if "detached" + kind.title() + "Callback = {" in text)
     callback = "lambda in " + store
     entry_stack = [6, STORE, declaration, callback, STORE, call, invoke]
     before_stack = [6, STORE, before, callback, STORE, call, invoke]
@@ -2410,8 +2410,8 @@ def detached_object_callback_frame(source):
         "variant_values": variant_values,
         "expected_variants": expected_variants,
         "verify_borrowed_callback_objects": True,
-        "results": ["stored-objects", "12:73", "7:73", "12:73",
-                    "stored-objects", "-1:73", "cleared-objects"],
+        "results": [f"stored-{kind}s", "12:73", "7:73", "12:73",
+                    f"stored-{kind}s", "-1:73", f"cleared-{kind}s"],
     }, expected
 
 
@@ -5664,6 +5664,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
+    "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,

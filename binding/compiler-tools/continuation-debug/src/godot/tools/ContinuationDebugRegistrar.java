@@ -996,7 +996,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean isDetachedObjectArgument(IrType type) {
             var name = IrTypesKt.getClassFqName(type);
-            return name != null && DETACHED_OBJECT_ARGUMENT_TYPES.contains(name);
+            if (name == null) return false;
+            if (DETACHED_OBJECT_ARGUMENT_TYPES.contains(name)) return true;
+            // Generated subclasses share the runtime's borrowed Node and RefCounted snapshot path.
+            // Keep other object families and unverified formal types outside the detached frame.
+            return name.parent().asString().equals("godot.api") &&
+                (isClassOrDerivedFrom(type, "godot.scripting.Node") ||
+                    isClassOrDerivedFrom(type, "godot.scripting.RefCounted"));
         }
 
         private record DetachedCallback(Site declaration, List<IrValueParameter> arguments) {}
