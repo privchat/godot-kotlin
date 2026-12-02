@@ -67,6 +67,8 @@
 
 - 多个独立且可核验的部分缺失结构目录可以分组恢复。官方 beta3 Tools 双向各恢复 34 个文件，保全索引、引用和现有文件。 [实跑](../logs/development/beta3-p0-grouped-partial-structural-directories/manifest.json)
 
+- 不超过单批上限的 Git 计划也可先恢复部分缺失结构目录，再恢复独立的普通子树。官方 Tools 正反向各恢复 6 个文件，保全索引、引用和原有文件。 [实跑](../logs/development/beta3-p0-small-partial-ordinary-recovery/manifest.json)
+
 - 关联工作树的缺失祖先目录可同时恢复多个结构槽和普通文件，前提是普通路径在两侧一致且现存父目录有可信见证。官方 beta3 Tools 正反向通过，真实 Git 各恢复 37 个文件，保全索引、引用及后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
 - 多处独立文件或目录结构整体缺失，且各自父目录可核验时，可在 64 个目标文件的上限内先逐处恢复结构，再恢复普通文件。官方 beta3 Tools 正反向通过，真实 Git 两组各恢复 39 个文件并保全后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-multiple-absent-structure/manifest.json)

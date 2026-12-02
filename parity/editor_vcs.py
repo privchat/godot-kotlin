@@ -5019,6 +5019,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     case = payload["case"]
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
+    small_partial_mix = "-mixed-small-partial-ordinary-" in case
     partial_only = "-mixed-partial-structures-" in case
     structural_only = partial_only or "-mixed-only-structure-" in case
     parents = tuple((child / path).parent for path in (first, second)) if grouped and not structural_only else ()
@@ -5029,7 +5030,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         parents += ((child / GROUPED_STRUCTURAL_ANCESTOR).parent,)
     combined_cap = "-mixed-combined-cap-structure-" in case
     absent_and_partial = combined_cap or structural_only or "-mixed-absent-and-partial-structure-" in case
-    partial_structure = absent_and_partial or "-mixed-partial-structure-" in case
+    partial_structure = absent_and_partial or small_partial_mix or "-mixed-partial-structure-" in case
     pending_structure = absent_structure or partial_structure or "-mixed-pending-structure-" in case
     structural_slot = "flatten" if original else "reshape"
     structural_file = ("reshape" if original else "flatten") if multiple_absent else None
@@ -5067,7 +5068,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         missing.update(directories[name])
         shutil.rmtree(directory)
     loose_files = ["extra/file-00.txt"] if case.endswith("-roots-and-loose") else []
-    if mixed_grouped and not structural_only:
+    if mixed_grouped and not structural_only and not small_partial_mix:
         loose_files = sorted(path.relative_to(child).as_posix() for path in (child / second).glob("asset-*.bin"))
         expected_count = GROUPED_COMBINED_CAP_FILE_COUNT if combined_cap else GROUPED_DIRECTORY_FILE_COUNT
         assert len(loose_files) == expected_count
@@ -6129,7 +6130,8 @@ MacFiles.rename = _rename_after_comparison
             git(child, "read-tree", "--reset", "-u", target)
         single_opposite = any(marker in case for marker in (
             "-mixed-absent-structure-", "-mixed-partial-structure-", "-mixed-absent-and-partial-structure-",
-            "-mixed-combined-cap-structure-", "-mixed-only-structure-", "-mixed-partial-structures-"))
+            "-mixed-combined-cap-structure-", "-mixed-only-structure-", "-mixed-partial-structures-",
+            "-mixed-small-partial-ordinary-"))
         if "-mixed-pending-structure-" in case or single_opposite:
             stems = ("reshape" if original else "flatten",) if single_opposite else ("flatten", "reshape")
             for stem in stems:
@@ -6139,8 +6141,9 @@ MacFiles.rename = _rename_after_comparison
                 else:
                     slot.unlink()
             opposite = STRUCTURAL_TARGET if original else STRUCTURAL_ORIGINAL
-            if "-mixed-partial-structures-" in case:
-                opposite = opposite | structural_interior_files(stems[0], 17)
+            if "-mixed-partial-structures-" in case or "-mixed-small-partial-ordinary-" in case:
+                count = 3 if "-mixed-small-partial-ordinary-" in case else 17
+                opposite = opposite | structural_interior_files(stems[0], count)
             for name, contents in opposite.items():
                 if name.split("/", 1)[0] not in stems:
                     continue
@@ -6538,6 +6541,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     grouped_ancestor_fixture = any("-mixed-absent-ancestor-" in case for case in cases or ())
     grouped_combined_cap = any("-mixed-combined-cap-structure-" in case for case in cases or ())
     grouped_partial_only = any("-mixed-partial-structures-" in case for case in cases or ())
+    grouped_small_partial_mix = any("-mixed-small-partial-ordinary-" in case for case in cases or ())
+    if grouped_small_partial_mix:
+        interior_size = 3
     grouped_structural_only = grouped_partial_only or any("-mixed-only-structure-" in case for case in cases or ())
     if grouped_partial_only:
         interior_size = 17
@@ -6546,7 +6552,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     grouped_structural_fixture = step_restage == "recover-grouped-mixed" and (grouped_ancestor_fixture or any(
         any(marker in case for marker in ("-mixed-completed-structure-", "-mixed-pending-structure-",
                                           "-mixed-absent-structure-", "-mixed-multiple-absent-structure-",
-                                          "-mixed-partial-structure-"))
+                                          "-mixed-partial-structure-", "-mixed-small-partial-ordinary-"))
         for case in cases or ()) or grouped_absent_and_partial)
     structural_fixture = (structural_completion_fixture or structural_export_fixture or structural_retained_fixture
                           or absent_structural_fixture or grouped_structural_fixture)
@@ -6619,7 +6625,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             witness.write_bytes(b"unchanged ordinary parent witness")
             grouped_paths.append(witness.relative_to(leaf).as_posix())
-            file_count = GROUPED_COMBINED_CAP_FILE_COUNT if grouped_combined_cap else GROUPED_DIRECTORY_FILE_COUNT
+            file_count = (3 if grouped_small_partial_mix else GROUPED_COMBINED_CAP_FILE_COUNT
+                          if grouped_combined_cap else GROUPED_DIRECTORY_FILE_COUNT)
             for index in range(file_count):
                 leaf_path = subtree / f"asset-{index:02}.bin"
                 leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
@@ -8507,7 +8514,7 @@ def main() -> int:
                         choices=("complete", "late", "path-set", "completed-structure", "pending-structure",
                                  "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
                                  "absent-and-partial-structure", "combined-cap-structure", "only-structure",
-                                 "partial-structures"))
+                                 "partial-structures", "small-partial-ordinary"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8740,7 +8747,9 @@ def main() -> int:
                             "only-structure": ("only-structure-target-direction",
                                                "only-structure-original-direction"),
                             "partial-structures": ("partial-structures-target-direction",
-                                                   "partial-structures-original-direction")}
+                                                   "partial-structures-original-direction"),
+                            "small-partial-ordinary": ("small-partial-ordinary-target-direction",
+                                                       "small-partial-ordinary-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:

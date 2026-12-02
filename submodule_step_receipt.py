@@ -1597,8 +1597,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     if opposite_roots and not (grouped_absent or grouped_partial):
                         uncovered = missing - set(absent_roots) - absent_children
                         partial_candidates = uncovered & structural_paths
-                        if (not absent_roots or whole_slot) and partial_candidates and (
-                                not recover_directory or partial_candidates == uncovered):
+                        # Verify structural prerequisites separately from the remaining ordinary paths.
+                        if (not absent_roots or whole_slot) and partial_candidates:
                             by_destination = {raw_root: descendants & partial_candidates
                                               for raw_root, descendants in structural_roots.items()
                                               if raw_root not in files and raw_root not in absent_roots and
