@@ -2264,8 +2264,11 @@ private fun isPinnedSubmoduleDaemon(url: String): Boolean {
         url in endpoints && endpoints.all(::privateSubmoduleDaemon)
 }
 
+private data class HttpsProxyCredentials(val user: String?, val helper: String?, val method: String?)
+
 private data class SubmoduleHttpsRoute(
     val helper: String?, val proxy: String?, val caFile: String?, val proxyCaFile: String?,
+    val proxyCredentials: HttpsProxyCredentials?,
 )
 
 private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
@@ -2285,7 +2288,7 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     val endpoints = mutableMapOf<String, SubmoduleHttpsRoute>()
     for (row in rows) {
         val fields = row.split('\t')
-        if (fields.size !in 1..5) return null
+        if (fields.size !in 1..8) return null
         val endpoint = fields[0]
         if (validateNetworkRemote(endpoint, httpsUrl) != endpoint || endpoints.containsKey(endpoint)) return null
         val helper = fields.getOrNull(1)?.takeUnless { it.isEmpty() && fields.size >= 3 }
@@ -2311,13 +2314,20 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
             }
             if (originPort == tlsProxy.groups["port"]?.value?.toIntOrNull()) return null
         }
-        val caFile = fields.getOrNull(3)?.takeUnless { it.isEmpty() && fields.size == 5 }
+        val caFile = fields.getOrNull(3)?.takeUnless { it.isEmpty() && fields.size >= 5 }
         if (caFile != null && (sharedCa != null || !validHttpsCaPath(caFile))) return null
-        endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy, caFile, proxyCaFile)
+        val proxyCredentials = fields.getOrNull(5)?.let { user ->
+            if (tlsProxy == null || !gitSshUser.matches(user)) return null
+            val proxyHelper = fields.getOrNull(6)?.takeIf(::validHttpsHelper) ?: return null
+            val method = fields.getOrNull(7)
+            if (method != null && method != "basic" && method != "digest") return null
+            HttpsProxyCredentials(user, proxyHelper, method)
+        }
+        endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy, caFile, proxyCaFile, proxyCredentials)
     }
     val route = endpoints[url] ?: return null
     return httpsOptions(url, credentialHelper = route.helper, proxy = route.proxy,
-        caFile = route.caFile ?: sharedCa, proxyCaFile = route.proxyCaFile)
+        caFile = route.caFile ?: sharedCa, proxyCaFile = route.proxyCaFile, proxyCredentials = route.proxyCredentials)
 }
 
 private fun pinnedSubmoduleSshOptions(url: String): List<String>? {
@@ -3429,6 +3439,11 @@ private fun httpsOptions(
     proxy: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString(),
     caFile: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_CA_FILE")?.toKString(),
     proxyCaFile: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE")?.toKString(),
+    proxyCredentials: HttpsProxyCredentials? = HttpsProxyCredentials(
+        getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString(),
+        getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString(),
+        getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString(),
+    ),
 ): List<String>? {
     // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
@@ -3451,9 +3466,9 @@ private fun httpsOptions(
         val checkedHost = (tlsProxy ?: scopedSocks)?.groups?.get("host")?.value
         if (checkedHost != null && !validBracketedHost(checkedHost)) return null
     }
-    val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
-    val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
-    val proxyMethod = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString()
+    val proxyUser = proxyCredentials?.user
+    val proxyHelper = proxyCredentials?.helper
+    val proxyMethod = proxyCredentials?.method
     // Plain HTTP may carry Digest responses, but never Basic credentials, on an exact loopback endpoint.
     val loopbackDigest = loopbackProxy != null && loopbackProxy.groups["socks"] == null && proxyMethod == "digest"
     // SOCKS username/password travels in cleartext. A TCP address may use credentials only on the approved loopbacks.

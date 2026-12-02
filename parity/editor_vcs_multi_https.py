@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Official editor proof for a group with two independent HTTPS Git endpoints."""
 import argparse
+import base64
 from contextlib import ExitStack
 import json
 from pathlib import Path
+import secrets
+from shlex import quote
 import shutil
 import subprocess
 import tempfile
 from urllib.parse import urlsplit
 
 from editor_vcs import ROOT, SUBMODULE_PREFLIGHT_MENU_PROBE, git, prepare, run
-from editor_vcs_advanced import https_connect_proxy, linked_https_source, socks_proxy, tls_server_identity
+from editor_vcs_advanced import (digest_proxy_auth, https_connect_proxy, linked_https_source,
+                                 socks_proxy, tls_server_identity)
 
 
 CA = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
@@ -33,21 +37,71 @@ CA_CASES = ("ca-ready", "ca-mixed-proxy", "ca-shared-bundle", "ca-crossed", "ca-
 TLS_PROXY_CASES = ("tls-proxy-ready", "tls-proxy-mixed-direct", "tls-proxy-crossed-ca",
                    "tls-proxy-crossed-origin-ca", "tls-proxy-no-ca", "tls-proxy-global-ca",
                    "tls-proxy-same-authority", "tls-proxy-auth-required", "tls-proxy-wrong-origin-helper")
+TLS_AUTH_CASES = ("tls-auth-basic", "tls-auth-mixed-digest", "tls-auth-mixed-anonymous", "tls-auth-crossed-helper",
+                  "tls-auth-wrong-password", "tls-auth-wrong-origin-helper", "tls-auth-digest-no-fallback",
+                  "tls-auth-no-helper", "tls-auth-legacy-conflict", "tls-auth-wrong-ca")
 PROXY = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
 
 
-def control(scratch, urls, grants, proxies, ca_files, proxy_ca_files, original, targets):
+def write_proxy_helper(helper, scope_log, proxy, user, password):
+    authority = urlsplit(proxy).netloc
+    helper.write_text(
+        '#!/bin/sh\n[ "$1" = get ] || exit 0\nrequest=$(cat)\n'
+        f'if printf "%s\n" "$request" | /usr/bin/grep -Fx {quote(f"host={authority}")} >/dev/null && '
+        f'printf "%s\n" "$request" | /usr/bin/grep -Fx {quote(f"username={user}")} >/dev/null; then\n'
+        f'  printf "matched\n" >> {quote(str(scope_log))}\n'
+        f'  printf "%s\n" {quote(f"username={user}")} {quote(f"password={password}")}\n'
+        'else\n'
+        f'  printf "scope-refused\n" >> {quote(str(scope_log))}\n'
+        'fi\n'
+    )
+    helper.chmod(0o700)
+
+
+def controlled_proxy_auth(user, password, digest, observations):
+    if digest:
+        verify, challenge = digest_proxy_auth(user, password, secrets.token_hex(16))
+    else:
+        expected = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+        verify = lambda header, _target: secrets.compare_digest(header, expected)
+        challenge = 'Basic realm="Fixture proxy"'
+
+    empty_password = "Basic " + base64.b64encode(f"{user}:".encode()).decode()
+
+    def authenticate(header, target):
+        accepted = verify(header, target)
+        if accepted:
+            observations.append("accepted")
+        elif not header:
+            observations.append("challenge")
+        elif secrets.compare_digest(header, empty_password):
+            observations.append("empty-password")
+        else:
+            observations.append("rejected")
+        return accepted
+
+    return authenticate, challenge
+
+
+def control(scratch, urls, grants, proxies, ca_files, proxy_ca_files, proxy_grants, original, targets):
     """Real Git independently authenticates each origin and fetches its pinned branch."""
     proof = []
     for index, (url, (branch, pinned)) in enumerate(zip(urls, targets, strict=True)):
         repo = scratch / f"control-{index}"
         git(scratch, "init", "--bare", "--quiet", str(repo))
+        proxy = proxies[index]
+        auth_options = ()
+        if proxy_grants[index]:
+            user, helper, method = proxy_grants[index]
+            proxy = proxy.replace("https://", f"https://{user}@", 1)
+            auth_options = ("-c", f"http.proxyAuthMethod={method or 'basic'}", "-c", f"credential.{proxy}.helper={helper}")
         options = ("-c", "http.sslVerify=true", "-c", f"http.sslCAInfo={ca_files[index]}",
-                   "-c", "http.followRedirects=false", "-c", f"http.proxy={proxies[index] or ''}",
+                   "-c", "http.followRedirects=false", "-c", f"http.proxy={proxy or ''}",
                    "-c", "credential.helper=",
                    "-c", f"credential.{url}.helper={grants[index][HELPER]}", "-c", "credential.useHttpPath=true")
         if proxy_ca_files[index]:
             options += ("-c", "http.proxySSLVerify=true", "-c", f"http.proxySSLCAInfo={proxy_ca_files[index]}")
+        options += auth_options
         remote = git(repo, *options, "ls-remote", "--exit-code", "--refs", "--", url, f"refs/heads/{branch}").strip()
         assert remote == f"{pinned}\trefs/heads/{branch}"
         git(repo, *options, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", url, pinned)
@@ -95,10 +149,12 @@ def verify_case(engine, root, extension, case):
     (project / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_MENU_PROBE)
     ready = case in ("ready", "proxy-ready", "proxy-direct-mixed", "socks-remote-ready",
                      "socks-local-and-remote", "socks-direct-mixed", "ca-ready", "ca-mixed-proxy",
-                     "tls-proxy-ready", "tls-proxy-mixed-direct")
+                     "tls-proxy-ready", "tls-proxy-mixed-direct", "tls-auth-basic",
+                     "tls-auth-mixed-digest", "tls-auth-mixed-anonymous")
     socks_case = case in SOCKS_CASES
     ca_case = case in CA_CASES
-    tls_proxy_case = case in TLS_PROXY_CASES
+    tls_auth_case = case in TLS_AUTH_CASES
+    tls_proxy_case = case in TLS_PROXY_CASES or tls_auth_case
     proxy_case = socks_case or tls_proxy_case or case in PROXY_CASES or case == "ca-mixed-proxy"
     fixture = "multi-https-" + case
     (project / "submodule-checkout.json").write_text(json.dumps({
@@ -120,8 +176,9 @@ def verify_case(engine, root, extension, case):
 
     with ExitStack() as stack:
         addresses = ("127.0.0.1", "127.0.0.1") if ca_case else ("127.0.0.1", "::1")
-        first, second = (stack.enter_context(linked_https_source(home, host=host))
-                         for home, host in zip(homes, addresses, strict=True))
+        origin_proxy_headers = [[], []]
+        first, second = (stack.enter_context(linked_https_source(home, host=host, proxy_header_presence=headers))
+                         for home, host, headers in zip(homes, addresses, origin_proxy_headers, strict=True))
         urls = [first[0], second[0]]
         grants = [first[1], second[1]]
         requests = (first[2], second[2])
@@ -137,6 +194,9 @@ def verify_case(engine, root, extension, case):
         proxy_connections = [[], []]
         proxy_headers = [[], []]
         proxy_ca_files = [None, None]
+        proxy_grants = [None, None]
+        proxy_auth_events = [[], []]
+        proxy_scope_logs = [None, None]
         proxies = [None, None]
         if tls_proxy_case:
             for index, (origin, host) in enumerate(zip(urls, addresses, strict=True)):
@@ -147,10 +207,23 @@ def verify_case(engine, root, extension, case):
                 proxy_ca, key = tls_server_identity(proxy_home, host, f"IP:{host}")
                 auth_required = index == 1 and case == "tls-proxy-auth-required"
                 authenticate = (lambda _header, _target: False) if auth_required else None
+                challenge = 'Basic realm="Fixture proxy"'
+                scoped_auth = tls_auth_case and (index == 0 or case != "tls-auth-mixed-anonymous")
+                if scoped_auth:
+                    user, password = f"fixture-proxy-{index}", secrets.token_hex(20)
+                    digest = index == 1 and case == "tls-auth-mixed-digest"
+                    method = "digest" if digest or index == 1 and case == "tls-auth-digest-no-fallback" else None
+                    authenticate, challenge = controlled_proxy_auth(user, password, digest, proxy_auth_events[index])
                 proxies[index], proxy_requests[index] = stack.enter_context(https_connect_proxy(
                     origin, certificate=proxy_ca, key=key, authenticate=authenticate,
-                    challenge='Basic realm="Fixture proxy"', header_presence=proxy_headers[index]))
+                    challenge=challenge, header_presence=proxy_headers[index]))
                 proxy_ca_files[index] = str(proxy_ca)
+                if scoped_auth:
+                    helper, scope_log = proxy_home / "scoped-helper", proxy_home / "helper-calls.log"
+                    supplied = secrets.token_hex(20) if index == 1 and case == "tls-auth-wrong-password" else password
+                    write_proxy_helper(helper, scope_log, proxies[index], user, supplied)
+                    proxy_grants[index] = (user, str(helper), method)
+                    proxy_scope_logs[index] = scope_log
         elif socks_case:
             local_resolution = case == "socks-local-and-remote"
             direct_second = case == "socks-direct-mixed"
@@ -174,15 +247,20 @@ def verify_case(engine, root, extension, case):
             if case == "proxy-direct-mixed":
                 proxies[1] = None
         ca_files = [grant[CA] for grant in grants] if ca_case or tls_proxy_case else [str(bundle)] * len(urls)
-        git_control = control(root, urls, grants, proxies, ca_files, proxy_ca_files, original, targets) if ready else []
+        git_control = control(root, urls, grants, proxies, ca_files, proxy_ca_files, proxy_grants, original, targets) if ready else []
         if git_control:
             if proxy_case:
                 for index, proxy in enumerate(proxies):
                     assert bool(proxy_requests[index]) == bool(proxy), case
             print("VCS_MULTI_HTTPS_NATIVE " + json.dumps(git_control), flush=True)
-        assert all(not any(headers) for rows in proxy_headers for headers in rows), case
-        for request_log in (*requests, *proxy_requests, *proxy_connections, *proxy_headers):
+        assert all(not origin and (tls_auth_case or not proxy) for rows in proxy_headers for origin, proxy in rows), case
+        assert not any(value for rows in origin_proxy_headers for value in rows), case
+        for request_log in (*requests, *proxy_requests, *proxy_connections, *proxy_headers, *origin_proxy_headers,
+                            *proxy_auth_events):
             request_log.clear()
+        for scope_log in proxy_scope_logs:
+            if scope_log is not None:
+                scope_log.unlink(missing_ok=True)
         if case == "redirect":
             urls[1] = urls[1].replace("/authorized.git", "/redirect.git")
         for path, url in zip(paths, urls, strict=True):
@@ -243,10 +321,30 @@ def verify_case(engine, root, extension, case):
             elif case == "tls-proxy-same-authority":
                 proxies[1] = urls[1].removesuffix("/authorized.git")
             helpers = [grant[HELPER] for grant in grants]
-            if case == "tls-proxy-wrong-origin-helper":
+            if case in ("tls-proxy-wrong-origin-helper", "tls-auth-wrong-origin-helper"):
                 helpers[1] = helpers[0]
-            entries = ["\t".join((url, helper, proxy or "", ca, *([proxy_ca] if proxy_ca else [])))
-                       for url, helper, proxy, ca, proxy_ca in zip(urls, helpers, proxies, ca_files, proxy_ca_files, strict=True)]
+            if case == "tls-auth-crossed-helper":
+                _, wrong_helper, _ = proxy_grants[0]
+                user, _, method = proxy_grants[1]
+                proxy_grants[1] = user, wrong_helper, method
+            elif case == "tls-auth-legacy-conflict":
+                options[PROXY + "_USER"] = proxy_grants[0][0]
+            elif case == "tls-auth-wrong-ca":
+                proxy_ca_files[1] = proxy_ca_files[0]
+            entries = []
+            for index, (url, helper, proxy, ca, proxy_ca, auth) in enumerate(
+                    zip(urls, helpers, proxies, ca_files, proxy_ca_files, proxy_grants, strict=True)):
+                fields = [url, helper, proxy or "", ca]
+                if proxy_ca:
+                    fields.append(proxy_ca)
+                if auth:
+                    user, proxy_helper, method = auth
+                    fields.append(user)
+                    if index != 1 or case != "tls-auth-no-helper":
+                        fields.append(proxy_helper)
+                    if method:
+                        fields.append(method)
+                entries.append("\t".join(fields))
         options[HTTPS_GROUP] = "\n".join(entries)
         pins = [f"{url}\t{branch}\t{pinned}" for url, (branch, pinned) in zip(urls, targets, strict=True)]
         if case == "wrong-branch":
@@ -297,14 +395,50 @@ def verify_case(engine, root, extension, case):
                 assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case
             else:
                 assert not requests[1], case
-        elif case in ("tls-proxy-no-ca", "tls-proxy-global-ca", "tls-proxy-same-authority"):
+        elif case in ("tls-proxy-no-ca", "tls-proxy-global-ca", "tls-proxy-same-authority",
+                      "tls-auth-no-helper", "tls-auth-legacy-conflict"):
             assert not any(requests) and not any(proxy_requests), case
+        elif case in TLS_AUTH_CASES:
+            assert requests[0] and "accepted" in proxy_auth_events[0], case
+            if case == "tls-auth-wrong-origin-helper":
+                assert "accepted" in proxy_auth_events[1], case
+                assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case
+            else:
+                assert not requests[1] and "accepted" not in proxy_auth_events[1], case
+                if case == "tls-auth-wrong-password":
+                    assert "rejected" in proxy_auth_events[1], case
+                elif case == "tls-auth-wrong-ca":
+                    assert not proxy_requests[1], case
+                elif case == "tls-auth-crossed-helper":
+                    # Git may present the configured username with an empty
+                    # password after the helper refuses an unfamiliar scope.
+                    assert set(proxy_auth_events[1]) <= {"challenge", "empty-password"}, (case, proxy_auth_events[1])
+                else:
+                    assert set(proxy_auth_events[1]) == {"challenge"}, (case, proxy_auth_events[1])
         elif case == "redirect":
             assert requests[1] == [("redirect", "GET")], case
         else:
             assert ("authenticated", "GET") in requests[1], case
 
-        assert all(not any(headers) for rows in proxy_headers for headers in rows), case
+        assert all(not origin and (tls_auth_case or not proxy) for rows in proxy_headers for origin, proxy in rows), case
+        assert not any(value for rows in origin_proxy_headers for value in rows), case
+        helper_calls = [path.read_text().splitlines() if path is not None and path.is_file() else []
+                        for path in proxy_scope_logs]
+        if tls_auth_case:
+            if ready:
+                for events, calls, auth, headers in zip(proxy_auth_events, helper_calls, proxy_grants, proxy_headers, strict=True):
+                    if auth:
+                        assert "accepted" in events and set(calls) == {"matched"}, case
+                    else:
+                        assert not events and not calls and not any(proxy for _, proxy in headers), case
+            elif case == "tls-auth-crossed-helper":
+                assert "scope-refused" in helper_calls[0] and not helper_calls[1], case
+            elif case == "tls-auth-wrong-ca":
+                # Local credential lookup may precede TLS verification, but
+                # only for the granted authority. No CONNECT may carry it.
+                assert set(helper_calls[1]) <= {"matched"} and not proxy_headers[1], case
+            elif case in ("tls-auth-no-helper", "tls-auth-legacy-conflict"):
+                assert not any(helper_calls), case
 
     return {"exit": result["exit"], "ready": ready, "distinct_authorities": 2,
             "git_control": git_control, "https_requests": requests,
@@ -314,6 +448,8 @@ def verify_case(engine, root, extension, case):
             **({"same_certificate_subject": True, "per_endpoint_ca_granted": case != "ca-shared-bundle"}
                if ca_case else {}),
             **({"proxy_tls": True, "proxy_headers_present": proxy_headers} if tls_proxy_case else {}),
+            **({"proxy_auth_events": proxy_auth_events, "proxy_helper_scope": helper_calls,
+                "origin_proxy_headers_present": origin_proxy_headers} if tls_auth_case else {}),
             "git_unchanged": True, "private_probes_removed": True}
 
 
@@ -322,18 +458,20 @@ def main():
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     selected = parser.add_mutually_exclusive_group()
-    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES, *SOCKS_CASES, *CA_CASES, *TLS_PROXY_CASES))
+    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES, *SOCKS_CASES, *CA_CASES, *TLS_PROXY_CASES, *TLS_AUTH_CASES))
     selected.add_argument("--proxy-cases", action="store_true")
     selected.add_argument("--socks-cases", action="store_true")
     selected.add_argument("--ca-cases", action="store_true")
     selected.add_argument("--tls-proxy-cases", action="store_true")
+    selected.add_argument("--tls-proxy-auth-cases", action="store_true")
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     engine = args.godot_app.resolve() / "Contents/MacOS/Godot"
     assert engine.is_file()
     with tempfile.TemporaryDirectory(prefix="godot-group-https-") as scratch:
         results = {}
-        cases = (TLS_PROXY_CASES if args.tls_proxy_cases else CA_CASES if args.ca_cases else
+        cases = (TLS_AUTH_CASES if args.tls_proxy_auth_cases else TLS_PROXY_CASES if args.tls_proxy_cases else
+                 CA_CASES if args.ca_cases else
                  SOCKS_CASES if args.socks_cases else PROXY_CASES if args.proxy_cases else CASES)
         for case in (args.case,) if args.case else cases:
             results[case] = verify_case(engine, Path(scratch).resolve() / case, args.extension_dir.resolve(), case)

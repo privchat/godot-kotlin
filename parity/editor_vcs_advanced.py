@@ -606,7 +606,7 @@ def tls_server_identity(scratch, host, san):
 
 
 @contextmanager
-def https_backend(scratch, token, host, *, zone=None, first_authenticated=None):
+def https_backend(scratch, token, host, *, zone=None, first_authenticated=None, proxy_header_presence=None):
     cert, key = tls_server_identity(scratch, host, f"IP:{host},DNS:godot-origin.invalid")
     backend = Path(subprocess.check_output(["/usr/bin/git", "--exec-path"], text=True).strip()) / "git-http-backend"
     requests = []
@@ -625,6 +625,8 @@ def https_backend(scratch, token, host, *, zone=None, first_authenticated=None):
 
         def dispatch(self):
             nonlocal callback
+            if proxy_header_presence is not None:
+                proxy_header_presence.append("Proxy-Authorization" in self.headers)
             parsed = urlsplit(self.path)
             if parsed.path.startswith("/redirect.git/"):
                 requests.append(("redirect", self.command))
@@ -2245,12 +2247,13 @@ def check_linked_push(engine, scratch, extension, *, cases=None):
 
 
 @contextmanager
-def linked_https_source(home, first_authenticated=None, *, host="127.0.0.1"):
+def linked_https_source(home, first_authenticated=None, *, host="127.0.0.1", proxy_header_presence=None):
     token = secrets.token_hex(20)
     helper = home / "linked-origin-helper"
     helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
     helper.chmod(0o700)
-    with https_backend(home, token, host, first_authenticated=first_authenticated) as (origin, ca, requests):
+    with https_backend(home, token, host, first_authenticated=first_authenticated,
+                       proxy_header_presence=proxy_header_presence) as (origin, ca, requests):
         url = f"{origin}/authorized.git"
         yield url, {"GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL": url, "GODOT_KOTLIN_VCS_HTTPS_CA_FILE": str(ca),
                     "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}, requests, token
