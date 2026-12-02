@@ -1,0 +1,90 @@
+[
+  {
+    "mode": "single-shared-parent-target",
+    "exit": 0,
+    "seconds": 75.94,
+    "restored": 36,
+    "editor_sessions": 3,
+    "actual_git_cli_calls": 64
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-target",
+    "exit": 0,
+    "seconds": 98.44,
+    "restored": 39,
+    "editor_sessions": 6,
+    "actual_git_cli_calls": 64
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-original",
+    "exit": 0,
+    "seconds": 101.36,
+    "restored": 40,
+    "editor_sessions": 6,
+    "actual_git_cli_calls": 66
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-late",
+    "exit": 0,
+    "seconds": 11.67,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-parent-replaced",
+    "exit": 0,
+    "seconds": 12.38,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-no-witness",
+    "exit": 0,
+    "seconds": 10.04,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-different-parent",
+    "exit": 0,
+    "seconds": 10.1,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-one-sided",
+    "exit": 0,
+    "seconds": 10.27,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-interior-shared-parent-overflow",
+    "exit": 0,
+    "seconds": 10.1,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-target",
+    "exit": 0,
+    "seconds": 64.37,
+    "restored": 33,
+    "editor_sessions": 2,
+    "actual_git_cli_calls": 62
+  },
+  {
+    "mode": "single-structure-whole-and-interior-target",
+    "exit": 0,
+    "seconds": 81.7,
+    "restored": 36,
+    "editor_sessions": 4,
+    "actual_git_cli_calls": 64
+  }
+]
