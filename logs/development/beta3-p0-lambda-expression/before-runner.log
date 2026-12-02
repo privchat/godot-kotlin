@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r125-nav.XpKQwE/stock/parity/editor_tooling.py", line 2448, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r125-nav.XpKQwE/stock/parity/editor_tooling.py", line 2317, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetlambdaexpression (KOTLIN_BUDGET_LAMBDA_EXPRESSION_RESULT) exit 1; see /private/tmp/godot-r125-nav.XpKQwE/stock/logs/development/kbudgetlambdaexpression.log

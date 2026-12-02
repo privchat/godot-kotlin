@@ -2636,15 +2636,152 @@ def local_bindings(masked):
     return bindings
 
 
-# Only a bare value or named call with atomic arguments can contribute a trailing lambda
-# dependency here. Operators, templates, receiver chains and local statements need a richer proof.
 CLOSED_LAMBDA_ATOM = (r"(?:" + IDENTIFIER.pattern + r"|(?=[+.\-0-9])" + PLAIN_PARAMETER_DEFAULT + "|"
                       + PLAIN_CHAR_LITERAL.pattern + "|" + PLAIN_STRING_LITERAL.pattern + ")")
-CLOSED_TRAILING_LAMBDA = re.compile(
-    r"\s*(?:(?:" + IDENTIFIER.pattern + r"(?:\s*,\s*" + IDENTIFIER.pattern + r")*)?\s*->\s*)?"
-    r"(?:" + CLOSED_LAMBDA_ATOM + "|(?P<call>" + IDENTIFIER.pattern + r"\s*\(\s*(?:"
-    + CLOSED_LAMBDA_ATOM + r"(?:\s*,\s*" + CLOSED_LAMBDA_ATOM + r")*)?\s*\)))\s*"
+LAMBDA_EXPRESSION_TOKEN = re.compile(
+    r"(?P<space>\s+)|(?P<literal>" + PLAIN_STRING_LITERAL.pattern + "|" + PLAIN_CHAR_LITERAL.pattern + "|"
+    + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<name>" + IDENTIFIER.pattern + r")|"
+    r"(?P<symbol>\?\.|\?:|->|===|!==|==|!=|<=|>=|&&|\|\||\+\+|--|!!|::|\.\.<|\.\.|[+*/%<>=!\-]=|"
+    r"[.(),\[\]+*/%<>=!\-])"
 )
+LAMBDA_PREFIX_OPERATORS = {"+": "unaryPlus", "-": "unaryMinus", "!": "not"}
+LAMBDA_BINARY_OPERATORS = {
+    "+": "plus", "-": "minus", "*": "times", "/": "div", "%": "rem",
+    "<": "compareTo", "<=": "compareTo", ">": "compareTo", ">=": "compareTo",
+    "==": "equals", "!=": "equals",
+    "===": None, "!==": None, "&&": None, "||": None, "?:": None,
+}
+
+
+def closed_lambda_dependencies(body, *, value_arguments=False):
+    """Read one bounded expression; the compiler still decides types and overloads."""
+    tokens = []
+    end = 0
+    for token in LAMBDA_EXPRESSION_TOKEN.finditer(body):
+        if token.start() != end or len(tokens) >= 256:
+            return None
+        end = token.end()
+        if token.lastgroup != "space":
+            tokens.append((token[0], token.lastgroup))
+    if end != len(body):
+        return None
+    tokens.append(("", "end"))
+    cursor = 0
+    dependencies = set()
+
+    def name():
+        nonlocal cursor
+        value, kind = tokens[cursor]
+        if kind != "name" or value in KOTLIN_HARD_KEYWORDS:
+            return False
+        cursor += 1
+        dependencies.add(value)
+        return True
+
+    def take(value):
+        nonlocal cursor
+        if tokens[cursor][0] != value:
+            return False
+        cursor += 1
+        return True
+
+    def arguments(close, depth):
+        nonlocal cursor
+        if take(close):
+            return True
+        for _ in range(16):
+            if tokens[cursor][1] == "name" and tokens[cursor + 1][0] == "=":
+                if not name():
+                    return False
+                cursor += 1  # argument label delimiter
+            if not expression(depth + 1):
+                return False
+            if take(close):
+                return True
+            if not take(","):
+                return False
+            if take(close):
+                return True
+        return False
+
+    def operand(depth):
+        nonlocal cursor
+        if depth > 8:
+            return False
+        if tokens[cursor][0] in LAMBDA_PREFIX_OPERATORS:
+            dependencies.add(LAMBDA_PREFIX_OPERATORS[tokens[cursor][0]])
+            cursor += 1
+            return operand(depth + 1)
+        if take("("):
+            # A generic-call spelling can resemble a comparison followed by a group.
+            dependencies.add("invoke")
+            if not expression(depth + 1) or not take(")"):
+                return False
+        elif tokens[cursor][1] == "literal" or tokens[cursor][0] in ("true", "false", "null"):
+            cursor += 1
+        elif not name():
+            return False
+        while True:
+            if take("("):
+                dependencies.add("invoke")
+                if not arguments(")", depth):
+                    return False
+            elif take("["):
+                dependencies.add("get")
+                if not arguments("]", depth):
+                    return False
+            elif take("?.") or take("."):
+                if not name():
+                    return False
+            else:
+                return True
+
+    def expression(depth):
+        nonlocal cursor
+        if not operand(depth):
+            return False
+        while tokens[cursor][0] in LAMBDA_BINARY_OPERATORS:
+            operator = LAMBDA_BINARY_OPERATORS[tokens[cursor][0]]
+            if operator:
+                dependencies.add(operator)
+            cursor += 1
+            if not operand(depth):
+                return False
+        return True
+
+    if value_arguments:
+        return dependencies if take("(") and arguments(")", 0) and tokens[cursor][1] == "end" else None
+    if any(value == "->" for value, _ in tokens):
+        if not take("->"):
+            if not name():
+                return None
+            while take(","):
+                if not name():
+                    return None
+            if not take("->"):
+                return None
+    return dependencies if expression(0) and tokens[cursor][1] == "end" else None
+
+
+class CallDependencies(NamedTuple):
+    names: set[str]
+    trailing_lambda: bool
+
+
+def readable_lambda_capture(masked, original, declaration):
+    annotation = declaration[2]
+    if annotation is not None:
+        declared_type = anchor_type(annotation, skip_whitespace(annotation, 1), apply_anchor_arguments)
+        return declared_type is not None and declared_type[0] is not None and declared_type[1] == len(annotation)
+    if declaration[3] is None or not masked.startswith("val", declaration.start()):
+        return False
+    initializer = original[declaration.start(3) + 1:declaration.end(3)].strip()
+    if re.fullmatch(CLOSED_LAMBDA_ATOM, initializer) is None:
+        return False
+    following = skip_whitespace(masked, declaration.end())
+    return (following == len(masked) or masked[following] == ";"
+            or REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is not None
+            or REFERENCE_LOCAL_NEXT.match(masked, following) is not None)
 
 
 def call_arguments(masked, original, offset):
@@ -2652,12 +2789,14 @@ def call_arguments(masked, original, offset):
     limit = min(len(masked), offset + SOURCE_HEADER_BYTES)
     tail = masked[offset:limit]
     cursor = skip_whitespace(tail, 0)
+    value_arguments = None
     if tail[cursor:cursor + 1] == "<":
         parsed = anchor_type_arguments(tail, cursor, apply_anchor_arguments, 0)
         if parsed is None or any(argument is None for argument in parsed[0]):
             return None
         cursor = parsed[1]
     if tail[cursor:cursor + 1] == "(":
+        arguments_start = cursor
         depth = 0
         for index in range(cursor, len(tail)):
             char = tail[index]
@@ -2675,21 +2814,24 @@ def call_arguments(masked, original, offset):
             # The bounded window cannot establish whether a trailing lambda follows.
             return None
         if tail[after:after + 1] != "{":
-            return set(INDEX_IDENTIFIER.findall(tail[:cursor]))
+            return CallDependencies(set(INDEX_IDENTIFIER.findall(tail[:cursor])), False)
+        value_arguments = original[offset + arguments_start:offset + cursor]
         cursor = after
     if tail[cursor:cursor + 1] != "{":
         return None
     closing = tail.find("}", cursor + 1)
     if closing < 0:
         return None
-    body = CLOSED_TRAILING_LAMBDA.fullmatch(original, offset + cursor + 1, offset + closing)
+    body = closed_lambda_dependencies(original[offset + cursor + 1:offset + closing])
     if body is None:
         return None
-    dependencies = set(INDEX_IDENTIFIER.findall(tail[:closing + 1]))
-    if body["call"]:
-        # A named expression can call an operator on a value instead of a declared function.
-        dependencies.add("invoke")
-    return dependencies
+    if value_arguments is not None:
+        dependencies = closed_lambda_dependencies(value_arguments, value_arguments=True)
+        if dependencies is None:
+            return None
+        body.update(dependencies)
+    body.update(INDEX_IDENTIFIER.findall(tail[:cursor]))
+    return CallDependencies(body, True)
 
 
 def plain_type_parameters(text):
@@ -3553,6 +3695,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     classifier = None
     qualifier_root = None
     local_reference_receiver = False
+    trailing_lambda = False
     if reference:
         if scopes:
             # Only the direct body of one ordinary top-level function can add a local initializer.
@@ -3586,9 +3729,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                     return False
                 local_reference_receiver = True
     else:
-        arguments = call_arguments(masked, scope_text, stop)
-        if arguments is None:
+        call = call_arguments(masked, scope_text, stop)
+        if call is None:
             return False
+        arguments, trailing_lambda = call
         if spine is not None:
             arguments.update(spine.properties)
         if construction is not None:
@@ -3741,6 +3885,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         view = entries[index][0]
         if view.package in call_scope and name in view.names:
             candidates.append((path, view))
+
+    if trailing_lambda and any(view.unparsed_package or view.nested_comment for view, _, _ in entries):
+        return False
 
     def snapshot_source(index):
         return chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
@@ -3966,6 +4113,11 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     # be in the corpus too. Names this reader cannot finish refuse rather than assume a built-in type.
     if receiver and not parameter_receiver and classifier is None and bindings.get(receiver) is None:
         return False
+    captures = defaultdict(list)
+    if trailing_lambda:
+        for declaration in LOCAL_BINDING.finditer(masked):
+            if declaration[1] is not None:
+                captures[declaration[1]].append(declaration)
     pending = deque(sorted(set(arguments) | ({receiver} if receiver else set())))
     expanded = set()
     while pending:
@@ -3973,6 +4125,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         if item in expanded or item not in bindings:
             continue
         if len(expanded) >= 4096 or bindings[item] is None:
+            return False
+        if trailing_lambda and (len(captures[item]) != 1
+                                or not readable_lambda_capture(masked, scope_text, captures[item][0])):
             return False
         expanded.add(item)
         required.update(bindings[item])
@@ -4003,7 +4158,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                     queue.append((part, package, distance))
                 package = f"{package}.{part}" if package else part
 
-    if external_alias is not None or (reference and receiver) or construction is not None:
+    if external_alias is not None or (reference and receiver) or construction is not None or trailing_lambda:
         require_imported_owners([*additional_imports, *IMPORT.findall(masked)], 0)
     for package, name in aliases:
         # Without an enumerated source target the partial scope cannot prove this import.
@@ -4017,7 +4172,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         queue.extend((item, package, distance) for item, package in qualified_declarations(view)
                      if (package, item) in declarations)
         if unqualified:
-            if construction is not None or spine is not None:
+            if construction is not None or spine is not None or trailing_lambda:
                 require_imported_owners(view.imports, distance)
             queue.extend((reference, package, distance)
                          for reference in sorted(view.references) for package in sorted(visible_packages(view))
@@ -4027,7 +4182,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver or construction is not None or spine is not None:
+    if (reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver
+            or construction is not None or spine is not None or trailing_lambda):
         # Expected types and smart casts can come from other declarations in the active scope.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
@@ -4048,7 +4204,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     return True
 
 
-def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, drops=None):
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), drops=None):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -4105,16 +4261,19 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
         if caret:
             seeded = deque()
             caret_rank = -depth_limit - 1
-            for package in sorted(visible_packages(active)):
-                for name in caret:
-                    for index in declarations.get((package, name), ()):
-                        if index < 0:
-                            if index not in visited_overlays:
-                                visited_overlays.add(index)
-                                seeded.append((overlays[-index - 1], 0))
-                        elif index not in priorities and len(priorities) < file_limit:
-                            priorities[index] = caret_rank
-                            seeded.append((indexed[index].header, 0))
+            # Actual overloads at the caret have first claim on both budgets.
+            # Implicit lambda operators have no source spelling to seed ordinary discovery.
+            for names, distance in ((caret, 0), (lookup_dependencies, 1)):
+                for package in sorted(visible_packages(active)):
+                    for name in names:
+                        for index in declarations.get((package, name), ()):
+                            if index < 0:
+                                if index not in visited_overlays:
+                                    visited_overlays.add(index)
+                                    seeded.append((overlays[-index - 1], distance))
+                            elif index not in priorities and len(priorities) < file_limit:
+                                priorities[index] = caret_rank + distance
+                                seeded.append((indexed[index].header, distance))
             expand(seeded, caret_rank)
         # A broad completion prefix can match more files than the entire budget.
         # Resolve the active buffer's explicit names before spending slots on those candidates.
@@ -4276,8 +4435,16 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
-    headers = [source_header(overlay.read_bytes(), complete_references=True, complete_names=True)
-               for overlay in overlays]
+    buffers = [overlay.read_bytes() for overlay in overlays]
+    headers = [source_header(buffer, complete_references=True, complete_names=True) for buffer in buffers]
+    lookup_dependencies = ()
+    if len(caret) == 1 and LOOKUP.fullmatch(lookup):
+        text = buffers[0].decode("utf-8", errors="replace")
+        units = text.encode("utf-16-le", errors="surrogatepass")
+        end = len(units[:int(lookup.partition(":")[2]) * 2].decode("utf-16-le", errors="replace"))
+        call = call_arguments(preserved_mask(text), text, end)
+        if call is not None and call.trailing_lambda:
+            lookup_dependencies = tuple(sorted(call.names - headers[0].references))
     indexed = []
     seen_small = set()
     large_mirror_groups = defaultdict(list)
@@ -4351,7 +4518,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # exact menus will not use it. Offer these requests the full inventory when it fits
     # the existing caps; partial inventories retain the existing refusal behavior.
     prioritized = (indexed if complete_inventory else
-                   prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret, drops=drops))
+                   prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret,
+                                      lookup_dependencies=lookup_dependencies, drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
     if drops:

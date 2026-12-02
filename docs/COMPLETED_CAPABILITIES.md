@@ -159,6 +159,8 @@
 
 - 超预算 CodeEdit 可以解析含嵌套泛型和函数类型的显式调用实参，并支持仅带尾随 lambda 或括号实参与尾随 lambda 共存的调用。实测精确重载、未保存内容及光标保全，并拒绝复杂 lambda、未闭合类型和漏收的 lambda 依赖。 [实跑](../logs/development/beta3-p0-call-argument-closure/manifest.json)
 
+- 超预算 CodeEdit 能处理尾随 lambda 内的有界表达式，包括嵌套调用、安全限定链、Elvis、算术和索引。真实查询定位准确外层重载，保全未保存文本和光标，拒绝错误实参、模板、修改表达式、嵌套声明及漏收的隐式运算符。 [实跑](../logs/development/beta3-p0-lambda-expression/manifest.json)
+
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
 - 显式构造接收者也可以使用唯一的重命名导入。超预算 CodeEdit 实测直接构造、分组安全调用及次构造的成员或扩展重载，并保全未保存编辑及光标。别名遮蔽、模板、漏收的竞争工厂及显式将工厂重命名为构造入口均被拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)
