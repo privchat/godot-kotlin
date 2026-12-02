@@ -1,0 +1,26 @@
+{
+  "tested_commit": "b4ee74aa4d4be59a5880d5787f91c884fd43d4f6",
+  "headless": true,
+  "passed": false,
+  "planned_steps": 10,
+  "failed_stage": {
+    "command": "dev.py check --headless",
+    "exit": 1,
+    "seconds": 10792,
+    "log": "logs/development/ci-dev-check.log"
+  },
+  "runner_exit": 1,
+  "matching_authored_stops": 21,
+  "mismatched_locals": {
+    "input": "n=1",
+    "occurrences": 3,
+    "expected": "{1=[text]}",
+    "observed": "<collection unavailable>"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "log_archive_sha256": "3dfde1eb88f23cb806aa4d4d98619ba3008a7369a68382097cdd73560be49368",
+  "raw_log_sha256": {
+    "ci-dev-check.log": "c0624da961add259af046b94352b681be5fc2a081162b641aef4d9b9b11b7c6a",
+    "debugger-break-parameterized-reified-locals.log": "cdfe1cc6b558585c9d0934a90bb1ce18dcf13848d10851c147701ce586e75fad"
+  }
+}
