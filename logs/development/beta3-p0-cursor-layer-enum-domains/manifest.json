@@ -1,0 +1,165 @@
+{
+  "base": "0435b5b214f84e993a55003f53ae5b223c65b5b4",
+  "headless": true,
+  "cases": {
+    "before": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "case": {
+        "exit": 1,
+        "seconds": 0.3,
+        "markers": [
+          "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true",
+          "CURSOR_LAYER_WIDTHS_REFUSALS [true, true, true, true, false, false, false, true, true, true, false, false, false, true, true, true, false, false, false, true]",
+          "CURSOR_LAYER_WIDTHS_RESULT failures=1"
+        ],
+        "diagnostics": []
+      },
+      "passed": false
+    },
+    "after": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "mono_archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "mono_engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet": {
+        "build_exit": 0,
+        "seconds": 1.0,
+        "version": "10.0.403"
+      },
+      "import": {
+        "exit": 0,
+        "seconds": 2.8
+      },
+      "cases": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 0.3,
+          "workflow": [
+            "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+          ],
+          "refusals": [
+            "CURSOR_LAYER_WIDTHS_REFUSALS typed"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-cursor-layer-widths-csharp.log",
+          "passed": true
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.8,
+          "workflow": [
+            "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true"
+          ],
+          "refusals": [
+            "CURSOR_LAYER_WIDTHS_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-cursor-layer-widths-kotlin.log",
+          "passed": true
+        },
+        "passed": true
+      },
+      "passed": true
+    },
+    "csharp3": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "mono_archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "mono_engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet": {
+        "build_exit": 0,
+        "seconds": 1.2,
+        "version": "10.0.403"
+      },
+      "import": {
+        "exit": 0,
+        "seconds": 3.0
+      },
+      "case": {
+        "exit": 0,
+        "seconds": 0.4,
+        "markers": [
+          "CURSOR_LAYER_WIDTHS_SHARED selected=true arguments=true enum=true recovered=true released=true",
+          "CURSOR_LAYER_WIDTHS_REFUSALS typed",
+          "CURSOR_LAYER_WIDTHS_RESULT failures=0"
+        ],
+        "diagnostics": []
+      },
+      "passed": true
+    }
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "native_library_sha256": {
+    "before": "08da2d222f1d8cd1c6b35929afff9e6e8e4919bc99905b68e80a7cadc5e7bc36",
+    "after": "9ad76d20f34ae9493419a1a24b984aef962139d96febfd8510bbe77e20e3c330"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "3e12b1c157923d398cc3da70ad402af3cb9c09827a151fa0b4809ad4c21890e4",
+    "parity/csharp_reference.py": "961420988f06adbd1f8b74119a31e65988b86eff1add20c396d5c3fd4bfe2498",
+    "parity/cursor-layer-extension-widths/probe.gd": "7f54bd944527d88b338d5474ac253d5806f2bd24c12bdaea9cd076583efb9a2e"
+  },
+  "files_sha256": {
+    "after-build.log": "0d08966ef4cd06c466cea25ecef14e7db110a47d494d38abc3ef83a7606c5c0d",
+    "after-csharp-reference-codesign.log": "8dfb65c38db1148f433d8c677f03b87c9c1d63b8db8792ca91613e19a4c96e61",
+    "after-csharp-reference-cursor-layer-widths-csharp.log": "1a83ca4663f1838cde727321f8e08a3771c0df59f9a7371aa036f58050c55be3",
+    "after-csharp-reference-cursor-layer-widths-kotlin.log": "fa66d7ff2360342444a21fa6fb49af7f3f485e943df5594df04edea3002dfb7b",
+    "after-dotnet.log": "97cb443dd20ab7e188ca7cddf341ec07129f4bc44dc9cdd1cc7201973a605111",
+    "after-import.log": "5df74b2727605b4244eabdff3f5e5426c10206c1c2de348c8a3034e5fddfe7cd",
+    "before-build.log": "7f039881b1fa14d663b66c62802a1339b0d2e98709e421557e1162f1ff6262af",
+    "before-probe.log": "f0f1bbdcd3a3410d482fb6dff5beccb3af611c23a1b6588bb744e390080b6549",
+    "csharp3-csharp-reference-codesign.log": "725a3b8ac6383d7f2adeee158ad38c4fff50224199d0ff730cf590b709c6c487",
+    "csharp3-dotnet.log": "8f0b1e028decd094d4f440ce44d3e9b9f9bc55ab3e973ab77b151d9b1b355695",
+    "csharp3-import.log": "5e20c5c10058ea5c28f0edcf2e1cad64a8ac6557e6da1917fa670d7eecd7ba8f",
+    "csharp3-probe.log": "85fa7857f68a5540291865a70e545a7b21bf6e0757f53401c10399170c8c402e",
+    "run.py": "2c3bf6b9037ed1b46f9804ced53793421ff342896e0763420d657008d5853a18",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

@@ -9409,19 +9409,26 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val number = if (method.returnType == "godot.api.Image.Format") "$call.value" else "$call.toLong()"
             // FORMAT_MAX is also the engine's unavailable-format sentinel.
             line("    frame.returnLong($number.takeIf { it in 0L..godot.api.Image.Format.MAX.value } ?: godot.api.Image.Format.MAX.value)")
-        } else if (engineDerives(script.baseType, "TextureLayered") && method.arguments.isEmpty() &&
-            method.name == "_get_layered_type" && method.returnType == "godot.api.TextureLayered.LayeredType"
+        } else if (method.name == "_get_layered_type" && engineDerives(script.baseType, "TextureLayered") &&
+            method.arguments.isEmpty() && method.returnType in setOf("godot.api.TextureLayered.LayeredType",
+                "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
         ) {
-            // Validate the typed spelling with the same UInt32 bound as the raw callback.
-            line("    frame.returnLong($call.value.takeIf { it in 0L..UInt.MAX_VALUE.toLong() } ?: 0L)")
+            val number = if (method.returnType == "godot.api.TextureLayered.LayeredType") "$call.value" else "$call.toLong()"
+            val min = "godot.api.TextureLayered.LayeredType.LAYERED_TYPE_2D_ARRAY.value"
+            val max = "godot.api.TextureLayered.LayeredType.CUBEMAP_ARRAY.value"
+            line("    frame.returnLong($number.takeIf { it in $min..$max } ?: $min)")
+        } else if (method.name == "_get_cursor_shape" && engineDerives(script.baseType, "Control") &&
+            method.arguments.singleOrNull()?.type == "Vector2" &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            val min = "godot.api.Control.CursorShape.ARROW.value"
+            val max = "godot.api.Control.CursorShape.HELP.value"
+            line("    frame.returnLong($call.toLong().takeIf { it in $min..$max } ?: state.user.getDefaultCursorShape().value)")
         } else if (method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             ((method.arguments.isEmpty() &&
                 ((method.name in setOf("_get_capabilities", "_get_view_count", "_get_camera_feed_id") &&
                     engineDerives(script.baseType, "XRInterfaceExtension")) ||
-                    (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")) ||
-                    (method.name == "_get_layered_type" && engineDerives(script.baseType, "TextureLayered")))) ||
-                (method.name == "_get_cursor_shape" && method.arguments.singleOrNull()?.type == "Vector2" &&
-                    engineDerives(script.baseType, "Control")) ||
+                    (method.name == "_get_view_count" && engineDerives(script.baseType, "RenderSceneDataExtension")))) ||
                 (((method.arguments.isEmpty() &&
                     method.name in setOf("_get_collision_layer", "_get_collision_mask", "_get_contact_count")) ||
                     (method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
@@ -9431,10 +9438,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         ) {
             // Match each receiver's native return width and no-override value.
             val signed = method.name in setOf("_get_camera_feed_id", "_get_contact_count",
-                "_get_contact_local_shape", "_get_contact_collider_shape", "_get_cursor_shape")
+                "_get_contact_local_shape", "_get_contact_collider_shape")
             val maximum = if (signed) "Int.MAX_VALUE" else "UInt.MAX_VALUE"
             val fallback = when {
-                method.name == "_get_cursor_shape" -> "state.user.getDefaultCursorShape().value"
                 method.name == "_get_view_count" && engineDerives(script.baseType, "XRInterfaceExtension") -> "1L"
                 else -> "0L"
             }

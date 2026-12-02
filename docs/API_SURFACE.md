@@ -269,7 +269,7 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 `WebRTCDataChannelExtension` 的可用包数、频道 ID、最大包寿命、最大重传次数及已缓冲字节数使用原生有符号 Int32。超宽返回按引擎默认值 0 处理，合法的可靠性哨兵 −1 保留。官方 beta3 对照使用公开查询及轮询、状态和关闭入口。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)
 
-`Control._get_cursor_shape(Vector2)` 按 Int32 校验，溢出时读取控件配置的默认光标。`TextureLayered._get_layered_type()` 按 UInt32 校验，溢出时返回 2D Array 默认类型。[官方对照](../logs/development/beta3-p0-cursor-layer-extension-widths/result.json)
+`Control._get_cursor_shape(Vector2)` 的 Kotlin 整数结果须是 ARROW 至 HELP。域外时使用控件配置的光标。`TextureLayered._get_layered_type()` 的整数和枚举包装值须是三种有效层类型，域外时使用 2D Array。 [实跑](../logs/development/beta3-p0-cursor-layer-enum-domains/manifest.json) [原位宽对照](../logs/development/beta3-p0-cursor-layer-extension-widths/result.json)
 
 `PhysicsDirectBodyState2DExtension` 和 `PhysicsDirectBodyState3DExtension` 的碰撞层、掩码使用 UInt32，接触数和双方接触形状使用 Int32。超宽 Kotlin 返回按引擎默认值 0 处理。[官方对照](../logs/development/beta3-p0-direct-body-extension-widths/result.json)
 

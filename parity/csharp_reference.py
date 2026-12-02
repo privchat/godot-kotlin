@@ -2684,7 +2684,7 @@ def compare_cursor_layer_extension_widths(binary, project, env, dev):
     return compare_native_extension_widths(
         "cursor-layer", "CURSOR_LAYER_WIDTHS",
         {"kotlin_cursor_width": "CursorWidthReference", "kotlin_layer_type_width": "LayerTypeWidthReference"},
-        "selected=true arguments=true enum=true recovered=true released=true", 7,
+        "selected=true arguments=true enum=true recovered=true released=true", 20,
         binary, project, env, dev)
 
 

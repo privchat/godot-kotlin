@@ -32,6 +32,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 编辑器资源 UID 对照补验两个已注册加载器的优先级、有效域和注销后回退。 [实跑](../logs/development/beta3-p0-resource-uid-domain/manifest.json)
 
+官方 beta3 补验光标和纹理层枚举边界，覆盖整数和类型化包装返回、合法值 C# 对照及实例释放。 [实跑](../logs/development/beta3-p0-cursor-layer-enum-domains/manifest.json)
+
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 和资源依赖重命名。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和资源 UID。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)

@@ -39,6 +39,8 @@
 
 - 官方 beta3 编辑器 UID 公开查询补验 0、有符号 64 位最大值、无效 UID 回退与加载器注销。合法行为与官方 C# 对照一致。 [实跑](../logs/development/beta3-p0-resource-uid-domain/manifest.json)
 
+- 公开光标查询与纹理层类型查询可拒绝原生位宽内的未定义值。20 项 Kotlin 断言、恢复和释放通过，合法值行为与官方 C# 一致。 [实跑](../logs/development/beta3-p0-cursor-layer-enum-domains/manifest.json)
+
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名导入、参数化引用远程断点、Git 混合结构恢复以及官方 C# 资源依赖重命名对照。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算函数类型别名、跨行引用远程断点、Git 混合恢复总数及官方 C# UID 对照。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)
