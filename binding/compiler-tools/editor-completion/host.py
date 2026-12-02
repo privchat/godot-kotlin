@@ -2636,32 +2636,60 @@ def local_bindings(masked):
     return bindings
 
 
-def call_arguments(masked, offset):
-    """Identifiers in the call's type arguments and argument list, or None when the shape is unreadable."""
-    cursor = offset
-    while cursor < len(masked) and masked[cursor].isspace():
-        cursor += 1
-    type_arguments = ""
-    if cursor < len(masked) and masked[cursor] == "<":
-        closing = masked.find(">", cursor)
-        if closing < 0:
+# Only a bare value or named call with atomic arguments can contribute a trailing lambda
+# dependency here. Operators, templates, receiver chains and local statements need a richer proof.
+CLOSED_LAMBDA_ATOM = (r"(?:" + IDENTIFIER.pattern + r"|(?=[+.\-0-9])" + PLAIN_PARAMETER_DEFAULT + "|"
+                      + PLAIN_CHAR_LITERAL.pattern + "|" + PLAIN_STRING_LITERAL.pattern + ")")
+CLOSED_TRAILING_LAMBDA = re.compile(
+    r"\s*(?:(?:" + IDENTIFIER.pattern + r"(?:\s*,\s*" + IDENTIFIER.pattern + r")*)?\s*->\s*)?"
+    r"(?:" + CLOSED_LAMBDA_ATOM + "|(?P<call>" + IDENTIFIER.pattern + r"\s*\(\s*(?:"
+    + CLOSED_LAMBDA_ATOM + r"(?:\s*,\s*" + CLOSED_LAMBDA_ATOM + r")*)?\s*\)))\s*"
+)
+
+
+def call_arguments(masked, original, offset):
+    """Identifiers in bounded call type, value, and readable trailing lambda arguments."""
+    limit = min(len(masked), offset + SOURCE_HEADER_BYTES)
+    tail = masked[offset:limit]
+    cursor = skip_whitespace(tail, 0)
+    if tail[cursor:cursor + 1] == "<":
+        parsed = anchor_type_arguments(tail, cursor, apply_anchor_arguments, 0)
+        if parsed is None or any(argument is None for argument in parsed[0]):
             return None
-        type_arguments = masked[cursor:closing + 1]
-        cursor = closing + 1
-        while cursor < len(masked) and masked[cursor].isspace():
-            cursor += 1
-    if cursor >= len(masked) or masked[cursor] != "(":
+        cursor = parsed[1]
+    if tail[cursor:cursor + 1] == "(":
+        depth = 0
+        for index in range(cursor, len(tail)):
+            char = tail[index]
+            if char in "([":
+                depth += 1
+            elif char in ")]":
+                depth -= 1
+                if depth == 0:
+                    cursor = index + 1
+                    break
+        else:
+            return None
+        after = skip_whitespace(tail, cursor)
+        if after == len(tail) and limit < len(masked):
+            # The bounded window cannot establish whether a trailing lambda follows.
+            return None
+        if tail[after:after + 1] != "{":
+            return set(INDEX_IDENTIFIER.findall(tail[:cursor]))
+        cursor = after
+    if tail[cursor:cursor + 1] != "{":
         return None
-    depth = 0
-    for index in range(cursor, min(len(masked), cursor + SOURCE_HEADER_BYTES)):
-        char = masked[index]
-        if char in "([":
-            depth += 1
-        elif char in ")]":
-            depth -= 1
-            if depth == 0:
-                return set(INDEX_IDENTIFIER.findall(type_arguments + masked[cursor:index + 1]))
-    return None
+    closing = tail.find("}", cursor + 1)
+    if closing < 0:
+        return None
+    body = CLOSED_TRAILING_LAMBDA.fullmatch(original, offset + cursor + 1, offset + closing)
+    if body is None:
+        return None
+    dependencies = set(INDEX_IDENTIFIER.findall(tail[:closing + 1]))
+    if body["call"]:
+        # A named expression can call an operator on a value instead of a declared function.
+        dependencies.add("invoke")
+    return dependencies
 
 
 def plain_type_parameters(text):
@@ -3370,7 +3398,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                     return False
                 local_reference_receiver = True
     else:
-        arguments = call_arguments(masked, stop)
+        arguments = call_arguments(masked, scope_text, stop)
         if arguments is None:
             return False
     declaration_headers = [header for header, _ in scopes if header is not None]

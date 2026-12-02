@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_function_value_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallarguments":
+		call_deferred("_kotlin_budget_call_arguments")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetgroupedreceiver":
 		call_deferred("_kotlin_budget_grouped_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultedreceiver":
@@ -19729,6 +19731,84 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	_check(scripts.close_file(path) == OK, "failed to close grouped budget probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_call_arguments() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "budget call arguments CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\n"
+	var nested := "budgetInvoke<Map<Int, List<(ArgumentPayload) -> Int>?>>(payload = 7)"
+	var lambda := "budgetLambda { deriveArgument(3) }"
+	var paired := "budgetLambda(2) { item -> deriveArgument(item) }"
+	var matches: Array[bool] = []
+	for fixture in [
+		["budgetInvoke", nested, "ZGenericInt.kt", "payload: Int"],
+		["budgetLambda", lambda, "ZLambdaOnly.kt", "body: () -> Int"],
+		["budgetLambda", paired, "ZLambdaPaired.kt", "payload: Int, body: (Int) -> Int"],
+	]:
+		var query := "val chosen = " + str(fixture[1])
+		var source := prefix + query + "\n"
+		editor.text = source
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit(fixture[0], 2, query.find(fixture[0]) + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[2])):
+				return false
+			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[3])
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var unsupported := "val chosen = budgetLambda { deriveArgument(3).inc() }"
+	editor.text = prefix + unsupported + "\n"
+	var computed := await _p5295_lookup_refused(editor, base, "budgetLambda", 2, unsupported.find("budgetLambda") + 1)
+	var malformed := "val chosen = budgetInvoke<Map<Int, List<ArgumentPayload>>(7)"
+	editor.text = prefix + malformed + "\n"
+	var unclosed := await _p5295_lookup_refused(editor, base, "budgetInvoke", 2, malformed.find("budgetInvoke") + 1)
+	var helper := "res://scripts/ZLambdaHelper.kt"
+	var helper_text := FileAccess.get_file_as_string(helper)
+	var tail := FileAccess.open(helper, FileAccess.WRITE)
+	_check(tail != null, "could not hide lambda helper behind the header limit")
+	if tail != null:
+		tail.store_string(helper_text.replace("fun deriveArgument", "// " + "x".repeat(16384) + "\nfun deriveArgument"))
+		tail.close()
+	var omitted_query := "val chosen = " + paired
+	editor.text = prefix + omitted_query + "\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "budgetLambda", 2, omitted_query.find("budgetLambda") + 1)
+	var restored := FileAccess.open(helper, FileAccess.WRITE)
+	_check(restored != null, "could not restore the lambda helper fixture")
+	if restored != null:
+		restored.store_string(helper_text)
+		restored.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(helper) == helper_text
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_CALL_ARGUMENTS nested=", matches[0], " lambda_only=", matches[1],
+		" lambda_paired=", matches[2], " computed_refused=", computed, " unclosed_refused=", unclosed,
+		" omitted_helper_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and computed and unclosed and omitted and unchanged and indexed,
+		"partial index lost an exact call or ignored an unsupported argument or omitted helper")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close budget call arguments probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_CALL_ARGUMENTS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

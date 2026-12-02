@@ -995,6 +995,9 @@ def main():
                    "KOTLIN_BUDGET_GENERIC_RECEIVER_RESULT"))
     probes.append(("kbudgetwherereceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                    "KOTLIN_BUDGET_WHERE_RECEIVER_RESULT"))
+    if args.only == "kbudgetcallarguments":
+        probes.append(("kbudgetcallarguments", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_CALL_ARGUMENTS_RESULT"))
     if args.only == "kbudgetinlinebound":
         probes.append(("kbudgetinlinebound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INLINE_BOUND_RESULT"))
@@ -1057,7 +1060,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1117,6 +1120,23 @@ def main():
                             "interface ZGroupedBudgetOther {\n"
                             "    fun budgetPick(input: Double): Int\n"
                             "}\n")
+                elif mode == "kbudgetcallarguments":
+                    sources = project / "scripts"
+                    (sources / "chain_middle.kt").unlink()
+                    for index in range(260):
+                        (sources / f"CallFiller{index:03}.kt").write_text(
+                            f"package proof.arguments\nfun unusedCall{index:03}() = {index}\n")
+                    fixtures = {
+                        "ArgumentPayload": "class ArgumentPayload",
+                        "AGenericString": "fun <T> budgetInvoke(payload: String): Int = payload.length",
+                        "ZGenericInt": "fun <T> budgetInvoke(payload: Int): Int = payload",
+                        "ALambdaInt": "fun budgetLambda(body: Int): Int = body",
+                        "ZLambdaOnly": "fun budgetLambda(body: () -> Int): Int = body()",
+                        "ZLambdaPaired": "fun budgetLambda(payload: Int, body: (Int) -> Int): Int = body(payload)",
+                        "ZLambdaHelper": "fun deriveArgument(value: Int): Int = value",
+                    }
+                    for name, declaration in fixtures.items():
+                        (sources / f"{name}.kt").write_text(f"package proof.arguments\n{declaration}\n")
                 elif mode in budget_references:
                     sources = project / "scripts"
                     multiline_chain = mode == "kbudgetmultilinealiaschain"
@@ -2170,7 +2190,7 @@ val String.p5244ExternalLength get() = length
             timeout = 120
             if mode == "kanalysisnamedargumentlookup":
                 timeout = 90
-            elif mode in ("kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
+            elif mode in ("kbudgetcallarguments", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
                 timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080

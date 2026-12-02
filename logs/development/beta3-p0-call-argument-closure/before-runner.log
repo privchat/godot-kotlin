@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r119-nav.AJM8zd/stock/parity/editor_tooling.py", line 2371, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r119-nav.AJM8zd/stock/parity/editor_tooling.py", line 2240, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetcallarguments (KOTLIN_BUDGET_CALL_ARGUMENTS_RESULT) exit 1; see /private/tmp/godot-r119-nav.AJM8zd/stock/logs/development/kbudgetcallarguments.log
