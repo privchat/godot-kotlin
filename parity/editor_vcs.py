@@ -5529,6 +5529,10 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-structure-retained-interior-parent-replaced": 33,
                                 "single-structure-retained-interior-no-witness": 33,
                                 "single-structure-retained-interior-multiple": 33,
+                                "single-structure-retained-interior-triple-original": 34,
+                                "single-structure-retained-interior-triple-parent-replaced": 33,
+                                "single-structure-retained-interior-triple-edited": 33,
+                                "single-structure-retained-interior-triple-slot-limit": 33,
                                 "single-structure-retained-interior-overflow": 62,
                                 "single-structure-retained-interior-double-target": 33,
                                 "single-structure-retained-interior-double-original": 34,
@@ -5621,7 +5625,9 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     retained_name = (("vault" if original else GROUPED_MIXED_ORIGINAL_ROOT) if retain_other_slot else
                      "reshape" if ordinary_with_opposite else None)
     retained_path = child / retained_name if retained_name else None
-    two_retained_slots = retain_other_slot and "-double-" in fixture
+    three_retained_slots = retain_other_slot and ("-triple-" in fixture or fixture.endswith("-multiple"))
+    retain_tail = retain_other_slot and ("-double-" in fixture or three_retained_slots)
+    slot_limit = fixture.endswith("-triple-slot-limit")
     retained_layouts = {}
     whole_and_ancestor = whole.startswith("and-ancestor-")
     whole_and_interior = whole.startswith("and-interior-") or whole_and_ancestor or retain_other_slot
@@ -5629,7 +5635,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     refused_at_preview = fixture in ("single-overflow", "single-no-witness",
                                      "single-structure-edited", "single-structure-partial-no-witness",
                                      "single-structure-partial-edited") or fixture.endswith((
-                                         "-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness", "-multiple", "-different-parent", "-one-sided", "-parent-limit", "-nested-foreign"))
+                                         "-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness", "-different-parent", "-one-sided", "-parent-limit", "-slot-limit", "-nested-foreign"))
     parent_replaced = fixture.endswith("-parent-replaced")
     if ordinary_with_opposite:
         shutil.rmtree(retained_path)
@@ -5656,15 +5662,27 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             retained_path.unlink()
             retained_path.mkdir()
             (retained_path / "data.bin").write_bytes(b"original whole directory")
-            if fixture.endswith("-edited") and not two_retained_slots:
+            if fixture.endswith("-edited") and not retain_tail:
                 (retained_path / "data.bin").write_bytes(b"protected edit in the opposite layout")
-            if fixture.endswith("-multiple"):
-                other = child / "vault"
-                other.unlink()
-                other.mkdir()
-                (other / "side.bin").write_bytes(STRUCTURAL_VAULT_ORIGINAL["vault/side.bin"])
-                structural_paths += (other,)
-        if two_retained_slots or fixture.endswith("-multiple"):
+        if three_retained_slots:
+            name = GROUPED_MIXED_TARGET_ROOT if original else "vault"
+            third = child / name
+            third.unlink()
+            relative = f"{name}/data.bin" if original else "vault/side.bin"
+            expected_live = b"target whole directory" if original else STRUCTURAL_VAULT_ORIGINAL[relative]
+            third.mkdir()
+            preserve = third / Path(relative).name
+            preserve.write_bytes(b"protected edit in the third opposite layout" if fixture.endswith("-edited")
+                                 else expected_live)
+            retained_value = b"original structural file" if original else STRUCTURAL_VAULT_TARGET[name]
+            retained_layouts[name] = {name: retained_value}
+            structural_paths += (third,)
+        if slot_limit:
+            fourth = child / "reserve-shape"
+            shutil.rmtree(fourth)
+            fourth.write_bytes(b"fourth retained original layout")
+            structural_paths += (fourth,)
+        if retain_tail:
             tail = child / "tail-shape"
             if original:
                 tail.unlink()
@@ -5673,7 +5691,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             else:
                 shutil.rmtree(tail)
                 tail.write_bytes(STRUCTURAL_EXTRA_ORIGINAL["tail-shape"])
-                if fixture.endswith("-edited"):
+                if fixture.endswith("-edited") and not three_retained_slots:
                     tail.write_bytes(b"protected edit in the second opposite layout")
             retained_layouts[tail.name] = STRUCTURAL_EXTRA_ORIGINAL if original else STRUCTURAL_EXTRA_TARGET
             structural_paths += (tail,)
@@ -5740,7 +5758,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                    expect_grouped_missing_count=True, recovery_refused_at_preview=refused_at_preview,
                    mixed_staging=whole_and_partial, expect_leaf_mixed_staging=whole_and_partial)
     if whole_and_partial and refused_at_preview and not multiple_parents:
-        reason = (fixture.removeprefix("single-structure-retained-interior-").removeprefix("double-") if retain_other_slot else
+        reason = (fixture.removeprefix("single-structure-retained-interior-").removeprefix("double-").removeprefix("triple-") if retain_other_slot else
                   whole.removeprefix("and-partial-").removeprefix("and-interior-").removeprefix("and-ancestor-"))
         reason = reason.removeprefix("shared-parent-")
         payload["expected_recovery_refusal"] = {
@@ -5749,7 +5767,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             "overflow": "directory recovery requires between 1 and 64 missing files",
             "unwitnessed": "an incomplete destination directory has no verified remaining file",
             "missing-anchor-witness": "each missing structural ancestor needs matching ordinary paths and an unchanged tracked witness",
-            "multiple": "grouped directory recovery requires at most 32 files per subtree or loose parent",
+            "slot-limit": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "different-parent": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "one-sided": "directory recovery requires between 1 and 32 missing files",
         }[reason]
@@ -5773,7 +5791,9 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
         else:
             payload["late_recovery_directory"] = interior_directory.relative_to(child).as_posix()
     if parent_replaced:
-        if fixture.endswith("-ancestor-parent-replaced"):
+        if three_retained_slots:
+            payload["late_trusted_parent"] = "vault"
+        elif fixture.endswith("-ancestor-parent-replaced"):
             payload["late_trusted_parent"] = parent_dirs[0]
         else:
             payload["late_trusted_parent"] = (parent_dirs[-1] if multiple_parents else retained_name or
@@ -8065,8 +8085,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     extra_ordinary_parents = next((extras for case in cases or () if (extras := grouped_extra_parents(case))), ())
     grouped_shared_foreign = multiple_ordinary_parents or any(case.endswith("-different-parent") for case in cases or ())
     grouped_shared_target_only = any(case.endswith("-shared-parent-one-sided") for case in cases or ())
-    grouped_add_tail = any("-retained-interior-double-" in case or case.endswith("-retained-interior-multiple")
+    grouped_add_tail = any("-retained-interior-double-" in case or "-retained-interior-triple-" in case or
+                           case.endswith("-multiple") and "-retained-interior-" in case
                            for case in cases or ())
+    grouped_retained_limit_fixture = any(case.endswith("-triple-slot-limit") for case in cases or ())
     grouped_whole_ancestor_fixture = any("-whole-and-ancestor-" in case for case in cases or ())
     grouped_ancestor_fixture = grouped_whole_ancestor_fixture or any(
         "-mixed-absent-ancestor-" in case or "-whole-ancestor-" in case for case in cases or ())
@@ -8219,6 +8241,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             initial_structure |= STRUCTURAL_VAULT_ORIGINAL
         if grouped_add_tail:
             initial_structure |= STRUCTURAL_EXTRA_ORIGINAL
+        if grouped_retained_limit_fixture:
+            initial_structure["reserve-shape"] = b"fourth retained original layout"
         if parent_chain_fixture:
             initial_structure = nested_structural_fixture(initial_structure, chain_review_fixture)
             if shared_ancestor_fixture:
@@ -8294,6 +8318,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if grouped_add_tail:
             (leaf / "tail-shape").unlink()
             target_structure |= STRUCTURAL_EXTRA_TARGET
+        if grouped_retained_limit_fixture:
+            (leaf / "reserve-shape").unlink()
+            target_structure["reserve-shape/leaf.bin"] = b"fourth target layout"
         if parent_chain_fixture:
             if chain_review_fixture:
                 (leaf / (nested_structural_path("reshape") + "-second")).unlink()

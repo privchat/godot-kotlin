@@ -33,6 +33,7 @@ MAX_ENTRIES = 64
 MAX_MISSING_FILES = 32
 MAX_GROUPED_MISSING_FILES = 2 * MAX_MISSING_FILES
 MAX_SHARED_ORDINARY_PARENTS = 4
+MAX_GROUPED_RETAINED_SLOTS = 3
 MAX_MIXED_FILE_EXCHANGES = 32
 MAX_GROUPED_MIXED_FILE_EXCHANGES = 2 * MAX_MIXED_FILE_EXCHANGES
 SCHEMA = "godot-kotlin-submodule-step-v1"
@@ -955,8 +956,12 @@ def independent_recovery_entries(entries, retained_slots=()):
     # required by another destination in the same captured plan.
     if any(parent == path or parent.startswith(path + "/") for path in destinations for parent in parents):
         return False
-    return all(parent != root and not parent.startswith(root + "/") and not root.startswith(parent + "/")
-               for parent in parents for root in retained_slots)
+    return outside_retained_slots(parents, retained_slots)
+
+
+def outside_retained_slots(paths, retained_slots):
+    return all(path != root and not path.startswith(root + "/") and not root.startswith(path + "/")
+               for path in paths for root in retained_slots)
 
 
 def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False, grouped=False, structural_files=(),
@@ -2074,8 +2079,13 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                          "a missing structural slot changed during recovery inspection")
                     # capture_missing checked every disjoint opposite slot. Keep their
                     # identities bound until the missing paths have all been restored.
-                    bounded_retained_slots = len(opposite_roots) <= 2
                     retained_names = tuple(root.decode() for root in opposite_roots)
+                    bounded_retained_slots = len(opposite_roots) <= MAX_GROUPED_RETAINED_SLOTS
+                    if len(opposite_roots) == MAX_GROUPED_RETAINED_SLOTS:
+                        # Extend the previous envelope only when all witnessed
+                        # ordinary parents are distinct from every retained layout.
+                        ordinary_parents = {path.decode().rpartition("/")[0] for path in grouped_paths}
+                        bounded_retained_slots = outside_retained_slots(ordinary_parents, retained_names)
                     exclusive = (files.keys() ^ other_tree.keys()) - structural_paths
                     need(all(captured.get(path.decode(), (None,))[0] == "target" for path in exclusive),
                          "finish all recorded additions and retirements before grouped recovery")

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+三个异侧槽都能完整核验时，Git 子模块可恢复缺失路径。第三槽迟到变更和超出范围的第四槽会被拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-retained-layouts/manifest.json)
+
 2D 与检查器菜单可用有作用域的类型化动作。已验收原生触发、过期目标、属性撤销和重做以及插件释放。 [专项验收](../logs/development/beta3-p0-editor-object-menus/result.json)
 
 Git 更新后显式增量 .NET 构建已验实际 DLL 替换、同程序集全局重载及标签历史保全。普通构建失败保留 DLL，强制重建失败可移除它。 [专项验收](../logs/development/beta3-p0-linked-managed-rebuild/manifest.json)

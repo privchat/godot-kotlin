@@ -1,0 +1,186 @@
+{
+  "source_base": "c02be5dee1b194605ba25c6af5a0bc0e868bc259",
+  "headless": true,
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "official_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "codesign_exit": 0,
+  "deployed_debug_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "patch_sha256": "ffc312aacb09aae9040f19f953cefd005df93eddb417678c949bccf964bfcb58",
+  "stock_exit": 1,
+  "stock_failure": "recorded three-slot group refused at native directory recovery preview",
+  "commands": {
+    "runner": "python3 -B -u parity/editor_vcs.py --godot-app OFFICIAL_GODOT_APP --extension-dir MATCHED_DEBUG_EXTENSION --grouped-missing-file-case MODE --evidence OUTPUT",
+    "forward": "single-structure-retained-interior-multiple",
+    "reverse": "single-structure-retained-interior-triple-original",
+    "replaced-third": "single-structure-retained-interior-triple-parent-replaced",
+    "edited-third": "single-structure-retained-interior-triple-edited",
+    "fourth-limit": "single-structure-retained-interior-triple-slot-limit",
+    "prior-pair-three": "single-structure-retained-interior-double-shared-parent-pair-multiple",
+    "prior-two": "single-structure-retained-interior-double-target"
+  },
+  "scenarios": {
+    "forward": {
+      "restored": 36,
+      "exchanges": [
+        {
+          "slot": "tail-shape",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "file"
+        },
+        {
+          "slot": "vault",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        },
+        {
+          "slot": "z-original",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        }
+      ],
+      "tools_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "receipt_head_index_preserved": true
+    },
+    "reverse": {
+      "restored": 37,
+      "exchanges": [
+        {
+          "slot": "tail-shape",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        },
+        {
+          "slot": "vault",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "file"
+        },
+        {
+          "slot": "z-target",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        }
+      ],
+      "tools_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "receipt_head_index_preserved": true
+    },
+    "prior-pair-three": {
+      "restored": 41,
+      "exchanges": [
+        {
+          "slot": "tail-shape",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "file"
+        },
+        {
+          "slot": "vault",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        },
+        {
+          "slot": "z-original",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        }
+      ],
+      "tools_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "receipt_head_index_preserved": true
+    },
+    "prior-two": {
+      "restored": 36,
+      "exchanges": [
+        {
+          "slot": "tail-shape",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "file"
+        },
+        {
+          "slot": "z-original",
+          "editor_exit": 0,
+          "inode_preserved": true,
+          "kind": "directory"
+        }
+      ],
+      "tools_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "receipt_head_index_preserved": true
+    },
+    "edited-third": {
+      "restored": 0,
+      "guard": "refused_at_preview",
+      "recorded_layout_preserved": true
+    },
+    "replaced-third": {
+      "restored": 0,
+      "guard": "replaced_parent_refused",
+      "recorded_layout_preserved": true
+    },
+    "fourth-limit": {
+      "restored": 0,
+      "guard": "refused_at_preview",
+      "recorded_layout_preserved": true
+    }
+  },
+  "raw_sha256": "4d6c724af8d559c6f9661dee7810d5a781d0fd53701e44f306859f913b45090d",
+  "raw_members_sha256": {
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codesign.log": "825a8c9bf2cb7d6a17b32a0af25b65855b66a8e07deb913490505efa74dd984f",
+    "controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "edited-third.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "edited-third.json": "1e2bc1ff4ec0eb263b15e95e21bbd2a6107f49e993340eaeb9b23af50bd2153b",
+    "edited-third.log": "322fabc2df1455ca479ef2f871bb837f1c75e570c4bfe95d65823327456acd46",
+    "focused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "forward.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "forward.json": "47f621b9cefae739c186111c06783fffff39d97bde63ce3c06dff94f854bf3a2",
+    "forward.log": "6e682e0258751915b1b8673d403e14c2dcab85d7ad67ee39939c1d7adaf90cf0",
+    "fourth-limit.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "fourth-limit.json": "c9b943f6a6255bba3d9a9cb053c4d112d39748837d3fd892a29f42747474d69f",
+    "fourth-limit.log": "5e0c4b93829b1ba25881521015c9a6657175a56d62470de67d6adf7ac227ffd0",
+    "prior-pair-three.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prior-pair-three.json": "a0db95afebd6ec17f8121b95fd907aeadd22f28637b5e1301c6343e4653d10da",
+    "prior-pair-three.log": "233ad3a5c86aaff83ce60101ffc8dd3085edc4603ba3d39e7e7758495c09c8df",
+    "prior-two.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prior-two.json": "190520c5d24552f0fb92f7c09ec93434674219a08c85543e44eb1a0c77b9782f",
+    "prior-two.log": "74107bdccf1f4c15b1a0cc96db0b9fa9cae285678646d51dde7b9b407fb09c05",
+    "replaced-third.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "replaced-third.json": "7fd7eb1efe70e8cdbd9bf5a599620a6add2c7bccd92647d77d75b36aa4bc20eb",
+    "replaced-third.log": "3cbcb5e85d1acabe984e322c9c0311f0ed02d9589fa6c955b24b0f61ff35c6c5",
+    "reverse.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reverse.json": "378866b524ef921215f49017647a84e649fd5a558f0772a9c865b3e9550b39d3",
+    "reverse.log": "8b1a2106a3ecb9e00e047f5f57b7dd5dc5147737de5c8fd7ef2664ec1f646b68",
+    "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "stock.log": "daa881ae95aab52fecd4f7e778508b8fbdf5aa61e2ac7bd4531b42f46e3387bd",
+    "version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b"
+  }
+}
