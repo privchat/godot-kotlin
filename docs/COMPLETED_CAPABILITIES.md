@@ -4,6 +4,8 @@
 
 - 超预算 CodeEdit 已验收方括号索引读取后的成员导航。直接接收者、属性链和多索引推断局部变量均准确跳转，错型或遗漏 get 安全拒绝。 [专项验收](../logs/development/beta3-p0-psi-indexed-reads/result.json)
 
+- 超预算 CodeEdit 已验收 catch 参数的遮蔽和恢复，以及 finally 内的外层成员导航。非 Throwable 类型或遗漏更窄重载时拒绝。 [专项验收](../logs/development/beta3-p0-psi-catch-scope/result.json)
+
 - 超预算 CodeEdit 的不可变局部接收者可来自 if／when 的分支结果。已验证作者覆盖声明的位置、分支局部绑定、无效条件和遗漏工厂的拒绝。 [专项验收](../logs/development/beta3-p0-psi-branch-locals/result.json)
 
 - CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
@@ -304,6 +306,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+- 同一候选通过官方 beta3 无头异常作用域、有效推断与错型拒绝、JSON 诊断保全及选择器创建动作，完成三项导航、六项 Git 与双引擎两轮资源实测。 [联合验收](../logs/development/beta3-p0-round168-catch-draft-picker/manifest.json)
 
 - 同一候选通过官方 beta3 无头索引读取、限域导航和关闭自动重载时的手动定向刷新，合计三项 CodeEdit 与七项 Git 验收。 [联合证据](../logs/development/beta3-p0-round167-indexed-manual-refresh/manifest.json)
 
@@ -2020,6 +2024,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 - **本地化模板**。官方 Kotlin 与 C# 编辑器通过 Localization 的 Generate 入口，实测解析、带上下文及复数的条目、翻译注释、定制新增与替换、停用后静默、空输入和清空结果。四份 POT 的条目内容一致，两侧分别清理已注销的解析器。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
 - **Inspector 资源转换**。两轮真实资源菜单把 BoxShape3D 转成基于原尺寸计算半径的 SphereShape3D。输入保持原值，错误类型不出现转换选项，移除插件后保持产物的可保存和可重载，菜单不再调用已卸载插件。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
+
+- **资源选择器自定义创建动作**。官方普通版与 .NET beta3 在真实 PopupMenu 核对菜单重建、过期和重复点击、原生快捷键触发、重复标签拒绝及资源保存和清空。卸载恢复内建创建项。 [验收](../logs/development/beta3-p0-editor-picker-actions/manifest.json)
 
 - **编辑器首次导入竞争**。将 Kotlin 优先级转为原生有限 Float32，超宽和非有限值使用引擎默认值。两版官方 beta3 的十次实际首次导入选择、生成资源和 .import 内容一致。 [验收](../logs/development/beta3-p0-editor-import-priority/manifest.json)
 

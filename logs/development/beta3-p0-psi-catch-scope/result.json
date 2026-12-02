@@ -1,0 +1,105 @@
+{
+  "tested_base_sha": "f7d92bb2e307c5df3457356243b8e5a8b58401f0",
+  "apply_check_sha": "27059ea7facd044fe120dbe97fdacffcb607f3be",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "ecb7e1a885f67889049186bc957cdf8bd189ed88f208141d0add1f89a8644302",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "f52ee854224b72dbed35d4fe2d2bc2380211f07021749fbfcf8732b5a78c2019",
+    "parity/editor_tooling.py": "8616a8e0f8712d504333d449a6d110912fd437734f6b2da6516a1c541e60b468",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "8e72f48f814d1cd28622db14a25dc8c1ea906da0625d922d9e0d04954dd1af2e",
+    "binding/compiler-tools/editor-completion/host.py": "cfd1e0a0e910b3a736e3827dd87d96be29a85844fc712b66d1a7a1c248f42416",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "310ed6c6a91982d4ce751f9d2ab559e496db03bd8745686e33a0498c7a7d6b09"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "d4503a9a5b55f2ecff2ab454e9fc3eb16bff622d0450d9953ddb5caee03b9850",
+    "binding/compiler-tools/editor-completion/host.py": "8faf5fa98a888044ac6fe802ac07e6a8f37a0c55b880e71a700274ebc317ab25",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "13cd69a4639edfc1338a4dfa7fedd38356fb4d5f70436c2d1b1704c9b01b8c3e"
+  },
+  "source_patch_sha256": "99bf6b1d3962b461cec09d415bde0ff8c14ce42126aa34b35e25ed0eada65d5e",
+  "scope": "Bounded try/catch/finally blocks with typed catch parameters. Each exception binding exists only in its catch body. The exact member or extension requires a complete source closure and clean FIR.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicatchscope",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 25.6,
+      "flags": {
+        "control": true,
+        "caught": true,
+        "finally_outer": true,
+        "restored": true,
+        "non_throwable_refused": false,
+        "omitted_catch_overload_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicatchscope",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 58.3,
+      "flags": {
+        "control": true,
+        "caught": true,
+        "finally_outer": true,
+        "restored": true,
+        "non_throwable_refused": true,
+        "omitted_catch_overload_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "original_function_scope_on_published_base": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsifunctionscope",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 149.6
+    },
+    "original_function_scope_with_catch_fix": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsifunctionscope",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 160.4
+    },
+    "updated_function_scope_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsifunctionscope",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 171.6
+    }
+  },
+  "raw_sha256": "9952179f2772b0d76856dde8901d2f2b1de1b789f9106d0bb58f2ad53186e132",
+  "raw_members_sha256": {
+    "baseline-kbudgetpsicatchscope.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetpsicatchscope-engine.log": "43a87dd73196fc9ab697c21472832c3024fe62838f3de59c7954036ed854b62b",
+    "baseline-kbudgetpsicatchscope-runner.log": "2c856e10ebebdbd2499c646bd6fe018558795a00cc6fd6068582f54b374115ba",
+    "candidate-kbudgetpsicatchscope.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsicatchscope-engine.log": "c65f688588be334e36502439ebd217c03deaee8825aa161ca3f585d6a5ac298b",
+    "candidate-kbudgetpsicatchscope-runner.log": "b581a578d11fdcc30173e52409bb408ff9d046c2fd1c50e149863ea820deb9ea",
+    "candidate-kbudgetpsifunctionscope.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate-kbudgetpsifunctionscope-engine.log": "da742cb6c2de5fe0cba6c15321b89595881926a87d49a892752156acb9c9702a",
+    "candidate-kbudgetpsifunctionscope-runner.log": "1448e1f21cc28f9d7595a887b490ad3f6909ca88468fd1f336d96df462267f05",
+    "function-baseline-kbudgetpsifunctionscope.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "function-baseline-kbudgetpsifunctionscope-engine.log": "4790f1fc127eb16e33698235c601cc1ec497e7a6ddd5bc42ec88c51360b71ca4",
+    "function-baseline-kbudgetpsifunctionscope-runner.log": "d3505a3f635792a202b55f71d02400b4c3677f9e056515f338cef64c906f87ec",
+    "function-candidate-kbudgetpsifunctionscope.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "function-candidate-kbudgetpsifunctionscope-engine.log": "63c4d3422d9d5dedef5bae391d781297e5e6212c4d9cce19d2fa4fe9e030f7f3",
+    "function-candidate-kbudgetpsifunctionscope-runner.log": "7ca17cb86c7c55ecfbdaced0efa7e879f153c42b3a01e689a0a5f271f6ee8e4a",
+    "codesign.log": "6c00093e998e9d54f840c06f69b6e1e533144c627ff70d64de3e5b465c7a589d",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "trace-host.jsonl": "fcbae190c5091c0bd4b5e7883f2a4bb28d43edf00686ea108380597e43ec2392",
+    "trace-kbudgetpsicatchscope-engine.log": "549f217038e72863f2f971abc63bb663cb852d0ad6104470ab2f11ab738404d4",
+    "source.sha": "fb24e376f8d5af47b21d9effc15150969138f831c66ce936b9b77deba64200ee",
+    "apply-check.sha": "f9f7994c6101d51c4b6b4b372c3d05f82714f060156968b796784f6199318631",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab",
+    "function-control.patch": "b55c602bacc01683e07338bb95486b0e002d81c9af2862a87c7da17c7d1ea1d9"
+  }
+}

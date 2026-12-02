@@ -1,0 +1,76 @@
+{
+  "headless": true,
+  "tested_commit": "92a9d7f162424e99deec644c238060fd5075ea6a",
+  "exit": {
+    "kbudgetpsicatchscope": 0,
+    "kbudgetpsifunctionscope": 0,
+    "kbudgetpsiindexedread": 0,
+    "api": 0,
+    "vcs": 0
+  },
+  "frozen_failure": {
+    "commit": "7c86ced76ae1d64eab99efdf533389ecf91bb272",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1
+      },
+      {
+        "command": "dev.py build",
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 145
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 113
+      },
+      {
+        "command": "dev.py check --headless",
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 1264
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "library_sha256": "26d52f8f194d926d4ef075729b6944ebb2503b363858d153f3579ad92aa58bb9",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "05a546f8294822c3d06ea9bdaf8a4de838b0698e834685b1d22eda9b99d3d022",
+  "members_sha256": {
+    "api/logs/csharp-reference-codesign.log": "eebb77036dad24141a6c13ddb30f560c6035b5d7bfc77d007c1ef7b7a5a2719b",
+    "api/logs/csharp-reference-editor-picker-actions-csharp-warmup.log": "c198a3930710a826ddb87c81b267e062fc6bbad9fa9762bacfdf365bbc267aad",
+    "api/logs/csharp-reference-editor-picker-actions-csharp.log": "2b7036d85c006d5051e4a392fb5028e8df71b75ca1fbf1b1188d1bda40503f18",
+    "api/logs/csharp-reference-editor-picker-actions-kotlin-warmup.log": "0b8b906f1f516d6bb0fb2447c8c9742355e58fc9c855575e043c8f5c760f71d9",
+    "api/logs/csharp-reference-editor-picker-actions-kotlin.log": "49865808f6d6fa357567cc7e3d6ded981e0306b6b1bd25c10dc563d01d2c23b8",
+    "api/logs/dotnet-build.log": "1e873f63e41af9772485e64ed7468d615e8bd988b6a048a3303751cd959ff115",
+    "api/logs/official-engine-codesign.log": "46313e7d8f9c9b4cadbf759665e61d30aea005145adcd501f0840de33e37ac6c",
+    "artifacts/csharp/actions/picker_0.tres": "1ca16ca05fbef18d4c17a8f855a00006ba43de009d2b0ad1d4829a022bd1c54c",
+    "artifacts/csharp/actions/picker_1.tres": "410b79003a1b52cb1a0be61067ea5a8418e0daff34ade45a3c71633a130f857e",
+    "artifacts/kotlin/actions/picker_0.tres": "bdff2adb702a4df1ef1332249c47272f4ec471d735da96f57d6c593b09d955f7",
+    "artifacts/kotlin/actions/picker_1.tres": "04410841786631ec079cccc7f2e16b45fbe0be8a59021be339cb3575062e8057",
+    "engine/kbudgetpsicatchscope.log": "a9b70fc1c1ac95298a83ab66e9bc53d02e82cb791ab526c86dc3eef1c830b7d1",
+    "engine/kbudgetpsifunctionscope.log": "477502722c23ee0617353a7395d0cfbeced15a59b7f87d7f722596573a4c7e6f",
+    "engine/kbudgetpsiindexedread.log": "8600889970cc2e56c08e25f9946ccd044205783ed82264e8eb6f3dbf80e18247",
+    "frozen/ci-dev-check.log": "fafaec7f0e75f529e9e57a3ad041c8700a076680fc6a4f9d104c0e408a110bc2",
+    "frozen/ci-results.json": "aa99fd4a9e7967f3e456d2da1007093404b451ecb5ba957aaad03593a416a633",
+    "frozen/linked-pull-expanded.log": "fb45efe5e87c60c96c4de9179a694403969e4455509e3a749ba93f7667097a0d",
+    "runner/api.log": "fdb9b77d93e653329e7c961c7606f132f7a774811d1c2ae04f53a69ebad08616",
+    "runner/build.log": "8596b8e64e7f6045a10cda704070a46d9bced86778b3095cb4e9a744a26d78ce",
+    "runner/kbudgetpsicatchscope.log": "b581a578d11fdcc30173e52409bb408ff9d046c2fd1c50e149863ea820deb9ea",
+    "runner/kbudgetpsifunctionscope.log": "7ca17cb86c7c55ecfbdaced0efa7e879f153c42b3a01e689a0a5f271f6ee8e4a",
+    "runner/kbudgetpsiindexedread.log": "66ad424a430d60ce965bcbf19fcfba2ba48983d6037f645c0dc5810246cdf47d",
+    "runner/orchestration.log": "90e5d0ade65b45e8172acee2a54c204d94aeb9ff09af3e5a15ba23d6819a1eb8",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs.log": "0a358a57f0895a2a56db39b4f5d83ce6526f005c702071f7f20258d9085d1f0e"
+  }
+}

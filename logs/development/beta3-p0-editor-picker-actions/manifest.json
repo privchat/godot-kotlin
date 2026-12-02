@@ -1,0 +1,52 @@
+{
+  "base_commit": "f7d92bb2e307c5df3457356243b8e5a8b58401f0",
+  "tested_source_patch_sha256": "44496e9721ebbcaf7424a0ad65409c45450f35234e0fd3e30c7085271c59c621",
+  "tested_source_tree": "d95018e7f051dd179f6c0c52d8890bae5e3be0a8",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-picker-actions/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "1069d44d3da3a7295a310f91e27199d75012d06bf29d0ecfcbc029a3557493ca",
+      "bytes": 4180
+    },
+    "baseline.json": {
+      "sha256": "5352bcd3cd609a0f64d31b302040de129a9619518c1c2f613bb341422a94ffa1",
+      "bytes": 4191
+    },
+    "native-picker-control.json": {
+      "sha256": "5b61c905f46f8c5af39aec80300374a5c5e4a5ccaf7a22e86d096b46c6957431",
+      "bytes": 3204
+    },
+    "raw.zip": {
+      "sha256": "4377247f2686e2d44355074b62d1a54003e8c8548e30eee77e4c609a6e902ded",
+      "bytes": 23491
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless native EditorResourcePicker PopupMenu and accelerator event; no system key events",
+  "baseline_fixture": "same native delivery with a reused custom id of 800 and a live selection callback using the current code",
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "picker": "editor/inspector/editor_resource_picker.cpp:603\u2013605, 655\u2013664, 709\u2013713",
+    "popup": "scene/gui/popup_menu.cpp:3126\u20133162, 3184\u20133188"
+  },
+  "observations": {
+    "rounds_per_engine": 2,
+    "outputs_per_engine": 2,
+    "native_resources": "native caches can retain selected Gradient after clearing; acceptance checks native picker disposal and zero Kotlin author leases",
+    "raw_failure": "a stale ID authors the new resource and a repeated event authors twice"
+  }
+}

@@ -434,6 +434,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `@Tool EditorScenePostImport._post_import(scene: Node)` 可返回 `PostImportSceneCopy?`。编辑器为本次回调复制一个脱离场景树的根，资源引用沿用 Godot 默认复制规则。接受时把新根交给导入器并释放旧根，拒绝时释放副本并保留原根。返回空计划直接保留原根。实际 .escn 导入验证产物、子节点归属和每个临时根的释放。[官方对照](../logs/development/beta3-p0-postimport-scene-replace/result.json)
 
+`ResourcePickerCreateActions` 可在 `EditorResourcePicker._set_create_options` 发布整组建资源动作，并在 `_handle_menu_selected` 中处理。每次重建分配新 Int32 标识，在当前可编辑的同一 Kotlin 脚本实例和原生菜单上最多执行一次。重复或空白标签拒绝发布，旧标识由助手消耗，内建条目照常派发。助手使用 2^30 到 Int32 上限的正数标识。无头原生加速键、旧标识重放和资源保存重载通过官方对照。[验收](../logs/development/beta3-p0-editor-picker-actions/result.json)
+
 `EditorInspectorPlugin.addPropertyBatch` 将现有编辑器行绑定到同一个对象的一组可编辑字段。提交时预检绑定、完整字段集和原生值类型，再在一个场景 UndoRedo 动作中更新。支持标量、数学值和打包数组。只读或已移除的行不能提交。已分配的未提交动作和全局重做会拒绝提交。无上下文且无操作的手工草稿在 beta3 无公开状态，调用方在自己的手工动作外使用此接口。[官方对照](../logs/development/beta3-p0-inspector-property-batch/result.json)
 
 `EditorPlugin.attachInspectorUndoRedoHook` 在原生 Inspector 编辑时读取拟修改字段及值。插件可在现有本地场景 UndoRedo 动作中为同一对象暂存标量和数学伴随字段。重复、错型或主字段冲突拒绝整组伴随操作，主编辑按 Inspector 规则提交。退出插件时关闭原生登记并释放回调。[官方对照](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)

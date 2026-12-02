@@ -1,0 +1,89 @@
+{
+  "source_base": "f7d92bb2e307c5df3457356243b8e5a8b58401f0",
+  "tested_source_commit": "04000c8ece9aeb79298e26c8979d40928f672602",
+  "source_patch_sha256": "e62797eba22fbe2b8618e4365e8a99c41bffddacca0c168744be51b1e3f8a229",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "codesign_exit": 0,
+  "headless": true,
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <verified official Godot beta3> --extension-dir <editor extension fixture> --case <mode>",
+  "case_exits": {
+    "apply_saved_cache": 0,
+    "apply_diagnostic_cache": 0,
+    "mutated_cache_refusal": 0,
+    "reset_parsed_data_refusal": 0,
+    "valid_draft_control": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "apply_saved_cache": "tab-json-local-batch-json-invalid-draft-active-reader",
+    "apply_diagnostic_cache": "tab-json-local-batch-json-invalid-draft-active-reader-cache-draft",
+    "mutated_cache_refusal": "tab-json-local-batch-json-invalid-draft-active-reader-late-cache",
+    "reset_parsed_data_refusal": "tab-json-local-batch-json-invalid-draft",
+    "valid_draft_control": "tab-json-local-batch-json-unsaved-active-reader"
+  },
+  "composition": {
+    "tested_source_commit": "6cd4cc111378818d7c79768909b2ec60a9a18cd7",
+    "patch_sha256": "0c0b828457d4f48c05c1d6aaa3ba0279250f926a00892e00969b52a9a4128d50",
+    "results": {
+      "diagnostic_retained": {
+        "exit": 0,
+        "case": "tab-json-local-batch-json-invalid-draft-active-reader"
+      },
+      "manual_refresh_preserved": {
+        "exit": 0,
+        "case": "tab-json-local-batch-no-auto-pristine-active-reader"
+      }
+    }
+  },
+  "assertions": {
+    "apply": [
+      "two affected pristine JSON tabs refreshed",
+      "same active unrelated reader and exact undo and redo",
+      "same cached JSON resource and unchanged saved data",
+      "matched replayed diagnostic message and line",
+      "same saved disk bytes and inode after retiming",
+      "verified Git publication and original bytes"
+    ],
+    "refusals": [
+      "no journal creation",
+      "unchanged targets, refs and index",
+      "late cache edit stayed intact",
+      "draft whose parser clears its data kept active editor history and file bytes"
+    ]
+  },
+  "engine_boundary": {
+    "commit": "c51ff06e8",
+    "source": "core/io/json.cpp",
+    "parse_line": 575,
+    "trailing_data_check_line": 562,
+    "behavior": "Godot keeps the original Variant on early syntax errors. A failure on unexpected trailing input can reset the Variant; it remains refused."
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "333fab80df7661c2485db21d423669c19837ab86bbaafb1f1948a32f285e6f2b",
+    "members": {
+      "stock.log": "b10e23c18c595d2ee4d7032c4434ee5184466db8887d6ca6a6b46776d2c2cf97",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "tab-json-local-batch-json-invalid-draft-active-reader.log": "be89797269bdae662fdc6938a6237cf9cf0354270ac842bc179f0323ff247053",
+      "tab-json-local-batch-json-invalid-draft-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-invalid-draft-active-reader-cache-draft.log": "f8b3185b804c7b58be6971dcc663d14769bc6ba131e5a03278de6d56bc437b5b",
+      "tab-json-local-batch-json-invalid-draft-active-reader-cache-draft.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-invalid-draft-active-reader-late-cache.log": "b70a826d6fef9e3581526befeea41d7d2539f7bb010b9ef764602fec911a22d8",
+      "tab-json-local-batch-json-invalid-draft-active-reader-late-cache.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-invalid-draft.log": "0d0c582f59250a3f6f424e4a7531f55eef87b7c0d869487c9a6f8af5a270e756",
+      "tab-json-local-batch-json-invalid-draft.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-unsaved-active-reader.log": "388f4fe228a00a58499f0697f1997a8bf63ab1fbf20248c16ee7cfd4b9d5cf63",
+      "tab-json-local-batch-json-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-json-invalid-draft-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-json-invalid-draft-active-reader.log": "9734e59c6595211739427778eb7ca12a6fb234fa347846328bdffe7e958133cc",
+      "combined-tab-json-local-batch-no-auto-pristine-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-no-auto-pristine-active-reader.log": "7528e0998092dc60f4e9d7b9528672d12d76eb2f9a2c40f3a44b5741726fef7d"
+    }
+  }
+}
