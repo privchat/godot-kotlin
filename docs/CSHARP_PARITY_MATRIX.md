@@ -66,6 +66,10 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+官方 beta3 同一干净提交通过嵌套 lambda 导航、按 HTTPS origin 匹配 CA、VideoStreamPlayer 无头混音暂停与恢复、StringName 整数容器的联合验收。 [证据](../logs/development/beta3-p0-round126-combined/manifest.json)
+
+远端提交 `0f8555646` 的 Kotlin/Native 门禁通过，Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round125-exports/manifest.json)
+
 官方 beta3 同一干净提交通过尾随 lambda 导航、私有 IPv4 Git 组预检、TextServer 布局及 StringName 几何容器的无头联合验收。 [证据](../logs/development/beta3-p0-round125-combined/manifest.json)
 
 StringName 键可存储四类 packed 向量与颜色字典，支持方法快照、Curve3D 和 Gradient 应用，以及文本和二进制资源重载。官方 C# 与 Kotlin 的原生 Inspector 编辑、撤销／重做和释放一致。 [对照](../logs/development/beta3-p0-round125-combined/container-result.json)

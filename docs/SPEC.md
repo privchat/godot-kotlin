@@ -259,6 +259,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 ## 验收与发布
 
+脚本表生成器识别文件级注解目标（例如 `@file:OptIn(...)`），Kotlin/Native 门禁继续拒绝 `@file:JvmName` 等 JVM 专用注解。 [实跑](../logs/development/beta3-p0-round126-combined/manifest.json)
+
 关联工作树恢复脚本独立创建测试仓库。大规模文件、深路径和展开树的场景依次运行，其他场景最多两路并行。同一组 38 个场景保持命令与时限，逐项对照行为输出与退出码。 [无头实跑](../logs/development/beta3-p0-linked-recovery-paired/manifest.json)
 
 远端 Apple Silicon 验收产物须关联完整提交 SHA、GitHub 运行 ID 及尝试号。接收方以 GitHub 提供的归档摘要校验下载内容，以对应提交的 Git 对象核对工具锁，并验证逐步退出码、日志、Debug 与 Release 归档。显式 GPU 门禁需要 RenderingDevice，视频验证读取两帧实际绘制的像素。[本地预检与复验入口](../logs/development/beta3-p0-editor-containers-ci/README.md)

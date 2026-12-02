@@ -88,6 +88,8 @@ TextServerExtension 的文本方向、推断方向、排列方向和区间主导
 
 `VideoStreamPlayback.mixAudio(Int, PackedFloat32Array, Int)` 可直接提交 Float32 交错音频帧。实际 VideoStreamPlayer 挂载后调用 `_get_mix_rate` 并接收指定偏移后的三帧。官方 C# 和 Kotlin 核对未挂载、零帧、实际帧数和实例释放。[无头对照](../logs/development/beta3-p0-video-playback-audio/result.json)
 
+实际 VideoStreamPlayer 在 Dummy 音频驱动的混音线程调用 `VideoStreamPlayback._is_paused`。官方 C# 和 Kotlin 对照两次播放、暂停、恢复、停止和实例释放。 [无头对照](../logs/development/beta3-p0-round126-combined/video-result.json)
+
 Kotlin 的 `AudioStreamPlayback._get_loop_count` 和 `VideoStreamPlayback._get_channels` 在提交给引擎前保留原生 Int32 值域，超宽结果回到零值。官方 beta3 复现了旧版把两个超宽值截断为 1，从而错误报告循环数或安装视频混音回调。C# 对照经公开循环计数与 VideoStreamPlayer 挂载入口核对合法值、拒绝、混音帧和实例释放。[媒体回调 C# 对照](../logs/development/beta3-p0-media-callback-integer-widths/result.json)
 
 `XRInterfaceExtension._get_camera_offsets` 和 `_get_camera_projections` 接收 StringName 跟踪器，分别返回 `List<Transform3D>` 和 `List<Projection>`。调用入口将元素类型写入数组，空结果也保留声明类型。官方 beta3 的 XRServer 探针比对双眼偏移、按入参生成的投影、未知跟踪器和注销清理，C# 与 Kotlin 均通过。[验收](../logs/development/beta3-p0-xr-camera-views-reference/result.json)
