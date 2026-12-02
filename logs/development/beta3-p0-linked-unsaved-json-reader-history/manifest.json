@@ -1,0 +1,67 @@
+{
+  "source_base": "0b4461fb0fe5bfb0f3c1867f481d87ebb43a7e35",
+  "source_patch_sha256": "10451e20337d6c661ac548ee14eb544982aa1b694f8af3994bfef65c8e8078ee",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "codesign_exit": 0,
+  "headless": true,
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <pinned Godot> --extension-dir <editor extension fixture> --case <mode>",
+  "case_exits": {
+    "apply_saved_cache": 0,
+    "apply_draft_cache": 0,
+    "late_draft_refusal": 0,
+    "invalid_draft_refusal": 0,
+    "existing_saved_apply": 0,
+    "existing_late_cache_refusal": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "apply_saved_cache": "tab-json-local-batch-json-unsaved-active-reader",
+    "apply_draft_cache": "tab-json-local-batch-json-unsaved-active-reader-cache-draft",
+    "late_draft_refusal": "tab-json-local-batch-json-unsaved-active-reader-late",
+    "invalid_draft_refusal": "tab-json-local-batch-json-invalid-draft",
+    "existing_saved_apply": "tab-json-local-batch-json-active-reader",
+    "existing_late_cache_refusal": "tab-json-local-batch-json-active-reader-late-cache"
+  },
+  "assertions": {
+    "apply": [
+      "two unrelated targets refreshed",
+      "active native JSON reader retained",
+      "same cached resource now carries exactly the valid draft",
+      "tested with both saved and draft cache at preview",
+      "both edit history directions retained and replayed",
+      "saved reader bytes and inode unchanged after deliberate retime",
+      "Git publication has matching originals"
+    ],
+    "refusals": [
+      "no journal creation",
+      "unchanged target bytes, refs and index",
+      "kept late text and malformed draft with intact native history and saved disk file"
+    ]
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "fe5c8e1295733e349cd84cb94b4f9a273c1f04c663a177e532e6a7d862b2584c",
+    "members": {
+      "stock.log": "1fdc861435798285e64cc93674a2454d49e78946da3d733446c4d333f96c7768",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "tab-json-local-batch-json-unsaved-active-reader.log": "388f4fe228a00a58499f0697f1997a8bf63ab1fbf20248c16ee7cfd4b9d5cf63",
+      "tab-json-local-batch-json-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-unsaved-active-reader-cache-draft.log": "7edacb75eedfd6bac918d9ef5d6bae8c5b1f11b989b89800ab8abadc4235ce30",
+      "tab-json-local-batch-json-unsaved-active-reader-cache-draft.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-unsaved-active-reader-late.log": "7485e3fe3f8b9e9a9cd837c1e25b702dfdccb1ef43ee1d5c06e74595e133d102",
+      "tab-json-local-batch-json-unsaved-active-reader-late.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-invalid-draft.log": "81555ee975af2f8f9e033d9467f7b039543c4cab0fc4057fc2f5cdb5ebeff122",
+      "tab-json-local-batch-json-invalid-draft.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-active-reader.log": "ebe7d9d5bdcbbafbbe6bec966d3bed38f8075dcb938a720f483330b5568e59f5",
+      "tab-json-local-batch-json-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-json-active-reader-late-cache.log": "bd54e14967963f71b2c03afb8a82eb9a36fe719ec376a8dfce787180a58f6ca7",
+      "tab-json-local-batch-json-active-reader-late-cache.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}

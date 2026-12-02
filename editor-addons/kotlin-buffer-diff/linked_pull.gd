@@ -569,8 +569,7 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 			"cs":
 				script_reader = document.get_class() == "CSharpScript" and _csharp_uses_builtin_editor()
 	var dirty := code.get_version() != code.get_saved_version()
-	if not (plain_text or script_reader or json_reader) \
-			or (dirty and (json_reader or not allow_history or not code.has_undo())):
+	if not (plain_text or script_reader or json_reader) or (dirty and (not allow_history or not code.has_undo())):
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
@@ -587,8 +586,17 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	var disk := source.get_string_from_utf8()
 	if disk.to_utf8_buffer() != source or (dirty and source == buffer):
 		return {}
-	if json_reader and not _json_matches_text(document, disk):
-		return {}
+	if json_reader:
+		var json := document as JSON
+		var cached_json := json.get_parsed_text()
+		if (cached_json != disk and cached_json != code.text) or not _json_matches_text(json, cached_json):
+			return {}
+		if dirty:
+			# The editor can cache the validated draft while preserving the saved file.
+			var uncached := code.text if cached_json == disk else disk
+			if JSON.new().parse(uncached) != OK:
+				return {}
+			witness["cached_source_sha256"] = cached_json.sha256_text()
 	if script_reader:
 		var script := document as Script
 		var cached := script.source_code

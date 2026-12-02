@@ -112,14 +112,19 @@ func _run() -> void:
 	var mixed_local := mode.begins_with("tab-kt-local-mixed") or mode.begins_with("tab-cs-local-mixed")
 	var active_reader := "-active-reader" in mode
 	var active_reader_switch := mode.ends_with("-active-reader-switch")
-	var unsaved_reader := "-unsaved-active-reader" in mode
+	var unsaved_reader := "-unsaved-active-reader" in mode or mode.ends_with("-invalid-draft")
 	var unsaved_late := mode.ends_with("-unsaved-active-reader-late")
 	var unsaved_late_disk := mode.ends_with("-unsaved-active-reader-disk")
 	const late_reader_disk := "late external bytes\n"
 	var reader_unsaved := ""
 	var reader_redo := ""
 	var reader_caret := Vector2i.ZERO
-	var json_history_reader := mode.begins_with("tab-json-local-batch-json-active-reader")
+	var json_history_reader := mode.begins_with("tab-json-local-batch-json-")
+	var json_draft_cached := mode.ends_with("-cache-draft")
+	var json_invalid_draft := mode.ends_with("-invalid-draft")
+	var json_reader_before_history := ""
+	var json_data_before_history: Dictionary = {}
+	var late_json_draft := ""
 	var json_history_resource: JSON
 	var native_kotlin_reader := mode.contains("-native-kotlin-")
 	var native_csharp_reader := mode.contains("-native-csharp-")
@@ -301,6 +306,8 @@ func _run() -> void:
 				if native_reader:
 					reader.set_caret_line(0)
 					reader.set_caret_column(0)
+				if json_history_reader:
+					reader.set_caret_column(0 if json_invalid_draft else 12)
 				reader.begin_complex_operation()
 				reader.insert_text_at_caret(("# " if native_gdscript_reader else "// ") + "unrelated draft A \n" if native_reader else "unrelated draft A ")
 				reader.end_complex_operation()
@@ -315,6 +322,11 @@ func _run() -> void:
 					get_tree().quit(43)
 					return
 			reader_version = reader.get_version()
+			if json_history_reader and unsaved_reader:
+				var initial_cache := reader_unsaved if json_draft_cached else reader_original
+				if json_history_resource.parse(initial_cache, true) != OK:
+					get_tree().quit(52)
+					return
 			if native_reader and unsaved_reader:
 				if mode.ends_with("-cache-draft"):
 					native_reader_script.source_code = reader_unsaved
@@ -547,6 +559,8 @@ func _run() -> void:
 				reader.begin_complex_operation()
 				reader.insert_text_at_caret("late user draft C ")
 				reader.end_complex_operation()
+				if json_history_reader:
+					late_json_draft = reader.text
 			if mode in ["tab-reader-late-edit", "tab-json-local-late-reader"]:
 				reader.insert_text_at_caret("late draft")
 			if mode == "tab-cs-late-external":
@@ -584,6 +598,10 @@ func _run() -> void:
 	elif mode == "tab-redo":
 		outcome = outcome and target.has_redo() and target.text == "original notes\n"
 	if targeted_json:
+		if json_history_reader:
+			json_reader_before_history = json_history_resource.get_parsed_text()
+			if json_history_resource.data is Dictionary:
+				json_data_before_history = json_history_resource.data.duplicate(true)
 		var editor := EditorInterface.get_script_editor()
 		var active := editor.get_current_editor()
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
@@ -598,7 +616,8 @@ func _run() -> void:
 			shown = target
 		var source := FileAccess.get_file_as_string("res://" + leaf)
 		var incoming := mode in ["tab-json-local-redo-reader", "tab-json-local-batch", "tab-json-local-batch-active-reader",
-			"tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-json-active-reader"]
+			"tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-json-active-reader",
+			"tab-json-local-batch-json-unsaved-active-reader", "tab-json-local-batch-json-unsaved-active-reader-cache-draft"]
 		var correct_text := shown != null and shown.text == source and shown.get_version() == shown.get_saved_version()
 		if mode == "tab-json-local-late-target":
 			correct_text = (shown != null and shown.text.contains("unsaved JSON draft")
@@ -669,10 +688,22 @@ func _run() -> void:
 			kept_history = kept_history and reader.text == reader_original and reader.get_version() == reader_version
 		if json_history_reader:
 			var expected_data := "concurrent cached data" if mode.ends_with("-late-cache") else "unchanged"
+			var cached_text := json_reader_before_history
+			var cache_matches := cached_text == reader_original
+			if unsaved_reader and not json_invalid_draft:
+				cache_matches = (cached_text == reader_unsaved or cached_text == late_json_draft
+					or (not json_draft_cached and cached_text == reader_original))
+				var parsed: Variant = JSON.parse_string(cached_text)
+				expected_data = str(parsed.get("reader", "")) if parsed is Dictionary else ""
 			var saved: bool = (ResourceLoader.get_cached_ref("res://" + reader_path) == json_history_resource
-				and json_history_resource.get_parsed_text() == reader_original
-				and json_history_resource.data["reader"] == expected_data)
-			print("VCS_LINKED_JSON_READER case=", mode, " cached_resource_preserved=", saved)
+				and cache_matches and json_data_before_history.get("reader") == expected_data)
+			# The refusal for an invalid draft witnesses the editor, buffer, disk and
+			# real history. Native JSON validation of that unsaved text may mark the cache invalid.
+			if json_invalid_draft:
+				saved = ResourceLoader.get_cached_ref("res://" + reader_path) == json_history_resource
+			print("VCS_LINKED_JSON_READER case=", mode, " cached_resource_preserved=", saved,
+				" disk_cache=", cached_text == reader_original, " draft_cache=", cached_text == reader_unsaved,
+				" late_cache=", not late_json_draft.is_empty() and cached_text == late_json_draft)
 			kept_history = kept_history and saved
 		print("VCS_LINKED_JSON_LOCAL case=", mode, " refreshed=", refreshed, " preserved_reader_history=", kept_history)
 		outcome = outcome and refreshed and kept_history
@@ -1006,7 +1037,12 @@ CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-la
 FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
                           "larger-dir-rename-unicode": ("Café", "Cafe\u0301")}
 
-JSON_HISTORY_READERS = ("tab-json-local-batch-json-active-reader", "tab-json-local-batch-json-active-reader-late-cache")
+JSON_DRAFT_READERS = ("tab-json-local-batch-json-unsaved-active-reader",
+                      "tab-json-local-batch-json-unsaved-active-reader-cache-draft",
+                      "tab-json-local-batch-json-unsaved-active-reader-late",
+                      "tab-json-local-batch-json-invalid-draft")
+JSON_HISTORY_READERS = ("tab-json-local-batch-json-active-reader", "tab-json-local-batch-json-active-reader-late-cache",
+                        *JSON_DRAFT_READERS)
 
 CASES = (*JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
          "tab-json-local-batch-unsaved-active-reader-disk", *NATIVE_KOTLIN_READERS, *DRAFT_KOTLIN_READERS, "tab-kt-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
@@ -1020,12 +1056,12 @@ CASES = (*JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "t
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {JSON_HISTORY_READERS[0], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+APPLIED = {JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
            NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - set(NATIVE_READERS) - {JSON_HISTORY_READERS[1], "tab-json-local-batch-unsaved-active-reader-disk", "tab-json-local-batch-unsaved-active-reader-late", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-late-second", "tab-cs-local-late-edit", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - set(NATIVE_READERS) - {JSON_HISTORY_READERS[1], JSON_DRAFT_READERS[2], "tab-json-local-batch-unsaved-active-reader-disk", "tab-json-local-batch-unsaved-active-reader-late", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-late-second", "tab-cs-local-late-edit", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
@@ -1033,6 +1069,8 @@ NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
     JSON_HISTORY_READERS[1]: "after verification",
+    JSON_DRAFT_READERS[2]: "after verification",
+    JSON_DRAFT_READERS[3]: "Close the affected file",
     **{case: "after verification" for case in NATIVE_READERS if case.endswith(("-late-setting", "-late-disk", "-unsaved-active-reader-late", "-unsaved-active-reader-disk", "-cache-race"))},
     **{case: "aliased target path" for case in FOLDED_DIRECTORY_NAMES},
     "tab-json-local-batch-unsaved-active-reader-disk": "after verification",
