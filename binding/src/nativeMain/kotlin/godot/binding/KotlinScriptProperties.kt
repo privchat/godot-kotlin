@@ -677,6 +677,18 @@ internal class NamedPackedStringMapValue(val value: Map<StringName, PackedString
         writePropertyContainer(slot) { buildNamedPackedStringMap(this, value) }
 }
 
+internal class PathPackedVector3MapValue(val value: Map<NodePath, PackedVector3Array>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPathPackedVector3Map(this, value) }
+}
+
+internal class PathPackedInt32GroupsValue(val value: Map<NodePath, List<PackedInt32Array>>) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPathPackedInt32Groups(this, value) }
+}
+
 internal class PathPackedVector2MapValue(val value: Map<NodePath, PackedVector2Array>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1340,6 +1352,10 @@ private fun readDictionaryProperty(
         return readNamedPackedFloat64Map(slot)?.let(::NamedPackedFloat64MapValue)
     if (property.default is NamedPackedStringMapValue)
         return readNamedPackedStringMap(slot)?.let(::NamedPackedStringMapValue)
+    if (property.default is PathPackedVector3MapValue)
+        return readPathPackedVector3Map(slot)?.let(::PathPackedVector3MapValue)
+    if (property.default is PathPackedInt32GroupsValue)
+        return readPathPackedInt32Groups(slot)?.let(::PathPackedInt32GroupsValue)
     if (property.default is PathPackedVector2MapValue)
         return readPathPackedVector2Map(slot)?.let(::PathPackedVector2MapValue)
     if (property.default is PathPackedColorMapValue)

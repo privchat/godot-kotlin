@@ -1611,6 +1611,12 @@ internal class ScriptCallFrame(
     fun namedPackedStringMapArg(index: Int): Map<StringName, PackedStringArray>? =
         readNamedPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
+        readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun pathPackedInt32GroupsArg(index: Int): Map<NodePath, List<PackedInt32Array>>? =
+        readPathPackedInt32Groups(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun pathPackedVector2MapArg(index: Int): Map<NodePath, PackedVector2Array>? =
         readPathPackedVector2Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2710,6 +2716,12 @@ internal class ScriptCallFrame(
 
     fun returnNamedPackedStringMap(value: Map<StringName, PackedStringArray>) =
         returnContainer { buildNamedPackedStringMap(this, value) }
+
+    fun returnPathPackedVector3Map(value: Map<NodePath, PackedVector3Array>) =
+        returnContainer { buildPathPackedVector3Map(this, value) }
+
+    fun returnPathPackedInt32Groups(value: Map<NodePath, List<PackedInt32Array>>) =
+        returnContainer { buildPathPackedInt32Groups(this, value) }
 
     fun returnPathPackedVector2Map(value: Map<NodePath, PackedVector2Array>) =
         returnContainer { buildPathPackedVector2Map(this, value) }

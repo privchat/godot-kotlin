@@ -498,6 +498,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedFloat32MapValue, is NamedPackedFloat64MapValue,
                     is NamedPackedStringMapValue,
+                    is PathPackedVector3MapValue, is PathPackedInt32GroupsValue,
                     is PathPackedVector2MapValue, is PathPackedColorMapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
                     is NamedPackedVector4MapValue, is NamedPackedColorMapValue,
@@ -1496,6 +1497,10 @@ private fun <Packed, Value> buildPathPackedMathMap(
         GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(), type.toLong()).build(mem)
 }
 
+internal fun buildPathPackedVector3Map(mem: MemScope, values: Map<NodePath, PackedVector3Array>): VariantSlot? =
+    buildPathPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+        PackedVector3Array::values, Vector3::isFinitePackedPoint, ::Vector3Value)
+
 internal fun buildPathPackedVector2Map(mem: MemScope, values: Map<NodePath, PackedVector2Array>): VariantSlot? =
     buildPathPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
         PackedVector2Array::values, Vector2::isFinitePackedPoint, ::Vector2Value)
@@ -1587,6 +1592,19 @@ internal fun buildNamedPackedVector3Groups(mem: MemScope, values: Map<StringName
 internal fun buildNamedPackedByteGroups(mem: MemScope, values: Map<StringName, List<PackedByteArray>>): VariantSlot? =
     buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
         PackedByteArray::values, { true }, { CValue.Number(it.toLong()) }, MAX_PACKED_CONTAINER_BYTES)
+
+internal fun buildPathPackedInt32Groups(mem: MemScope, values: Map<NodePath, List<PackedInt32Array>>): VariantSlot? {
+    if (!validPackedGroups(values, NodePath::path, PackedInt32Array::values, { true }, MAX_PACKED_MATH_MAP_VALUES)) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val entries = values.map { (path, rows) ->
+        CValue.Prop(NodePathValue(path)) to packGroup(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+            rows, PackedInt32Array::values) { CValue.Number(it.toLong()) }
+    }
+    return CValue.FileDictionary(entries, GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
+        GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
 
 internal fun buildNamedPackedInt32Groups(mem: MemScope, values: Map<StringName, List<PackedInt32Array>>): VariantSlot? =
     buildNamedPackedGroups(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
@@ -2807,9 +2825,14 @@ private fun <Packed, Value> readPathPackedMathMap(
 ): Map<NodePath, Packed>? {
     val keyType = GDEXTENSION_VARIANT_TYPE_NODE_PATH
     if (!matchesPackedMapType(self, keyType, type)) return null
-    return readPackedMathMapWithKeys(self, type, kind, decode, pack, keyType, ::readBoundedGroupName,
-        { ((it as? CValue.Prop)?.value as? NodePathValue)?.value })
+    return readPackedMathMapWithKeys(self, type, kind, decode, pack, keyType, ::readBoundedGroupName, ::readPathGroupKey)
 }
+
+private fun readPathGroupKey(value: CValue): NodePath? = ((value as? CValue.Prop)?.value as? NodePathValue)?.value
+
+internal fun readPathPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<NodePath, PackedVector3Array>? =
+    readPathPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
+        { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }, ::PackedVector3Array)
 
 internal fun readPathPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<NodePath, PackedVector2Array>? =
     readPathPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,
@@ -2857,12 +2880,17 @@ private fun <K : Any, Packed, Value> readPackedGroupsWithKeys(
     self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType,
     decode: (GDExtensionConstVariantPtr?) -> Value?, pack: (List<Value>) -> Packed, valueLimit: Int,
     keyType: GDExtensionVariantType, readKeyText: (GDExtensionConstVariantPtr) -> String?, decodeKey: (CValue) -> K?,
+    checkGroupBuiltin: Boolean = false,
 ): Map<K, List<Packed>>? {
     if (!boundedRowMap(self)) return null
     var rowsRemaining = MAX_VALUE_ROW_SIZE
     var valuesRemaining = valueLimit
     return readDictionaryValues(self, keyType, decodeKey, readKeyText) { group ->
         if (variantTypeOf(group) != GDEXTENSION_VARIANT_TYPE_ARRAY) return@readDictionaryValues null
+        if (checkGroupBuiltin) {
+            val builtin = typedArrayElementBuiltin(group)
+            if (builtin != GDEXTENSION_VARIANT_TYPE_NIL.toLong() && builtin != type.toLong()) return@readDictionaryValues null
+        }
         walkIndexedWith(group) { row ->
             if (rowsRemaining-- <= 0 || variantTypeOf(row) != type) return@walkIndexedWith null
             walkIndexedWith(row) { cell ->
@@ -2926,6 +2954,14 @@ internal fun readNamedPackedVector3Groups(self: GDExtensionConstVariantPtr?): Ma
 internal fun readNamedPackedByteGroups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedByteArray>>? =
     readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
         { variantReadInt(it)?.takeIf { value -> value in 0L..255L }?.toUByte() }, ::PackedByteArray, MAX_PACKED_CONTAINER_BYTES)
+
+internal fun readPathPackedInt32Groups(self: GDExtensionConstVariantPtr?): Map<NodePath, List<PackedInt32Array>>? {
+    val keyType = GDEXTENSION_VARIANT_TYPE_NODE_PATH
+    if (!matchesPackedMapType(self, keyType, GDEXTENSION_VARIANT_TYPE_ARRAY)) return null
+    return readPackedGroupsWithKeys(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        { variantReadInt(it)?.let(::packedInt32Cell) }, ::PackedInt32Array, MAX_PACKED_MATH_MAP_VALUES,
+        keyType, ::readBoundedGroupName, ::readPathGroupKey, checkGroupBuiltin = true)
+}
 
 internal fun readNamedPackedInt32Groups(self: GDExtensionConstVariantPtr?): Map<StringName, List<PackedInt32Array>>? =
     readNamedPackedGroups(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,

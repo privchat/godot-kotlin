@@ -3,7 +3,7 @@ extends EditorPlugin
 
 const PROFILE := "@PROFILE@"
 const TRACE := "@TRACE@"
-const PATH_KEYS := PROFILE == "path-keyed-packed-polygons"
+const PATH_KEYS := PROFILE == "path-keyed-packed-polygons" or PROFILE == "path-keyed-navigation-tiles"
 const KEY: Variant = ^"左/轮廓🎮" if PATH_KEYS else &"路🎮"
 const KEY_BUILTIN := TYPE_NODE_PATH if PATH_KEYS else TYPE_STRING_NAME
 const KEY_HINT := "NodePath" if PATH_KEYS else "StringName"
@@ -55,6 +55,15 @@ func _samples() -> Array:
 				[&"vertexColors", TYPE_PACKED_COLOR_ARRAY, "PackedColorArray",
 					PackedColorArray([Color(2.0, 0.25, 0.5, 0.125)]), PackedColorArray([Color(0.25, 4.0, 0.5, 1.0)])],
 			]
+		"path-keyed-navigation-tiles":
+			var initial: Array[PackedInt32Array] = [PackedInt32Array([0, 1, 2])]
+			var edited: Array[PackedInt32Array] = [PackedInt32Array([0, 1, 2]), PackedInt32Array([0, 2, 3])]
+			return [
+				[&"tileVertices", TYPE_PACKED_VECTOR3_ARRAY, "PackedVector3Array",
+					PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 4), Vector3(4, 0, 4)]),
+					PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 8), Vector3(8, 0, 8), Vector3(8, 0, 0)])],
+				[&"tilePolygons", TYPE_ARRAY, "Array", initial, edited],
+			]
 	return []
 
 
@@ -80,7 +89,9 @@ func _matches(resource: Resource, property: StringName, kind: int, sample: Varia
 			or value.get_typed_value_builtin() != kind or value.size() != 1:
 		return false
 	var key: Variant = value.keys()[0]
-	return typeof(key) == KEY_BUILTIN and key == KEY and value[key] == sample
+	if typeof(key) != KEY_BUILTIN or key != KEY or value[key] != sample:
+		return false
+	return kind != TYPE_ARRAY or value[key].get_typed_builtin() == sample.get_typed_builtin()
 
 
 func _hint(resource: Resource, row: Array) -> bool:
