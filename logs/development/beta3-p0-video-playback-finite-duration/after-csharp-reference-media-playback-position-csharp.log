@@ -1,0 +1,6 @@
+$ /private/tmp/godot-r116-video.3Vlg3e/after/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-r116-video.3Vlg3e/after/work/reference --script /private/tmp/godot-r116-video.3Vlg3e/after/work/reference/media_playback_position_probe.gd
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MEDIA_POSITION_SHARED route=true ordinary=true recovered=true duration=true detached=true released=true
+
+[exit 0]

@@ -9232,7 +9232,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    frame.returnResourceLoadResult($call)")
         } else if (method.arguments.isEmpty() && method.returnType in setOf("Double", "Float") &&
             when (method.name) {
-                "_get_bpm", "_get_length" -> engineDerives(script.baseType, "AudioStream")
+                "_get_bpm" -> engineDerives(script.baseType, "AudioStream")
+                "_get_length" -> engineDerives(script.baseType, "AudioStream") ||
+                    engineDerives(script.baseType, "VideoStreamPlayback")
                 "_get_playback_position" -> engineDerives(script.baseType, "AudioStreamPlayback") ||
                     engineDerives(script.baseType, "VideoStreamPlayback")
                 else -> false

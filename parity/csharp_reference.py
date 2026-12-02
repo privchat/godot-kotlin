@@ -1637,7 +1637,7 @@ def compare_video_playback_audio(binary, project, env, dev):
         ], binary, project, env, dev)
     positions = compare_reference_script(
         "media-playback-position", "MEDIA_POSITION_SHARED ", [
-            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true detached=true released=true",
+            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true duration=true detached=true released=true",
         ], binary, project, env, dev)
     audio["media_callback_integer_widths"] = widths
     audio["media_playback_position"] = positions

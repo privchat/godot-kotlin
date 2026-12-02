@@ -8,6 +8,7 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
     private ulong textureId;
     private int audioTrack = -1;
     private double position;
+    private double _fixtureLength = 8.0;
     private long pauses, channelRequests, textureRequests;
     private long remainingUpdates, updates;
     private bool zeroDelta = true;
@@ -51,7 +52,10 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
     public override void _Stop() => remainingUpdates = 0;
     public override bool _IsPlaying() => GodotThread.IsMainThread() && remainingUpdates > 0;
     public override void _SetPaused(bool paused) => pauses++;
-    public override double _GetLength() => 8.0;
+
+    public void kotlin_set_fixture_length(double value) => _fixtureLength = value;
+
+    public override double _GetLength() => _fixtureLength;
     public override double _GetPlaybackPosition() => position;
     public override void _Seek(double time) => position = time;
     public override void _SetAudioTrack(int index) => audioTrack = index;

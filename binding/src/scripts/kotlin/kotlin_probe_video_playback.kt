@@ -12,6 +12,7 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
     private var textureId = 0L
     private var audioTrack = -1L
     private var position = 0.0
+    private var length = 8.0
     private var pauseRequests = 0L
     private var channelRequests = 0L
     private var textureRequests = 0L
@@ -77,7 +78,11 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
         pauseRequests++
     }
 
-    fun _get_length(): Double = 8.0
+    fun kotlin_set_fixture_length(value: Double) {
+        length = value
+    }
+
+    fun _get_length(): Double = length
     fun _get_playback_position(): Double = position
 
     fun _seek(time: Double) {

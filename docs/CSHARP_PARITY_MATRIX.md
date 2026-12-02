@@ -38,6 +38,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 补验音视频播放位置的有限值边界、C# 合法行为与卸载后清理。 [实跑](../logs/development/beta3-p0-media-playback-finite-position/manifest.json)
 
+官方 beta3 补验视频播放长度的有限值边界，复验音视频位置、合法 C# 对照和卸载。 [实跑](../logs/development/beta3-p0-video-playback-finite-duration/manifest.json)
+
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 和资源依赖重命名。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和资源 UID。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)

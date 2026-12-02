@@ -21,17 +21,22 @@ func _probe() -> void:
 	var csharp := ResourceLoader.exists(helpers)
 	var audio_refused: Array[bool] = []
 	var video_refused: Array[bool] = []
+	var length_refused: Array[bool] = []
 	if not csharp:
 		for invalid: float in [INF, -INF, NAN]:
 			audio.seek(invalid)
 			player.stream_position = invalid
+			video.call("kotlin_set_fixture_length", invalid)
 			audio_refused.append(audio.get_playback_position() == 0.0)
 			video_refused.append(player.get_stream_position() == 0.0)
+			length_refused.append(player.get_stream_length() == 0.0)
 	audio.seek(3.5)
 	player.stream_position = 4.25
+	video.call("kotlin_set_fixture_length", 7.25)
+	var duration := player.get_stream_length() == 7.25
 	var recovered := audio.get_playback_position() == 3.5 and player.get_stream_position() == 4.25
 	player.stream = null
-	var detached := player.get_stream_position() == 0.0
+	var detached := player.get_stream_position() == 0.0 and player.get_stream_length() == 0.0
 	player.free()
 	audio = null
 	video = null
@@ -47,10 +52,12 @@ func _probe() -> void:
 	var released := true
 	for id in ids:
 		released = not is_instance_id_valid(id) and released
-	print("MEDIA_POSITION_SHARED route=", route, " ordinary=", ordinary, " recovered=", recovered,
+	print("MEDIA_POSITION_SHARED route=", route, " ordinary=", ordinary, " recovered=", recovered, " duration=", duration,
 		" detached=", detached, " released=", released)
 	if not csharp:
-		print("MEDIA_POSITION_KOTLIN audio=", audio_refused, " video=", video_refused)
-	var passed := route and ordinary and recovered and detached and released
-	passed = passed and (csharp or (audio_refused == [true, true, true] and video_refused == [true, true, true]))
+		print("MEDIA_POSITION_KOTLIN audio=", audio_refused, " video=", video_refused, " duration=", length_refused)
+	var passed := route and ordinary and recovered and duration and detached and released
+	if not csharp:
+		var expected := [true, true, true]
+		passed = passed and audio_refused == expected and video_refused == expected and length_refused == expected
 	quit(0 if passed else 1)

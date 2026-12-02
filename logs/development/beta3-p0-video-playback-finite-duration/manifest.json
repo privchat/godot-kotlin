@@ -1,0 +1,109 @@
+{
+  "base": "5320438026b5825b1fdee8586aa982abc822cd9b",
+  "headless": true,
+  "cases": {
+    "before": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "case": {
+        "exit": 1,
+        "seconds": 0.3,
+        "markers": [
+          "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true duration=true detached=true released=true",
+          "MEDIA_POSITION_KOTLIN audio=[true, true, true] video=[true, true, true] duration=[false, false, false]"
+        ],
+        "diagnostics": []
+      },
+      "passed": false
+    },
+    "after": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "mono_archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "mono_engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet": {
+        "build_exit": 0,
+        "seconds": 1.9,
+        "version": "10.0.403"
+      },
+      "import": {
+        "exit": 0,
+        "seconds": 3.0
+      },
+      "cases": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 0.3,
+          "trace": [
+            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true duration=true detached=true released=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-media-playback-position-csharp.log",
+          "passed": true
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.8,
+          "trace": [
+            "MEDIA_POSITION_SHARED route=true ordinary=true recovered=true duration=true detached=true released=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-media-playback-position-kotlin.log",
+          "passed": true
+        },
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "native_library_sha256": {
+    "before": "8d448eb45d6466466b64ffeb56237c16b04ba557fa9d4744fc68558a09d09238",
+    "after": "3284d6dcdb32f6db3fd24a11fa938b8f751e74aa637546aadb6d70b17cc32547"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "1736db7bfc4774d55144dd5e6e39fd9d81dc142827c26cd124497c99476ac937",
+    "parity/csharp_reference.py": "98c3be7d9dec867d2c4cbcb482ceb15645f6cb408af4c454a0313001aa3965ab",
+    "parity/media-playback-position/probe.gd": "4d2b9b0063d95ec5d6bf82cc4f87817de89fe422138116b59d4678569fca8b59",
+    "binding/src/scripts/kotlin/kotlin_probe_video_playback.kt": "1bc2e7178884b28d354f86297a4cf0a73bf3960ab20762ec6708086311e966f4",
+    "parity/csharp-reference/scripts/KotlinProbeVideoPlayback.cs": "c8de024797135327543d726893745562b69085df013455ae78121125eb0cc460"
+  },
+  "files_sha256": {
+    "after-build.log": "742c976855dfd1ca024546b21eca40fb329be945874b16e03dfcaa89e0e2f46e",
+    "after-csharp-reference-codesign.log": "704b76199e79dd4080c707c44307f0fb3465ea150646db7e2f9008e716629257",
+    "after-csharp-reference-media-playback-position-csharp.log": "d8e226d5b944518b558d586609f1df0f9185d6b582360f253721dee80c3a64c5",
+    "after-csharp-reference-media-playback-position-kotlin.log": "aa37cac02ed37ec319c039cf815aee284c97f234c1cc27e9ecc847033084bd45",
+    "after-dotnet.log": "e9c69a5f12fa67fa9dc633b14efea11bd1045532db9420af0018699137193809",
+    "after-import.log": "ed1596f0d7ab63efeabae5998df927d77b37d8f963b207558cc02de87d9efaaa",
+    "before-build.log": "6f700aa8ae7bd69e80b81c7b7d9893e27bd8244800e3aed77b0424c1dda1c543",
+    "before-probe.log": "c27c00825450b3a4737276a09b824e9a4de5ad352853cd8271ed8f3748611d9e",
+    "run.py": "74e5ea56b29926c1fccf33bc3506fcc81ba3e1d31e3dc88f26f773d438e8f1fe",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}
