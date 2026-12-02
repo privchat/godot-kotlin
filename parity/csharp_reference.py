@@ -3693,6 +3693,53 @@ def compare_astar_grid_snapshots(binary, project, env, dev):
     return result
 
 
+def compare_graph_connection_snapshots(binary, project, env, dev):
+    name = "graph-connection-snapshots"
+    scripts = {"kotlin": "kotlin_graph_connection_snapshots.kt", "csharp": "GraphConnectionSnapshotsReference.cs"}
+    source = (ROOT / f"parity/{name}/probe.gd").read_text()
+    expected = [
+        "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true "
+        "threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+        "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0",
+    ]
+    workspace = WORK / f"{name}-kotlin"
+    workspace.mkdir()
+    (workspace / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="GraphEdit snapshots"\n'
+        '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    stage_kotlin_extension(workspace, scripts["kotlin"], dev)
+    warmup = LOGS / f"csharp-reference-{name}-kotlin-warmup.log"
+    code, output, _ = run(
+        [str(dev.ENGINE), "--headless", "--disable-crash-handler", "--path", str(workspace),
+         "--log-file", str(workspace / "warmup-engine.log"), "--import", "--quit-after", "120"],
+        warmup, env=env, timeout=45)
+    diagnostics = dev.engine_diagnostic_lines(output)
+    manifest = workspace / ".godot/extension_list.cfg"
+    discovered = manifest.is_file() and "res://addons/godot-kotlin/godot_kotlin.gdextension" in manifest.read_text()
+    preflight = {"exit": code, "diagnostics": diagnostics, "extension_discovered": discovered, "log": warmup.name}
+    result = {"passed": False, "kotlin_preflight": preflight}
+    if code or diagnostics or not discovered:
+        return result
+    for language, engine, root in (("csharp", binary, project), ("kotlin", dev.ENGINE, workspace)):
+        driver = WORK / f"{name}-{language}.gd"
+        driver.write_text(source.replace(scripts["kotlin"], scripts[language]))
+        log = LOGS / f"csharp-reference-{name}-{language}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(root),
+             "--log-file", str(root / f"{name}-engine.log"), "--script", str(driver)],
+            log, env=env, timeout=45)
+        trace = prefixed(output, "GRAPH_CONNECTION_SNAPSHOTS_")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        trial = result[language] = {"exit": code, "seconds": seconds, "trace": trace,
+                                    "diagnostics": diagnostics, "log": log.name}
+        trial["passed"] = code == 0 and trace == expected and not diagnostics
+        if language == "kotlin":
+            trial["cleanup"] = kotlin_instance_cleanup(output)
+            trial["passed"] &= trial["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create="1", instance_free="1")
+    result["passed"] = result["csharp"]["passed"] and result["kotlin"]["passed"]
+    return result
+
+
 def compare_native_resource_rows(binary, project, env, dev):
     return compare_flat_packed_maps(
         binary, project, env, dev, "native-resource-rows", "NativeResourceRowsReference.cs", "4",
@@ -4854,6 +4901,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    graph_connection_snapshots_report = compare_graph_connection_snapshots(binary, project, env, dev)
+    report["graph_connection_snapshots"] = graph_connection_snapshots_report
+    print(f"graph_connection_snapshots: {'passed' if graph_connection_snapshots_report['passed'] else 'FAILED'}")
     astar_grid_snapshots_report = compare_astar_grid_snapshots(binary, project, env, dev)
     report["astar_grid_snapshots"] = astar_grid_snapshots_report
     print(f"astar_grid_snapshots: {'passed' if astar_grid_snapshots_report['passed'] else 'FAILED'}")
@@ -4920,6 +4970,7 @@ def main():
     report["passed"] = report["passed"] and native_resource_rows_report["passed"]
     report["passed"] = report["passed"] and ogg_packet_pages_report["passed"]
     report["passed"] = report["passed"] and astar_grid_snapshots_report["passed"]
+    report["passed"] = report["passed"] and graph_connection_snapshots_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:

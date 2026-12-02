@@ -1,0 +1,89 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.0,
+    "log": "dotnet-build.log"
+  },
+  "passed": true,
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "abfee14445c8e463b6eb4bef81f7e5bb74639e826b6c4539d62c2512575fd176",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "kotlin_preflight": {
+      "exit": 0,
+      "diagnostics": [],
+      "extension_discovered": true,
+      "log": "csharp-reference-graph-connection-snapshots-kotlin-warmup.log"
+    },
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "trace": [
+        "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+        "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-graph-connection-snapshots-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+        "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-graph-connection-snapshots-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "baseline": {
+    "git_head": "c552d82409ee5c46a6abf6bb53d548e38e805a57",
+    "exit": 1,
+    "missing_public_methods": [
+      "getClosestConnectionSnapshot",
+      "getConnectionSnapshots",
+      "getConnectionSnapshotsFromNode",
+      "getConnectionSnapshotsIntersectingRect",
+      "replaceConnectionSnapshots"
+    ],
+    "log": "baseline-compiler.log"
+  }
+}

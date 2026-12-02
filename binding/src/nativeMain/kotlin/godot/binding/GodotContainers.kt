@@ -3832,6 +3832,46 @@ internal fun readAStarGridPoints(
     return points.takeIf { index == count }
 }
 
+internal fun readGraphConnections(value: GDExtensionConstVariantPtr): List<godot.scripting.GraphConnection>? {
+    if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_ARRAY ||
+        typedArrayElementBuiltin(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()
+    ) return null
+    return walkIndexedWith(value, ::readGraphConnectionRow)
+}
+
+/** The nearest-connection getter returns a native empty Dictionary on a miss. */
+internal fun readGraphConnectionHit(value: GDExtensionConstVariantPtr): List<godot.scripting.GraphConnection>? {
+    val fields = graphConnectionFields(value) ?: return null
+    if (fields.isEmpty()) return emptyList()
+    return graphConnectionFromFields(fields)?.let(::listOf)
+}
+
+private fun readGraphConnectionRow(value: GDExtensionConstVariantPtr): godot.scripting.GraphConnection? =
+    graphConnectionFields(value)?.let(::graphConnectionFromFields)
+
+private fun graphConnectionFields(value: GDExtensionConstVariantPtr): Map<String, CValue>? {
+    if (!boundedRowMap(value)) return null
+    return readDictionaryValues(value, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey) { field ->
+        when (variantTypeOf(field)) {
+            GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(field)?.let { CValue.Name(it) }
+            GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(field)?.let { CValue.Number(it) }
+            GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(field)?.let { CValue.Flag(it) }
+            else -> null
+        }
+    }
+}
+
+private fun graphConnectionFromFields(fields: Map<String, CValue>): godot.scripting.GraphConnection? {
+    if (fields.size != 5) return null
+    val from = (fields["from_node"] as? CValue.Name)?.value ?: return null
+    val to = (fields["to_node"] as? CValue.Name)?.value ?: return null
+    val fromPort = (fields["from_port"] as? CValue.Number)?.value ?: return null
+    val toPort = (fields["to_port"] as? CValue.Number)?.value ?: return null
+    val keepAlive = (fields["keep_alive"] as? CValue.Flag)?.value ?: return null
+    if (fromPort !in 0L..Int.MAX_VALUE.toLong() || toPort !in 0L..Int.MAX_VALUE.toLong()) return null
+    return godot.scripting.GraphConnection(StringName(from), fromPort, StringName(to), toPort, keepAlive)
+}
+
 private fun <K : Any, T> readDictionaryValues(
     self: GDExtensionConstVariantPtr?,
     exactKeyType: GDExtensionVariantType?,
