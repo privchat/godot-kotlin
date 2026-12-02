@@ -1,0 +1,81 @@
+{
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "passed": true,
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.1,
+    "log": "dotnet-build.log"
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "807b0b528cbda03fc6a0cba674e8e22c58517db93493a0c8d6fa48ebcfbb23aa",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "GLTF_ANIMATION_POINTER_WORKFLOW exported=true imported=true sampled=true refused=true core=true unregistered=true released=true"
+      ],
+      "result": [
+        "GLTF_ANIMATION_POINTER_RESULT failures=0"
+      ],
+      "typed": [],
+      "diagnostics": [],
+      "warnings": [
+        "WARNING: glTF: Animation contained JSON pointer '/nodes/1/extras/vertical_offset' which could not be resolved. This property will not be animated.",
+        "WARNING: glTF: Animation contained JSON pointer '/nodes/1/extras/vertical_offset' which could not be resolved. This property will not be animated."
+      ],
+      "log": "csharp-reference-gltf-animation-pointer-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "workflow": [
+        "GLTF_ANIMATION_POINTER_WORKFLOW exported=true imported=true sampled=true refused=true core=true unregistered=true released=true"
+      ],
+      "result": [
+        "GLTF_ANIMATION_POINTER_RESULT failures=0"
+      ],
+      "typed": [
+        "GLTF_ANIMATION_POINTER_TYPED untyped_refused=true"
+      ],
+      "diagnostics": [
+        "ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_animation_pointer.kt)::_import_object_model_property': Cannot convert argument 3 from Array to Array."
+      ],
+      "warnings": [
+        "WARNING: glTF: Animation contained JSON pointer '/nodes/1/extras/vertical_offset' which could not be resolved. This property will not be animated.",
+        "WARNING: glTF: Animation contained JSON pointer '/nodes/1/extras/vertical_offset' which could not be resolved. This property will not be animated."
+      ],
+      "log": "csharp-reference-gltf-animation-pointer-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  }
+}

@@ -300,6 +300,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+干净候选通过 beta3 双引擎两轮 glTF 动画指针映射、GLB 产物及释放校验。 [联合证据](../logs/development/beta3-p0-round170-gltf-pointer/manifest.json)
+
 beta3 无头转换接收者和导航对照通过。expanded Pull 同设备顺序提交每个已核验文件的 fsync，再作设备持久化屏障。原有十二项及最大规模负载专项通过。 [证据](../logs/development/beta3-p0-round169-casts-expanded/manifest.json)
 
 同一候选通过官方 beta3 无头异常作用域、有效推断与错型拒绝、JSON 诊断保全及选择器创建动作，完成三项导航、六项 Git 与双引擎两轮资源实测。 [联合验收](../logs/development/beta3-p0-round168-catch-draft-picker/manifest.json)
@@ -960,6 +962,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 官方 beta3 补验上下文成员补全与导航、集合分区调试、有符号键无符号行、编辑器外部数据及布局和显式授权的五至八文件 Pull。 [统一验收](../logs/development/beta3-p0-context-partition-external-wide-rows/README.md)
 
 官方 beta3 补验泛型上下文补全和显式类型实参导航、zip 回调断点、主屏幕和现代停靠栏、ULong 键 Float32 行及保留文件 ZIP 导出。 [统一验收](../logs/development/beta3-p0-generic-zip-main-dock-rows-bundle/README.md)
+
+官方普通版与 .NET beta3 的 GLB 对照验证动画指针计划、实际播放及 GLTFState 释放后的映射退出。[对照](../logs/development/beta3-p0-gltf-pointer-handoff/result.json)
 
 官方普通版与 .NET beta3 补验资源选择器创建动作和真实菜单激活。过期与重复选择被消费，当前动作创建的资源可保存、重载和清空。[对照](../logs/development/beta3-p0-editor-picker-actions/result.json)
 

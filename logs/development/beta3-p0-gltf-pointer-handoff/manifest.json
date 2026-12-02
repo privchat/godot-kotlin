@@ -1,0 +1,56 @@
+{
+  "base_commit": "27059ea7facd044fe120dbe97fdacffcb607f3be",
+  "tested_source_patch_sha256": "bc3bec34a7f86b71994471c00345a63144ce5c08d780d45d6e80e0c5a04cb749",
+  "tested_source_tree": "22ba4d2d2cd457f8ded1390883c9b4292ebf1cfc",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/gltf-pointer-handoff/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "34f3289bfe52d389ff4a99a73b20e3a0e15ae22ae18f38f5044a598232c2b481",
+      "bytes": 4518
+    },
+    "baseline.json": {
+      "sha256": "62a631829fb3e502f3640020f213a6252124f6963ca7e3f7d3eaf7ad6b724b16",
+      "bytes": 4523
+    },
+    "raw-pointer-control.json": {
+      "sha256": "604c8d67b7d956be863e70f4fbfd37702e9e337e41a5521cf8d821a823729f8f",
+      "bytes": 3428
+    },
+    "raw.zip": {
+      "sha256": "277f07e6fd2012a3de507a9eb67a3c2b66de9767bb5e00e661bd0f4e83093746",
+      "bytes": 23628
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless native GLTFDocument and independent signed .NET callback implementation",
+  "baseline_fixture": "same native GLB round trips with a Kotlin author-owned lease held for each mapping",
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "import_source": "modules/gltf/gltf_document.cpp:5344\u20135355",
+    "export_source": "modules/gltf/gltf_document.cpp:5593\u20135606"
+  },
+  "observations": {
+    "rounds_per_engine": 2,
+    "created_mappings_per_round": 2,
+    "artifact_comparison": "complete GLB JSON and binary chunks match after excluding the asset generator version label",
+    "old_kotlin_releases_while_registered": 0,
+    "repaired_kotlin_releases_while_registered": 4,
+    "managed_control": "explicit disposal of mapping/state wrappers after each round while the extension remains active",
+    "declined_warning": "built-in warning for deliberately unresolved vertical_offset; present in both engines",
+    "raw_control": "original raw return and type rejection verified with a single expected diagnostic"
+  }
+}

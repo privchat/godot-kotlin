@@ -1,0 +1,29 @@
+{
+  "headless": true,
+  "tested_commit": "3964ba939d06110c33d843206ded54c619fa9062",
+  "exits": {
+    "kotlin": 0,
+    "csharp": 0
+  },
+  "rounds": 2,
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "62bd229191f2ead3d43c67756b78cc942c49f4bf1141bbadbe3f4d2134244013",
+  "archive_sha256": "14a11333ec1588c00c7247d74340877cce22203283182ac8182e161714e7f7f4",
+  "members_sha256": {
+    "artifacts/csharp/pointer_0.glb": "a4dd735a2ca40c63c3751c6718343a26e7c717c36ce17f91d9fd6e9f6cea2bb2",
+    "artifacts/csharp/pointer_1.glb": "a4dd735a2ca40c63c3751c6718343a26e7c717c36ce17f91d9fd6e9f6cea2bb2",
+    "artifacts/kotlin/pointer_0.glb": "4a84df07f9649aab7a199c9806ffa759a3b27d4c34ff113961b9638ad49b8a35",
+    "artifacts/kotlin/pointer_1.glb": "4a84df07f9649aab7a199c9806ffa759a3b27d4c34ff113961b9638ad49b8a35",
+    "primary/logs/csharp-reference-codesign.log": "06d68c7fd08afc6677954bd416e18d4c470cb233af5929d7d72d524b8788283e",
+    "primary/logs/csharp-warmup.log": "7844661a38ad7c6ffb53cf9340caeff6a03610b4ddada85ff30c0bd31fbf8247",
+    "primary/logs/csharp.log": "74a2b05554d3ad22630e75506551f4bec9675206abfc27ec94764a384280e420",
+    "primary/logs/dotnet-build.log": "976f8cb76d2dd9306ebbf34192ca5e8043be2c3b867a6803da5eef220df7b992",
+    "primary/logs/kotlin-warmup.log": "d6686afe1f9c363ca9bc6f38d41a093cb27642ed4ba0cfa5fd790ed8e50c49fe",
+    "primary/logs/kotlin.log": "2e458814baf42a25df07060329002e4afa742c8d92fa2c3faf57bb4b9970bf92",
+    "primary/logs/official-engine-codesign.log": "ef50deb2284f51d3f1f8e7807b53c0551af331085c334dbe27120cd117e4443f",
+    "runner/build.log": "9fef8106fe40169828f57bb05f4a8f4285e9b5c7cbb7bda64c080964252744b8",
+    "runner/orchestration.log": "50b088fe9a4fbef48f3d1e632666f6cb86e60773784996ba76987f403543dd85",
+    "runner/primary.log": "61b07644822cb7a2442471f282333d3536db06daad5d3153e3cd43c858072fa2",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}
