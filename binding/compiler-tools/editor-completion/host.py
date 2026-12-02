@@ -1921,7 +1921,7 @@ def completion_tools(env):
 
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
           standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None, scoped_effect_lookup=False,
-          scoped_owner_type_lookup=False):
+          scoped_owner_type_lookup=False, scoped_interface_delegate_lookup=False):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1942,8 +1942,11 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     env.pop("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE", None)
     env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP", None)
     env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_OWNER_TYPE_LOOKUP", None)
+    env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP", None)
     if scoped_owner_type_lookup:
         env["GODOT_KOTLIN_COMPLETION_SCOPED_OWNER_TYPE_LOOKUP"] = "1"
+    if scoped_interface_delegate_lookup:
+        env["GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP"] = "1"
     if scoped_effect_lookup:
         env["GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"] = "1"
     if complete_scope and not coverage:
@@ -2036,7 +2039,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
                             "GODOT_K2_BACKING_FIELD_CANDIDATE",
                             "GODOT_K2_THIS_RECEIVER_CANDIDATE", "GODOT_K2_SUPER_RECEIVER_CANDIDATE",
                             "GODOT_K2_RETURN_LABEL_CANDIDATE", "GODOT_K2_JUMP_LABEL_CANDIDATE",
-                            "GODOT_K2_INHERITED_ARGUMENT_CANDIDATE", "GODOT_K2_CONSTRUCTOR_ALIAS_ARGUMENT_CANDIDATE"}
+                            "GODOT_K2_INHERITED_ARGUMENT_CANDIDATE", "GODOT_K2_CONSTRUCTOR_ALIAS_ARGUMENT_CANDIDATE",
+                            "GODOT_K2_INTERFACE_DELEGATE_CANDIDATE"}
             if exact_values.intersection(stdout.splitlines()) or not errors_allow_fir_call(
                     source, lookup, stdout, "".join(diagnostics)):
                 return ""
@@ -4701,6 +4705,7 @@ class LookupShape(NamedTuple):
     initialization: bool = False
     generic_owner: bool = False
     delegated: bool = False
+    delegated_owner: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4745,7 +4750,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
-    if shape is None or len(rows) > 273 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
+    if shape is None or len(rows) > 274 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
         return None
     envelope_start, envelope_end = int(shape[3]), int(shape[4])
     if not 0 <= envelope_start <= start < end <= envelope_end <= len(units) // 2:
@@ -4767,6 +4772,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     initialization = False
     generic_owner = False
     delegated = False
+    delegated_owner = False
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4793,6 +4799,10 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and row == "DELEGATED" and not delegated:
             delegated = True
+            continue
+        if (lexical is not None and lexical[3] and inheritance and row == "DELEGATED_OWNER"
+                and not delegated_owner):
+            delegated_owner = True
             continue
         if lexical is not None and row.startswith("NAME\t") and IDENTIFIER.fullmatch(row[5:]):
             scoped_names.add(row[5:])
@@ -4832,7 +4842,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             or (target is None and not (possible_template or ordinary_lexical))):
         return None
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
-                       ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated)
+                       ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner)
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -5652,8 +5662,10 @@ def main():
                     verified_lookup = None
                     scoped_effect_lookup = False
                     scoped_owner_type_lookup = False
+                    scoped_interface_delegate_lookup = False
                     if lookup_shape is not None and not complete:
                         scoped_effect_lookup = lookup_shape.effects
+                        scoped_interface_delegate_lookup = lookup_shape.delegated_owner
                         scoped_owner_type_lookup = (lookup_shape.generic_owner and lookup_shape.kind == "type"
                                                     and lookup_shape.local_line > 0)
                         kinds = {"type": "0", "invoke": "4", "call": "1"}
@@ -5666,7 +5678,8 @@ def main():
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
                                    request_deadline=lookup_deadline if psi_attempted else None,
                                    verified_lookup=verified_lookup, scoped_effect_lookup=scoped_effect_lookup,
-                                   scoped_owner_type_lookup=scoped_owner_type_lookup)
+                                   scoped_owner_type_lookup=scoped_owner_type_lookup,
+                                   scoped_interface_delegate_lookup=scoped_interface_delegate_lookup)
                     if result and lookup_shape is not None and lookup_shape.local_line:
                         location = re.compile(
                             rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")

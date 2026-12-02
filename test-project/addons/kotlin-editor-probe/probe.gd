@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinterfacedelegation":
+		call_deferred("_kotlin_budget_psi_interface_delegation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidelegates":
 		call_deferred("_kotlin_budget_psi_delegates")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsigenericowners":
@@ -20063,6 +20065,120 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_interface_delegation() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "interface delegation requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	for fixture_file in ["StreamPort.kt", "OtherPorts.kt", "Worker.kt", "ZForwardExact.kt", "ZForwardDecoration.kt"]:
+		_check(FileAccess.file_exists("res://scripts/" + str(fixture_file)), "missing interface fixture " + str(fixture_file))
+	if failures > 0:
+		get_tree().quit(failures)
+		return
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.forwarded.*\n"
+	var row := prefix.count("\n")
+	var forwarded := """class ActiveForward(
+    worker: Worker,
+    auditPort: AuditPort,
+) : StreamPort<Int> by attach(worker), AuditPort by auditPort {
+    private val cached: Int = this.width
+    fun explicit(): Int = this.choose(3)
+    fun implicit(): Int = choose(3)
+    fun read(): Int = this.width
+    fun confirm(): Int = this.audit(3)
+    fun directDefault(): Int = super<StreamPort>.inspectDefault(3)
+    fun concrete(input: Worker): Int = input.choose(3)
+    fun extension(): Int = this.decorate(3)
+}
+"""
+	var override_source := forwarded.replace("fun explicit(): Int = this.choose(3)",
+		"override fun choose(value: Int): Int = value\n    fun explicit(): Int = this.choose(3)")
+	var ambiguous := """class AmbiguousForward(left: NumberPort, right: ComparablePort) : NumberPort by left, ComparablePort by right {
+    fun test(): Int = this.clash(3)
+}
+"""
+	var factory := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"ZForwardExact.kt", "fun attach(value: Worker)", row + 3, "attach")
+	var parameter := await _analysis_probe_lookup(editor, prefix + forwarded, "worker", row + 3, row + 1)
+	parameter = parameter and editor.text == prefix + forwarded
+	var contract := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"StreamPort.kt", "interface StreamPort<T>", row + 3, "StreamPort")
+	var in_initializer := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"StreamPort.kt", "val width: Int", row + 4, "width")
+	var explicit_call := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"StreamPort.kt", "fun choose(value: T)", row + 5, "choose")
+	var implicit_call := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"StreamPort.kt", "fun choose(value: T)", row + 6, "choose")
+	var property_read := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"StreamPort.kt", "val width: Int", row + 7, "width")
+	var second_delegate := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"OtherPorts.kt", "fun audit(value: Int)", row + 8, "audit")
+	var super_default := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"StreamPort.kt", "fun inspectDefault(value: Int)", row + 9, "inspectDefault")
+	var concrete_receiver := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"Worker.kt", "override fun choose(value: Int)", row + 10, "choose")
+	var extension := await _budget_lambda_target(editor, base, prefix + forwarded,
+		"ZForwardDecoration.kt", "fun StreamPort<Int>.decorate", row + 11, "decorate")
+	var override_lookup := await _analysis_probe_lookup(editor, prefix + override_source, "choose", row + 6, row + 5)
+	override_lookup = override_lookup and editor.text == prefix + override_source
+	var refusals: Array[bool] = []
+	for test in [
+		[forwarded.replace("StreamPort<Int> by attach(worker)", "StreamPort<Int> by auditPort"), "choose", row + 5],
+		[ambiguous, "clash", row + 1],
+	]:
+		editor.text = prefix + str(test[0])
+		var test_row: int = test[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, test[1], test_row,
+			editor.get_line(test_row).find(test[1]) + 1))
+	var omissions: Array[bool] = []
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	for omitted in [["ZForwardExact.kt", "attach", row + 3], ["ZForwardDecoration.kt", "decorate", row + 11]]:
+		var hidden_path := "res://scripts/" + str(omitted[0])
+		var original_content := FileAccess.get_file_as_string(hidden_path)
+		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(late != null and not original_content.is_empty(), "could not hide a forwarding candidate")
+		if late != null:
+			late.store_string("// " + "x".repeat(16384) + "\n" + original_content)
+			late.close()
+		editor.text = prefix + forwarded
+		var lookup_row: int = omitted[2]
+		omissions.append(await _p5295_lookup_refused(editor, base, omitted[1], lookup_row,
+			editor.get_line(lookup_row).find(omitted[1]) + 1))
+		var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(restore != null, "could not restore a forwarding candidate")
+		if restore != null:
+			restore.store_string(original_content)
+			restore.close()
+		unchanged = unchanged and FileAccess.get_file_as_string(hidden_path) == original_content
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INTERFACE_DELEGATION factory=", factory, " parameter=", parameter, " contract=", contract,
+		" initializer=", in_initializer, " explicit=", explicit_call, " implicit=", implicit_call, " property=", property_read,
+		" second=", second_delegate, " explicit_super=", super_default, " concrete=", concrete_receiver, " extension=", extension,
+		" override=", override_lookup, " incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1],
+		" omitted_factory_refused=", omissions[0], " omitted_extension_refused=", omissions[1], " disk=", unchanged, " over_budget=", indexed)
+	_check(factory and parameter and contract and in_initializer and explicit_call and implicit_call and property_read
+		and second_delegate and super_default and concrete_receiver and extension and override_lookup
+		and not refusals.has(false) and not omissions.has(false) and unchanged and indexed,
+		"interface delegation selected the wrong forwarded declaration or used an incomplete source graph")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close interface delegation lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_INTERFACE_DELEGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

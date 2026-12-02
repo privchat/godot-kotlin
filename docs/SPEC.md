@@ -18,6 +18,8 @@
 
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
+官方 beta3 CodeEdit 已验收使用主构造形参或有界工厂调用的接口委托。跳转核对委托工厂、形参、接口头、泛型转发方法及属性。显式重写、限定 super 和实际具体类型接收者分别落到对应声明。拒绝不兼容委托、歧义调用和缺失更具体工厂或扩展候选。 [专项验收](../logs/development/beta3-p0-psi-interface-delegation/result.json)
+
 官方 beta3 CodeEdit 已验收显式类型委托属性的初始化与读取导航。顶层、成员和只读局部属性按实际接收者定位最具体的工厂和声明，保留同名遮蔽与跨文件读取。依赖校验包含隐式的 `provideDelegate`、`getValue` 和 `setValue`，即使略过任一候选后仍可编译也拒绝跳转。 [专项验收](../logs/development/beta3-p0-psi-delegates/result.json)
 
 官方 beta3 CodeEdit 已核对显式上界和 where 上界、当前类类型参数、泛型构造及初始化作用域、继承重载替换。索引超限时保留遮蔽、缺候选和非泛型回归的证据。 [专项证据](../logs/development/beta3-p0-psi-generic-owners/result.json)

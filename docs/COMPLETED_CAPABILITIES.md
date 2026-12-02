@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 官方 CodeEdit 用 Kotlin 编译器的委托符号定位构造接收者、接口成员及属性的转发声明。作者覆盖和明确具体类型优先，缺失或歧义候选继续拒绝。 [专项证据](../logs/development/beta3-p0-psi-interface-delegation/result.json)
+
 - 关联 Git 更新定向刷新受影响的 JSON、Kotlin 和 C# 标签时，保留无关活动普通文本草稿、光标和实际可撤销／重做的分支。确认后变更草稿或磁盘时拒绝并保全两边。 [专项证据](../logs/development/beta3-p0-linked-unsaved-history-reader/manifest.json)
 
 - 存储回调中的有界嵌套 Pair／Triple 可在远程断点显示标量和不可变数学值。空值、超限说明与异常返回均按同一组作者断点核验。 [专项证据](../logs/development/beta3-p0-stored-nested-math-tuples/result.json)

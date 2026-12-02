@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.psi.KtClassInitializer;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtConstructor;
 import org.jetbrains.kotlin.psi.KtContinueExpression;
+import org.jetbrains.kotlin.psi.KtDelegatedSuperTypeEntry;
 import org.jetbrains.kotlin.psi.KtDoWhileExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel;
@@ -185,6 +186,7 @@ public final class SourceLookupShape {
             if (lexical.initialization) out.append("INITIALIZATION\n");
             if (lexical.genericOwner()) out.append("GENERIC_OWNER\n");
             if (lexical.delegated) out.append("DELEGATED\n");
+            if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -213,6 +215,7 @@ public final class SourceLookupShape {
         private boolean inheritance;
         private boolean initialization;
         private boolean delegated;
+        private boolean delegatedOwner;
         private boolean instanceReceiver;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
@@ -272,7 +275,8 @@ public final class SourceLookupShape {
 
         private static FunctionScope forInitialization(KtFile file, KtNameReferenceExpression use) {
             var container = PsiTreeUtil.findFirstParent(use, node -> node instanceof KtConstructor<?>
-                    || node instanceof KtSuperTypeCallEntry || node instanceof KtClassInitializer
+                    || node instanceof KtSuperTypeCallEntry || node instanceof KtDelegatedSuperTypeEntry
+                    || node instanceof KtClassInitializer
                     || node instanceof KtProperty property
                         && (property.getParent() == file || property.getParent() instanceof KtClassBody));
             if (container == null) return forOwnerBound(file, use);
@@ -298,6 +302,13 @@ public final class SourceLookupShape {
                     return scope.typeUse(annotation) ? scope : null;
                 }
                 return scope.delegationUse(parent, parent.getValueArguments()) ? scope : null;
+            }
+            if (container instanceof KtDelegatedSuperTypeEntry parent) {
+                if (owner == null || !owner.getSuperTypeListEntries().contains(parent)) return null;
+                scope.instanceReceiver = false;
+                var declared = parent.getTypeReference();
+                if (containsUse(declared, use)) return scope.typeUse(declared) ? scope : null;
+                return scope.initializerUse(parent.getDelegateExpression()) ? scope : null;
             }
             if (container instanceof KtClassInitializer initializer) {
                 return initializer.getContainingDeclaration() == owner && scope.initializerUse(initializer.getBody())
@@ -433,17 +444,33 @@ public final class SourceLookupShape {
         private boolean ownerParents() {
             var parents = owner.getSuperTypeListEntries();
             if (parents.size() > 8) return false;
+            inheritance = !parents.isEmpty();
+            delegatedOwner = parents.stream().anyMatch(parent -> parent instanceof KtDelegatedSuperTypeEntry);
             for (var parent : parents) {
                 if (parent instanceof KtSuperTypeCallEntry call) {
-                    if ((!initialization && !genericOwner() && !call.getValueArguments().isEmpty())
+                    if ((!initialization && !genericOwner() && !delegatedOwner && !call.getValueArguments().isEmpty())
                             || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
+                } else if (parent instanceof KtDelegatedSuperTypeEntry delegate) {
+                    if (!delegateHeader(delegate)) return false;
                 } else if (!(parent instanceof KtSuperTypeEntry)) {
                     return false;
                 }
                 if (!type(parent.getTypeReference())) return false;
             }
-            inheritance = !parents.isEmpty();
             return true;
+        }
+
+        private boolean delegateHeader(KtDelegatedSuperTypeEntry delegate) {
+            frames.push(new TreeMap<>());
+            boolean hadReceiver = instanceReceiver;
+            instanceReceiver = false;
+            try {
+                return bindParameters(owner.getPrimaryConstructorParameters())
+                        && expression(delegate.getDelegateExpression(), false, 0);
+            } finally {
+                instanceReceiver = hadReceiver;
+                frames.pop();
+            }
         }
 
         private boolean ownerMembers() {
@@ -463,13 +490,13 @@ public final class SourceLookupShape {
                     if (property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()
                             || !type(property.getTypeReference())) return false;
                     if (property.getDelegateExpression() != null) delegateOperators(property);
-                } else if ((initialization || genericOwner()) && declaration instanceof KtSecondaryConstructor secondary) {
+                } else if ((initialization || genericOwner() || delegatedOwner) && declaration instanceof KtSecondaryConstructor secondary) {
                     var parameters = secondary.getValueParameters();
                     if (parameters.size() > 16) return false;
                     for (var parameter : parameters) {
                         if (parameter.isVarArg() || !type(parameter.getTypeReference())) return false;
                     }
-                } else if (!((initialization || genericOwner()) && declaration instanceof KtClassInitializer)) {
+                } else if (!((initialization || genericOwner() || delegatedOwner) && declaration instanceof KtClassInitializer)) {
                     return false;
                 }
             }

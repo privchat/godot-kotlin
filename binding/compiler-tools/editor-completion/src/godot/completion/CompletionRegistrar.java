@@ -178,6 +178,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final boolean SCOPED_OWNER_TYPE_LOOKUP = QUALIFIED_NAVIGATION
             && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_OWNER_TYPE_LOOKUP"));
 
+    private static final boolean SCOPED_INTERFACE_DELEGATE_LOOKUP = QUALIFIED_NAVIGATION
+            && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP"));
+
     private static final boolean ARGUMENT_LABEL_PROOF =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
     private static final boolean CONSTRUCTOR_ALIAS_COMPLETION =
@@ -2677,11 +2680,23 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportMember(CheckerContext context, FirCallableSymbol<?> symbol, Name visibleName, int kind) {
         if (LOOKUP == null && !IDENTIFIER.matcher(visibleName.asString()).matches()) return;
         var name = memberWireName(visibleName);
-        var original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
-        while (original != null && original.getSymbol() != symbol) {
-            symbol = original.getSymbol();
-            original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
+        boolean delegated = false;
+        for (int depth = 0; ; depth++) {
+            if (depth > 32) return;
+            var original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
+            if (original != null && original.getSymbol() != symbol) {
+                symbol = original.getSymbol();
+                continue;
+            }
+            if (LOOKUP == null || (!COMPLETE_SOURCE_SCOPE && !SCOPED_INTERFACE_DELEGATE_LOOKUP)
+                    || !ClassMembersKt.isDelegated(symbol)) break;
+            if (ClassMembersKt.isIntersectionOverride(symbol)) return;
+            var wrapper = ClassMembersKt.getDelegatedWrapperData(symbol);
+            if (wrapper == null || wrapper.getWrapped().getSymbol() == symbol) return;
+            symbol = wrapper.getWrapped().getSymbol();
+            delegated = true;
         }
+        if (delegated && !sourceInterfaceMember(context, symbol)) return;
         var fileName = "-";
         var line = 0;
         if (symbol.getOrigin().getFromSource() && symbol.getSource() != null) {
@@ -2694,7 +2709,21 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
             }
         }
+        if (delegated) {
+            if (line <= 0) return;
+            System.out.println("GODOT_K2_INTERFACE_DELEGATE_CANDIDATE");
+        }
         System.out.println("GODOT_K2_MEMBER " + kind + " " + name + " " + fileName + " " + line);
+    }
+
+    private static boolean sourceInterfaceMember(CheckerContext context, FirCallableSymbol<?> symbol) {
+        if (ClassMembersKt.isIntersectionOverride(symbol) || !symbol.getOrigin().getFromSource()) return false;
+        var id = symbol.getCallableId().getClassId();
+        var source = symbol.getSource();
+        if (id == null || id.isLocal() || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE) return false;
+        var owner = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
+        return owner instanceof FirRegularClassSymbol type && type.getClassKind() == ClassKind.INTERFACE
+                && type.getOrigin().getFromSource();
     }
 
     private static FirFile declarationFile(CheckerContext context, FirCallableSymbol<?> symbol) {
