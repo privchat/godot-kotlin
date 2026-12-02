@@ -794,6 +794,7 @@
 - 由 String、Long、ULong 外键与 64 位内键、值、可空性组成的 24 种嵌套字典全部通过了动态调用、公开导出属性、真实 Inspector 及 .tres/.res 冷读。[24 种形状](../logs/development/beta3-p0-nested-integer-groups/results.json)
 - Kotlin 和 C# 各完成四次真实导入。macOS、Windows 导出包各自只保留匹配资源；没有匹配项的 Linux 包剔除了两份候选。macOS 已复验运行时加载。[六个目标包](../logs/development/beta3-import-target-packs/result.json)
 - 已核对官方 .NET Debug 和 Release 两份程序集：三个原生 AudioFrame 指针回调均未导出，相邻三个公开虚方法均可见。该边界计入 C# 对标范围外。[程序集与引擎证据](../logs/development/beta3-csharp-audio-pointer-surface.json)
+- 官方 beta3 的 .NET Debug 和 Release 都公开 `MovieWriter.AddWriter` 与六个生命周期虚方法。原生 `_write_frame` 使用音频数据指针，C# 未提供 `_WriteFrame`。帧回调计入 C# 对标范围外，公开注册与生命周期仍待实跑。 [程序集核对](../logs/development/beta3-csharp-movie-writer-pointer-surface.json)
 - 本地已复验 CI 输入锁、每次运行的证据归档及独立校验。实际 GPU 像素和 GitHub 运行仍待对应环境验收。 [各专项及剩余边界](../logs/development/beta3-p0-editor-containers-ci/README.md)
 
 

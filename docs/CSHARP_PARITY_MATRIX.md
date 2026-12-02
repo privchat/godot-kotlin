@@ -2,6 +2,8 @@
 
 三个 AudioFrame 指针虚方法在官方 .NET Debug 和 Release 程序集中均未导出，已按 C# 公开工作流范围核对。[官方程序集记录](../logs/development/beta3-csharp-audio-pointer-surface.json)
 
+官方 beta3 的 .NET Debug 和 Release 都公开 `MovieWriter.AddWriter` 与六个生命周期虚方法。原生 `_write_frame` 使用音频数据指针，C# 未提供 `_WriteFrame`。帧回调计入 C# 对标范围外，公开注册与生命周期仍待实跑。 [程序集核对](../logs/development/beta3-csharp-movie-writer-pointer-surface.json)
+
 官方 beta3 已补验局部类导航、带标点参数的补全确认、四个漏停点、复合字典键及对象元数据、EditorScript 命令面板和关联工作树恢复。按各专项证据计入覆盖，整行评级仍取决于剩余工作流和发布验收。 [本批对照](../logs/development/beta3-p0-editor-containers-ci/README.md)
 
 提交 `3e1f67af` 在官方 beta3 完成 10 项统一无头验收，场景标识补齐后按记录续跑。C# 与 Kotlin 共享驱动覆盖 30 个场景，并实测编辑器配置警告、资源导入和三语言调用栈。Debug 与 Release 分别跑通 62 和 62 个包内场景。精度 ABI 的引擎阳性和拒绝证据沿用既有 beta3 实跑。见 [本批退出码与产物](../logs/development/beta3-next-parity/README.md) 和 [既有 beta3 验收](../logs/development/beta3-p0-p4/README.md)。
