@@ -9694,6 +9694,17 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
+        } else if (method.name == "_forward_3d_gui_input" && method.arguments.size == 2 &&
+            engineDerives(script.baseType, "EditorPlugin") &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte",
+                "godot.api.EditorPlugin.AfterGUIInput")
+        ) {
+            // The engine narrows directly to int32. Validate before an invalid value can alias STOP or CUSTOM.
+            val number = if (method.returnType == "godot.api.EditorPlugin.AfterGUIInput") "$call.value"
+                else "$call.toLong()"
+            val input = "godot.api.EditorPlugin.AfterGUIInput"
+            line("    frame.returnLong($number.takeIf { it == $input.PASS.value ||")
+            line("        it == $input.STOP.value || it == $input.CUSTOM.value } ?: $input.PASS.value)")
         } else if (method.name == "_get_minimum_size" && method.arguments.isEmpty() &&
             method.returnType == "Vector2" &&
             (engineDerives(script.baseType, "Control") || engineDerives(script.baseType, "StyleBox"))

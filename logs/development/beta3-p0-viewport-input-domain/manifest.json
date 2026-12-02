@@ -1,0 +1,46 @@
+{
+  "source_base": "c02be5dee1b194605ba25c6af5a0bc0e868bc259",
+  "source_patch_sha256": "57221c3a39289d0d62f8ce21f7704d72672238d5f0e7c5e2e0d1f7a1889b5315",
+  "tested_kotlin_dylib_sha256": "9a9e894e5ef685c7dbacd40519a8b3bcd3170d2b64e5b9f947df5634f42dce84",
+  "preset": "headless official beta3 stock and .NET",
+  "native_selection_witness": "Node3DEditorViewport surface.gui_input and clicked signal plus EditorSelection",
+  "baseline_exits": {
+    "csharp": 0,
+    "kotlin": 1
+  },
+  "candidate_exits": {
+    "csharp": 0,
+    "kotlin": 0
+  },
+  "raw_wide_cases_only_in_kotlin": true,
+  "managed_callback_return": "System.Int32",
+  "raw_sha256": "43ea59e531f939389d2c1224903425e196111ec1743986e4ef6c8ac3111b1dc4",
+  "raw_members_sha256": {
+    "after/logs/csharp-reference-codesign.log": "7d6fd3ae57784736d696d14435995339940309ba08ce625d91b3567d95bf8d04",
+    "after/logs/csharp-reference-editor-viewport-input-csharp-warmup.log": "507acd44f2f9599d583269dd12a8e6f7d7c9a9511d31592e43fab4a9f6c11bb6",
+    "after/logs/csharp-reference-editor-viewport-input-csharp.log": "c9568619cae4b9092bf7aae2d91e5c42d6b5e90d846f6b1228c3068060f4ef6d",
+    "after/logs/csharp-reference-editor-viewport-input-kotlin-warmup.log": "7aa2befc697e3bd737e4b35dfda55e89777d9af86c56473008043f86ecc3d6ee",
+    "after/logs/csharp-reference-editor-viewport-input-kotlin.log": "0d835b43b880a7f95dfa0e64f8016b5a7de8a690b427fd884af02c05863b0cff",
+    "after/logs/dotnet-build.log": "0697736cf25f4a717f9db2895bc3cf9f4ad0993c2dc0cc64632d02602614aa6d",
+    "after/logs/official-engine-codesign.log": "888a1a2dd85ffae5661e5f1365e868110f53eb4bd265205c97452d009b9b8c2e",
+    "after/result.json": "0709b5aa4f16ceafd38c145e3dce4e07fef564604a6d33f12b7da3b6579ac4a6",
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "b6e09b5428b10c52d478f262cf0579175299028540d4e551f287a8de6568dac2",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before/logs/csharp-reference-codesign.log": "11fcd0316b3959abaa274d5c4ae1bf93bf41601ecd8e8327204a50ac8500266f",
+    "before/logs/csharp-reference-editor-viewport-input-csharp-warmup.log": "187ed871cc03936affacc9bc8b7b9b8cd1517b0d65d1d2736522771081669ea0",
+    "before/logs/csharp-reference-editor-viewport-input-csharp.log": "d56339f6ed6bbe6f67e879898b4e9033a3f6e191c88d1b7c15d89792990bc883",
+    "before/logs/csharp-reference-editor-viewport-input-kotlin-warmup.log": "7c10bb8340e39099564aeeed77910d1688aedb9349016e56bcf4aeea578202e3",
+    "before/logs/csharp-reference-editor-viewport-input-kotlin.log": "a6152e03c5f281b2a000f1021e034303e71a17222f9873c082da1d1bcb90fb3c",
+    "before/logs/dotnet-build.log": "edf612015b65df3135cdb5320258e25e005064db5165206fe6847ce39f6febd4",
+    "before/logs/official-engine-codesign.log": "888a1a2dd85ffae5661e5f1365e868110f53eb4bd265205c97452d009b9b8c2e",
+    "before/result.json": "70fc88862418ccffd96bf69e53d8712499dee465134ceacbcfcf8ba8941c5f3e",
+    "before-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "9d4667521cceaf58c68cac25473c0fb3267e558eb47542d923371faf102204cd",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "dotnet-control/logs/dotnet-build.log": "44a53cb2142c7edd6c2275ce8f7eb2a7cfed0a23674a51399fd0f82fd4d30b61",
+    "native-selection.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "native-selection.log": "6831f4872d0507ef2aa7caf3b3e8da6f2b3191a847ef8d95a5be40aaeb8d7a45"
+  },
+  "result_sha256": "0709b5aa4f16ceafd38c145e3dce4e07fef564604a6d33f12b7da3b6579ac4a6"
+}

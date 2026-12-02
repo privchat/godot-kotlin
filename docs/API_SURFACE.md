@@ -135,6 +135,8 @@ ResourceFormatLoader 的扩展名、依赖和类型清单允许 Kotlin List 返�
 
 EditorImportPlugin.`_get_preset_count` 在构建实际 Import Dock 菜单前核对 Int32 值域。越界时使用 0，保留 Default 项。正常两项及导入清单回归均通过。 [官方对照](../logs/development/beta3-p0-import-preset-width/manifest.json)
 
+EditorPlugin 的 `_forward_3d_gui_input` 在引擎转为 Int32 前只接收 PASS、STOP、CUSTOM 三种结果。越界及未定义值回到 PASS，避免宽整数截断后意外停止点击或保留选区。Kotlin 可返回生成的 `AfterGUIInput` 或整数，官方 .NET beta3 的回调覆写签名返回 `int`。两版官方引擎通过真实 3D 编辑器输入信号验证点击、选择和插件注销，不依赖系统指针。 [无头对照](../logs/development/beta3-p0-viewport-input-domain/result.json)
+
 EditorExportPlatformExtension.`_get_options_count` 按原生 Int32 值域核对。实际 Remote Deploy 菜单验证正常条目与提示、超宽结果回到 0、恢复和注销。 [官方对照](../logs/development/beta3-p0-export-device-count/manifest.json)
 
 MovieWriter 在官方普通版和 .NET 版均暴露 add_writer 与七个虚方法。固定源码用原始指针保存注册项，脚本接口缺注销与查找，且帧回调传递原始音频指针。实际帧输出需在独立生命周期内验证注册、图像及音频传递。此处记录公开入口和生命周期边界。[实跑与源码行号](../logs/development/beta3-p0-movie-writer-boundary/result.json) 两版官方引擎均在 SceneTree 脚本初始化前选择写入器，未注册的扩展名先被拒绝且没有产物。自定义写入器须在 GDExtension 场景初始化阶段供引擎选择。[启动顺序实跑](../logs/development/beta3-p0-movie-writer-startup/result.json)
