@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsireceivercompletion":
+		call_deferred("_kotlin_budget_psi_receiver_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsireceiverchains":
 		call_deferred("_kotlin_budget_psi_receiver_chains")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsisourcewrites":
@@ -20072,6 +20074,87 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_receiver_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "receiver completion requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var imports := """package test.project
+import proof.arguments.*
+import proof.menuleaf.*
+import proof.menuowner.*
+import proof.menuextension.*
+import proof.menuextension.renamedMenu as menuItemAlias
+"""
+	var row := imports.count("\n")
+	var retained := "fun inspect(remote: MenuState<MenuLeaf>): Any = remote.retained.cell.item.menuItem // keep"
+	var typed := retained.replace("remote.retained", "remote.surface()")
+	var safe := "fun inspect(remote: MenuState<MenuLeaf>?): Any? = remote?.retained?.cell?.item?.menuItem"
+	var computed := "fun inspect(remote: MenuComputed): Any = remote.projection.cell.item.menuItem"
+	var explicit := ["menuItemAlias", "menuItemCaption", "menuItemExtension", "menuItemRender"]
+	var checks: Array[bool] = []
+	for line in [retained, typed, safe, computed]:
+		checks.append(await _await_compiler_options(editor, imports + str(line) + "\n", row,
+			"menuItem", explicit, COMPILER_CONTEXT_OBSERVE_MS))
+	var confirmation := retained.replace("menuItem", "menuItemCap")
+	var applied := await _await_compiler_options(editor, imports + confirmation + "\n", row,
+		"menuItemCap", ["menuItemCaption"], COMPILER_CONTEXT_OBSERVE_MS)
+	if applied:
+		editor.confirm_code_completion(false)
+		applied = editor.text == imports + retained.replace("menuItem", "menuItemCaption") + "\n"
+	var invisible := await _budget_receiver_menu_empty(editor, imports + retained.replace("remote.retained", "remote.secret") + "\n", row)
+	var omissions: Array[bool] = []
+	for item in [["ZMenuNarrowOperator.kt", computed], ["ZMenuVisibleExtension.kt", retained]]:
+		var candidate := "res://scripts/" + str(item[0])
+		var content := FileAccess.get_file_as_string(candidate)
+		var hidden := FileAccess.open(candidate, FileAccess.WRITE)
+		_check(hidden != null and not content.is_empty(), "could not move receiver candidate past the budget header")
+		if hidden != null:
+			hidden.store_string("// " + "x".repeat(16384) + "\n" + content)
+			hidden.close()
+		omissions.append(await _budget_receiver_menu_empty(editor, imports + str(item[1]) + "\n", row))
+		var restore := FileAccess.open(candidate, FileAccess.WRITE)
+		_check(restore != null, "could not restore receiver completion candidate")
+		if restore != null:
+			restore.store_string(content)
+			restore.close()
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	print("KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION menus=", checks, " confirm=", applied, " invisible=", invisible,
+		" omitted=", omissions, " disk=", unchanged, " over_budget=", indexed)
+	_check(not checks.has(false) and applied and invisible and not omissions.has(false) and unchanged and indexed,
+		"receiver completion missed a compiler candidate or used incomplete source")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close receiver completion probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _budget_receiver_menu_empty(editor: CodeEdit, source: String, row: int) -> bool:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(row)
+	editor.set_caret_column(editor.get_line(row).find("menuItem") + "menuItem".length())
+	editor.request_code_completion(true)
+	var proposed := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(),
+		COMPILER_CONTEXT_OBSERVE_MS)
+	if proposed:
+		print("KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION_UNEXPECTED ", editor.get_code_completion_options())
+	return not proposed
 
 
 func _kotlin_budget_psi_receiver_chains() -> void:

@@ -193,6 +193,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS"));
     private static final boolean SINGLETON_VALUE_COMPLETION =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SINGLETON_VALUE"));
+    private static final String SCOPED_RECEIVER_MENU_PREFIX =
+            System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX", "");
     private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
     private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
     private static final String PACKAGE_SOURCE = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_PACKAGE_SOURCE_PROOF"))
@@ -328,7 +330,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 }
                                 return;
                             }
+                            if (!SCOPED_RECEIVER_MENU_PREFIX.isEmpty() && !(call instanceof FirImplicitInvokeCall))
+                                reportStandardLazyCall(context, call);
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
+                            if (!SCOPED_RECEIVER_MENU_PREFIX.isEmpty() && !isLookupBuffer(context)) return;
                             var receiver = call.getExplicitReceiver();
                             if (receiver == null) return;
                             if (receiver instanceof FirErrorResolvedQualifier) return;
@@ -1842,7 +1847,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var deferred = new LinkedHashSet<String>();
         boolean proveCall = COMPLETE_SOURCE_SCOPE && !CONTEXT_PREFIX.isEmpty() && arguments > 0 && arguments <= 8;
         var receiver = call.getExplicitReceiver();
-        scope.getCallableNames().stream().filter(name -> !name.isSpecial())
+        scope.getCallableNames().stream().filter(name -> !name.isSpecial()
+                        && name.asString().startsWith(SCOPED_RECEIVER_MENU_PREFIX))
                 .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
                     scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, callScope, receiver,
                             symbol, 1, proveCall, deferred));

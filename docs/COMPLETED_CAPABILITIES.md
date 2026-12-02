@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- CodeEdit 使用 Kotlin 实际接收者解析结果验证跨文件链式补全，保持候选闭包和可见性约束。 [专项证据](../logs/development/beta3-p0-psi-receiver-completion/result.json)
+
 - Git 已记录的共享索引无法重建时，可以选用字节、原哈希和暂存项均一致的原始备份。错误备份、迟到替换及未记录暂存继续拒绝并保留现场。 [专项证据](../logs/development/beta3-p0-submodule-shared-index-backup/manifest.json)
 
 - 独立存储回调可显示 Kotlin 扩展接收者 this。借用 Godot 对象销毁后显示 NIL，Color 保留原生类型，回到调用者后接收者不串帧。 [专项证据](../logs/development/beta3-p0-stored-extension-receivers/result.json)

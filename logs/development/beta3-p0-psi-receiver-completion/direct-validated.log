@@ -1,0 +1,60 @@
+retained 0 psi_lookup_shape LookupShape(kind='call', name='__godot_kotlin_editor_receiver_42', target=None, aliases=(('menuItemAlias', ('proof.menuextension', 'renamedMenu')),), dependencies=LambdaDependencies(names={'__godot_kotlin_editor_receiver_42', 'MenuState', 'cell', 'invoke', 'retained', 'item', 'MenuLeaf', 'Any'}, captures=set(), parameter_types=set(), qualified=set()), qualified=set(), owner=None, local_line=0, lexical=True, effects=False, inheritance=False, initialization=False, generic_owner=False, delegated=False, delegated_owner=False, lazy_calls=(), receiver_chain=True, chain_imports=())
+psi_jump_scope_proven True
+K2 1 GODOT_K2_RECEIVER proof.menuleaf.MenuLeaf false true
+GODOT_K2_MEMBER 4 menuItemCaption indexed-1.kt 3
+GODOT_K2_MEMBER 1 menuItemRender indexed-1.kt 4
+GODOT_K2_MEMBER 1 renamedMenu indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemAlias indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemExtension indexed-4.kt 3
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 1 runCatching - 0
+GODOT_K2_MEMBER 1 run - 0
+GODOT_K2_MEMBER 1 apply - 0
+GODOT_K2_MEMBER 1 also - 0
+GODOT_K2_MEMBER 1 let - 0
+GODO /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r153-direct-fnnmw4mg/buffer.kt:7:75: error: unresolved reference '__godot_kotlin_editor_receiver_42' on receiver of type 'MenuLeaf'.
+fun inspect(remote: MenuState<MenuLeaf>): Any = remote.retained.cell.item.__godot_kotlin_editor_receiver_42(/*__godot_kotlin_editor_args_42__*/) // keep
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ proof.menuleaf.MenuLeaf false true
+1 menuItemAlias indexed-0.kt 3
+1 menuItemExtension indexed-4.kt 3
+1 menuItemRender indexed-1.kt 4
+4 menuItemCaption indexed-1.kt 3
+FILE	indexed-0.kt	8bf08bf907b0fcda705d60b62b0f0a98373960cbc04cbff7bd262c27d0a51724	res://scripts/MenuAliasedExtension.kt
+FILE	indexed-4.kt	0d2d698e7270d98735cefec4762c919c915e7702b8b1b915d760f3032978426e	res://scripts/ZMenuVisibleExtension.kt
+FILE	indexed-1.kt	910878957461ad4c116789af1e559531b292c609e2e87a155e0f2fbfcc973819	res://scripts/MenuLeaf.kt
+ROOTS	aef977dd22ff614fa61f41e7fa65f62f744fc6bfce2a55067504e667ffdbc355
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+INDEX	partial
+computed 0 psi_lookup_shape LookupShape(kind='call', name='__godot_kotlin_editor_receiver_42', target=None, aliases=(('menuItemAlias', ('proof.menuextension', 'renamedMenu')),), dependencies=LambdaDependencies(names={'item', 'projection', 'cell', '__godot_kotlin_editor_receiver_42', 'MenuComputed', 'Any', 'invoke'}, captures=set(), parameter_types=set(), qualified=set()), qualified=set(), owner=None, local_line=0, lexical=True, effects=False, inheritance=False, initialization=False, generic_owner=False, delegated=False, delegated_owner=False, lazy_calls=(), receiver_chain=True, chain_imports=())
+psi_jump_scope_proven True
+K2 1 GODOT_K2_RECEIVER proof.menuleaf.MenuLeaf false true
+GODOT_K2_MEMBER 4 menuItemCaption indexed-3.kt 3
+GODOT_K2_MEMBER 1 menuItemRender indexed-3.kt 4
+GODOT_K2_MEMBER 1 renamedMenu indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemAlias indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemExtension indexed-6.kt 3
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 1 runCatching - 0
+GODOT_K2_MEMBER 1 run - 0
+GODOT_K2_MEMBER 1 apply - 0
+GODOT_K2_MEMBER 1 also - 0
+GODOT_K2_MEMBER 1 let - 0
+GODO /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-r153-direct-fnnmw4mg/buffer.kt:7:70: error: unresolved reference '__godot_kotlin_editor_receiver_42' on receiver of type 'MenuLeaf'.
+fun inspect(remote: MenuComputed): Any = remote.projection.cell.item.__godot_kotlin_editor_receiver_42(/*__godot_kotlin_editor_args_42__*/)
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ proof.menuleaf.MenuLeaf false true
+1 menuItemAlias indexed-0.kt 3
+1 menuItemExtension indexed-6.kt 3
+1 menuItemRender indexed-3.kt 4
+4 menuItemCaption indexed-3.kt 3
+FILE	indexed-0.kt	8bf08bf907b0fcda705d60b62b0f0a98373960cbc04cbff7bd262c27d0a51724	res://scripts/MenuAliasedExtension.kt
+FILE	indexed-6.kt	0d2d698e7270d98735cefec4762c919c915e7702b8b1b915d760f3032978426e	res://scripts/ZMenuVisibleExtension.kt
+FILE	indexed-3.kt	910878957461ad4c116789af1e559531b292c609e2e87a155e0f2fbfcc973819	res://scripts/MenuLeaf.kt
+ROOTS	20fe2f48177e245cf59048f0effb7ba6e46e53ddd6b5fc203c9c47bab2198ec0
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+INDEX	partial
+operator 0 psi_lookup_shape LookupShape(kind='call', name='__godot_kotlin_editor_receiver_42', target=None, aliases=(('menuItemAlias', ('proof.menuextension', 'renamedMenu')),), dependencies=LambdaDependencies(names={'MenuComputed', '__godot_kotlin_editor_receiver_42', 'invoke', 'item', 'cell', 'projection', 'Any'}, captures=set(), parameter_types=set(), qualified=set()), qualified=set(), owner=None, local_line=0, lexical=True, effects=False, inheritance=False, initialization=False, generic_owner=False, delegated=False, delegated_owner=False, lazy_calls=(), receiver_chain=True, chain_imports=())
+psi_jump_scope_proven False
+extension 0 psi_lookup_shape LookupShape(kind='call', name='__godot_kotlin_editor_receiver_42', target=None, aliases=(('menuItemAlias', ('proof.menuextension', 'renamedMenu')),), dependencies=LambdaDependencies(names={'item', 'Any', 'invoke', 'cell', 'MenuState', 'retained', 'MenuLeaf', '__godot_kotlin_editor_receiver_42'}, captures=set(), parameter_types=set(), qualified=set()), qualified=set(), owner=None, local_line=0, lexical=True, effects=False, inheritance=False, initialization=False, generic_owner=False, delegated=False, delegated_owner=False, lazy_calls=(), receiver_chain=True, chain_imports=())
+psi_jump_scope_proven False

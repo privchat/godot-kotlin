@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r153-nav.Li4t3p/stock/parity/editor_tooling.py", line 3035, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r153-nav.Li4t3p/stock/parity/editor_tooling.py", line 2904, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsireceivercompletion (KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION_RESULT) exit 1; see /private/tmp/godot-r153-nav.Li4t3p/stock/logs/development/kbudgetpsireceivercompletion.log

@@ -1,0 +1,135 @@
+retained 0 K2 1 GODOT_K2_RECEIVER proof.menuleaf.MenuLeaf false true
+GODOT_K2_MEMBER 1 equals - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 4 menuItemCaption indexed-1.kt 3
+GODOT_K2_MEMBER 1 menuItemRender indexed-1.kt 4
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 renamedMenu indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemAlias indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemExtension indexed-4.kt 3
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 1 runCatching - 0
+GODOT_K2_MEMBER 1 ru proof.menuleaf.MenuLeaf false true
+1 also - 0
+1 apply - 0
+1 equals - 0
+1 hashCode - 0
+1 let - 0
+1 menuItemAlias indexed-0.kt 3
+1 menuItemExtension indexed-4.kt 3
+1 menuItemRender indexed-1.kt 4
+1 renamedMenu indexed-0.kt 3
+1 run - 0
+1 runCatching - 0
+1 takeIf - 0
+1 takeUnless - 0
+1 to - 0
+1 toString - 0
+4 menuItemCaption indexed-1.kt 3
+FILE	indexed-0.kt	8bf08bf907b0fcda705d60b62b0f0a98373960cbc04cbff7bd262c27d0a51724	res://scripts/MenuAliasedExtension.kt
+FILE	indexed-4.kt	0d2d698e7270d98735cefec4762c919c915e7702b8b1b915d760f3032978426e	res://scripts/ZMenuVisibleExtension.kt
+FILE	indexed-1.kt	910878957461ad4c116789af1e559531b292c609e2e87a155e0f2fbfcc973819	res://scripts/MenuLeaf.kt
+ROOTS	8489cd636a3f1223cce5272c1e287b6cafca4bb94dedda4f09ee87fa15f79d1a
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+INDEX	partial
+computed 0 K2 1 GODOT_K2_RECEIVER proof.menuleaf.MenuLeaf false true
+GODOT_K2_MEMBER 1 equals - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 4 menuItemCaption indexed-3.kt 3
+GODOT_K2_MEMBER 1 menuItemRender indexed-3.kt 4
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 renamedMenu indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemAlias indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemExtension indexed-6.kt 3
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 1 runCatching - 0
+GODOT_K2_MEMBER 1 ru proof.menuleaf.MenuLeaf false true
+1 also - 0
+1 apply - 0
+1 equals - 0
+1 hashCode - 0
+1 let - 0
+1 menuItemAlias indexed-0.kt 3
+1 menuItemExtension indexed-6.kt 3
+1 menuItemRender indexed-3.kt 4
+1 renamedMenu indexed-0.kt 3
+1 run - 0
+1 runCatching - 0
+1 takeIf - 0
+1 takeUnless - 0
+1 to - 0
+1 toString - 0
+4 menuItemCaption indexed-3.kt 3
+FILE	indexed-0.kt	8bf08bf907b0fcda705d60b62b0f0a98373960cbc04cbff7bd262c27d0a51724	res://scripts/MenuAliasedExtension.kt
+FILE	indexed-6.kt	0d2d698e7270d98735cefec4762c919c915e7702b8b1b915d760f3032978426e	res://scripts/ZMenuVisibleExtension.kt
+FILE	indexed-3.kt	910878957461ad4c116789af1e559531b292c609e2e87a155e0f2fbfcc973819	res://scripts/MenuLeaf.kt
+ROOTS	1c172769f037e06db103b161f8b7dc667104a43bc81b139412a52039482d4cd2
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+INDEX	partial
+operator 0 K2 1 GODOT_K2_RECEIVER proof.menuleaf.MenuFallback false true
+GODOT_K2_MEMBER 1 equals - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 4 menuItemWrong indexed-3.kt 7
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 1 runCatching - 0
+GODOT_K2_MEMBER 1 run - 0
+GODOT_K2_MEMBER 1 apply - 0
+GODOT_K2_MEMBER 1 also - 0
+GODOT_K2_MEMBER 1 let - 0
+GODOT_K2_MEMBER 1 takeIf - 0
+GODOT_K2_MEMBER 1 takeUnless - 0
+GODOT_K2_MEMBER 1 to - 0 proof.menuleaf.MenuFallback false true
+1 also - 0
+1 apply - 0
+1 equals - 0
+1 hashCode - 0
+1 let - 0
+1 run - 0
+1 runCatching - 0
+1 takeIf - 0
+1 takeUnless - 0
+1 to - 0
+1 toString - 0
+4 menuItemWrong indexed-3.kt 7
+FILE	indexed-3.kt	910878957461ad4c116789af1e559531b292c609e2e87a155e0f2fbfcc973819	res://scripts/MenuLeaf.kt
+ROOTS	2023eee8323aab416ac239cca595f0827cddcbd4e1e1aab339029e94a784e3d3
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+INDEX	partial
+extension 0 K2 1 GODOT_K2_RECEIVER proof.menuleaf.MenuLeaf false true
+GODOT_K2_MEMBER 1 equals - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 4 menuItemCaption indexed-1.kt 3
+GODOT_K2_MEMBER 1 menuItemRender indexed-1.kt 4
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 renamedMenu indexed-0.kt 3
+GODOT_K2_MEMBER 1 menuItemAlias indexed-0.kt 3
+GODOT_K2_MEMBER 1 toString - 0
+GODOT_K2_MEMBER 1 hashCode - 0
+GODOT_K2_MEMBER 1 runCatching - 0
+GODOT_K2_MEMBER 1 run - 0
+GODOT_K2_MEMBER 1 apply - 0
+GODOT_K2_MEMBER 1 proof.menuleaf.MenuLeaf false true
+1 also - 0
+1 apply - 0
+1 equals - 0
+1 hashCode - 0
+1 let - 0
+1 menuItemAlias indexed-0.kt 3
+1 menuItemRender indexed-1.kt 4
+1 renamedMenu indexed-0.kt 3
+1 run - 0
+1 runCatching - 0
+1 takeIf - 0
+1 takeUnless - 0
+1 to - 0
+1 toString - 0
+4 menuItemCaption indexed-1.kt 3
+FILE	indexed-0.kt	8bf08bf907b0fcda705d60b62b0f0a98373960cbc04cbff7bd262c27d0a51724	res://scripts/MenuAliasedExtension.kt
+FILE	indexed-1.kt	910878957461ad4c116789af1e559531b292c609e2e87a155e0f2fbfcc973819	res://scripts/MenuLeaf.kt
+ROOTS	6699fe4d15c09a45a480011819c11133f9e83ab31affd74d63fb1a5bbd57686a
+ATTACHMENTS	b8acfe38ec84587f59d21e73022fa711a49ef0c51928b34f119cc6eef142bc16
+INDEX	partial

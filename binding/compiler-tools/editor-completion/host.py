@@ -1921,10 +1921,24 @@ def completion_tools(env):
     return pin, compiler, Path(env.get("JAVA_HOME", java)) / "bin/java"
 
 
+def exact_receiver_menu_diagnostic(source, span, diagnostics):
+    before, marker, _ = source.read_text(encoding="utf-8").partition(RECEIVER_MARKER)
+    if not marker or len(before.encode("utf-16-le")) // 2 != int(span.partition(":")[0]):
+        return False
+    row = before.count("\n") + 1
+    column = len(before.rsplit("\n", 1)[-1].encode("utf-16-le")) // 2 + 1
+    message = f"{source.resolve()}:{row}:{column}: error:"
+    errors = [line for line in diagnostics.splitlines()
+              if FIR_SOURCE_ERROR.match(line) or line.startswith(("error:", "e:", "exception:"))]
+    # The pinned compiler appends the resolved receiver type to this error.
+    unresolved = re.escape(f"{message} unresolved reference '{RECEIVER_MARKER}' on receiver of type '")
+    return len(errors) == 1 and re.fullmatch(unresolved + r"[^\r\n]+'\.", errors[0]) is not None
+
+
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
           standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None, scoped_effect_lookup=False,
           scoped_owner_type_lookup=False, scoped_interface_delegate_lookup=False, expected_lazy_calls=(),
-          source_write_binding=None):
+          source_write_binding=None, scoped_receiver_menu=None):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1938,6 +1952,11 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
 
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
         return ""
+    env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX", None)
+    if scoped_receiver_menu:
+        if coverage:
+            return ""
+        env["GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX"] = prefix
     env.pop("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", None)
     env.pop("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF", None)
     # An import has no call arguments to narrow a declaration group. Its exact
@@ -2012,7 +2031,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             env["GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX"] = prefix
 
     answer = ""
-    if pin == "2.4.21" and verified_lookup is None:
+    if pin == "2.4.21" and verified_lookup is None and not scoped_receiver_menu:
         answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                                  complete_scope and standalone_scope and not attachments)
     if answer or not source.is_file():
@@ -2022,7 +2041,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # Keep the compiler's diagnostic stream separate from plugin records. Error reports
     # can echo arbitrary source text that must never be interpreted as a destination.
     diagnostics = []
-    exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup else None)
+    exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup or scoped_receiver_menu else None)
     members = sorted(set(MEMBER.findall(stdout)))
     if lookup:
         # These exact results require clean compilation of the directive or surrounding value,
@@ -2078,6 +2097,13 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             if attached:
                 result += "\n" + attached
         return result
+    if scoped_receiver_menu:
+        if exit_code != 1 or not exact_receiver_menu_diagnostic(source, scoped_receiver_menu, "\n".join(diagnostics)):
+            return ""
+        actual_lazy_calls = {tuple(map(int, match)) for match in STANDARD_LAZY.findall(stdout)}
+        if not set(expected_lazy_calls).issubset(actual_lazy_calls):
+            return ""
+        members = [member for member in members if member[1].startswith(prefix)]
     types = set(ANSWER.findall(stdout))
     if exit_code not in (0, 1):
         return ""
@@ -4914,7 +4940,8 @@ def source_dependency_names(view):
     return view.references | DELEGATE_OPERATOR_NAMES if "by" in view.references else view.references
 
 
-def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, required=None, missing_packages=None):
+def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, required=None, missing_packages=None,
+                          receiver_menu_prefix=""):
     overlay_bytes = [path.read_bytes() for path in overlays]
     inventory = jump_scope_inventory(indexed, overlays, overlay_bytes, chosen)
     if inventory is None:
@@ -4969,6 +4996,12 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
                 add(name, package, distance)
         return True
 
+    if receiver_menu_prefix:
+        # Prefixes name every visible source extension group, including declarations
+        # after the cheap header scan. PSI supplies dependencies, not menu candidates.
+        for package, name in sorted(declarations):
+            if package in call_scope and name.startswith(receiver_menu_prefix):
+                add(name, package, 0)
     for name in sorted(names):
         for package in sorted(call_scope):
             add(name, package, 0)
@@ -5237,7 +5270,7 @@ def verified_source_census(project, roots, model, source):
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
                     project_roots=None, complete_inventory=False, budget_proof=None, default_collection_scope=None,
-                    lookup_shape=None, ordinary_lookup_shape=None, receiver_chain_stubs=None):
+                    lookup_shape=None, ordinary_lookup_shape=None, receiver_chain_stubs=None, receiver_menu=False):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -5323,8 +5356,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     remaining = byte_limit * 1024 * 1024
     # First count exact mirrors and read the authorized inventory. Normal in-budget
     # source navigation keeps its existing compiler request without starting PSI.
-    if lookup_shape is None and ordinary_lookup_shape is not None and not scan_dropped:
-        if len(indexed) > min(file_limit, 256) or sum(source.metadata.st_size for source in indexed) > remaining:
+    if lookup_shape is None and ordinary_lookup_shape is not None and (not scan_dropped or receiver_menu):
+        if (scan_dropped or len(indexed) > min(file_limit, 256)
+                or sum(source.metadata.st_size for source in indexed) > remaining):
             lookup_shape = ordinary_lookup_shape()
     if lookup_shape is not None:
         lookup_dependencies = tuple(sorted(lookup_shape.dependencies.names))
@@ -5396,7 +5430,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         missing_packages = set() if chain_closure is not None else None
         jump_scope = not scan_dropped and psi_jump_scope_proven(
             indexed, overlays, chosen, lookup_shape, depth_limit, required=chain_closure,
-            missing_packages=missing_packages)
+            missing_packages=missing_packages, receiver_menu_prefix=prefix if receiver_menu else "")
         if jump_scope and chain_closure is not None:
             # The full census still guards omitted declarations. Compile only the proved source closure.
             selected = {path: selected[path] for index, path in chosen.items() if index in chain_closure}
@@ -5692,12 +5726,19 @@ def main():
                 coverage = []
                 receiver_chain_stubs = []
                 exact_completion = False
+                receiver_menu_span = None
+                scoped_receiver_menu = None
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
                         CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER, QUOTED_ARGUMENT_MARKER))
                     if not exact_completion and RECEIVER_MARKER.encode("ascii") in request_source:
-                        _, _, suffix = request_source.decode("utf-8").partition(RECEIVER_MARKER)
+                        menu_text = request_source.decode("utf-8")
+                        before, marker, suffix = menu_text.partition(RECEIVER_MARKER)
+                        if (prefix and menu_text.count(marker) == 1
+                                and suffix.startswith(f"({RECEIVER_ARGUMENT_MARKER})")):
+                            offset = len(before.encode("utf-16-le")) // 2
+                            receiver_menu_span = f"{offset}:{offset + len(marker)}"
                         if suffix.startswith(RECEIVER_ARGUMENT_MARKER):
                             _, exact_completion = authored_call_arguments(suffix.removeprefix(RECEIVER_ARGUMENT_MARKER))
                 scope_proof = [] if project is not None else None
@@ -5708,10 +5749,15 @@ def main():
                 default_collections_complete = None
 
                 def load_ordinary_lookup_shape():
-                    nonlocal lookup_shape
-                    candidate = psi_lookup_shape(source, lookup, env, lookup_deadline, psi_attempted, ordinary=True)
+                    nonlocal lookup_shape, scoped_receiver_menu
+                    candidate = psi_lookup_shape(source, lookup or receiver_menu_span, env, lookup_deadline,
+                                                 psi_attempted, ordinary=True)
                     if candidate is not None and candidate.lexical:
-                        lookup_shape = candidate
+                        if lookup:
+                            lookup_shape = candidate
+                        elif candidate.kind == "call" and candidate.receiver_chain and candidate.name == RECEIVER_MARKER:
+                            lookup_shape = candidate
+                            scoped_receiver_menu = receiver_menu_span
                     return lookup_shape
 
                 def attachment_inputs():
@@ -5741,13 +5787,14 @@ def main():
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
                             root_model=roots, scope_proof=scope_proof, project_roots=project_roots,
                             complete_inventory=exact_completion, budget_proof=budget_proof, lookup_shape=lookup_shape,
-                            ordinary_lookup_shape=load_ordinary_lookup_shape if lookup else None,
+                            ordinary_lookup_shape=load_ordinary_lookup_shape if lookup or receiver_menu_span else None,
+                            receiver_menu=receiver_menu_span is not None,
                             receiver_chain_stubs=receiver_chain_stubs,
                             default_collection_scope=(prove_default_collection_scope if lookup and standalone_scope
                                                       and root_model_complete and not configured_attachments else None))
                 except OSError:
                     pass
-                if lookup and (not (jump_scope and root_model_complete) or scope_proof == []):
+                if (lookup or scoped_receiver_menu) and (not (jump_scope and root_model_complete) or scope_proof == []):
                     # The corpus cannot decide this call. A unique FIR candidate out of a truncated
                     # index is a wrong coordinate, so the request is refused instead of answered.
                     result = ""
@@ -5774,7 +5821,8 @@ def main():
                         if (scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.initialization
                                 or lookup_shape.generic_owner or lookup_shape.delegated or lookup_shape.receiver_chain
                                 or lookup_shape.kind in ("type", "invoke", "write")):
-                            verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
+                            if lookup:
+                                verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     result = infer([*sources, *indexed, *receiver_chain_stubs], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
@@ -5782,8 +5830,9 @@ def main():
                                    verified_lookup=verified_lookup, scoped_effect_lookup=scoped_effect_lookup,
                                    scoped_owner_type_lookup=scoped_owner_type_lookup,
                                    scoped_interface_delegate_lookup=scoped_interface_delegate_lookup,
-                                   expected_lazy_calls=expected_lazy_calls, source_write_binding=source_write_binding)
-                    if result and lookup_shape is not None and lookup_shape.local_line and source_write_binding is None:
+                                   expected_lazy_calls=expected_lazy_calls, source_write_binding=source_write_binding,
+                                   scoped_receiver_menu=scoped_receiver_menu)
+                    if lookup and result and lookup_shape is not None and lookup_shape.local_line and source_write_binding is None:
                         location = re.compile(
                             rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")
                         if sum(bool(location.fullmatch(row)) for row in result.splitlines()) != 1:
