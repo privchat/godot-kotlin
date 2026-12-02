@@ -11966,6 +11966,35 @@ class BreakStore : GodotScript() {
         return "$reply:${pack?.first?.size ?: -1}:$customReads" // mixed snapshot callback caller
     }
 
+    private var fixedArrayCallback: (IntArray.(Array<Pair<godot.scripting.Vector2i, String?>>, BooleanArray) -> Int)? = null
+
+    fun kotlin_debug_store_fixed_arrays(): String {
+        fixedArrayCallback = { rows, flags ->
+            var amount = this[0] + (rows.firstOrNull()?.first?.x ?: 0) + if (flags[0]) 1 else 0
+            check(amount > 0) // fixed array callback before
+            this[0] = 20
+            if (rows.isNotEmpty()) rows[0] = godot.scripting.Vector2i(99, 99) to "changed"
+            flags[0] = !flags[0]
+            amount += this[0] // fixed array callback after
+            amount
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_fixed_arrays(mode: String): String {
+        val callback = fixedArrayCallback ?: return "cleared"
+        val ints = intArrayOf(2, 5)
+        val rows = Array(if (mode == "budget") 24 else 2) { i -> godot.scripting.Vector2i(i + 3, 9) to null as String? }
+        val flags = booleanArrayOf(true, false)
+        val result = ints.callback(rows, flags) // fixed array callback call
+        return "$result:${ints[0]}:${rows[0].first.x}:${flags[0]}" // fixed array callback caller
+    }
+
+    fun kotlin_debug_clear_fixed_arrays(): String {
+        fixedArrayCallback = null
+        return "cleared"
+    }
+
     fun kotlin_debug_clear_mixed_snapshots(): String {
         storedMixedSnapshots = null
         return "cleared"

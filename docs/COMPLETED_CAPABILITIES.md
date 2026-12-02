@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 存储回调可观察有界固定数组。IntArray 扩展接收者保留入口值，命名的布尔数组和混合数组参数显示修改后的当前值，超过预算时明确拒绝。 [专项证据](../logs/development/beta3-p0-detached-fixed-array-callbacks/result.json)
+
 - 远程调试能按界限捕获嵌套的 Pair／Triple 与标准 List／Map。拒绝自定义容器且不会调用格式化，超限显示明确提示。 [专项证据](../logs/development/beta3-p0-detached-mixed-debug-snapshots/result.json)
 
 - 原生场景编辑器可派发 Kotlin Gizmo 工厂。已覆盖接收、拒绝、重绘、场景关闭重开及显式注销，与官方 C# 回调对照。 [专项证据](../logs/development/beta3-p0-editor-gizmo-factory/result.json)

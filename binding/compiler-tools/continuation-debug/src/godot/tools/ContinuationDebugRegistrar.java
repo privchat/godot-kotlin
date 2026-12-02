@@ -922,6 +922,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (depth >= 3 || !(type instanceof IrSimpleType simple)) return false;
             var arguments = simple.getArguments();
             return switch (name) {
+                case "kotlin.BooleanArray", "kotlin.ByteArray", "kotlin.CharArray", "kotlin.DoubleArray",
+                     "kotlin.FloatArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.ShortArray" ->
+                    arguments.isEmpty();
+                case "kotlin.Array" ->
+                    arguments.size() == 1 && arguments.get(0) instanceof IrTypeProjection element &&
+                    isAccessorCollectionItem(element.getType(), depth + 1, false);
                 case "kotlin.collections.List", "kotlin.collections.MutableList" ->
                     arguments.size() == 1 && arguments.get(0) instanceof IrTypeProjection element &&
                     isAccessorCollectionItem(element.getType(), depth + 1, true);
@@ -1127,6 +1133,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isAccessorCollectionType(type, name.asString(), 0));
         }
 
+        private boolean isDetachedFixedArrayArgument(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            return name != null && name.parent().asString().equals("kotlin") && name.asString().endsWith("Array") &&
+                isAccessorCollectionType(type, name.asString(), 0);
+        }
+
         private boolean isDetachedValueTuple(IrType type, int depth) {
             var name = IrTypesKt.getClassFqName(type);
             if (depth >= 3 || name == null || !(type instanceof IrSimpleType tuple)) return false;
@@ -1147,7 +1159,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var argument : function.getParameters()) {
                 var type = argument.getType();
                 if (argument.getKind() == IrParameterKind.ExtensionReceiver) {
-                    if (!formals.isEmpty() || !(isDetachedObjectArgument(type) || isAccessorMathType(type))) return null;
+                    if (!formals.isEmpty() || !(isDetachedObjectArgument(type) || isAccessorMathType(type) ||
+                        isDetachedFixedArrayArgument(type))) return null;
                     // The function's compiler-owned extension receiver is the Kotlin
                     // this. It must not replace the engine invocation's instance.
                     formals.add(new DetachedFormal(argument, "this"));

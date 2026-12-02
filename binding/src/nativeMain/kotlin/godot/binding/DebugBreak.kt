@@ -118,9 +118,12 @@ private fun snapshotAuthoredContainer(value: Any?): Any? {
         is PackedColorArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY) { it }
         else -> null
     }?.let { return it }
+    snapshotDebugArray(value)?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
         if (!godot.api.Thread.isMainThread()) return ACCESSOR_COLLECTION_UNAVAILABLE
-        return snapshotStructuredValue(value, ACCESSOR_COLLECTION_UNAVAILABLE, ACCESSOR_COLLECTION_TOO_LARGE)
+        return snapshotCollection(ACCESSOR_COLLECTION_UNAVAILABLE, ACCESSOR_COLLECTION_TOO_LARGE) { budget ->
+            captureAccessorItem(value, 0, budget)
+        }
     }
     return null
 }
@@ -161,10 +164,10 @@ private class AccessorCollectionBudget {
     }
 }
 
-private fun snapshotStructuredValue(value: Any, unavailable: String, tooLarge: String): CValue {
+private inline fun snapshotCollection(unavailable: String, tooLarge: String, capture: (AccessorCollectionBudget) -> CValue?): CValue {
     val budget = AccessorCollectionBudget()
     return try {
-        captureAccessorItem(value, 0, budget) ?: CValue.Text(if (budget.exceeded) tooLarge else unavailable)
+        capture(budget) ?: CValue.Text(if (budget.exceeded) tooLarge else unavailable)
     } catch (_: ConcurrentModificationException) {
         CValue.Text(unavailable)
     } catch (_: IndexOutOfBoundsException) {
@@ -172,7 +175,35 @@ private fun snapshotStructuredValue(value: Any, unavailable: String, tooLarge: S
     }
 }
 
+private class DebugArrayView(val size: Int, val item: (Int) -> Any?)
+
+private fun debugArrayView(value: Any?): DebugArrayView? = when (value) {
+    is Array<*> -> DebugArrayView(value.size) { value[it] }
+    is BooleanArray -> DebugArrayView(value.size) { value[it] }
+    is ByteArray -> DebugArrayView(value.size) { value[it] }
+    is CharArray -> DebugArrayView(value.size) { value[it] }
+    is DoubleArray -> DebugArrayView(value.size) { value[it] }
+    is FloatArray -> DebugArrayView(value.size) { value[it] }
+    is IntArray -> DebugArrayView(value.size) { value[it] }
+    is LongArray -> DebugArrayView(value.size) { value[it] }
+    is ShortArray -> DebugArrayView(value.size) { value[it] }
+    else -> null
+}
+
+private fun DebugArrayView.capture(depth: Int, budget: AccessorCollectionBudget): CValue? {
+    if (!budget.enter(depth, size)) return null
+    return CValue.Items(List(size) { captureAccessorItem(item(it), depth + 1, budget) ?: return null })
+}
+
+internal fun snapshotDebugArray(value: Any?): CValue? {
+    val array = debugArrayView(value) ?: return null
+    return snapshotCollection(ACCESSOR_COLLECTION_UNAVAILABLE, ACCESSOR_COLLECTION_TOO_LARGE) { budget ->
+        array.capture(0, budget)
+    }
+}
+
 private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
+    debugArrayView(value)?.let { return it.capture(depth, budget) }
     if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
     // Pair and Triple have final fields. Their children share the same bound as list and map children.
     val tuple = when (value) {
@@ -327,7 +358,9 @@ internal fun saveStoredDebugContinuationScope(owner: DebugContinuationFrameIdent
 
 internal fun snapshotDebugTuple(value: Any?): CValue? {
     if (value !is Pair<*, *> && value !is Triple<*, *, *>) return null
-    return snapshotStructuredValue(value, "<tuple unavailable>", "<tuple exceeds debug limit>")
+    return snapshotCollection("<tuple unavailable>", "<tuple exceeds debug limit>") { budget ->
+        captureAccessorItem(value, 0, budget)
+    }
 }
 
 internal fun beginStoredDebugCallback(

@@ -2893,6 +2893,47 @@ def detached_mixed_snapshot_callbacks(source):
     }, expected
 
 
+def detached_fixed_array_callbacks(source):
+    store = "kotlin_debug_store_fixed_arrays"
+    invoke = "kotlin_debug_invoke_fixed_arrays"
+    clear = "kotlin_debug_clear_fixed_arrays"
+
+    def locate(label):
+        return next(i for i, line in enumerate(source, 1)
+                    if line.endswith("// fixed array callback " + label))
+
+    before, after, call, caller = map(locate, ("before", "after", "call", "caller"))
+    function = "lambda in " + store
+    results = ["stored", "26:20:99:false", "26:20:99:false", "cleared"]
+    # The synthetic extension receiver holds its entry snapshot. Named locals
+    # reported by statement hooks carry their current values after mutation.
+    snapshots = {
+        "this": ["[2, 5]"] * 4,
+        "rows": ['[[Vector2i(3, 9), null], [Vector2i(4, 9), null]]',
+                 '[[Vector2i(99, 99), "changed"], [Vector2i(4, 9), null]]',
+                 '"<collection exceeds debug limit>"', '"<collection exceeds debug limit>"'],
+        "flags": ["[true, false]", "[false, false]"] * 2,
+    }
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store], [invoke, "live"], [invoke, "budget"], [clear]],
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, before, function, STORE, call, invoke],
+                                 [6, STORE, after, function, STORE, call, invoke],
+                                 [3, STORE, caller, invoke]] * 2,
+        "unique_locals": ["this", "rows", "flags", "amount", "result"],
+        "variant_frame_prefix": "lambda in ", "variant_values": snapshots,
+        "expected_variants": [[stop, name, "String" if index and name == "rows" else "Array"]
+                              for index in range(2) for stop in (before, after) for name in snapshots],
+        "present_locals": {before: ["this", "rows", "flags", "amount"], after: ["this", "rows", "flags", "amount"],
+                           caller: ["result"]},
+        "absent_locals": {before: ["result"], after: ["result"], caller: ["amount", "this"]},
+        "results": results,
+    }, [([STORE, before, function], {"amount": 6, "result": None}),
+        ([STORE, after, function], {"amount": 6, "result": None}),
+        ([STORE, caller, invoke], {"amount": None, "result": 26})] * 2
+
+
 def detached_psi_signature_callbacks(source):
     store = "kotlin_debug_store_psi_callback"
     invoke = "kotlin_debug_invoke_psi_callback"
@@ -6785,6 +6826,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-object-receiver-callbacks": detached_object_receiver_callbacks,
     "detached-psi-signature-callbacks": detached_psi_signature_callbacks,
+    "detached-fixed-array-callbacks": detached_fixed_array_callbacks,
     "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,

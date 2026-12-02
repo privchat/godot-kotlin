@@ -261,7 +261,7 @@ private fun debugCollectionItem(value: Any?, nesting: Int): CValue? = when (valu
     is godot.scripting.PackedArray -> containerValue(value)
     is List<*>, is Map<*, *> -> debugCollection(value, nesting)
     is Pair<*, *>, is Triple<*, *, *> -> snapshotDebugTuple(value)
-    else -> containerValue(value)
+    else -> snapshotDebugArray(value) ?: containerValue(value)
 }
 
 private fun debugCollection(value: Any, nesting: Int): CValue? {
@@ -301,6 +301,7 @@ internal fun debugValue(value: Any?): CValue {
         return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil
     }
     snapshotDebugTuple(value)?.let { return it }
+    snapshotDebugArray(value)?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
