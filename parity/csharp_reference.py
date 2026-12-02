@@ -4370,6 +4370,39 @@ def compare_editor_play(binary, project, env, dev):
     return result
 
 
+def compare_editor_workspace_state(binary, project, env, dev):
+    name = "editor-workspace-state"
+    scripts = {"kotlin": "kotlin_editor_workspace_state.kt", "csharp": "EditorWorkspaceStateReference.cs"}
+    expected = [
+        "CSHARP_EDITOR_WORKSPACE_STATE_SHARED staged=true saved=true distinct=true closed=true restored=true "
+        "refused=true recovered=true cleanup=true",
+        "CSHARP_EDITOR_WORKSPACE_STATE_RESULT failures=0",
+    ]
+
+    def prepare(workspace):
+        script = next(script for script in scripts.values() if (workspace / "scripts" / script).is_file())
+        addon = workspace / "addons/typed_workspace_145"
+        addon.mkdir(parents=True)
+        (addon / "plugin.cfg").write_text(f'[plugin]\nname="Typed Workspace"\nscript="../../scripts/{script}"\n')
+        for scene in ("first", "second"):
+            (workspace / f"workspace-{scene}.tscn").write_text(
+                '[gd_scene format=3]\n\n[node name="Workspace" type="Node"]\n'
+                '\n[node name="Anchor" type="Node" parent="."]\n')
+
+    probe = (ROOT / "parity/editor-workspace-state/probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+                                       editor_flags=("--disable-crash-handler",), probe_source=probe)
+    for language in scripts:
+        trial = result.get(language)
+        if not trial or "trace" not in trial:
+            return result
+        trial["passed"] = trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+        if language == "kotlin":
+            trial["passed"] = trial["passed"] and trial["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(result[language]["passed"] for language in scripts)
+    return result
+
+
 def compare_editor_scene_state(binary, project, env, dev):
     scripts = {"csharp": "EditorSceneStateReference.cs", "kotlin": "kotlin_editor_scene_state.kt"}
 
@@ -5079,6 +5112,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    editor_workspace_state_report = compare_editor_workspace_state(binary, project, env, dev)
+    report["editor_workspace_state"] = editor_workspace_state_report
+    print(f"editor_workspace_state: {'passed' if editor_workspace_state_report['passed'] else 'FAILED'}")
     typed_editor_import_report = compare_typed_editor_import(binary, project, env, dev)
     report["typed_editor_import"] = typed_editor_import_report
     print(f"typed_editor_import: {'passed' if typed_editor_import_report['passed'] else 'FAILED'}")
@@ -5165,6 +5201,7 @@ def main():
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
+    report["passed"] = report["passed"] and editor_workspace_state_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:

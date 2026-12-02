@@ -597,6 +597,7 @@ val engineTypes = mapOf(
     "PreviewMetadata" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "previewMetadataArg", "", false),
     "MultiplayerRpcPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "multiplayerRpcPayloadArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
+    "EditorWorkspaceState" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "editorWorkspaceStateArg", "returnEditorWorkspaceState", false),
     "EditorImportSchema" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnEditorImportSchema", false),
     "EditorImportValues" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "editorImportValuesArg", "", false),
     "EditorImportOutput" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "editorImportOutputArg", "", false),
@@ -952,7 +953,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
-            type != "EditorImportOutput" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -8170,6 +8171,20 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         return null
                     }
                 }
+                if (method.returnType?.removeSuffix("?") == "EditorWorkspaceState" ||
+                    method.arguments.any { it.type.removeSuffix("?") == "EditorWorkspaceState" }
+                ) {
+                    val read = method.name == "_set_state" && method.returnType == null &&
+                        method.arguments.singleOrNull()?.type == "EditorWorkspaceState"
+                    val write = method.name == "_get_state" && method.returnType == "EditorWorkspaceState" &&
+                        method.arguments.isEmpty()
+                    if ((!read && !write) || !engineDerives(chain.baseType, "EditorPlugin") || !shape.tool ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken, "EditorWorkspaceState requires @Tool EditorPlugin._get_state or _set_state")
+                        return null
+                    }
+                }
                 if (method.arguments.any { it.type.removeSuffix("?") == "EditorImportSchema" } ||
                     (method.returnType?.removeSuffix("?") == "EditorImportSchema" &&
                         (!engineDerives(chain.baseType, "EditorImportPlugin") || !shape.tool ||
@@ -9485,6 +9500,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 line("    if (kotlinArg_${argument.name} == null) {")
                 when (argument.type) {
                     "MultiplayerRpcPayload" -> line("        frame.rejectMultiplayerRpcPayload()")
+                    "EditorWorkspaceState" -> line("        frame.rejectEditorWorkspaceState()")
                     "EditorImportValues" -> line("        frame.rejectEditorImportValues(${method.name == "_import"})")
                     else -> line("        frame.invalidArgument($index, ${engine.variantEnum})")
                 }

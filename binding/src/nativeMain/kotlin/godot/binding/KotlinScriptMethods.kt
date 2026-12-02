@@ -1080,6 +1080,20 @@ internal class ScriptCallFrame(
         returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
     }
 
+    fun editorWorkspaceStateArg(index: Int): godot.scripting.EditorWorkspaceState? =
+        readEditorWorkspaceState(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun rejectEditorWorkspaceState() {
+        KotlinScriptType.count("container_fail")
+        variantWriteNil(rReturn)
+    }
+
+    fun returnEditorWorkspaceState(state: godot.scripting.EditorWorkspaceState) {
+        val verified = godot.scripting.EditorWorkspaceState.copyOf(state.values)
+        if (verified == null) KotlinScriptType.count("container_fail")
+        returnContainer(editorWorkspaceDictionary(verified?.values.orEmpty()))
+    }
+
     fun editorImportValuesArg(index: Int): godot.scripting.EditorImportValues? =
         readEditorImportValues(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 

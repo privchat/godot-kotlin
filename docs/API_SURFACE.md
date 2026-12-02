@@ -409,6 +409,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `EditorImportPlugin._get_import_order` 和 `_get_format_version` 使用原生有符号 Int32。超宽返回按引擎默认值 0 处理。官方 beta3 无头验收核对真实重导入次序、版本边界、资源产物和 Kotlin 实例释放。[官方 C# 对照](../logs/development/beta3-p0-editor-import-metadata-widths/result.json)
 
+`@Tool EditorPlugin` 可在 `_get_state` 和 `_set_state` 使用 `EditorWorkspaceState` 读写每个场景的编辑状态。类型化 StringName 字典可包含嵌套表、数组、标量、NodePath 和有限 Vector2。构造时分离并校验整个值树，拒绝循环和超限；不受支持的已保存状态不会进入作者恢复回调。[官方无头编辑器对照](../logs/development/beta3-p0-editor-workspace-state/result.json)
+
 在 `@Tool EditorImportPlugin._get_import_options` 中使用 `EditorImportSchema` 可声明布尔、整数、有限小数、文本及 StringName 默认值，并保留提示和用法字段。重复项和无效描述会拒绝整份声明。`EditorImportValues` 为可见性回调和结合 `EditorImportOutput` 的导入回调提供分离的 StringName 键值。坏类型在进入回调前拒绝，导入返回 ERR_INVALID_DATA。[官方无头编辑器对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)

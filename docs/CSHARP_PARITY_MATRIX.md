@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+EditorPlugin 可按场景保存类型化工作区状态。真实编辑器重新打开两个场景后仍分别保留嵌套值、StringName、NodePath、Vector2 和精确整数。坏状态不进入 Kotlin 回调，修复后可恢复，禁用时释放插件。 [官方标准版及 .NET 对照](../logs/development/beta3-p0-editor-workspace-state/result.json)
+
 官方 beta3 在超预算工程中核对直系父类型闭包，可导航到两跳泛型父类、继承属性、覆盖成员和显式限定的接口 super。局部遮蔽仍按 FIR 解析，歧义、无效 super 和遗漏更具体候选均拒绝。 [验收记录](../logs/development/beta3-p0-psi-inherited-members/result.json)
 
 关联工作树可在两处独立普通父目录恢复子树和散叶，同时保留两份独立异侧结构。官方实跑在真实中断后恢复 41／42 个路径，再逐个交换结构。两份原件及 inode 都归档，索引和引用保全。父目录替换、迟到占位、缺证、异侧编辑和第三槽均拒绝。 [验收记录](../logs/development/beta3-p0-submodule-retained-parent-pair/manifest.json)

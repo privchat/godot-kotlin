@@ -3287,6 +3287,50 @@ private class PackedByteSnapshot {
     }
 }
 
+internal fun readEditorWorkspaceState(value: GDExtensionConstVariantPtr?): godot.scripting.EditorWorkspaceState? {
+    val root = readWorkspaceValue(value, godot.scripting.EditorWorkspaceBudget(), 0) as? godot.scripting.EditorWorkspaceValue.Table
+        ?: return null
+    return godot.scripting.EditorWorkspaceState.copyOf(root.values)
+}
+
+private fun readWorkspaceValue(
+    value: GDExtensionConstVariantPtr?, budget: godot.scripting.EditorWorkspaceBudget, depth: Int,
+): godot.scripting.EditorWorkspaceValue? {
+    if (value == null || !budget.take(depth)) return null
+    return when (variantTypeOf(value)) {
+        GDEXTENSION_VARIANT_TYPE_NIL -> godot.scripting.EditorWorkspaceValue.Nil
+        GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(value)?.let { godot.scripting.EditorWorkspaceValue.Flag(it) }
+        GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { godot.scripting.EditorWorkspaceValue.Integer(it) }
+        GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(value)?.takeIf(Double::isFinite)
+            ?.let { godot.scripting.EditorWorkspaceValue.Decimal(it) }
+        GDEXTENSION_VARIANT_TYPE_STRING -> variantText(value)?.takeIf { godot.scripting.validWorkspaceText(it) }
+            ?.let { godot.scripting.EditorWorkspaceValue.Text(it) }
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(value)?.takeIf { godot.scripting.validWorkspaceText(it) }
+            ?.let { godot.scripting.EditorWorkspaceValue.Name(StringName(it)) }
+        GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(value)?.takeIf { godot.scripting.validWorkspaceText(it) }
+            ?.let { godot.scripting.EditorWorkspaceValue.Path(NodePath(it)) }
+        GDEXTENSION_VARIANT_TYPE_VECTOR2 -> readMath(value, MathKind.VECTOR2)?.takeIf { it.all(Double::isFinite) }
+            ?.let { godot.scripting.EditorWorkspaceValue.Point(Vector2(it[0], it[1])) }
+        GDEXTENSION_VARIANT_TYPE_ARRAY -> {
+            if (typedArrayElementBuiltin(value) != GDEXTENSION_VARIANT_TYPE_NIL.toLong()) return null
+            var index = 0
+            walkIndexedWith(value) {
+                if (index++ == godot.scripting.MAX_WORKSPACE_STATE_WIDTH) null else readWorkspaceValue(it, budget, depth + 1)
+            }?.let { godot.scripting.EditorWorkspaceValue.Sequence(it) }
+        }
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY -> {
+            if (!boundedRowMap(value) ||
+                dictionaryBuiltin(value, "get_typed_key_builtin") != GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong() ||
+                dictionaryBuiltin(value, "get_typed_value_builtin") != GDEXTENSION_VARIANT_TYPE_NIL.toLong()
+            ) return null
+            readDictionaryValues(value, GDEXTENSION_VARIANT_TYPE_STRING_NAME, { key ->
+                readNameGroupKey(key)?.takeIf { godot.scripting.validWorkspaceKey(it) }
+            }) { readWorkspaceValue(it, budget, depth + 1) }?.let { godot.scripting.EditorWorkspaceValue.Table(it) }
+        }
+        else -> null
+    }
+}
+
 internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.scripting.EditorImportValues? {
     if (!boundedRowMap(self)) return null
     val values = readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, { key ->
