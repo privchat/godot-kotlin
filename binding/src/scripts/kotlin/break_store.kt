@@ -10840,6 +10840,73 @@ class BreakStore : GodotScript() {
         return "$backingWriteTrace:$backingWriteFixture:$foreignValue:$caught" // backing write caller
     }
 
+    private var compoundWriteTrace = ""
+    private var compoundWriteThrows = false
+
+    private var compoundWriteValue = 2L
+        set(replaced) {
+            if (replaced == 0L) {
+                field = 2L
+                return
+            }
+            field +=
+                ( // compound backing plus
+                    if (replaced > 0L) markCompoundWrite("A", replaced)
+                    else markCompoundWrite("a", -replaced)
+                )
+            field -=
+                ( // compound backing minus
+                    try { markCompoundWrite("B", 2L) } finally { compoundWriteTrace += "F" }
+                )
+            field *=
+                ( // compound backing times
+                    markCompoundWrite("C", 3L)
+                )
+            field /= // compound backing divide owner
+                ( // compound backing divide
+                    if (compoundWriteThrows) throw IllegalStateException("compound field fixture")
+                    else markCompoundWrite("D", 2L)
+                )
+            field %=
+                ( // compound backing remainder
+                    markCompoundWrite("E", 5L)
+                )
+        }
+
+    private var compoundWriteCounter = BackingCompoundCounter(0L) { compoundWriteTrace += it }
+        set(incoming) {
+            field = incoming
+            field +=
+                ( // compound backing in place
+                    if (field.value > 0L) markCompoundWrite("U", 4L)
+                    else markCompoundWrite("Z", 0L)
+                )
+        }
+
+    private fun markCompoundWrite(mark: String, value: Long): Long {
+        compoundWriteTrace += mark
+        return value
+    }
+
+    fun kotlin_debug_backing_field_compounds(throwing: Boolean): String {
+        val foreign = BreakStore()
+        foreign.compoundWriteValue = 4L
+        val foreignValue = foreign.compoundWriteValue
+        compoundWriteValue = 0L
+        compoundWriteTrace = ""
+        compoundWriteThrows = throwing
+        val caught = try {
+            compoundWriteValue = if (throwing) -5L else 5L // compound backing invoke
+            false
+        } catch (_: IllegalStateException) {
+            true
+        } finally {
+            compoundWriteThrows = false
+        }
+        compoundWriteCounter = BackingCompoundCounter(20L) { compoundWriteTrace += it } // compound backing invoke in place
+        return "$compoundWriteTrace:$compoundWriteValue:$foreignValue:${compoundWriteCounter.value}:$caught" // compound backing caller
+    }
+
     private var inlineMathOrigin = godot.scripting.Vector2i(1, 2)
     private var inlineMathThrows = false
     private var inlineMathTint: godot.scripting.Color? = null
@@ -11391,6 +11458,13 @@ private class BreakProbeException(private val onFormat: () -> Unit) : IllegalArg
     override fun toString(): String {
         onFormat()
         return super.toString()
+    }
+}
+
+internal class BackingCompoundCounter(var value: Long, private val effect: (String) -> Unit) {
+    operator fun plusAssign(amount: Long) {
+        effect("A")
+        value += amount
     }
 }
 

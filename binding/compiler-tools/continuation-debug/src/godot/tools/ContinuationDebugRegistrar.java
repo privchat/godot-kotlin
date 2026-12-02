@@ -61,6 +61,7 @@ import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
 import org.jetbrains.kotlin.ir.expressions.IrGetClass;
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue;
+import org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression;
 import org.jetbrains.kotlin.ir.expressions.IrGetField;
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue;
 import org.jetbrains.kotlin.ir.expressions.IrGetValue;
@@ -1712,8 +1713,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private IrExpression instrumentPropertyCompoundValue(IrCall operation, IrExpression left, IrExpression value) {
             var origin = operation.getOrigin();
             if (origin == null || !INDEXED_UPDATES.contains(origin) || frameFunction == null || frameFunction.isInline() ||
-                !operation.getSymbol().getOwner().isOperator() ||
-                !(left instanceof IrCall getter) || !isPropertyGetter(getter)) return value;
+                !operation.getSymbol().getOwner().isOperator()) return value;
+            if (left instanceof IrGetField field) {
+                var location = backingFieldOperandLocation(field, origin, value);
+                // Hook the right operand in the existing call. The backing read and argument
+                // evaluation still precede the native operator and any enclosing field writeback.
+                return location == null ? value : instrument(value, location);
+            }
+            if (!(left instanceof IrCall getter) || !isPropertyGetter(getter)) return value;
             var proof = splitOperandToken(operatorOperandStart(value));
             var end = site(getter.getEndOffset());
             if (proof == null || proof.origin() != origin || end == null || proof.leftEnd() == null ||
@@ -5106,33 +5113,40 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitSetField(IrSetField assignment) {
             super.visitSetField(assignment);
-            if (accessorHookFrame == null || scope == null ||
-                assignment.getOrigin() != IrStatementOrigin.Companion.getEQ() ||
-                !(scope.getScopeOwnerSymbol().getOwner() instanceof IrSimpleFunction accessor) ||
-                !(assignment.getReceiver() instanceof IrGetValue receiver) ||
-                receiver.getSymbol() != accessorHookFrame.receiver().getSymbol()) return assignment;
-            var property = assignment.getSymbol().getOwner().getCorrespondingPropertySymbol();
-            if (property == null || property != accessor.getCorrespondingPropertySymbol() ||
-                property.getOwner().getSetter() != accessor) return assignment;
+            var origin = assignment.getOrigin();
+            if (origin == IrStatementOrigin.Companion.getEQ()) {
+                var value = assignment.getValue();
+                var location = backingFieldOperandLocation(assignment, origin, value);
+                if (location != null) assignment.setValue(instrument(value, location));
+            }
+            return assignment;
+        }
 
-            var owner = site(assignment.getStartOffset());
-            if (owner == null) return assignment;
+        private Site backingFieldOperandLocation(IrFieldAccessExpression field, IrStatementOrigin origin,
+                                                 IrExpression value) {
+            if (accessorHookFrame == null || scope == null ||
+                !(scope.getScopeOwnerSymbol().getOwner() instanceof IrSimpleFunction accessor) ||
+                !(field.getReceiver() instanceof IrGetValue receiver) ||
+                receiver.getSymbol() != accessorHookFrame.receiver().getSymbol()) return null;
+            var property = field.getSymbol().getOwner().getCorrespondingPropertySymbol();
+            if (property == null || property != accessor.getCorrespondingPropertySymbol() ||
+                property.getOwner().getSetter() != accessor) return null;
+
+            var owner = site(field.getStartOffset());
+            if (owner == null) return null;
             int column = entry.getColumnNumber(owner.offset());
             String keyword = "field";
-            if (!lines.get(owner.line()).startsWith(keyword, column)) return assignment;
+            if (!lines.get(owner.line()).startsWith(keyword, column) ||
+                field instanceof IrGetField && field.getEndOffset() != owner.offset() + keyword.length()) return null;
 
-            var value = assignment.getValue();
             var start = structuredValueStart(value);
             if (start == null) start = splitOperandStart(value);
             var proof = splitOperandToken(start);
-            // A direct authored field write lowers to IrSetField. Tie the typed setter IR
-            // to the lexed '=' and the exact source span of its backing-field keyword.
-            if (proof == null || proof.origin() != IrStatementOrigin.Companion.getEQ() ||
+            // Tie the typed field access in its own setter to the exact authored 'field' and operator.
+            if (proof == null || proof.origin() != origin ||
                 !new SourcePosition(owner.line(), column + keyword.length()).equals(proof.leftEnd()))
-                return assignment;
-            var location = splitOperandLocation(proof.operand());
-            if (location != null) assignment.setValue(instrument(value, location));
-            return assignment;
+                return null;
+            return splitOperandLocation(proof.operand());
         }
 
         private Site structuredValueStart(IrExpression value) {

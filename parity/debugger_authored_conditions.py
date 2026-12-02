@@ -2212,6 +2212,52 @@ def property_backing_field_writes(source):
     }, expected
 
 
+def property_backing_field_compounds(source):
+    function = "kotlin_debug_backing_field_compounds"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// compound backing " + label))
+
+    setter, inplace = "set compoundWriteValue", "set compoundWriteCounter"
+    plus, minus, times, owner, divide, remainder, custom, invoked, invoke_inplace, caller = [
+        marked(label) for label in ("plus", "minus", "times", "divide owner", "divide", "remainder",
+                                    "in place", "invoke", "invoke in place", "caller")
+    ]
+    expected, stacks = [], []
+    for amount, caught, first in ((5, False, "A"), (-5, True, "a")):
+        prefix = first + "BFC"
+        numeric = [(plus, "", 2), (minus, first, 7), (times, first + "BF", 5),
+                   (owner, prefix, 15), (divide, prefix, 15)]
+        if not caught:
+            numeric.append((remainder, prefix + "D", 7))
+        completed = prefix if caught else prefix + "DE"
+        result = 15 if caught else 2
+        for line, signature, call_line, trace, field in [
+                *((line, setter, invoked, trace, field) for line, trace, field in numeric),
+                (custom, inplace, invoke_inplace, completed, result),
+                (caller, function, None, completed + "UA", result)]:
+            stacks.append([3, STORE, line, function] if call_line is None else
+                          [6, STORE, line, signature, STORE, call_line, function])
+            expected.append(([STORE, line, signature],
+                             {"replaced": amount if signature == setter else None,
+                              "foreignValue": 1 if call_line is None else None,
+                              "caught": caught if call_line is None else None,
+                              "compoundWriteTrace": trace, "compoundWriteValue": field}))
+    numeric = (plus, minus, times, owner, divide, remainder)
+    return {
+        "anchors": [plus, minus, times, owner, remainder, custom, caller],
+        "step_after": [owner],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "unique_locals": ["replaced", "foreignValue", "caught"],
+        "expected_full_stacks": stacks,
+        "present_locals": {**{line: ["replaced"] for line in numeric}, caller: ["foreignValue", "caught"]},
+        "absent_locals": {**{line: ["foreignValue", "caught"] for line in numeric},
+                          custom: ["replaced", "foreignValue", "caught"], caller: ["replaced"]},
+        "results": ["ABFCDEUA:2:1:24:false", "aBFCUA:15:1:24:true"],
+    }, expected
+
+
 def property_declared_inline_math_accessors(source):
     function = "kotlin_debug_inline_math_accessors"
 
@@ -5787,6 +5833,7 @@ CASES = {
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-math-accessors": property_declared_inline_math_accessors,
     "property-backing-field-writes": property_backing_field_writes,
+    "property-backing-field-compounds": property_backing_field_compounds,
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,

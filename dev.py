@@ -15121,6 +15121,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-backing-field-writes-engine.log")],
                       "debugger-property-backing-field-writes", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-backing-field-compounds",
+                       "--log", str(LOGS / "debugger-property-backing-field-compounds-engine.log")],
+                      "debugger-property-backing-field-compounds", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-inline-member-extension-accessors",
                        "--log", str(LOGS / "debugger-property-inline-member-extension-accessors-engine.log")],
                       "debugger-property-inline-member-extension-accessors", timeout=150).strip())
