@@ -1433,7 +1433,6 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     absent_paths = set(absent_roots).union(*(structural_roots[root] for root in absent_roots))
                     partial = (missing_files & structural_paths) - absent_paths
                     if partial:
-                        need(not absent_roots, "restore wholly absent structural slots before grouped partial recovery")
                         for stem, descendants in structural_roots.items():
                             if not descendants & partial:
                                 continue
@@ -1458,7 +1457,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             grouped_paths = missing - structural_paths
             grouped_ordinary = (not completing_file and len(grouped_paths) > MAX_MISSING_FILES and
                                 grouped_paths <= other_tree.keys())
-            grouped_absent = ()
+            grouped_absent = absent_structural_roots() if grouped_ordinary else ()
+            grouped_anchors = structural_anchors(grouped_absent)
             grouped_partial = False
             if completing_file:
                 need(not missing, "file completion requires the complete destination working paths")
@@ -1483,6 +1483,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 structural_directories = [path for path in roots if any(
                     path.encode() == stem or path.encode().startswith(stem + b"/") or stem.startswith(path.encode() + b"/")
                     for stem in structural_roots)]
+                if grouped_anchors:
+                    structural_directories = [path for path in structural_directories if path in grouped_anchors]
+                    need(structural_directories, "use the file recovery action for a missing structural file")
                 recovered_path = min(structural_directories or roots)
                 candidates = roots[recovered_path]
             else:
@@ -1494,7 +1497,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 hidden_children.update(stem for stem in absent_slots
                                        if outer_missing_parent(checkout, stem.decode()) is not None)
                 whole_files = (structural_missing & set(absent_slots)) - hidden_children
-                if grouped_ordinary and structural_missing and not absent_slots:
+                if grouped_anchors:
+                    need(whole_files, "use the directory recovery action for a missing structural subtree")
+                    candidate = min(whole_files)
+                elif grouped_ordinary and structural_missing:
                     ready = {path for path in structural_missing
                              if outer_missing_parent(checkout, path.decode()) is None}
                     need(ready, "use the directory recovery action for a missing structural subtree")
@@ -1518,7 +1524,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                          "use the directory recovery action for a missing structural directory")
                 captured, layout_parents, absent_roots, opposite_roots = capture_missing(missing)
                 if grouped_ordinary:
-                    grouped_absent = absent_roots
+                    need(absent_roots == grouped_absent,
+                         "a missing structural slot changed during recovery inspection")
                     exclusive = (files.keys() ^ other_tree.keys()) - structural_paths
                     need(all(captured.get(path.decode(), (None,))[0] == "target" for path in exclusive),
                          "finish all recorded additions and retirements before grouped recovery")
@@ -1544,10 +1551,12 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                             if anchor == recovered_path:
                                 need(candidates == expected_slot,
                                      "restore the complete structural slot or its missing ancestor")
-                    if not absent_roots and missing & structural_paths:
-                        partial_missing = missing & structural_paths
-                        need(candidates <= partial_missing,
-                             "restore an incomplete destination directory before grouped ordinary recovery")
+                    absent_paths = set(absent_roots).union(*(structural_roots[root] for root in absent_roots))
+                    partial_missing = (missing & structural_paths) - absent_paths
+                    if partial_missing:
+                        if not absent_roots:
+                            need(candidates <= partial_missing,
+                                 "restore an incomplete destination directory before grouped ordinary recovery")
                         grouped_partial = True
                         partial_directories, partial_loose = missing_directory_plan(
                             checkout, partial_missing, files, allow_no_directories=True)
@@ -1745,14 +1754,14 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 result["mixed_staging"] = mixed_staging
                 pending_absent = structural_anchors(grouped_absent) - {recovered_path}
                 pending_partial = partial_missing & remaining_missing if grouped_partial else set()
-                if pending_partial:
-                    next_dirs = sum(group <= pending_partial for group in partial_directories.values())
-                    next_files = sum(path.encode() in pending_partial for path in partial_loose)
-                    result.update(remaining_directories=next_dirs, remaining_loose_files=next_files)
-                elif pending_absent:
+                if pending_absent:
                     pending_files = sum(path.encode() in files for path in pending_absent)
                     result.update(remaining_directories=len(pending_absent) - pending_files,
                                   remaining_loose_files=pending_files)
+                elif pending_partial:
+                    next_dirs = sum(group <= pending_partial for group in partial_directories.values())
+                    next_files = sum(path.encode() in pending_partial for path in partial_loose)
+                    result.update(remaining_directories=next_dirs, remaining_loose_files=next_files)
                 elif recover_directory:
                     result.update(remaining_directories=len(roots) - 1, remaining_loose_files=len(loose))
                 elif (opposite_roots or grouped_absent or grouped_partial) and remaining_missing:

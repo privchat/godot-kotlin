@@ -36,6 +36,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 Git 补验现存但不完整的结构目录，正反向恢复及未跟踪文件、缺见证和竞态拒绝均通过。 [实跑](../logs/development/beta3-p0-grouped-partial-structure/manifest.json)
 
+官方 beta3 Git 补验整体缺失结构槽、部分缺失目录与普通文件同时存在时的分组恢复和拒绝。 [实跑](../logs/development/beta3-p0-grouped-absent-and-partial-structure/manifest.json)
+
 官方 beta3 Git 补验含结构槽和普通文件的整棵缺失祖先，覆盖索引保全、正确发布、父路径变化拒绝和后续交换。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
 官方 beta3 Git 补验多处完整缺失的结构槽，正反向恢复保全原索引、引用和用户文件。 [实跑](../logs/development/beta3-p0-grouped-missing-multiple-absent-structure/manifest.json)

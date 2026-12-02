@@ -1,0 +1,350 @@
+{
+  "source_base": "95df87fa5b6321edb6a285f2e7839dc6a33fcba8",
+  "source_patch_sha256": "97ddbb9bbd0b46f2a01c420251cb4276a997b5749136aaffd16383191185044c",
+  "source_sha256": {
+    "submodule_step_receipt.py": "ca764bb4efc3ac8c8c53d9f9a7b7c8f28e25095ee5b56e81aa34e6920603cabc",
+    "parity/editor_vcs.py": "5f098ee0c234736a3333b676ff6432eed312f169285ae30bf7483237db3aad6a",
+    "dev.py": "14cc7507d97eec50782aec562dea4fa69e095cafebac4fe31e7ec31a504e6266",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "fce314817450e5200759943657a8f7f05f7e0d8cce0d43f6171a9d4ddde2b640",
+  "reproduce_sha256": "441b3e208f61fb361f4305757a4e58261f0d2ab9da412022784d77eebca05dd2",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "headless": true,
+    "native_artifact_built_from": "82895e6959348ba7c1a069ebe55e7ef5c561f2f7",
+    "native_library_sha256": "d28b21cd68fc7176e7a2ba406cf149a8b0b0f4e86a83ebad5d8979e61b7e7de1"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "run_exits": {
+    "candidate-target-file": 0,
+    "candidate-target-directory": 0,
+    "candidate-original-file": 0,
+    "candidate-original-directory": 0,
+    "stock-target-directory": 0,
+    "stock-original-directory": 0,
+    "refusal-foreign": 0,
+    "refusal-late": 0,
+    "refusal-missing-witness": 0,
+    "refusal-oversized": 0,
+    "tools-green": 0,
+    "tools-multiple-absent-structure": 0,
+    "tools-absent-ancestor": 0,
+    "tools-partial-structure": 0,
+    "tools-stock": 1
+  },
+  "tools_cases": {
+    "tools-green": {
+      "receipt-before-missing-grouped-mixed-absent-and-partial-structure-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "z-target",
+          "reshape/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 42,
+        "restored_files": 24,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten"
+        ]
+      },
+      "receipt-before-missing-grouped-mixed-absent-and-partial-structure-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "z-original",
+          "flatten/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 42,
+        "restored_files": 24,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "reshape"
+        ]
+      }
+    },
+    "tools-multiple-absent-structure": {
+      "receipt-before-missing-grouped-mixed-multiple-absent-structure-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "reshape",
+          "witness-a/content"
+        ],
+        "requested_files": 43,
+        "restored_files": 25,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      },
+      "receipt-before-missing-grouped-mixed-multiple-absent-structure-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "flatten",
+          "witness-a/content"
+        ],
+        "requested_files": 43,
+        "restored_files": 25,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      }
+    },
+    "tools-absent-ancestor": {
+      "receipt-before-missing-grouped-mixed-absent-ancestor-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "world/arena",
+          "witness-a/content"
+        ],
+        "requested_files": 44,
+        "restored_files": 26,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      },
+      "receipt-before-missing-grouped-mixed-absent-ancestor-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "world/arena",
+          "witness-a/content"
+        ],
+        "requested_files": 44,
+        "restored_files": 26,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      }
+    },
+    "tools-partial-structure": {
+      "receipt-before-missing-grouped-mixed-partial-structure-target-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "reshape/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 41,
+        "restored_files": 23,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "flatten"
+        ]
+      },
+      "receipt-before-missing-grouped-mixed-partial-structure-original-direction": {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "restored_roots": [
+          "flatten/deep",
+          "witness-a/content"
+        ],
+        "requested_files": 41,
+        "restored_files": 23,
+        "loose_file": null,
+        "restored_loose_files": [
+          "witness-b/content/asset-00.bin",
+          "witness-b/content/asset-01.bin"
+        ],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": [
+          "reshape"
+        ]
+      }
+    }
+  },
+  "native_git_transactions": {
+    "candidate-target-file": {
+      "restorations": 36,
+      "published_files": 37,
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/reshape/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "candidate-target-directory": {
+      "restorations": 36,
+      "published_files": 37,
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/reshape/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "candidate-original-file": {
+      "restorations": 36,
+      "published_files": 37,
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/flatten/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "candidate-original-directory": {
+      "restorations": 36,
+      "published_files": 37,
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/flatten/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "stock-target-directory": {
+      "refused": "restore wholly absent structural slots before grouped partial recovery",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "stock-original-directory": {
+      "refused": "restore wholly absent structural slots before grouped partial recovery",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refusal-foreign": {
+      "refused": "submodule contains untracked files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refusal-late": {
+      "refused": "working path, staging or detached HEAD changed after confirmation opened",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refusal-missing-witness": {
+      "refused": "an incomplete destination directory has no verified remaining file",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refusal-oversized": {
+      "refused": "directory recovery requires between 1 and 64 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    }
+  },
+  "log_sha256": {
+    "candidate-target-file.log": "d63da9d5ca0ec8146fe6c28a2bed30577f53483d4045b1e4d890eb6d3df37185",
+    "candidate-target-directory.log": "bbb5c302ee0f075c735d99f098fa21cbbb61f66a507e2df01f6482263f34f049",
+    "candidate-original-file.log": "391ff79f627140cd90bb4c96d44dd0c597ecf4c6054e0f957502d40b27ca5440",
+    "candidate-original-directory.log": "774fc364cc7772f50de7a82d446106ce4ecfcb3481b2e512d38fd85c14780574",
+    "stock-target-directory.log": "3d6c6c742bb7bd7e0e1d0789a56efe0608ade55ba00c388cb20cc138e28f8356",
+    "stock-original-directory.log": "4305d6ef5bf9c121aec2f57577b3435471ad8baae8e71cb472c90f64fe064190",
+    "refusal-foreign.log": "5544d5142f5421c5ec93081caa15922d874375f021e214286149b2df3e77fcdc",
+    "refusal-late.log": "63d38e9ae4f66c893b6ddd57ee93f2dbb6e3e2b0c107a8b898d05527d5f03005",
+    "refusal-missing-witness.log": "dfe492cc0a64fd17393d45c94d765ca2abf4cea3e20f2474c17f9f0127fa2b3a",
+    "refusal-oversized.log": "70c8a534583d471a0376573e4194c842d57249195264a8d16d54b61ad2020939",
+    "tools-green.log": "c71a2f60cae0ff906cf8111f2ad9f8a4646f6403a776d87a3096a726d757f8ab",
+    "tools-multiple-absent-structure.log": "60f1a2fc9300c5f105474efe073846fee2045a475516b955a42dc7bb8344879f",
+    "tools-absent-ancestor.log": "b415cb9c0c16d59117f55c34c26b6fabdfa8117da35adcb721920e2bb6d77215",
+    "tools-partial-structure.log": "6ccff7f92303e660d79b1758ef0e611784fb8041c5c2cb2162363f1660df579c",
+    "tools-stock.log": "0f03d93b131ed853480aa2a0f2dee1e69fae75f9b6093570cac09e594b2a8ca8"
+  }
+}
