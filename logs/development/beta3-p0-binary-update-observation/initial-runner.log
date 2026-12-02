@@ -1,0 +1,11 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-h7spfp_l/external/p5233/External.kt:118:56: warning: redundant '?'.
+class NullableAliasAnchor(val input: NullableOwnerInput? = null)
+                                                       ^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-editor-tooling-h7spfp_l/external/p5233/Sibling.kt:6:55: warning: redundant '?'.
+typealias NullableSiblingInput = NullableTerminalInput?
+                                                      ^
+KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true escaped_function_name=true escaped_property_name=true bare_keywords=true spaced_function_name=true spaced_property_name=true unicode_spelling=true function_reference_parameter=true property_reference_name=true
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3
+KOTLIN_GRADLE_COMPILATION main=true test=true associated_main=true
+KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true
+kcompilercompletion: passed

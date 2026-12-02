@@ -17748,11 +17748,14 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
+	var elapsed_ms: Array[int] = []
 	editor.text = source
 	for row in [5, 6]:
 		var symbol := "p5256Compound" if row == 5 else "p5257UpdateAlias"
 		var expected := "set(value) { field = value }" if row == 5 else "set(value) { check(value >= 1) }"
 		var column := source.split("\n")[row].find(symbol) + 1
+		# The large-index editor allows 30 s, including its verified delivery receipt.
+		var started := Time.get_ticks_msec()
 		editor.symbol_lookup.emit(symbol, row, column)
 		results.append(await _until_ms(func():
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -17760,13 +17763,15 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 				return false
 			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-		, 25000))
+		, COMPILER_CONTEXT_OBSERVE_MS))
+		elapsed_ms.append(Time.get_ticks_msec() - started)
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=", results[0],
 		" safe_alias_postfix_decrement=", results[1])
-	return results == [true, true]
+	print("KOTLIN_COMPILER_BINARY_UPDATE_TIMING elapsed_ms=", elapsed_ms)
+	return results == [true, true] and editor.text == source
 
 func _p5248_attached_library_constructors(editor: CodeEdit) -> bool:
 	var source := """package test.project

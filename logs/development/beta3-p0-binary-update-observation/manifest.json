@@ -1,0 +1,212 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "baseline_commit": "a4d334763bec92b8adf4dca8a60998346c5feb1c",
+  "patch_base_commit": "41216cdafbf5fb7c134ea796ce03ad11bca02274",
+  "inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tool_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "binding": "8299d0da031e0e1f78515ba8ebc8b3f85707c230dc44ec035ee36bf5c9add0ff",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "host": "8e88a8cf26f8f3d4dfd026748a5fa1edd84c06e46ddc1948877c7d331cd268c2"
+  },
+  "patch_sha256": "00cf70c8c767bc20dbfe288d709c3e3759aadd67b74678e2473a4a45727595f2",
+  "forced_host_exit_seconds": 26.0,
+  "historical_log_sha256": "14946ff57e202cbe15ce056425624fb60b514dbd2aa3c0ba41cac380d6e80df2",
+  "command": "GODOT_KOTLIN_EDITOR_PROBE_FOCUS=compiler_update_focus python3 -B parity/editor_tooling.py --compiler --only kcompilercompletion",
+  "ordinary_stock": {
+    "exit": 0,
+    "seconds": 63.7,
+    "marker": "KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=true safe_alias_postfix_decrement=true",
+    "observer_ms": null,
+    "verified_postfix_ready": {
+      "symbol": "p5257UpdateAlias",
+      "project_sources": [
+        {
+          "elapsed": 0.263,
+          "count": 290,
+          "index_complete": false,
+          "jump_proven": true
+        }
+      ],
+      "load_attachments": [
+        {
+          "elapsed": 0.001
+        }
+      ],
+      "run_cancellable": [
+        {
+          "elapsed": 10.052,
+          "exit": 1,
+          "records": [
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1"
+          ]
+        },
+        {
+          "elapsed": 1.467,
+          "exit": 0,
+          "records": [
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256CompoundExtension 1410 1504 52 setter:1472"
+          ]
+        }
+      ],
+      "binary_source": [
+        {
+          "elapsed": 0.001,
+          "verified": true
+        }
+      ],
+      "phase": "completion",
+      "mode": "buffer.kt",
+      "elapsed": 11.86,
+      "answer": [
+        "LOOKUP false false",
+        "4 p5257UpdateAlias - 0"
+      ]
+    },
+    "full_trace_sha256": "7720d3bc62626bb48b7f1cd0f4e8e93bd9dba6263950a163e803fdad0caa019e"
+  },
+  "held_stock": {
+    "exit": 1,
+    "seconds": 78.2,
+    "marker": "KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=true safe_alias_postfix_decrement=false",
+    "observer_ms": null,
+    "verified_postfix_ready": {
+      "symbol": "p5257UpdateAlias",
+      "project_sources": [
+        {
+          "elapsed": 0.26,
+          "count": 290,
+          "index_complete": false,
+          "jump_proven": true
+        }
+      ],
+      "load_attachments": [
+        {
+          "elapsed": 0.001
+        }
+      ],
+      "run_cancellable": [
+        {
+          "elapsed": 10.051,
+          "exit": 1,
+          "records": [
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1"
+          ]
+        },
+        {
+          "elapsed": 1.447,
+          "exit": 0,
+          "records": [
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256CompoundExtension 1410 1504 52 setter:1472"
+          ]
+        }
+      ],
+      "binary_source": [
+        {
+          "elapsed": 0.001,
+          "verified": true
+        }
+      ],
+      "phase": "verified-before-hold",
+      "mode": "buffer.kt",
+      "elapsed": 11.836,
+      "answer": [
+        "LOOKUP false false",
+        "4 p5257UpdateAlias - 0"
+      ]
+    },
+    "full_trace_sha256": "29c5699637ad4bfa41ba4981d44b35c055fd4b7461822843a9f8647649b9197c"
+  },
+  "held_candidate": {
+    "exit": 0,
+    "seconds": 78.7,
+    "marker": "KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=true safe_alias_postfix_decrement=true",
+    "observer_ms": [
+      12049,
+      26421
+    ],
+    "verified_postfix_ready": {
+      "symbol": "p5257UpdateAlias",
+      "project_sources": [
+        {
+          "elapsed": 0.257,
+          "count": 290,
+          "index_complete": false,
+          "jump_proven": true
+        }
+      ],
+      "load_attachments": [
+        {
+          "elapsed": 0.001
+        }
+      ],
+      "run_cancellable": [
+        {
+          "elapsed": 9.715,
+          "exit": 1,
+          "records": [
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1"
+          ]
+        },
+        {
+          "elapsed": 1.341,
+          "exit": 0,
+          "records": [
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+            "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+            "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256CompoundExtension 1410 1504 52 setter:1472"
+          ]
+        }
+      ],
+      "binary_source": [
+        {
+          "elapsed": 0.001,
+          "verified": true
+        }
+      ],
+      "phase": "verified-before-hold",
+      "mode": "buffer.kt",
+      "elapsed": 11.39,
+      "answer": [
+        "LOOKUP false false",
+        "4 p5257UpdateAlias - 0"
+      ]
+    },
+    "full_trace_sha256": "8fbf8a73311560860bfef8de941061aa24ca13ca4b4748cb73c41e2d5ecbb91d"
+  },
+  "files_sha256": {
+    "README.md": "e965eb6971741d36b295d14f1040d3cbcf9e6043df8ace185ef7fb988931e11e",
+    "delayed-after-engine.log": "d6a0374faae2ebb868722ac298d1ad5a7a855704bff9680ed58ccf26871ab9fa",
+    "delayed-after-runner.log": "a69bdb5627329061fbc371423e7e817152f00a1469fe69fb4cbf96bbc78f015e",
+    "delayed-after-trace.json": "9e19608bfe5a245744b93695dbec213ad67e30b0e4abc9147d5ba7af2652b49d",
+    "delayed-before-engine.log": "80b8696e0a765a014395136cb7e061ed475cc5b4685cf626e19257964fd6de82",
+    "delayed-before-runner.log": "f63744ada593b8cbbed67022e5b91d130d13024a9cd01b6088ea7d1872410edd",
+    "delayed-before-trace.json": "56773ccf99289a0215497ac33f07b65231a3fbd51c677c8b252c15fe1436c141",
+    "focused-fixture.zip": "9d965614067bc2c16f379b8f734de9c521b88ad83d8c9a2e6de7caed1e77b311",
+    "historical-engine.log": "14946ff57e202cbe15ce056425624fb60b514dbd2aa3c0ba41cac380d6e80df2",
+    "initial-engine.log": "e9f5172e080a1b1cc379c358854ee02e47fb81ec00c0ee8452a2fc7b4e35a0fd",
+    "initial-runner.log": "b98107a56fb7d4b435f213f77f68b96bcdb43edacceb24009aae144dfcb81375",
+    "initial-trace.json": "4175ebc48dca052b9eb5ddd9ebb00d57847925246007076c03aaee8fa8d507a1",
+    "traced-host.py": "498c23104911b5bcaee5a1e6a8124428d2fa6f2af9f09a0abb48c3a4fc223c02"
+  }
+}

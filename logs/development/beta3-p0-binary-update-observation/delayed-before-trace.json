@@ -1,0 +1,398 @@
+[
+  {
+    "symbol": "p5256Compound",
+    "project_sources": [
+      {
+        "elapsed": 0.265,
+        "count": 290,
+        "index_complete": false,
+        "jump_proven": true
+      }
+    ],
+    "load_attachments": [
+      {
+        "elapsed": 0.001
+      }
+    ],
+    "run_cancellable": [
+      {
+        "elapsed": 9.8,
+        "exit": 1,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256Compound - 0",
+          "GODOT_K2_BINARY_CANDIDATE 248b5a9b02991d180c35ce1f920134ae724063132915e1496cba233241e8cec7"
+        ]
+      },
+      {
+        "elapsed": 1.525,
+        "exit": 0,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256Compound - 0",
+          "GODOT_K2_BINARY_CANDIDATE 248b5a9b02991d180c35ce1f920134ae724063132915e1496cba233241e8cec7",
+          "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256Compound 990 1053 35 setter:1025"
+        ]
+      }
+    ],
+    "binary_source": [
+      {
+        "elapsed": 0.001,
+        "verified": true
+      }
+    ],
+    "phase": "completion",
+    "mode": "buffer.kt",
+    "elapsed": 11.665,
+    "answer": [
+      "LOOKUP false false",
+      "4 p5256Compound - 0"
+    ]
+  },
+  {
+    "load_attachments": [
+      {
+        "elapsed": 0.0
+      }
+    ],
+    "verify_navigation": [
+      {
+        "elapsed": 0.067
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.125
+  },
+  {
+    "verify_delivery_stamps": [
+      {
+        "elapsed": 0.051
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.106
+  },
+  {
+    "symbol": "p5256UpdateAlias",
+    "project_sources": [
+      {
+        "elapsed": 0.257,
+        "count": 290,
+        "index_complete": false,
+        "jump_proven": true
+      }
+    ],
+    "load_attachments": [
+      {
+        "elapsed": 0.001
+      }
+    ],
+    "run_cancellable": [
+      {
+        "elapsed": 9.884,
+        "exit": 1,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1"
+        ]
+      },
+      {
+        "elapsed": 1.565,
+        "exit": 0,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256CompoundExtension 1410 1504 52 setter:1472"
+        ]
+      }
+    ],
+    "binary_source": [
+      {
+        "elapsed": 0.001,
+        "verified": true
+      }
+    ],
+    "phase": "completion",
+    "mode": "buffer.kt",
+    "elapsed": 11.783,
+    "answer": [
+      "LOOKUP false false",
+      "4 p5256UpdateAlias - 0"
+    ]
+  },
+  {
+    "load_attachments": [
+      {
+        "elapsed": 0.0
+      }
+    ],
+    "verify_navigation": [
+      {
+        "elapsed": 0.067
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.123
+  },
+  {
+    "verify_delivery_stamps": [
+      {
+        "elapsed": 0.05
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.105
+  },
+  {
+    "symbol": "p5256Accumulator",
+    "project_sources": [
+      {
+        "elapsed": 0.253,
+        "count": 290,
+        "index_complete": false,
+        "jump_proven": true
+      }
+    ],
+    "load_attachments": [
+      {
+        "elapsed": 0.001
+      }
+    ],
+    "run_cancellable": [
+      {
+        "elapsed": 9.865,
+        "exit": 1,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256Accumulator - 0",
+          "GODOT_K2_BINARY_CANDIDATE 2f0b3ba27df1ebc20d9ae86606ff6d2dfecf641615dec755eb7f835f92bc51ca"
+        ]
+      },
+      {
+        "elapsed": 1.488,
+        "exit": 0,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256Accumulator - 0",
+          "GODOT_K2_BINARY_CANDIDATE 2f0b3ba27df1ebc20d9ae86606ff6d2dfecf641615dec755eb7f835f92bc51ca",
+          "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256Accumulator 1058 1099 37"
+        ]
+      }
+    ],
+    "binary_source": [
+      {
+        "elapsed": 0.001,
+        "verified": true
+      }
+    ],
+    "phase": "completion",
+    "mode": "buffer.kt",
+    "elapsed": 11.683,
+    "answer": [
+      "LOOKUP false false",
+      "4 p5256Accumulator - 0"
+    ]
+  },
+  {
+    "load_attachments": [
+      {
+        "elapsed": 0.0
+      }
+    ],
+    "verify_navigation": [
+      {
+        "elapsed": 0.068
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.124
+  },
+  {
+    "verify_delivery_stamps": [
+      {
+        "elapsed": 0.051
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.108
+  },
+  {
+    "symbol": "p5256Compound",
+    "project_sources": [
+      {
+        "elapsed": 0.263,
+        "count": 290,
+        "index_complete": false,
+        "jump_proven": true
+      }
+    ],
+    "load_attachments": [
+      {
+        "elapsed": 0.001
+      }
+    ],
+    "run_cancellable": [
+      {
+        "elapsed": 10.564,
+        "exit": 1,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256Compound - 0",
+          "GODOT_K2_BINARY_CANDIDATE 248b5a9b02991d180c35ce1f920134ae724063132915e1496cba233241e8cec7"
+        ]
+      },
+      {
+        "elapsed": 1.493,
+        "exit": 0,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5256Compound - 0",
+          "GODOT_K2_BINARY_CANDIDATE 248b5a9b02991d180c35ce1f920134ae724063132915e1496cba233241e8cec7",
+          "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256Compound 990 1053 35 setter:1025"
+        ]
+      }
+    ],
+    "binary_source": [
+      {
+        "elapsed": 0.001,
+        "verified": true
+      }
+    ],
+    "phase": "completion",
+    "mode": "buffer.kt",
+    "elapsed": 12.399,
+    "answer": [
+      "LOOKUP false false",
+      "4 p5256Compound - 0"
+    ]
+  },
+  {
+    "load_attachments": [
+      {
+        "elapsed": 0.0
+      }
+    ],
+    "verify_navigation": [
+      {
+        "elapsed": 0.068
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.124
+  },
+  {
+    "verify_delivery_stamps": [
+      {
+        "elapsed": 0.052
+      }
+    ],
+    "phase": "completion",
+    "mode": "--verify-inputs",
+    "elapsed": 0.107
+  },
+  {
+    "symbol": "p5257UpdateAlias",
+    "project_sources": [
+      {
+        "elapsed": 0.26,
+        "count": 290,
+        "index_complete": false,
+        "jump_proven": true
+      }
+    ],
+    "load_attachments": [
+      {
+        "elapsed": 0.001
+      }
+    ],
+    "run_cancellable": [
+      {
+        "elapsed": 10.051,
+        "exit": 1,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1"
+        ]
+      },
+      {
+        "elapsed": 1.447,
+        "exit": 0,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256CompoundExtension 1410 1504 52 setter:1472"
+        ]
+      }
+    ],
+    "binary_source": [
+      {
+        "elapsed": 0.001,
+        "verified": true
+      }
+    ],
+    "phase": "verified-before-hold",
+    "mode": "buffer.kt",
+    "elapsed": 11.836,
+    "answer": [
+      "LOOKUP false false",
+      "4 p5257UpdateAlias - 0"
+    ]
+  },
+  {
+    "symbol": "p5257UpdateAlias",
+    "project_sources": [
+      {
+        "elapsed": 0.26,
+        "count": 290,
+        "index_complete": false,
+        "jump_proven": true
+      }
+    ],
+    "load_attachments": [
+      {
+        "elapsed": 0.001
+      }
+    ],
+    "run_cancellable": [
+      {
+        "elapsed": 10.051,
+        "exit": 1,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1"
+        ]
+      },
+      {
+        "elapsed": 1.447,
+        "exit": 0,
+        "records": [
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_MEMBER 4 p5257UpdateAlias - 0",
+          "GODOT_K2_BINARY_CANDIDATE 8829845d178cb7ace29e214ef8ae4c374bce6d2b16da4df412ee1db041e258e1",
+          "GODOT_K2_BINARY external cDUyMzMvRXh0ZXJuYWwua3Q p5256CompoundExtension 1410 1504 52 setter:1472"
+        ]
+      }
+    ],
+    "binary_source": [
+      {
+        "elapsed": 0.001,
+        "verified": true
+      }
+    ],
+    "phase": "completion",
+    "mode": "buffer.kt",
+    "elapsed": 26.004,
+    "answer": [
+      "LOOKUP false false",
+      "4 p5257UpdateAlias - 0"
+    ]
+  }
+]
