@@ -1,0 +1,65 @@
+{
+  "headless": true,
+  "clean_checkout": "c02be5dee1b194605ba25c6af5a0bc0e868bc259",
+  "exits": {
+    "callback_body_and_property_navigation": 0,
+    "git_managed_build": 0,
+    "native_object_menus": 0,
+    "accessor_regression": 0
+  },
+  "git_cases": {
+    "signed_dotnet": 5
+  },
+  "focused_step_4": {
+    "second_tab": {
+      "inferred": true,
+      "revised": true,
+      "disk_unchanged": true
+    },
+    "binary_property_destinations": 6,
+    "independent_overlay_only_revisions": 4
+  },
+  "debug_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "debugger-result.json": "441604d5d1ecb83b16c98e4b1c4f2b3e986259139cda30ed34cfc9624b3afc9e",
+    "object-menus.json": "272ad6b71e93dff3d9c94da4fc22009353e7e8130cbdb70581c122d6defae5f7",
+    "raw-logs.zip": "2cd4fa1756c473c4dd3efe5a53ab07768d921ce2c341b2cfb1c3bdbdde1ffd55"
+  },
+  "archived_log_sha256": {
+    "api.log": "9baf434be990506ae8d31530b5508c998368d7a824bc372527bc9653df0faf45",
+    "api/logs/csharp-reference-codesign.log": "840e496bab6db62ced68dd2aa6c3ec874470d1904f834901db276009496c99e2",
+    "api/logs/csharp-reference-editor-object-menus-csharp-warmup.log": "ef04a8372631673186ac4aa3ffefb8064d1cd733fbd710167c14ff47228c9485",
+    "api/logs/csharp-reference-editor-object-menus-csharp.log": "82563f929e638a0519f4419537764f165bef19a55a964d18152726ad4f176943",
+    "api/logs/csharp-reference-editor-object-menus-kotlin-warmup.log": "3d06205ae890d62cbd51ce4125dd3bf2ef469cb8d0f7e1c3f347d133c47b1381",
+    "api/logs/csharp-reference-editor-object-menus-kotlin.log": "390fc0baeb91ffaa4b952da78048ef92eb860e0e5ec4e0a68b27af14e8f66497",
+    "api/logs/dotnet-build.log": "2bde13327afdd9dc8cb1f2e1c75520e7b17c99e2313353b382f860dbd788c718",
+    "api/logs/official-engine-codesign.log": "d7f7de009dd84181407b1b59ffc0894db8343cde73a4d5563b19550e89ffaaac",
+    "build.log": "23335c4cd1ac81f445efc213092cf9ecdb4c4d4ed8d49427dfe32df4722c875a",
+    "codeedit-formal-properties.log": "052fe6916a5ede2177ac82cfba471b7363a79162e5c263cf3c6100131264b9ac",
+    "codeedit-formal-runner.log": "e2887a52d04f503a5ab5ea53e314da0b65e235648315d557364d6f4f85638a6a",
+    "codeedit.log": "f01670d5915b281200d0fe6a30e42091681a6b85d847a6b3e7527655b193922e",
+    "debugger-detached-native-value-callbacks-engine.log": "9fb2d668156c8d289c57a08ab9cb30f8ed8c74a92ab963b7a04be6c4f9ba0fa3",
+    "debugger-detached-native-value-callbacks-runner.log": "494378cfed027a0b4facffdec5b447e5e4109f0df14351b81c9fc02a1b6e65fe",
+    "debugger-property-native-value-receivers-engine.log": "214a084a0ef28276692c1e94292419fa9ffd7bd6286a1f3d5ee3c78eec302404",
+    "debugger-property-native-value-receivers-runner.log": "3a223ae623e5097497262b493ce84f9c5fd42a6eb99dd3b8b512d4376bfcb73e",
+    "debugger.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-composition.log": "1afcea84ca48fab3af7fdbc5f06f57abee922c56e70fe779798f7e22b42160d1",
+    "kbudgetcallbackbodycompletion.log": "e7f2e3d0484724ce143f437165a31cdb17c3ee7f9acd805a35fbe8ffb64be3ed",
+    "kbudgetpsisourcewrites.log": "3c6614352a2b5b5f57c4174e701a1d01a576a1c0b294c8960875f84b8488eddb",
+    "land.log": "9d9c7f9d57e0989798018f5c12bfddf81ca036d440136cdbbca39b1e43dd60f6",
+    "publication.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "second-tab-repeat/base.sha": "3d31ea68c9ff5ba83a2ee603d6f151f7020ce79e6cea9bb13c7bf8c98e3909d0",
+    "second-tab-repeat/engine.log": "059adffad72735d80ba17a188189515cfaa2ba07913f119f933423862d4adf1c",
+    "second-tab-repeat/fixture.patch": "7aed3319b43669a5f14a098c13074a4a66d6e5ad4ceeff0d2870a556521e7e90",
+    "second-tab-repeat/fixture.sha": "a9308858538c814b75622d5b866816de48e38130e594a0e657b3c253f6ca94c1",
+    "second-tab-repeat/provenance.sha": "ba6f449dbc9a6aec57a443dac898457c04409fd514a140b63631b8ea98321bc1",
+    "second-tab-repeat/result.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "second-tab-repeat/runner.log": "009e18d4b7a1479d6680e5aac77075647dae502d8cb2689d309f94702946e9db",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "vcs.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vcs/dotnet.log": "16fff3c177baa405eb9f7f16b084179551ee2dc996c35540a8433c4806eaf53b",
+    "vcs/mono-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

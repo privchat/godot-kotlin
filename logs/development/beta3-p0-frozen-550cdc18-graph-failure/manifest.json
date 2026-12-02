@@ -1,0 +1,24 @@
+{
+  "frozen_sha": "550cdc18b05da65e6e730b2c2a4196883655eae3",
+  "mode": "headless",
+  "planned_steps": 10,
+  "step_exits": [
+    0,
+    0,
+    0,
+    1
+  ],
+  "graph_engine_exit": 3,
+  "reported_failures": [
+    "second-tab overlay",
+    "binary setter navigation",
+    "binary compound navigation"
+  ],
+  "raw_sha256": "6fb4d1448b03e6cd998c361a2035c97549e8ae7c758537a1be84eececa706e57",
+  "members_sha256": {
+    "ci-results.json": "540432ecd6dd430cc06cc7738bb05cc07356719464e865d2941344b4db5de52c",
+    "ci-dev-check.log": "8b31f47faa0fb2fe2c294faff59afcc61dffa6e597a972023eff9465fe5c2f7e",
+    "editor-compiler-graph.log": "e861454f7f62fa5675987d80cd113877c49bef0f39513462eca90f343404dd56",
+    "kcompilercompletion.log": "4a0508d38d573ae0a8d96bf12e751bebb4ec42c42f59835615fe39c2ffd61182"
+  }
+}
