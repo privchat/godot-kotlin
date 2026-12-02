@@ -118,6 +118,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_indexed_nested_singletons")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedbarepackages":
 		call_deferred("_kotlin_indexed_bare_packages")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcalllambdacompletion":
+		call_deferred("_kotlin_call_lambda_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kqualifiedpackagecalls":
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
@@ -9994,6 +9996,83 @@ func _kotlin_indexed_nested_singletons() -> void:
 			"nested singleton completion changed the saved file")
 	await _frames(3)
 	print("KOTLIN_INDEXED_NESTED_SINGLETON_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_call_lambda_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "trailing lambda completion requires headless CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var local := "package test.project\nfun localFormat(body: (Int) -> Int): Int = body(7)\n"
+		var fixtures := [
+			["bare", local + "fun test(): Int = localFo { n: Int -> n + 1 }\n", 2, "localFo", "localFormat"],
+			["alias", "package test.project\nimport workflow.callbacks.qualifiedFormat as selectedAction\nfun test(): Int = selectedAc<Int> { n -> n + 1 }\n", 2, "selectedAc", "selectedAction"],
+			["package", "package test.project\nfun test(): Int = workflow.callbacks.qualifiedFo { n: Int -> n + 1 }\n", 1, "qualifiedFo", "qualifiedFormat"],
+			["extension", 'package test.project\nimport workflow.callbacks.*\nfun test(): Int = "tag".extensionFo<Int>(2) { n: Int -> n + 1 }\n', 2, "extensionFo", "extensionFormat"],
+			["ordinary", local + "fun test(): Int = localFo({ n: Int -> n + 1 })\n", 2, "localFo", "localFormat"],
+		]
+		for fixture in fixtures:
+			var source: String = fixture[1]
+			var line: int = fixture[2]
+			var prefix: String = fixture[3]
+			var choice: String = fixture[4]
+			var start := source.split("\n")[line].find(prefix)
+			var lines := source.split("\n")
+			lines[line] = lines[line].substr(0, start) + choice + lines[line].substr(start + prefix.length())
+			var expected := "\n".join(lines)
+			var passed := true
+			for replacement in [false, true]:
+				var observed := await _await_compiler_options(editor, source, line, prefix, [choice], 12000)
+				if observed:
+					editor.set_code_completion_selected_index(0)
+					editor.confirm_code_completion(replacement)
+					observed = editor.text == expected
+					editor.undo()
+					observed = observed and editor.text == source
+				if not observed:
+					passed = false
+					break
+			print("KOTLIN_CALL_LAMBDA_COMPLETION case=", fixture[0], " candidate_confirm_undo=", passed)
+			_check(passed, "trailing lambda completion did not preserve the authored call")
+		var excessive := "package test.project\n"
+		for label in ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]:
+			excessive += "fun excess%s(body: (Int) -> Int): Int = body(1)\n" % label
+		excessive += "fun test(): Int = excess { n: Int -> n }\n"
+		for fixture in [
+			["candidate_limit", excessive, 6, "excess"],
+			["hidden", "package test.project\nfun test(): Int = workflow.callbacks.hiddenFo { n: Int -> n }\n", 1, "hiddenFo"],
+			["ambiguous", "package test.project\nfun test(): Int = workflow.callbacks.ambiguousFo { 7 }\n", 1, "ambiguousFo"],
+			["incompatible", 'package test.project\nimport workflow.callbacks.*\nfun test(): Int = "tag".extensionFo<Int>(2) { n: String -> n.length }\n', 2, "extensionFo"],
+			["unclosed", local + "fun test(): Int = localFo { n: Int -> n + 1\n", 2, "localFo"],
+		]:
+			var source: String = fixture[1]
+			var line: int = fixture[2]
+			var prefix: String = fixture[3]
+			editor.cancel_code_completion()
+			editor.text = source
+			editor.set_caret_line(line)
+			editor.set_caret_column(source.split("\n")[line].find(prefix) + prefix.length())
+			editor.request_code_completion(true)
+			var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 8000)
+			var refused := not offered and editor.text == source
+			print("KOTLIN_CALL_LAMBDA_COMPLETION case=", fixture[0], " refused=", refused)
+			_check(refused, "trailing lambda completion offered a call without exact compiler proof")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"trailing lambda completion changed the saved file")
+	await _frames(3)
+	print("KOTLIN_CALL_LAMBDA_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

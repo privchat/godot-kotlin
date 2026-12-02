@@ -1,0 +1,127 @@
+{
+  "baseline": "b1e2ddb105fc78b4d96f4f85e68eeb0992664e2b",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "source_patch_sha256": "51781e37884178820662dd11ff1e5104cf4aa183f8d123fa5c86e69c03f21ca3",
+  "baseline_binding_sha256": "7ad96591e79f0fcf633840aafa74a189274e559db1ccdba48ce042abe9b426fc",
+  "candidate_binding_sha256": "a5ccdc54fc2b5543415c2a47c9d0bbc193694844cdaf701021a56cb78fbe675e",
+  "build_exit": 0,
+  "sessions": [
+    {
+      "mode": "kcalllambdacompletion",
+      "case": "before",
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 5,
+      "engine_seconds": 91.5,
+      "markers": [
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=bare candidate_confirm_undo=false",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=alias candidate_confirm_undo=false",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=package candidate_confirm_undo=false",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=extension candidate_confirm_undo=false",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ordinary candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=candidate_limit refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=hidden refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ambiguous refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=incompatible refused=false",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=unclosed refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION_RESULT failures=5"
+      ],
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcalllambdacompletion"
+      ]
+    },
+    {
+      "mode": "kcalllambdacompletion",
+      "case": "after",
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 65.3,
+      "markers": [
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=bare candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=alias candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=package candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=extension candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ordinary candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=candidate_limit refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=hidden refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ambiguous refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=incompatible refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=unclosed refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION_RESULT failures=0"
+      ],
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcalllambdacompletion"
+      ]
+    },
+    {
+      "mode": "kqualifiedpackagecalls",
+      "case": "package-control",
+      "log": "package-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 43.7,
+      "markers": [
+        "KOTLIN_QUALIFIED_PACKAGE_CALL case=int preserved=true",
+        "KOTLIN_QUALIFIED_PACKAGE_CALL case=string preserved=true",
+        "KOTLIN_QUALIFIED_PACKAGE_CALL case=value preserved=true",
+        "KOTLIN_QUALIFIED_PACKAGE_CALL case=empty_call preserved=true",
+        "KOTLIN_QUALIFIED_PACKAGE_CALL shadow=true refused=true",
+        "KOTLIN_QUALIFIED_PACKAGE_CALL_RESULT failures=0"
+      ],
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kqualifiedpackagecalls",
+        "--compiler"
+      ]
+    },
+    {
+      "mode": "kcontextexactcompletion",
+      "case": "context-control",
+      "log": "context-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 50.1,
+      "markers": [
+        "KOTLIN_CONTEXT_EXACT_COMPLETION competing=true projected=true ordinary=true refused=true",
+        "KOTLIN_CONTEXT_EXACT_COMPLETION_RESULT failures=0"
+      ],
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcontextexactcompletion",
+        "--compiler"
+      ]
+    }
+  ],
+  "native_confirmation_range": {
+    "exit": 0,
+    "log": "codeedit-range/probe.log",
+    "command": [
+      "Godot",
+      "--headless",
+      "--path",
+      "<fixture>",
+      "--script",
+      "probe.gd"
+    ]
+  }
+}

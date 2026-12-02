@@ -1,0 +1,7 @@
+# Official beta3 CodeEdit confirmation ranges
+
+The official macOS 4.8-beta3 engine `c51ff06e8836a70ea905701c081bf94124dcd6ce` ran `Godot --headless --path <fixture> --script probe.gd`. Exit status and engine output are in `probe.exit` and `probe.log`.
+
+The stock editor creates its own `CodeEdit` in `editor/gui/code_editor.cpp:1969`. `scene/gui/code_edit.cpp:2525` accepts candidate fields without an edit range. Its sole completion signal requests a list at line 3294. Its object virtual at line 2604 replaces the entire confirmation transaction when implemented. The stock editor has no option-level confirmation callback. Mouse and touch calculate the choice inside CodeEdit and invoke confirmation directly. Post-edit notifications cannot join the native confirmation transaction.
+
+A plain mismatched word can use the explicit native replace action. Ordinary confirmation merges matching text and retains the mismatched suffix. The fixture submits an intended range ending at the caret through the opaque candidate value and confirms the unclosed string with both native modes. Native replace deletes the unrelated suffix. Native merge retains it. A mismatched word remains in each of two carets on native merge, and one undo restores both original lines. The Kotlin adapter needs a per-option edit range or a replacement-only candidate mode from the engine for repeatable replacement behavior across confirmation modes. The probe uses stock CodeEdit and no added scripts on editor nodes.

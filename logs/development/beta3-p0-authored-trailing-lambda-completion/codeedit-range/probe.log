@@ -1,0 +1,10 @@
+Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org
+
+CODEEDIT_PUBLIC_SIGNALS requested=true confirmed=false confirm_requested=false
+CODEEDIT_PUBLIC_RANGE case=word_merge options=1 edited="searchItemWrong" native_expected=true undo_exact=true requested_end=4 preserved_sample_tail=false option_keys=["kind", "display_text", "insert_text", "font_color", "icon", "location", "default_value"]
+CODEEDIT_PUBLIC_RANGE case=word_replace options=1 edited="searchItem" native_expected=true undo_exact=true requested_end=4 preserved_sample_tail=false option_keys=["kind", "display_text", "insert_text", "font_color", "icon", "location", "default_value"]
+CODEEDIT_PUBLIC_RANGE case=unclosed_merge options=1 edited="\"searchItem\" More-Wrong" native_expected=true undo_exact=true requested_end=5 preserved_sample_tail=true option_keys=["kind", "display_text", "insert_text", "font_color", "icon", "location", "default_value"]
+CODEEDIT_PUBLIC_RANGE case=unclosed_replace options=1 edited="\"searchItem\"" native_expected=true undo_exact=true requested_end=5 preserved_sample_tail=false option_keys=["kind", "display_text", "insert_text", "font_color", "icon", "location", "default_value"]
+CODEEDIT_PUBLIC_RANGE case=closed_replace options=1 edited="\"searchItem\"" native_expected=true undo_exact=true requested_end=5 preserved_sample_tail=false option_keys=["kind", "display_text", "insert_text", "font_color", "icon", "location", "default_value"]
+CODEEDIT_PUBLIC_MULTI text="searchItemWrong\nsearchItemOther" caret_count=2 undo_exact=true
+CODEEDIT_PUBLIC_RANGE_RESULT failures=0

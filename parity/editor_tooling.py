@@ -995,6 +995,9 @@ def main():
                    "KOTLIN_BUDGET_GENERIC_RECEIVER_RESULT"))
     probes.append(("kbudgetwherereceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                    "KOTLIN_BUDGET_WHERE_RECEIVER_RESULT"))
+    if args.compiler or args.only == "kcalllambdacompletion":
+        probes.append(("kcalllambdacompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_CALL_LAMBDA_COMPLETION_RESULT"))
     if args.only == "kbudgetreceiverspine":
         probes.append(("kbudgetreceiverspine", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_RECEIVER_SPINE_RESULT"))
@@ -1105,7 +1108,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -2067,6 +2070,16 @@ class Panel {
     private object HiddenMode : Mode
 }
 """)
+                elif mode == "kcalllambdacompletion":
+                    (project / "scripts/TrailingLambdaCalls.kt").write_text("""package workflow.callbacks
+fun <T> qualifiedFormat(body: (T) -> Int): Int = 1
+fun qualifiedForeign(body: (String) -> Int): Int = body("wrong")
+private fun hiddenFormat(body: (Int) -> Int): Int = body(2)
+fun ambiguousFormat(body: (Int) -> Int): Int = body(2)
+fun ambiguousFormat(body: (String) -> Int): Int = body("ambiguous")
+fun <T> String.extensionFormat(seed: Int, body: (T) -> Int): Int = seed
+fun String.extensionForeign(seed: Int, body: (String) -> Int): Int = seed
+""")
                 elif mode == "kqualifiedpackagecalls":
                     (project / "scripts/PackageCalls.kt").write_text("""package editor.assets
 fun zoneLookup(id: Int): String = id.toString()
@@ -2372,7 +2385,8 @@ val String.p5244ExternalLength get() = length
             timeout = 120
             if mode == "kanalysisnamedargumentlookup":
                 timeout = 90
-            elif mode in ("kbudgetcallarguments", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
+            elif mode in ("kbudgetcallarguments", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup",
+                          "kcalllambdacompletion"):
                 timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080

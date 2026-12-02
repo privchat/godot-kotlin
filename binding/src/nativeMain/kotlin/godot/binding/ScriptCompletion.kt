@@ -127,6 +127,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     }
     val suffix = code.substring(end)
     val next = suffix.trimStart()
+    val trailingLambda = symbol == null && suffix.hasAuthoredTrailingLambda()
     // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
     // this token is a visible callable read; lexical receiver syntax cannot establish that.
     val lookup = if (canCompile && symbol != null &&
@@ -145,20 +146,58 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             code.substring(0, start) + BARE_EXPRESSION_COMPLETION_MARKER + code.substring(end)
         } else null
         return CompletionTarget(identifier, null, before, compilerSource = source, compilerLookup = lookup,
-            compilerOnlyCompletion = argumentLabel)
+            compilerOnlyCompletion = argumentLabel || trailingLambda)
     }
     val safeCall = before.endsWith("?.")
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()
     val receiver = completionReceiver(qualified)
     val compilerSource = exactSource ?: if (canCompile) {
         // Preserve whether the source already had parentheses without changing the receiver probe's call.
-        val arguments = if (next.startsWith('(')) RECEIVER_ARGUMENT_MARKER else "($RECEIVER_ARGUMENT_MARKER)"
+        val arguments = if (next.startsWith('(') || trailingLambda) RECEIVER_ARGUMENT_MARKER
+        else "($RECEIVER_ARGUMENT_MARKER)"
         code.substring(0, start) + COMPILER_COMPLETION_MARKER + arguments + suffix
     } else null
     // The FIR checker does not need a receiver grammar. Keep qualified requests even when the fast
     // path cannot parse a trailing lambda, a generic function call, or another valid Kotlin receiver.
     return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
-        safeCall, compilerSource, lookup)
+        safeCall, compilerSource, lookup, compilerOnlyCompletion = trailingLambda)
+}
+
+// Preserve an authored lambda before asking FIR for receiver candidates. The host
+// recompiles the full selected call, including the original type arguments and lambda.
+private fun String.hasAuthoredTrailingLambda(): Boolean {
+    val first = firstOrNull { !it.isWhitespace() } ?: return false
+    if (first !in "{<(/") return false
+    val masked = KotlinEditorSource(this).maskedPrefix().trimStart()
+    var cursor = 0
+    if (masked.startsWith('<')) {
+        var angles = 1
+        var parens = 0
+        cursor++
+        while (cursor < masked.length && angles > 0) {
+            when (masked[cursor++]) {
+                '(' -> parens++
+                ')' -> if (--parens < 0) return false
+                '<' -> if (parens == 0) angles++
+                '>' -> if (parens == 0 && masked[cursor - 2] != '-') angles--
+            }
+        }
+        if (angles != 0) return false
+    }
+    while (masked.getOrNull(cursor)?.isWhitespace() == true) cursor++
+    if (masked.getOrNull(cursor) == '(') {
+        var parens = 1
+        cursor++
+        while (cursor < masked.length && parens > 0) {
+            when (masked[cursor++]) {
+                '(' -> parens++
+                ')' -> parens--
+            }
+        }
+        if (parens != 0) return false
+    }
+    while (masked.getOrNull(cursor)?.isWhitespace() == true) cursor++
+    return masked.getOrNull(cursor) == '{'
 }
 
 private const val RECEIVER_ARGUMENT_MARKER = "/*__godot_kotlin_editor_args_42__*/"
@@ -234,6 +273,11 @@ private class KotlinEditorSource(private val source: String, private val lookupC
     private var templateLookup = false
 
     fun mask(): String? = if (scan(false, 0)) masked.concatToString() else null
+
+    fun maskedPrefix(): String {
+        if (!scan(false, 0)) hide(source.length - index)
+        return masked.concatToString()
+    }
 
     fun lookupInStringTemplate(): Boolean = scan(false, 0) && templateLookup
 

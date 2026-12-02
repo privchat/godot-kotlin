@@ -1689,9 +1689,7 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
             return "- false false"
     # Callable and constructor spellings require an existing argument list.
     # The original type arguments and values remain part of the compiler proof.
-    arguments = anchor_source_text(after).lstrip()
-    type_end = angle_brackets_end(arguments, 0) if arguments.startswith("<") else 0
-    allow_calls = type_end is not None and arguments[type_end:].lstrip().startswith("(")
+    allow_calls, _ = authored_call_arguments(after)
     kinds = ("1", "4", "5") if allow_calls else ("4", "5")
     indexed = bare_package_candidates(visible_source_packages(imports), sources[1:], prefix, allow_calls, names)
     if indexed is None:
@@ -1702,6 +1700,22 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
     return verified_completion_rows(before, after, sorted(names | indexed.keys()), sources, output, probe_env,
                                     compile_sources, kinds=kinds, imported_names=imported_names, indexed_names=indexed,
                                     attached_source=attached_source)
+
+
+def authored_call_arguments(suffix):
+    """Whether source already contains a call, and whether it carries a trailing lambda."""
+    arguments = anchor_source_text(suffix).lstrip()
+    if arguments.startswith("<"):
+        type_end = angle_brackets_end(arguments, 0)
+        if type_end is None:
+            return False, False
+        arguments = arguments[type_end:].lstrip()
+    if arguments.startswith("{"):
+        return True, True
+    if not arguments.startswith("("):
+        return False, False
+    end = parentheses_end(arguments, 0)
+    return True, end is not None and arguments[end:].lstrip().startswith("{")
 
 
 def qualified_package_completions(source_text, sources, output, env, prefix, package, complete_scope, coverage,
@@ -1716,9 +1730,9 @@ def qualified_package_completions(source_text, sources, output, env, prefix, pac
         call = False
     elif after.startswith(RECEIVER_ARGUMENT_MARKER):
         after = after.removeprefix(RECEIVER_ARGUMENT_MARKER)
-        if not after.lstrip().startswith("("):
+        call, _ = authored_call_arguments(after)
+        if not call:
             return ""
-        call = True
     elif re.match(r"\s*\(\s*[^)\s]", after):
         # Older editor requests explicitly prove a call only when arguments are present.
         call = True
@@ -2036,6 +2050,21 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if len(types) != 1:
         return ""
     class_name, nullable, source_class = types.pop()
+    before, _, after = source_text.partition(RECEIVER_MARKER)
+    _, trailing_lambda = authored_call_arguments(after.removeprefix(RECEIVER_ARGUMENT_MARKER))
+    if trailing_lambda:
+        # Scope discovery can report overloads whose receiver fits but whose authored
+        # arguments do not. Only FIR's selected call may produce the final row.
+        if not complete_scope or coverage or not IDENTIFIER.fullmatch(prefix):
+            return ""
+        names = {name for kind, name, _, _ in members if kind == "1"}
+        names.update(CONTEXT_DEFERRED.findall(stdout))
+        names = {name for name in names if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
+        if len(names) > CONTEXT_COMPLETION_CANDIDATES:
+            return ""
+        verified = verified_completion_rows(before, after.removeprefix(RECEIVER_ARGUMENT_MARKER),
+                                            sorted(names), sources, output, env, compile_sources, kinds=("1",))
+        return "\n".join([f"{class_name} {nullable} {source_class}", *verified.splitlines()[1:]])
     if "GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX" in env:
         deferred = {name for name in CONTEXT_DEFERRED.findall(stdout)
                     if name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
@@ -5485,6 +5514,10 @@ def main():
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
                         CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER, QUOTED_ARGUMENT_MARKER))
+                    if not exact_completion and RECEIVER_MARKER.encode("ascii") in request_source:
+                        _, _, suffix = request_source.decode("utf-8").partition(RECEIVER_MARKER)
+                        if suffix.startswith(RECEIVER_ARGUMENT_MARKER):
+                            _, exact_completion = authored_call_arguments(suffix.removeprefix(RECEIVER_ARGUMENT_MARKER))
                 scope_proof = [] if project is not None else None
                 budget_proof = [] if lookup else None
                 standalone_scope = False
