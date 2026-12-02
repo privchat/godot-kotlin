@@ -10789,6 +10789,57 @@ class BreakStore : GodotScript() {
         return "$result:$foreignResult:$absent:$present:$vectorExtensionTrace" // value extension caller
     }
 
+    private var backingWriteTrace = ""
+    private var backingWriteThrows = false
+
+    private var backingWriteFixture = 2L
+        set(replaced) {
+            if (replaced == 0L) {
+                field = 2L
+                return
+            }
+            val prior = field
+            field =
+                markBackingWrite("A", prior + replaced) // backing write simple
+            field = // backing write conditional owner
+                if (replaced > 0L) { // backing write conditional
+                    markBackingWrite("B", field * 2L)
+                } else {
+                    markBackingWrite("C", field - 1L)
+                }
+            field =
+                try { // backing write try
+                    if (backingWriteThrows) throw IllegalStateException("backing field fixture")
+                    markBackingWrite("D", field + 1L)
+                } finally {
+                    backingWriteTrace += "F"
+                }
+            backingWriteTrace += if (field > 0L) "E" else "X"
+        }
+
+    private fun markBackingWrite(mark: String, value: Long): Long {
+        backingWriteTrace += mark
+        return value
+    }
+
+    fun kotlin_debug_backing_field_writes(throwing: Boolean): String {
+        val foreign = BreakStore()
+        foreign.backingWriteFixture = 1L
+        val foreignValue = foreign.backingWriteFixture
+        backingWriteFixture = 0L
+        backingWriteTrace = ""
+        backingWriteThrows = throwing
+        val caught = try {
+            backingWriteFixture = if (throwing) -3L else 3L // backing write invoke
+            false
+        } catch (_: IllegalStateException) {
+            true
+        } finally {
+            backingWriteThrows = false
+        }
+        return "$backingWriteTrace:$backingWriteFixture:$foreignValue:$caught" // backing write caller
+    }
+
     private var inlineMathOrigin = godot.scripting.Vector2i(1, 2)
     private var inlineMathThrows = false
     private var inlineMathTint: godot.scripting.Color? = null

@@ -69,6 +69,7 @@ import org.jetbrains.kotlin.ir.expressions.IrPropertyReference;
 import org.jetbrains.kotlin.ir.expressions.IrReturn;
 import org.jetbrains.kotlin.ir.expressions.IrReturnableBlock;
 import org.jetbrains.kotlin.ir.expressions.IrRichCallableReference;
+import org.jetbrains.kotlin.ir.expressions.IrSetField;
 import org.jetbrains.kotlin.ir.expressions.IrSetValue;
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin;
@@ -5100,6 +5101,37 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 assignment.setValue(updated);
             }
+            return assignment;
+        }
+
+        @Override public IrExpression visitSetField(IrSetField assignment) {
+            super.visitSetField(assignment);
+            if (accessorHookFrame == null || scope == null ||
+                assignment.getOrigin() != IrStatementOrigin.Companion.getEQ() ||
+                !(scope.getScopeOwnerSymbol().getOwner() instanceof IrSimpleFunction accessor) ||
+                !(assignment.getReceiver() instanceof IrGetValue receiver) ||
+                receiver.getSymbol() != accessorHookFrame.receiver().getSymbol()) return assignment;
+            var property = assignment.getSymbol().getOwner().getCorrespondingPropertySymbol();
+            if (property == null || property != accessor.getCorrespondingPropertySymbol() ||
+                property.getOwner().getSetter() != accessor) return assignment;
+
+            var owner = site(assignment.getStartOffset());
+            if (owner == null) return assignment;
+            int column = entry.getColumnNumber(owner.offset());
+            String keyword = "field";
+            if (!lines.get(owner.line()).startsWith(keyword, column)) return assignment;
+
+            var value = assignment.getValue();
+            var start = structuredValueStart(value);
+            if (start == null) start = splitOperandStart(value);
+            var proof = splitOperandToken(start);
+            // A direct authored field write lowers to IrSetField. Tie the typed setter IR
+            // to the lexed '=' and the exact source span of its backing-field keyword.
+            if (proof == null || proof.origin() != IrStatementOrigin.Companion.getEQ() ||
+                !new SourcePosition(owner.line(), column + keyword.length()).equals(proof.leftEnd()))
+                return assignment;
+            var location = splitOperandLocation(proof.operand());
+            if (location != null) assignment.setValue(instrument(value, location));
             return assignment;
         }
 

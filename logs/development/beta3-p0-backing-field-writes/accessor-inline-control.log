@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10008, 10011, 10013, 10020] log=/private/tmp/godot-r122-debug.ZFnUS3/accessor-inline-control-engine.log case=property-accessor-inline-continuations

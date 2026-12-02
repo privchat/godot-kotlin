@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2464, 2470, 2476, 2487, 2497] log=/private/tmp/godot-r122-debug.ZFnUS3/structured-write-control-engine.log case=structured-writes

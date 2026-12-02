@@ -1,0 +1,15 @@
+assignment origin=EQ property=value IrSetFieldImpl line=4 79-117 field =\n                call(incoming)
+receiver IrGetValueImpl line=4 79-117 field =\n                call(incoming)
+value IrCallImpl line=5 103-117 call(incoming)
+assignment origin=EQ property=value IrSetFieldImpl line=6 130-212 field = // owner line\n                if (incoming > 0L) call(field) else incoming
+receiver IrGetValueImpl line=6 130-212 field = // owner line\n                if (incoming > 0L) call(field) else incoming
+value IrWhenImpl line=7 168-212 if (incoming > 0L) call(field) else incoming
+assignment origin=EQ property=value IrSetFieldImpl line=8 225-294 field =\n                try { call(field + 1L) } finally { call(0L) }
+receiver IrGetValueImpl line=8 225-294 field =\n                try { call(field + 1L) } finally { call(0L) }
+value IrTryImpl line=9 249-294 try { call(field + 1L) } finally { call(0L) }
+assignment origin=PLUSEQ property=value IrSetFieldImpl line=10 307-340 field +=\n                call(3L)
+receiver IrGetValueImpl line=10 307-312 field
+value IrCallImpl line=10 307-340 field +=\n                call(3L)
+assignment origin=EQ property=value IrSetFieldImpl line=12 353-363 field = 0L
+receiver IrGetValueImpl line=12 353-363 field = 0L
+value IrConstImpl line=12 361-363 0L

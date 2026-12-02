@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r122-debug.ZFnUS3/repo/parity/debugger_authored_conditions.py", line 6172, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r122-debug.ZFnUS3/repo/parity/debugger_authored_conditions.py", line 6166, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r122-debug.ZFnUS3/repo/parity/debugger_authored_conditions.py", line 5996, in verify
+    raise RuntimeError(f"Wrong callback stack ownership or caller position: {full_stacks}, see {log}")
+RuntimeError: Wrong callback stack ownership or caller position: [[6, 'res://scripts/break_store.kt', 10804, 'set backingWriteFixture', 'res://scripts/break_store.kt', 10833, 'kotlin_debug_backing_field_writes'], [6, 'res://scripts/break_store.kt', 10806, 'set backingWriteFixture', 'res://scripts/break_store.kt', 10833, 'kotlin_debug_backing_field_writes'], [3, 'res://scripts/break_store.kt', 10840, 'kotlin_debug_backing_field_writes'], [6, 'res://scripts/break_store.kt', 10804, 'set backingWriteFixture', 'res://scripts/break_store.kt', 10833, 'kotlin_debug_backing_field_writes'], [6, 'res://scripts/break_store.kt', 10808, 'set backingWriteFixture', 'res://scripts/break_store.kt', 10833, 'kotlin_debug_backing_field_writes'], [3, 'res://scripts/break_store.kt', 10840, 'kotlin_debug_backing_field_writes']], see /private/tmp/godot-r122-debug.ZFnUS3/before-engine.log

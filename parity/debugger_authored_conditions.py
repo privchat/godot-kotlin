@@ -2173,6 +2173,45 @@ def property_value_member_extensions(source):
     }, expected
 
 
+def property_backing_field_writes(source):
+    function = "kotlin_debug_backing_field_writes"
+    setter = "set backingWriteFixture"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// backing write " + label))
+
+    simple, owner, conditional, tried, invoked, caller = [
+        marked(label) for label in ("simple", "conditional owner", "conditional", "try", "invoke", "caller")
+    ]
+    setter_lines = (simple, owner, conditional, tried)
+    stacks = [[6, STORE, line, setter, STORE, invoked, function] for line in setter_lines]
+    stacks.append([3, STORE, caller, function])
+    expected = []
+    for replaced, caught, branch_field, branch, final_field, trace in (
+            (3, False, 10, "AB", 11, "ABDFE"), (-3, True, -2, "AC", -2, "ACF")):
+        already_written = [("", 2), ("A", 2 + replaced), ("A", 2 + replaced), (branch, branch_field)]
+        expected.extend(([STORE, line, setter],
+                         {"prior": 2, "replaced": replaced, "foreignValue": None, "caught": None,
+                          "backingWriteTrace": prefix, "backingWriteFixture": stored})
+                        for line, (prefix, stored) in zip(setter_lines, already_written, strict=True))
+        expected.append(([STORE, caller, function],
+                         {"prior": None, "replaced": None, "foreignValue": 7, "caught": caught,
+                          "backingWriteTrace": trace, "backingWriteFixture": final_field}))
+    return {
+        "anchors": [simple, owner, tried, caller],
+        "step_after": [owner],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True,
+        "unique_locals": ["prior", "replaced", "foreignValue", "caught"],
+        "expected_full_stacks": stacks * 2,
+        "present_locals": {**{line: ["prior", "replaced"] for line in setter_lines},
+                           caller: ["foreignValue", "caught"]},
+        "absent_locals": {**{line: ["foreignValue", "caught"] for line in setter_lines},
+                          caller: ["prior", "replaced"]},
+        "results": ["ABDFE:11:7:false", "ACF:-2:7:true"],
+    }, expected
+
+
 def property_declared_inline_math_accessors(source):
     function = "kotlin_debug_inline_math_accessors"
 
@@ -5747,6 +5786,7 @@ CASES = {
     "property-inline-top-level-extension-accessors": property_inline_top_level_extension_accessors,
     "property-declared-inline-getter": property_declared_inline_getter,
     "property-declared-inline-math-accessors": property_declared_inline_math_accessors,
+    "property-backing-field-writes": property_backing_field_writes,
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,

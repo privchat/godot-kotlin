@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10803, 10804, 10805, 10811, 10840, 10803, 10804, 10805, 10811, 10840] log=/private/tmp/godot-r122-debug.ZFnUS3/after-engine.log case=property-backing-field-writes
