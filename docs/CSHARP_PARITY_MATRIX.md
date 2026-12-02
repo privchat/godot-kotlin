@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+关联工作树可在两处各有可信见证的普通父目录恢复总计不超过 64 个文件。官方无头真实中断后，正向、反向及混合暂存反向分别恢复 38、39、42 个路径，保留 Git 索引、引用和已存在目录的 inode。第二处缺见证、迟到占位、父目录替换、第三个父目录及超限均拒绝。 [专项验收](../logs/development/beta3-p0-submodule-witnessed-parent-pair/manifest.json)
+
 有源码位置的 final protected 和 public 内联属性可在同一脚本实例的主线程栈内停下。实测保护范围内的 Node 参数在销毁后显示 Nil，嵌套集合在源程序清空后仍保留进入时的快照。覆盖空值、独立接收者的抑制、调用者继续和独立 Native 客户端链接。 [14 个实际停点](../logs/development/beta3-p0-inline-structured-accessors/result.json)
 
 ShapeCast2D 与 ShapeCast3D 可读取类型化接触快照，并受检刷新。双引擎用真实物理世界核对点、法线、速度、RID、对象 ID 及安全分数。缺形状、离树、超限和线程不符时保留旧缓存。碰撞体释放后按 ID 判断存活。 [官方标准版及 .NET 对照](../logs/development/beta3-p0-shape-cast-snapshots/result.json)
