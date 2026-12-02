@@ -1,0 +1,38 @@
+{
+  "headless": true,
+  "clean_build_checkout": "0819aced075695bd0aa62f1e4520a587300c6771",
+  "editor_fixture_checkout": "a8b9d787024f31923f8212abfe1d63a24d583dbf",
+  "editor_fixture_only_change": "test-project/addons/kotlin-editor-probe/probe.gd",
+  "initial_codeedit_exit_before_fixture_commit": 1,
+  "exits": {
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "codeedit": 0,
+    "csharp_kotlin_xr_suggestions": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "22e70b75b09b93073abb67989bea2be47aa657a976d6f3ad97bedfc4b17d9745",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "git.json": "6299712406640f5298021594ffd6417b2e1a3dc59846d43ff57d36be904e3b50",
+    "reference-result.json": "e2e8b4771ba50c639f05259bc7be6e8d7325b2210b106a0575570de3a1646169",
+    "raw-logs.zip": "e731adb8751e1db9174d1958b0817f836a560c85aa4cfd6fb768c181ded7b6fa"
+  },
+  "archived_log_sha256": {
+    "build.log": "4ab30d435a9fefab8dfd547368a34c4d1b73152ad96bea1320c4acb9dcd1a537",
+    "codeedit.log": "8298519da7e62408df47fb468b1893635ce4e090fd766751d1f5555fb6cbe31d",
+    "debugger-engine.log": "e23a4f370b298e9cbed492cfc1c915dbb94b8d3d9b0cca5c38fff2ca45330291",
+    "debugger.log": "187562729c5d8f5345af6e101c026d8c0ec2c9d821ee720464b8b57023c57384",
+    "editor-recheck-engine.log": "2b8b41fbee528798acb787f96c1113bb930da60479899028ba77fe9fa116c170",
+    "editor-recheck.log": "bc056a6c69edaf21b01e150fa8a45d840d40ac98616fc3b55e6f4b3595d3c1a5",
+    "git.log": "7d4599d001de6ac6d2c676723d20286e9c93bc0284015c88190684c88813c3e3",
+    "reference-logs/csharp-reference-codesign.log": "0a9ab3064d269baf23a12f3012714a77a2f6019228989a5661fd77cdab711f25",
+    "reference-logs/csharp-reference-xr-suggestions-csharp-warmup.log": "aebc2c8710327ede9ce777b69722b0381010546c69d4b30da9d3a8a43e507ad3",
+    "reference-logs/csharp-reference-xr-suggestions-csharp.log": "e31a7f33483179f58815a7cdd55bf30ba2f8bcd4a573916de417e483e9df767a",
+    "reference-logs/csharp-reference-xr-suggestions-kotlin-warmup.log": "c7aec08bd117a5467ac2068feb690d64e66ef66e839fdae4ec99bdeceab49007",
+    "reference-logs/csharp-reference-xr-suggestions-kotlin.log": "fa673482d6183a545501bdcf826f6cc7fd27eb570b3011761c40c1456f8ff585",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "xr.log": "d481140f166f9a33835c0f0b25ab2a576d33979adf0f3e0297b712b411d1484e"
+  }
+}

@@ -52,6 +52,9 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和视频长度边界。 [实跑](../logs/development/beta3-p0-round116-combined/manifest.json)
 
+以同一 beta3 产品源码复验本批 CodeEdit、远程断点、Git 恢复和 XR 检查器回调返回类型。 [实跑](../logs/development/beta3-p0-round117-combined/manifest.json)
+XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。Kotlin 列表通过 PackedStringArray 发布，覆盖去重、入参、注销和清理。 [对照](../logs/development/beta3-p0-xr-suggestions/result.json)
+
 官方 beta3 补验其余十个 glTF 错误回调签名，90 格通过。对比四组官方 .NET 共享工作流的场景及产物。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
 
 官方 beta3 验证 glTF 三个阶段回调的错误域与引擎传播行为，两个官方 .NET 共享工作流行为一致。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)
@@ -71,6 +74,7 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 官方 beta3 Git 补验单批上限内结构目录和普通子树共存时的恢复顺序、保全和拒绝。 [实跑](../logs/development/beta3-p0-small-partial-ordinary-recovery/manifest.json)
 
 官方 beta3 Git 补验单批上限内的混合祖先目录与部分结构恢复顺序，以及四项拒绝保全。 [实跑](../logs/development/beta3-p0-small-ancestor-partial-recovery/manifest.json)
+其他分组路径已达到目标侧时，Git 恢复仍补齐缺失祖先和部分结构目录。编辑器正反各恢复 9 个文件并保留索引及引用。 [实跑](../logs/development/beta3-p0-finished-slot-ancestor-recovery/manifest.json)
 
 官方 beta3 Git 补验含结构槽和普通文件的整棵缺失祖先，覆盖索引保全、正确发布、父路径变化拒绝和后续交换。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
@@ -116,6 +120,7 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 官方 beta3 补验多行操作数结束行的类型转换、类型测试、实际单步和求值顺序。 [实跑](../logs/development/beta3-p0-closing-type-operands/result.json)
 
 官方 beta3 补验原始多行字符串的同一行完整插值，覆盖作者断点、局部函数单步及单行对照。 [实跑](../logs/development/beta3-p0-raw-line-template-operands/result.json)
+原始多行字符串的简写插值也支持作者断点和进入未设置断点的下一行。用实际远程调试验证求值和实例清理。 [实跑](../logs/development/beta3-p0-raw-short-template-operands/result.json)
 
 官方 beta3 远程调试补验插值中的单例、限定 Unit 和枚举成员，14 个作者停点通过。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 

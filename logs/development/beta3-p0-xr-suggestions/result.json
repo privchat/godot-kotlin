@@ -1,0 +1,184 @@
+{
+  "baseline": "a4d334763bec92b8adf4dca8a60998346c5feb1c",
+  "headless": true,
+  "candidate_patch_sha256": "7f8cd5b6759c04303d7d3a529ca949f076ce97f20834cff4a8a178a7444fdee7",
+  "baseline_native_library_sha256": "05392965338ba713526902a4ec4b441199375ee1e604ac6646ec0703f8cf8f9c",
+  "candidate_native_library_sha256": "72036099195f394029f2ad463ad1594730a1756b56b3f89fc93e38d3539f34e1",
+  "exits": {
+    "before_build": 0,
+    "after_build": 0,
+    "kotlin_before": 1,
+    "csharp_reference": 0,
+    "paired_after": 0
+  },
+  "runs": {
+    "csharp": {
+      "archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet_build": {
+        "exit": 0,
+        "seconds": 2.4
+      },
+      "dotnet": "10.0.403",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 2.8,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-xr-suggestions-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.0,
+        "trace": [
+          "CSHARP_XR_SUGGESTIONS before=true trackers=true poses=true tracker_input=true removed=true released=true native=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-xr-suggestions-csharp.log",
+        "callbacks": ""
+      }
+    },
+    "before": {
+      "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "passed": false,
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.1,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-xr-suggestions-kotlin-warmup.log",
+        "exit": 1,
+        "seconds": 1.5,
+        "trace": [
+          "CSHARP_XR_SUGGESTIONS before=true trackers=true poses=true tracker_input=true removed=true released=true native=false"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-xr-suggestions-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "after": {
+      "archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet_build": {
+        "exit": 0,
+        "seconds": 1.3
+      },
+      "dotnet": "10.0.403",
+      "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "cases": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-xr-suggestions-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 2.0,
+          "trace": [
+            "CSHARP_XR_SUGGESTIONS before=true trackers=true poses=true tracker_input=true removed=true released=true native=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-xr-suggestions-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.6,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-xr-suggestions-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.5,
+          "trace": [
+            "CSHARP_XR_SUGGESTIONS before=true trackers=true poses=true tracker_input=true removed=true released=true native=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-xr-suggestions-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "1",
+            "instance_free": "1",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    }
+  },
+  "raw_log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before-build.log": "53dd1948af719f3fde54702af802506141635fb6a2e38632cf282a474e4eaa3a",
+    "after-build.log": "5bf8c027b0a8b95bf081f9ad2d147f650d14aae3b44ad855349d77fa03c46401",
+    "csharp.log": "40021b63924f5eecffcb94be04d07e647593bfeb335265cd984ef6f634013a62",
+    "before.log": "c68f7cca9cdba459ae0997b1ef89a731e23fd01a5c057552f28dd5339702705e",
+    "after.log": "7571673dc70d731fd930d31137c04d6522f3405ff202c7466ca6e11e8363bd86",
+    "csharp/dotnet-build.log": "80d51766e8c447b8d46aad469dae8f9af9d697f224ce2764fc95a38298fa99df",
+    "after/dotnet-build.log": "58d971993309750a1103fd92846358f0d4759a577b767dcbe976505e33201815",
+    "csharp/csharp-reference-codesign.log": "8be0aa69b54571f1ad2da6851ee0da709222fa736b08366fe52ee2e246c9cbfb",
+    "csharp/csharp-reference-xr-suggestions-csharp-warmup.log": "0afee6bd6bcf2f4845800a2ebf4332806c095e97a574e856123c8cf9c11ffb98",
+    "csharp/csharp-reference-xr-suggestions-csharp.log": "7daa89f31b35482b5d73c8a26f935158d89cbc71b9aac7127f8f63cf41cd2970",
+    "before/csharp-reference-xr-suggestions-kotlin-warmup.log": "4eee36ce861fbfe8e026ee249684d7bbfcbc26c9d7194610ab54f1e67b97cd9d",
+    "before/csharp-reference-xr-suggestions-kotlin.log": "aba60006b7f1e5f87fdd862cc7ee0c3da3d87c1e5d53b4df422b1a12ae936324",
+    "after/csharp-reference-codesign.log": "d48bd3c5169d893252428157f49884ccfb7e79d77f2c28e05fc2e845404dbfe7",
+    "after/csharp-reference-xr-suggestions-csharp-warmup.log": "0afe57e13fce9c2158a81efbfbedcf1277f7796522024b64851f638bf59e8252",
+    "after/csharp-reference-xr-suggestions-csharp.log": "61c4845e636db6b613efc727946275ba3ef4449ab49dfaa195244855b33a1d40",
+    "after/csharp-reference-xr-suggestions-kotlin-warmup.log": "ea24319d231a07ae4f34f6f9f6dd408f0e196ab822e4da29e4f6c7b09ad36bec",
+    "after/csharp-reference-xr-suggestions-kotlin.log": "2de3b72a90904e10af5b296b7feb34e57dfd8d6a09913191f8444a224603c630"
+  },
+  "archive_sha256": "7616afaf39e925e17f096abcf9fe3718ec84e98794908c5a9ddc7987f7564106"
+}

@@ -59,6 +59,9 @@
 
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名接收者、泛型局部值、混合目录恢复及官方 C# 视频长度对照。 [实跑](../logs/development/beta3-p0-round116-combined/manifest.json)
 
+- 同一 beta3 产品源码上，四项候选通过联合验收。覆盖超预算接收者别名、原始字符串简写插值断点、部分已完成的分组 Git 恢复及官方 C# XR 检查器对照。 [实跑](../logs/development/beta3-p0-round117-combined/manifest.json)
+- XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。Kotlin 列表通过 PackedStringArray 发布，覆盖去重、入参、注销和清理。 [对照](../logs/development/beta3-p0-xr-suggestions/result.json)
+
 - glTF 其余十个导入及导出回调错误签名实跑 90 格，保留三个合法状态，拒绝六类非法值。验证真实场景、PNG、GLB、回退与注销，四组官方 C# 共享工作流一致。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
 
 - glTF 解析后处理、场景转换后处理和预序列化在原生窄化前将六种非法错误码映射为 FAILED。文件和缓冲区导入均拒绝错误；导出保留引擎的继续行为。官方 .NET 和 Kotlin 共享对照通过。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)
@@ -78,6 +81,7 @@
 - 不超过单批上限的 Git 计划也可先恢复部分缺失结构目录，再恢复独立的普通子树。官方 Tools 正反向各恢复 6 个文件，保全索引、引用和原有文件。 [实跑](../logs/development/beta3-p0-small-partial-ordinary-recovery/manifest.json)
 
 - 小型 Git 计划可按完全缺失祖先目录、部分缺失结构目录和独立普通子树的顺序恢复。官方 Tools 正反向各三次确认、恢复 9 个文件，索引、引用和现有文件得到保全。 [实跑](../logs/development/beta3-p0-small-ancestor-partial-recovery/manifest.json)
+- 其他分组路径已达到目标侧时，Git 恢复仍补齐缺失祖先和部分结构目录。编辑器正反各恢复 9 个文件并保留索引及引用。 [实跑](../logs/development/beta3-p0-finished-slot-ancestor-recovery/manifest.json)
 
 - 关联工作树的缺失祖先目录可同时恢复多个结构槽和普通文件，前提是普通路径在两侧一致且现存父目录有可信见证。官方 beta3 Tools 正反向通过，真实 Git 各恢复 37 个文件，保全索引、引用及后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
@@ -123,6 +127,7 @@
 - 多行操作数结束行的 `as?`、`as`、`is` 和 `!is` 支持作者断点。两组输入的真实远程调试共有 12 次停点，包含两次续行单步和两次单行对照，局部值、类型失败路径与所有权清理通过。 [实跑](../logs/development/beta3-p0-closing-type-operands/result.json)
 
 - Kotlin 原始多行字符串可以在各续行的插值表达式处停下。实际远程调试验证三个新增断点、进入局部函数的单步、求值顺序和清理。 [实跑](../logs/development/beta3-p0-raw-line-template-operands/result.json)
+- 原始多行字符串的简写插值也支持作者断点和进入未设置断点的下一行。用实际远程调试验证求值和实例清理。 [实跑](../logs/development/beta3-p0-raw-short-template-operands/result.json)
 
 - 多行插值中的单例、限定的 `kotlin.Unit` 和枚举成员可停在作者操作数。真实远程调试达到 14 个停点，核对局部值、副作用顺序及未进入分支。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 

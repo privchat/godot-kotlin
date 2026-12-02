@@ -85,6 +85,7 @@ Kotlin 的 `AudioStreamPlayback._get_loop_count` 和 `VideoStreamPlayback._get_c
 `XRInterfaceExtension._get_camera_offsets` 和 `_get_camera_projections` 接收 StringName 跟踪器，分别返回 `List<Transform3D>` 和 `List<Projection>`。调用入口将元素类型写入数组，空结果也保留声明类型。官方 beta3 的 XRServer 探针比对双眼偏移、按入参生成的投影、未知跟踪器和注销清理，C# 与 Kotlin 均通过。[验收](../logs/development/beta3-p0-xr-camera-views-reference/result.json)
 
 `XRInterfaceExtension` 通过 XRServer 注册，实跑 `get_play_area` 和 `get_projection_for_view`。同一官方 beta3 探针比对 Kotlin 与 C# 的投影矩阵、四种打包数组以及注销后的实例清理。[对照验收](../logs/development/beta3-p0-xr-interface-reference/result.json)
+`_get_suggested_tracker_names()` 和 `_get_suggested_pose_names(StringName)` 支持 Kotlin `List<String>` 与 `List<StringName>`，在脚本方法元数据和实际引擎返回中使用 `PackedStringArray`。 [检查器对照](../logs/development/beta3-p0-xr-suggestions/result.json)
 
 MovieWriter 在官方普通版和 .NET 版均暴露 add_writer 与七个虚方法。固定源码用原始指针保存注册项，脚本接口缺注销与查找，且帧回调传递原始音频指针。实际帧输出需在独立生命周期内验证注册、图像及音频传递。此处记录公开入口和生命周期边界。[实跑与源码行号](../logs/development/beta3-p0-movie-writer-boundary/result.json) 两版官方引擎均在 SceneTree 脚本初始化前选择写入器，未注册的扩展名先被拒绝且没有产物。自定义写入器须在 GDExtension 场景初始化阶段供引擎选择。[启动顺序实跑](../logs/development/beta3-p0-movie-writer-startup/result.json)
 
