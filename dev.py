@@ -12834,10 +12834,10 @@ RELEASE_ERROR_LINES = {
 }
 
 
-def project_user_dir():
+def project_user_dir(home=None):
     """`user://` for a macOS build — the name comes from the project, not from a guess."""
     name = re.search(r'config/name="([^"]+)"', (PROJECT / "project.godot").read_text()).group(1)
-    return Path.home() / "Library/Application Support/Godot/app_userdata" / name
+    return (Path.home() if home is None else home) / "Library/Application Support/Godot/app_userdata" / name
 
 
 # `execute` merges the product's stderr into its stdout (`stderr=subprocess.STDOUT`), and a pipe has no line
@@ -12923,7 +12923,7 @@ DESKTOP_RUN_REQUIREMENTS = {
     "linux": ["an x86_64 Linux host or VM with glibc 2.34+ (the highest GLIBC_ symbol version the official template references, measured with `strings`; the binding itself needs only 2.14) and X11/Wayland or `--headless`",
               "copy binding/build/linux{,-release}/ (executable, .pck, libgodot_kotlin_binding.linux.x86_64.so) as one directory",
               "run `./KotlinPreview.x86_64 --headless` per probe with GODOT_KOTLIN_PROBE=<scene>; judge by the scene's "
-              "success marker, PROBE_CLEANUP and probe-result.json exactly as the macOS products are judged"],
+              "success marker and fresh probe-result.json cleanup ledger, as for the macOS products"],
     "windows": ["an x86_64 Windows 10/11 host or VM",
                 "copy binding/build/windows{,-release}/ (exe, .pck, godot_kotlin_binding.windows.x86_64.dll) as one directory",
                 "run `KotlinPreview.exe --headless` per probe (the console wrapper is not exported, so capture with "
@@ -13211,31 +13211,35 @@ def export_macos(release=False):
         raise RuntimeError("the product prints engine diagnostics the source project does not: "
                            f"{engine_diagnostic_lines(product_smoke)} vs {engine_diagnostic_lines(reference)}")
 
-    result_file = project_user_dir() / "probe-result.json"
-    results = []
-    error_counts = {}
-    for scene, marker in PROBES.items():
-        if result_file.exists():
-            result_file.unlink()
-        env = base_env.copy()
-        env["GODOT_KOTLIN_PROBE"] = scene
-        env["GODOT_KOTLIN_ACCEPTANCE_EXIT"] = "1"
-        run_name = tag + "-product-" + scene
-        output_run = execute([str(binary), "--headless", "--quit-after", "6000"], run_name, env=env, timeout=120)
-        # The release template is a non-DEBUG engine, so it refuses some of these calls without printing the
-        # `SCRIPT ERROR:` text a debug engine generates; `RELEASE_ERROR_LINES` holds the measured per-scene counts
-        # and the scenes' own ledgers carry the refusal proof in both variants.
-        validate_scene_output(scene, run_name, output_run, expected=marker,
-                              error_lines=None if not release else RELEASE_ERROR_LINES[scene])
-        error_counts[scene] = len(engine_diagnostic_lines(output_run))
-        if f"PROBE_CLEANUP scene={scene} failures=0" not in output_run:
-            raise RuntimeError(f"{run_name}: no cleanup confirmation, so the seven cells were never read")
-        result = json.loads(result_file.read_text())
-        expected = {"scene": scene, "failures": 0, "platform": "macOS", "arm64": True,
-                    "callables_balanced": True, "cleanup": {key: 0 for key in CLEANUP_CELLS}}
-        if result != expected:
-            raise RuntimeError(f"{run_name}: expected {expected}, got {result}")
-        results.append(result)
+    # The cleanup JSON is written after all seven cells are read. Shutdown
+    # output can split the duplicate stdout marker. An isolated home prevents
+    # a different checkout or running game from supplying this run's record.
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-product-probes-") as probe_home:
+        result_file = project_user_dir(Path(probe_home)) / "probe-result.json"
+        results = []
+        error_counts = {}
+        for scene, marker in PROBES.items():
+            if result_file.exists():
+                result_file.unlink()
+            env = dict(base_env, HOME=probe_home)
+            env["GODOT_KOTLIN_PROBE"] = scene
+            env["GODOT_KOTLIN_ACCEPTANCE_EXIT"] = "1"
+            run_name = tag + "-product-" + scene
+            output_run = execute([str(binary), "--headless", "--quit-after", "6000"], run_name, env=env, timeout=120)
+            # The release template is a non-DEBUG engine, so it refuses some of these calls without printing the
+            # `SCRIPT ERROR:` text a debug engine generates; `RELEASE_ERROR_LINES` holds the measured per-scene counts
+            # and the scenes' own ledgers carry the refusal proof in both variants.
+            validate_scene_output(scene, run_name, output_run, expected=marker,
+                                  error_lines=None if not release else RELEASE_ERROR_LINES[scene])
+            error_counts[scene] = len(engine_diagnostic_lines(output_run))
+            if not result_file.is_file():
+                raise RuntimeError(f"{run_name}: the product did not write its cleanup record")
+            result = json.loads(result_file.read_text())
+            expected = {"scene": scene, "failures": 0, "platform": "macOS", "arm64": True,
+                        "callables_balanced": True, "cleanup": {key: 0 for key in CLEANUP_CELLS}}
+            if result != expected:
+                raise RuntimeError(f"{run_name}: expected {expected}, got {result}")
+            results.append(result)
 
     pck = next((app / "Contents/Resources").glob("*.pck"))
     app_kb = sum(f.stat().st_size for f in app.rglob("*") if f.is_file()) // 1024
