@@ -1,0 +1,5 @@
+ambiguity/buffer.kt:9:66: error: overload resolution ambiguity between candidates:
+fun ambiguous(step: (Input) -> Output, marker: LeftMarker): Int
+fun ambiguous(step: (Input) -> Output, marker: RightMarker): Int
+fun inspect(step: (Input) -> Output, marker: BothMarkers): Int = ambiguous(step, marker)
+                                                                 ^^^^^^^^^

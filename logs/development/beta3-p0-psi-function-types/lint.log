@@ -1,0 +1,4 @@
+repo/binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java:396: warning: [deprecation] getContextReceiverList() in KtFunctionType has been deprecated
+            if (++typesVisited > MAX_REFERENCES || function.getContextReceiverList() != null
+                                                           ^
+1 warning

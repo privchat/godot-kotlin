@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtForExpression;
+import org.jetbrains.kotlin.psi.KtFunctionType;
 import org.jetbrains.kotlin.psi.KtIfExpression;
 import org.jetbrains.kotlin.psi.KtIsExpression;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
@@ -47,6 +48,7 @@ import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtThisExpression;
+import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
 import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
@@ -153,13 +155,14 @@ public final class SourceLookupShape {
             if (!isType && alias.equals(visibleName)) target = path.asString();
         }
         if (!insideTemplate && lexical == null && target.isEmpty()) return "";
-        var binding = lexical == null || isSelector || isCall || isType ? null : lexical.selectedBinding;
+        var binding = lexical == null || isSelector || isType ? null : lexical.selectedBinding;
         if (binding != null) target = "";
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
+        String useKind = isType ? "type" : !isCall ? "read" : binding == null ? "call" : "invoke";
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
-                .append(isType ? "type" : isCall ? "call" : "read").append('\t').append(visibleName).append('\t')
+                .append(useKind).append('\t').append(visibleName).append('\t')
                 .append(scopeKind).append('\t').append(target).append('\n');
         for (String alias : aliases) out.append("ALIAS\t").append(alias).append('\n');
         if (lexical != null) {
@@ -177,7 +180,7 @@ public final class SourceLookupShape {
         return reference.getParent() instanceof KtUserType type && type.getReferenceExpression() == reference;
     }
 
-    private record Binding(int line) {}
+    private record Binding(int line, boolean receiverFunction) {}
 
     /** PSI nodes supply the lexical environment; this witness never resolves a symbol. */
     private static final class FunctionScope {
@@ -252,13 +255,20 @@ public final class SourceLookupShape {
         }
 
         private boolean bind(PsiElement name, KtTypeReference type) {
-            return type(type) && bindName(name);
+            if (!type(type)) return false;
+            boolean receiverFunction = typeElement(type) instanceof KtFunctionType function
+                    && function.getReceiverTypeReference() != null;
+            return bindName(name, receiverFunction);
         }
 
         private boolean bindName(PsiElement name) {
+            return bindName(name, false);
+        }
+
+        private boolean bindName(PsiElement name, boolean receiverFunction) {
             if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
             int line = 1 + (int) file.getText().substring(0, name.getTextOffset()).chars().filter(ch -> ch == '\n').count();
-            return frames.peek().putIfAbsent(name.getText(), new Binding(line)) == null;
+            return frames.peek().putIfAbsent(name.getText(), new Binding(line, receiverFunction)) == null;
         }
 
         private Binding binding(String name) {
@@ -377,10 +387,30 @@ public final class SourceLookupShape {
             return type(reference, 0);
         }
 
+        private static KtTypeElement typeElement(KtTypeReference reference) {
+            var type = reference.getTypeElement();
+            return type instanceof KtNullableType nullable ? nullable.getInnerType() : type;
+        }
+
+        private boolean functionType(KtFunctionType function, int depth) {
+            if (++typesVisited > MAX_REFERENCES || function.getContextReceiverList() != null
+                    || function.getContextParameterList() != null || function.getParameters().size() > 8) return false;
+            var receiver = function.getReceiverTypeReference();
+            if ((function.getReceiver() != null && !type(receiver, depth))
+                    || !type(function.getReturnTypeReference(), depth)) return false;
+            for (var parameter : function.getParameters()) {
+                if (parameter.hasDefaultValue() || parameter.hasValOrVar() || parameter.isVarArg()
+                        || !parameter.getAnnotationEntries().isEmpty() || !type(parameter.getTypeReference(), depth)) return false;
+            }
+            return true;
+        }
+
         private boolean type(KtTypeReference reference, int depth) {
             if (reference == null || depth > 8 || !reference.getAnnotationEntries().isEmpty()) return false;
-            var type = reference.getTypeElement();
-            if (type instanceof KtNullableType nullable) type = nullable.getInnerType();
+            var type = typeElement(reference);
+            if (type instanceof KtFunctionType function) {
+                return !reference.hasModifier(KtTokens.SUSPEND_KEYWORD) && functionType(function, depth + 1);
+            }
             if (!(type instanceof KtUserType user)) return false;
             var segments = new ArrayList<String>();
             for (var part = user; part != null; part = part.getQualifier()) {
@@ -465,9 +495,12 @@ public final class SourceLookupShape {
             if (value instanceof KtCallExpression call) {
                 names.add("invoke");
                 if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)
-                        || !name(callee, selector) || (!selector && binding(callee.getReferencedName()) != null)
                         || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
                         || call.getValueArguments().size() > 16) return false;
+                var bound = binding(callee.getReferencedName());
+                boolean receiverFunction = selector && bound != null && bound.receiverFunction();
+                if (receiverFunction) names.add(callee.getReferencedName());
+                if (!name(callee, selector && !receiverFunction)) return false;
                 for (var argument : call.getValueArguments()) {
                     if (argument.getSpreadElement() != null
                             || !expression(argument.getArgumentExpression(), false, nested)) return false;

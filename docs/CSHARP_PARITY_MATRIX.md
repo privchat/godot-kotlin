@@ -106,6 +106,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 CodeEdit 验证超预算函数体中的有界泛型注解、in／out／星号投影、嵌套可空类型和限定内类。实际点击类型实参、重命名导入及各限定分类器，并拒绝冲突分类器、错误形参和遗漏最具体候选。 [专项验收](../logs/development/beta3-p0-psi-generic-scope/result.json)
 
+官方 beta3 CodeEdit 可跳转已证实的函数类型注解和函数值调用。覆盖接收者、命名参数、可空返回、别名、带空值守卫和点式调用。真实 K2 高阶重载唯一时跳转，歧义、错误实参或遗漏窄候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-function-types/result.json)
+
 当 Int／Long 旋转前的操作数已证明非零、两个参数读取均无副作用时，内联除法与取余保留作者续行和当前局部值。官方 beta3 远程调试覆盖负位移、超宽位移、动态零分母与带副作用的实参。后两者继续使用安全快照。 [专项验收](../logs/development/beta3-p0-rotated-divisor-continuations/result.json)
 
 官方 beta3 远程调试的访问器可查看有界 List／Map 嵌套标量和动态混合值。调试器显示入口快照，赋值修改实际集合后仍显示原值。自定义存储、任意对象、循环引用及超量整体拒绝，不会调用集合的作者方法或对象的 toString。 [专项验收](../logs/development/beta3-p0-mixed-accessor-snapshots/result.json)

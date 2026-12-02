@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsifunctiontypes":
+		call_deferred("_kotlin_budget_psi_function_types")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsigenericscope":
 		call_deferred("_kotlin_budget_psi_generic_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiloopscope":
@@ -20049,6 +20051,122 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_function_types() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI function types require CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.callbacks.*\n"
+	prefix += "import proof.callbacks.DeferredCallback as ChosenCallback\n"
+	var row := prefix.count("\n")
+	var typed := """fun inspect(
+    step: (namedInput: CallbackInput) -> CallbackOutput,
+    value: CallbackInput
+): CallbackOutput =
+    step(value)
+"""
+	var receiver := """fun inspect(step: CallbackInput.(Int) -> CallbackOutput, value: CallbackInput): CallbackOutput {
+    return value.step(3)
+}
+"""
+	var guarded := """fun inspect(step: ((CallbackInput) -> CallbackOutput)?, value: CallbackInput): CallbackOutput? {
+    if (step != null) {
+        return step(value)
+    }
+    return null
+}
+"""
+	var renamed := """fun inspect(step: ChosenCallback, value: CallbackInput): CallbackOutput {
+    return step(value, 3)
+}
+"""
+	var nested := """fun inspect(steps: List<(CallbackInput) -> CallbackOutput>, value: CallbackInput): CallbackOutput? {
+    for (entry in steps) {
+        return entry(value)
+    }
+    return null
+}
+"""
+	var overload := """fun inspect(step: ChosenCallback, enabled: Boolean): Int =
+    if (enabled) choose(step) else 0
+"""
+	var ambiguity := """fun inspect(step: (CallbackInput) -> CallbackOutput, flag: BothMarkers): Int =
+    ambiguousCallback(step, flag)
+"""
+	var receiver_type_ok := await _budget_lambda_target(editor, base, prefix + receiver,
+		"ZCallbackTypes.kt", "class CallbackInput", row, "CallbackInput")
+	var parameter_type_ok := await _budget_lambda_target(editor, base, prefix + typed,
+		"ZCallbackTypes.kt", "class CallbackInput", row + 1, "CallbackInput")
+	var return_type_ok := await _budget_lambda_target(editor, base, prefix + guarded,
+		"ZCallbackTypes.kt", "class CallbackOutput", row, "CallbackOutput")
+	var alias_type_ok := await _budget_lambda_target(editor, base, prefix + renamed,
+		"ZCallbackTypes.kt", "typealias DeferredCallback", row, "ChosenCallback")
+	var bare_ok := await _analysis_probe_lookup(editor, prefix + typed, "step", row + 4, row + 1)
+	bare_ok = bare_ok and editor.text == prefix + typed and editor.get_line(row + 1).contains("namedInput")
+	var qualified_ok := await _analysis_probe_lookup(editor, prefix + receiver, "step", row + 1, row)
+	qualified_ok = qualified_ok and editor.text == prefix + receiver and editor.get_line(row).contains("CallbackInput.(Int)")
+	var guarded_ok := await _analysis_probe_lookup(editor, prefix + guarded, "step", row + 2, row)
+	guarded_ok = guarded_ok and editor.text == prefix + guarded and editor.get_line(row).contains("CallbackOutput)?")
+	var alias_call_ok := await _analysis_probe_lookup(editor, prefix + renamed, "step", row + 1, row)
+	alias_call_ok = alias_call_ok and editor.text == prefix + renamed and editor.get_line(row).contains("ChosenCallback")
+	var loop_call_ok := await _analysis_probe_lookup(editor, prefix + nested, "entry", row + 2, row + 1)
+	loop_call_ok = loop_call_ok and editor.text == prefix + nested and editor.get_line(row + 1).contains("for (entry in steps)")
+	var exact_ok := await _budget_lambda_target(editor, base, prefix + overload,
+		"ZHigherOrderExact.kt", "fun choose(step: CallbackInput.(Int) -> CallbackOutput)", row + 1, "choose")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[typed.replace("step(value)", "step(3)"), "step", row + 4],
+		[guarded.replace("if (step != null)", "if (true)"), "step", row + 2],
+		[ambiguity, "ambiguousCallback", row + 1],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/ZHigherOrderExact.kt"
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact higher-order overload behind the index header")
+	if late != null:
+		late.store_string(exact.replace("fun choose", "// " + "x".repeat(16384) + "\nfun choose"))
+		late.close()
+	editor.text = prefix + overload
+	var omitted := await _p5295_lookup_refused(editor, base, "choose", row + 1, editor.get_line(row + 1).find("choose") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the higher-order overload")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_FUNCTION_TYPES receiver_leaf=", receiver_type_ok, " parameter_leaf=", parameter_type_ok,
+		" nullable_return_leaf=", return_type_ok, " alias_leaf=", alias_type_ok, " direct_invoke=", bare_ok,
+		" qualified_invoke=", qualified_ok, " guarded_invoke=", guarded_ok, " alias_invoke=", alias_call_ok,
+		" nested_loop_invoke=", loop_call_ok, " higher_order_overload=", exact_ok, " bad_argument_refused=", refusals[0],
+		" nullable_without_guard_refused=", refusals[1], " ambiguous_callback_refused=", refusals[2],
+		" omitted_callback_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(receiver_type_ok and parameter_type_ok and return_type_ok and alias_type_ok and bare_ok and qualified_ok and guarded_ok
+		and alias_call_ok and loop_call_ok and exact_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		"function type scope selected an incorrect declaration or ignored an invalid invoke")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close function type scope probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_FUNCTION_TYPES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

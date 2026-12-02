@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r142-nav.vdo6Q4/stock/parity/editor_tooling.py", line 2660, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r142-nav.vdo6Q4/stock/parity/editor_tooling.py", line 2529, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsifunctiontypes (KOTLIN_BUDGET_PSI_FUNCTION_TYPES_RESULT) exit 1; see /private/tmp/godot-r142-nav.vdo6Q4/stock/logs/development/kbudgetpsifunctiontypes.log

@@ -1,0 +1,10 @@
+receiver_leaf expected=Types.kt correct=True result=LOOKUP false false 0 Subject indexed-0.kt 2 FILE	indexed-0.kt	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+param_leaf expected=Types.kt correct=True result=LOOKUP false false 0 Subject indexed-0.kt 2 FILE	indexed-0.kt	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+result_leaf expected=Types.kt correct=True result=LOOKUP false false 0 Other indexed-0.kt 3 FILE	indexed-0.kt	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+alias_leaf expected=Types.kt correct=True result=LOOKUP false false 0 ChosenCallback indexed-0.kt 4 FILE	indexed-0.kt	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+direct expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	94	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+qualified expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	94	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+null_guard expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	94	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+alias_call expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	94	a9f31a39f6e3c6c301474814f1550343767cec6207ca2bea502c227f30e9f60a	res://scripts/Types.kt
+overload expected=Exact.kt correct=True result=LOOKUP false false 1 choose indexed-1.kt 2 FILE	indexed-1.kt	d001666e599664112a0027f88393e78143d9790bd96fef61ac328a2a0899a803	res://scripts/Exact.kt
+bad_call expected=None correct=True result=

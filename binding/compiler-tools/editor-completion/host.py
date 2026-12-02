@@ -1920,7 +1920,7 @@ def completion_tools(env):
 
 
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
-          standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_type_name=None):
+          standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1993,7 +1993,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             env["GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX"] = prefix
 
     answer = ""
-    if pin == "2.4.21" and verified_type_name is None:
+    if pin == "2.4.21" and verified_lookup is None:
         answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                                  complete_scope and standalone_scope and not attachments)
     if answer or not source.is_file():
@@ -2010,8 +2010,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         # rather than the exception for diagnostics outside an otherwise resolved call.
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
-        if verified_type_name is not None and (exit_code != 0 or members[0][:2] != ("0", verified_type_name)):
-            # A truncated corpus only authorizes the exact classifier leaf after a clean FIR pass.
+        if verified_lookup is not None and (exit_code != 0 or members[0][:2] != verified_lookup):
+            # Recovered type leaves and local invocations in a truncated corpus need a clean FIR pass.
             return ""
         if exit_code != 0:
             if budget_proven_jump and callable_reference_lookup(source, lookup):
@@ -4727,7 +4727,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         return None
 
     first, *rows = answer.splitlines()
-    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type)\t"
+    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
     if shape is None or len(rows) > 269 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
@@ -4782,12 +4782,14 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             return None
     else:
         local_line = int(lexical[1])
-        if local_line and (shape[5] != "read" or local_line > original.count("\n") + 1):
+        if local_line and (shape[5] not in ("read", "invoke") or local_line > original.count("\n") + 1):
             return None
         owner = (lexical[2], lexical[3]) if lexical[3] else None
         if not owner and lexical[2]:
             return None
         dependencies = LambdaDependencies(scoped_names, set(), set(), qualifiers)
+    if shape[5] == "invoke" and not local_line:
+        return None
     target = None if local_line or shape[5] == "type" else aliases.get(symbol)
     if (target is not None and shape[5] != "call"
             or shape[8] != ".".join(target or ()) or (shape[7] == "alias" and target is None)
@@ -5597,12 +5599,15 @@ def main():
                     build, model = attachment_inputs()
                     attachments, attachment_receipt = load_attachments(
                         configured_attachments, scratch, build, model, attachment_drops)
+                    verified_lookup = None
+                    if lookup_shape is not None and not complete:
+                        if kind := {"type": "0", "invoke": "4"}.get(lookup_shape.kind):
+                            verified_lookup = (kind, lookup_shape.name)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
                                    request_deadline=lookup_deadline if psi_attempted else None,
-                                   verified_type_name=(lookup_shape.name if lookup_shape and lookup_shape.kind == "type"
-                                                       and not complete else None))
+                                   verified_lookup=verified_lookup)
                     if result and lookup_shape is not None and lookup_shape.local_line:
                         location = re.compile(
                             rf"[04] {re.escape(lookup_shape.name)} buffer\.kt {lookup_shape.local_line}")
