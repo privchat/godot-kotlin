@@ -55,6 +55,8 @@
 
 - 关联工作树按普通文件和结构文件的总数选取分组恢复。官方 Tools 正反向各五次会话通过，真实 Git 四种组合各恢复 35 个文件。 [实跑](../logs/development/beta3-p0-grouped-combined-recovery-limit/manifest.json)
 
+- 只有结构文件的恢复也可跨越单批上限。官方 beta3 Tools 双向各恢复 33 个文件，真实 Git 双向各恢复 34 个文件，索引、引用及另一侧槽保全。 [实跑](../logs/development/beta3-p0-grouped-structural-only/manifest.json)
+
 - 关联工作树的缺失祖先目录可同时恢复多个结构槽和普通文件，前提是普通路径在两侧一致且现存父目录有可信见证。官方 beta3 Tools 正反向通过，真实 Git 各恢复 37 个文件，保全索引、引用及后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
 - 多处独立文件或目录结构整体缺失，且各自父目录可核验时，可在 64 个目标文件的上限内先逐处恢复结构，再恢复普通文件。官方 beta3 Tools 正反向通过，真实 Git 两组各恢复 39 个文件并保全后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-multiple-absent-structure/manifest.json)

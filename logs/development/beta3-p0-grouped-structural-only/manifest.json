@@ -1,0 +1,222 @@
+{
+  "source_base": "0435b5b214f84e993a55003f53ae5b223c65b5b4",
+  "source_patch_sha256": "4410de51208427d548c0e913ae4ad60fb00496750dab0edf15b6bf451c2bf18c",
+  "source_sha256": {
+    "submodule_step_receipt.py": "4740233e52ac277c0ae5c43f84b9337f9102c3eacfdc91391a349da3bfd9b1c5",
+    "parity/editor_vcs.py": "d216022908480118c4a55568613d0fb2c90079ddedbe012a64c7d76240dd6529",
+    "dev.py": "440794b4fe14830cb012b40f8ec2f47ffd961f1706ab8b3007b15a0da5832fe4",
+    "docs/LINKED_PULL_RECOVERY.md": "bd58c5aee04113976bd2f753e648c9a962d602478c9f6d0b02a260f94adfc91c",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "acca898641fe87a68461ac0152e9e4bc2fa9a71d73356b10ca92dd5a7afd84fb",
+  "reproduce_sha256": "18bc621765538b734b97c78c59a3240cc6c8a744730dade903d9e0b91f30c84f",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_artifact_built_from": "697d111b9604a79ab871dc4b14c4744967afc9ae",
+    "native_library_sha256": "2d06ecd4f883e93798e1f8cc44a7ec279976b5904637a29ccef158827a1134d6",
+    "headless": true
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "run_exits": {
+    "green-original": 0,
+    "green-target": 0,
+    "stock-original": 0,
+    "stock-target": 0,
+    "refuse-foreign": 0,
+    "refuse-late": 0,
+    "refuse-missing-witness": 0,
+    "refuse-oversized": 0,
+    "refuse-global-oversized": 0,
+    "before2": 1,
+    "candidate": 0,
+    "control": 0
+  },
+  "tools_cases": {
+    "receipt-before-missing-grouped-mixed-only-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "restored_roots": [
+        "z-target",
+        "reshape/deep"
+      ],
+      "requested_files": 33,
+      "restored_files": 33,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "flatten"
+      ]
+    },
+    "receipt-before-missing-grouped-mixed-only-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "restored_roots": [
+        "z-original",
+        "flatten/deep"
+      ],
+      "requested_files": 33,
+      "restored_files": 33,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "reshape"
+      ]
+    }
+  },
+  "mixed_recovery_compatibility": {
+    "receipt-before-missing-grouped-mixed-combined-cap-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "z-target",
+        "reshape/deep",
+        "witness-a/content"
+      ],
+      "requested_files": 34,
+      "restored_files": 20,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "flatten"
+      ]
+    },
+    "receipt-before-missing-grouped-mixed-combined-cap-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "z-original",
+        "flatten/deep",
+        "witness-a/content"
+      ],
+      "requested_files": 34,
+      "restored_files": 20,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "reshape"
+      ]
+    }
+  },
+  "native_git_transactions": {
+    "green-original": {
+      "files_by_publication": [
+        32,
+        2
+      ],
+      "restored_paths": [
+        "world/arena/z-absent",
+        "world/arena/flatten/deep"
+      ],
+      "index_and_refs_preserved": true,
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "green-target": {
+      "files_by_publication": [
+        32,
+        2
+      ],
+      "restored_paths": [
+        "world/arena/z-absent",
+        "world/arena/reshape/deep"
+      ],
+      "index_and_refs_preserved": true,
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "stock-original": {
+      "refused": "directory recovery requires between 1 and 32 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "stock-target": {
+      "refused": "directory recovery requires between 1 and 32 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-foreign": {
+      "refused": "submodule contains untracked files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-late": {
+      "refused": "working path, staging or detached HEAD changed after confirmation opened",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-missing-witness": {
+      "refused": "an incomplete destination directory has no verified remaining file",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-oversized": {
+      "refused": "grouped directory recovery requires at most 32 files per subtree or loose parent",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-global-oversized": {
+      "refused": "directory recovery requires between 1 and 64 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    }
+  },
+  "log_sha256": {
+    "green-original.log": "34139018c3e8405228075ad25cf5acfee097361399f5a324acf69aee79ff916c",
+    "green-target.log": "e57d27c643b1214d23b1e9b800cc87975a7b5279fa570e9ac7a4df1c1e597497",
+    "stock-original.log": "a75dc129596769980dff3aad27ddf8a1dc621a1720c8b4487106e4876a77faba",
+    "stock-target.log": "133068aee2c27e9ffe8a53651c6a02e311db1d9d1b645db6c6586c6ba9f81f34",
+    "refuse-foreign.log": "5c47cde7cd8f188f4779dffd45a71b98c237a72b118270be52f48d825b35fb2f",
+    "refuse-late.log": "881ebf88cd62de1eb3837c9f8e77800f1ec5ef38c678e7ef69b3c57274053dde",
+    "refuse-missing-witness.log": "6f8c260127b68e61ad2903f12c8b3d78010e1547aba9a29a363c835b57b893e7",
+    "refuse-oversized.log": "1f2c73b9f6882c4e80e38e942687607b496ddf11397b615e2ba4708f50b182db",
+    "refuse-global-oversized.log": "517864ed1b35a7e95227f510eb0957f838d0aef2f031b81b9187f98deb89371a",
+    "before2.log": "b68f2caabaaf820e2f3fff63001e48dc1d7dfdc90937fb43cdc97d6e2aef9047",
+    "candidate.log": "a5551be127ab528320a6df89cc708b31803e64a49a6847c12d300c614385c2b6",
+    "control.log": "d165284a9dc8dc8b68eb952b6fb867712696ccc02b914c96bb4495d2582b0010",
+    "candidate.json": "791bb37edd8eaf2704c9ded1276df9a7c8c6f65c9b8545600076ac93308cdbe0",
+    "control.json": "fcb18caf81e68aaa27f1b45c936aa24a430c435759ee13002e863fec175c1c23"
+  }
+}
