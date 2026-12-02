@@ -1,0 +1,4 @@
+case.py witness: started
+case.py witness: exit 7 (0 s)
+CI_RESULT failed
+CI_LIVE_PROGRESS_FIXTURE subprocess=true active_stdout=true final_state=true exact_exit=7 stop_on_failure=true

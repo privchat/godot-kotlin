@@ -1,0 +1,168 @@
+{
+  "ready": {
+    "exit": 0,
+    "ready": true,
+    "ssh_commands": [
+      [
+        "upload-pack",
+        "upload-pack"
+      ],
+      [
+        "upload-pack",
+        "upload-pack"
+      ]
+    ],
+    "https_requests": [],
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "38f6429250080ca022011ca071a3844edafb09d7",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "edb20faab136fba01070a854e3e28d8dd5a08d1c",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "mixed-https": {
+    "exit": 0,
+    "ready": true,
+    "ssh_commands": [
+      [
+        "upload-pack",
+        "upload-pack"
+      ]
+    ],
+    "https_requests": [
+      [
+        "authentication_required",
+        "GET"
+      ],
+      [
+        "authenticated",
+        "GET"
+      ],
+      [
+        "authenticated",
+        "POST"
+      ],
+      [
+        "authentication_required",
+        "GET"
+      ],
+      [
+        "authenticated",
+        "GET"
+      ],
+      [
+        "authenticated",
+        "POST"
+      ]
+    ],
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "0ddb53744a09b0773bcbfa9fa046fdced3e336fd",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "20e5b377a7ab0f33e959abe063255d7e3bd51574",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "missing-endpoint": {
+    "exit": 0,
+    "ready": false,
+    "ssh_commands": [
+      [],
+      []
+    ],
+    "https_requests": [],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "duplicate-endpoint": {
+    "exit": 0,
+    "ready": false,
+    "ssh_commands": [
+      [],
+      []
+    ],
+    "https_requests": [],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "legacy-conflict": {
+    "exit": 0,
+    "ready": false,
+    "ssh_commands": [
+      [],
+      []
+    ],
+    "https_requests": [],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "crossed-host-key": {
+    "exit": 0,
+    "ready": false,
+    "ssh_commands": [
+      [
+        "upload-pack",
+        "upload-pack"
+      ],
+      []
+    ],
+    "https_requests": [],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "crossed-identity": {
+    "exit": 0,
+    "ready": false,
+    "ssh_commands": [
+      [
+        "upload-pack",
+        "upload-pack"
+      ],
+      []
+    ],
+    "https_requests": [],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "wrong-advertised-pin": {
+    "exit": 0,
+    "ready": false,
+    "ssh_commands": [
+      [
+        "upload-pack",
+        "upload-pack"
+      ],
+      [
+        "upload-pack"
+      ]
+    ],
+    "https_requests": [],
+    "git_control": [],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  }
+}

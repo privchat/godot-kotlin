@@ -98,10 +98,16 @@ def main():
         steps = [*steps, ["parity/editor_tooling.py", "--analysis-api-dir", jars],
                  ["parity/editor_arity_bounds.py", "--analysis-api-dir", jars]]
     result_file = logs / "ci-results.json"
+    staged_result = result_file.with_suffix(".json.tmp")
+
+    def save_results():
+        staged_result.write_text(json.dumps(results, indent=2) + "\n")
+        staged_result.replace(result_file)
+
     results.update(passed=False, state="running", planned_steps=len(steps))
-    result_file.write_text(json.dumps(results, indent=2) + "\n")
+    save_results()
     for step in steps:
-        command = [sys.executable] + [part.replace("{tools}", args.tools) for part in step]
+        command = [sys.executable, "-u"] + [part.replace("{tools}", args.tools) for part in step]
         if step[0] == "parity/csharp_reference.py":
             name = "ci-csharp-reference"
         elif step[0] == "parity/editor_tooling.py":
@@ -111,17 +117,22 @@ def main():
         else:
             name = "ci-" + "-".join(step[:2]).replace(".py", "")
         started = time.time()
-        with open(logs / (name + ".log"), "w") as out:
+        details = {"command": " ".join(step), "log": f"logs/development/{name}.log"}
+        results["active_step"] = {**details, "started_unix_seconds": round(started)}
+        save_results()
+        print(f"{details['command']}: started", flush=True)
+        with open(ROOT / details["log"], "w") as out:
             code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
-        results["steps"].append({"command": " ".join(step), "exit": code, "seconds": round(time.time() - started),
-                                 "log": f"logs/development/{name}.log"})
-        print(f"{' '.join(step)}: exit {code} ({round(time.time() - started)} s)", flush=True)
-        result_file.write_text(json.dumps(results, indent=2) + "\n")
+        results.pop("active_step")
+        elapsed = round(time.time() - started)
+        results["steps"].append({**details, "exit": code, "seconds": elapsed})
+        print(f"{details['command']}: exit {code} ({elapsed} s)", flush=True)
+        save_results()
         if code != 0:
             break
     results["passed"] = len(results["steps"]) == len(steps) and all(step["exit"] == 0 for step in results["steps"])
     results["state"] = "finished"
-    result_file.write_text(json.dumps(results, indent=2) + "\n")
+    save_results()
     print("CI_RESULT", "passed" if results["passed"] else "failed")
     return 0 if results["passed"] else 1
 

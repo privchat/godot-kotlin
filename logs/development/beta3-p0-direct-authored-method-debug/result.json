@@ -1,0 +1,918 @@
+{
+  "base": "f4d332c62b21acd804f9d189e5030993d9e30e7d",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "candidate_build_exit": 0,
+  "baseline_library_origin": "R123 verified Native candidate source, unchanged arity_store.kt",
+  "library_sha256": {
+    "before": "83b589cd30e4af4f78b51bf2a8a6cdfa38ec26b7e99fa21fac80e53772b1b89b",
+    "after": "19a59757ea8834440ebdf546f2198d4b8e380e0c7eeef135fad30f7f20906a19"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "f3b0463304da3f4aa87154801d029965854bd86ba1720f70685be6e9ab2a745d",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "5e6bf07ec7867feb013b43eceb29ec914a6490d3f0105f25189a7710e6ae6672",
+    "binding/src/scripts/kotlin/arity_store.kt": "06e520b537c475c527aca2a3272c3113bd16dd19401fdfa152b7d56ec6d07df5",
+    "dev.py": "9f1e4488e5600969a9ea998dacb7e8e38c8e79f833aa3bdcf20e5f1d9dd3a408",
+    "parity/debugger_authored_conditions.py": "a40858fb0ade4be31040ef569cc101cbf63852e52670c6bb720caffe2dbbf24f"
+  },
+  "artifact_sha256": {
+    "DirectMethodIr.java": "bd0cc1f56d84d31e5967c9b772b4f64ae39d44655a26e83f61f500224d73b1cf",
+    "Fixture.kt": "e467f9178536eaf300cc00c7caaac843a8b81dc37e62555da166c2b69486728c",
+    "README.md": "877a172cd671e81f3caff483fc9d49ad877b9f64274facce896aef9fe80150e8",
+    "after-build.log": "c77966b2523f427d30310ded7d0afd1dbd92a889d9388c1f449d8291d159c15e",
+    "authored-conditions-engine.log": "699afc85c2f555acce02d63a676971cab6ed791fb66d67878a592c9ecf59bf05",
+    "authored-conditions.log": "f468f95ba8e4bf62403c1530bf7f7fa852e4e644ceb2aea0e11ef7ead48b1f38",
+    "before-engine.log": "8c086740a29d4857eeddf1a8131e9d71fd977bbf15963034f7da52cfbb609e7f",
+    "before-repro.py": "d5008e0be55b0688cc2cc6875cad21e092d0c18415bcd3e35642985913d8098c",
+    "before.log": "55aba3b96b7a051142a5e2e34cfe1a4c5c83afa29f0dc76702536e5b1d4d134a",
+    "direct-method-entry-engine.log": "3e16dbd8a22605e0324347baec7b03fe4860095c4f32737f1ab34c3a86f07392",
+    "direct-method-entry.log": "a5bbc75cf640d86f0efff27663621b0ff44493e84207dbf41cc02251be5f55a7",
+    "direct-method-nested-engine.log": "90c3c277365875df564e1ab03775a0f8dc9ea593626bc4125700453b4af19ae5",
+    "direct-method-nested.log": "8dc9cc5cf106310dcb15475ac3e730f99b1f0d68b60e1ca0af9995d2162d8a88",
+    "direct-method-next-engine.log": "76c8debc774a7c839851c7278cc22b374670eebe08ae80396c738293b3524b4c",
+    "direct-method-next.log": "80d382b5b587a084e5a859238100c887e551aefe05b8031ca6e39cc5395cbccd",
+    "direct-method-step-engine.log": "055ffc74af01584bbb5600d33be4e93566005466cce1ced9b1ebbfba7254cd8f",
+    "direct-method-step.log": "740563ebb48d4bb8d889d001de8acab64f75ab402771b5a24f082192cb49f81f",
+    "disabled-engine.log": "ff12aab9cdba372399dd27b6c11e10f49a8682e3340b1793ce20972b060f9331",
+    "disabled.gd": "bda96dfaff193e0749ca1633b5f3a4817149300abc3d4fb0da19d2497594389c",
+    "ir-span-witness.log": "96aa6ff0148cb83f73fadfcef2fdb0e1fec51bd43f47f628b32b515a4c8613a4",
+    "next-repro.py": "79bc1f81e7b11163979168204a1fa63f1f0dde72aaf589518b489a90c33e16cf",
+    "property-backing-field-compounds-engine.log": "3c1724a57075bbbd6daabb790c0a0ef3564411a46fd5dea8bdd8949776194b5c",
+    "property-backing-field-compounds.log": "996b4f61f9d266867a8317492d5ddc5900f6fb2a3c69e19a894b31dfc19eeee4",
+    "property-declared-inline-math-accessors-engine.log": "04baba203f5c8dc9e26701d8d618dc06d3df617aefe3ecff940a66b560e84587",
+    "property-declared-inline-math-accessors.log": "27d388c40498fe858bd55cd99f61c51dc0ffce9c2be803e5d7b3eec8f9de5d99",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  },
+  "before": {
+    "runner_exit": 1,
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "returns": [
+      "script=ArityStore marks=0 plain=6",
+      6
+    ],
+    "cleanup": {
+      "instance_create": 1,
+      "instance_free": 1,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "slot_alloc": 75,
+      "slot_destroyed": 75
+    },
+    "frames": [
+      [
+        "res://scripts/arity_store.kt",
+        119,
+        "kotlin_state"
+      ],
+      [
+        "res://scripts/arity_store.kt",
+        74,
+        "arity_plain"
+      ]
+    ],
+    "full_stacks": [
+      [
+        3,
+        "res://scripts/arity_store.kt",
+        119,
+        "kotlin_state"
+      ],
+      [
+        3,
+        "res://scripts/arity_store.kt",
+        74,
+        "arity_plain"
+      ]
+    ],
+    "observed_locals": [
+      {},
+      {
+        "x": 3
+      }
+    ]
+  },
+  "results": {
+    "direct-method-entry": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "script=ArityStore marks=0 plain=6",
+        6
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 121,
+        "slot_destroyed": 121
+      },
+      "frames": [
+        [
+          "res://scripts/arity_store.kt",
+          119,
+          "kotlin_state"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          74,
+          "arity_plain"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          74,
+          "arity_plain"
+        ]
+      ],
+      "full_stacks": [
+        [
+          3,
+          "res://scripts/arity_store.kt",
+          119,
+          "kotlin_state"
+        ],
+        [
+          6,
+          "res://scripts/arity_store.kt",
+          74,
+          "arity_plain",
+          "res://scripts/arity_store.kt",
+          119,
+          "kotlin_state"
+        ],
+        [
+          3,
+          "res://scripts/arity_store.kt",
+          74,
+          "arity_plain"
+        ]
+      ],
+      "observed_locals": [
+        {
+          "directTrace": ""
+        },
+        {
+          "directTrace": "",
+          "x": 3
+        },
+        {
+          "directTrace": "",
+          "x": 3
+        }
+      ]
+    },
+    "direct-method-step": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "script=ArityStore marks=0 plain=6"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 88,
+        "slot_destroyed": 88
+      },
+      "frames": [
+        [
+          "res://scripts/arity_store.kt",
+          119,
+          "kotlin_state"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          74,
+          "arity_plain"
+        ]
+      ],
+      "full_stacks": [
+        [
+          3,
+          "res://scripts/arity_store.kt",
+          119,
+          "kotlin_state"
+        ],
+        [
+          6,
+          "res://scripts/arity_store.kt",
+          74,
+          "arity_plain",
+          "res://scripts/arity_store.kt",
+          119,
+          "kotlin_state"
+        ]
+      ],
+      "observed_locals": [
+        {
+          "directTrace": ""
+        },
+        {
+          "directTrace": "",
+          "x": 3
+        }
+      ]
+    },
+    "direct-method-nested": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "12:54:98:8:true:87:ba"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 346,
+        "slot_destroyed": 346
+      },
+      "frames": [
+        [
+          "res://scripts/arity_store.kt",
+          123,
+          "arity_debug_named"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          125,
+          "arity_debug_nested"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          123,
+          "arity_debug_named"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          127,
+          "arity_debug_throwing"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          123,
+          "arity_debug_named"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          149,
+          "arity_debug_direct"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/arity_store.kt",
+          123,
+          "arity_debug_named",
+          "res://scripts/arity_store.kt",
+          139,
+          "arity_debug_direct"
+        ],
+        [
+          6,
+          "res://scripts/arity_store.kt",
+          125,
+          "arity_debug_nested",
+          "res://scripts/arity_store.kt",
+          141,
+          "arity_debug_direct"
+        ],
+        [
+          9,
+          "res://scripts/arity_store.kt",
+          123,
+          "arity_debug_named",
+          "res://scripts/arity_store.kt",
+          125,
+          "arity_debug_nested",
+          "res://scripts/arity_store.kt",
+          141,
+          "arity_debug_direct"
+        ],
+        [
+          6,
+          "res://scripts/arity_store.kt",
+          127,
+          "arity_debug_throwing",
+          "res://scripts/arity_store.kt",
+          143,
+          "arity_debug_direct"
+        ],
+        [
+          6,
+          "res://scripts/arity_store.kt",
+          123,
+          "arity_debug_named",
+          "res://scripts/arity_store.kt",
+          148,
+          "arity_debug_direct"
+        ],
+        [
+          3,
+          "res://scripts/arity_store.kt",
+          149,
+          "arity_debug_direct"
+        ]
+      ],
+      "observed_locals": [
+        {
+          "directTrace": "ba",
+          "first": 1,
+          "second": 2
+        },
+        {
+          "directTrace": "ba",
+          "first": 5
+        },
+        {
+          "directTrace": "ba",
+          "first": 5,
+          "second": 4
+        },
+        {
+          "directTrace": "ba",
+          "value": -1
+        },
+        {
+          "directTrace": "ba",
+          "first": 8,
+          "second": 7
+        },
+        {
+          "caught": true,
+          "defaulted": 8,
+          "directTrace": "ba",
+          "elsewhere": 98,
+          "final": 87,
+          "nested": 54,
+          "ordered": 12
+        }
+      ]
+    },
+    "direct-method-next": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "12:54:98:8:true:87:ba"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 240,
+        "slot_destroyed": 240
+      },
+      "frames": [
+        [
+          "res://scripts/arity_store.kt",
+          148,
+          "arity_debug_direct"
+        ],
+        [
+          "res://scripts/arity_store.kt",
+          149,
+          "arity_debug_direct"
+        ]
+      ],
+      "full_stacks": [
+        [
+          3,
+          "res://scripts/arity_store.kt",
+          148,
+          "arity_debug_direct"
+        ],
+        [
+          3,
+          "res://scripts/arity_store.kt",
+          149,
+          "arity_debug_direct"
+        ]
+      ],
+      "observed_locals": [
+        {
+          "caught": true,
+          "defaulted": 8,
+          "directTrace": "ba",
+          "elsewhere": 98,
+          "nested": 54,
+          "ordered": 12
+        },
+        {
+          "caught": true,
+          "defaulted": 8,
+          "directTrace": "ba",
+          "elsewhere": 98,
+          "final": 87,
+          "nested": 54,
+          "ordered": 12
+        }
+      ]
+    },
+    "property-backing-field-compounds": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "ABFCDEUA:2:1:24:false",
+        "aBFCUA:15:1:24:true"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 8633,
+        "slot_destroyed": 8633
+      },
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10871,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10871,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter",
+          "res://scripts/break_store.kt",
+          10906,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10853,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10858,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10862,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10865,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10866,
+          "set compoundWriteValue",
+          "res://scripts/break_store.kt",
+          10899,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10880,
+          "set compoundWriteCounter",
+          "res://scripts/break_store.kt",
+          10906,
+          "kotlin_debug_backing_field_compounds"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10907,
+          "kotlin_debug_backing_field_compounds"
+        ]
+      ],
+      "observed_locals": [
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {
+          "caught": false
+        },
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {
+          "caught": true
+        }
+      ]
+    },
+    "property-declared-inline-math-accessors": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "5:9:12:22:0.5:false",
+        "2:2:12:22:-1.0:true"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 5658,
+        "slot_destroyed": 5658
+      },
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          10921,
+          "set inlineCameraOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10916,
+          "get inlineCameraOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10917,
+          "get inlineCameraOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10928,
+          "get inlineMaterialTint"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10947,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10921,
+          "set inlineCameraOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10916,
+          "get inlineCameraOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10917,
+          "get inlineCameraOffset"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10928,
+          "get inlineMaterialTint"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10947,
+          "kotlin_debug_inline_math_accessors"
+        ]
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10921,
+          "set inlineCameraOffset",
+          "res://scripts/break_store.kt",
+          10938,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10916,
+          "get inlineCameraOffset",
+          "res://scripts/break_store.kt",
+          10945,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10917,
+          "get inlineCameraOffset",
+          "res://scripts/break_store.kt",
+          10945,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10928,
+          "get inlineMaterialTint",
+          "res://scripts/break_store.kt",
+          10946,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10947,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10921,
+          "set inlineCameraOffset",
+          "res://scripts/break_store.kt",
+          10938,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10916,
+          "get inlineCameraOffset",
+          "res://scripts/break_store.kt",
+          10945,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10917,
+          "get inlineCameraOffset",
+          "res://scripts/break_store.kt",
+          10945,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10928,
+          "get inlineMaterialTint",
+          "res://scripts/break_store.kt",
+          10946,
+          "kotlin_debug_inline_math_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10947,
+          "kotlin_debug_inline_math_accessors"
+        ]
+      ],
+      "observed_locals": [
+        {},
+        {},
+        {},
+        {},
+        {
+          "caught": false
+        },
+        {},
+        {},
+        {},
+        {},
+        {
+          "caught": true
+        }
+      ]
+    },
+    "authored-conditions": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "1:2:ia",
+        "0:4:iab",
+        "0:8:iab"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 4584,
+        "slot_destroyed": 4584
+      },
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          3186,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3191,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3186,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3191,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3192,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3186,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3191,
+          "kotlin_multiline_boolean_calls"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          3192,
+          "kotlin_multiline_boolean_calls"
+        ]
+      ],
+      "full_stacks": [],
+      "observed_locals": [
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {}
+      ]
+    }
+  },
+  "disabled_control": {
+    "game_exit": 0,
+    "debugger_attached": false,
+    "returns": [
+      "script=ArityStore marks=0 plain=6",
+      "12:54:98:8:true:87:ba"
+    ]
+  }
+}

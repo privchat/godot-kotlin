@@ -71,6 +71,14 @@
 
 - 官方 beta3 的同一干净提交通过限定构造器导航、后备字段复合赋值单步、分端点 SOCKS 和高级场景导入四项回归。 [联合验收](../logs/development/beta3-p0-round123-combined/manifest.json)
 
+- 远端候选 `cacaa5ef0` 的 Kotlin/Native 门禁通过。Debug 与 Release 各通过 64 个导出场景及无库拒绝，两个包的 PCK 摘要相同。 [实跑](../logs/development/beta3-p0-round123-exports/manifest.json)
+
+- 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
+
+- 真实远程调试进入同实例直接调用的已核验普通 Kotlin 方法。覆盖未设断点时进入和返回调用方、三层调用栈、命名实参顺序、抛错清理及无调试对照。 [实跑](../logs/development/beta3-p0-direct-authored-method-debug/result.json)
+
+- Kotlin 与官方 C# 通过 TextServerExtension 的真实接口注册、字体栅格化选项读写和 RID 清理。Kotlin 额外拒绝四类枚举的越界结果并保留原生缺省。 [C# 对照](../logs/development/beta3-p0-round124-combined/font-policy-result.json)
+
 - 多 HTTPS 子模块对象预检可为每个端点单独授权匿名回环 SOCKS5 或 SOCKS5h。独立 DNS 路由、交叉路由拒绝、TLS 校验和 Git 状态保全均通过。 [VCS 验收](../logs/development/beta3-p0-submodule-multiple-https-socks/manifest.json)
 
 - 子模块组可通过独立主机密钥和身份的固定 SSH 端点预检对象，并可与 HTTPS 混用。官方 beta3 的真实编辑器菜单验证固定分支与树、授权拒绝和本地 Git 状态保全。 [无头验收](../logs/development/beta3-p0-submodule-pinned-ssh/manifest.json)

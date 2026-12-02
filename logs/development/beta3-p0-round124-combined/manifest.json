@@ -1,0 +1,55 @@
+{
+  "headless": true,
+  "clean_checkout": "1c577e8e82e2f42d86052b0c7707a190c2233077",
+  "exits": {
+    "remote_debugger": 0,
+    "git_pinned_ssh_group": 0,
+    "codeedit": 0,
+    "csharp_kotlin_font_rasterization": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "1d932444595f18e61e9131281f37cd9b43c267936cb890fa9ac23aa532ee5914",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "font-policy-result.json": "6fe5bfd50366348d8191f9b9cfc03d5007b3a7f317785e506917e3ef3eae8023",
+    "git.json": "721a45ba7c8f3be560a954d3253801fa61aebff01d7bd41f4215fd7b2ecab3a1",
+    "raw-logs.zip": "489f4ad0f5497baa0bf7678851e298701733d0627d9d8cd20b240de87cfbfdef",
+    "font-baseline.zip": "7d4678fedbb0150e9c08d55d2518fcb2996948b5cc007889d3be68338128e082",
+    "ci-live-progress.log": "b4a58060e2fbd1fee60ceb0a33e97c1d2c1fa81ce1198eec21ccd245bf4d35e0"
+  },
+  "archived_log_sha256": {
+    "build.log": "3db26777ff2e5bf1149a12ce0f610bbb826af16df219b6f82d4803d44fc14a90",
+    "codeedit.log": "7020a7ff960285f3a84ad624687f975ec952e909a5b6613008a5a9c48b9dd3d9",
+    "debugger.log": "c1cdb3c6195e8696422d0fb3a7a90d2026e8604d6c34c0216e1add6c370ff911",
+    "direct-method-entry-engine.log": "7cedc0713f1834146f563d40bf15fb5fcae2252e614d31eae9066f0794f02224",
+    "direct-method-nested-engine.log": "90c3c277365875df564e1ab03775a0f8dc9ea593626bc4125700453b4af19ae5",
+    "direct-method-step-engine.log": "51fe58b5d7976ec2cf268a97143acdacb2d9b48d8af5c93cfe35a6c37e69268d",
+    "font-policy-logs/csharp-reference-codesign.log": "ea903c628da7de115d3166cde923221866c1683711c308a6022b0a3446ca44f6",
+    "font-policy-logs/csharp-reference-font-rasterization-policy-csharp.log": "c2fba0223c27339c85ed44e7201b738da62126d41e79ff6d1773600f17d13bc7",
+    "font-policy-logs/csharp-reference-font-rasterization-policy-kotlin.log": "f8f345bb2b0c05e90a511d363e6c538450fa5d5a523f0ee3e4d3499f522fd8de",
+    "font-policy.log": "72cc15365b04eb33defbed1a68ffc4ffc80fea26947a758ba1d069c9e543f4e4",
+    "git.log": "97d5acdce5811aa08b46d2662969d249365baa7e0b96972afbfbcf702ef90fe9",
+    "kbudgetreceiverspine.log": "1302df02425cbe703ebdff723de6922470ac5c0fab975880dc59298504459252",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  },
+  "font_baseline": {
+    "commit": "cacaa5ef0194219030cde61768fad3a137fbdf26",
+    "baseline_rebuilt_with_new_probe_only": true,
+    "invalid_return_cases": 6,
+    "kotlin_exit": 1,
+    "csharp_control_exit": 0,
+    "zip_members_sha256": {
+      "kotlin-before.log": "951f4e7580a471a649b2f372571d212f734f879eb7ad0442fbbe0fe5186ab6dc",
+      "kotlin-before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "before-build.log": "c59c3018c68263541fc7a09e1d1a3f8210edbf26aacfe4aa22a0c7dd533cd7c9",
+      "csharp-canonical.log": "6001ae29a79187ade5f017e3f677ccf5f641c621e22f97168d203fd6ec0cb3c6",
+      "csharp-canonical.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "validated_ci_progress": {
+    "actual_subprocess": true,
+    "active_output": true,
+    "expected_child_exit": 7
+  }
+}
