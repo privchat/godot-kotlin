@@ -2239,12 +2239,12 @@ def check_linked_push(engine, scratch, extension, *, cases=None):
 
 
 @contextmanager
-def linked_https_source(home, first_authenticated=None):
+def linked_https_source(home, first_authenticated=None, *, host="127.0.0.1"):
     token = secrets.token_hex(20)
     helper = home / "linked-origin-helper"
     helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
     helper.chmod(0o700)
-    with https_backend(home, token, "127.0.0.1", first_authenticated=first_authenticated) as (origin, ca, requests):
+    with https_backend(home, token, host, first_authenticated=first_authenticated) as (origin, ca, requests):
         url = f"{origin}/authorized.git"
         yield url, {"GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL": url, "GODOT_KOTLIN_VCS_HTTPS_CA_FILE": str(ca),
                     "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}, requests, token

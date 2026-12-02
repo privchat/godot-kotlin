@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Official editor proof for a group with two independent HTTPS Git endpoints."""
+import argparse
+from contextlib import ExitStack
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+from editor_vcs import ROOT, SUBMODULE_PREFLIGHT_MENU_PROBE, git, prepare, run
+from editor_vcs_advanced import linked_https_source
+
+
+CA = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
+HELPER = "GODOT_KOTLIN_VCS_HTTPS_HELPER"
+URL = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
+HTTPS_GROUP = "GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS"
+NETWORK_GROUP = "GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES"
+AUTHOR = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+CASES = ("ready", "ungranted-url", "duplicate-url", "legacy-conflict", "wrong-helper",
+         "untrusted-endpoint", "redirect", "wrong-branch")
+
+
+def control(scratch, urls, grants, ca_bundle, original, targets):
+    """Real Git independently authenticates each origin and fetches its pinned branch."""
+    proof = []
+    for index, (url, (branch, pinned)) in enumerate(zip(urls, targets, strict=True)):
+        repo = scratch / f"control-{index}"
+        git(scratch, "init", "--bare", "--quiet", str(repo))
+        options = ("-c", "http.sslVerify=true", "-c", f"http.sslCAInfo={ca_bundle}",
+                   "-c", "http.followRedirects=false", "-c", "credential.helper=",
+                   "-c", f"credential.{url}.helper={grants[index][HELPER]}", "-c", "credential.useHttpPath=true")
+        remote = git(repo, *options, "ls-remote", "--exit-code", "--refs", "--", url, f"refs/heads/{branch}").strip()
+        assert remote == f"{pinned}\trefs/heads/{branch}"
+        git(repo, *options, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", url, pinned)
+        git(repo, "merge-base", "--is-ancestor", original, pinned)
+        git(repo, "rev-list", "--objects", "--quiet", "--missing=error", f"{pinned}^{{tree}}")
+        proof.append({"branch": branch, "commit": pinned, "verified_exact_objects": True, "exit": 0})
+    return proof
+
+
+def verify_case(engine, root, extension, case):
+    seed = root / "seed"
+    seed.mkdir(parents=True)
+    git(seed, "init", "-qb", "main")
+    (seed / "asset.txt").write_bytes(b"before\0")
+    git(seed, "add", "--", "asset.txt")
+    git(seed, *AUTHOR, "commit", "-qm", "Original")
+    original = git(seed, "rev-parse", "HEAD").strip()
+
+    source = root / "source"
+    git(root, "clone", "-q", "--no-hardlinks", str(seed), str(source))
+    targets = []
+    for branch in ("first-pin", "second-pin"):
+        git(source, "switch", "-qc", branch, original)
+        (source / "asset.txt").write_bytes(f"incoming {branch}\0".encode())
+        git(source, *AUTHOR, "commit", "-qam", f"Incoming {branch}")
+        targets.append((branch, git(source, "rev-parse", "HEAD").strip()))
+
+    project = root / "project"
+    prepare(project, extension, False)
+    git(project, "init", "-qb", "main")
+    paths = ("first", "second")
+    homes = []
+    for path, (branch, pinned), (other, _) in zip(paths, targets, reversed(targets), strict=True):
+        git(project, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(seed), path)
+        git(project, "update-index", "--cacheinfo", "160000", pinned, path)
+        home = root / f"server-{path}"
+        home.mkdir()
+        bare = home / "authorized.git"
+        git(root, "clone", "--bare", "-q", "--no-hardlinks", str(source), str(bare))
+        git(bare, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
+        git(bare, "update-ref", "-d", f"refs/heads/{other}")
+        homes.append(home)
+    git(project, *AUTHOR, "commit", "-qm", "Record exact Gitlinks")
+    shutil.copytree(ROOT / "editor-addons/kotlin-buffer-diff", project / "addons/kotlin-buffer-diff")
+    (project / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_MENU_PROBE)
+    ready = case == "ready"
+    fixture = "multi-https-" + case
+    (project / "submodule-checkout.json").write_text(json.dumps({
+        "case": fixture, "paths": paths, "expected": ready, "authorized": True,
+    }))
+    private_probes = root / "private-probes"
+    private_probes.mkdir()
+    repositories = (project, *(project / path for path in paths), *(home / "authorized.git" for home in homes))
+    admins = [Path(git(repo, "rev-parse", "--absolute-git-dir").strip()) for repo in repositories]
+    protected = [admin / name for admin in admins for name in ("HEAD", "index", "config", "FETCH_HEAD", "logs/HEAD")]
+    protected += [project / path / "asset.txt" for path in paths]
+
+    def snapshot():
+        metadata = tuple((path.stat().st_ino, path.read_bytes()) if path.exists() else None for path in protected)
+        refs = tuple(git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories)
+        objects = tuple(git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
+                        for repo in repositories)
+        return metadata, refs, objects
+
+    with ExitStack() as stack:
+        first, second = (stack.enter_context(linked_https_source(home, host=host))
+                         for home, host in zip(homes, ("127.0.0.1", "::1"), strict=True))
+        urls = [first[0], second[0]]
+        grants = [first[1], second[1]]
+        requests = (first[2], second[2])
+        assert urls[0].split("/")[2] != urls[1].split("/")[2]
+        bundle = root / "bundle.pem"
+        bundle.write_bytes(Path(grants[0][CA]).read_bytes() + Path(grants[1][CA]).read_bytes())
+        git_control = control(root, urls, grants, bundle, original, targets) if ready else []
+        if git_control:
+            print("VCS_MULTI_HTTPS_NATIVE " + json.dumps(git_control), flush=True)
+        for request_log in requests:
+            request_log.clear()
+        if case == "redirect":
+            urls[1] = urls[1].replace("/authorized.git", "/redirect.git")
+        for path, url in zip(paths, urls, strict=True):
+            git(project, "config", "--local", f"submodule.{path}.url", url)
+        options = {
+            CA: grants[0][CA] if case == "untrusted-endpoint" else str(bundle),
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+            "TMPDIR": str(private_probes),
+        }
+        entries = [f"{url}\t{grant[HELPER]}" for url, grant in zip(urls, grants, strict=True)]
+        if case == "ungranted-url":
+            entries.pop()
+        elif case == "duplicate-url":
+            entries.append(entries[0])
+        elif case == "legacy-conflict":
+            options[URL] = urls[0]
+        elif case == "wrong-helper":
+            entries[1] = f"{urls[1]}\t{grants[0][HELPER]}"
+        options[HTTPS_GROUP] = "\n".join(entries)
+        pins = [f"{url}\t{branch}\t{pinned}" for url, (branch, pinned) in zip(urls, targets, strict=True)]
+        if case == "wrong-branch":
+            pins[1] = pins[1].replace("second-pin", "first-pin")
+        options[NETWORK_GROUP] = "\n".join(pins)
+        before = snapshot()
+        assert all(pinned not in objects for (_, pinned), objects in zip(targets, before[2][1:3], strict=True)), case
+        try:
+            result = run(engine, project, "--editor", write=True, launch_options=options, timeout=65)
+        finally:
+            assert snapshot() == before and not any(private_probes.iterdir()), case
+        assert all(server[3] not in result["output"] for server in (first, second)), case
+        marker = f"VCS_SUBMODULE_PREFLIGHT_MENU case={fixture} ready={str(ready).lower()} cancelled=false result=true cleanup=true"
+        assert marker in result["output"] and "ERROR:" not in result["output"], case
+        if ready:
+            assert all(("authenticated", "GET") in log and ("authenticated", "POST") in log for log in requests), case
+        elif case in ("ungranted-url", "duplicate-url", "legacy-conflict"):
+            assert not any(requests), case
+        elif case == "wrong-helper":
+            assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case
+        elif case == "untrusted-endpoint":
+            assert requests[0] and not requests[1], case
+        elif case == "redirect":
+            assert requests[1] == [("redirect", "GET")], case
+        else:
+            assert ("authenticated", "GET") in requests[1], case
+
+    return {"exit": result["exit"], "ready": ready, "distinct_authorities": 2,
+            "git_control": git_control, "https_requests": requests, "git_unchanged": True, "private_probes_removed": True}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
+    parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
+    parser.add_argument("--case", choices=CASES)
+    parser.add_argument("--evidence", type=Path)
+    args = parser.parse_args()
+    engine = args.godot_app.resolve() / "Contents/MacOS/Godot"
+    assert engine.is_file()
+    with tempfile.TemporaryDirectory(prefix="godot-group-https-") as scratch:
+        results = {}
+        for case in (args.case,) if args.case else CASES:
+            results[case] = verify_case(engine, Path(scratch).resolve() / case, args.extension_dir.resolve(), case)
+            print(f"VCS_SUBMODULE_MULTI_HTTPS case={case} ready={str(results[case]['ready']).lower()} preserved=true", flush=True)
+    if args.evidence:
+        args.evidence.write_text(json.dumps(results, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

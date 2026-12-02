@@ -1,0 +1,527 @@
+{
+  "source_base": "11bf49588b9e05ef815b6f994d8ad85b513d8366",
+  "source_patch_sha256": "c6d940209e67dc16d648dd67645f387c104da0b205d84134a2c036ba1bff246d",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "06a644e73f5d83656fdd3accace5c18e1099adc3bdc3d388272a89ca97cf2e4b",
+    "dev.py": "674d79632aac014902a7eb6ebba7957c95a96e51d2b5546d735fd5ddc37ad97b",
+    "docs/LINKED_PULL_RECOVERY.md": "e5c847229f1f7677aaee61b3a0d724e1b9b2f3cace6d44f90ceaae0d395def2d",
+    "parity/editor_vcs_multi_https.py": "802491fcbdb29034d043c2dd2e86cd1e4f34ffd10496a1a125448d8c81790e2b",
+    "parity/editor_vcs_advanced.py": "fa5a11fa36260290b14f9efb4f03fb998cb35f4934c51401bc390298d2c0a886"
+  },
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "stock_native_build_base": "becedb9dccc35725331a82fc9d299cfa638836a2",
+    "stock_native_debug_sha256": "998474f021494d8f7cd43cd09f9d2a2cdb1689bd632e28b883f29b4910ce45c9",
+    "stock_base_fixture_differences": [
+      "binding/src/scripts/kotlin/kotlin_audio_parameters.kt",
+      "binding/src/scripts/kotlin/kotlin_probe_audio_playback.kt"
+    ],
+    "candidate_native_debug_sha256": "79613610edec31df09aef0c203dc2b51381f4bed6ff5f7e78dff86dc07d18ab2"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "commands": {
+    "candidate": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --evidence <json>",
+    "stock": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --case ready <stock bundle paths>",
+    "legacy": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs.py --submodule-network-https-only --evidence <json>"
+  },
+  "run_exits": {
+    "stock-tools-final-bundle": 1,
+    "build": 0,
+    "candidate-tools": 0,
+    "control-one-https": 0
+  },
+  "stock_native_git_control": [
+    {
+      "branch": "first-pin",
+      "commit": "7f79ee7b1beafafc8889b7de0fc0bfbfeba03482",
+      "verified_exact_objects": true,
+      "exit": 0
+    },
+    {
+      "branch": "second-pin",
+      "commit": "6f1452871a3e1de98dd9cbe603cc141c996ead02",
+      "verified_exact_objects": true,
+      "exit": 0
+    }
+  ],
+  "candidate_tools": {
+    "ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "682fc624dd37dbeb95ba2f1ae7989d4c97706144",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "7ca4b42cad3fa83866620d88b2cc7b2a24b4d789",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ungranted-url": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "duplicate-url": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "legacy-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "wrong-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "untrusted-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "redirect": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "redirect",
+            "GET"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "wrong-branch": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "single_https_compatibility": {
+    "ready-https-mixed": {
+      "exit": 0,
+      "ready": true,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      "isolated_scratch_removed": true
+    },
+    "ready-https-both": {
+      "exit": 0,
+      "ready": true,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 1,
+      "git_unchanged": true,
+      "https_requests": [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      "isolated_scratch_removed": true
+    },
+    "https-no-ca": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [],
+      "isolated_scratch_removed": true
+    },
+    "https-no-helper": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [
+        [
+          "authentication_required",
+          "GET"
+        ]
+      ],
+      "isolated_scratch_removed": true
+    },
+    "https-different-grant": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [],
+      "isolated_scratch_removed": true
+    },
+    "https-redirect": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [
+        [
+          "redirect",
+          "GET"
+        ]
+      ],
+      "isolated_scratch_removed": true
+    },
+    "https-proxy": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [],
+      "isolated_scratch_removed": true
+    },
+    "https-wrong-branch": {
+      "exit": 0,
+      "ready": false,
+      "selected": 2,
+      "distinct_missing_targets": 2,
+      "distinct_endpoints": 2,
+      "git_unchanged": true,
+      "https_requests": [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      "isolated_scratch_removed": true
+    }
+  },
+  "logs_zip_sha256": "37b3c53a60312c740332793965c0f099042706f50548b90fb60abb9113ce56b7",
+  "log_sha256": {
+    "build.log": "57162d89c5969bf0157493deaec46c1662312f87efcd1f52d92ac86202365a26",
+    "candidate-tools.json": "8dd792f87cb35cee28b2388298b9e0926426d1749e9dd757d502ab7bbc5870c8",
+    "candidate-tools.log": "b70388904249e222f9a68cdc1809676f4705df9e1dead520fbc09596d71f4c4c",
+    "control-one-https.json": "410762dc113527c770631b7207f4d9653a61a486f814f125a1566d6627a5c1ce",
+    "control-one-https.log": "2e4252c5c81e5a6bc8d938d0d7b808abae542c119ac657913fa0fcfaa0624ce5",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "stock-tools-final-bundle.log": "53f0728a0bf23fe90f0c7213273308376d09864d15d98833975c7c70b15d78a6"
+  }
+}

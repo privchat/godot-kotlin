@@ -2244,9 +2244,30 @@ private fun isPinnedSubmoduleDaemon(url: String): Boolean {
     return (host == "127.0.0.1" || host == "[::1]") && port in 1..65535
 }
 
-private fun isPinnedSubmoduleHttps(url: String): Boolean =
-    getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY") == null &&
-        allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url
+private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
+    if (getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY") != null) return null
+    val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")?.toKString()
+    if (grants == null) {
+        return if (allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url) httpsOptions(url) else null
+    }
+    // A multi-endpoint grant assigns each helper to exactly one declared
+    // endpoint. The ordinary single-endpoint credentials are never inherited.
+    if (grants.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null ||
+        getenv("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL") != null || getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER") != null) return null
+    val rows = grants.removeSuffix("\n").split('\n')
+    if (rows.size !in 1..SUBMODULE_PREFLIGHT_LIMIT) return null
+    val endpoints = mutableMapOf<String, String?>()
+    for (row in rows) {
+        val fields = row.split('\t')
+        if (fields.size !in 1..2) return null
+        val endpoint = fields[0]
+        if (validateNetworkRemote(endpoint, httpsUrl) != endpoint || endpoints.containsKey(endpoint)) return null
+        val helper = fields.getOrNull(1)
+        if (helper != null && !validHttpsHelper(helper)) return null
+        endpoints[endpoint] = helper
+    }
+    return if (url in endpoints) httpsOptions(url, credentialHelper = endpoints[url]) else null
+}
 
 private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: String): String? {
     if (sources.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_GIT_REMOTE_URL") != null ||
@@ -2259,7 +2280,7 @@ private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: 
     val advertised = mutableSetOf<Pair<String, String>>()
     for (row in rows) {
         val (endpoint, branch, oid) = row.split('\t').takeIf { it.size == 3 } ?: return null
-        if ((!isPinnedSubmoduleDaemon(endpoint) && !isPinnedSubmoduleHttps(endpoint)) || !remoteName.matches(branch) ||
+        if ((!isPinnedSubmoduleDaemon(endpoint) && pinnedSubmoduleHttpsOptions(endpoint) == null) || !remoteName.matches(branch) ||
             !objectIdPattern.matches(oid) || oid.all { it == '0' } ||
             !advertised.add(endpoint to branch) || branches.put(endpoint to oid, branch) != null) return null
     }
@@ -2297,15 +2318,12 @@ private fun preflightPinnedSubmoduleNetwork(
     fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
         "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
     val url = configuredUrl() ?: return false
-    val protocol = when {
-        isPinnedSubmoduleDaemon(url) -> "git"
-        isPinnedSubmoduleHttps(url) -> "https"
-        else -> return false
-    }
+    val directDaemon = isPinnedSubmoduleDaemon(url)
+    val protocol = if (directDaemon) "git" else "https"
+    val security = if (directDaemon) emptyList() else pinnedSubmoduleHttpsOptions(url) ?: return false
     val pinned = target.indexed
     val branch = submoduleNetworkBranch(url, pinned) ?: return false
     if (!validBranch(checkout, branch, admin)) return false
-    val security = if (protocol == "https") httpsOptions(url) ?: return false else emptyList()
 
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return false
@@ -3329,7 +3347,9 @@ private fun trustedSocksSocket(path: String): Boolean = memScoped {
 }
 
 
-private fun httpsOptions(url: String): List<String>? {
+private fun httpsOptions(
+    url: String, credentialHelper: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString(),
+): List<String>? {
     val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
     // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
@@ -3391,7 +3411,7 @@ private fun httpsOptions(url: String): List<String>? {
         if (tlsProxy != null || loopbackDigest) config += listOf("-c", "http.proxyAuthMethod=${proxyMethod ?: "basic"}")
         config += listOf("-c", "credential.$authenticatedProxy.helper=$proxyHelper")
     }
-    getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
+    credentialHelper?.let { helper ->
         if (!validHttpsHelper(helper)) return null
         config += listOf("-c", "credential.$url.helper=$helper")
     }
