@@ -1,0 +1,13 @@
+PSI1	261	294	203	505	call	__godot_kotlin_editor_receiver_42	lexical	
+LEXICAL	0		
+EFFECTS
+NAME	Policy
+NAME	Preview
+NAME	String
+NAME	TextTicket
+NAME	Topic
+NAME	__godot_kotlin_editor_receiver_42
+NAME	enabled
+NAME	invoke
+NAME	text
+NAME	trim

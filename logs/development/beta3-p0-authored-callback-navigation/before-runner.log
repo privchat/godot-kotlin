@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r157-nav.i69RZ8/stock/parity/editor_tooling.py", line 3145, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r157-nav.i69RZ8/stock/parity/editor_tooling.py", line 3014, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetauthoredcallbacknavigation (KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT) exit 1; see /private/tmp/godot-r157-nav.i69RZ8/stock/logs/development/kbudgetauthoredcallbacknavigation.log

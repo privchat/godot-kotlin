@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+CodeEdit 中可补全已显式声明参数类型的多参数回调调用，并在正文跳转到精确成员、属性、局部声明及上下文扩展。不可见和遗漏更专用候选都保留拒绝。 [多参数菜单证据](../logs/development/beta3-p0-authored-callback-completion/result.json) [专项证据](../logs/development/beta3-p0-authored-callback-navigation/result.json)
+
 候选清单完整时，原生 CodeEdit 在接收者后的点或安全点处直接显示成员，保留原编辑并拒绝超预算遗漏声明。 [专项证据](../logs/development/beta3-p0-empty-dot-codeedit/result.json)
 
 远程调试可在存储回调处显示 StringName、NodePath 及借用 RID。检查不取得 RID 所有权，释放后无效句柄仍保持明确。 [专项证据](../logs/development/beta3-p0-detached-native-value-callbacks/result.json)

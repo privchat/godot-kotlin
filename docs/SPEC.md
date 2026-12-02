@@ -18,6 +18,10 @@
 
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
+CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性和上下文扩展。超预算编译同步核对外层调用、局部变量类型、捕获和遮蔽。不可见声明或缺少更具体候选时拒绝跳转。 [专项验收](../logs/development/beta3-p0-authored-callback-navigation/result.json)
+
+CodeEdit 可在超预算源码中按已写命名实参和多形参显式类型 lambda 的实际类型筛选候选。覆盖只读局部绑定、捕获遮蔽、可空安全调用及缺少上下文。真实确认保留实参和回调正文。类型不合或缺失候选闭包时拒绝。 [专项验收](../logs/development/beta3-p0-authored-callback-completion/result.json)
+
 官方 beta3 CodeEdit 在接收者的普通点和安全调用点后立即请求空前缀补全。已验收默认预算及超预算的跨文件推断委托链、可见扩展、隐私拒绝、输入前缀后重新收窄和确认时保留右侧注释。模型缺失可见候选时拒绝给出不完整菜单。 [专项验收](../logs/development/beta3-p0-empty-dot-codeedit/result.json)
 
 官方 beta3 CodeEdit 在大型 Gradle 工程中验证显式类型尾随 lambda 与上下文 vararg 的候选和重载。完整声明盘点正确识别嵌套注释，FIR 编译经证明的相关源码。已有实参、上下文和 lambda 原文参加每个候选检查，错误类型及不接受实参的候选被拒绝。 [专项验收](../logs/development/beta3-p0-compiler-context-closure/result.json)

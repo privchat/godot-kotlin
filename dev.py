@@ -9515,6 +9515,8 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-function-types", "kbudgetpsifunctiontypes"),
         ("editor-budget-psi-effects", "kbudgetpsieffects"),
         ("editor-budget-psi-context-types", "kbudgetpsicontexttypes"),
+        ("editor-budget-authored-callback-navigation", "kbudgetauthoredcallbacknavigation"),
+        ("editor-budget-authored-callback-completion", "kbudgetauthoredcallbackcompletion"),
         ("editor-empty-dot-completion", "kemptydotcompletion"),
         ("editor-budget-empty-dot-completion", "kbudgetemptydotcompletion"),
         ("editor-budget-psi-receiver-completion", "kbudgetpsireceivercompletion"),

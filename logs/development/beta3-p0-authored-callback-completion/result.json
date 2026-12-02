@@ -1,0 +1,112 @@
+{
+  "base": "499b72ebfb94a48cc83914bc343392aefe34ff59",
+  "source_prerequisite_patch_sha256": "5b63f4eb093bc7a987bab051a7d036a0815ee36620352f4d7c1f6857d9a44616",
+  "control_census_patch_sha256": "d47034d04fb95d75e018b8e33b73c9a749c2bc45637697a8724ca74153544848",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "94ab7e447a375d6dfbb3b6d98ca98fe7481175453b1d95ae88b1ff3a06f99008",
+  "kotlin_native": "2.4.21",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_patch_sha256": "2b25eca38f99fe003a2d8d968c880cacd0fe64a77300614dcb865bf5bae28676",
+  "sidecar_sha256": [
+    "b3602258cae6dabf7504ac6688a02b774b3c6b4952428ecab496be0222146e34",
+    "9b568df8a0894cde27267373b97693366f0c8a460f60c157895ab3181e9ab53e"
+  ],
+  "sidecar_build_exit": 0,
+  "changed_sidecar_classes": [
+    "godot/completion/SourceLookupShape$FunctionScope.class"
+  ],
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "7907cd3b6382243fed1d1843d1a0bb6e3d9ec32b2f6f7b307bf0760c52dd626a",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "973f41ce2d38a73662349a28f8d3738a30ee6f34f0ced746c2a03f5abb581913"
+  },
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetauthoredcallbackcompletion"
+      ],
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_seconds": 251.0,
+      "markers": [
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_COMPLETION menus=[false, false, false, false] confirm=false wrong_type=true omitted=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_COMPLETION_RESULT failures=1"
+      ],
+      "log": "before-engine.log"
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetauthoredcallbackcompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 102.2,
+      "markers": [
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_COMPLETION menus=[true, true, true, true] confirm=true wrong_type=true omitted=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_COMPLETION_RESULT failures=0"
+      ],
+      "log": "after-engine.log"
+    },
+    {
+      "case": "authored-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcalllambdacompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 64.6,
+      "markers": [
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=bare candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=alias candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=package candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=extension candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ordinary candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=candidate_limit refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=hidden refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ambiguous refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=incompatible refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=unclosed refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION_RESULT failures=0"
+      ],
+      "log": "authored-control-engine.log"
+    },
+    {
+      "case": "context-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/context_callback_profile.py",
+        "--compiler",
+        "--compiler-context",
+        "--only",
+        "kcompilercompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 44.8,
+      "markers": [
+        "KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=true wrong_type_refusal=true exact_lookup=true receiver_fixed_candidate=true",
+        "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT failures=0"
+      ],
+      "log": "context-control-engine.log"
+    }
+  ]
+}

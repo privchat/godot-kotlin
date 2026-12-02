@@ -135,10 +135,13 @@ public final class SourceLookupShape {
             envelope = lexical.envelope;
         }
         var containingLambda = PsiTreeUtil.getParentOfType(reference, KtLambdaExpression.class, true, KtFile.class);
+        boolean authoredCallback = containingLambda != null && lexical != null
+                && lexical.authoredLambdas.contains(containingLambda);
         if (((isType || !isCall && isSelector) && lexical == null)
                 || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
                 || !PsiTreeUtil.isAncestor(envelope, reference, false)
-                || (containingLambda != null && (lexical == null || !lexical.lazyLambdas.contains(containingLambda)))) return "";
+                || (containingLambda != null && !authoredCallback
+                    && (lexical == null || !lexical.lazyLambdas.contains(containingLambda)))) return "";
 
         var references = PsiTreeUtil.findChildrenOfType(envelope, KtNameReferenceExpression.class);
         if (references.size() > MAX_REFERENCES) return "";
@@ -192,6 +195,7 @@ public final class SourceLookupShape {
             if (lexical.delegated) out.append("DELEGATED\n");
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
             if (lexical.receiverChain) out.append("RECEIVER_CHAIN\n");
+            if (authoredCallback) out.append("AUTHORED_CALLBACK\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
@@ -218,6 +222,7 @@ public final class SourceLookupShape {
         private final TreeSet<String> chainImports = new TreeSet<>();
         private final TreeSet<String> lazyCalls = new TreeSet<>();
         private final ArrayList<KtLambdaExpression> lazyLambdas = new ArrayList<>();
+        private final ArrayList<KtLambdaExpression> authoredLambdas = new ArrayList<>();
         private int visited;
         private int typesVisited;
         private boolean visitedUse;
@@ -228,6 +233,7 @@ public final class SourceLookupShape {
         private boolean delegatedOwner;
         private boolean delegateValue;
         private boolean receiverChain;
+        private boolean authoredLambdaBody;
         private boolean write;
         private boolean instanceReceiver;
         private Binding selectedBinding;
@@ -674,6 +680,7 @@ public final class SourceLookupShape {
             var initializer = property.getInitializer();
             var declared = property.getTypeReference();
             var delegate = property.getDelegateExpression();
+            if (authoredLambdaBody && (property.isVar() || delegate != null)) return false;
             if (property.isVar() && delegate == null) return false;
             if (delegate != null) {
                 if (subject) return false;
@@ -796,6 +803,9 @@ public final class SourceLookupShape {
                 selectedBinding = bound;
             }
             if (bound != null) return true;
+            // An expected callback type can contribute an implicit receiver. Only a
+            // known lexical binding may supply an unqualified name in this closure.
+            if (authoredLambdaBody && !selector) return false;
             // These owner scopes require a clean compiler result with the complete owner closure.
             if (!selector && owner != null && !inheritance && !initialization && !genericOwner() && !delegated) return false;
             names.add(value);
@@ -809,17 +819,18 @@ public final class SourceLookupShape {
         private boolean receiver(KtExpression receiver, int depth) {
             if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
-                return instanceReceiver && explicitThis.getTargetLabel() == null;
+                return !authoredLambdaBody && instanceReceiver && explicitThis.getTargetLabel() == null;
             }
             if (receiver instanceof KtSuperExpression parent) {
                 var qualifier = parent.getSuperTypeQualifier();
-                return instanceReceiver && inheritance && parent.getTargetLabel() == null && (qualifier == null || type(qualifier));
+                return !authoredLambdaBody && instanceReceiver && inheritance && parent.getTargetLabel() == null
+                        && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
             if (receiver instanceof KtNameReferenceExpression reference) {
                 String name = reference.getReferencedName();
                 if (binding(name) != null) return name(reference, false);
-                if (owner != null || delegateValue) return false;
+                if (authoredLambdaBody || owner != null || delegateValue) return false;
                 var property = declaredDelegate(file, name);
                 if (property != null) {
                     delegateOperators(property);
@@ -880,35 +891,36 @@ public final class SourceLookupShape {
         }
 
         private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
-            // A lambda can provide an implicit receiver. This proof only models an
-            // explicitly typed parameter or a single qualified use of that parameter.
             var list = call.getValueArgumentList();
             var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
-            if (callee != use || call.getLambdaArguments().size() != 1 || !call.getTypeArguments().isEmpty()
-                    || arguments.size() > 16 || !name(callee, true)) return false;
+            if (call.getLambdaArguments().size() != 1 || !call.getTypeArguments().isEmpty()
+                    || arguments.size() > 16) return false;
             var lambda = call.getLambdaArguments().get(0).getLambdaExpression();
-            if (lambda == null || lambda.getValueParameters().size() != 1 || lambda.getBodyExpression() == null) return false;
+            if (lambda == null || lambda.getBodyExpression() == null
+                    || (callee != use && !containsUse(lambda.getBodyExpression(), use))
+                    || !name(callee, true)) return false;
+            var parameters = lambda.getValueParameters();
+            if (parameters.isEmpty() || parameters.size() > 8) return false;
             for (var argument : arguments) {
                 if (argument.getSpreadElement() != null
                         || !expression(argument.getArgumentExpression(), false, depth)) return false;
             }
-            var statements = lambda.getBodyExpression().getStatements();
-            if (statements.size() != 1) return false;
-            var value = statements.get(0);
-            var base = value instanceof KtQualifiedExpression qualified ? qualified.getReceiverExpression() : value;
-            var parameter = lambda.getValueParameters().get(0);
-            var id = parameter.getNameIdentifier();
-            if (id == null || parameter.getTypeReference() == null || !parameter.getAnnotationEntries().isEmpty()
-                    || !(base instanceof KtNameReferenceExpression reference)
-                    || !id.getText().equals(reference.getReferencedName())) return false;
-            if (value instanceof KtQualifiedExpression qualified
-                    && !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression)
-                    && !(qualified.getSelectorExpression() instanceof KtCallExpression member
-                         && member.getValueArguments().isEmpty() && member.getLambdaArguments().isEmpty())) return false;
+            var wasLambdaBody = authoredLambdaBody;
             frames.push(new TreeMap<>());
+            authoredLambdaBody = true;
             try {
-                return bind(id, parameter.getTypeReference()) && expression(value, false, depth);
+                for (var parameter : parameters) {
+                    var id = parameter.getNameIdentifier();
+                    var declared = parameter.getTypeReference();
+                    if (id == null || declared == null || parameter.isVarArg() || parameter.hasDefaultValue()
+                            || parameter.hasValOrVar() || !parameter.getAnnotationEntries().isEmpty()
+                            || !bind(id, declared)) return false;
+                }
+                if (!expression(lambda.getBodyExpression(), false, depth)) return false;
+                authoredLambdas.add(lambda);
+                return true;
             } finally {
+                authoredLambdaBody = wasLambdaBody;
                 frames.pop();
             }
         }
@@ -923,6 +935,8 @@ public final class SourceLookupShape {
 
         private boolean expression(KtExpression value, boolean selector, int depth) {
             if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
+            if (authoredLambdaBody && (value instanceof KtLoopExpression || value instanceof KtReturnExpression
+                    || value instanceof KtUnaryExpression)) return false;
             int nested = depth + 1;
             if (value instanceof KtNameReferenceExpression reference) return name(reference, selector);
             if (value instanceof KtConstantExpression) return true;
@@ -988,6 +1002,7 @@ public final class SourceLookupShape {
                 var token = binary.getOperationToken();
                 var operator = compoundOperator(token);
                 if (token == KtTokens.EQ || operator != null) {
+                    if (authoredLambdaBody) return false;
                     if (operator != null) {
                         names.add(operator);
                         names.add(operator + "Assign");

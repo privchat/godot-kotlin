@@ -186,6 +186,10 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetauthoredcallbacknavigation":
+		call_deferred("_kotlin_budget_authored_callback_navigation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetauthoredcallbackcompletion":
+		call_deferred("_kotlin_budget_authored_callback_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kemptydotcompletion", "kbudgetemptydotcompletion"]:
 		call_deferred("_kotlin_empty_dot_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsireceivercompletion":
@@ -20077,6 +20081,183 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _kotlin_budget_authored_callback_navigation() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "authored callback navigation requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var root := EditorInterface.get_base_control()
+	var original := editor.text
+	var source := """package proof.cbnav.user
+import proof.cbnav.model.*
+import proof.cbnav.dispatch.*
+
+context(ticket: CallbackTicket)
+fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPolicy): String {
+    val captured: CallbackLabel = input.label
+    return renderer.visit(input, policy) { topic: CallbackTopic, flags: CallbackPolicy ->
+        val selected: CallbackLabel = topic.label
+        if (flags.enabled) {
+            selected.render(7)
+        } else {
+            captured.render("word")
+        }
+    }
+}
+"""
+	var extension := source.replace("selected.render(7)", "selected.choose(7)")
+	var property := source.replace("selected.render(7)", "topic.label.caption")
+	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
+		"selected.render(7)", "captured.caption")
+	var matches: Array[bool] = []
+	for row in [
+		[source, "CallbackLabel.kt", "fun render(value: Int)", "selected.render(7)", "render"],
+		[source, "CallbackLabel.kt", "fun render(value: String)", 'captured.render("word")', "render"],
+		[extension, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
+		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
+		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
+	]:
+		var authored := str(row[0])
+		var query := str(row[3])
+		var line := authored.left(authored.find(query)).count("\n")
+		matches.append(await _budget_lambda_target(editor, root, authored, row[1], row[2], line, row[4]))
+	var invisible := await _authored_callback_nav_refused(editor, root,
+		source.replace("selected.render(7)", "selected.secret"), "selected.secret", "secret")
+	var hidden_path := "res://scripts/ZCallbackNarrow.kt"
+	var content := FileAccess.get_file_as_string(hidden_path)
+	var file := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(file != null and not content.is_empty(), "failed to hide exact callback extension")
+	if file != null:
+		file.store_string("// " + "x".repeat(16384) + "\n" + content)
+		file.close()
+	var omitted := await _authored_callback_nav_refused(editor, root, extension, "selected.choose(7)", "choose")
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "failed to restore exact callback extension")
+	if restore != null:
+		restore.store_string(content)
+		restore.close()
+	var budget := DirAccess.get_files_at("res://scripts").size() > 256
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == content
+	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=", matches,
+		" invisible=", invisible, " omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
+	_check(not matches.has(false) and invisible and omitted and unchanged and budget,
+		"authored callback navigation used an unproved source declaration")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close authored callback navigation probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _authored_callback_nav_refused(editor: CodeEdit, root: Control, source: String, use: String, symbol: String) -> bool:
+	editor.text = source
+	var line := source.left(source.find(use)).count("\n")
+	var column := editor.get_line(line).find(symbol) + 1
+	return await _p5295_lookup_refused(editor, root, symbol, line, column)
+
+
+func _kotlin_budget_authored_callback_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "authored callbacks require CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var source := """package proof.callback.user
+import proof.callback.model.*
+import proof.callback.menu.*
+
+context(ticket: TextTicket)
+fun inspect(renderer: Preview, input: Topic, filter: Policy, fallback: String): String {
+    val captured: String = fallback
+    return renderer.callbackMenu(topic = input, policy = filter) { topic: Topic, policy: Policy ->
+        val preferred: String = topic.text
+        if (policy.enabled) preferred.trim() else captured
+    }
+}
+"""
+	var safe := source.replace("renderer: Preview,", "renderer: Preview?,")
+	safe = safe.replace("return renderer.callbackMenu", "return renderer?.callbackMenu")
+	safe = safe.replace("    }\n}\n", "    } ?: captured\n}\n")
+	var shadow := source.replace("val preferred: String = topic.text", "val captured: String = topic.text").replace(
+		"preferred.trim()", "captured.trim()")
+	var no_context := source.replace("context(ticket: TextTicket)\n", "")
+	var expected := ["callbackMenuBound", "callbackMenuFree", "callbackMenuSecondary"]
+	var checks: Array[bool] = []
+	for item in [[source, expected], [safe, expected], [shadow, expected],
+			[no_context, ["callbackMenuFree", "callbackMenuSecondary"]]]:
+		var text := str(item[0])
+		var row := text.left(text.find("return renderer")).count("\n")
+		checks.append(await _await_compiler_options(editor, text, row, "callbackMenu", item[1], COMPILER_CONTEXT_OBSERVE_MS))
+	var apply_row := source.left(source.find("return renderer")).count("\n")
+	var confirmed := await _await_compiler_options(editor, source, apply_row, "callbackMenu", expected,
+		COMPILER_CONTEXT_OBSERVE_MS)
+	if confirmed:
+		editor.set_code_completion_selected_index(0)
+		editor.confirm_code_completion(false)
+		confirmed = editor.text == source.replace(".callbackMenu(", ".callbackMenuBound(")
+	var mismatch := source.replace("policy: Policy ->", "policy: String ->").replace("policy.enabled", "policy.isNotEmpty()")
+	var wrong := await _authored_callback_menu_refused(editor, mismatch)
+	var ignored := "res://scripts/ZCallbackSecondary.kt"
+	var content := FileAccess.get_file_as_string(ignored)
+	var hidden := FileAccess.open(ignored, FileAccess.WRITE)
+	_check(hidden != null and not content.is_empty(), "unable to hide the callback candidate")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + content)
+		hidden.close()
+	var omitted := await _authored_callback_menu_refused(editor, source)
+	var restore := FileAccess.open(ignored, FileAccess.WRITE)
+	_check(restore != null, "unable to restore the callback candidate")
+	if restore != null:
+		restore.store_string(content)
+		restore.close()
+	var budget := DirAccess.get_files_at("res://scripts").size() > 256
+	var disk_unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(ignored) == content
+	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_COMPLETION menus=", checks, " confirm=", confirmed,
+		" wrong_type=", wrong, " omitted=", omitted, " disk=", disk_unchanged, " over_budget=", budget)
+	_check(not checks.has(false) and confirmed and wrong and omitted and disk_unchanged and budget,
+		"authored callback completion returned an incompatible or incomplete candidate menu")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close the authored callback completion probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _authored_callback_menu_refused(editor: CodeEdit, source: String) -> bool:
+	editor.cancel_code_completion()
+	editor.text = source
+	var marker := source.find("return renderer")
+	var row := source.left(marker).count("\n")
+	editor.set_caret_line(row)
+	editor.set_caret_column(editor.get_line(row).find("callbackMenu") + "callbackMenu".length())
+	editor.request_code_completion(true)
+	var proposed := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(),
+		COMPILER_CONTEXT_OBSERVE_MS)
+	if proposed:
+		print("KOTLIN_BUDGET_AUTHORED_CALLBACK_UNEXPECTED ", editor.get_code_completion_options())
+	return not proposed
 
 
 func _kotlin_empty_dot_completion() -> void:
