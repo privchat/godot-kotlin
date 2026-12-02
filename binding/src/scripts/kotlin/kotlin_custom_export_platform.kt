@@ -16,6 +16,9 @@ import godot.api.Time
 import godot.api.asEditorExportPlatform
 import godot.api.call
 import godot.scripting.Color
+import godot.scripting.EditorExportArchiveKind
+import godot.scripting.EditorExportArchiveResult
+import godot.scripting.saveProjectArchive
 import godot.scripting.Godot
 import godot.scripting.GodotObject
 import godot.scripting.PackedStringArray
@@ -150,13 +153,16 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     }
 
     private fun saveDataArchive(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean, patch: Boolean = false): Long {
-        val archive = when {
-            zip && patch -> saveZipPatch(preset, debug, path)
-            patch -> savePackPatch(preset, debug, path)
-            zip -> saveZip(preset, debug, path)
-            else -> savePack(preset, debug, path)
+        val kind = when {
+            zip && patch -> EditorExportArchiveKind.ZIP_PATCH
+            patch -> EditorExportArchiveKind.PACK_PATCH
+            zip -> EditorExportArchiveKind.ZIP
+            else -> EditorExportArchiveKind.PACK
         }
-        return archive["result"] as? Long ?: GodotError.FAILED.value
+        return when (val archive = saveProjectArchive(preset, debug, path, kind)) {
+            is EditorExportArchiveResult.Saved -> GodotError.OK.value
+            is EditorExportArchiveResult.Failed -> archive.error.value
+        }
     }
 
     private fun templatePath(): String =

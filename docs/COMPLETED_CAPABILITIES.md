@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- EditorExportPlatform 的 PCK、ZIP 与补丁保存方法提供类型化结果和共享库清单，嵌入范围保留原生 64 位数值。官方 beta3 标准版和 .NET 版产物均由独立无头进程挂载读取。 [专项证据](../logs/development/beta3-p0-editor-export-archives/result.json)
+
 - 官方 CodeEdit 用 Kotlin 编译器的委托符号定位构造接收者、接口成员及属性的转发声明。作者覆盖和明确具体类型优先，缺失或歧义候选继续拒绝。 [专项证据](../logs/development/beta3-p0-psi-interface-delegation/result.json)
 
 - 关联 Git 更新定向刷新受影响的 JSON、Kotlin 和 C# 标签时，保留无关活动普通文本草稿、光标和实际可撤销／重做的分支。确认后变更草稿或磁盘时拒绝并保全两边。 [专项证据](../logs/development/beta3-p0-linked-unsaved-history-reader/manifest.json)

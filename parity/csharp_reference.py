@@ -3464,6 +3464,93 @@ def compare_editor_export_files(binary, project, env, dev, languages=("csharp", 
     return result
 
 
+def compare_editor_export_archives(binary, project, env, dev, languages=("csharp", "kotlin")):
+    from zipfile import ZipFile
+
+    name = "editor-export-archives"
+    scripts = {"csharp": "EditorExportArchivesReference.cs", "kotlin": "kotlin_editor_export_archives.kt"}
+
+    def prepare(workspace):
+        fixture = workspace / "fixture"
+        fixture.mkdir()
+        (fixture / "export_anchor.tscn").write_text('[gd_scene format=3]\n\n[node name="Anchor" type="Node"]\n')
+        (fixture / "changed.probe").write_text("r149-old")
+        (fixture / "stable.probe").write_text("r149-stable")
+        (workspace / "export_presets.cfg").write_text(
+            '[preset.0]\nname="Archive149"\nplatform="Archive Result 149"\nrunnable=false\n'
+            'export_filter="all_resources"\ninclude_filter="fixture/*.probe"\n'
+            'exclude_filter="scripts/*,addons/*"\npatch_delta_encoding=false\n\n'
+            '[preset.0.options]\narchive/enabled=true\n')
+
+    fixture = ROOT / "parity/editor-export-archives"
+    probe = (fixture / "probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+        languages=languages, editor_flags=("--disable-crash-handler",), probe_source=probe)
+    shared = [
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_WIDE start=2147483663 header=2147483663 unaligned=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_SAVED pack=true zip=true embedded=true changed=true pack_patch=true "
+        "zip_patch=true failed=true malformed=true empty=true retained=true cleanup=true",
+        "CSHARP_EDITOR_EXPORT_ARCHIVES_RESULT failures=0",
+    ]
+    for lang in languages:
+        engine = binary if lang == "csharp" else dev.ENGINE
+        item = result.get(lang)
+        if not item or "exit" not in item:
+            return result
+        workspace = WORK / f"{name}-{lang}"
+        archives = workspace / "archives"
+        expected_error = f'ERROR: Save PCK: Can\'t open file for writing at path "{archives}/missing/fail.pck".'
+        trace = ([shared[0], "CSHARP_EDITOR_EXPORT_ARCHIVES_RAW tags_became_list=true", *shared[1:]]
+                 if lang == "kotlin" else shared)
+        item["expected_write_error"] = expected_error
+        item["passed"] = item["exit"] == 0 and item["trace"] == trace and item["diagnostics"] == [expected_error]
+        if lang == "kotlin":
+            item["passed"] = item["passed"] and item["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+        if not item["passed"]:
+            return result
+
+        item["artifacts"] = {}
+        for filename in ("base.pck", "patch.pck", "full.zip", "patch.zip", "empty.zip", "malformed.pck", "embedded.bin"):
+            path = archives / filename
+            details = {"bytes": path.stat().st_size}
+            if filename != "embedded.bin":
+                copy = LOGS / f"{name}-{lang}-{filename}"
+                shutil.copy2(path, copy)
+                details.update(file=copy.name, sha256=sha256(copy))
+            else:
+                prefix_bytes = (1 << 31) + 15
+                copy = LOGS / f"{name}-{lang}-embedded-tail.bin"
+                with path.open("rb") as stream, copy.open("wb") as tail:
+                    stream.seek(prefix_bytes)
+                    shutil.copyfileobj(stream, tail)
+                details.update(prefix_bytes=prefix_bytes, file=copy.name, packed_slice_sha256=sha256(copy))
+            item["artifacts"][filename] = details
+        for filename, expected in (("full.zip", b"r149-old"), ("patch.zip", b"r149-new"), ("empty.zip", b"r149-new")):
+            with ZipFile(archives / filename) as archive:
+                names = archive.namelist()
+                item["artifacts"][filename]["entries"] = sorted(names)
+                if (archive.read("fixture/changed.probe") != expected or
+                    ("fixture/stable.probe" in names) != (filename != "patch.zip")):
+                    item["passed"] = False
+
+        item["reads"] = {}
+        shutil.copy2(fixture / "read_packs.gd", workspace / "read_packs.gd")
+        for mode, artifact in (("patch", "base.pck"), ("embedded", "embedded.bin")):
+            log = LOGS / f"{name}-{lang}-read-{mode}.log"
+            code, output, seconds = run(
+                [str(engine), "--headless", "--path", str(workspace), "--script", "res://read_packs.gd"], log,
+                env=dict(env, GODOT_KOTLIN_ARCHIVE_READ=mode), timeout=30)
+            trace = prefixed(output, "CSHARP_EDITOR_EXPORT_ARCHIVES_READ ")
+            diagnostics = dev.export_log_errors(output)
+            converted = code == 0 and not diagnostics and trace == [
+                f"CSHARP_EDITOR_EXPORT_ARCHIVES_READ archive={artifact} mounted=true old=true stable=true patch=true"]
+            item["reads"][mode] = {"exit": code, "trace": trace, "diagnostics": diagnostics,
+                                   "log": log.name, "seconds": seconds, "passed": converted}
+            item["passed"] = item["passed"] and converted
+    result["passed"] = all(result[lang]["passed"] for lang in languages)
+    return result
+
+
 def compare_editor_export_plugin_options(binary, project, env, dev):
     scripts = {"csharp": "ExportPluginOptionsReference.cs", "kotlin": "kotlin_export_plugin_options.kt"}
 
@@ -5172,6 +5259,9 @@ def main():
     report["editor_export_plugin_options"] = export_plugin_options_report
     editor_export_files_report = compare_editor_export_files(binary, project, env, dev)
     report["editor_export_files"] = editor_export_files_report
+    editor_export_archives_report = compare_editor_export_archives(binary, project, env, dev)
+    report["editor_export_archives"] = editor_export_archives_report
+    print(f"editor_export_archives: {'passed' if editor_export_archives_report['passed'] else 'FAILED'}")
     print(f"editor_export_files: {'passed' if editor_export_files_report['passed'] else 'FAILED'}")
     print(f"editor_export_plugin_options: {'passed' if export_plugin_options_report['passed'] else 'FAILED'}")
     inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
@@ -5358,6 +5448,7 @@ def main():
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
+    report["passed"] = report["passed"] and editor_export_archives_report["passed"]
     report["passed"] = report["passed"] and editor_workspace_state_report["passed"]
     report["passed"] = report["passed"] and editor_highlighter_factory_report["passed"]
     report["passed"] = report["passed"] and editor_dock_layout_report["passed"]
