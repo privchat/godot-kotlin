@@ -1,0 +1,29 @@
+{
+  "headless": true,
+  "clean_checkout": "3b3234b9b7f91e18b744ddbb4b22b8fb2011d2e3",
+  "exits": {
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "codeedit": 0,
+    "csharp_kotlin_media_positions": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "270dbf073c89d2eb78882614eb26e4fd309b055b1e5ea0ce05cdec683c298cba",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "build.log": "47adc3df242816606b2777c96dd7be3923a402d38bb1fd13288f5b9bf68a1341",
+    "codeedit.log": "27797b7426a549bfa69b5ca8280cbe8b530cdb5602fd3c20634111bf0301617c",
+    "debugger-engine.log": "92da242015c2dd21509d588067e8df761b4e179eee232005cf8ea28fda523a7e",
+    "debugger.log": "e7365c3246d1323220b37fe4b1b654ec6827b54d517d4ebcd8299e174439a12c",
+    "git.json": "96137940a26bfabf850da22678f28908b194533b63c203320c34ba29a5e61be1",
+    "git.log": "d8c6d598854f824935d8ecc79b229760969dc6b0db642f6e0daad8a01493854b",
+    "kbudgetqualifiedclassifierreference.log": "674cdf27f4ae963934c30e373f03c00af54e7d0054cf4947bd710519596d6662",
+    "position.log": "111d70264788e89eef4679a4944f25ebc97c0c448faa447c2302066ad2f72574",
+    "reference-logs/csharp-reference-codesign.log": "40e7f4cf6efe0db3c96c778d45eaa624a64336551d3b708d3da0b2c147885a36",
+    "reference-logs/csharp-reference-media-playback-position-csharp.log": "03e9f11d7cb7806120269b4505a5779078b06489e75b658e15228a7e5b50bd80",
+    "reference-logs/csharp-reference-media-playback-position-kotlin.log": "d998a9e947193d2d013ae84520bd4eba2444eaeceb85cfe270d322bdcb20c8f2",
+    "reference-result.json": "3828e8fae3aa66a25e33403d924d09520033860f32f4caef98ef711e6d2e454a",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}
