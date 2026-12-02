@@ -1,0 +1,13 @@
+# APFS directory identity at the namespace mutation boundary
+
+The probe exercises the APFS volume backing the isolated temporary directory. The reviewer opens the source directory and checks its exact inode at the intended path. A second process moves it to another name and creates a different inode at the reviewed path. Two pipes establish that the swap happens after verification and before the namespace call.
+
+- Descriptor-relative exclusive rename with no-follow and beneath constraints moves the replacement inode. Swap rename does the same. A destination collision returns `EEXIST` and preserves both entries. Adding `RENAME_SECLUDE` to the exclusive flags returns `ENOTSUP` on this volume.
+- Descriptor-relative removal with `AT_REMOVEDIR`, no-follow, beneath and no-delete-busy flags removes the replacement. The directory opened by the reviewer remains elsewhere. Empty-name removal with `AT_FDONLY` returns `EINVAL`, and the empty name without that flag returns `ENOENT`.
+- `rmdir` through the `/.vol` inode alias removes the expected inode after it has left the reviewed parent/name. The existing literal-path sandbox test rejects an unrelated destination and still accepts case-only and canonically equivalent Unicode names for physical removal.
+
+The required filesystem operation must verify the original directory inode and the resolved parent and exact stored name in the namespace mutation itself. For rename it must also refuse an occupied destination without disturbing either entry. The same held directory descriptor, destination no-replace semantics, and a later identity check are insufficient. The published XNU name lookup and syscall flag dispatch are contextual references. Running behavior is measured directly against the installed macOS SDK and APFS filesystem. [Apple XNU rename dispatch](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/vfs/vfs_syscalls.c#L9650-L9669) · [Apple XNU unlink dispatch](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/vfs/vfs_syscalls.c#L6334-L6366)
+
+The pinned signed beta3 Tools checks refuse the actual Git case-only and Unicode-equivalent directory changes before offering confirmation. The checks preserve directory and file inodes, the untracked note, branch, staged index and absence of a recovery journal. Four controls still apply last-file deletion while retaining the directory and regular-file spelling changes.
+
+To rerun the standalone probe, compile `probe.c` with `xcrun --sdk macosx clang -O2 -Wall -Wextra -Werror` and run the binary with a newly allocated APFS temporary directory. The Git and editor commands and raw artifacts are in the manifest. [Manifest](manifest.json) · [Raw evidence](raw.zip)

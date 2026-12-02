@@ -11,6 +11,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSION = "res://addons/godot-kotlin/godot_kotlin.gdextension"
@@ -2250,6 +2251,7 @@ const GROUP_CONTINUE := "Continue Recorded Local Submodule Group"
 const GROUP_UNDO := "Restore Previous Recorded Submodule in Group"
 const ROLLBACK := "Restore Original Recorded Submodule Checkout"
 const FINISH_PARTIAL := "Finish Interrupted Detached Submodule Checkout"
+const FINISH_WHOLE := "Finish Complete Interrupted Submodule Step"
 const REWIND_PARTIAL := "Restore Detached Submodule HEAD for Original Files"
 const RESTORE_INDEX := "Restore Recorded Submodule Index for Original Files"
 const FINISH_INDEX := "Finish Recorded Submodule Index for Target Files"
@@ -3138,6 +3140,34 @@ func _recover_missing_shared_index(plan: Dictionary, paths: PackedStringArray) -
         and String(plan.record_name) in _panel() and FileAccess.file_exists(plan.shard_path)
 
 
+func _finish_whole_checkout(plan: Dictionary, paths: PackedStringArray) -> bool:
+    if not _menu(FINISH_WHOLE, true):
+        print("VCS_FINISH_WHOLE_MENU missing registered complete-step menu")
+        return false
+    var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
+    var refusal := "Git refused to finish the complete interrupted submodule step."
+    if plan.has("whole_preview_refusal"):
+        return dialog == null and _panel().begins_with(refusal) and String(plan.whole_preview_refusal) in _panel()
+    var prompt := "Only detached HEAD will advance." if plan.get("whole_staged", false) else "finish staging, then advance detached HEAD"
+    if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Finish Checkout" \
+            or plan.record_name not in dialog.dialog_text or paths[0] not in dialog.dialog_text \
+            or ("%s → %s" % [plan.current, plan.target]) not in dialog.dialog_text or prompt not in dialog.dialog_text \
+            or String(plan.whole_archive) not in dialog.dialog_text:
+        print("VCS_FINISH_WHOLE_PREVIEW ", _panel())
+        return false
+    if plan.get("whole_cancel", false):
+        dialog.get_cancel_button().pressed.emit()
+        await get_tree().process_frame
+        return not dialog.visible and not FileAccess.file_exists(plan.whole_archive)
+    if plan.has("whole_late_edit") and not _replace("res://" + paths[0] + "/asset.txt", String(plan.whole_late_edit).to_utf8_buffer()):
+        return false
+    dialog.get_ok_button().pressed.emit()
+    if plan.has("whole_apply_refusal"):
+        return _panel().begins_with(refusal) and String(plan.whole_apply_refusal) in _panel()
+    return _panel().begins_with("Finished the interrupted submodule index and detached HEAD: " + paths[0]) \
+        and String(plan.record_name) in _panel() and String(plan.whole_archive) in _panel()
+
+
 func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
     var ok := true
     var displayed := ""
@@ -3156,6 +3186,9 @@ func _step_receipt(plan: Dictionary, paths: PackedStringArray) -> void:
         displayed = _panel()
     elif plan.receipt_phase == "recover-shared-index":
         ok = await _recover_missing_shared_index(plan, paths)
+        displayed = _panel()
+    elif plan.receipt_phase == "finish-whole-checkout":
+        ok = await _finish_whole_checkout(plan, paths)
         displayed = _panel()
     elif plan.receipt_phase in ["complete-target-file", "complete-original-file"]:
         ok = _complete_mixed_file(plan, paths)
@@ -6960,6 +6993,115 @@ def verify_missing_recorded_shared_index(engine, root, payload, child, admin, gi
             "base_tree": "target" if selected == target else "original", "old_repair_exit": failed_repair[0]}
 
 
+def verify_whole_checkout(engine, root, payload, child, admin, git_snapshot, options, receipt):
+    case = payload["case"].removeprefix("receipt-before-finish-whole-")
+    original, target = payload["current"], payload["target"]
+    primary = admin / "index"
+    old_index = primary.read_bytes()
+    archive = admin / ("kotlin-submodule-finish-index-" + receipt.name) / "original-index"
+    private_index = root.parent / "whole-target-index"
+    private_index.write_bytes(old_index)
+    subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", target], check=True,
+                   env=dict(os.environ, GIT_INDEX_FILE=str(private_index)), timeout=10)
+    private_index.unlink()
+    assert primary.read_bytes() == old_index and git(child, "rev-parse", "HEAD").strip() == original, case
+    expected_worktree = {path: (path.lstat().st_ino, path.read_bytes()) for path in child.rglob("*") if path.is_file()}
+    receipt_before = receipt.lstat().st_ino, receipt.read_bytes()
+    exits = []
+
+    def menu(**fields):
+        (root / "submodule-checkout.json").write_text(json.dumps({**payload, "record_name": receipt.name,
+            "expected_receipt": "", "receipt_phase": "finish-whole-checkout", "whole_archive": str(archive), **fields}))
+        observed = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert "phase=finish-whole-checkout cleanup=true ok=true" in observed["output"], case
+        assert "ERROR:" not in observed["output"], case
+        exits.append(observed["exit"])
+
+    def protected(before, allowed=()):
+        actual = git_snapshot()
+        assert actual[1:] == before[1:] and set(actual[0]) == set(before[0]), case
+        assert {path for path in before[0] if actual[0][path] != before[0][path]} <= set(allowed), case
+        assert (receipt.lstat().st_ino, receipt.read_bytes()) == receipt_before, case
+        assert {path: (path.lstat().st_ino, path.read_bytes()) for path in child.rglob("*") if path.is_file()} == expected_worktree, case
+
+    if case == "foreign":
+        git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
+        before = git_snapshot()
+        menu(whole_preview_refusal="hidden or skipped entries")
+        protected(before)
+        assert not archive.exists() and git(child, "rev-parse", "HEAD").strip() == original, case
+        return {"editor_exits": exits, "preserved": True, "refusal": case}
+    before = git_snapshot()
+    if case == "late-file":
+        late_file = child / "asset.txt"
+        late_edit = "new bytes in the target path after reviewing"
+        menu(whole_late_edit=late_edit, whole_apply_refusal="submodule file bytes differ")
+        assert late_file.read_bytes() == late_edit.encode(), case
+        expected_worktree[late_file] = late_file.lstat().st_ino, late_edit.encode()
+        protected(before, (late_file,))
+        assert not archive.exists() and git(child, "rev-parse", "HEAD").strip() == original, case
+        return {"editor_exits": exits, "preserved": True, "refusal": case}
+
+    interrupted = case in ("interrupted", "relock", "tampered")
+    staged_identity = None
+    if interrupted:
+        tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
+        source = tool.read_text()
+        marker = '        os.replace("index.lock", "index", src_dir_fd=admin_fd, dst_dir_fd=admin_fd)\n        try:\n'
+        assert source.count(marker) == 1, case
+        witness = root.parent / "whole-after-index-publication"
+        injection = f"        Path({str(witness)!r}).write_text('index was published')\n"
+        if case == "relock":
+            injection += '''        competing = os.open("index.lock", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=admin_fd)
+        os.write(competing, b"independent Git writer owns this lock")
+        os.close(competing)
+'''
+            reason = "HEAD stayed at the original commit"
+        else:
+            injection += "        os.kill(os.getpid(), 9)\n"
+            reason = "tool produced no usable report"
+        replace, follow = marker.splitlines(keepends=True)
+        tool.write_text(source.replace(marker, replace + injection + follow))
+        menu(whole_apply_refusal=reason)
+        tool.write_text(source)
+        assert witness.read_text() == "index was published", case
+        assert archive.read_bytes() == old_index and primary.read_bytes() != old_index, case
+        assert git(child, "rev-parse", "HEAD").strip() == original, case
+        assert git(child, "diff", "--cached", "--quiet", target) == "", case
+        changed = (primary, admin / "index.lock") if case == "relock" else (primary,)
+        protected(before, changed)
+        if case == "relock":
+            independent = admin / "index.lock"
+            assert independent.read_bytes() == b"independent Git writer owns this lock", case
+            independent.unlink()
+        deadline = time.monotonic() + 4
+        while (admin / "HEAD.lock").exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not (admin / "HEAD.lock").exists() and not (admin / "index.lock").exists(), case
+        before = git_snapshot()
+        staged_identity = primary.lstat().st_ino
+        if case == "tampered":
+            archive.write_bytes(b"unknown original index custody")
+            menu(whole_preview_refusal="custody does not match")
+            protected(before)
+            assert archive.read_bytes() == b"unknown original index custody", case
+            return {"editor_exits": exits, "preserved": True, "refusal": case, "stage_only": True}
+    else:
+        menu(whole_cancel=True)
+        protected(before)
+        assert not archive.exists(), case
+    menu(whole_staged=interrupted)
+    assert git(child, "rev-parse", "HEAD").strip() == target, case
+    assert git(child, "diff", "--cached", "--quiet", target) == "", case
+    assert staged_identity is None or primary.lstat().st_ino == staged_identity, case
+    assert archive.read_bytes() == old_index and not (admin / "index.lock").exists() and not (admin / "HEAD.lock").exists(), case
+    log = admin / "logs/HEAD"
+    protected(before, (admin / "HEAD", log) if interrupted else (primary, admin / "HEAD", log))
+    return {"editor_exits": exits, "preserved": True, "finished": True, "original_index_preserved": True,
+            "retained_index_sha256": hashlib.sha256(old_index).hexdigest(), "resumed": interrupted,
+            "only_head_changed_on_resume": interrupted, "fault": case if interrupted else None}
+
+
 def verify_interrupted_submodule_receipt(engine, root, payload, repositories, admins, git_snapshot, *, retry=False, rollback=False, partial=False, rewind=False, restage=False, group=False):
     case = payload["case"]
     child, sibling = repositories[2:4]
@@ -7031,6 +7173,8 @@ MacFiles.rename = _rename_after_comparison
     assert {path for path in before[0] if before[0][path] != after[0][path]} <= permitted, case
     assert git(child, "rev-parse", "HEAD").strip() == (target if moved else payload["current"]), case
     assert git(sibling, "rev-parse", "HEAD").strip() == payload["current"], case
+    if restage == "finish-whole":
+        return verify_whole_checkout(engine, root, payload, child, admins[2], git_snapshot, options, saved[0])
 
     if restage == "recover-shared-index":
         result = verify_missing_recorded_shared_index(engine, root, payload, child, admins[2], git_snapshot, options, saved[0])
@@ -7565,7 +7709,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     grouped_path_set_fixture = grouped_mixed_fixture and any("-mixed-path-set-" in case for case in cases or ())
     path_set_fixture = (grouped_path_set_fixture or mixed_recovery_path_fixture or bounded_exchange_fixture or mixed_fixture
                         or differing_export_paths or staged_export_fixture or recovery_file_fixture
-                        or step_restage in ("finish-paths", "restore-paths", "finish-before-head", "restore-before-rewind"))
+                        or step_restage in ("finish-paths", "restore-paths", "finish-before-head", "restore-before-rewind", "finish-whole"))
     if path_set_fixture:
         (leaf / "retired").mkdir()
         (leaf / "retired/old.txt").write_bytes(b"original tracked path\x00")
@@ -9842,6 +9986,7 @@ def main() -> int:
     parser.add_argument("--submodule-step-finish-index-only", action="store_true")
     parser.add_argument("--submodule-step-finish-index-paths-only", action="store_true")
     parser.add_argument("--submodule-step-finish-index-before-head-only", action="store_true")
+    parser.add_argument("--submodule-step-finish-whole", choices=("complete", "interrupted", "relock", "tampered", "late-file", "foreign"))
     parser.add_argument("--submodule-step-restore-index-paths-only", action="store_true")
     parser.add_argument("--submodule-step-restore-index-before-rewind-only", action="store_true")
     parser.add_argument("--submodule-step-recover-missing-target-only", action="store_true")
@@ -9964,7 +10109,8 @@ def main() -> int:
                 args.submodule_step_receipt_only or args.submodule_step_retry_only or args.submodule_step_rollback_only or
                 args.submodule_step_partial_only or args.submodule_step_rewind_only or args.submodule_step_restore_index_only or args.submodule_step_finish_index_only or
                 args.submodule_step_finish_index_paths_only or args.submodule_step_restore_index_paths_only or
-                args.submodule_step_finish_index_before_head_only or args.submodule_step_restore_index_before_rewind_only or
+                args.submodule_step_finish_index_before_head_only or args.submodule_step_finish_whole or
+                args.submodule_step_restore_index_before_rewind_only or
                 args.submodule_step_recover_missing_target_only or args.submodule_step_recover_missing_nested_target_only or
                 args.submodule_step_recover_missing_target_directory_only or args.submodule_step_recover_missing_original_file_only or
                 args.submodule_step_recover_missing_original_directory_only or args.submodule_step_complete_target_mixed_file_only or args.submodule_step_complete_two_mixed_files_only or args.submodule_step_complete_bounded_mixed_files_only or args.submodule_step_complete_mixed_path_set_only or args.submodule_step_recover_missing_and_mixed_only or args.submodule_step_recover_directory_with_mixed_staging_only or args.submodule_step_recover_directory_and_mixed_only or args.submodule_step_recover_scattered_missing_only or
@@ -10137,6 +10283,8 @@ def main() -> int:
                 cases = ("receipt-before-structural-completion-custody-" + args.submodule_structural_custody,)
             if args.submodule_step_recover_shared_index:
                 cases = ("receipt-before-missing-shared-index-" + args.submodule_step_recover_shared_index,)
+            if args.submodule_step_finish_whole:
+                cases = ("receipt-before-finish-whole-" + args.submodule_step_finish_whole,)
             if args.bounded_mixed_files_case:
                 cases = ("receipt-before-bounded-exchange-" + args.bounded_mixed_files_case,)
             elif args.bounded_missing_case:
@@ -10156,7 +10304,8 @@ def main() -> int:
                                                      step_rollback=args.submodule_step_rollback_only,
                                                      step_partial=args.submodule_step_partial_only,
                                                      step_rewind=args.submodule_step_rewind_only,
-                                                     step_restage=("recover-shared-index" if args.submodule_step_recover_shared_index else
+                                                     step_restage=("finish-whole" if args.submodule_step_finish_whole else
+                                                                   "recover-shared-index" if args.submodule_step_recover_shared_index else
                                                                    "recover-missing-with-mixed-staging" if args.submodule_step_recover_missing_with_mixed_staging_only else
                                                                    "recover-bounded-missing" if args.submodule_step_recover_bounded_missing_only else
                                                                    "recover-paired-missing-and-mixed" if args.submodule_step_recover_paired_missing_and_mixed_only else

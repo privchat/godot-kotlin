@@ -860,6 +860,8 @@ func _run() -> void:
 CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
                     "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
                     "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader")
+FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
+                          "larger-dir-rename-unicode": ("Café", "Cafe\u0301")}
 
 CASES = ("tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
          "tab-json-local-batch-unsaved-active-reader-disk", "tab-kt-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
@@ -870,7 +872,8 @@ CASES = ("tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-uns
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
-         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
+         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
+         "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
 APPLIED = {"tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
@@ -883,6 +886,7 @@ OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    **{case: "aliased target path" for case in FOLDED_DIRECTORY_NAMES},
     "tab-json-local-batch-unsaved-active-reader-disk": "after verification",
     "tab-json-local-batch-unsaved-active-reader-late": "after verification",
     "tab-json-local-batch-active-reader-switch": "after verification",
@@ -953,6 +957,10 @@ def targeted_refresh_companions():
 
 
 def changes_for(case):
+    if case in FOLDED_DIRECTORY_NAMES:
+        original, incoming = FOLDED_DIRECTORY_NAMES[case]
+        return {f"assets/{original}/tracked.txt": ("track the same bytes", None),
+                f"assets/{incoming}/tracked.txt": (None, "track the same bytes")}
     if case == "json-closed" or case.startswith("tab-json-"):
         incoming = '{"version":2,"labels":["café","✓"]}\n'
         if case == "tab-json-invalid":
@@ -1092,11 +1100,13 @@ def write_paths(root, contents):
             target.write_text(value)
 
 
-def read_paths(root, paths):
+def read_paths(root, paths, *, exact_parents=False):
     result = {}
     for path in paths:
         target = root / path
         exact = target.parent.is_dir() and any(entry.name == target.name for entry in target.parent.iterdir())
+        if exact and exact_parents:
+            exact = all(parent.name in os.listdir(parent.parent) for parent in target.parents if parent != root and root in parent.parents)
         result[path] = target.read_bytes().decode() if exact else None
     return result
 
@@ -1163,7 +1173,11 @@ def check(case, engine, extension_dir):
         git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "base")
         old = git(primary, "rev-parse", "HEAD").strip()
-        if case in ("larger-case-rename", "larger-case-rename-open", "larger-unicode-rename", "larger-folded-batch"):
+        if case in FOLDED_DIRECTORY_NAMES:
+            original, incoming = FOLDED_DIRECTORY_NAMES[case]
+            git(primary, "mv", f"assets/{original}", "assets/intermediate")
+            git(primary, "mv", "assets/intermediate", f"assets/{incoming}")
+        elif case in ("larger-case-rename", "larger-case-rename-open", "larger-unicode-rename", "larger-folded-batch"):
             renamed = list(changes)[:4] if case == "larger-folded-batch" else list(changes)
             for previous, incoming in zip(renamed[::2], renamed[1::2], strict=True):
                 temporary = str(Path(previous).with_name("intermediate"))
@@ -1228,6 +1242,10 @@ def check(case, engine, extension_dir):
         directory_before = (live.parent.stat().st_dev, live.parent.stat().st_ino) if live.parent.is_dir() else None
         if case == "larger-keep-dir":
             (live.parent / "personal.txt").write_text("mine")
+        if case in FOLDED_DIRECTORY_NAMES:
+            personal = live.parent / "personal.txt"
+            personal.write_text("untracked directory content")
+            stable_inodes = {path: path.lstat().st_ino for path in (live.parent, live, personal, admin / "index")}
         if case == "larger-dir-collision":
             live.parent.mkdir()
             live.write_text("user-owned content")
@@ -1258,7 +1276,8 @@ def check(case, engine, extension_dir):
             assert hashlib.sha256(managed_library.read_bytes()).hexdigest() == managed_digest
             print(f"VCS_LINKED_CSHARP_ASSEMBLY case={case} unchanged=true sha256={managed_digest}", flush=True)
         assert (primary / ".git/index").read_bytes() == primary_index
-        assert read_paths(primary, changes) == after
+        exact_parents = case in FOLDED_DIRECTORY_NAMES
+        assert read_paths(primary, changes, exact_parents=exact_parents) == after
         assert (linked / "unrelated.gd").read_bytes() == unrelated
         if case in APPLIED:
             assert read_paths(linked, changes) == after
@@ -1286,9 +1305,12 @@ def check(case, engine, extension_dir):
         else:
             if case in ("dirty", "late-disk", "deep-late-disk", "expanded-late-disk"):
                 before[leaf] = "outside editor\n"
-            assert read_paths(linked, changes) == before
+            assert read_paths(linked, changes, exact_parents=exact_parents) == before
             assert (admin / "index").read_bytes() == linked_index
             assert not list(admin.glob("kotlin-pull-*"))
+        if exact_parents:
+            assert {path: path.lstat().st_ino for path in stable_inodes} == stable_inodes
+            assert personal.read_text() == "untracked directory content"
         if case == "larger-retain-last-dir":
             assert live.parent.is_dir() and not list(live.parent.iterdir())
         if case == "larger-keep-dir":

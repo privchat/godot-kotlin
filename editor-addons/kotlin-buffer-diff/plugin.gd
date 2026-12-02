@@ -29,6 +29,7 @@ const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index fo
 const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for Target Files"
 const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
 const SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL := "Recover Missing Submodule Shared Index"
+const SUBMODULE_FINISH_WHOLE_MENU_LABEL := "Finish Complete Interrupted Submodule Step"
 const SUBMODULE_RESTORE_SHARED_INDEX_BACKUP_LABEL := "Restore Submodule Shared Index from Backup"
 const SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Target Directory"
 const SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Original Directory"
@@ -93,6 +94,12 @@ const SUBMODULE_PARTIAL_ACTIONS := {
 		"prompt": "Only the Git index will change.",
 		"success": "Repaired the mixed submodule index: ",
 		"refusal": "Git refused to repair the mixed submodule index. ",
+	},
+	"finish-whole": {
+		"title": SUBMODULE_FINISH_WHOLE_MENU_LABEL, "state": "whole-checkout-finished",
+		"prompt": "Verify all target files, finish staging, then advance detached HEAD. Working files stay in place.",
+		"success": "Finished the interrupted submodule index and detached HEAD: ",
+		"refusal": "Git refused to finish the complete interrupted submodule step. ",
 	},
 	"recover-shared-index": {
 		"title": SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL, "state": "shared-index-recovered",
@@ -188,6 +195,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL, _confirm_recorded_group_rollback)
 	add_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL, _confirm_recorded_submodule_rollback)
 	add_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL, _confirm_partial_submodule_step)
+	add_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-whole"))
 	add_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL, _confirm_partial_submodule_step.bind("rewind"))
 	add_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("restore-index"))
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
@@ -232,6 +240,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_GROUP_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_ROLLBACK_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_FINISH_WHOLE_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REWIND_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RESTORE_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
@@ -945,6 +954,13 @@ func _apply_submodule_step() -> void:
 		var action: Dictionary = SUBMODULE_PARTIAL_ACTIONS[mode]
 		var result := LinkedPull.partial_submodule_step(receipt, mode, step["partial_index"], step.get("shared_index_backup", ""))
 		if result.get("state") == action["state"]:
+			if mode == "finish-whole":
+				if result.get("archive") != step["index_archive"] or int(result.get("entries", 0)) != step["index_entries"]:
+					_show_result(action["refusal"] + "The index custody differs from the confirmed record.")
+					return
+				_show_result(action["success"] + str(step["entry"]["path"]) + "\nOriginal index copy: " + result["archive"]
+					+ "\nRecovery record: " + receipt)
+				return
 			if mode == "recover-shared-index":
 				if result.get("shard") != step["shared_index"] or result.get("sha256") != step["shared_index_digest"]:
 					_show_result(action["refusal"] + "The recovery report differs from the confirmed shard.")
@@ -1184,7 +1200,19 @@ func _confirm_partial_submodule_step(mode: String = "finish", backup: String = "
 		"recovery": receipt["record"], "partial_index": index, "partial_mode": mode}
 	var reverse := mode in ["rewind", "restore-index", "recover-original-file", "recover-original-directory", "complete-original-file"]
 	var prompt: String = action["prompt"]
-	if mode == "repair-index":
+	if mode == "finish-whole":
+		var archive: String = inspected.get("archive", "")
+		var entries := int(inspected.get("entries", 0))
+		if not archive.begins_with("/") or entries < 1 or entries > 128:
+			_submodule_step.clear()
+			_show_result(action["refusal"])
+			return
+		_submodule_step["index_archive"] = archive
+		_submodule_step["index_entries"] = entries
+		if inspected.get("staged", false):
+			prompt = "The verified target index is already staged. Only detached HEAD will advance."
+		prompt += "\nVerified target entries: %d\nOriginal index copy: %s" % [entries, archive]
+	elif mode == "repair-index":
 		var head: String = inspected.get("head", "")
 		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:
 			_submodule_step.clear()
@@ -1277,6 +1305,8 @@ func _confirm_partial_submodule_step(mode: String = "finish", backup: String = "
 		_submodule_step_dialog.ok_button_text = "Repair Index"
 	elif mode == "recover-shared-index":
 		_submodule_step_dialog.ok_button_text = "Restore Shared Index"
+	elif mode == "finish-whole":
+		_submodule_step_dialog.ok_button_text = "Finish Checkout"
 	elif mode in ["recover-target-file", "recover-original-file"]:
 		_submodule_step_dialog.ok_button_text = "Create Missing File"
 	elif mode == "complete-target-file":

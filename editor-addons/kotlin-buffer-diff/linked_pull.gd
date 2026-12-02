@@ -793,6 +793,8 @@ static func partial_submodule_step(record: String, mode: String, index: String =
 			flags = PackedStringArray(["--inspect-restore-index", "--restore-index"])
 		"finish-index":
 			flags = PackedStringArray(["--inspect-finish-index", "--finish-index"])
+		"finish-whole":
+			flags = PackedStringArray(["--inspect-finish-whole", "--finish-whole"])
 		"recover-target-directory":
 			flags = PackedStringArray(["--inspect-missing-target-directory", "--recover-target-directory"])
 		"recover-original-directory":
@@ -859,11 +861,13 @@ static func _run_tool(tools: PackedStringArray, mode: String, query: PackedStrin
 		args[index] = args[index].replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace(shell_quote, "\\" + shell_quote)
 	var output: Array = []
 	var status := OS.execute("/usr/bin/env", args, output)
-	if output.size() != 1 or not output[0] is String or output[0].length() > MAX_TOOL_REPORT_LENGTH:
+	if output.size() != 1 or not output[0] is String or output[0].length() > MAX_TOOL_REPORT_LENGTH \
+			or output[0].strip_edges().is_empty():
 		return {"reason": "The linked Pull tool produced no usable report or exceeded the output limit."}
-	var parsed: Variant = JSON.parse_string(output[0])
-	if not parsed is Dictionary:
+	var report := JSON.new()
+	if report.parse(output[0]) != OK or not report.data is Dictionary:
 		return {"reason": "The linked Pull tool returned an invalid report."}
+	var parsed: Dictionary = report.data
 	if status == 0:
 		return parsed
 	if status == 2 and parsed.get("state") == "busy":

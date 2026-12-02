@@ -1,0 +1,7 @@
+# Complete an interrupted submodule checkout in the editor
+
+The pinned official Godot 4.8-beta3 editor publishes the initial recovery receipt through the native adapter and trusted receipt helper. The fixture interrupts that session with SIGKILL, then uses Git with an isolated index to materialize the full target working files without changing the live index or detached HEAD. The same fixture on the previous editor exits 1 because the complete-step menu is absent.
+
+The new menu passes the real confirmation for a target with a tracked addition and deletion. It retains a byte-identical private copy of the original index, stages the target and advances detached HEAD. A separate run sends SIGKILL to the actual trusted helper immediately after target index publication. A fresh Godot editor confirms the verified staged state and advances only detached HEAD, retaining the staged index inode. A competing lock acquisition at the same boundary preserves its exact bytes and leaves HEAD original until the next confirmation.
+
+An edited target file after confirmation opens, hidden staging entries and a changed retained preimage all refuse. Cancellation leaves the initial state unchanged. Checks also preserve working file inodes and bytes, named refs, other repositories, the object inventory and recovery receipt. The prior eight-case two-step workflow is a regression control. [Manifest](manifest.json) · [Raw logs and JSON](raw.zip)

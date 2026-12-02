@@ -14830,6 +14830,9 @@ def main():
                      "backup-late", "backup-wrong-shard"):
             recovery_cases.append(("editor-vcs-submodule-missing-shared-index-" + mode, 180,
                                    "--submodule-step-recover-shared-index", mode))
+        for mode in ("complete", "interrupted", "relock", "tampered", "late-file", "foreign"):
+            recovery_cases.append(("editor-vcs-submodule-finish-whole-" + mode, 180,
+                                   "--submodule-step-finish-whole", mode))
         # Each recovery probe uses its own checkout and Godot home. Emit the results
         # in the same order and finish this whole group before other suites use the engine.
         def verify_recovery(case):

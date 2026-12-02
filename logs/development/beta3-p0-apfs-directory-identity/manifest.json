@@ -1,0 +1,126 @@
+{
+  "archive_sha256": "6f397b785b01dd890a8a5f99faa26abd08170132e605eaa246445017e25662d9",
+  "artifacts": {
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codesign.log": "6d9e310ca3d3f7fc1ddc348aee0ee9b8e1c53eb4ff9337bb60c71c81a93ec4b6",
+    "editor.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "editor.log": "5889ba458bc3955f46c6ea59b07b61025266cd5ebb94ba4e306063f19650cce3",
+    "git-boundary.log": "c14912ee9c0960cd319a20e74d5f7770837d9d152bc499633a2fecc24e9072a5",
+    "git-controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "git-identity.log": "8bc5e19d844fe037d5f59246fbceae9de00d3f7153d6e15541c937a120dd3384",
+    "native.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native.log": "2b740f45e36f054dbf0060cde01f002f532ab7a5edd34517e7ae168d4636b066"
+  },
+  "commands": {
+    "git_remove": "python3 -B parity/linked_pull_created_directory.py --identity-only",
+    "git_rename": "python3 -B parity/linked_pull_folded_rename.py --directory-boundary",
+    "native_compile": "xcrun --sdk macosx clang -O2 -Wall -Wextra -Werror probe.c -o probe",
+    "native_run": "./probe NEW_APFS_TEMP_DIRECTORY",
+    "tools": "python3 -B parity/editor_vcs_linked_file.py --case larger-dir-rename-case --case larger-dir-rename-unicode --case larger-retain-last-dir --case larger-keep-dir --case larger-case-rename --case larger-unicode-rename"
+  },
+  "commit": "c97e3c851f4b0ed11486afef2ca07c969b3a6076",
+  "engine": {
+    "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "codesign_exit": 0,
+    "reused_debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+    "version": "4.8.beta3.official.c51ff06e8"
+  },
+  "fixture_changed_only": "parity/editor_vcs_linked_file.py for two new native Tools refusals",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "native": {
+    "destination-collision": {
+      "active": 195181077,
+      "aside": 195181075,
+      "errno": 17,
+      "expected": 195181075,
+      "parked": 195181076,
+      "rc": -1,
+      "replacement": 195181077
+    },
+    "exclusive-original-name": {
+      "active": 0,
+      "aside": 195181069,
+      "errno": 0,
+      "expected": 195181069,
+      "parked": 195181070,
+      "rc": 0,
+      "replacement": 195181070
+    },
+    "exclusive-seclude": {
+      "active": 195181084,
+      "aside": 195181083,
+      "errno": 45,
+      "expected": 195181083,
+      "parked": 0,
+      "rc": -1,
+      "replacement": 195181084
+    },
+    "exclusive-unicode-name": {
+      "active": 0,
+      "aside": 195181072,
+      "errno": 0,
+      "expected": 195181072,
+      "parked": 195181073,
+      "rc": 0,
+      "replacement": 195181073
+    },
+    "moved-object-id-delete": {
+      "active": 195181093,
+      "aside": 0,
+      "errno": 0,
+      "expected": 195181092,
+      "parked": 0,
+      "rc": 0,
+      "replacement": 195181093
+    },
+    "open-descriptor-empty-remove": {
+      "active": 195181090,
+      "aside": 195181089,
+      "errno": 22,
+      "expected": 195181089,
+      "parked": 0,
+      "rc": -1,
+      "replacement": 195181090
+    },
+    "replacement-name-delete": {
+      "active": 0,
+      "aside": 195181086,
+      "errno": 0,
+      "expected": 195181086,
+      "parked": 0,
+      "rc": 0,
+      "replacement": 195181087
+    },
+    "replacement-swap": {
+      "active": 195181080,
+      "aside": 195181079,
+      "errno": 0,
+      "expected": 195181079,
+      "parked": 195181081,
+      "rc": 0,
+      "replacement": 195181081
+    }
+  },
+  "probe_sha256": "028e794fd8cd1a7f43b04f529b532529fc226941e88873d357cf1e8aa04042c3",
+  "source_patch_sha256": "5f98dbef49e4451f19f8fa802ef125c52cef24049a9d39b978d80e5c33b534e5",
+  "system": {
+    "build": "26B131",
+    "cpu": "arm64",
+    "filesystem": "apfs",
+    "headers_sha256": {
+      "fcntl.h": "9aca8ca87031ab7b670617e5af8b15a0cad8f34f7ab3bdb5dd799eb153b3ad0e",
+      "stdio.h": "a8078ae1cba1a46a66d0de6fe7f13bbc969cdb7e78fc2d4b9a5c5cdaaf16126b"
+    },
+    "kernel": "27.2.0",
+    "macos": "27.2.1",
+    "sdk": "27.2"
+  },
+  "tools_passed": [
+    "larger-dir-rename-case",
+    "larger-dir-rename-unicode",
+    "larger-retain-last-dir",
+    "larger-keep-dir",
+    "larger-case-rename",
+    "larger-unicode-rename"
+  ]
+}
