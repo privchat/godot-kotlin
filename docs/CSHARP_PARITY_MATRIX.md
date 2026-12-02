@@ -38,6 +38,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和资源 UID。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)
 
+同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和光标及纹理层类型边界。 [实跑](../logs/development/beta3-p0-round113-combined/manifest.json)
+
 官方 beta3 补验其余十个 glTF 错误回调签名，90 格通过。对比四组官方 .NET 共享工作流的场景及产物。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
 
 官方 beta3 验证 glTF 三个阶段回调的错误域与引擎传播行为，两个官方 .NET 共享工作流行为一致。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)
