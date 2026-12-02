@@ -75,6 +75,7 @@
 - 原生导出可让 Kotlin 修改资源或场景复制品。接受时移交所有权，拒绝时清理复制品。与官方 C# 对比实际 PCK 和缓存、禁用、卸载结果。 [专项证据](../logs/development/beta3-p0-export-copy-handoff/result.json)
 
 - 原生场景导入器可一次登记经验证的 Kotlin 导入选项，并以实际 Import dock、持久化资源和场景输出核对 C# 行为。 [专项证据](../logs/development/beta3-p0-scene-format-import-options/result.json)
+- 自定义场景格式导入器可读取原生根脚本选项的路径快照。实际编辑器重导入验证初始未配置、选择、替换、清除和注销，两个所选脚本均由 Godot 挂到打包场景根节点并执行。 [专项证据](../logs/development/beta3-p0-scene-import-root-script/manifest.json)
 
 - Git 编辑器可一次审阅并推进已核对的多个子模块更新。每项保存回执，中断后复验原生 reflog 和相同索引再继续。 [专项证据](../logs/development/beta3-p0-submodule-batch-forward/manifest.json)
 
@@ -318,6 +319,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+- 同一候选通过原生帮助页身份与滚动保全、回调导航对照及普通版和 .NET 版的场景根脚本选择、替换和清除。 [联合证据](../logs/development/beta3-p0-round173-help-root-script/manifest.json)
 
 - 官方 beta3 无头回调结果导航及内嵌 GDScript 保全通过，含三项导航、五项 Git 和拒绝对照。 [联合证据](../logs/development/beta3-p0-round172-callback-embedded/manifest.json)
 

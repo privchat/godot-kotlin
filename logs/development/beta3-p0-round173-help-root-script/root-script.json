@@ -1,0 +1,125 @@
+{
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "passed": true,
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 2.0,
+    "log": "dotnet-build.log"
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "ea90f0d4355fcd2a5fdae55cac07a4cbba3ed3edaa6ac2f7647128d9e2344463",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-scene-import-root-script-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.0,
+      "trace": [
+        "CSHARP_SCENE_IMPORT_ROOT_SCRIPT clear_initial=true assign=true replace=true clear_again=true snapshot=true cleanup=true",
+        "CSHARP_SCENE_IMPORT_ROOT_SCRIPT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-scene-import-root-script-csharp.log",
+      "callbacks": "",
+      "artifacts": [
+        {
+          "name": "artifact-assigned.scn",
+          "size": 365,
+          "sha256": "299e10657342dd129d2d7800413ee8ef5f394dc9bb480b6bf53b8c3d9fd6d555"
+        },
+        {
+          "name": "artifact-clear-again.scn",
+          "size": 320,
+          "sha256": "b103b858942a1f331ecd454ef8ba19770015eb79b7f9776cc6a04f255647d919"
+        },
+        {
+          "name": "artifact-clear-initial.scn",
+          "size": 321,
+          "sha256": "0ad99d1049c9c111caf560f75decf5a04225f268d2147f8a3a56bad333133dfb"
+        },
+        {
+          "name": "artifact-replaced.scn",
+          "size": 364,
+          "sha256": "d48e4dff6f9687abf3fb63224b2baecc181c1744e7fda898120c010881c44e63"
+        }
+      ],
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-scene-import-root-script-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.5,
+      "trace": [
+        "CSHARP_SCENE_IMPORT_ROOT_SCRIPT clear_initial=true assign=true replace=true clear_again=true snapshot=true cleanup=true",
+        "CSHARP_SCENE_IMPORT_ROOT_SCRIPT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-scene-import-root-script-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "artifact-assigned.scn",
+          "size": 365,
+          "sha256": "b5ebd65cb7ef9e0a7d80914f24be892b5cff6ad08530c3c43b310f0d3f9114c7"
+        },
+        {
+          "name": "artifact-clear-again.scn",
+          "size": 321,
+          "sha256": "4da09b53d462e295376f4286347c100471d889730e83bf7bf2e645378d247397"
+        },
+        {
+          "name": "artifact-clear-initial.scn",
+          "size": 321,
+          "sha256": "1850e7ed8066ac455f4b63856cca84ad272364632c7da360ad04a479bcf93e03"
+        },
+        {
+          "name": "artifact-replaced.scn",
+          "size": 363,
+          "sha256": "a02463d3c1aa9652900671fcc3f57f6ab6cbbf7a2ca9e6a4ca02a8fb941a8a24"
+        }
+      ],
+      "passed": true
+    }
+  }
+}

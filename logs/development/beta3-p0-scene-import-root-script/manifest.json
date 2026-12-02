@@ -1,0 +1,53 @@
+{
+  "base_commit": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "tested_source_patch_sha256": "68aafe4cc0a950b677bf001f97ad709fd2616470c5e6cd116ad286d443d6371d",
+  "tested_source_tree": "dd84a2d2bb3d9c54740363469a46ae44afa21f36",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/scene-import-root-script/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "3e86431971a0f3eb665d48402d5b20859de5a239516913a33f02297aab25a7a2",
+      "bytes": 4448
+    },
+    "baseline.json": {
+      "sha256": "9391040c03483c527a5046d6a952b191ce2133df6ba92d4c11412c0caacced81",
+      "bytes": 1599
+    },
+    "schema-control.json": {
+      "sha256": "d33124e45eab078b1dfe9560bfad7dd0b8e0be96aec5c6649cd47ac17dd69112",
+      "bytes": 3634
+    },
+    "raw.zip": {
+      "sha256": "0d436e6d5856a00a2312847f85b1489bd0a0dc419557f09bc4b399080af1e3c0",
+      "bytes": 25943
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "baseline-build": 0,
+    "before-kotlin": 1,
+    "after-build": 0,
+    "after": 0,
+    "adjacent": 0
+  },
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "native_callback": "editor/import/3d/resource_importer_scene.cpp:72-80",
+    "root_script_option": "editor/import/3d/resource_importer_scene.cpp:2687",
+    "scene_application": "editor/import/3d/resource_importer_scene.cpp:3408-3410"
+  },
+  "scope": "macOS arm64 headless native editor custom scene importer and its root Script import setting",
+  "observations": {
+    "artifact_comparison": "Identical native readback states and script markers. Raw packed scene files recorded with per-project hashes.",
+    "before": "Assigning one persisted GDScript Script resource caused Kotlin argument refusal in _import_scene.",
+    "after": "The Kotlin callback retained detached Script path snapshots while Godot attached the original Script.",
+    "unassigned": "Native Nil option before assignment and after removal preserved.",
+    "adjacent": "Existing scene-format import options same schema, change, and cleanup results on both runtimes."
+  }
+}

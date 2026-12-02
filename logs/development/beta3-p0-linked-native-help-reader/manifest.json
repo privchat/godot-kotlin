@@ -1,0 +1,84 @@
+{
+  "source_base": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "tested_source_commit": "4a1ee3e390d92af491b007c3fef2a61da301e08a",
+  "source_patch_sha256": "568ac304693cbdbcdcbd95c479bd208750abca444de126a0109255c5b46d4741",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "codesign_exit": 0,
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "headless": true,
+  "case_exits": {
+    "help_scroll_restored": 0,
+    "late_help_switch_refused": 0,
+    "manual_pristine_reader_control": 0,
+    "ordinary_history_control": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "help_scroll_restored": "tab-json-local-batch-no-auto-help-active-reader",
+    "late_help_switch_refused": "tab-json-local-batch-no-auto-help-active-reader-switch-help",
+    "manual_pristine_reader_control": "tab-json-local-batch-no-auto-pristine-active-reader",
+    "ordinary_history_control": "tab-json-local-batch-active-reader"
+  },
+  "composition_after_config_and_embedded": {
+    "tested_source_commit": "8334e97c6da11a873e9dc3e245d38375bfd16ede",
+    "source_patch_sha256": "888fc469c50227a1ada7628d4f654f03e1b15c21cacc474d9c3557f8efa95f51",
+    "case_exits": {
+      "tab-json-local-batch-no-auto-help-active-reader": 0,
+      "tab-json-local-batch-no-auto-help-active-reader-switch-help": 0,
+      "tab-json-local-batch-no-auto-builtin-unsaved-active-reader": 0,
+      "tab-json-local-batch-config-active-reader": 0
+    }
+  },
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <official Standard beta3> --extension-dir <editor extension fixture> --case <mode>",
+  "editor_basis": {
+    "commit": "c51ff06e8",
+    "source": "editor/script/script_editor_plugin.cpp",
+    "current_editor_cast": 987,
+    "native_help_entry": 3680
+  },
+  "assertions": {
+    "applied": [
+      "two affected pristine native JSON tabs reopened",
+      "original native Help tab identity reselected",
+      "real scroll value 16 retained without opening a new page",
+      "independent CodeEdit undo and redo replayed",
+      "auto reload preference unchanged",
+      "verified Git publication and retained original bytes"
+    ],
+    "refused": [
+      "new native Help page identity persisted",
+      "original targets, index and refs unchanged",
+      "independent CodeEdit undo and redo replayed",
+      "no new publication journal"
+    ]
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "ecd5c641dda6686677340b7c81dbc61334980b5854e534fee8dccbc98740ebdd",
+    "members": {
+      "stock.log": "f786bead1cb9d5785b6fa136b09f098e768a1a91cca2ae9a6e721000df3dc127",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "tab-json-local-batch-no-auto-help-active-reader.log": "33308db4050563510269b91dc0a755a5fa80d5dc9814a9693a20c1e971b604e3",
+      "tab-json-local-batch-no-auto-help-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-no-auto-help-active-reader-switch-help.log": "188c7409a8b028e035030c453bce31557f8536ac4daaf39d11dc66288d0b9178",
+      "tab-json-local-batch-no-auto-help-active-reader-switch-help.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-no-auto-pristine-active-reader.log": "25ab2edf1a486ca90b7e36ef1d442fd84f6a0ae0d2bb8fa498cd85905f7763c3",
+      "tab-json-local-batch-no-auto-pristine-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-active-reader.log": "c58c6fccd86ee9000671839ebbc2fa8ecd3d75149c7cbb88030135359f0a63b9",
+      "tab-json-local-batch-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-no-auto-help-active-reader.log": "33308db4050563510269b91dc0a755a5fa80d5dc9814a9693a20c1e971b604e3",
+      "combined-tab-json-local-batch-no-auto-help-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-no-auto-help-active-reader-switch-help.log": "188c7409a8b028e035030c453bce31557f8536ac4daaf39d11dc66288d0b9178",
+      "combined-tab-json-local-batch-no-auto-help-active-reader-switch-help.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-no-auto-builtin-unsaved-active-reader.log": "34c555a45b61f1275653535e5725430b58df0c3d9f2c29e4c886b2e09d3f421a",
+      "combined-tab-json-local-batch-no-auto-builtin-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-config-active-reader.log": "afbb855815205d7b793d6c826d29682c13c849b2c509853c1a99fc07c3f6b22a",
+      "combined-tab-json-local-batch-config-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}
