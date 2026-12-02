@@ -1080,6 +1080,39 @@ internal class ScriptCallFrame(
         returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
     }
 
+    private fun editorDockConfig(index: Int): Pair<Long, String>? {
+        if (!godot.api.Thread.isMainThread()) return null
+        val id = objectArgId(index) ?: return null
+        val section = stringArg(index + 1) ?: return null
+        if (!NodeAccess.isClassOf(id, "ConfigFile") || section.isEmpty() ||
+            !godot.scripting.validWorkspaceText(section)
+        ) return null
+        return id to section
+    }
+
+    fun editorDockLayoutDraftArg(index: Int): godot.scripting.EditorDockLayoutDraft? =
+        editorDockConfig(index)?.let { (id, section) -> godot.scripting.EditorDockLayoutDraft(id, section) }
+
+    fun editorDockLayoutSnapshotArg(index: Int): godot.scripting.EditorDockLayoutSnapshot? =
+        editorDockConfig(index)?.let { (id, section) -> readDockLayout(id, section) }
+
+    fun rejectEditorDockLayoutArgument() {
+        KotlinScriptType.count("container_fail")
+        returnVoid()
+    }
+
+    fun returnEditorDockLayoutDraft(draft: godot.scripting.EditorDockLayoutDraft, invoke: () -> Unit) {
+        var completed = false
+        try {
+            invoke()
+            completed = true
+        } finally {
+            val state = draft.finish()
+            if (completed && state != null) writeDockLayout(draft, state)
+        }
+        returnVoid()
+    }
+
     fun editorWorkspaceStateArg(index: Int): godot.scripting.EditorWorkspaceState? =
         readEditorWorkspaceState(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 

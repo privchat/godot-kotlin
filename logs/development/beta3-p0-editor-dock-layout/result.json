@@ -1,0 +1,222 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.3,
+    "log": "dotnet-build.log"
+  },
+  "passed": true,
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "808d46928648429d717db08974034c0e16d63e95f82910066dbc3ca8120acafa",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.2,
+      "warmup_diagnostics": [],
+      "warmup_log": "editor-dock-layout-csharp-warmup.log",
+      "phases": {
+        "save": {
+          "exit": 0,
+          "seconds": 3.1,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_SAVE seed=true initial=true atomic=true scope=true closed=true foreign=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=save failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-csharp-save.log",
+          "artifact": {
+            "file": "editor-dock-layout-csharp-save.cfg",
+            "sha256": "f55e16852a69746351d2d588501711092df9dd5d15658b680ec57c8a9d40947a"
+          },
+          "passed": true
+        },
+        "restore": {
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESTORE restored=true scope=true foreign=true poison=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=restore failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-csharp-restore.log",
+          "artifact": {
+            "file": "editor-dock-layout-csharp-restore.cfg",
+            "sha256": "ae96725f315aa4bca15f5c1a756a19c16e9ba682212beee941b745004a9f2957"
+          },
+          "passed": true
+        },
+        "reject": {
+          "exit": 0,
+          "seconds": 2.4,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_REJECT refused=true unaffected=true untouched=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=reject failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-csharp-reject.log",
+          "artifact": {
+            "file": "editor-dock-layout-csharp-reject.cfg",
+            "sha256": "ae96725f315aa4bca15f5c1a756a19c16e9ba682212beee941b745004a9f2957"
+          },
+          "passed": true
+        },
+        "recover": {
+          "exit": 0,
+          "seconds": 2.6,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_RECOVER restored=true scope=true foreign=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=recover failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-csharp-recover.log",
+          "artifact": {
+            "file": "editor-dock-layout-csharp-recover.cfg",
+            "sha256": "f55e16852a69746351d2d588501711092df9dd5d15658b680ec57c8a9d40947a"
+          },
+          "passed": true
+        }
+      }
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.2,
+      "warmup_diagnostics": [],
+      "warmup_log": "editor-dock-layout-kotlin-warmup.log",
+      "phases": {
+        "save": {
+          "exit": 0,
+          "seconds": 2.7,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_SAVE seed=true initial=true atomic=true scope=true closed=true foreign=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=save failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-kotlin-save.log",
+          "artifact": {
+            "file": "editor-dock-layout-kotlin-save.cfg",
+            "sha256": "14f5f867e606eee8672102e163ecd5a74087166d0b76d2c3eda44198a4c9baf0"
+          },
+          "cleanup": {
+            "instance_create": "2",
+            "instance_free": "2",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "passed": true
+        },
+        "restore": {
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESTORE restored=true scope=true foreign=true poison=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=restore failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-kotlin-restore.log",
+          "artifact": {
+            "file": "editor-dock-layout-kotlin-restore.cfg",
+            "sha256": "70b18a3548effed4e21c1423e1d300754e86ef5dd356f017a05d36d9b1eac83e"
+          },
+          "cleanup": {
+            "instance_create": "2",
+            "instance_free": "2",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "passed": true
+        },
+        "reject": {
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_REJECT refused=true unaffected=true untouched=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=reject failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-kotlin-reject.log",
+          "artifact": {
+            "file": "editor-dock-layout-kotlin-reject.cfg",
+            "sha256": "70b18a3548effed4e21c1423e1d300754e86ef5dd356f017a05d36d9b1eac83e"
+          },
+          "cleanup": {
+            "instance_create": "2",
+            "instance_free": "2",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "passed": true
+        },
+        "recover": {
+          "exit": 0,
+          "seconds": 1.5,
+          "trace": [
+            "CSHARP_EDITOR_DOCK_LAYOUT_RECOVER restored=true scope=true foreign=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase=recover failures=0"
+          ],
+          "diagnostics": [],
+          "log": "editor-dock-layout-kotlin-recover.log",
+          "artifact": {
+            "file": "editor-dock-layout-kotlin-recover.cfg",
+            "sha256": "14f5f867e606eee8672102e163ecd5a74087166d0b76d2c3eda44198a4c9baf0"
+          },
+          "cleanup": {
+            "instance_create": "2",
+            "instance_free": "2",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "passed": true
+        }
+      }
+    }
+  },
+  "baseline": {
+    "git_head": "c43de22cc2d238a412db1f6448c059d96dca289a",
+    "exit": 1,
+    "rejected_parameter": "draft: EditorDockLayoutDraft",
+    "log": "build-baseline.log"
+  },
+  "scope_rejection": {
+    "base_git_head": "ca096f0121592ef6cad0101dee80ded4424be0d3",
+    "candidate_patch": "source-ca096f012.patch",
+    "exit": 1,
+    "out_of_scope_method": "R147InvalidDockLayoutScope.outside_layout",
+    "log": "scope-generator.log"
+  }
+}

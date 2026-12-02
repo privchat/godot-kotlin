@@ -598,6 +598,8 @@ val engineTypes = mapOf(
     "MultiplayerRpcPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "multiplayerRpcPayloadArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "EditorHighlighterFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorHighlighterFactoryResult", false),
+    "EditorDockLayoutDraft" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "editorDockLayoutDraftArg", "", false),
+    "EditorDockLayoutSnapshot" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "editorDockLayoutSnapshotArg", "", false),
     "EditorWorkspaceState" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "editorWorkspaceStateArg", "returnEditorWorkspaceState", false),
     "EditorImportSchema" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnEditorImportSchema", false),
     "EditorImportValues" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "editorImportValuesArg", "", false),
@@ -954,7 +956,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
-            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6841,6 +6843,10 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
+        declaredReturn.removeSuffix("?") in setOf("EditorDockLayoutDraft", "EditorDockLayoutSnapshot") -> {
+            c.fail("EditorDockLayoutDraft and EditorDockLayoutSnapshot are EditorDock callback arguments only")
+            return null
+        }
         declaredReturn.removeSuffix("?") == "EditorImportValues" -> {
             c.fail("EditorImportValues is an EditorImportPlugin callback argument only")
             return null
@@ -8157,6 +8163,20 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "EditorHighlighterFactoryResult is the return of @Tool EditorSyntaxHighlighter._create")
                     return null
+                }
+                if (method.arguments.any { it.type.removeSuffix("?") in setOf("EditorDockLayoutDraft", "EditorDockLayoutSnapshot") }) {
+                    val expected = when (method.name) {
+                        "_save_layout_to_config" -> "EditorDockLayoutDraft"
+                        "_load_layout_from_config" -> "EditorDockLayoutSnapshot"
+                        else -> null
+                    }
+                    if (!engineDerives(chain.baseType, "EditorDock") || !shape.tool || expected == null ||
+                        method.arguments.map { it.type } != listOf(expected, "String") || method.returnType != null ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken, "Typed dock layout arguments require @Tool EditorDock._save_layout_to_config or _load_layout_from_config")
+                        return null
+                    }
                 }
                 if (method.returnType?.removeSuffix("?") == "EditorWorkspaceState" ||
                     method.arguments.any { it.type.removeSuffix("?") == "EditorWorkspaceState" }
@@ -9488,6 +9508,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 when (argument.type) {
                     "MultiplayerRpcPayload" -> line("        frame.rejectMultiplayerRpcPayload()")
                     "EditorWorkspaceState" -> line("        frame.rejectEditorWorkspaceState()")
+                    "EditorDockLayoutDraft", "EditorDockLayoutSnapshot" -> line("        frame.rejectEditorDockLayoutArgument()")
                     "EditorImportValues" -> line("        frame.rejectEditorImportValues(${method.name == "_import"})")
                     else -> line("        frame.invalidArgument($index, ${engine.variantEnum})")
                 }
@@ -9557,6 +9578,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         }
         if (method.returnType?.removeSuffix("?") == "EditorHighlighterFactoryResult") {
             line("    frame.returnEditorHighlighterFactoryResult(state.user, $call)")
+        } else if (method.arguments.firstOrNull()?.type == "EditorDockLayoutDraft") {
+            line("    frame.returnEditorDockLayoutDraft(kotlinArg_${method.arguments.first().name}) { $call }")
         } else if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {
             line("    frame.returnEditorImportOutputs(")
             line("        kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name},")

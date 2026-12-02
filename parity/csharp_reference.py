@@ -4325,6 +4325,78 @@ def compare_editor_layout(binary, project, env, dev):
     return result
 
 
+def compare_editor_dock_layout(binary, project, env, dev, languages=("csharp", "kotlin")):
+    scripts = {"csharp": "EditorDockLayoutReference.cs", "kotlin": "kotlin_editor_dock_layout.kt"}
+    fixture = (ROOT / "parity/editor-dock-layout/probe.gd").read_text()
+    expected = {
+        "save": "seed=true initial=true atomic=true scope=true closed=true foreign=true",
+        "restore": "restored=true scope=true foreign=true poison=true",
+        "reject": "refused=true unaffected=true untouched=true",
+        "recover": "restored=true scope=true foreign=true",
+    }
+    result = {"passed": False}
+    for lang in languages:
+        workspace = WORK / f"editor-dock-layout-{lang}"
+        if workspace.exists():
+            shutil.rmtree(workspace)
+        if lang == "csharp":
+            shutil.copytree(project, workspace)
+            engine = binary
+        else:
+            workspace.mkdir()
+            (workspace / "project.godot").write_text(
+                'config_version=5\n[application]\nconfig/name="Editor Dock Layout"\n'
+                '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+            stage_kotlin_extension(workspace, scripts[lang], dev)
+            engine = dev.ENGINE
+        prefix = f"editor-dock-layout-{lang}"
+        command = [str(engine), "--headless", "--path", str(workspace), "--disable-crash-handler"]
+        warmup = LOGS / f"{prefix}-warmup.log"
+        code, output, seconds = run([*command, "--import", "--quit-after", "120"], warmup, env=env, timeout=120)
+        item = result[lang] = {"warmup_exit": code, "warmup_seconds": seconds,
+                              "warmup_diagnostics": dev.engine_diagnostic_lines(output), "warmup_log": warmup.name,
+                              "phases": {}}
+        if code or item["warmup_diagnostics"]:
+            return result
+        addon = workspace / "addons/parity_editor_dock_layout"
+        addon.mkdir(parents=True)
+        (addon / "plugin.cfg").write_text('[plugin]\nname="Editor Dock Layout"\nscript="probe.gd"\n')
+        (addon / "probe.gd").write_text(fixture.replace("@SCRIPT@", scripts[lang]))
+        settings = workspace / "project.godot"
+        enabled = settings.read_text() + (
+            '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/parity_editor_dock_layout/plugin.cfg")\n')
+        layout = workspace / ".godot/editor/editor_layout.cfg"
+        golden = LOGS / f"{prefix}-save.cfg"
+        for phase, payload in expected.items():
+            settings.write_text(enabled)
+            if phase == "recover":
+                shutil.copy2(golden, layout)
+            log = LOGS / f"{prefix}-{phase}.log"
+            code, output, seconds = run(
+                [*command, "--editor", "--max-fps", "60", "--quit-after", "600"], log,
+                env=dict(env, GODOT_KOTLIN_DOCK_LAYOUT_PHASE=phase), timeout=30)
+            trace = prefixed(output, "CSHARP_EDITOR_DOCK_LAYOUT_")
+            diagnostics = dev.export_log_errors(output)
+            observed = item["phases"][phase] = {
+                "exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics, "log": log.name,
+            }
+            if layout.is_file():
+                artifact = LOGS / f"{prefix}-{phase}.cfg"
+                shutil.copy2(layout, artifact)
+                observed["artifact"] = {"file": artifact.name, "sha256": sha256(artifact)}
+            expected_cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
+            if lang == "kotlin":
+                observed["cleanup"] = kotlin_instance_cleanup(output)
+            observed["passed"] = (code == 0 and not diagnostics and "artifact" in observed and trace == [
+                f"CSHARP_EDITOR_DOCK_LAYOUT_{phase.upper()} {payload} cleanup=true",
+                f"CSHARP_EDITOR_DOCK_LAYOUT_RESULT phase={phase} failures=0",
+            ] and (lang == "csharp" or observed["cleanup"] == expected_cleanup))
+            if not observed["passed"]:
+                return result
+    result["passed"] = True
+    return result
+
+
 def compare_editor_play(binary, project, env, dev):
     scripts = {"csharp": "EditorPlayReference.cs", "kotlin": "kotlin_editor_play.kt"}
     fixture = ROOT / "parity/csharp-editor-play"
@@ -5146,6 +5218,9 @@ def main():
     editor_workspace_state_report = compare_editor_workspace_state(binary, project, env, dev)
     report["editor_workspace_state"] = editor_workspace_state_report
     print(f"editor_workspace_state: {'passed' if editor_workspace_state_report['passed'] else 'FAILED'}")
+    editor_dock_layout_report = compare_editor_dock_layout(binary, project, env, dev)
+    report["editor_dock_layout"] = editor_dock_layout_report
+    print(f"editor_dock_layout: {'passed' if editor_dock_layout_report['passed'] else 'FAILED'}")
     typed_editor_import_report = compare_typed_editor_import(binary, project, env, dev)
     report["typed_editor_import"] = typed_editor_import_report
     print(f"typed_editor_import: {'passed' if typed_editor_import_report['passed'] else 'FAILED'}")
@@ -5234,6 +5309,7 @@ def main():
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
     report["passed"] = report["passed"] and editor_workspace_state_report["passed"]
     report["passed"] = report["passed"] and editor_highlighter_factory_report["passed"]
+    report["passed"] = report["passed"] and editor_dock_layout_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:
