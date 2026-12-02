@@ -2779,6 +2779,42 @@ def detached_tuple_callback_frames(source):
     }, expected
 
 
+def detached_general_object_callback_frames(source):
+    store = "kotlin_debug_store_general_object_callback"
+    invoke = "kotlin_debug_invoke_general_object_callback"
+    clear = "kotlin_debug_clear_general_object_callback"
+
+    def marked(label):
+        return next(line for line, value in enumerate(source, 1)
+                    if value.rstrip().endswith("// general object callback " + label))
+
+    before, after, call, caller = map(marked, ("before", "after", "call", "caller"))
+    label = "lambda in " + store
+    cases = (("plain", True, 1), ("nil", False, 0), ("unattached", False, 0), ("throw", True, -1))
+    frames, expected, variants = [], [], []
+    values = {"source": [], "alias": []}
+    for _, alive, reply in cases:
+        for stop in (before, after):
+            frames.append([6, STORE, stop, label, STORE, call, invoke])
+            expected.append(([STORE, stop, label], {"before": alive, "reply": None}))
+            for name in values:
+                live = stop == before and alive
+                variants.append([stop, name, "EncodedObjectAsID" if live else "Nil"])
+                values[name].append("<borrowed-object>" if live else "null")
+        frames.append([3, STORE, caller, invoke])
+        expected.append(([STORE, caller, invoke], {"before": None, "reply": reply}))
+    return {
+        "anchors": [before, after, caller], "calls": [[store], *[[invoke, mode] for mode, *_ in cases], [clear]],
+        "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["source", "alias", "before", "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": values, "expected_variants": variants,
+        "verify_general_callback_objects": True,
+        "present_locals": {before: ["source", "alias"], after: ["source", "alias"], caller: ["reply"]},
+        "absent_locals": {caller: ["source", "alias", "before"]},
+        "results": ["stored", *[f"{reply}:true" for _, _, reply in cases], "cleared"],
+    }, expected
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6447,6 +6483,7 @@ CASES = {
     "property-container-accessor-receivers": property_container_accessor_receivers,
     "complex-lambda-headers": complex_lambda_headers,
     "detached-tuple-callback-frames": detached_tuple_callback_frames,
+    "detached-general-object-callback-frames": detached_general_object_callback_frames,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
@@ -6699,6 +6736,12 @@ def verify(root, engine, log, case):
         if (len(sole) != 1 or len(retained) != 1 or sole == retained or ids("SOLE_DEAD") != sole
                 or ids("RETAINED_DEAD") != retained or observed != sole + retained * 2):
             raise RuntimeError(f"Borrowed reference identity or cleanup changed: {sole}, {retained}, {observed}, see {log}")
+    if fixture.get("verify_general_callback_objects"):
+        observed = [(row[1], row[3]) for row in actual_variants if row[2] == "EncodedObjectAsID"]
+        if (len(observed) != 4 or [name for name, _ in observed] != ["source", "alias"] * 2
+                or observed[0][1] != observed[1][1] or observed[2][1] != observed[3][1]
+                or observed[0][1] == observed[2][1] or any(int(object_id) <= 0 for _, object_id in observed)):
+            raise RuntimeError(f"Distinct callback instances or alias identity changed: {observed}, see {log}")
     if fixture.get("verify_borrowed_callback_objects"):
         for kind, argument in (("NODE", "node"), ("RESOURCE", "resource")):
             ids = re.findall(rf"^AUTHORED_CONDITIONS_CALLBACK_{kind} (-?\d+)$", result.stdout, re.M)

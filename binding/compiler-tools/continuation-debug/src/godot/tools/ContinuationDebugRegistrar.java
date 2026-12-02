@@ -639,7 +639,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         // These detached formals use a frame whose locals store opaque IDs for live objects.
         private static final Set<FqName> DETACHED_OBJECT_ARGUMENT_TYPES = Set.of(
-            new FqName("godot.scripting.Node"), new FqName("godot.scripting.RefCounted"));
+            new FqName("godot.scripting.GodotObject"), new FqName("godot.scripting.Node"),
+            new FqName("godot.scripting.Node2D"), new FqName("godot.scripting.RefCounted"));
 
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
@@ -1053,11 +1054,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
             if (DETACHED_OBJECT_ARGUMENT_TYPES.contains(name)) return true;
-            // Generated subclasses share the runtime's borrowed Node and RefCounted snapshot path.
-            // Keep other object families and unverified formal types outside the detached frame.
+            // The debugger only reads the binding's instance ID. Generated wrappers all
+            // expose that same slot, including classes outside Node and RefCounted.
             return name.parent().asString().equals("godot.api") &&
-                (isClassOrDerivedFrom(type, "godot.scripting.Node") ||
-                    isClassOrDerivedFrom(type, "godot.scripting.RefCounted"));
+                isClassOrDerivedFrom(type, "godot.scripting.GodotObject");
         }
 
         private record DetachedCallback(Site declaration, List<IrValueParameter> arguments) {}

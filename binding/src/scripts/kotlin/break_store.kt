@@ -11586,6 +11586,47 @@ class BreakStore : GodotScript() {
         return "cleared"
     }
 
+    private var storedAnyObject: ((godot.scripting.GodotObject?, Boolean) -> Int)? = null
+
+    fun kotlin_debug_store_general_object_callback(): String {
+        storedAnyObject = { source: godot.scripting.GodotObject?, fail: Boolean ->
+            val alias = source
+            val before = alias != null && godot.binding.NodeAccess.isAlive(alias.instanceId)
+            check(before || alias?.instanceId in listOf(null, 0L)) // general object callback before
+            if (before && alias != null) godot.binding.NodeAccess.destroy(alias.instanceId)
+            check(alias == null || !godot.binding.NodeAccess.isAlive(alias.instanceId)) // general object callback after
+            if (fail) error("object callback fixture")
+            if (before) 1 else 0
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_general_object_callback(mode: String): String {
+        val payload = when (mode) {
+            "plain", "throw" -> godot.api.ClassDB.instantiate(godot.scripting.StringName("Object")) as godot.scripting.GodotObject
+            "unattached" -> object : godot.scripting.GodotObject() {
+                override val isAlive: Boolean get() = error("debugger read an author property")
+            }
+            else -> null
+        }
+        val held = checkNotNull(storedAnyObject)
+        val reply = try {
+            held(payload, mode == "throw") // general object callback call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "object callback fixture")
+            -1
+        } finally {
+            if (payload != null && godot.binding.NodeAccess.isAlive(payload.instanceId))
+                godot.binding.NodeAccess.destroy(payload.instanceId)
+        }
+        return "$reply:${payload == null || !godot.binding.NodeAccess.isAlive(payload.instanceId)}" // general object callback caller
+    }
+
+    fun kotlin_debug_clear_general_object_callback(): String {
+        storedAnyObject = null
+        return "cleared"
+    }
+
     private var detachedMathNodeCallback:
         ((godot.scripting.Vector2i, godot.scripting.Color?, godot.scripting.Node?) -> Long)? = null
 

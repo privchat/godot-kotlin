@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+存储回调的 GodotObject 形参与局部别名在远程断点共用同一个借用 ID。释放、空值和未绑定包装返回 NIL，异常仍进入清理，调试器不调用可覆盖的属性。 [专项证据](../logs/development/beta3-p0-stored-borrowed-godot-objects/result.json)
+
 EditorDock 的类型化布局在真实编辑器按 Dock 独立保存并跨进程重开。错误类型仅阻止对应布局读取，修复可恢复，无效写入保全上次配置。官方标准版和 .NET 版四阶段一致。 [专项证据](../logs/development/beta3-p0-editor-dock-layout/result.json)
 
 官方 beta3 CodeEdit 已核对显式上界和 where 上界、当前类类型参数、泛型构造及初始化作用域、继承重载替换。索引超限时保留遮蔽、缺候选和非泛型回归的证据。 [专项证据](../logs/development/beta3-p0-psi-generic-owners/result.json)

@@ -5,7 +5,6 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.Callable
 import godot.scripting.GodotObject
-import godot.scripting.Node
 import godot.scripting.PackedArray
 import godot.scripting.PackedByteArray
 import godot.scripting.PackedInt32Array
@@ -17,7 +16,6 @@ import godot.scripting.PackedVector2Array
 import godot.scripting.PackedVector3Array
 import godot.scripting.PackedVector4Array
 import godot.scripting.PackedColorArray
-import godot.scripting.RefCounted
 import kotlinx.cinterop.*
 
 /** Called by the compiler-host IR pass immediately before a continuation expression evaluates. */
@@ -231,8 +229,7 @@ private fun snapshotAuthoredObject(value: GodotObject): BorrowedDebugObject {
 
 internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
     is BorrowedDebugObject -> value
-    is Node -> snapshotAuthoredObject(value)
-    is RefCounted -> snapshotAuthoredObject(value)
+    is GodotObject -> snapshotAuthoredObject(value)
     // Only final Godot math values have a component snapshot. Arbitrary objects and
     // containers remain unavailable without consulting their fields or rendering them.
     else -> if (mapComponentScalar(value)) value else mathComponents(value)?.let { (kind, components) ->

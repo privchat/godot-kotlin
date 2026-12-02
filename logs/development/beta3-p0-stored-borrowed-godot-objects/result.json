@@ -1,0 +1,277 @@
+{
+  "headless": true,
+  "baseline_commit": "9974b146b8ec606c241fbb5a68d0b96949111211",
+  "exits": {
+    "before-setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "identity": 0,
+    "detached-general-object-callback-frames": 0,
+    "detached-object-callback-frame": 0,
+    "detached-wrapper-callback-frame": 0,
+    "detached-typed-math-callback-frame": 0,
+    "detached-tuple-callback-frames": 0,
+    "property-object-member-extensions": 0
+  },
+  "baseline_caller_only_stops": 4,
+  "candidate_stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11595,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11597,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11622,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11595,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11597,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11622,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11595,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11597,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11622,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11595,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11597,
+      "lambda in kotlin_debug_store_general_object_callback",
+      "res://scripts/break_store.kt",
+      11614,
+      "kotlin_debug_invoke_general_object_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11622,
+      "kotlin_debug_invoke_general_object_callback"
+    ]
+  ],
+  "object_variants": [
+    [
+      11595,
+      "source",
+      "EncodedObjectAsID",
+      "27866957320",
+      true
+    ],
+    [
+      11595,
+      "alias",
+      "EncodedObjectAsID",
+      "27866957320",
+      true
+    ],
+    [
+      11597,
+      "source",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11597,
+      "alias",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11595,
+      "source",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11595,
+      "alias",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11597,
+      "source",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11597,
+      "alias",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11595,
+      "source",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11595,
+      "alias",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11597,
+      "source",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11597,
+      "alias",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11595,
+      "source",
+      "EncodedObjectAsID",
+      "27917288968",
+      true
+    ],
+    [
+      11595,
+      "alias",
+      "EncodedObjectAsID",
+      "27917288968",
+      true
+    ],
+    [
+      11597,
+      "source",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11597,
+      "alias",
+      "Nil",
+      "null",
+      true
+    ]
+  ],
+  "callback_results": [
+    "stored",
+    "1:true",
+    "0:true",
+    "0:true",
+    "-1:true",
+    "cleared"
+  ],
+  "live_objects_released": 2,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "440f7ec46f12a5f32519a7ec58869c8f0e4c1754ae9fbe0033f05031dc442674",
+  "production_patch_sha256": "9abeb4d303a0548f8c193aa28b95f6cd956521e776f577f58e016829d1a59747",
+  "archived_log_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "7c6b4629424cb44235c169f4c844c4482afbe7512c95a338324872b2fafe9745",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "3c8e306cd16588820283ffbd1c0a09db905fcc5ed702d841c543a015611a1fb9",
+    "before-engine.log": "0d137f00b41de3fd2a2f54e6fe16bf0744533a75c4138ebc881a17c03dacc477",
+    "before-runner.log": "3b3b35f1c00dcc00b142d404e64be058ada4d49fe29101cd3cfc38536274c7fc",
+    "before-setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "detached-general-object-callback-frames-engine.log": "893a27207db19dfd6a8f73db1623ea3fd3af71b285506f4c2d53fb4ae6bc8e29",
+    "detached-general-object-callback-frames-runner.log": "eed082ffe4272080500b3d0b67816114a8097b365e55b6fb1b1b499d43f805b0",
+    "detached-general-object-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-object-callback-frame-engine.log": "8c4e0953e313f01c634dd5e72f26cc060cf15ca253a28a343a573a990d64fb35",
+    "detached-object-callback-frame-runner.log": "d959741bd6922ce8d0eaff65c82af2b8462c7ce21cfd046e9f144a4e88b79829",
+    "detached-object-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-tuple-callback-frames-engine.log": "c148089db15d26854b21ab5da8bcc107bf05ca4efe525a2ad4e961738a300c64",
+    "detached-tuple-callback-frames-runner.log": "c19dfb7d11bbb9305a314f42606d3fb04c6671113b79dabdef12f7c87be53893",
+    "detached-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-typed-math-callback-frame-engine.log": "60def2968adc844c41ff2dc9cda6f547a9932151f377e25997909be4fdde5d14",
+    "detached-typed-math-callback-frame-runner.log": "09a118f13f7c42b5cd0c72a3f3e62b8052568e911749a4cc98ded76b290e5f3d",
+    "detached-typed-math-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-wrapper-callback-frame-engine.log": "d53195adf996eb1b2de6c61fa99afbf15d801250a8bc620007335b2f6b898637",
+    "detached-wrapper-callback-frame-runner.log": "9540221bea5b2c738244e8407695ac791308ee97c6459fefac517c4bf08addc1",
+    "detached-wrapper-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "identity-engine.log": "12e6eb5e6cc744714307e3fd0f5bffa370fe8fcfaa7181a3e48ba1f3d87762c6",
+    "identity-runner.log": "92e6d5e23c255ae7de899b58d0350504bc7fbf8840e7afb65e299a42c229d1fe",
+    "identity.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-object-member-extensions-engine.log": "fcf3b6bb16dfb9ec2b14ea194969beb21827d6721548bb9cd967cb8d05dd5819",
+    "property-object-member-extensions-runner.log": "209843645a13714b4ccece1be5f0f03a2bbf19c49c2563d13ddcc291f6d59254",
+    "property-object-member-extensions.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}
