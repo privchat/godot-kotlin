@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- Git 更新后显式增量 .NET 构建已验实际 DLL 替换、同程序集全局重载及标签历史保全。普通构建失败保留 DLL，强制重建失败可移除它。 [专项验收](../logs/development/beta3-p0-linked-managed-rebuild/manifest.json)
+
 - 推断回调正文可显示核验后的候选。缺少决定外层重载的声明或上下文扩展时拒绝错误或不完整的菜单。 [专项验收](../logs/development/beta3-p0-callback-body-completion/result.json)
 
 - 正式回归中的二进制属性写入导航已修正。真实 CodeEdit 验证默认和显式 setter、写回与原地赋值的 getter，项目源码 setter 回归通过。 [专项验收](../logs/development/beta3-binary-write-closure-recheck/result.json)

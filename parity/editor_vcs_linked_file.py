@@ -91,6 +91,12 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", true)
 	var facts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://commits.json"))
 	var mode: String = facts.mode
+	var test_managed_build := mode.ends_with("-build-active-reader")
+	var failed_managed_build := mode.ends_with("-failed-build-active-reader")
+	var clean_managed_build := "-clean-failed-build-" in mode
+	var managed_reader: Node
+	var reader_assembly_epoch := 0
+	var reader_runtime_id := 0
 	var leaf: String = facts.leaf
 	var code: CodeEdit
 	var target: CodeEdit
@@ -260,6 +266,14 @@ func _run() -> void:
 				if native_reader_script == null:
 					get_tree().quit(44)
 					return
+				if test_managed_build:
+					managed_reader = Node.new()
+					managed_reader.set_script(native_reader_script)
+					if not managed_reader.has_method("AssemblyEpoch"):
+						get_tree().quit(45)
+						return
+					reader_assembly_epoch = managed_reader.call("AssemblyEpoch")
+					reader_runtime_id = managed_reader.get_instance_id()
 			reader.text = prior_reader_text
 			reader.text = reader_original
 			reader.tag_saved_version()
@@ -666,6 +680,41 @@ func _run() -> void:
 				and live_script.call("AssemblyEpoch") == original_assembly_epoch
 		else:
 			retained_instance = retained_instance and live_script.call("kotlin_state") == "script=KotlinResourcePickerProbe"
+		if test_managed_build:
+			var library_path := "res://.godot/mono/temp/bin/Debug/LinkedPullProbe.dll"
+			var old_library_sha := FileAccess.get_sha256(library_path)
+			# The old assembly timestamp must differ for the stock editor watcher.
+			while FileAccess.get_modified_time(library_path) >= int(Time.get_unix_time_from_system()):
+				await get_tree().create_timer(0.05).timeout
+			var build_output := []
+			var build_args := PackedStringArray(["build", "--no-restore", "LinkedPullProbe.csproj"])
+			if clean_managed_build:
+				build_args.append("--no-incremental")
+			var build_exit := OS.execute(OS.get_environment("GODOT_KOTLIN_FIXTURE_BUILD_DOTNET"), build_args, build_output, true)
+			print("VCS_LINKED_EXPLICIT_MANAGED_BUILD case=", mode, " exit=", build_exit)
+			print("VCS_LINKED_EXPLICIT_BUILD_OUTPUT ", String(build_output[0]) if not build_output.is_empty() else "")
+			var deadline := Time.get_ticks_msec() + (1400 if failed_managed_build else 10000)
+			while Time.get_ticks_msec() < deadline and (failed_managed_build or not live_script.has_method("Revision") or live_script.call("Revision") != 2):
+				await get_tree().create_timer(0.05).timeout
+			var library_exists := FileAccess.file_exists(library_path)
+			var source_library_changed := FileAccess.get_sha256(library_path) != old_library_sha and not old_library_sha.is_empty()
+			var affected_reloaded: bool = live_script.has_method("Revision") and live_script.call("Revision") == 2 \
+				and live_script.call("AssemblyEpoch") != original_assembly_epoch
+			var unaffected_reloaded: bool = managed_reader.has_method("AssemblyEpoch") \
+				and managed_reader.call("AssemblyEpoch") != reader_assembly_epoch
+			var managed_instances_kept: bool = live_script.get_instance_id() == original_runtime_id and live_script.get_script() == script \
+				and managed_reader.get_instance_id() == reader_runtime_id and managed_reader.get_script() == native_reader_script
+			var expected_build := build_exit == 0 and library_exists and source_library_changed and affected_reloaded and unaffected_reloaded
+			if failed_managed_build:
+				expected_build = build_exit != 0 and not affected_reloaded and not unaffected_reloaded \
+					and live_script.call("Revision") == 1 and live_script.call("AssemblyEpoch") == original_assembly_epoch \
+					and "error CS1525" in String(build_output[0])
+				expected_build = expected_build and (not library_exists if clean_managed_build else (library_exists and not source_library_changed))
+			print("VCS_LINKED_NATIVE_MANAGED_WATCHER case=", mode, " dll_exists=", library_exists, " dll_changed=", source_library_changed,
+				" affected_reloaded=", affected_reloaded, " unrelated_reloaded=", unaffected_reloaded,
+				" existing_nodes_retained=", managed_instances_kept, " result=", expected_build)
+			retained_instance = retained_instance and expected_build and managed_instances_kept
+			managed_reader.free()
 		var refreshed: bool = shown != null and script == ResourceLoader.get_cached_ref(resource_path) and script.source_code == source
 		if applied:
 			refreshed = (refreshed and shown.get_instance_id() != original_target_id and shown.text == source
@@ -921,13 +970,16 @@ DRAFT_KOTLIN_READERS = ("tab-kt-local-native-kotlin-unsaved-active-reader",
                          "tab-kt-local-native-kotlin-unsaved-active-reader-cache-race")
 DRAFT_CSHARP_READERS = ("tab-cs-local-native-csharp-unsaved-active-reader",
                          "tab-cs-local-native-csharp-unsaved-active-reader-late")
-NATIVE_READERS = (*NATIVE_KOTLIN_READERS, *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS,
+ASSEMBLY_BUILD_CASES = ("tab-cs-local-native-csharp-build-active-reader",
+                        "tab-cs-local-native-csharp-failed-build-active-reader",
+                        "tab-cs-local-native-csharp-clean-failed-build-active-reader")
+NATIVE_READERS = (*ASSEMBLY_BUILD_CASES, *NATIVE_KOTLIN_READERS, *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS,
                   *DRAFT_KOTLIN_READERS, *DRAFT_CSHARP_READERS)
 
 
 CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
                     "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
-                    "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS, *DRAFT_CSHARP_READERS)
+                    "tab-cs-local-mixed-active-reader", "tab-cs-local-mixed-unsaved-active-reader", *NATIVE_CSHARP_READERS, *CROSS_NATIVE_READERS, *DRAFT_CSHARP_READERS, *ASSEMBLY_BUILD_CASES)
 FOLDED_DIRECTORY_NAMES = {"larger-dir-rename-case": ("Levels", "levels"),
                           "larger-dir-rename-unicode": ("Café", "Cafe\u0301")}
 
@@ -943,7 +995,7 @@ CASES = ("tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-uns
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+APPLIED = {*ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
            NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
@@ -1058,7 +1110,8 @@ def changes_for(case):
                         "    private static readonly long Epoch = System.DateTime.UtcNow.Ticks;\n"
                         "    public long AssemblyEpoch() => Epoch;\n"
                         "    public int Revision() => 1;\n}\n")
-        changes = {"Target.cs": (original, original.replace("=> 1;", "=> 2;"))}
+        replacement = "=> ;" if case in ASSEMBLY_BUILD_CASES[1:] else "=> 2;"
+        changes = {"Target.cs": (original, original.replace("=> 1;", replacement))}
         if case.startswith("tab-cs-local-mixed"):
             changes.update(targeted_refresh_companions())
         return changes
@@ -1247,9 +1300,14 @@ def check(case, engine, extension_dir):
             filename = "tool_store.kt" if case in CROSS_NATIVE_READERS else "button_virtuals.kt"
             native_reader = "scripts/" + filename
             (primary / native_reader).write_bytes((ROOT / "binding/src/scripts/kotlin" / filename).read_bytes())
-        elif case in (*NATIVE_CSHARP_READERS, *DRAFT_CSHARP_READERS):
+        elif case in (*NATIVE_CSHARP_READERS, *DRAFT_CSHARP_READERS, *ASSEMBLY_BUILD_CASES):
             native_reader = "Reader.cs"
-            (primary / native_reader).write_text("using Godot;\npublic partial class Reader : Node {}\n")
+            contents = "using Godot;\npublic partial class Reader : Node {}\n"
+            if case in ASSEMBLY_BUILD_CASES:
+                contents = ("using Godot;\n[Tool]\npublic partial class Reader : Node {\n"
+                            "    private static readonly long Epoch = System.DateTime.UtcNow.Ticks;\n"
+                            "    public long AssemblyEpoch() => Epoch;\n}\n")
+            (primary / native_reader).write_text(contents)
         git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "base")
         old = git(primary, "rev-parse", "HEAD").strip()
@@ -1307,6 +1365,9 @@ def check(case, engine, extension_dir):
             if case.startswith("tab-cs-local-"):
                 managed_library = build_csharp_fixture(engine, linked, root, dotnet, launch)
                 managed_digest = hashlib.sha256(managed_library.read_bytes()).hexdigest()
+            if case in ASSEMBLY_BUILD_CASES:
+                launch["GODOT_KOTLIN_FIXTURE_BUILD_DOTNET"] = str(dotnet)
+                launch["NUGET_PACKAGES"] = str(root / "nuget-packages")
         if case.startswith(("tab-kt-", "tab-cs-local-mixed")) or case == "tab-gd-scene-kotlin":
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
         elif case == "tab-gd-scene-kotlin-external":
@@ -1357,8 +1418,15 @@ def check(case, engine, extension_dir):
         factory = "factory: allocated=0 freed=0 live=0" if case == "tab-global-redo-boundary" else "factory: allocated=1 freed=1 live=0"
         assert "ERROR:" not in result and factory in result
         if managed_library is not None:
-            assert hashlib.sha256(managed_library.read_bytes()).hexdigest() == managed_digest
-            print(f"VCS_LINKED_CSHARP_ASSEMBLY case={case} unchanged=true sha256={managed_digest}", flush=True)
+            if case == ASSEMBLY_BUILD_CASES[2]:
+                assert not managed_library.exists()
+                print(f"VCS_LINKED_CSHARP_ASSEMBLY case={case} missing=true", flush=True)
+            else:
+                observed_digest = hashlib.sha256(managed_library.read_bytes()).hexdigest()
+                unchanged = observed_digest == managed_digest
+                assert unchanged == (case != ASSEMBLY_BUILD_CASES[0])
+                print(f"VCS_LINKED_CSHARP_ASSEMBLY case={case} unchanged={str(unchanged).lower()} "
+                      f"sha256={observed_digest}", flush=True)
         assert (primary / ".git/index").read_bytes() == primary_index
         exact_parents = case in FOLDED_DIRECTORY_NAMES
         assert read_paths(primary, changes, exact_parents=exact_parents) == after

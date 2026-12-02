@@ -4923,6 +4923,29 @@ def verify_csharp_source_refresh(binary, extension, env):
     }
 
 
+def verify_csharp_pull_rebuild(binary, extension, env):
+    from editor_vcs_linked_file import ASSEMBLY_BUILD_CASES
+
+    log = LOGS / "csharp-reference-git-managed-rebuild.log"
+    command = [sys.executable, "-B", "parity/editor_vcs_linked_file.py", "--engine", str(binary),
+               "--extension-dir", str(extension)]
+    command.extend(argument for case in ASSEMBLY_BUILD_CASES for argument in ("--case", case))
+    code, output, seconds = run(command, log, cwd=ROOT, env=env, timeout=180)
+    watchers = prefixed(output, "VCS_LINKED_NATIVE_MANAGED_WATCHER ")
+    cases = prefixed(output, "VCS_LINKED_FILE_CASE ")
+    expected = (
+        "dll_exists=true dll_changed=true affected_reloaded=true unrelated_reloaded=true",
+        "dll_exists=true dll_changed=false affected_reloaded=false unrelated_reloaded=false",
+        "dll_exists=false dll_changed=true affected_reloaded=false unrelated_reloaded=false",
+    )
+    return {
+        "exit": code, "seconds": seconds, "cases": cases, "watchers": watchers, "log": log.name,
+        "passed": code == 0 and cases == [f"VCS_LINKED_FILE_CASE case={case} passed" for case in ASSEMBLY_BUILD_CASES]
+        and watchers == [f"VCS_LINKED_NATIVE_MANAGED_WATCHER case={case} {state} existing_nodes_retained=true result=true"
+                         for case, state in zip(ASSEMBLY_BUILD_CASES, expected, strict=True)],
+    }
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -5443,6 +5466,9 @@ def main():
     csharp_source_refresh_report = verify_csharp_source_refresh(binary, dev.PROJECT / 'addons/godot-kotlin', env)
     report["csharp_source_refresh"] = csharp_source_refresh_report
     print(f"csharp_source_refresh: {'passed' if csharp_source_refresh_report['passed'] else 'FAILED'}")
+    csharp_pull_rebuild_report = verify_csharp_pull_rebuild(binary, dev.PROJECT / 'addons/godot-kotlin', env)
+    report["csharp_pull_rebuild"] = csharp_pull_rebuild_report
+    print(f"csharp_pull_rebuild: {'passed' if csharp_pull_rebuild_report['passed'] else 'FAILED'}")
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
@@ -5598,6 +5624,7 @@ def main():
     report["passed"] = report["passed"] and editor_highlighter_factory_report["passed"]
     report["passed"] = report["passed"] and editor_dock_layout_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
+    report["passed"] = report["passed"] and csharp_pull_rebuild_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
