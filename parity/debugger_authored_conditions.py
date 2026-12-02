@@ -2650,6 +2650,48 @@ def detached_stored_lambda_frame(source):
     ]
 
 
+def detached_typed_math_callback_frame(source):
+    store = "kotlin_debug_store_typed_math_callback"
+    invoke = "kotlin_debug_invoke_typed_math_callback"
+    clear = "kotlin_debug_clear_typed_math_callback"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// typed callback " + label))
+
+    before, after, caller, called = [marked(label) for label in ("before", "after", "caller", "invoke")]
+    callback = "lambda in " + store
+    frames, expected, variants = [], [], []
+    values = {name: [] for name in ("point", "tint", "node")}
+    for concrete, amount, result in ((True, 87, 87), (False, 41, 41), (True, 87, -1)):
+        for stop in (before, after):
+            frames.append([6, STORE, stop, callback, STORE, called, invoke])
+            expected.append(([STORE, stop, callback], {"amount": amount, "callerLocal": None, "result": None}))
+            color = ("Color", "Color(0.25, 0.5, 0.75, 0.5)") if concrete else ("Nil", "null")
+            obj = ("EncodedObjectAsID", "<borrowed-object>") if concrete and stop == before else ("Nil", "null")
+            types = {"point": ("Vector2i", "Vector2i(3, 7)"), "tint": color, "node": obj}
+            for name, (kind, value) in types.items():
+                values[name].append(value)
+                variants.append([stop, name, kind])
+        frames.append([3, STORE, caller, invoke])
+        expected.append(([STORE, caller, invoke], {"amount": None, "callerLocal": 91, "result": result}))
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store, False], [invoke, True], [invoke, False], [store, True], [invoke, True], [clear]],
+        "record_full_stack": True,
+        "unique_locals": ["point", "tint", "amount", "callerLocal", "result"],
+        "expected_full_stacks": frames,
+        "variant_frame_prefix": "lambda in ",
+        "variant_values": values,
+        "expected_variants": variants,
+        "present_locals": {before: ["point", "tint", "node", "amount"],
+                           after: ["point", "tint", "node", "amount"], caller: ["callerLocal", "result"]},
+        "absent_locals": {before: ["callerLocal", "result"], after: ["callerLocal", "result"],
+                          caller: ["point", "tint", "amount"]},
+        "results": ["stored-math", "87:91:true", "41:91:true", "stored-math", "-1:91:true", "cleared-math"],
+    }, expected
+
+
 def detached_multi_scalar_callback_frame(source):
     store = "kotlin_debug_store_multi_callback"
     invoke = "kotlin_debug_invoke_multi_callback"
@@ -6185,6 +6227,7 @@ CASES = {
     "property-visible-inline-accessors": property_visible_inline_accessors,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
+    "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,

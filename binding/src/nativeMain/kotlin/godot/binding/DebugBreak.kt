@@ -224,8 +224,11 @@ internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
     is BorrowedDebugObject -> value
     is Node -> snapshotAuthoredObject(value)
     is RefCounted -> snapshotAuthoredObject(value)
-    // Containers can hold live objects too. Keep the local name without serializing their contents.
-    else -> value.takeIf(::mapComponentScalar)
+    // Only final Godot math values have a component snapshot. Arbitrary objects and
+    // containers remain unavailable without consulting their fields or rendering them.
+    else -> if (mapComponentScalar(value)) value else mathComponents(value)?.let { (kind, components) ->
+        CValue.Prop(mathPropOf(kind, components))
+    }
 }
 
 internal fun endDebugAuthoredFrame(frame: ScriptStackFrame?) {

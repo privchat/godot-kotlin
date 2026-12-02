@@ -1061,7 +1061,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var arguments = function.getParameters();
             if (arguments.isEmpty() || arguments.stream().anyMatch(argument ->
                 argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
-                    !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType())))) return null;
+                    !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType()) ||
+                        isAccessorMathType(argument.getType())))) return null;
             var declaration = site(function.getStartOffset());
             if (declaration == null || firstHook <= declaration.line()) return null;
 
@@ -1070,20 +1071,36 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var line = lines.get(declaration.line());
             var lexer = new KotlinLexer();
             lexer.start(line.substring(entry.getColumnNumber(declaration.offset())));
-            IElementType expected = KtTokens.LBRACE;
-            int parameter = 0;
-            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
-                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                if (token != expected) return null;
-                if (token == KtTokens.ARROW) return new DetachedCallback(declaration, arguments);
-                if (token == KtTokens.IDENTIFIER) {
-                    if (!arguments.get(parameter++).getName().asString().equals(lexer.getTokenText())) return null;
-                    expected = parameter == arguments.size() ? KtTokens.ARROW : KtTokens.COMMA;
-                } else {
-                    expected = KtTokens.IDENTIFIER;
+            if (callbackToken(lexer) != KtTokens.LBRACE) return null;
+            lexer.advance();
+            for (int index = 0; index < arguments.size(); index++) {
+                if (callbackToken(lexer) != KtTokens.IDENTIFIER ||
+                    !arguments.get(index).getName().asString().equals(lexer.getTokenText())) return null;
+                lexer.advance();
+                if (callbackToken(lexer) == KtTokens.COLON) {
+                    // The IR admits only the safe nominal types above. This token check ties the
+                    // typed binder to its authored slot and excludes destructuring or nested syntax.
+                    do {
+                        lexer.advance();
+                        if (callbackToken(lexer) != KtTokens.IDENTIFIER) return null;
+                        lexer.advance();
+                    } while (callbackToken(lexer) == KtTokens.DOT);
+                    if (callbackToken(lexer) == KtTokens.QUEST) lexer.advance();
                 }
+                boolean finalArgument = index + 1 == arguments.size();
+                if (callbackToken(lexer) != (finalArgument ? KtTokens.ARROW : KtTokens.COMMA)) return null;
+                if (!finalArgument) lexer.advance();
             }
-            return null;
+            return new DetachedCallback(declaration, arguments);
+        }
+
+        private static IElementType callbackToken(KotlinLexer lexer) {
+            var token = lexer.getTokenType();
+            while (token != null && KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) {
+                lexer.advance();
+                token = lexer.getTokenType();
+            }
+            return token;
         }
 
         private void isolateStatementSnapshot(IrBlockBody body, IrFunction ownerFunction, IrSimpleFunction storedCallback) {

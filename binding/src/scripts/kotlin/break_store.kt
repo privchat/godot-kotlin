@@ -11451,6 +11451,43 @@ class BreakStore : GodotScript() {
         return "$observed:$foreignValue:${vector.x}:${vector.y}:$caught:$visibleInlineState" // visible inline caller
     }
 
+    private var detachedMathNodeCallback:
+        ((godot.scripting.Vector2i, godot.scripting.Color?, godot.scripting.Node?) -> Long)? = null
+
+    fun kotlin_debug_store_typed_math_callback(throwing: Boolean): String {
+        val bias = 40L
+        detachedMathNodeCallback = { point: godot.scripting.Vector2i, tint: godot.scripting.Color?, node: godot.scripting.Node? ->
+            val tintAlias = tint
+            val amount = bias + point.x - point.y + (tintAlias?.let { (it.a * 100.0).toLong() } ?: 5L) +
+                if (node?.isAlive == true) 1L else 0L
+            check(amount > 0L) // typed callback before
+            node?.free()
+            check(node?.isAlive != true) // typed callback after
+            if (throwing) throw IllegalStateException("typed callback fixture")
+            amount
+        }
+        return "stored-math"
+    }
+
+    fun kotlin_debug_invoke_typed_math_callback(withNode: Boolean): String {
+        val callerLocal = 91L
+        val action = checkNotNull(detachedMathNodeCallback)
+        val node = if (withNode) godot.scripting.Godot.instantiate("Node") else null
+        val result = try {
+            action(godot.scripting.Vector2i(3, 7), if (withNode) godot.scripting.Color(0.25, 0.5, 0.75, 0.5) else null, node) // typed callback invoke
+        } catch (_: IllegalStateException) {
+            -1L
+        } finally {
+            if (node?.isAlive == true) node.free()
+        }
+        return "$result:$callerLocal:${node?.isAlive != true}" // typed callback caller
+    }
+
+    fun kotlin_debug_clear_typed_math_callback(): String {
+        detachedMathNodeCallback = null
+        return "cleared-math"
+    }
+
     fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
         val captured = 43L
         detachedDebugCallback = { value ->
