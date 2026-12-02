@@ -5406,14 +5406,23 @@ fun engineDerives(type: String, ancestor: String): Boolean {
     return false
 }
 
-fun xrPackedSuggestionResult(baseType: String, method: ParsedMethod): Boolean =
-    method.returnType in setOf("List<String>", "List<StringName>") &&
-        engineDerives(baseType, "XRInterfaceExtension") &&
-        when (method.name) {
+fun usesPackedVirtualStringResult(baseType: String, method: ParsedMethod): Boolean {
+    if (method.returnType !in setOf("List<String>", "List<StringName>")) return false
+    return when {
+        engineDerives(baseType, "XRInterfaceExtension") -> when (method.name) {
             "_get_suggested_tracker_names" -> method.arguments.isEmpty()
             "_get_suggested_pose_names" -> method.arguments.singleOrNull()?.type == "StringName"
             else -> false
         }
+        engineDerives(baseType, "ResourceFormatLoader") -> when (method.name) {
+            "_get_recognized_extensions" -> method.arguments.isEmpty()
+            "_get_dependencies" -> method.arguments.map { it.type } == listOf("String", "Boolean")
+            "_get_classes_used" -> method.arguments.singleOrNull()?.type == "String"
+            else -> false
+        }
+        else -> false
+    }
+}
 
 /**
  * P3-2a — the engine classes a script class may derive from directly: every class the binding has a Kotlin wrapper
@@ -9250,7 +9259,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
-        } else if (xrPackedSuggestionResult(script.baseType, method)) {
+        } else if (usesPackedVirtualStringResult(script.baseType, method)) {
             val names = if (method.returnType == "List<StringName>") "$call.map { it.text }" else call
             line("    frame.returnPackedStringArray(godot.scripting.PackedStringArray($names))")
         } else if (method.name == "_get_resource_uid" && engineDerives(script.baseType, "ResourceFormatLoader") &&
@@ -9652,7 +9661,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("            ),")
         }
         val returnType = when {
-            xrPackedSuggestionResult(script.baseType, method) -> "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY"
+            usesPackedVirtualStringResult(script.baseType, method) -> "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY"
             else -> method.returnType?.let {
                 if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum
             }

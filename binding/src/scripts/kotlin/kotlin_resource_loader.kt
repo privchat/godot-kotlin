@@ -16,7 +16,6 @@ import godot.api.GodotError
 import godot.api.ResourceFormatLoader
 import godot.api.asResource
 import godot.scripting.Godot
-import godot.scripting.PackedStringArray
 import godot.scripting.StringName
 import godot.scripting.Tool
 import kotlin.concurrent.AtomicLong
@@ -51,9 +50,9 @@ class KotlinResourceLoader : ResourceFormatLoader() {
             "add_types=$lastAddTypes cache_mode=$lastCacheMode sub_threads=$lastUseSubThreads " +
             "original_path=$lastOriginalPath loaded_name=$loadedName"
 
-    fun _get_recognized_extensions(): PackedStringArray {
+    fun _get_recognized_extensions(): List<String> {
         recognizedExtensionsCalls++
-        return PackedStringArray(listOf("kres"))
+        return listOf("kres")
     }
 
     fun _handles_type(type: StringName): Boolean {
@@ -84,10 +83,9 @@ class KotlinResourceLoader : ResourceFormatLoader() {
         return "KotlinResource"
     }
 
-    fun _get_classes_used(path: String): PackedStringArray =
-        if (path == "res://profile_class_witness.kres")
-            PackedStringArray(listOf("Gradient", "Curve"))
-        else PackedStringArray(emptyList())
+    fun _get_classes_used(path: String): List<StringName> =
+        if (path == "res://profile_class_witness.kres") listOf(StringName("Gradient"), StringName("Curve"))
+        else emptyList()
 
     private var fixtureUid = -1L
 
@@ -104,18 +102,14 @@ class KotlinResourceLoader : ResourceFormatLoader() {
         ) 424242L else -1L
     }
 
-    fun _get_dependencies(path: String, addTypes: Boolean): PackedStringArray {
+    fun _get_dependencies(path: String, addTypes: Boolean): List<String> {
         dependenciesCalls++
         lastAddTypes = addTypes
         if (accept && path == "res://dependency_owner.kres") {
             val dependency = FileAccess.getFileAsString(path)
-            return PackedStringArray(if (dependency.isEmpty()) emptyList() else listOf(dependency))
+            return if (dependency.isEmpty()) emptyList() else listOf(dependency)
         }
-        return if (accept && path.endsWith(".kres")) {
-            PackedStringArray(listOf("res://dep_a.kres", "res://dep_b.kres"))
-        } else {
-            PackedStringArray(listOf())
-        }
+        return if (accept && path.endsWith(".kres")) listOf("res://dep_a.kres", "res://dep_b.kres") else emptyList()
     }
 
     private var dependencyRenameResult: Long? = null
