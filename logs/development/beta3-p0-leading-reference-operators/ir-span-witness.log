@@ -1,0 +1,8 @@
+IrPropertyReferenceImpl 139-170 args=0 ReferenceTarget\n        ::count
+IrFunctionReferenceImpl 190-220 args=0 ReferenceTarget\n        ::eval
+IrClassReferenceImpl 240-262 static String\n        ::class
+IrFunctionReferenceImpl 281-306 args=1 ((make()))\n        ::eval
+IrGetClassImpl 327-351 dynamic (make())\n        ::class
+IrCallImpl 328-334 receiver make()
+IrPropertyReferenceImpl 372-405 args=1 (make())\n        ::\n        count
+IrFunctionReferenceImpl 431-437 args=0 ::make

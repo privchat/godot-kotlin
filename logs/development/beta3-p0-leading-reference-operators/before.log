@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r112-debug.z33X66/repo/parity/debugger_authored_conditions.py", line 5977, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r112-debug.z33X66/repo/parity/debugger_authored_conditions.py", line 5971, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r112-debug.z33X66/repo/parity/debugger_authored_conditions.py", line 5955, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 9553, 'kotlin_leading_reference_operators'], {'continuationTrace': 'a', 'observed': 3}), (['res://scripts/break_store.kt', 9554, 'kotlin_leading_reference_operators'], {'continuationTrace': 'a', 'observed': 3}), (['res://scripts/break_store.kt', 9556, 'kotlin_leading_reference_operators'], {'continuationTrace': 'a', 'observed': 11}), (['res://scripts/break_store.kt', 9560, 'kotlin_leading_reference_operators'], {'continuationTrace': 'aud', 'observed': 17}), (['res://scripts/break_store.kt', 9562, 'kotlin_leading_reference_operators'], {'continuationTrace': 'aud', 'observed': 17}), (['res://scripts/break_store.kt', 9564, 'kotlin_leading_reference_operators'], {'continuationTrace': 'audt', 'observed': 19}), (['res://scripts/break_store.kt', 9565, 'kotlin_leading_reference_operators'], {'continuationTrace': 'audt', 'observed': 19})], got [(['res://scripts/break_store.kt', 9564, 'kotlin_leading_reference_operators'], {'continuationTrace': 'audt', 'observed': 19}), (['res://scripts/break_store.kt', 9565, 'kotlin_leading_reference_operators'], {'continuationTrace': 'audt', 'observed': 19})], see /private/tmp/godot-r112-debug.z33X66/before-engine.log

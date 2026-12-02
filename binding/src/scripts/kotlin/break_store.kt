@@ -9540,6 +9540,32 @@ class BreakStore : GodotScript() {
         return "$observed:$continuationTrace:${klass == String::class}:${sameLine(factory(8L))}"
     }
 
+    fun kotlin_leading_reference_operators(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        if (!enabled) return "disabled:$observed"
+        fun receiver(mark: String): DebugReferenceSample {
+            continuationTrace += mark
+            observed += 2L
+            return DebugReferenceSample(observed)
+        }
+        val method = (((receiver("a")))
+            /* leading bound method operator */ ::add)
+        observed += method(5L)
+        val property = (DebugReferenceSample
+            /* leading unbound property operator */ ::amount)
+        observed += property(DebugReferenceSample(4L))
+        continuationTrace += "u"
+        val dynamic = ((receiver("d"))
+            /* leading dynamic class operator */ ::class)
+        val statik = (DebugReferenceSample
+            /* leading static class operator */ ::class)
+        val trailing = ((receiver("t"))::
+            /* trailing bound operator control */ amount)
+        val control = DebugReferenceSample::amount // same-line operator control
+        return "$observed:$continuationTrace:${dynamic == statik}:${trailing()}:${control(DebugReferenceSample(6L))}"
+    }
+
     fun kotlin_split_parameterized_references(enabled: Boolean): String {
         continuationTrace = ""
         var observed = 1L

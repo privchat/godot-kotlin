@@ -5625,7 +5625,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // possibly parameterized classifier followed by ::name in this IR span.
             var lexer = new KotlinLexer();
             lexer.start(span);
-            SourcePosition operator = null;
+            boolean hasOperator = false;
             SourcePosition name = null;
             boolean qualifier = false;
             boolean needsIdentifier = true;
@@ -5641,12 +5641,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (token == KtTokens.LT) typeArgumentDepth++;
                     if (token == KtTokens.GT) typeArgumentDepth--;
                     if (token == KtTokens.COLONCOLON) return reference;
-                } else if (operator != null) {
+                } else if (hasOperator) {
                     if (token != expected) return reference;
                     name = sourcePosition(start, lexer.getTokenStart());
                 } else if (token == KtTokens.COLONCOLON && (!qualifier || !needsIdentifier)) {
                     if (!qualifier && expected == KtTokens.CLASS_KEYWORD) return reference;
-                    operator = sourcePosition(start, lexer.getTokenStart());
+                    hasOperator = true;
                 } else if (token == KtTokens.IDENTIFIER && needsIdentifier) {
                     qualifier = true;
                     needsIdentifier = false;
@@ -5661,7 +5661,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return reference;
                 }
             }
-            if (name == null || name.line() <= operator.line()) return reference;
+            // Parentheses permit the operator to begin the continuation line.
+            if (name == null || name.line() <= start.line()) return reference;
             var location = splitOperandLocation(name);
             if (location == null || location.offset() >= reference.getEndOffset()) return reference;
 
@@ -5678,18 +5679,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (span == null) return receiver;
             var lexer = new KotlinLexer();
             lexer.start(span);
-            SourcePosition operator = null;
+            boolean hasOperator = false;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                if (operator == null) {
+                if (!hasOperator) {
                     if (token == KtTokens.RPAR) continue;
                     if (token != KtTokens.COLONCOLON) return receiver;
-                    operator = sourcePosition(start, lexer.getTokenStart());
+                    hasOperator = true;
                     continue;
                 }
                 if (token != expected) return receiver;
                 var name = sourcePosition(start, lexer.getTokenStart());
-                if (name.line() <= operator.line()) return receiver;
+                if (name.line() <= start.line()) return receiver;
                 var location = splitOperandLocation(name);
                 if (location == null || location.offset() >= reference.getEndOffset()) return receiver;
 

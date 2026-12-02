@@ -283,6 +283,23 @@ def split_unbound_references(source):
     return fixture, expected
 
 
+def leading_reference_operators(source):
+    function = "kotlin_leading_reference_operators"
+    body = method_lines(source, function)
+    markers = ("leading bound method operator", "leading unbound property operator",
+               "leading dynamic class operator", "leading static class operator",
+               "trailing bound operator control", "same-line operator control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    next_line = next(i for i, line in body if line.strip() == "observed += method(5L)")
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]], "step_after": [anchors[0]],
+               "results": ["disabled:1", "19:audt:true:19:6"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors, ("a", "a", "aud", "aud", "audt", "audt"),
+                                                  (3, 11, 17, 17, 19, 19), strict=True)]
+    expected.insert(1, ([STORE, next_line, function], {"continuationTrace": "a", "observed": 3}))
+    return fixture, expected
+
+
 def split_parameterized_references(source):
     function = "kotlin_split_parameterized_references"
     body = method_lines(source, function)
@@ -5589,6 +5606,7 @@ CASES = {
     "split-bound-references": split_bound_references,
     "split-unbound-references": split_unbound_references,
     "split-parameterized-references": split_parameterized_references,
+    "leading-reference-operators": leading_reference_operators,
     "split-class-references": split_class_references,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
