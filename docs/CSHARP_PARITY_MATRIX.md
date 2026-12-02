@@ -79,6 +79,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 CodeEdit 补验同文件中函数类型转发和集合实参同时使用重命名导入。精确跳转、未保存编辑及拒绝边界通过。 [实跑](../logs/development/beta3-p0-combined-renamed-reference-chain/manifest.json)
 
+官方 beta3 CodeEdit 补验显式导入接收者与全限定参数类型相符时的未绑定引用跳转，覆盖扩展、成员和同名异包拒绝。 [实跑](../logs/development/beta3-p0-qualified-classifier-reference/manifest.json)
+
 官方 beta3 CodeEdit 补验无 package 声明的跨文件函数类型别名和同包闭包，覆盖精确重载、私有、缺失和漏收。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 官方 beta3 CodeEdit 补验默认导入集合别名及同包遮蔽拒绝。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

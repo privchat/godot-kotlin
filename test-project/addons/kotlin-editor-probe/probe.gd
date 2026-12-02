@@ -240,6 +240,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "local_bound")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinferredreceiver":
 		call_deferred("_kotlin_budget_callable_reference", "inferred")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedclassifierreference":
+		call_deferred("_kotlin_budget_callable_reference", "qualified_classifier")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetclassifierreference":
 		call_deferred("_kotlin_budget_callable_reference", "classifier")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetexternalalias":
@@ -19725,7 +19727,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 
 
 func _kotlin_budget_callable_reference(mode := "") -> void:
-	var classifier := mode == "classifier"
+	var qualified_classifier := mode == "qualified_classifier"
+	var classifier := qualified_classifier or mode == "classifier"
 	var inferred := mode == "inferred"
 	var constructed := inferred or mode == "local_bound"
 	var bound := constructed or mode == "bound"
@@ -19758,6 +19761,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		return
 	var base := get_editor_interface().get_base_control()
 	var header := "package proof.reference\n" if package_hops else "package test.project\nimport proof.reference.*\n"
+	if qualified_classifier:
+		header = header.replace("import proof.reference.*", "import proof.reference.referencePick")
 	if inferred:
 		header += "import proof.reference.ExtensionReceiver\n"
 	var local_header := header + "fun inspectReference() {\n    "
@@ -19823,6 +19828,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_INFERRED_RECEIVER"
 	if classifier:
 		marker = "KOTLIN_BUDGET_CLASSIFIER_REFERENCE"
+	if qualified_classifier:
+		marker = "KOTLIN_BUDGET_QUALIFIED_CLASSIFIER_REFERENCE"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
@@ -19842,7 +19849,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		if qualified_alias and kind == "String":
 			source = header + "// The type below is fully qualified.\nval chosen: proof.reference.ExternalString<String> = ::referencePick\n"
 		if classifier:
-			source = prefix + "val chosen: (ExtensionReceiver, " + kind + ") -> Int = ExtensionReceiver::referencePick\n"
+			var expected_receiver := "proof.reference.ExtensionReceiver" if qualified_classifier else "ExtensionReceiver"
+			source = prefix + "val chosen: (" + expected_receiver + ", " + kind + ") -> Int = ExtensionReceiver::referencePick\n"
 		var target_file: String = "Z" + kind + ".kt"
 		var target_type: String = kind
 		if wrapped_hops:
@@ -19908,6 +19916,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		refusal_prefix = prefix.replace("import proof.reference.ExtensionReceiver", "import proof.factory.ExtensionReceiver")
 	if classifier:
 		refusal = "val chosen: (Int) -> Int = ExtensionReceiver()::referencePick"
+	if qualified_classifier:
+		refusal = "val chosen: (proof.other.ExtensionReceiver, Int) -> Int = ExtensionReceiver::referencePick"
 	editor.text = refusal_prefix + refusal + ending
 	refusals.append(await _p5295_lookup_refused(editor, base, "referencePick", refusal_row,
 		editor.get_line(refusal_row).find("referencePick") + 1))
@@ -19922,7 +19932,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		tail.close()
 	var expected_type := "Expected" if alias else "(Int) -> Int"
 	if classifier:
-		expected_type = "(ExtensionReceiver, Int) -> Int"
+		expected_type = "(proof.reference.ExtensionReceiver, Int) -> Int" if qualified_classifier else "(ExtensionReceiver, Int) -> Int"
 	if external:
 		expected_type = "ExternalInt<Int>" if generic else "ExternalInt"
 	var winner_prefix := prefix
@@ -19958,6 +19968,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		boundary = " factory_receiver_refused="
 	if classifier:
 		boundary = " computed_receiver_refused="
+	if qualified_classifier:
+		boundary = " mismatched_receiver_refused="
 	var first_boundary := " private_alias_refused=" if package_hops else " untyped_refused="
 	if permuted_hops:
 		first_boundary = " argument_order_refused="

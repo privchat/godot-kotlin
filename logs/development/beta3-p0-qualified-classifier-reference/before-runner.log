@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r115-nav.ehX8Y6/stock/parity/editor_tooling.py", line 2344, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r115-nav.ehX8Y6/stock/parity/editor_tooling.py", line 2213, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetqualifiedclassifierreference (KOTLIN_BUDGET_QUALIFIED_CLASSIFIER_REFERENCE_RESULT) exit 1; see /private/tmp/godot-r115-nav.ehX8Y6/stock/logs/development/kbudgetqualifiedclassifierreference.log

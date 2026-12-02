@@ -9369,6 +9369,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-bound-callable-reference", "kbudgetboundcallablereference"),
         ("editor-budget-local-bound-reference", "kbudgetlocalboundreference"),
         ("editor-budget-classifier-reference", "kbudgetclassifierreference"),
+        ("editor-budget-qualified-classifier-reference", "kbudgetqualifiedclassifierreference"),
         ("editor-budget-inferred-receiver", "kbudgetinferredreceiver"),
         ("editor-budget-imported-alias-hops", "kbudgethopsreference"),
         ("editor-budget-imported-generic-alias-hops", "kbudgetgenerichopsreference"),

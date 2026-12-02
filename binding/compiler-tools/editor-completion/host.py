@@ -3141,9 +3141,21 @@ def reference_classifier_target(masked, receiver, spelling):
     if not spelling.startswith("("):
         return None
     parameters = anchor_parameter_types(spelling, 0, apply_anchor_arguments, 0)
-    if parameters is None or not parameters[0] or parameters[0][0] != receiver:
+    if parameters is None or not parameters[0]:
         return None
-    return reference_import_target(readable_reference_imports(masked), receiver)
+    imports = readable_reference_imports(masked)
+    classifier = reference_import_target(imports, receiver)
+    if classifier is None:
+        return None
+    parameter = parameters[0][0]
+    package, declared = classifier
+    if parameter == declared:
+        return classifier, None
+    root = package.partition(".")[0]
+    if parameter == f"{package}.{declared}" and not any(
+            item.rpartition(".")[2] in (root, "*") for item in imports):
+        return classifier, root
+    return None
 
 
 def reference_import_target(imports, name):
@@ -3230,11 +3242,13 @@ def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None)
         return None
     receiver = initializer[1] or ""
     classifier = None
+    qualifier_root = None
     if receiver and not local:
-        classifier = reference_classifier_target(masked, receiver, spelling)
-        if classifier is None:
+        classified = reference_classifier_target(masked, receiver, spelling)
+        if classified is None:
             return None
-    return dependencies, external_alias, receiver, classifier
+        classifier, qualifier_root = classified
+    return dependencies, external_alias, receiver, classifier, qualifier_root
 
 
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, default_collection_scope=None):
@@ -3275,6 +3289,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     reference = masked[:offset].rstrip().endswith("::")
     external_alias = None
     classifier = None
+    qualifier_root = None
     local_reference_receiver = False
     if reference:
         if scopes:
@@ -3287,7 +3302,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         expected = explicit_reference_types(masked, offset, stop, local=bool(scopes), renamed=renamed)
         if expected is None:
             return False
-        arguments, external_alias, receiver, classifier = expected
+        arguments, external_alias, receiver, classifier, qualifier_root = expected
         if receiver and classifier is None:
             imports = readable_reference_imports(masked)
             if not scopes or imports is None:
@@ -3434,6 +3449,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             return None
 
     additional_imports = [f"{package}.{name}" for package, name in renamed.values()]
+    if qualifier_root and (qualifier_root in bindings
+            or any((package, qualifier_root) in declarations for package in call_scope)
+            or any(view.unparsed_package or view.nested_comment for view, _, _ in entries)):
+        return False
     if classifier is not None:
         witness = visible_snapshot(classifier, call_scope)
         _, classifier_name = classifier
