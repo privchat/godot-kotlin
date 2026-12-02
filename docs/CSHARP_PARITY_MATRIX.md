@@ -55,6 +55,14 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 以同一 beta3 产品源码复验本批 CodeEdit、远程断点、Git 恢复和 XR 检查器回调返回类型。 [实跑](../logs/development/beta3-p0-round117-combined/manifest.json)
 
 以同一 beta3 产品源码复验本批 CodeEdit、远程断点、Git 恢复和资源加载器打包列表返回。 [实跑](../logs/development/beta3-p0-round118-combined/manifest.json)
+
+官方 beta3 干净提交通过调用导航、实际远程单步和 Git 恢复双向联合验收。 [实跑](../logs/development/beta3-p0-round119-combined/manifest.json)
+
+有可信同目录文件见证的多目录可逐个确认并恢复 33 至 64 个异侧 Git 文件。上限、外来内容、父目录竞态和索引保全均复验。 [实跑](../logs/development/beta3-p0-grouped-opposite-file-exchange/manifest.json)
+
+已确认的不可变数学值成员扩展显示实际类型的 this 和空接收者。真实远程单步进入未设断点的 getter，保持异实例拒绝和清理。 [实跑](../logs/development/beta3-p0-math-extension-receivers/result.json)
+
+三类 AudioStreamPlayer 的参数转发与实例释放通过官方 C# 对照。保留 Long 边界、浮点、布尔、Unicode 和 null，在官方原生混合器上实跑。 [证据](../logs/development/beta3-p0-audio-player-parameters/result.json)
 固定 beta3 已通过 Kotlin 和 Privchat 原生扩展的双顺序同进程测试。四次启动验证跨扩展回调、生命周期和退出。 [实跑](../logs/development/beta3-p0-privchat-native-coexistence/manifest.json)
 资源加载器的扩展名、依赖和类型清单使用 PackedStringArray，保留空值、注销与实例生命周期。 [对照](../logs/development/beta3-p0-resource-loader-packed-virtuals/result.json)
 XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。Kotlin 列表通过 PackedStringArray 发布，覆盖去重、入参、注销和清理。 [对照](../logs/development/beta3-p0-xr-suggestions/result.json)

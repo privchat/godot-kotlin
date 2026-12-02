@@ -1,0 +1,75 @@
+{
+  "headless": true,
+  "audio_driver": "Dummy",
+  "native_mixer": "AudioStreamGeneratorPlayback",
+  "base": "b0372e011ee864b64650523bacb2928ea11ef0b5",
+  "candidate_patch_sha256": "f52e072331f02e2cc9c885720a692623c4ccc1ad965482717775076c4f6179eb",
+  "engines": {
+    "kotlin": "4.8.beta3.official.c51ff06e8",
+    "csharp": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    }
+  },
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "319c0b1973c516399af9ed37e0c73dd4a52ac9f0349c233e738ea9c613bcf421",
+  "paired": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 1.2,
+      "trace": [
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=行🎮 observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=行🎮 observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=行🎮 observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING_RESULT passed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-audio-player-parameters-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.8,
+      "trace": [
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=行🎮 observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=行🎮 observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=行🎮 observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING_RESULT passed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-audio-player-parameters-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "6",
+        "instance_free": "6",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "raw_log_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "68a7e539b69c14073088e5b8b4944eb6822323c910c4c44583201fd8d559a437",
+    "kotlin.log": "55deef594f865efe5764c3e553257e68feb16bf0833a9aaf01d7043b6512abca",
+    "csharp.log": "9476844a7f1a281c2be5c8166bde8b7409e2755e3051e9967d994bd65bae3156",
+    "shared.log": "108d277558ce688f0c7f9ec657080617fd0aae6877dfbf1b9c4bf18dfc4d0a21",
+    "csharp/dotnet-build.log": "9e8c8941ebe0dea678de83eb4c6f1c249ef11028c2463cbcbad149c5cfb30bbc",
+    "kotlin/engine.log": "b3958fffad172e6856ebed462bcf9b8083977104c26f75d583bb082443de7d59",
+    "csharp/engine.log": "8043350e880e267954d57da53173ffabe02f064100fbff6b4a40db0797b7ab7b",
+    "kotlin-authored-mix/engine.log": "0d70a7649c5854a7ce6ae2d73e896065c41b95a10e2fad89ab7222a2f7686710",
+    "csharp-authored-mix/engine.log": "c5eb5b557e09c9e73bc473ba01dae11aa5aba9158ee574c0532e0484d99d14e0",
+    "shared/logs/csharp-reference-audio-player-parameters-csharp.log": "f89d2c044c7df4ead77f460db1411ce300c662b4209141d629882bb338cff75b",
+    "shared/logs/csharp-reference-audio-player-parameters-kotlin.log": "2e5491bc1b87dccabdbb04ab8d1cbda61d014894bc8f2a8f121fda3aea4c18ba"
+  },
+  "archive_sha256": "c772f1f8460e73bfac2e6d43f9d77a9222f93994394cde39ef1545b51cf1040e"
+}

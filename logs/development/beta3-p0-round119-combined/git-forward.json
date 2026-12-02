@@ -1,0 +1,22 @@
+{
+  "group_preflight": {
+    "receipt-before-bounded-exchange-grouped-forward": {
+      "requested_files": 34,
+      "recovered_missing": false,
+      "reverse": false,
+      "exchanged_paths": [
+        "ward-a/cell-00.bin",
+        "ward-a/cell-01.bin",
+        "ward-a/cell-02.bin"
+      ],
+      "remaining": 31,
+      "retained_original_inodes": 3,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "protected_state_preserved": true
+    }
+  }
+}
