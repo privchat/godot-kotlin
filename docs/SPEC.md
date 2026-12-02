@@ -259,6 +259,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 ## 验收与发布
 
+游戏模式的脚本注册专项按引擎 API 类型分流。运行时报告挂载结果与 editor-only 路径，验收脚本用生成基类元数据和锁定的引擎 API 清单分别核对两组，拒绝漏报、错分和重复。 [实跑](../logs/development/beta3-p0-frozen-registry-partition/manifest.json)
+
 脚本表生成器识别文件级注解目标（例如 `@file:OptIn(...)`），Kotlin/Native 门禁继续拒绝 `@file:JvmName` 等 JVM 专用注解。 [实跑](../logs/development/beta3-p0-round126-combined/manifest.json)
 
 关联工作树恢复脚本独立创建测试仓库。大规模文件、深路径和展开树的场景依次运行，其他场景最多两路并行。同一组 38 个场景保持命令与时限，逐项对照行为输出与退出码。 [无头实跑](../logs/development/beta3-p0-linked-recovery-paired/manifest.json)

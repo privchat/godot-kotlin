@@ -68,8 +68,11 @@ func _ready() -> void:
 
 		# P3-2a: a script mounts on its own engine base — a Node one in the tree, any other one held as a value.
 		var base: String = script.get_instance_base_type()
-		# Non-instantiable editor bases cannot be mounted in this game-mode sweep.
-		if ClassDB.class_exists(base) and not ClassDB.can_instantiate(base):
+		# Verify the engine's API classification before omitting an editor base from the game sweep.
+		var api := ClassDB.class_get_api_type(base)
+		if api == ClassDB.API_EDITOR or api == ClassDB.API_EDITOR_EXTENSION:
+			_check(ClassDB.class_exists(base) and not ClassDB.can_instantiate(base), "L-c",
+				"%s exposes editor base %s for game construction" % [path, base])
 			editor_only.append(file)
 			continue
 		var node
@@ -102,8 +105,6 @@ func _ready() -> void:
 					"%s authored and registered classes disagree: %s / %s" % [path, state, registered])
 
 	print("PHASE1L_EDITOR_ONLY=", ",".join(editor_only))
-	_check(editor_only == ["kotlin_authored_inspector.kt", "kotlin_authored_inspector_row.kt", "kotlin_breakpoint_panel.kt", "kotlin_context_menu.kt", "kotlin_context_menu_host.kt", "kotlin_converter_host.kt", "kotlin_custom_export_platform.kt", "kotlin_custom_export_platform_host.kt", "kotlin_debugger_host.kt", "kotlin_debugger_plugin.kt", "kotlin_editor_inspection.kt", "kotlin_editor_layout.kt", "kotlin_editor_owned_dock.kt", "kotlin_editor_play.kt", "kotlin_editor_scene_state.kt", "kotlin_editor_script.kt", "kotlin_export_customization.kt", "kotlin_export_plugin.kt", "kotlin_export_plugin_options.kt", "kotlin_export_preset_options.kt", "kotlin_gizmo_host.kt", "kotlin_gizmo_plugin.kt", "kotlin_import_plugin.kt", "kotlin_inspector_host.kt", "kotlin_inspector_probe.kt", "kotlin_main_screen_probe.kt", "kotlin_pipeline_host.kt", "kotlin_plugin_probe.kt", "kotlin_post_import_host.kt", "kotlin_post_import_plugin.kt", "kotlin_post_import_script.kt", "kotlin_preview_generator.kt", "kotlin_preview_metadata_generator.kt", "kotlin_resource_converter.kt", "kotlin_resource_picker_probe.kt", "kotlin_scene_importer.kt", "kotlin_scene_importer_host.kt", "kotlin_scene_subresource_options.kt", "kotlin_syntax_highlighter.kt", "kotlin_syntax_highlighter_host.kt", "kotlin_tooltip.kt", "kotlin_tooltip_host.kt", "kotlin_translation_host.kt", "kotlin_translation_parser.kt"],
-		"L-c", "editor-only bases: %s" % str(editor_only))
 	var seen := {}
 	for file in mapping:
 		var klass: String = mapping[file]

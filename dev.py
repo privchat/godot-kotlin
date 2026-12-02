@@ -576,8 +576,9 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
 
 
 
-def verify_phase1l_registry(output, registry):
-    """Compare the mounted script instances with the path table used to build the library."""
+def verify_phase1l_registry(output, registry_path):
+    """Compare runtime mounting and editor-only refusals with the generated descriptors and engine API."""
+    registry = registry_path.read_text()
     tables = {}
     current = None
     for line in registry.splitlines():
@@ -620,10 +621,24 @@ def verify_phase1l_registry(output, registry):
     }
     for path in shared_state_labels & expected.keys():
         expected[path] = expected[path].removeprefix("Kotlin")
-    editor_only = set(report_line("PHASE1L_EDITOR_ONLY="))
-    if not editor_only <= expected.keys():
-        raise RuntimeError("regression-1l: editor-only path missing from generated registry")
-    for path in editor_only:
+    descriptor = re.compile(
+        r'^internal val (\w+) = ScriptClass\(\n    name = "[^"]+",\n    baseType = "([^"]+)",$', re.M)
+    bases = unique_pairs([pair for file in registry_path.parent.glob("*-script.generated.kt")
+                          for pair in descriptor.findall(file.read_text())], "generated class bases")
+    if set(bases) != set(classes):
+        raise RuntimeError("regression-1l: generated base descriptors do not match the registered classes")
+    api = json.loads((ROOT / "godot-api/4.8-beta3/extension_api.json").read_text())
+    api_types = {row["name"]: row["api_type"] for row in api["classes"]}
+    if not set(bases.values()) <= api_types.keys():
+        raise RuntimeError("regression-1l: generated descriptor uses an unknown engine base")
+    expected_editor_only = {path.removeprefix(prefix) for path, symbol in paths.items()
+                            if api_types[bases[symbol]] == "editor"}
+    reported_editor_only = report_line("PHASE1L_EDITOR_ONLY=")
+    editor_only = set(reported_editor_only)
+    if editor_only != expected_editor_only or len(reported_editor_only) != len(editor_only):
+        differences = sorted(editor_only ^ expected_editor_only)
+        raise RuntimeError(f"regression-1l: incorrect editor-only paths: {', '.join(differences[:8])}")
+    for path in expected_editor_only:
         del expected[path]
     actual = unique_pairs([entry.split("=", 1) for entry in report_line("PHASE1L_MAP=")], "mounted paths")
     if actual != expected:
@@ -14581,7 +14596,7 @@ def main():
             run_scene("phase1" + suffix, "regression-1" + suffix, manual=True,
                       expected="PHASE1" + suffix.upper() + "_RESULT failures=0")
         registry = BINDING / "build/generated/godotScripts/generated-script-registry.kt"
-        verify_phase1l_registry((LOGS / "regression-1l.log").read_text(), registry.read_text())
+        verify_phase1l_registry((LOGS / "regression-1l.log").read_text(), registry)
         for i in range(3):
             env = os.environ.copy()
             env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)

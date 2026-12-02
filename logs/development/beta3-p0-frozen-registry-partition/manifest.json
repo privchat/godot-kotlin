@@ -1,0 +1,24 @@
+{
+  "headless": true,
+  "source_base": "598ebeef5552fe948b6b1c870de8c3e1943db1ca",
+  "frozen_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "frozen_check_exit": 1,
+  "frozen_check_seconds": 246,
+  "candidate_exit": 0,
+  "mounted_game_paths": 256,
+  "editor_only_paths": 45,
+  "new_editor_fixture": "kotlin_advanced_scene_options.kt",
+  "refused_manifest_mutations": 3,
+  "engine_and_binding_equal": true,
+  "library_sha256": "143cad618bacadfdb3979daa0d6124158176f269e5e9777842b53d8a4cadaa44",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_patch_sha256": "a7d585294c3c1db58ef8c06d6ffbe3c0fab1ae2be5a7b221ce78c1e0eb68bed3",
+  "raw_archive_sha256": "8135c3534dd635d2960fa8b32218710fc12549c8f98ca9dd1a7ec7b0a04597c9",
+  "archived_log_sha256": {
+    "candidate/runtime.log": "cc8f0c61e3a4aad16d16aa1149019257bdecb87799b204a092fb059da504a0f8",
+    "candidate/verify.log": "10a48440eab07a9a423376c1a38b0991e22c6f8b6c4f9bf2f585038c5e008419",
+    "frozen/ci-dev-check.log": "53b26f1e3b4d126e8dc5d175054be199d005bfd9b110e77cb8fbcbe6163d3ecf",
+    "frozen/regression-1l.log": "9e5e40414eb9344b8e34ff1b9980857c96b33d5973da75e90d776ee37641c6f8"
+  }
+}
