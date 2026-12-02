@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferreddelegates":
+		call_deferred("_kotlin_budget_psi_inferred_delegates")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinterfacedelegation":
 		call_deferred("_kotlin_budget_psi_interface_delegation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidelegates":
@@ -20065,6 +20067,113 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_inferred_delegates() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "inferred delegate lookup requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	for fixture in ["InferredWidget.kt", "InferredAlternate.kt", "ZInferredExact.kt", "ZInferredLocate.kt", "ZInferredRead.kt", "ShadowLazy.kt"]:
+		_check(FileAccess.file_exists("res://scripts/" + str(fixture)), "missing inferred delegation fixture " + str(fixture))
+	if failures > 0:
+		get_tree().quit(failures)
+		return
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.inferreddelegate.*\n"
+	var row := prefix.count("\n")
+	var top := "val top by acquire(3)\nval copied: String = top.caption\n"
+	var deferred := "val delayed by lazy { locate(3) }\nval copied: String = delayed.caption\n"
+	var named := deferred.replace("lazy { locate(3) }", "lazy(initializer = { locate(3) })")
+	var owner := """class ActiveInference(seed: Int) {
+    private val current by acquire(seed)
+    private val delayed by lazy { locate(seed) }
+    fun eager(): String = this.current.caption
+    fun deferred(): String = this.delayed.caption
+    fun inspect(input: Alternate, enabled: Boolean): String {
+        if (enabled) {
+            val current: Alternate = input
+            return current.caption
+        }
+        return this.current.caption
+    }
+}
+"""
+	var local := "fun inspect(): String {\n    val item by acquire(3)\n    return item.caption\n}\n"
+	var standard_file := "InferredWidget.kt"
+	var signature := "val caption: String"
+	var inferred_factory := await _budget_lambda_target(editor, base, prefix + top,
+		"ZInferredExact.kt", "fun acquire(value: Int)", row, "acquire")
+	var inferred_top := await _budget_lambda_target(editor, base, prefix + top, standard_file, signature, row + 1, "caption")
+	var inferred_var := await _budget_lambda_target(editor, base, prefix + top.replace("val top", "var top"),
+		standard_file, signature, row + 1, "caption")
+	var lazy_call := await _budget_lambda_target(editor, base, prefix + deferred,
+		"ZInferredLocate.kt", "fun locate(value: Int)", row, "locate")
+	var lazy_named := await _budget_lambda_target(editor, base, prefix + named,
+		"ZInferredLocate.kt", "fun locate(value: Int)", row, "locate")
+	var lazy_type := await _budget_lambda_target(editor, base, prefix + deferred, standard_file, signature, row + 1, "caption")
+	var member_factory := await _budget_lambda_target(editor, base, prefix + owner,
+		"ZInferredExact.kt", "fun acquire(value: Int)", row + 1, "acquire")
+	var member_capture := await _budget_lambda_target(editor, base, prefix + owner,
+		"ZInferredLocate.kt", "fun locate(value: Int)", row + 2, "locate")
+	var inner_property := await _analysis_probe_lookup(editor, prefix + owner, "current", row + 3, row + 1)
+	inner_property = inner_property and editor.text == prefix + owner
+	var member_chain := await _budget_lambda_target(editor, base, prefix + owner, standard_file, signature, row + 4, "caption")
+	var local_chain := await _budget_lambda_target(editor, base, prefix + local, standard_file, signature, row + 2, "caption")
+	var shadow := await _budget_lambda_target(editor, base, prefix + owner,
+		"InferredAlternate.kt", signature, row + 8, "caption")
+	var restored := await _budget_lambda_target(editor, base, prefix + owner, standard_file, signature, row + 10, "caption")
+	var local_lazy := "fun inspect(): String {\n    val item by lazy { locate(3) }\n    return item.caption\n}\n"
+	var local_supplied := await _budget_lambda_target(editor, base, prefix + local_lazy,
+		"ZInferredLocate.kt", "fun locate(value: Int)", row + 1, "locate")
+	editor.text = prefix + "import proof.lazyscope.lazy\n" + deferred
+	var shadowed_lazy := await _p5295_lookup_refused(editor, base, "locate", row + 1,
+		editor.get_line(row + 1).find("locate") + 1)
+	var omitted: Array[bool] = []
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	for fixture in [["ZInferredLocate.kt", deferred], ["ZInferredRead.kt", top]]:
+		var hidden_path := "res://scripts/" + str(fixture[0])
+		var body := FileAccess.get_file_as_string(hidden_path)
+		var output := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(output != null and not body.is_empty(), "could not displace an inferred declaration")
+		if output != null:
+			output.store_string("// " + "x".repeat(16384) + "\n" + body)
+			output.close()
+		editor.text = prefix + str(fixture[1])
+		omitted.append(await _p5295_lookup_refused(editor, base, "caption", row + 1,
+			editor.get_line(row + 1).find("caption") + 1))
+		var restore_file := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(restore_file != null, "could not restore the inferred declaration")
+		if restore_file != null:
+			restore_file.store_string(body)
+			restore_file.close()
+		unchanged = unchanged and FileAccess.get_file_as_string(hidden_path) == body
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INFERRED_DELEGATES factory=", inferred_factory, " inferred_top=", inferred_top, " inferred_var=", inferred_var,
+		" lazy_call=", lazy_call, " lazy_named=", lazy_named, " lazy_type=", lazy_type, " member_factory=", member_factory,
+		" member_capture=", member_capture, " inner_property=", inner_property, " member_chain=", member_chain, " local_chain=", local_chain,
+		" local_shadow=", shadow, " restored=", restored, " local_lazy=", local_supplied, " shadowed_lazy_refused=", shadowed_lazy,
+		" omitted_producer_refused=", omitted[0], " omitted_operator_refused=", omitted[1], " disk=", unchanged, " over_budget=", indexed)
+	_check(inferred_factory and inferred_top and inferred_var and lazy_call and lazy_named and lazy_type and member_factory
+		and member_capture and inner_property and member_chain and local_chain and shadow and restored and local_supplied
+		and shadowed_lazy and not omitted.has(false) and unchanged and indexed,
+		"inferred delegate lookup missed its actual type or used a shadowed/incomplete initializer")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close inferred delegate lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_INFERRED_DELEGATES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

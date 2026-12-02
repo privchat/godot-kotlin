@@ -181,6 +181,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final boolean SCOPED_INTERFACE_DELEGATE_LOOKUP = QUALIFIED_NAVIGATION
             && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP"));
 
+    private static final boolean SCOPED_LAZY_DELEGATE_LOOKUP = QUALIFIED_NAVIGATION
+            && "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_LAZY_DELEGATE_LOOKUP"));
+
     private static final boolean ARGUMENT_LABEL_PROOF =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
     private static final boolean CONSTRUCTOR_ALIAS_COMPLETION =
@@ -314,6 +317,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 // In `value()` the written selector names the receiver binding. FIR also
                                 // uses that token for its synthetic invoke reference.
                                 if (!(call instanceof FirImplicitInvokeCall)) {
+                                    if (SCOPED_LAZY_DELEGATE_LOOKUP) reportStandardLazyCall(context, call);
                                     if (QUALIFIED_NAVIGATION) reportExpressionQualifierLookup(context, call);
                                     if (CONTEXT_PROOF) reportContextProof(context, call);
                                     if (PACKAGE_SOURCE != null) reportPackageSourceProof(context, call.getCalleeReference());
@@ -1175,6 +1179,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!id.isLocal() && id.getClassId() == null && id.getPackageName().asString().equals(PACKAGE_SOURCE)) {
             System.out.println("GODOT_K2_PACKAGE_SOURCE_CONFIRMED " + memberWireName(reference.getName()));
         }
+    }
+
+    private static void reportStandardLazyCall(CheckerContext context, FirFunctionCall call) {
+        if (!isLookupBuffer(context) || !(call.getCalleeReference() instanceof FirResolvedNamedReference reference)
+                || reference instanceof FirResolvedErrorReference
+                || !(reference.getResolvedSymbol() instanceof FirNamedFunctionSymbol function)
+                || function.getOrigin().getFromSource()) return;
+        var id = function.getCallableId();
+        var source = call.getSource();
+        if (id == null || id.isLocal() || id.getClassId() != null || !"kotlin.lazy".equals(id.asSingleFqName().asString())
+                || source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || function.getFir().getReceiverParameter() != null) return;
+        var parameters = function.getValueParameterSymbols();
+        if (parameters.size() != 1 || !(parameters.get(0).getResolvedReturnType() instanceof ConeClassLikeType initializer)
+                || !"kotlin.Function0".equals(initializer.getLookupTag().getClassId().asSingleFqName().asString())) return;
+        System.out.println("GODOT_K2_STANDARD_LAZY " + source.getStartOffset() + " " + source.getEndOffset());
     }
 
     private static void reportFunctionLookup(CheckerContext context, FirFunctionCall call) {

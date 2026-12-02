@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r150-nav.dYgwSV/stock/parity/editor_tooling.py", line 2873, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r150-nav.dYgwSV/stock/parity/editor_tooling.py", line 2742, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsiinferreddelegates (KOTLIN_BUDGET_PSI_INFERRED_DELEGATES_RESULT) exit 1; see /private/tmp/godot-r150-nav.dYgwSV/stock/logs/development/kbudgetpsiinferreddelegates.log

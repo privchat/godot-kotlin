@@ -132,10 +132,11 @@ public final class SourceLookupShape {
             if (lexical == null) return "";
             envelope = lexical.envelope;
         }
+        var containingLambda = PsiTreeUtil.getParentOfType(reference, KtLambdaExpression.class, true, KtFile.class);
         if (((isType || !isCall && isSelector) && lexical == null)
                 || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
                 || !PsiTreeUtil.isAncestor(envelope, reference, false)
-                || PsiTreeUtil.getParentOfType(reference, KtLambdaExpression.class, true, KtFile.class) != null) return "";
+                || (containingLambda != null && (lexical == null || !lexical.lazyLambdas.contains(containingLambda)))) return "";
 
         var references = PsiTreeUtil.findChildrenOfType(envelope, KtNameReferenceExpression.class);
         if (references.size() > MAX_REFERENCES) return "";
@@ -187,6 +188,7 @@ public final class SourceLookupShape {
             if (lexical.genericOwner()) out.append("GENERIC_OWNER\n");
             if (lexical.delegated) out.append("DELEGATED\n");
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
+            for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -208,6 +210,8 @@ public final class SourceLookupShape {
         private final TreeSet<String> names = new TreeSet<>();
         private final TreeSet<String> qualifiers = new TreeSet<>();
         private final TreeMap<String, Binding> ownerTypes = new TreeMap<>();
+        private final TreeSet<String> lazyCalls = new TreeSet<>();
+        private final ArrayList<KtLambdaExpression> lazyLambdas = new ArrayList<>();
         private int visited;
         private int typesVisited;
         private boolean visitedUse;
@@ -216,6 +220,7 @@ public final class SourceLookupShape {
         private boolean initialization;
         private boolean delegated;
         private boolean delegatedOwner;
+        private boolean delegateValue;
         private boolean instanceReceiver;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
@@ -318,16 +323,17 @@ public final class SourceLookupShape {
                     || !property.getContextParameters().isEmpty()) return null;
             var declared = property.getTypeReference();
             var delegate = property.getDelegateExpression();
-            if (delegate != null) {
-                // Inferred delegate types can refer to accessors outside the witnessed property signature.
-                if (declared == null) return null;
-                scope.delegateOperators(property);
-            }
+            if (delegate != null) scope.delegateOperators(property);
             if ((scope.genericOwner() || delegate != null) && containsUse(declared, use)) {
                 return scope.typeUse(declared) ? scope : null;
             }
             if (declared != null && !scope.type(declared)) return null;
-            return scope.initializerUse(delegate != null ? delegate : property.getInitializer()) ? scope : null;
+            if (delegate != null) {
+                scope.envelope = delegate;
+                return containsUse(delegate, use) && scope.delegatedExpression(delegate, 0) && scope.visitedUse
+                        ? scope : null;
+            }
+            return scope.initializerUse(property.getInitializer()) ? scope : null;
         }
 
         private static boolean containsUse(PsiElement scope, KtNameReferenceExpression use) {
@@ -487,9 +493,16 @@ public final class SourceLookupShape {
                         if (param.isVarArg() || param.hasDefaultValue() || !type(param.getTypeReference())) return false;
                     }
                 } else if (declaration instanceof KtProperty property) {
-                    if (property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()
-                            || !type(property.getTypeReference())) return false;
-                    if (property.getDelegateExpression() != null) delegateOperators(property);
+                    if (property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()) {
+                        return false;
+                    }
+                    var declared = property.getTypeReference();
+                    var value = property.getDelegateExpression();
+                    if (declared != null ? !type(declared) : value == null) return false;
+                    if (value != null) {
+                        delegateOperators(property);
+                        if (declared == null && !memberDelegateValue(value)) return false;
+                    }
                 } else if ((initialization || genericOwner() || delegatedOwner) && declaration instanceof KtSecondaryConstructor secondary) {
                     var parameters = secondary.getValueParameters();
                     if (parameters.size() > 16) return false;
@@ -591,6 +604,55 @@ public final class SourceLookupShape {
             }
         }
 
+        private boolean memberDelegateValue(KtExpression value) {
+            frames.push(new TreeMap<>());
+            try {
+                return bindParameters(owner.getPrimaryConstructorParameters()) && delegatedExpression(value, 0);
+            } finally {
+                frames.pop();
+            }
+        }
+
+        private boolean delegatedExpression(KtExpression value, int depth) {
+            boolean wasDelegateValue = delegateValue;
+            delegateValue = true;
+            try {
+                return expression(value, false, depth);
+            } finally {
+                delegateValue = wasDelegateValue;
+            }
+        }
+
+        private boolean lazyValue(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
+            if (!delegateValue || !"lazy".equals(callee.getReferencedName()) || binding("lazy") != null
+                    || !call.getTypeArguments().isEmpty()) return false;
+            var list = call.getValueArgumentList();
+            var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
+            var trailing = call.getLambdaArguments();
+            KtLambdaExpression lambda;
+            if (arguments.isEmpty() && trailing.size() == 1) {
+                lambda = trailing.get(0).getLambdaExpression();
+            } else if (arguments.size() == 1 && trailing.isEmpty()
+                    && arguments.get(0).getSpreadElement() == null
+                    && arguments.get(0).getArgumentExpression() instanceof KtLambdaExpression value) {
+                var name = arguments.get(0).getArgumentName();
+                if (name != null && !"initializer".equals(name.getAsName().asString())) return false;
+                lambda = value;
+            } else {
+                return false;
+            }
+            if (lambda == null || !lambda.getValueParameters().isEmpty() || !name(callee, false)) return false;
+            var range = call.getTextRange();
+            String key = range.getStartOffset() + "\t" + range.getEndOffset();
+            if (!lazyCalls.contains(key)) {
+                if (lazyCalls.size() >= 8) return false;
+                lazyCalls.add(key);
+                lazyLambdas.add(lambda);
+            }
+            var body = lambda.getBodyExpression();
+            return body != null && expression(body, false, depth);
+        }
+
         private void delegateOperators(KtProperty property) {
             // Kotlin may resolve these functions even though the author neither names nor calls them.
             delegated = true;
@@ -606,9 +668,11 @@ public final class SourceLookupShape {
             var delegate = property.getDelegateExpression();
             if (property.isVar()) return false;
             if (delegate != null) {
-                if (subject || declared == null) return false;
+                if (subject) return false;
                 delegateOperators(property);
-                return expression(delegate, false, depth) && bind(property.getNameIdentifier(), declared);
+                if (!delegatedExpression(delegate, depth)) return false;
+                var identifier = property.getNameIdentifier();
+                return declared == null ? bindName(identifier) : bind(identifier, declared);
             }
             if (!expression(initializer, false, depth)) return false;
             if (declared != null) return bind(property.getNameIdentifier(), declared);
@@ -725,7 +789,7 @@ public final class SourceLookupShape {
             }
             if (bound != null) return true;
             // These owner scopes require a clean compiler result with the complete owner closure.
-            if (!selector && owner != null && !inheritance && !initialization && !genericOwner()) return false;
+            if (!selector && owner != null && !inheritance && !initialization && !genericOwner() && !delegated) return false;
             names.add(value);
             return true;
         }
@@ -738,8 +802,33 @@ public final class SourceLookupShape {
                 var qualifier = parent.getSuperTypeQualifier();
                 return instanceReceiver && inheritance && parent.getTargetLabel() == null && (qualifier == null || type(qualifier));
             }
-            return receiver instanceof KtNameReferenceExpression reference
-                    && binding(reference.getReferencedName()) != null && name(reference, false);
+            if (receiver instanceof KtNameReferenceExpression reference) {
+                if (binding(reference.getReferencedName()) != null) return name(reference, false);
+                if (owner != null || delegateValue) return false;
+                var property = declaredDelegate(file, reference.getReferencedName());
+                if (property == null) return false;
+                delegateOperators(property);
+                return delegatedExpression(property.getDelegateExpression(), 0) && name(reference, false);
+            }
+            if (owner != null && instanceReceiver && !delegateValue && receiver instanceof KtQualifiedExpression access
+                    && access.getReceiverExpression() instanceof KtThisExpression root && root.getTargetLabel() == null
+                    && access.getSelectorExpression() instanceof KtNameReferenceExpression property
+                    && declaredDelegate(owner, property.getReferencedName()) != null) {
+                return name(property, true);
+            }
+            return false;
+        }
+
+        private static KtProperty declaredDelegate(PsiElement container, String name) {
+            var declarations = container instanceof KtFile top ? top.getDeclarations() : ((KtClass) container).getDeclarations();
+            KtProperty match = null;
+            for (var declaration : declarations) {
+                if (!(declaration instanceof KtProperty property) || !name.equals(property.getName())
+                        || property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()) continue;
+                if (match != null) return null;
+                match = property;
+            }
+            return match != null && match.getDelegateExpression() != null ? match : null;
         }
 
         private boolean expression(KtExpression value, boolean selector, int depth) {
@@ -782,9 +871,12 @@ public final class SourceLookupShape {
             }
             if (value instanceof KtCallExpression call) {
                 names.add("invoke");
-                if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)
-                        || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
-                        || call.getValueArguments().size() > 16) return false;
+                if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)) return false;
+                if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
+                        .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) {
+                    return !selector && lazyValue(call, callee, nested);
+                }
+                if (!call.getTypeArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
                 var bound = binding(callee.getReferencedName());
                 boolean receiverFunction = selector && bound != null && bound.receiverFunction();
                 if (receiverFunction) names.add(callee.getReferencedName());

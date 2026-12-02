@@ -1,0 +1,96 @@
+{
+  "baseline": "1c22b2fd43d1bb05fae886fa90d67aca44c20215",
+  "baseline_r149_source_patch_sha256": "36c8587ba42387725bf829ca15af9555e9ecf8f8561831d0875d775420b7f5e6",
+  "verified_native_source_base": "61f22b9dd4139be6b5d3dccacd533378b8f85bb4",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "859b2db905658837080351dcd51683540a08a4a0b16d558a9d3897a60583cb83",
+  "binding_sha256": "1162c499faaf8d581b0d53f08b40053e7e211941760562d842a325787a4f14a2",
+  "compiler_plugin_sha256": [
+    "a610307cca544b07472f2f1663672d1559e87433aa10884b85e76855d1bc00b4",
+    "4eceedb502b55bb3a531d0c192f953d1bb87886efbcf187b13911e119f4af69b"
+  ],
+  "sidecar_build_exit": 0,
+  "paired_fixture_sha256": {
+    "parity/editor_tooling.py": "adad96dd777f162da3d4db05d69b93f18923f08fdd124039cd7736e1ebd0769a",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "b291f1ba4df8fb47b3037cbdd24648632c1b24c7a3bdca85ee405afa5921d39b"
+  },
+  "fixture_parse": {
+    "command": [
+      "Godot",
+      "--headless",
+      "--editor",
+      "--path",
+      "test-project",
+      "--check-only",
+      "--script",
+      "res://addons/kotlin-editor-probe/probe.gd"
+    ],
+    "exit": 0,
+    "log": "gds-check.log"
+  },
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinferreddelegates"
+      ],
+      "environment_override": {},
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 312.1,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_DELEGATES factory=true inferred_top=false inferred_var=false lazy_call=false lazy_named=false lazy_type=false member_factory=true member_capture=false inner_property=false member_chain=false local_chain=false local_shadow=false restored=false local_lazy=false shadowed_lazy_refused=true omitted_producer_refused=true omitted_operator_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_DELEGATES_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinferreddelegates"
+      ],
+      "environment_override": {},
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 111.2,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_DELEGATES factory=true inferred_top=true inferred_var=true lazy_call=true lazy_named=true lazy_type=true member_factory=true member_capture=true inner_property=true member_chain=true local_chain=true local_shadow=true restored=true local_lazy=true shadowed_lazy_refused=true omitted_producer_refused=true omitted_operator_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_DELEGATES_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "explicit-delegate-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsidelegates"
+      ],
+      "environment_override": {},
+      "log": "explicit-delegate-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 117.8,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_DELEGATES top_factory=true var_factory=true top_read=true member_factory=true member_super=true member_read=true copied=true local_factory=true local_read=true external_read=true incompatible_refused=true omitted_provide_refused=true omitted_get_refused=true omitted_set_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_DELEGATES_RESULT failures=0"
+      ]
+    }
+  ]
+}
