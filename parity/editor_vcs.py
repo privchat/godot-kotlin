@@ -4962,7 +4962,10 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-no-witness": 33, "single-parent-replaced": 33,
                                 "single-structure-target": 33, "single-structure-original": 34,
                                 "single-structure-opposite": 33, "single-structure-edited": 33,
-                                "single-structure-parent-replaced": 33}
+                                "single-structure-parent-replaced": 33,
+                                "single-structure-partial-target": 33, "single-structure-partial-original": 33,
+                                "single-structure-partial-no-witness": 33, "single-structure-partial-edited": 33,
+                                "single-structure-partial-late": 33}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
@@ -4978,8 +4981,10 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     parent_dirs = GROUPED_DIRECTORY_ROOTS[:1] if single_count else GROUPED_DIRECTORY_ROOTS
     parents = [(child / directory) for directory in parent_dirs]
     structural = fixture.startswith("single-structure-")
+    partial = fixture.startswith("single-structure-partial-")
     refused_at_preview = fixture in ("single-overflow", "single-no-witness", "single-structure-opposite",
-                                     "single-structure-edited")
+                                     "single-structure-edited", "single-structure-partial-no-witness",
+                                     "single-structure-partial-edited")
     parent_replaced = fixture.endswith("-parent-replaced")
     if fixture == "single-structure-opposite":
         shutil.rmtree(child / "reshape")
@@ -4988,13 +4993,19 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
         (child / "reshape/deep/first.bin").write_bytes(b"protected unrecorded structural edit")
     structural_paths = tuple(child / name for name in ("reshape", "flatten")) if structural else ()
     structural_paths += tuple(path for slot in structural_paths if slot.is_dir() for path in slot.rglob("*"))
-    structural_identities = {path: (path.lstat().st_dev, path.lstat().st_ino) for path in structural_paths}
     parent_identity = {parent: (parent.lstat().st_dev, parent.lstat().st_ino) for parent in parents}
-    missing = sorted(path for parent in parents for path in parent.glob("asset-*.bin"))
+    ordinary_missing = sorted(path for parent in parents for path in parent.glob("asset-*.bin"))
+    assert len(ordinary_missing) == (single_count or GROUPED_DIRECTORY_FILE_COUNT * len(parents)), case
+    slot = "flatten" if original else "reshape"
+    structural_missing = [child / slot / "second.bin"] if partial else []
+    missing = structural_missing + ordinary_missing
     expected = {path: path.read_bytes() for path in missing}
-    assert len(expected) == (single_count or GROUPED_DIRECTORY_FILE_COUNT * len(parents)), case
     for path in missing:
         path.unlink()
+    if fixture == "single-structure-partial-edited":
+        (child / slot / "deep/first.bin").write_bytes(b"protected unrecorded partial structural edit")
+    structural_paths = tuple(path for path in structural_paths if path not in structural_missing)
+    structural_identities = {path: (path.lstat().st_dev, path.lstat().st_ino) for path in structural_paths}
     before = git_snapshot()
     index = admin / "index"
     index_identity = index.lstat().st_ino, index.read_bytes()
@@ -5019,7 +5030,13 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     for step, selected in enumerate(steps, 1):
         relative = selected.relative_to(child).as_posix()
         if step <= 2:
-            payload.update(missing_file=relative, recover_more_missing=len(missing) - step)
+            follows_structure = step <= len(structural_missing)
+            payload.update(missing_file=relative, expect_grouped_missing_count=not follows_structure,
+                           recover_more_missing=0 if follows_structure else len(missing) - step)
+            if follows_structure:
+                payload["follow_up_recovery"] = f"{len(ordinary_missing)} verified missing files remain under existing parents."
+            else:
+                payload.pop("follow_up_recovery", None)
             (root / "submodule-checkout.json").write_text(json.dumps(payload))
             result = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
             assert f"case={case} phase={phase} cleanup=true ok=true" in result["output"] and "ERROR:" not in result["output"], case
@@ -5063,6 +5080,8 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                       replaced_parent_refused=parent_replaced)
         if structural:
             result["structural_layout_preserved"] = True
+        if partial:
+            result["structural_prerequisites"] = [path.relative_to(child).as_posix() for path in structural_missing]
         if direct:
             assert len(restored) == len(missing) and not git(child, "diff", "--name-only"), case
         print(f"VCS_SUBMODULE_SINGLE_WITNESSED_PARENT case={case} requested={len(missing)} "
@@ -6801,7 +6820,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             keeps_loose_parent = grouped_file_fixture or (
                 grouped_mixed_fixture and directory == GROUPED_DIRECTORY_ROOTS[1] and not grouped_retirement)
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
-            if single != "single-no-witness":
+            if single is None or not single.endswith("-no-witness"):
                 witness.write_bytes(b"unchanged ordinary parent witness")
                 grouped_paths.append(witness.relative_to(leaf).as_posix())
             file_count = (GROUPED_SINGLE_PARENT_COUNTS[single] if single else

@@ -14650,7 +14650,10 @@ def main():
                               ("single-no-witness", 180), ("single-parent-replaced", 180),
                               ("single-structure-target", 240), ("single-structure-original", 240),
                               ("single-structure-opposite", 180), ("single-structure-edited", 180),
-                              ("single-structure-parent-replaced", 180)):
+                              ("single-structure-parent-replaced", 180),
+                              ("single-structure-partial-target", 240), ("single-structure-partial-original", 240),
+                              ("single-structure-partial-no-witness", 180), ("single-structure-partial-edited", 180),
+                              ("single-structure-partial-late", 180)):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-file-" + mode, timeout,
                                "--grouped-missing-file-case", mode).strip())
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",

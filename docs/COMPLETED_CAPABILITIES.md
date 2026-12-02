@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+
+已验证结构目录仅缺跟踪叶子时，关联工作树可先补结构叶，再补同一有见证的普通目录，合计不超过 64 个。官方 beta3 Tools 两方向各恢复 34 个文件，缺见证、已编辑结构及确认后出现占用时保全工作树和索引。 [记录](../logs/development/beta3-p0-submodule-single-parent-partial-structure/manifest.json)
 验收基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（引擎提交 `c51ff06e8`）及 Kotlin/Native 2.4.21；P5-336 已在该基线下复跑整份 `check --headless`（105 条 `: passed` 与 P5-335 基线集合逐条相同、CHECK_RC=0、0 条脚本/用户错误标记）与 27 驱动 C# 对照（beta3 mono 编辑器）。此前各批能力逐行实测于 4.8-beta2（`cafc17a19`）。以下按能力组织已实测的范围，后附交付批次和原始执行记录。其他平台及窗口模式的历史记录以各自当时的环境为准。
 
 本轮官方 beta3 主体检查有 123 条通过标记。Debug 和 Release 各通过 64 个场景。官方 C# 的 31 个共享场景与新增场景后处理工作流已实跑。 [最新统一验收](../logs/development/beta3-constructors-debug-postimport/README.md)
