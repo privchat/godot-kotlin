@@ -1010,6 +1010,9 @@ def main():
     if args.only == "kbudgetdestructuredlambdas":
         probes.append(("kbudgetdestructuredlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT"))
+    if args.only == "kbudgetfunctionlambdas":
+        probes.append(("kbudgetfunctionlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_FUNCTION_LAMBDAS_RESULT"))
     if args.only == "kbudgettypedlambdas":
         probes.append(("kbudgettypedlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_TYPED_LAMBDAS_RESULT"))
@@ -1084,7 +1087,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1197,7 +1200,7 @@ class ReboundNamespace {
                         (sources / "ImportedFactory.kt").write_text(
                             "package proof.constructed\nfun makeOtherReceiver(): OtherReceiver = OtherReceiver()\n")
                 elif mode in ("kbudgetcallarguments", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
-                              "kbudgettypedlambdas", "kbudgetdestructuredlambdas"):
+                              "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
                     for index in range(260):
@@ -1248,6 +1251,18 @@ class ReboundNamespace {
                             "ZPacketSecond": "operator fun InputPacket.component2(): Int = value + 1",
                             "APacketFallbackSecond": "operator fun Any.component2(): Int = 0",
                         })
+                    if mode == "kbudgetfunctionlambdas":
+                        (sources / "ZCallbackInput.kt").write_text(
+                            "package proof.callback\nclass CallbackInput(val value: Int)\n")
+                        (sources / "HiddenCallback.kt").write_text(
+                            "package proof.callback\nprivate class HiddenCallback(val value: Int)\n")
+                        (sources / "CompetingCallback.kt").write_text(
+                            "package proof.alternate\nclass CallbackInput(val value: String)\n")
+                        fixtures["ZCallbackProducers"] = (
+                            "import proof.callback.CallbackInput\n"
+                            "fun withCallback(body: ((CallbackInput) -> Int) -> Int): Int = body { it.value }\n"
+                            "fun withReceiver(body: (CallbackInput.() -> Int) -> Int): Int = body { value }\n"
+                            "fun withNested(body: ((((CallbackInput) -> Int) -> Int)?) -> Int): Int = body(null)")
                     for name, declaration in fixtures.items():
                         (sources / f"{name}.kt").write_text(f"package proof.arguments\n{declaration}\n")
                 elif mode in budget_references:
@@ -2308,7 +2323,7 @@ val String.p5244ExternalLength get() = length
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
             elif mode in ("ktypeannotationlookup", "kbudgetreceiverspine", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
-                          "kbudgettypedlambdas", "kbudgetdestructuredlambdas"):
+                          "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas"):
                 timeout = 210
             elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle",
                           "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",

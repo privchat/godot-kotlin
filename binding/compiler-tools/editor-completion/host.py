@@ -2726,7 +2726,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
                 return True
         return False
 
-    def nominal_parameter_type():
+    def authored_parameter_type():
         nonlocal cursor
         names = set()
 
@@ -2735,10 +2735,14 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
             return apply_anchor_arguments(spelling, arguments)
 
         start = positions[cursor]
-        if tokens[cursor][1] != "name":
+        if tokens[cursor][1] != "name" and tokens[cursor][0] != "(":
             return None
         parsed = anchor_type(body, start, record)
-        if parsed is None or parsed[0] is None or not re.fullmatch(r"[\w.?,<>*\s]+", body[start:parsed[1]]):
+        if parsed is None or parsed[0] is None:
+            return None
+        spelling = body[start:parsed[1]]
+        if (not re.fullmatch(r"[\w.?,<>*():\s-]+", spelling)
+                or re.search(r"\b(?:context\s*\(|suspend\s+(?=[\w(]))", spelling)):
             return None
         while positions[cursor] < parsed[1]:
             cursor += 1
@@ -2783,7 +2787,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
                 if parameter != "_":
                     parameters.append(parameter)
             if take(":"):
-                annotation = nominal_parameter_type()
+                annotation = authored_parameter_type()
                 if annotation is None:
                     return None
                 types.update(annotation)

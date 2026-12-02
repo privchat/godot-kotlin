@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetfunctionlambdas":
+		_kotlin_budget_function_lambdas()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdestructuredlambdas":
 		_kotlin_budget_destructured_lambdas()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgettypedlambdas":
@@ -19949,6 +19951,77 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	get_tree().quit(failures)
 
 
+func _kotlin_budget_function_lambdas() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "function lambda probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.budgetLambda\n"
+	prefix += "import proof.arguments.withCallback\nimport proof.arguments.withReceiver\nimport proof.arguments.withNested\n"
+	var type_import := "import proof.callback.CallbackInput\n"
+	var ordinary := "budgetLambda { withCallback { transform: (item: CallbackInput) -> Int -> transform(CallbackInput(3)) } }"
+	var receiver := "budgetLambda(3) { seed -> withReceiver { transform: proof.callback.CallbackInput.() -> Int -> transform(CallbackInput(seed)) } }"
+	var nested := "budgetLambda({ withNested { transform: (((CallbackInput) -> Int) -> Int)? -> transform?.invoke { it.value } ?: 0 } })"
+	var row := prefix.count("\n") + 1
+	var positives: Array[bool] = []
+	for fixture in [
+		[ordinary, "ZLambdaOnly.kt", "body: () -> Int"],
+		[receiver, "ZLambdaPaired.kt", "payload: Int, body: (Int) -> Int"],
+		[nested, "ZLambdaOnly.kt", "body: () -> Int"],
+	]:
+		var source := prefix + type_import + "val chosen = " + str(fixture[0]) + "\n"
+		positives.append(await _budget_lambda_target(editor, base, source, fixture[1], fixture[2], row))
+	var negatives: Array[bool] = []
+	for fixture in [
+		[type_import, ordinary.replace("item: CallbackInput", "item: String")],
+		[type_import + "import proof.alternate.CallbackInput\n", ordinary],
+		["import proof.callback.HiddenCallback\n", ordinary.replace("CallbackInput", "HiddenCallback")],
+	]:
+		var header := prefix + str(fixture[0])
+		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
+		var lookup_row := header.count("\n")
+		negatives.append(await _p5295_lookup_refused(editor, base, "budgetLambda", lookup_row,
+			editor.get_line(lookup_row).find("budgetLambda") + 1))
+	var source_path := "res://scripts/ZCallbackInput.kt"
+	var type_source := FileAccess.get_file_as_string(source_path)
+	var late := FileAccess.open(source_path, FileAccess.WRITE)
+	_check(late != null, "could not move the callback type behind the index header")
+	if late != null:
+		late.store_string(type_source.replace("class CallbackInput", "// " + "x".repeat(16384) + "\nclass CallbackInput"))
+		late.close()
+	editor.text = prefix + type_import + "val chosen = " + nested + "\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "budgetLambda", row, editor.get_line(row).find("budgetLambda") + 1)
+	var restore := FileAccess.open(source_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the callback type")
+	if restore != null:
+		restore.store_string(type_source)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(source_path) == type_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_FUNCTION_LAMBDAS ordinary=", positives[0], " receiver=", positives[1], " nested_nullable=", positives[2],
+		" mismatch_refused=", negatives[0], " ambiguous_refused=", negatives[1], " invisible_refused=", negatives[2],
+		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and not negatives.has(false) and omitted and unchanged and indexed,
+		"function-typed lambdas lost the exact overload or ignored an unproved annotation")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close function lambda probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_FUNCTION_LAMBDAS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
 func _kotlin_budget_destructured_lambdas() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -19976,7 +20049,7 @@ func _kotlin_budget_destructured_lambdas() -> void:
 		[groups, "ZLambdaPaired.kt", "payload: Int, body: (Int) -> Int"],
 		[packet, "ZLambdaOnly.kt", "body: () -> Int"],
 	]:
-		positives.append(await _budget_destructured_lambda_target(editor, base, prefix + "val chosen = " + str(fixture[0]) + "\n",
+		positives.append(await _budget_lambda_target(editor, base, prefix + "val chosen = " + str(fixture[0]) + "\n",
 			fixture[1], fixture[2]))
 	var operator_path := "res://scripts/ZPacketSecond.kt"
 	var operator_source := FileAccess.get_file_as_string(operator_path)
@@ -19985,7 +20058,7 @@ func _kotlin_budget_destructured_lambdas() -> void:
 	if late != null:
 		late.store_string(operator_source.replace("operator fun", "// " + "x".repeat(16384) + "\noperator fun"))
 		late.close()
-	positives.append(await _budget_destructured_lambda_target(editor, base, prefix + "val chosen = " + skipped + "\n",
+	positives.append(await _budget_lambda_target(editor, base, prefix + "val chosen = " + skipped + "\n",
 		"ZLambdaOnly.kt", "body: () -> Int"))
 	editor.text = prefix + "val chosen = " + packet + "\n"
 	var omitted := await _p5295_lookup_refused(editor, base, "budgetLambda", 2, editor.get_line(2).find("budgetLambda") + 1)
@@ -20013,10 +20086,10 @@ func _kotlin_budget_destructured_lambdas() -> void:
 	get_tree().quit(failures)
 
 
-func _budget_destructured_lambda_target(editor: CodeEdit, base: Control, source: String, file: String, signature: String) -> bool:
+func _budget_lambda_target(editor: CodeEdit, base: Control, source: String, file: String, signature: String, row: int = 2) -> bool:
 	editor.text = source
 	editor.set_caret_line(0)
-	editor.symbol_lookup.emit("budgetLambda", 2, editor.get_line(2).find("budgetLambda") + 1)
+	editor.symbol_lookup.emit("budgetLambda", row, editor.get_line(row).find("budgetLambda") + 1)
 	var found := await _until_ms(func():
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview == null or not preview.visible or not preview.title.ends_with("/" + file):

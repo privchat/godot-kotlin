@@ -197,6 +197,8 @@
 
 - 超预算 CodeEdit 能处理有界的 lambda 形参解构，包括多组绑定、名义类型标注和位置 lambda。实测数据类和自定义组件扩展的准确重载，省略项保持可导航，漏收所需组件、重复绑定及错误组件数量均拒绝。未保存缓冲区、光标和磁盘得到保全。 [实跑](../logs/development/beta3-p0-destructured-lambdas/manifest.json)
 
+- 超预算 CodeEdit 能核验 lambda 的普通函数类型、带接收者函数类型及可空嵌套函数类型。实测外层调用重载的准确目标，验证回调类型不兼容、类型歧义、不可见或漏收时拒绝跳转，保全未保存缓冲区和光标。 [实跑](../logs/development/beta3-p0-function-lambdas/manifest.json)
+
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
 - 显式构造接收者也可以使用唯一的重命名导入。超预算 CodeEdit 实测直接构造、分组安全调用及次构造的成员或扩展重载，并保全未保存编辑及光标。别名遮蔽、模板、漏收的竞争工厂及显式将工厂重命名为构造入口均被拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)
