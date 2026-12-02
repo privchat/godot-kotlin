@@ -1,0 +1,98 @@
+[
+  {
+    "mode": "single-structure-whole-and-partial-target",
+    "exit": 0,
+    "seconds": 91.34,
+    "restored": 36,
+    "editor_sessions": 4,
+    "actual_git_cli_calls": 64
+  },
+  {
+    "mode": "single-structure-whole-and-partial-original",
+    "exit": 0,
+    "seconds": 195.86,
+    "restored": 64,
+    "editor_sessions": 4,
+    "actual_git_cli_calls": 120
+  },
+  {
+    "mode": "single-structure-whole-and-partial-no-witness",
+    "exit": 0,
+    "seconds": 11.19,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-partial-unwitnessed",
+    "exit": 0,
+    "seconds": 10.35,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-partial-edited",
+    "exit": 0,
+    "seconds": 10.55,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-partial-late",
+    "exit": 0,
+    "seconds": 11.83,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-partial-parent-replaced",
+    "exit": 0,
+    "seconds": 12.63,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-whole-and-partial-overflow",
+    "exit": 0,
+    "seconds": 10.44,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-partial-target",
+    "exit": 0,
+    "seconds": 79.61,
+    "restored": 34,
+    "editor_sessions": 2,
+    "actual_git_cli_calls": 64
+  },
+  {
+    "mode": "single-structure-whole-dir-original",
+    "exit": 0,
+    "seconds": 79.04,
+    "restored": 35,
+    "editor_sessions": 2,
+    "actual_git_cli_calls": 64
+  },
+  {
+    "mode": "single-structure-partial-no-witness",
+    "exit": 0,
+    "seconds": 11.05,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  },
+  {
+    "mode": "single-structure-parent-replaced",
+    "exit": 0,
+    "seconds": 13.61,
+    "restored": 0,
+    "editor_sessions": 1,
+    "actual_git_cli_calls": 0
+  }
+]
