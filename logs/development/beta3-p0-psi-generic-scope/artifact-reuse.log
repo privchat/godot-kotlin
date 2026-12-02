@@ -1,0 +1,4 @@
+classes/kotlin/macosArm64/main/klib: 1824 identical files
+classes/kotlin/macosArm64/main/cinterop: 14 identical files
+native addon sha256=f0f96bb08f0301835d890b50f6ede5b1331b03f11e35160d6502492b75afca50
+editor sidecar changed entries=godot/completion/SourceLookupShape$Binding.class,godot/completion/SourceLookupShape$FunctionScope.class,godot/completion/SourceLookupShape.class

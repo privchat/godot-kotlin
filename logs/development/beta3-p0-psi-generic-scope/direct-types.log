@@ -1,0 +1,5 @@
+ChosenItem expected=Lexical.kt process_exit=0 result=LOOKUP false false 0 ChosenItem indexed-0.kt 2 FILE	indexed-0.kt	4c99884a9c3d1ad79f0143454026dd40ea22fdd86588a901f5c22672b38bb65c	res://scripts/Lexical.kt
+Outer expected=Types.kt process_exit=0 result=LOOKUP false false 0 Outer indexed-0.kt 3 FILE	indexed-0.kt	638b916f65fc22724eac92b279e850c6d5e736d31c91c930474c52f7840d23c3	res://scripts/Types.kt
+Inner expected=Types.kt process_exit=0 result=LOOKUP false false 0 Inner indexed-1.kt 3 FILE	indexed-1.kt	638b916f65fc22724eac92b279e850c6d5e736d31c91c930474c52f7840d23c3	res://scripts/Types.kt
+tag expected=Types.kt process_exit=0 result=LOOKUP false false 1 tag indexed-1.kt 3 FILE	indexed-1.kt	638b916f65fc22724eac92b279e850c6d5e736d31c91c930474c52f7840d23c3	res://scripts/Types.kt
+tag expected=None process_exit=0 result=

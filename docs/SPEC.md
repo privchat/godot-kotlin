@@ -87,6 +87,8 @@ Kotlin/Native 附件跳转校验唯一的 KLIB 与源码归档配对、内容摘
 
 官方 beta3 CodeEdit 验证超预算时 for／while／do while 的作者作用域，覆盖循环变量、局部遮蔽、do 循环条件和离开后恢复。K2 核验 operator iterator，候选有歧义或遗漏更具体的迭代器时拒绝。 [专项验收](../logs/development/beta3-p0-psi-loop-scope/result.json)
 
+官方 beta3 CodeEdit 验证超预算函数体中的有界泛型注解、in／out／星号投影、嵌套可空类型和限定内类。实际点击类型实参、重命名导入及各限定分类器，并拒绝冲突分类器、错误形参和遗漏最具体候选。 [专项验收](../logs/development/beta3-p0-psi-generic-scope/result.json)
+
 Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格式化。两者独立于编辑器语义协议。参考 [Kotlin Analysis API](https://analysis-api.kotlinlang.org/) 和 [现有编辑器工具](../binding/compiler-tools/editor-completion/README.md)。
 
 显式跳转将裸导入属性交给 FIR 按当前 Kotlin 模块的可见性解析。源码附件只展示实际解析到的外部声明，局部遮蔽和不可见重载不能以附件内容替代解析结果。

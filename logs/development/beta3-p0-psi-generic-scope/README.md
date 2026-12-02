@@ -1,0 +1,9 @@
+# PSI scope for Kotlin generic annotations
+
+Official Apple Silicon Godot 4.8-beta3 CodeEdit exercised Kotlin lookup above the original 256-file index budget. Baseline and candidate use the same native Debug binding, Kotlin/Native KLIB and cinterop binaries from `10caa93f240a4d38a28e73d3e88072e0c01937d0`. The compiler plugin differs only in the three `SourceLookupShape` classes. The completion host also implements the exact type-result gate. The paired CodeEdit fixtures are identical.
+
+The bounded PSI walk records ordinary user types and their explicit type arguments in the lexical environment, including nullable types, projections and class qualifier segments. The host keeps the current source selection and snapshot checks. FIR makes the type and callable decisions. A classifier click in a truncated corpus requires a clean FIR compilation and a single classifier row matching the authored spelling. An imported type rename adds a dependency and retains its written leaf for the final row.
+
+The CodeEdit fixture covers `List<T>` in `for`, `out` projection in `if`, `in` projection in `when`, star projections, qualified generic inner classes, and nullable nested types in a local binding. It checks type-token clicks on a renamed nested type argument and on the outer and inner class segments. Refusal cases include invalid type arity, a private type, ambiguous visible types, an omitted more-specific overload, and a missing conflicting classifier. It checks the dirty buffer and saved files. The locked compiler independently reports the competing star-imported `Payload` classifiers as ambiguous.
+
+Function-type syntax, annotated projections, type parameter declarations, and unproved generics beyond the scope limits remain pending. The in-budget navigation path keeps its existing Analysis API and FIR routes.

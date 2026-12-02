@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtNullableType;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
+import org.jetbrains.kotlin.psi.KtProjectionKind;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
@@ -96,12 +97,14 @@ public final class SourceLookupShape {
         boolean isCall = reference.getParent() instanceof KtCallExpression call && call.getCalleeExpression() == reference;
         boolean isSelector = reference.getParent() instanceof KtQualifiedExpression scope
                 && scope.getSelectorExpression() == reference;
+        boolean isType = isTypeSegment(reference);
         boolean aliasUse = isCall && file.getImportDirectives().stream()
                 .anyMatch(directive -> visibleName.equals(directive.getAliasName()));
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
-        KtExpression envelope;
-        boolean inBranch = PsiTreeUtil.getParentOfType(reference, KtIfExpression.class, KtWhenExpression.class) != null;
-        FunctionScope lexical = inBranch ? FunctionScope.forUse(file, reference) : null;
+        PsiElement envelope;
+        boolean lexicalFirst = isType
+                || PsiTreeUtil.getParentOfType(reference, KtIfExpression.class, KtWhenExpression.class) != null;
+        FunctionScope lexical = lexicalFirst ? FunctionScope.forUse(file, reference) : null;
         if (lexical != null) {
             envelope = lexical.envelope;
         } else if ((insideTemplate || aliasUse) && top instanceof KtProperty property && property.getDelegateExpression() == null
@@ -112,12 +115,13 @@ public final class SourceLookupShape {
                 && function.getTypeParameters().isEmpty() && function.getContextParameters().isEmpty()) {
             envelope = function.getBodyExpression();
         } else {
-            if (inBranch) return "";
+            if (lexicalFirst) return "";
             lexical = FunctionScope.forUse(file, reference);
             if (lexical == null) return "";
             envelope = lexical.envelope;
         }
-        if ((!isCall && isSelector && lexical == null) || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
+        if (((isType || !isCall && isSelector) && lexical == null)
+                || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
                 || !PsiTreeUtil.isAncestor(envelope, reference, false)
                 || PsiTreeUtil.getParentOfType(reference, KtLambdaExpression.class, true, KtFile.class) != null) return "";
 
@@ -146,16 +150,16 @@ public final class SourceLookupShape {
             }).count();
             if (visibleImports != 1) return "";
             aliases.add(alias + "\t" + path.asString());
-            if (alias.equals(visibleName)) target = path.asString();
+            if (!isType && alias.equals(visibleName)) target = path.asString();
         }
         if (!insideTemplate && lexical == null && target.isEmpty()) return "";
-        var binding = lexical == null || isSelector || isCall ? null : lexical.selectedBinding;
+        var binding = lexical == null || isSelector || isCall || isType ? null : lexical.selectedBinding;
         if (binding != null) target = "";
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
-                .append(isCall ? "call" : "read").append('\t').append(visibleName).append('\t')
+                .append(isType ? "type" : isCall ? "call" : "read").append('\t').append(visibleName).append('\t')
                 .append(scopeKind).append('\t').append(target).append('\n');
         for (String alias : aliases) out.append("ALIAS\t").append(alias).append('\n');
         if (lexical != null) {
@@ -169,6 +173,10 @@ public final class SourceLookupShape {
         return out.toString();
     }
 
+    private static boolean isTypeSegment(KtNameReferenceExpression reference) {
+        return reference.getParent() instanceof KtUserType type && type.getReferenceExpression() == reference;
+    }
+
     private record Binding(int line) {}
 
     /** PSI nodes supply the lexical environment; this witness never resolves a symbol. */
@@ -180,9 +188,10 @@ public final class SourceLookupShape {
         private final TreeSet<String> names = new TreeSet<>();
         private final TreeSet<String> qualifiers = new TreeSet<>();
         private int visited;
+        private int typesVisited;
         private boolean visitedUse;
         private Binding selectedBinding;
-        private KtExpression envelope;
+        private PsiElement envelope;
 
         private FunctionScope(KtClass owner, KtFile file, KtNameReferenceExpression use) {
             this.owner = owner;
@@ -207,8 +216,9 @@ public final class SourceLookupShape {
                 owner = type;
             }
             var body = function.getBodyExpression();
+            PsiElement envelope = isTypeSegment(use) ? function : body;
             if (body == null || function.getTextLength() > MAX_ENVELOPE
-                    || !PsiTreeUtil.isAncestor(body, use, false)) return null;
+                    || !PsiTreeUtil.isAncestor(envelope, use, false)) return null;
             var scope = new FunctionScope(owner, file, use);
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
             if (owner != null && !scope.ownerMembers()) return null;
@@ -216,7 +226,7 @@ public final class SourceLookupShape {
                 if (parameter.isVarArg() || parameter.hasDefaultValue()
                         || !scope.bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return null;
             }
-            scope.envelope = body;
+            scope.envelope = envelope;
             if (!scope.expression(body, false, 0) || !scope.visitedUse) return null;
             return scope;
         }
@@ -364,15 +374,31 @@ public final class SourceLookupShape {
         }
 
         private boolean type(KtTypeReference reference) {
-            if (reference == null) return false;
+            return type(reference, 0);
+        }
+
+        private boolean type(KtTypeReference reference, int depth) {
+            if (reference == null || depth > 8 || !reference.getAnnotationEntries().isEmpty()) return false;
             var type = reference.getTypeElement();
             if (type instanceof KtNullableType nullable) type = nullable.getInnerType();
             if (!(type instanceof KtUserType user)) return false;
             var segments = new ArrayList<String>();
             for (var part = user; part != null; part = part.getQualifier()) {
                 String name = part.getReferencedName();
-                if (name == null || !SIMPLE_NAME.matcher(name).matches() || !part.getTypeArguments().isEmpty()
-                        || segments.size() >= 17) return false;
+                var arguments = part.getTypeArguments();
+                if (++typesVisited > MAX_REFERENCES || name == null || !SIMPLE_NAME.matcher(name).matches()
+                        || segments.size() >= 17 || arguments.size() > 8) return false;
+                if (part.getReferenceExpression() == use) visitedUse = true;
+                // This is a dependency witness. FIR decides arity, variance, substitution and ambiguity.
+                for (var projection : arguments) {
+                    if (!projection.getAnnotationEntries().isEmpty()) return false;
+                    var argument = projection.getTypeReference();
+                    if (projection.getProjectionKind() == KtProjectionKind.STAR) {
+                        if (argument != null) return false;
+                    } else if (!type(argument, depth + 1)) {
+                        return false;
+                    }
+                }
                 segments.add(0, name);
             }
             names.addAll(segments);

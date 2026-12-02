@@ -1013,6 +1013,9 @@ def main():
     if args.only == "kbudgetdestructuredlambdas":
         probes.append(("kbudgetdestructuredlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT"))
+    if args.only == "kbudgetpsigenericscope":
+        probes.append(("kbudgetpsigenericscope", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_PSI_GENERIC_SCOPE_RESULT"))
     if args.only == "kbudgetpsiloopscope":
         probes.append(("kbudgetpsiloopscope", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_PSI_LOOP_SCOPE_RESULT"))
@@ -1120,7 +1123,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1235,7 +1238,7 @@ class ReboundNamespace {
                 elif mode in ("kbudgetcallarguments", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
                               "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",
                               "kbudgetstringtemplates", "kbudgetrawtemplates", "kbudgetqualifiedtemplates", "kbudgetnestedtemplates",
-                              "kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope"):
+                              "kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
                     for index in range(260):
@@ -1320,7 +1323,7 @@ class ReboundNamespace {
                             "ZTemplateBox": "class TemplateBox(val width: Int)",
                             "ZTemplateFormat": "fun TemplateBox.format(value: Int): Int = width + value",
                         })
-                    if mode in ("kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope"):
+                    if mode in ("kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope"):
                         (sources / "ZLexicalModel.kt").write_text(
                             "package proof.lexical\nclass LexicalItem(val label: String) {\n"
                             "fun rank(value: Int): Int = value\n"
@@ -1332,7 +1335,7 @@ class ReboundNamespace {
                             "package proof.lexical\nfun LexicalItem.decorate(value: Any): Int = 0\n")
                         (sources / "ZLocalCaption.kt").write_text(
                             "package proof.lexical\nval importedCaption: String = \"external\"\n")
-                    if mode in ("kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope"):
+                    if mode in ("kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope"):
                         (sources / "ZLexicalAlternative.kt").write_text(
                             "package proof.lexical\nclass LexicalAlternative(val label: String) {\n"
                             "fun rank(value: Int): Int = value + 1\n"
@@ -1365,6 +1368,26 @@ class BroadIterator {
 operator fun LeftLoop.iterator(): ExactIterator = ExactIterator()
 operator fun RightLoop.iterator(): BroadIterator = BroadIterator()
 """)
+                    if mode == "kbudgetpsigenericscope":
+                        (sources / "ZGenericShapes.kt").write_text("""package proof.generics
+class GenericBox<T>(val value: T)
+class Consumer<T> {
+    fun accept(value: T): Int = 1
+}
+class Outer<T> {
+    inner class Inner<U> {
+        fun tag(value: Int): Int = value
+        fun tag(value: Any): Int = 0
+    }
+}
+private class HiddenPayload
+""")
+                        (sources / "ZGenericExact.kt").write_text(
+                            "package proof.generics\nfun <T> GenericBox<T>.select(value: Int): Int = value\n")
+                        (sources / "AGenericBroad.kt").write_text(
+                            "package proof.generics\nfun <T> GenericBox<T>.select(value: Any): Int = 0\n")
+                        (sources / "ALeftPayload.kt").write_text("package proof.generics.left\nclass Payload\n")
+                        (sources / "ZRightPayload.kt").write_text("package proof.generics.right\nclass Payload\n")
                     for name, declaration in fixtures.items():
                         (sources / f"{name}.kt").write_text(f"package proof.arguments\n{declaration}\n")
                 elif mode in budget_references:
@@ -2435,7 +2458,7 @@ val String.p5244ExternalLength get() = length
                 timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
-            elif mode in ("kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope"):
+            elif mode in ("kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope"):
                 timeout = 330
             elif mode in ("ktypeannotationlookup", "kbudgetreceiverspine", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
                           "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",

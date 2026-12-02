@@ -1,0 +1,75 @@
+{
+  "baseline": "10caa93f240a4d38a28e73d3e88072e0c01937d0",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "b9aeb41e2b76bbd60d088ef428c177ade51ed9ca0650d35bd0a46b00123d342c",
+  "binding_sha256": "f0f96bb08f0301835d890b50f6ede5b1331b03f11e35160d6502492b75afca50",
+  "compiler_plugin_sha256": [
+    "52ca7dfec5cdbd7069f76e3f0e955df31f72f9b56f34e513a023955385e0897c",
+    "9486ba1c939ba216e99859dbe5c32cfbd24aab7015cfd8dd367366ddcc23a293"
+  ],
+  "artifact_and_sidecar_prepare_exit": 0,
+  "standalone_ambiguous_type_compile_exit": 1,
+  "direct_type_destinations_exit": 0,
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsigenericscope"
+      ],
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 292.8,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_GENERIC_SCOPE for_list=false if_out=false when_in=false star=false member_nested=false local_nullable=false type_argument=false outer_type=false inner_type=false bad_arity_refused=true private_type_refused=true ambiguous_type_refused=true omitted_overload_refused=true omitted_type_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_GENERIC_SCOPE_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsigenericscope"
+      ],
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 138.4,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_GENERIC_SCOPE for_list=true if_out=true when_in=true star=true member_nested=true local_nullable=true type_argument=true outer_type=true inner_type=true bad_arity_refused=true private_type_refused=true ambiguous_type_refused=true omitted_overload_refused=true omitted_type_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_GENERIC_SCOPE_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "loop-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiloopscope"
+      ],
+      "log": "loop-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 165.0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_LOOP_SCOPE iterator=true explicit_loop_type=true loop_local=true restored_outer=true closed_range=true open_range=true while_narrow=true do_condition=true do_condition_local=true do_restored=true wrong_guard_refused=true incompatible_refused=true ambiguous_iterator_refused=true escaped_loop_local_refused=true omitted_exact_iterator_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_LOOP_SCOPE_RESULT failures=0"
+      ]
+    }
+  ]
+}

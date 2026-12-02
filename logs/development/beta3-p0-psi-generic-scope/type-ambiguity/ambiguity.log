@@ -1,0 +1,5 @@
+types-check/buffer.kt:4:34: error: overload resolution ambiguity between candidates:
+class Payload : Any
+class Payload : Any
+private fun inspect(values: List<Payload>): Int = values.size
+                                 ^^^^^^^

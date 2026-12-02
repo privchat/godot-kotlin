@@ -111,6 +111,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 CodeEdit 验证超预算时 for／while／do while 的作者作用域，覆盖循环变量、局部遮蔽、do 循环条件和离开后恢复。K2 核验 operator iterator，候选有歧义或遗漏更具体的迭代器时拒绝。 [专项验收](../logs/development/beta3-p0-psi-loop-scope/result.json)
 
+官方 beta3 CodeEdit 验证超预算函数体中的有界泛型注解、in／out／星号投影、嵌套可空类型和限定内类。实际点击类型实参、重命名导入及各限定分类器，并拒绝冲突分类器、错误形参和遗漏最具体候选。 [专项验收](../logs/development/beta3-p0-psi-generic-scope/result.json)
+
 当 Int／Long 旋转前的操作数已证明非零、两个参数读取均无副作用时，内联除法与取余保留作者续行和当前局部值。官方 beta3 远程调试覆盖负位移、超宽位移、动态零分母与带副作用的实参。后两者继续使用安全快照。 [专项验收](../logs/development/beta3-p0-rotated-divisor-continuations/result.json)
 
 公开内联访问器的生成语句钩子可跨 Kotlin 模块链接。官方 beta3 远程调试验证 public 标量和 internal Vector2i 成员扩展访问器的 getter／setter、异常展开、外部实例和作者局部。 [专项验收](../logs/development/beta3-p0-visible-inline-accessors/result.json)

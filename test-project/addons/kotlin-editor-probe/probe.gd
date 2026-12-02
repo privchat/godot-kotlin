@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsigenericscope":
+		call_deferred("_kotlin_budget_psi_generic_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiloopscope":
 		call_deferred("_kotlin_budget_psi_loop_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiwhenscope":
@@ -20047,6 +20049,122 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_generic_scope() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI generic scope requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.lexical.*\nimport proof.generics.*\n"
+	prefix += "import proof.lexical.LexicalItem as ChosenItem\n"
+	var row := prefix.count("\n")
+	var repeated := """fun inspect(items: List<ChosenItem>): Int {
+    for (item in items) return item.rank(3)
+    return 0
+}
+"""
+	var projected := """fun inspect(box: GenericBox<out ChosenItem>, enabled: Boolean): Int =
+    if (enabled) box.select(3) else 0
+"""
+	var inbound := """fun inspect(sink: Consumer<in ChosenItem>, item: ChosenItem, enabled: Boolean): Int = when (enabled) {
+    true -> sink.accept(item)
+    false -> 0
+}
+"""
+	var nested := """fun inspect(box: proof.generics.Outer<Int>.Inner<GenericBox<ChosenItem?>>, enabled: Boolean): Int = when (enabled) {
+    true -> box.tag(3)
+    false -> 0
+}
+"""
+	var local := """fun inspect(box: GenericBox<List<ChosenItem?>>): Int {
+    val items: List<ChosenItem?> = box.value
+    for (item in items) {
+        if (item != null) return item.rank(3)
+    }
+    return 0
+}
+"""
+	var repeated_ok := await _budget_lambda_target(editor, base, prefix + repeated,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 1, "rank")
+	var projected_ok := await _budget_lambda_target(editor, base, prefix + projected,
+		"ZGenericExact.kt", "select(value: Int)", row + 1, "select")
+	var inbound_ok := await _budget_lambda_target(editor, base, prefix + inbound,
+		"ZGenericShapes.kt", "fun accept(value: T)", row + 1, "accept")
+	var star_ok := await _budget_lambda_target(editor, base, prefix + projected.replace("out ChosenItem", "*"),
+		"ZGenericExact.kt", "select(value: Int)", row + 1, "select")
+	var nested_ok := await _budget_lambda_target(editor, base, prefix + nested,
+		"ZGenericShapes.kt", "fun tag(value: Int)", row + 1, "tag")
+	var local_ok := await _budget_lambda_target(editor, base, prefix + local,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 3, "rank")
+	var type_argument_ok := await _budget_lambda_target(editor, base, prefix + local,
+		"ZLexicalModel.kt", "class LexicalItem", row, "ChosenItem")
+	var outer_type_ok := await _budget_lambda_target(editor, base, prefix + nested,
+		"ZGenericShapes.kt", "class Outer<T>", row, "Outer")
+	var inner_type_ok := await _budget_lambda_target(editor, base, prefix + nested,
+		"ZGenericShapes.kt", "inner class Inner<U>", row, "Inner")
+	var ambiguous_prefix := prefix + "import proof.generics.left.*\nimport proof.generics.right.*\n"
+	var ambiguous_body := "fun inspect(items: List<Payload>): Int = 0\n"
+	var refusals: Array[bool] = []
+	for fixture in [
+		[prefix + "fun inspect(box: GenericBox<Int, String>): Int = 0\n", "GenericBox", row],
+		[prefix + "fun inspect(items: List<HiddenPayload>): Int = 0\n", "HiddenPayload", row],
+		[ambiguous_prefix + ambiguous_body, "Payload", row + 2],
+	]:
+		editor.text = fixture[0]
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var omitted: Array[bool] = []
+	var restored := true
+	for fixture in [
+		["ZGenericExact.kt", "fun <T> GenericBox<T>.select", prefix + projected, "select", row + 1],
+		["ZRightPayload.kt", "class Payload", ambiguous_prefix + ambiguous_body, "Payload", row + 2],
+	]:
+		var hidden_path := "res://scripts/" + str(fixture[0])
+		var exact := FileAccess.get_file_as_string(hidden_path)
+		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(late != null, "could not move a generic candidate behind the index header")
+		if late != null:
+			late.store_string(exact.replace(fixture[1], "// " + "x".repeat(16384) + "\n" + str(fixture[1])))
+			late.close()
+		editor.text = fixture[2]
+		var lookup_row: int = fixture[4]
+		omitted.append(await _p5295_lookup_refused(editor, base, fixture[3], lookup_row,
+			editor.get_line(lookup_row).find(fixture[3]) + 1))
+		var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(restore != null, "could not restore the generic candidate")
+		if restore != null:
+			restore.store_string(exact)
+			restore.close()
+		restored = restored and FileAccess.get_file_as_string(hidden_path) == exact
+	var unchanged := FileAccess.get_file_as_string(path) == disk and restored
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_GENERIC_SCOPE for_list=", repeated_ok, " if_out=", projected_ok,
+		" when_in=", inbound_ok, " star=", star_ok, " member_nested=", nested_ok, " local_nullable=", local_ok,
+		" type_argument=", type_argument_ok, " outer_type=", outer_type_ok, " inner_type=", inner_type_ok,
+		" bad_arity_refused=", refusals[0], " private_type_refused=", refusals[1], " ambiguous_type_refused=", refusals[2],
+		" omitted_overload_refused=", omitted[0], " omitted_type_refused=", omitted[1], " disk=", unchanged, " over_budget=", indexed)
+	_check(repeated_ok and projected_ok and inbound_ok and star_ok and nested_ok and local_ok and type_argument_ok and outer_type_ok
+		and inner_type_ok and not refusals.has(false) and not omitted.has(false) and unchanged and indexed,
+		"generic scope selected an incorrect type or ignored a missing candidate")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close PSI generic scope probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_GENERIC_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
