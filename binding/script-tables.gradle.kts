@@ -408,18 +408,6 @@ val engineTypes = mapOf(
         "NamedPackedFloat64MapValue", "namedPackedFloat64MapArg", "returnNamedPackedFloat64Map", true),
     "Map<StringName, PackedStringArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         "NamedPackedStringMapValue", "namedPackedStringMapArg", "returnNamedPackedStringMap", true),
-    "Map<StringName, AnimationLibrary>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
-        null, "namedAnimationLibraryMapArg", "returnNamedAnimationLibraryMap", true),
-    "Map<StringName, AnimationLibrary?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
-        null, "nullableNamedAnimationLibraryMapArg", "returnNullableNamedAnimationLibraryMap", true),
-    "Map<NodePath, Texture2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
-        null, "pathTexture2DMapArg", "returnPathTexture2DMap", true),
-    "Map<NodePath, Texture2D?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
-        null, "nullablePathTexture2DMapArg", "returnNullablePathTexture2DMap", true),
-    "Map<NodePath, Material>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
-        null, "pathMaterialMapArg", "returnPathMaterialMap", true),
-    "Map<NodePath, Material?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
-        null, "nullablePathMaterialMapArg", "returnNullablePathMaterialMap", true),
     "Map<NodePath, PackedVector3Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         "PathPackedVector3MapValue", "pathPackedVector3MapArg", "returnPathPackedVector3Map", true),
     "Map<NodePath, List<PackedInt32Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
@@ -1124,7 +1112,7 @@ fun scriptContainerType(type: String): EngineType? {
 /** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
 fun boundaryType(type: String): EngineType? =
     engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type) ?:
-        scriptEnumType(type) ?: engineEnumTypes[type] ?: generatedKeyDictionaryBoundary(type)
+        scriptEnumType(type) ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
 
 /**
  * P5-14 — a top-level `enum class` declared in a script source file, used as a method parameter, a return or an
@@ -1204,6 +1192,7 @@ fun methodBoundaryWriteValue(type: String?, value: String): String {
     unsignedGroupMap(type)?.let { return it.encode(value) }
     engineEnumRowShape(type)?.let { return it.encode(value) }
     engineEnumKeyedMap(type)?.let { return it.encode(value) }
+    resourceMapShape(type)?.let { return "$value, \"${it.className}\", nullable = ${it.nullable}" }
     return when {
         containerElementType(type) == "ULong?" -> value
         type.startsWith("List<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.map { it?.toLong() }"
@@ -2131,14 +2120,27 @@ class ExportShape(
 /** P5-92 — the two builtin exports with no literal value: declared nullable, `null` is the empty Callable/Signal. */
 val emptyValueExports = setOf("Callable", "GodotSignal")
 
-data class ResourceMapShape(val className: String, val valueClass: String, val keyHint: Int)
+data class ResourceMapShape(val key: String, val className: String, val nullable: Boolean) {
+    private val keyPrefix: String get() = if (key == "NodePath") "Path" else "Named"
+    val valueClass: String get() = "${keyPrefix}ResourceMapValue"
+    val keyHint: Int get() = if (key == "NodePath") 22 else 21
 
-fun resourceMapShape(type: String): ResourceMapShape? = when (type) {
-    "Map<NodePath, Material>", "Map<NodePath, Material?>" -> ResourceMapShape("Material", "PathResourceMapValue", 22)
-    "Map<NodePath, Texture2D>", "Map<NodePath, Texture2D?>" -> ResourceMapShape("Texture2D", "PathResourceMapValue", 22)
-    "Map<StringName, AnimationLibrary>", "Map<StringName, AnimationLibrary?>" ->
-        ResourceMapShape("AnimationLibrary", "NamedResourceMapValue", 21)
-    else -> null
+    fun boundaryType(): EngineType {
+        val reader = if (nullable) "nullable${keyPrefix}ResourceMapArg"
+            else "${keyPrefix.replaceFirstChar(Char::lowercaseChar)}ResourceMapArg"
+        val argument = "$reader(%i, \"$className\") { id -> godot.api.$className.wrap(id) }"
+        return EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, argument, "return${keyPrefix}ResourceMap", true)
+    }
+}
+
+// Use the pinned Godot inheritance graph and the wrapper generator's supported classes.
+// Nodes, standalone RefCounted classes and Kotlin scripts have different engine metadata.
+val resourceMapPattern = Regex("""Map<(NodePath|StringName), ([A-Za-z_][A-Za-z0-9_]*)(\?)?>""")
+
+fun resourceMapShape(type: String): ResourceMapShape? {
+    val (key, className, nullable) = resourceMapPattern.matchEntire(type)?.destructured ?: return null
+    if (type in engineTypes || !engineDerives(className, "Resource") || className !in wrappedClassTypes) return null
+    return ResourceMapShape(key, className, nullable.isNotEmpty())
 }
 
 fun exportShape(type: String): ExportShape? = when {
@@ -5195,7 +5197,7 @@ fun debugExportShape(declared: String): String? {
     val raw = declared.removeSuffix("?")
     if (declared.endsWith("?") && !isObjectExport(raw)) return null
     if (raw in debugFieldConversions) return null
-    return raw.takeIf { (engineTypes[it] != null || isObjectExport(it) || isScriptEnum(it)) && exportShape(it) != null }
+    return raw.takeIf { (engineTypes[it] != null || isObjectExport(it) || isScriptEnum(it) || resourceMapShape(it) != null) && exportShape(it) != null }
 }
 
 tasks.register("generateScriptTables") {
@@ -7064,7 +7066,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     val engine = if (isObjectExport(type)) boundaryType(type)
         else engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEnumType(type) ?: scriptContainerType(type)
-            ?: engineEnumTypes[type] ?: generatedKeyDictionaryBoundary(type)
+            ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
     if (engine == null) {
         c.failAt(
             nameToken,
@@ -9230,7 +9232,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
  */
 fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResRoot: String, sourceDigest: String): String {
     val types = knownTypes.withDefault { type ->
-        requireNotNull(generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
+        requireNotNull(resourceMapShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
     }
     val holder = "${script.className}State"
     val instance = script.className.lowercase()
@@ -9787,7 +9789,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             // P5-67 — the export channel's own read expression for this type.
             val engine = if (isObjectExport(exportType)) boundaryType(exportType)
                 else types[exportType] ?: engineTypes[exportType] ?: wrappedEngineTypes[exportType] ?: scriptEnumType(exportType)
-            line("    ${exportReadExpression(ParsedProperty(field.name, exportType, "", null, false), requireNotNull(engine) { "no engine type for $exportType" }, read)}")
+                    ?: resourceMapShape(exportType)?.boundaryType()
+            val property = ParsedProperty(field.name, exportType, "", null, false,
+                elementNullable = resourceMapShape(exportType)?.nullable == true)
+            line("    ${exportReadExpression(property, requireNotNull(engine) { "no engine type for $exportType" }, read)}")
         } else {
             val conversion = debugFieldConversions.getValue(field.type.removeSuffix("?"))
             if (field.type.endsWith("?")) line("    $read?.let { ${conversion.format("it")} }")

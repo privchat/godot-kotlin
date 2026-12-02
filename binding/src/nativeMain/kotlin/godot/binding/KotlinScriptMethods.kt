@@ -1614,29 +1614,43 @@ internal class ScriptCallFrame(
     fun namedPackedStringMapArg(index: Int): Map<StringName, PackedStringArray>? =
         readNamedPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun <T : RefCounted> namedResourceMapArg(index: Int, className: String, wrap: (Long) -> T): Map<StringName, T>? =
+        readNamedResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), className, nullable = false)
+            ?.let { resourceMapReferences(it, wrap) }
+
+    fun <T : RefCounted> nullableNamedResourceMapArg(
+        index: Int, className: String, wrap: (Long) -> T,
+    ): Map<StringName, T?>? =
+        readNamedResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), className, nullable = true)
+            ?.let { nullableResourceMapReferences(it, wrap) }
+
+    fun <T : RefCounted> pathResourceMapArg(index: Int, className: String, wrap: (Long) -> T): Map<NodePath, T>? =
+        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), className, nullable = false)
+            ?.let { resourceMapReferences(it, wrap) }
+
+    fun <T : RefCounted> nullablePathResourceMapArg(
+        index: Int, className: String, wrap: (Long) -> T,
+    ): Map<NodePath, T?>? =
+        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), className, nullable = true)
+            ?.let { nullableResourceMapReferences(it, wrap) }
+
     fun namedAnimationLibraryMapArg(index: Int): Map<StringName, AnimationLibrary>? =
-        readNamedResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "AnimationLibrary", nullable = false)
-            ?.let { entries -> resourceMapReferences(entries) { id -> AnimationLibrary.wrap(id) } }
+        namedResourceMapArg(index, "AnimationLibrary") { AnimationLibrary.wrap(it) }
 
     fun nullableNamedAnimationLibraryMapArg(index: Int): Map<StringName, AnimationLibrary?>? =
-        readNamedResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "AnimationLibrary", nullable = true)
-            ?.let { entries -> nullableResourceMapReferences(entries) { id -> AnimationLibrary.wrap(id) } }
+        nullableNamedResourceMapArg(index, "AnimationLibrary") { AnimationLibrary.wrap(it) }
 
     fun pathMaterialMapArg(index: Int): Map<NodePath, Material>? =
-        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Material", nullable = false)
-            ?.let { entries -> resourceMapReferences(entries) { id -> Material().also { it.instanceId = id } } }
+        pathResourceMapArg(index, "Material") { Material.wrap(it) }
 
     fun nullablePathMaterialMapArg(index: Int): Map<NodePath, Material?>? =
-        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Material", nullable = true)
-            ?.let { entries -> nullableResourceMapReferences(entries) { id -> Material().also { it.instanceId = id } } }
+        nullablePathResourceMapArg(index, "Material") { Material.wrap(it) }
 
     fun pathTexture2DMapArg(index: Int): Map<NodePath, Texture2D>? =
-        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Texture2D", nullable = false)
-            ?.let { entries -> resourceMapReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
+        pathResourceMapArg(index, "Texture2D") { Texture2D.wrap(it) }
 
     fun nullablePathTexture2DMapArg(index: Int): Map<NodePath, Texture2D?>? =
-        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Texture2D", nullable = true)
-            ?.let { entries -> nullableResourceMapReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
+        nullablePathResourceMapArg(index, "Texture2D") { Texture2D.wrap(it) }
 
     fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
         readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
@@ -2744,23 +2758,29 @@ internal class ScriptCallFrame(
     fun returnNamedPackedStringMap(value: Map<StringName, PackedStringArray>) =
         returnContainer { buildNamedPackedStringMap(this, value) }
 
+    fun returnNamedResourceMap(value: Map<StringName, RefCounted?>, className: String, nullable: Boolean) =
+        returnContainer { buildNamedResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, className, nullable) }
+
+    fun returnPathResourceMap(value: Map<NodePath, RefCounted?>, className: String, nullable: Boolean) =
+        returnContainer { buildPathResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, className, nullable) }
+
     fun returnNamedAnimationLibraryMap(value: Map<StringName, AnimationLibrary>) =
-        returnContainer { buildNamedResourceMap(this, value.mapValues { it.value.instanceId }, "AnimationLibrary", nullable = false) }
+        returnNamedResourceMap(value, "AnimationLibrary", nullable = false)
 
     fun returnNullableNamedAnimationLibraryMap(value: Map<StringName, AnimationLibrary?>) =
-        returnContainer { buildNamedResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, "AnimationLibrary", nullable = true) }
+        returnNamedResourceMap(value, "AnimationLibrary", nullable = true)
 
     fun returnPathMaterialMap(value: Map<NodePath, Material>) =
-        returnContainer { buildPathResourceMap(this, value.mapValues { it.value.instanceId }, "Material", nullable = false) }
+        returnPathResourceMap(value, "Material", nullable = false)
 
     fun returnNullablePathMaterialMap(value: Map<NodePath, Material?>) =
-        returnContainer { buildPathResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, "Material", nullable = true) }
+        returnPathResourceMap(value, "Material", nullable = true)
 
     fun returnPathTexture2DMap(value: Map<NodePath, Texture2D>) =
-        returnContainer { buildPathResourceMap(this, value.mapValues { it.value.instanceId }, "Texture2D", nullable = false) }
+        returnPathResourceMap(value, "Texture2D", nullable = false)
 
     fun returnNullablePathTexture2DMap(value: Map<NodePath, Texture2D?>) =
-        returnContainer { buildPathResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, "Texture2D", nullable = true) }
+        returnPathResourceMap(value, "Texture2D", nullable = true)
 
     fun returnPathPackedVector3Map(value: Map<NodePath, PackedVector3Array>) =
         returnContainer { buildPathPackedVector3Map(this, value) }

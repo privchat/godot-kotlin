@@ -6,8 +6,8 @@ const TRACE := "@TRACE@"
 const PATH_KEYS := PROFILE == "path-keyed-packed-polygons" or PROFILE == "path-keyed-navigation-tiles" \
 	or PROFILE == "path-keyed-material-overrides" or PROFILE == "path-keyed-sprite-textures"
 const KEY: Variant = ^"左/轮廓🎮" if PATH_KEYS else &"路🎮"
-const KEY_BUILTIN := TYPE_NODE_PATH if PATH_KEYS else TYPE_STRING_NAME
-const KEY_HINT := "NodePath" if PATH_KEYS else "StringName"
+func _key(row: Array) -> Variant:
+	return row[5] if row.size() > 5 else KEY
 
 
 func _samples() -> Array:
@@ -79,6 +79,33 @@ func _samples() -> Array:
 			second.width = 64
 			second.height = 32
 			return [[&"textures", TYPE_OBJECT, "Texture2D", first, second]]
+		"native-resource-maps":
+			var first_box := StyleBoxFlat.new()
+			first_box.content_margin_left = 12.0
+			var second_box := StyleBoxFlat.new()
+			second_box.content_margin_left = 24.0
+			var first_shape := CircleShape2D.new()
+			first_shape.radius = 5.0
+			var second_shape := RectangleShape2D.new()
+			second_shape.size = Vector2(16, 8)
+			var first_scene := PackedScene.new()
+			var second_scene := PackedScene.new()
+			var node := Node2D.new()
+			node.name = "First"
+			first_scene.pack(node)
+			node.name = "Second"
+			second_scene.pack(node)
+			node.free()
+			var first_tiles := TileSet.new()
+			first_tiles.tile_size = Vector2i(16, 16)
+			var second_tiles := TileSet.new()
+			second_tiles.tile_size = Vector2i(32, 32)
+			return [
+				[&"boxes", TYPE_OBJECT, "StyleBox", first_box, second_box, &"normal", true],
+				[&"shapes", TYPE_OBJECT, "Shape2D", first_shape, second_shape, ^"主/Shape", true],
+				[&"scenes", TYPE_OBJECT, "PackedScene", first_scene, second_scene, &"剧情🎮"],
+				[&"tiles", TYPE_OBJECT, "TileSet", first_tiles, second_tiles, ^"地形"],
+			]
 		"named-animation-libraries":
 			var first := AnimationLibrary.new()
 			first.add_animation(&"Idle", Animation.new())
@@ -107,11 +134,12 @@ func _widget(property: StringName) -> EditorProperty:
 func _matches(resource: Resource, row: Array, sample: Variant) -> bool:
 	var value: Variant = resource.get(row[0])
 	var kind: int = row[1]
-	if not value is Dictionary or value.get_typed_key_builtin() != KEY_BUILTIN \
+	var key_builtin := typeof(_key(row))
+	if not value is Dictionary or value.get_typed_key_builtin() != key_builtin \
 			or value.get_typed_value_builtin() != kind or value.size() != 1:
 		return false
 	var key: Variant = value.keys()[0]
-	if typeof(key) != KEY_BUILTIN or key != KEY or value[key] != sample:
+	if typeof(key) != key_builtin or key != _key(row) or value[key] != sample:
 		return false
 	if kind == TYPE_OBJECT:
 		return value.get_typed_value_class_name() == StringName(row[2])
@@ -119,15 +147,16 @@ func _matches(resource: Resource, row: Array, sample: Variant) -> bool:
 
 
 func _hint(resource: Resource, row: Array) -> bool:
+	var key_builtin := typeof(_key(row))
 	# GodotSharp encodes equivalent builtin metadata with numeric type/hint pairs.
-	var numeric_hints := ["%d/0:;%d/0:" % [KEY_BUILTIN, row[1]],
-		"%d:;%d:" % [KEY_BUILTIN, row[1]]]
+	var numeric_hints := ["%d/0:;%d/0:" % [key_builtin, row[1]],
+		"%d:;%d:" % [key_builtin, row[1]]]
 	if row[1] == TYPE_OBJECT:
-		numeric_hints = ["%d:;%d/%d:%s" % [KEY_BUILTIN, TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE, row[2]],
-			"%d/0:;%d/%d:%s" % [KEY_BUILTIN, TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE, row[2]]]
+		numeric_hints = ["%d:;%d/%d:%s" % [key_builtin, TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE, row[2]],
+			"%d/0:;%d/%d:%s" % [key_builtin, TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE, row[2]]]
 	for info in resource.get_property_list():
 		if info.name == row[0]:
-			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == KEY_HINT + ";" + str(row[2])
+			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == type_string(key_builtin) + ";" + str(row[2])
 			var numeric: bool = info.hint == PROPERTY_HINT_TYPE_STRING and info.hint_string in numeric_hints
 			var valid: bool = info.type == TYPE_DICTIONARY and (named or numeric)
 			print("NAMED_PACKED_INSPECTOR_HINT field=", row[0], " metadata=", info.hint,
@@ -172,7 +201,7 @@ func _edit_row(resource: Resource, row: Array) -> Array:
 		undo_redo = _matches(resource, row, row[3])
 		history.redo()
 		undo_redo = undo_redo and _matches(resource, row, row[4])
-	if undo_redo and PROFILE == "path-keyed-sprite-textures":
+	if undo_redo and (PROFILE == "path-keyed-sprite-textures" or (row.size() > 6 and row[6])):
 		# The editor may merge successive edits of the same slot into one undo action.
 		manager.clear_history(history_id, false)
 		await _frames(4)
@@ -202,7 +231,8 @@ func _probe() -> void:
 	var samples := _samples()
 	for row in samples:
 		var value_class := str(row[2]) if row[1] == TYPE_OBJECT else ""
-		resource.set(row[0], Dictionary({KEY: row[3]}, KEY_BUILTIN, "", null, row[1], StringName(value_class), null))
+		var key: Variant = _key(row)
+		resource.set(row[0], Dictionary({key: row[3]}, typeof(key), "", null, row[1], StringName(value_class), null))
 		seeded = seeded and _matches(resource, row, row[3])
 		metadata = metadata and _hint(resource, row)
 	EditorInterface.inspect_object(resource)

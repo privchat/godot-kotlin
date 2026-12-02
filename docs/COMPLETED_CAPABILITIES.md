@@ -158,6 +158,7 @@ Git 更新可定向刷新同时打开的无历史 Kotlin／JSON／内置 C# 源�
 - NodePath 纹理字典在官方 beta3 Kotlin 与 C# 下通过同一套 `GradientTexture2D` 配置运行场景 Sprite2D 和 HUD TextureRect。双方验证纹理及其 Gradient 子资源的持有、替换和释放、两种资源格式重载，以及 Inspector 替换和置空槽位的撤销重做。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-sprite-textures/result.json)
 
 - 命名动画库配置在官方 beta3 Kotlin 与 C# 中安装、替换和移除库。实际 PopupMenu 持有 StringName 选择值，队列保留名称类型，播放选中轨道改写目标位置。两侧复验损坏配置拒绝、资源重载、Inspector 撤销重做和释放。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
+- NodePath 或 StringName 键的原生 Resource 字典共用脚本方法和 Inspector 绑定。官方 beta3 与 .NET 同跑 Theme、2D 碰撞、PackedScene 实例和 TileMapLayer。四种字典保存重开和撤销重做，替换、清空及销毁归还全部引用。[资源字典验收](../logs/development/beta3-p0-native-resource-maps/result.json)
 
 - 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 
