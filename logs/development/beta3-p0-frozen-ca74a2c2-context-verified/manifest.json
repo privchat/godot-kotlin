@@ -1,0 +1,22 @@
+{
+  "commit": "ca74a2c245eedc2e4ed6ee6855510dd37eb0d656",
+  "headless": true,
+  "scope": "unmodified compiler context groups in CI step 4",
+  "group_exits": {
+    "dispatch": 0,
+    "scope": 0,
+    "arguments": 0,
+    "budget": 0
+  },
+  "session_seconds": {
+    "dispatch": 239.5,
+    "scope": 347.4,
+    "arguments": 214.5,
+    "budget": 164.9
+  },
+  "archive_sha256": "68702bcc5841ab9e5ba470bd54528701f9ac42e18de13bd5e4a5cc3c5eeb6100",
+  "members_sha256": {
+    "kcompilercompletion-context.log": "baf0edc99c86883757df955b9d7ee691323d3350c6effbf14c6b10e44b87b340",
+    "ci-results.json": "230d982f03eda548556819ba2234d3e70cae7c06c3d2d0611be5f586936a1c40"
+  }
+}
