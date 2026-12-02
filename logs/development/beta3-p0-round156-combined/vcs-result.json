@@ -1,0 +1,282 @@
+{
+  "restore_step": {
+    "complete": {
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "restored": true,
+      "index_only": false,
+      "exact_original_index_sha256": "0f0a0aaeea0dbf481d56a52643b7dcf9ca02540b803e5b9cfac2a83074d97445",
+      "resumed_only_head_with_same_index_inode": false
+    },
+    "stage-only": {
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "restored": true,
+      "index_only": true,
+      "exact_original_index_sha256": "bf940761678420cc7856f5c9c3cb8664f2fcffa69c16363468d323f76e504980",
+      "resumed_only_head_with_same_index_inode": false
+    },
+    "interrupted": {
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "restored": true,
+      "index_only": false,
+      "exact_original_index_sha256": "2bf2a4e490fc5c4cdef3e5c8d6f5756004811ed0027e3d8784cbf94e5a57cfb6",
+      "resumed_only_head_with_same_index_inode": true
+    },
+    "late-file": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "late-file"
+    },
+    "late-archive": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "late-archive"
+    },
+    "no-archive": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "no-archive"
+    },
+    "foreign-head": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "foreign-head"
+    }
+  },
+  "rollback_group": {
+    "complete": {
+      "reversed": [
+        1,
+        0
+      ],
+      "interrupted_exit": null,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "mid_batch_edit_preserved": false,
+      "preserved": true
+    },
+    "cancel": {
+      "cancelled": true,
+      "reversed": [],
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "late": {
+      "late_refused": true,
+      "reversed": [],
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "mid": {
+      "reversed": [
+        1,
+        0
+      ],
+      "interrupted_exit": null,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "mid_batch_edit_preserved": true,
+      "preserved": true
+    },
+    "interrupted": {
+      "reversed": [
+        1,
+        0
+      ],
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "mid_batch_edit_preserved": false,
+      "preserved": true
+    },
+    "foreign-log": {
+      "foreign_reflog_refused": true,
+      "reversed": [],
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    }
+  },
+  "forward_group": {
+    "complete": {
+      "applied": [
+        0,
+        1
+      ],
+      "preserved": true,
+      "receipts": [
+        "d42c283d3992ff4e4880b98577527b3e2b3dc2f20139b072b5446f6b814e44a8",
+        "4aa1b12846be443eea93c490c05ee78b6b82c81c6c4fa41f1185ea406b025f8e"
+      ],
+      "interrupted_exit": null,
+      "mid_edit_preserved": false,
+      "reused_pending_checkpoint": false,
+      "foreign_reflog_refused": false,
+      "editor_exits": [
+        0,
+        0
+      ]
+    },
+    "cancel": {
+      "applied": [],
+      "refusal_or_cancel": "cancel",
+      "tip_compare_and_swap_refused": false,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "late": {
+      "applied": [],
+      "refusal_or_cancel": "late",
+      "tip_compare_and_swap_refused": false,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "late-tip": {
+      "applied": [],
+      "refusal_or_cancel": "late-tip",
+      "tip_compare_and_swap_refused": true,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "mid": {
+      "applied": [
+        0,
+        1
+      ],
+      "preserved": true,
+      "receipts": [
+        "0a942af5a53bf1ee6d8a7c107bc1e79b5b02070499797daa27e1503866019f14",
+        "996cb9c20bacf0d1c7bd702b18a95f5ecfcc0e4873cbdbf4e074932b767c76c2"
+      ],
+      "interrupted_exit": null,
+      "mid_edit_preserved": true,
+      "reused_pending_checkpoint": false,
+      "foreign_reflog_refused": false,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ]
+    },
+    "interrupted": {
+      "applied": [
+        0,
+        1
+      ],
+      "preserved": true,
+      "receipts": [
+        "e44d9661f69923fc93ad372598a75b385655bc1a4c1485e49d3352976a3e3565",
+        "78163770da3bbbcb10240d04f3da6ef72ba61571cfcc0d0bba1bc1d69bd0d4bd"
+      ],
+      "interrupted_exit": -9,
+      "mid_edit_preserved": false,
+      "reused_pending_checkpoint": false,
+      "foreign_reflog_refused": false,
+      "editor_exits": [
+        0,
+        0
+      ]
+    },
+    "pending": {
+      "applied": [
+        0,
+        1
+      ],
+      "preserved": true,
+      "receipts": [
+        "9c39bcb4ffdbc89ee246ade7dada9a902194699f0d9aaa6864f34f14c74d91aa",
+        "ddd489a58894465b8614fc5d947c759163dabd35de9482d45bda100eef279a06"
+      ],
+      "interrupted_exit": -9,
+      "mid_edit_preserved": false,
+      "reused_pending_checkpoint": true,
+      "foreign_reflog_refused": false,
+      "editor_exits": [
+        0,
+        0
+      ]
+    },
+    "capacity": {
+      "applied": [],
+      "preserved": true,
+      "capacity_refused_before_review": true,
+      "preserved_occupants": 63,
+      "editor_exits": [
+        0
+      ]
+    },
+    "foreign-log": {
+      "applied": [
+        0,
+        1
+      ],
+      "preserved": true,
+      "receipts": [
+        "6cd0222b27092734ec2f0c268e1b09594ce6688adb641b90e9b7df97597caf30",
+        "3ba91319c48cba22a93b61b96fb79a1c1bf36cc7b773c62b5cdf3085e867ddb2"
+      ],
+      "interrupted_exit": -9,
+      "mid_edit_preserved": false,
+      "reused_pending_checkpoint": false,
+      "foreign_reflog_refused": true,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}
