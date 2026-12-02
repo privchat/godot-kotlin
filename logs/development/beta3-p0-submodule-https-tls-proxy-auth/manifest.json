@@ -1,0 +1,2901 @@
+{
+  "source_base": "509f9167af0c8b23248a1e162f7d4481407c7f1f",
+  "source_patch_sha256": "ffc70e1c04724b7b2618acc218d826ca6b8c99b81ae4b7b777d7574fa1511fde",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "bf02ac18a9fc2231fb1c2273b24bbe5354a155d569b81d9be2c25389142c7e64",
+    "dev.py": "b62f4e19038f5f710d10649ebbfdafcb679b56cb655928c5c6b32666acfa764c",
+    "docs/LINKED_PULL_RECOVERY.md": "dc67d8be2afe9cedc59e0920c56b3ce3873cd621c89016d772a931093a98cdea",
+    "parity/editor_vcs_multi_https.py": "fabe6046cf76cccec68796d10fb72f26a65dc7ed0e1086487017f7f4413b3992",
+    "parity/editor_vcs_advanced.py": "69ca10684f794190abd4beb81d6ece2028763480619fb7348ed04a3d5c8d12b7"
+  },
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "headless": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "stock_native_build_base": "d73d324f0d85087d388e7a123df16587e0c97678",
+    "stock_native_debug_sha256": "8f78f449e2b33512602d64f0f0754b3e61035ce15fb97197dc388fcc7fca723f",
+    "candidate_native_debug_sha256": "3e4fe5857c8284922af80534c1bffff1abce6c9a41d183fc0657e697e51e211b"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "commands": {
+    "candidate": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --tls-proxy-auth-cases --evidence <json>",
+    "stock": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --case tls-auth-basic <stock bundle paths>",
+    "anonymous_tls": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --tls-proxy-cases --evidence <json>",
+    "http": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --proxy-cases --evidence <json>",
+    "scoped_ca": "GODOT_KOTLIN_VCS_TIMEOUT=30 python3 -B -u parity/editor_vcs_multi_https.py --ca-cases --evidence <json>"
+  },
+  "run_exits": {
+    "stock-tools": 1,
+    "build": 0,
+    "candidate-tools-final": 0,
+    "control-tls": 0,
+    "control-http": 0,
+    "control-ca": 0
+  },
+  "stock_native_git_control": [
+    {
+      "branch": "first-pin",
+      "commit": "809720c409c12e64f1160887d4e9c7b10e530924",
+      "verified_exact_objects": true,
+      "exit": 0
+    },
+    {
+      "branch": "second-pin",
+      "commit": "f59ccfc5cade964e6359f52d2c28bbf03cf3da43",
+      "verified_exact_objects": true,
+      "exit": 0
+    }
+  ],
+  "candidate_tools": {
+    "tls-auth-basic": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "f9ce9cc99be9a6befc0a1821c315b28b13b975f3",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "b93602bd4ae0e331edb25947bde165ce93520ae5",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59020",
+          "127.0.0.1:59020",
+          "127.0.0.1:59020",
+          "127.0.0.1:59020",
+          "127.0.0.1:59020",
+          "127.0.0.1:59020"
+        ],
+        [
+          "[::1]:59021",
+          "[::1]:59021",
+          "[::1]:59021",
+          "[::1]:59021",
+          "[::1]:59021",
+          "[::1]:59021"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59020",
+        "[::1]:59021"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59020",
+        "[::1]:59021"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ]
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        [
+          "matched",
+          "matched"
+        ]
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-mixed-digest": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "5fdf1a0e1ceb346293163c8fd04212ad5131c642",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "2decaa567f9883f258d065a97ef0e539b622f62b",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59079",
+          "127.0.0.1:59079",
+          "127.0.0.1:59079",
+          "127.0.0.1:59079",
+          "127.0.0.1:59079",
+          "127.0.0.1:59079"
+        ],
+        [
+          "[::1]:59080",
+          "[::1]:59080",
+          "[::1]:59080",
+          "[::1]:59080",
+          "[::1]:59080",
+          "[::1]:59080",
+          "[::1]:59080",
+          "[::1]:59080"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59079",
+        "[::1]:59080"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59079",
+        "[::1]:59080"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        [
+          "challenge",
+          "accepted",
+          "accepted",
+          "accepted",
+          "challenge",
+          "accepted",
+          "accepted",
+          "accepted"
+        ]
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        [
+          "matched",
+          "matched"
+        ]
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-mixed-anonymous": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "24187f0c6809cef9d579b5f346104b470fbcc4d6",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "88ceed75e084d19524d555151b3517c3fd6c8975",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59133",
+          "127.0.0.1:59133",
+          "127.0.0.1:59133",
+          "127.0.0.1:59133",
+          "127.0.0.1:59133",
+          "127.0.0.1:59133"
+        ],
+        [
+          "[::1]:59134",
+          "[::1]:59134",
+          "[::1]:59134",
+          "[::1]:59134",
+          "[::1]:59134",
+          "[::1]:59134"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59133",
+        "[::1]:59134"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59133",
+        "[::1]:59134"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        []
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        []
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-crossed-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59189",
+          "127.0.0.1:59189",
+          "127.0.0.1:59189",
+          "127.0.0.1:59189",
+          "127.0.0.1:59189",
+          "127.0.0.1:59189"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59189",
+        "[::1]:59190"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59189",
+        "[::1]:59190"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        []
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        []
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched",
+          "scope-refused"
+        ],
+        []
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-wrong-password": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59208",
+          "127.0.0.1:59208",
+          "127.0.0.1:59208",
+          "127.0.0.1:59208",
+          "127.0.0.1:59208",
+          "127.0.0.1:59208"
+        ],
+        [
+          "[::1]:59209"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59208",
+        "[::1]:59209"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59208",
+        "[::1]:59209"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        [
+          "rejected"
+        ]
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        [
+          "matched"
+        ]
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-wrong-origin-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59232",
+          "127.0.0.1:59232",
+          "127.0.0.1:59232",
+          "127.0.0.1:59232",
+          "127.0.0.1:59232",
+          "127.0.0.1:59232"
+        ],
+        [
+          "[::1]:59233",
+          "[::1]:59233"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59232",
+        "[::1]:59233"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59232",
+        "[::1]:59233"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        [
+          "accepted",
+          "accepted"
+        ]
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        [
+          "matched"
+        ]
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-digest-no-fallback": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59254",
+          "127.0.0.1:59254",
+          "127.0.0.1:59254",
+          "127.0.0.1:59254",
+          "127.0.0.1:59254",
+          "127.0.0.1:59254"
+        ],
+        [
+          "[::1]:59255"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59254",
+        "[::1]:59255"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59254",
+        "[::1]:59255"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        [
+          "challenge"
+        ]
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        [
+          "matched"
+        ]
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-no-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59277",
+        "[::1]:59278"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59277",
+        "[::1]:59278"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [],
+        []
+      ],
+      "proxy_auth_events": [
+        [],
+        []
+      ],
+      "proxy_helper_scope": [
+        [],
+        []
+      ],
+      "origin_proxy_headers_present": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-legacy-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59283",
+        "[::1]:59284"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59283",
+        "[::1]:59284"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [],
+        []
+      ],
+      "proxy_auth_events": [
+        [],
+        []
+      ],
+      "proxy_helper_scope": [
+        [],
+        []
+      ],
+      "origin_proxy_headers_present": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-auth-wrong-ca": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:59290",
+          "127.0.0.1:59290",
+          "127.0.0.1:59290",
+          "127.0.0.1:59290",
+          "127.0.0.1:59290",
+          "127.0.0.1:59290"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:59290",
+        "[::1]:59291"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:59290",
+        "[::1]:59291"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ],
+        []
+      ],
+      "proxy_auth_events": [
+        [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        []
+      ],
+      "proxy_helper_scope": [
+        [
+          "matched",
+          "matched"
+        ],
+        [
+          "matched"
+        ]
+      ],
+      "origin_proxy_headers_present": [
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "connect_headers_checked": 72,
+  "origin_headers_checked": 68,
+  "anonymous_tls_compatibility": {
+    "tls-proxy-ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "c669af2fbde15312181fa3d51a91736f032ff629",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "01d7512c51e619eceb716fb1ad2f88c0afb64a20",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:57962",
+          "127.0.0.1:57962",
+          "127.0.0.1:57962",
+          "127.0.0.1:57962",
+          "127.0.0.1:57962",
+          "127.0.0.1:57962"
+        ],
+        [
+          "[::1]:57965",
+          "[::1]:57965",
+          "[::1]:57965",
+          "[::1]:57965",
+          "[::1]:57965",
+          "[::1]:57965"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:57962",
+        "[::1]:57965"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:57962",
+        "[::1]:57965"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-mixed-direct": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "a9b766d2a5f465584c0f5af12974a16e938be1dc",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "fc120b7c6a7e80156795346caaad6fbc05f26e5f",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [],
+        [
+          "[::1]:58133",
+          "[::1]:58133",
+          "[::1]:58133",
+          "[::1]:58133",
+          "[::1]:58133",
+          "[::1]:58133"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58132",
+        "[::1]:58133"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58132",
+        "[::1]:58133"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [],
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-crossed-ca": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58234",
+          "127.0.0.1:58234",
+          "127.0.0.1:58234",
+          "127.0.0.1:58234",
+          "127.0.0.1:58234",
+          "127.0.0.1:58234"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58234",
+        "[::1]:58235"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58234",
+        "[::1]:58235"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-crossed-origin-ca": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58282",
+          "127.0.0.1:58282",
+          "127.0.0.1:58282",
+          "127.0.0.1:58282",
+          "127.0.0.1:58282",
+          "127.0.0.1:58282"
+        ],
+        [
+          "[::1]:58283"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58282",
+        "[::1]:58283"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58282",
+        "[::1]:58283"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-no-ca": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58316",
+        "[::1]:58317"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58316",
+        "[::1]:58317"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-global-ca": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58328",
+        "[::1]:58329"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58328",
+        "[::1]:58329"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-same-authority": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58344",
+        "[::1]:58345"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58344",
+        "[::1]:58345"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [],
+        []
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-auth-required": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58355",
+          "127.0.0.1:58355",
+          "127.0.0.1:58355",
+          "127.0.0.1:58355",
+          "127.0.0.1:58355",
+          "127.0.0.1:58355"
+        ],
+        [
+          "[::1]:58356"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58355",
+        "[::1]:58356"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58355",
+        "[::1]:58356"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "tls-proxy-wrong-origin-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58393",
+          "127.0.0.1:58393",
+          "127.0.0.1:58393",
+          "127.0.0.1:58393",
+          "127.0.0.1:58393",
+          "127.0.0.1:58393"
+        ],
+        [
+          "[::1]:58394",
+          "[::1]:58394"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58393",
+        "[::1]:58394"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58393",
+        "[::1]:58394"
+      ],
+      "proxy_tls": true,
+      "proxy_headers_present": [
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "http_group_compatibility": {
+    "proxy-ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "c669af2fbde15312181fa3d51a91736f032ff629",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "01d7512c51e619eceb716fb1ad2f88c0afb64a20",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:57964",
+          "127.0.0.1:57964",
+          "127.0.0.1:57964",
+          "127.0.0.1:57964",
+          "127.0.0.1:57964",
+          "127.0.0.1:57964"
+        ],
+        [
+          "[::1]:57967",
+          "[::1]:57967",
+          "[::1]:57967",
+          "[::1]:57967",
+          "[::1]:57967",
+          "[::1]:57967"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:57964",
+        "[::1]:57967"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:57964",
+        "[::1]:57967"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-direct-mixed": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "b98c8e3bea8f4ad05a67d9a7f282c107ef0c71c4",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "7b8f0985be4c01eadd2914a51fbb376d17c9172e",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58106",
+          "127.0.0.1:58106",
+          "127.0.0.1:58106",
+          "127.0.0.1:58106",
+          "127.0.0.1:58106",
+          "127.0.0.1:58106"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58106",
+        "[::1]:58107"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58106",
+        "[::1]:58107"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-crossed": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58228",
+          "127.0.0.1:58228",
+          "127.0.0.1:58228",
+          "127.0.0.1:58228",
+          "127.0.0.1:58228",
+          "127.0.0.1:58228",
+          "[::1]:58229"
+        ],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58228",
+        "[::1]:58229"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58228",
+        "[::1]:58229"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-global-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58276",
+        "[::1]:58277"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58276",
+        "[::1]:58277"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-auth-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58307",
+        "[::1]:58308"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58307",
+        "[::1]:58308"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-invalid-authority": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58320",
+        "[::1]:58321"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58320",
+        "[::1]:58321"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-invalid-port": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "proxy_connects": [
+        [],
+        []
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58340",
+        "[::1]:58341"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58340",
+        "[::1]:58341"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-untrusted-endpoint": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58348",
+          "127.0.0.1:58348",
+          "127.0.0.1:58348",
+          "127.0.0.1:58348",
+          "127.0.0.1:58348",
+          "127.0.0.1:58348"
+        ],
+        [
+          "[::1]:58349"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58348",
+        "[::1]:58349"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58348",
+        "[::1]:58349"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "proxy-missing-origin-helper": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [
+          "127.0.0.1:58389",
+          "127.0.0.1:58389",
+          "127.0.0.1:58389",
+          "127.0.0.1:58389",
+          "127.0.0.1:58389",
+          "127.0.0.1:58389"
+        ],
+        [
+          "[::1]:58390"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58389",
+        "[::1]:58390"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58389",
+        "[::1]:58390"
+      ],
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "scoped_ca_compatibility": {
+    "ca-ready": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "c669af2fbde15312181fa3d51a91736f032ff629",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "01d7512c51e619eceb716fb1ad2f88c0afb64a20",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": true,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ca-mixed-proxy": {
+      "exit": 0,
+      "ready": true,
+      "distinct_authorities": 2,
+      "git_control": [
+        {
+          "branch": "first-pin",
+          "commit": "a9b766d2a5f465584c0f5af12974a16e938be1dc",
+          "verified_exact_objects": true,
+          "exit": 0
+        },
+        {
+          "branch": "second-pin",
+          "commit": "fc120b7c6a7e80156795346caaad6fbc05f26e5f",
+          "verified_exact_objects": true,
+          "exit": 0
+        }
+      ],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ]
+      ],
+      "proxy_connects": [
+        [],
+        [
+          "127.0.0.1:58121",
+          "127.0.0.1:58121",
+          "127.0.0.1:58121",
+          "127.0.0.1:58121",
+          "127.0.0.1:58121",
+          "127.0.0.1:58121"
+        ]
+      ],
+      "origin_authorities": [
+        "127.0.0.1:58112",
+        "127.0.0.1:58121"
+      ],
+      "proxy_expected_peers": [
+        "127.0.0.1:58112",
+        "127.0.0.1:58121"
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": true,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ca-shared-bundle": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": false,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ca-crossed": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ],
+          [
+            "authentication_required",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "GET"
+          ],
+          [
+            "authenticated",
+            "POST"
+          ]
+        ],
+        []
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": true,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ca-global-conflict": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": true,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ca-noncanonical": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": true,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    },
+    "ca-missing-file": {
+      "exit": 0,
+      "ready": false,
+      "distinct_authorities": 2,
+      "git_control": [],
+      "https_requests": [
+        [],
+        []
+      ],
+      "same_certificate_subject": true,
+      "per_endpoint_ca_granted": true,
+      "git_unchanged": true,
+      "private_probes_removed": true
+    }
+  },
+  "logs_zip_sha256": "65eca39225f3f99cdc365e02050579f6fb1e5a704362a9f53603bfd17e2c5f36",
+  "log_sha256": {
+    "build.log": "9abcd005f441f0954a5be54f9f5ceb4460ddd8bdc560cc0ac7283d9987070a8d",
+    "candidate-tools-final.json": "408e3fa9584b111e68c78ac2bfbe714d3a43fee4f97d61a356b7b2b0824b44f1",
+    "candidate-tools-final.log": "96a804dcc497b3a87933a91ca3b1248cd657bd17c1a18998ca6b03e050565216",
+    "control-ca.json": "d9835a837ab74b2640f4fa9dd8259a950c4b3c1b810c107d68d6777be01c3e18",
+    "control-ca.log": "271981923555d1bca691a90d54e9f74058e9e5430f2287d5ced9c5186d56f945",
+    "control-http.json": "bdf48efda7103baea2c481e0b3d144bbde2b8dea21e1bc0ca5d456d1c5f7cfa3",
+    "control-http.log": "7f915bedac9a3601a5cd7ce0394c0ae3ff663132ca9782bd5853b77ae2acdcac",
+    "control-tls.json": "cb678fe6734c4fbc061e9d6b9b69771c1dc8b48d38ee749c70f003c066b88505",
+    "control-tls.log": "c59a392e74feffd2a2683fd9ccc9f8014072da2edfacc25ebe8e8532c7f343cd",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "stock-tools.log": "cae4cdf9a1a15149c60ca7852beab5fe8b014d6073d3f878ba481c3cc1b7804e"
+  }
+}

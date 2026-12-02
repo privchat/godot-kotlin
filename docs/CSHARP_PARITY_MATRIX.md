@@ -68,6 +68,10 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+同一干净提交经官方 beta3 测过解构 lambda 导航、多个固定 HTTPS 子模块的 TLS 代理认证、StringName 复数翻译列表以及导入预设菜单。 [联合验收](../logs/development/beta3-p0-round128-combined/manifest.json)
+
+导入预设数量在交给引擎前保留 Int32 值域。官方 C# 与 Kotlin 的 Import Dock 均显示默认项和两项有效预设。Kotlin 的两个超宽结果按原生默认值处理，两个导入器实例全部释放。 [专项](../logs/development/beta3-p0-import-preset-width/manifest.json)
+
 同一干净提交通过显式 lambda 形参类型的 CodeEdit 跳转、HTTPS 子模块按端点验证回环 TLS 代理、StringName 键的 Float32 与 Float64 容器联合无头验收。 [证据](../logs/development/beta3-p0-round127-combined/manifest.json)
 
 多个固定 HTTPS 子模块通过各自的匿名回环 TLS CONNECT 代理。代理证书与源证书独立验证，认证挑战时拒绝且保全项目状态。9 个专项和 24 个兼容性对照通过。 [专项](../logs/development/beta3-p0-submodule-https-tls-proxy/manifest.json)
