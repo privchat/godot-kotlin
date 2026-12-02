@@ -3765,6 +3765,23 @@ def split_comparisons(source):
     return fixture, expected
 
 
+def member_extension_ordering(source):
+    function = "kotlin_member_extension_ordering"
+    body = method_lines(source, function)
+    markers = ("member less", "member at most", "member greater", "member at least", "member ordering dot control")
+    anchors = [next(i for i, text in body if f"/* {marker} */" in text) for marker in markers]
+    interior = next(i for i, text in body if 'operand("h", 8L, 128L)' in text)
+    fixture = {
+        "anchors": [*anchors, interior],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "true:true:true:false:1:1023:abmcdmefmghmxym"],
+    }
+    traces = ("a", "abmc", "abmcdme", "abmcdmefmg")
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for line, trace, count in zip(anchors[:4], traces, (1, 7, 31, 127), strict=True)]
+    return fixture, expected
+
+
 def split_literal_null(source):
     function = "kotlin_split_literal_null"
     body = method_lines(source, function)
@@ -6086,6 +6103,7 @@ CASES = {
     "reordered-inline-scope": reordered_inline_scope,
     "when-inline-scope": when_inline_scope,
     "split-comparisons": split_comparisons,
+    "member-extension-ordering": member_extension_ordering,
     "split-literal-null": split_literal_null,
     "split-floating-comparisons": split_floating_comparisons,
     "split-comparison-inline-guard": split_comparison_inline_guard,

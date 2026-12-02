@@ -1561,8 +1561,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (expression instanceof IrCall call) {
                 if (args.size() == 1 && isReceiver(parameters.get(0).getKind())) {
                     args.set(0, instrumentPrefixOperand(call, args.get(0), site));
-                } else if (args.size() == 2) {
-                    var comparison = instrumentComparisonOperand(call);
+                } else if (args.size() == 2 || (args.size() == 3 && singleOperandReceiver(parameters) == 1 &&
+                                                isAuthorOrderingOperator(call))) {
+                    var comparison = instrumentComparisonOperand(call, args.size() - 2);
                     if (comparison != call) return comparison;
                 }
             }
@@ -1954,7 +1955,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location == null ? operand : instrument(operand, location);
         }
 
-        private IrExpression instrumentComparisonOperand(IrCall call) {
+        private IrExpression instrumentComparisonOperand(IrCall call, int leftIndex) {
             // Inline helper bodies also serve as the compiler proof that a
             // caller's lambda runs exactly once. Preserve that analyzable IR.
             if (frameFunction == null || frameFunction.isInline()) return call;
@@ -1963,8 +1964,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var symbol = call.getSymbol();
             var args = call.getArguments();
-            var left = args.get(0);
-            var right = args.get(1);
+            int rightIndex = leftIndex + 1;
+            var left = args.get(leftIndex);
+            var right = args.get(rightIndex);
             if (left == null || right == null || right.getEndOffset() > call.getEndOffset()) return call;
 
             boolean equality = origin == kinds.getEQEQ() || origin == kinds.getEXCLEQ();
@@ -1982,7 +1984,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (location == null) return call;
             // Keep the resolved operation and evaluate its RHS once, after the LHS.
             if (!(equality || identity) || !isNullConstant(right)) {
-                args.set(1, instrument(right, location));
+                args.set(rightIndex, instrument(right, location));
                 return call;
             }
             // Kotlin/Native recognizes a literal null before lowering equality.
@@ -1991,10 +1993,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var temporary = scope.createTemporaryVariable(left, "debugComparisonLeft", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), left.getType(),
                 left.getStartOffset(), left.getEndOffset(), false);
-            args.set(0, BuildersKt.IrGetValueImpl(left.getStartOffset(), left.getEndOffset(),
+            args.set(leftIndex, BuildersKt.IrGetValueImpl(left.getStartOffset(), left.getEndOffset(),
                 temporary.getSymbol(), null));
             return BuildersKt.IrBlockImpl(call.getStartOffset(), call.getEndOffset(), call.getType(), null,
                 List.of(temporary, continuationCall(location), call));
+        }
+
+        private static boolean isAuthorOrderingOperator(IrCall call) {
+            var callee = call.getSymbol().getOwner();
+            return callee.isOperator() && callee.getName().asString().equals("compareTo");
         }
 
         private boolean isResolvedOrderingComparison(IrCall call, IrExpression left, IrExpression right) {
@@ -2003,9 +2010,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (origin != kinds.getLT() && origin != kinds.getGT() &&
                 origin != kinds.getLTEQ() && origin != kinds.getGTEQ()) return false;
             var callee = call.getSymbol().getOwner();
-            if (callee.isOperator() && callee.getName().asString().equals("compareTo"))
-                return isReceiver(callee.getParameters().get(0).getKind()) &&
-                    callee.getParameters().get(1).getKind() == IrParameterKind.Regular;
+            if (isAuthorOrderingOperator(call)) return singleOperandReceiver(callee.getParameters()) >= 0;
             // An overloaded comparison has an outer intrinsic against synthetic zero.
             if (left instanceof IrCall compareTo && compareTo.getOrigin() == origin &&
                 compareTo.getSymbol().getOwner().getName().asString().equals("compareTo") &&

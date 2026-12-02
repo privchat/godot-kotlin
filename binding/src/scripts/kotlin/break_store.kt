@@ -6831,6 +6831,36 @@ class BreakStore : GodotScript() {
         return "$ordered:$equal:$identical:$count:$continuationTrace"
     }
 
+    private operator fun MemberOrdering.compareTo(other: MemberOrdering): Int {
+        continuationTrace += "m"
+        return value.compareTo(other.value)
+    }
+
+    fun kotlin_member_extension_ordering(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 0L
+        fun operand(tag: String, value: Long, increment: Long): MemberOrdering {
+            continuationTrace += tag
+            count += increment
+            return MemberOrdering(value)
+        }
+        val lower = operand("a", 2L, 1L) <
+            /* member less */ (operand("b", 3L, 2L))
+        val atMost = operand("c", 4L, 4L) <=
+            /* member at most */ run { operand("d", 4L, 8L) }
+        val greater = operand("e", 7L, 16L) >
+            /* member greater */ (run { operand("f", 3L, 32L) })
+        val atLeast = operand("g", 5L, 64L) >=
+            /* member at least */ (
+                run { operand("h", 8L, 128L) }
+            )
+        val explicit = operand("x", 9L, 256L).compareTo(
+            /* member ordering dot control */ operand("y", 8L, 512L)
+        )
+        return "$lower:$atMost:$greater:$atLeast:$explicit:$count:$continuationTrace"
+    }
+
     fun kotlin_split_literal_null(mode: Long): String {
         continuationTrace = ""
         var count = 1L
@@ -11648,6 +11678,8 @@ private class ContinuationLiveSlot(private val effect: (String) -> Unit) {
     }
 
 }
+
+private class MemberOrdering(val value: Long)
 
 private class ContinuationCompareOperand(private val value: Long, private val effect: (String) -> Unit) {
     operator fun compareTo(other: ContinuationCompareOperand): Int {

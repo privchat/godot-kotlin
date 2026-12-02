@@ -14872,7 +14872,8 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-custom-ranges", "--log", str(LOGS / "debugger-grouped-custom-ranges-engine.log")],
                       "debugger-grouped-custom-ranges", timeout=150).strip())
-        for case in ("member-extension-ranges", "member-extension-when-membership", "member-extension-infix"):
+        for case in ("member-extension-ranges", "member-extension-when-membership",
+                     "member-extension-infix", "member-extension-ordering"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())
